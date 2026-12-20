@@ -1,6 +1,9 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Services;
 
@@ -28,8 +31,9 @@ public abstract partial record EffectDef
                 : throw new ArgumentException("Damage requires an unjoined target, a group, or a player named by the firing.",
                     nameof(Recipient));
             this.Amount = Amount;
-            this.Dealer = Dealer is null or Affected.TriggeringPermanent ? Dealer
-                : throw new ArgumentException("The explicit dealer must be the triggering permanent.", nameof(Dealer));
+            this.Dealer = Dealer is null or Affected.TriggeringPermanent or Affected.Target { Distributive: false, JoinedSource: null }
+                ? Dealer
+                : throw new ArgumentException("The explicit dealer must be the triggering permanent or a single target.", nameof(Dealer));
         }
 
         public DealDamage(DamagedPlayers players, QuantityDef amount)
@@ -48,8 +52,13 @@ public abstract partial record EffectDef
         /// <summary>The damage to each, evaluated once as the instruction resolves (CR 120.8, 608.2h).</summary>
         public QuantityDef Amount { get; }
 
-        /// <summary>The triggering permanent, or null for the resolving object's usual source (CR 608.2h).</summary>
+        /// <summary>The triggering permanent or the legal target that deals the damage. Null uses the resolving object's
+        /// usual source (CR 608.2b, 608.2h).</summary>
         public Affected? Dealer { get; }
+
+        /// <summary>When the explicit dealer has trample, send damage in excess of lethal to the target
+        /// creature's controller before either portion is modified (CR 120.4a).</summary>
+        internal bool TrampleExcessToController { get; init; }
 
         /// <summary>The seats that are dealt damage in the same event.</summary>
         public DamagedPlayers Players { get; init; }
@@ -57,7 +66,8 @@ public abstract partial record EffectDef
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;
 
         // Damage to players is not a change to the group alone, so the bot is not told one that could look one-sided.
-        public override RecipientChange? DescribeRecipientChange() => Players == DamagedPlayers.None && Recipient is { } who
+        public override RecipientChange? DescribeRecipientChange() => !TrampleExcessToController
+            && Players == DamagedPlayers.None && Recipient is { } who
             ? new(who, false, false, (Amount as QuantityDef.Fixed)?.Value)
             : null;
 
@@ -74,6 +84,7 @@ public abstract partial record EffectDef
         // A target's damage is written by the family that reads its line, with the line's target phrase.
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
+            if (TrampleExcessToController) return null;
             if (Dealer is not null)
                 return Recipient is Affected.Target { JoinedSource: null, Distributive: false } && Players == DamagedPlayers.None
                     && PrintedSource is null && Recipient.SourceIn(writer) is { } target && Amount is QuantityDef.CountOf
@@ -96,19 +107,39 @@ public abstract partial record EffectDef
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return;
-            var dealer = Dealer is null ? null : context.Resolution.TriggeringObject;
-            if (Dealer is not null && dealer is null) return;
+            var dealer = Dealer?.DamageSource(context) ?? default;
+            if (Dealer is not null && dealer.Card is null) return;
             // CR 120.4 — every recipient is dealt its damage at once, in one call.
             var damage = new List<DamageToDeal>();
             if (Recipient is not null)
-                foreach (var recipient in Recipient.Resolve(context)) damage.Add(new(recipient, amount, dealer?.Card, dealer?.Object));
+            {
+                foreach (var recipient in Recipient.Resolve(context))
+                {
+                    if (TrampleExcessToController && dealer.Card is Permanent source
+                        && recipient is Permanent { Controller: { } controller } creature
+                        && creature.IsEffectivelyCreature() && CombatAbilities.HasTrample(source))
+                    {
+                        // CR 120.4a: greatest excess across current types means the least applicable threshold.
+                        var threshold = CombatDamageAssignment.Lethal(source, creature);
+                        if (CurrentTypes.HasType(creature, CardType.Planeswalker))
+                            threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Loyalty));
+                        if (creature.IsBattle)
+                            threshold = Math.Min(threshold, creature.Counters.Count(CounterType.Defense));
+                        var toCreature = Math.Min(amount, threshold);
+                        if (toCreature > 0) damage.Add(new(creature, toCreature, source, dealer.Object));
+                        if (toCreature < amount) damage.Add(new(controller, amount - toCreature, source, dealer.Object));
+                    }
+                    else
+                        damage.Add(new(recipient, amount, dealer.Card, dealer.Object));
+                }
+            }
             if (Players != DamagedPlayers.None)
             {
                 var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
                 var players = Players == DamagedPlayers.Opponents
                     ? ContextOpponents.Of(seats, context.Controller)
                     : seats.Where(player => !player.HasLost);
-                foreach (var player in players) damage.Add(new(player, amount, dealer?.Card, dealer?.Object));
+                foreach (var player in players) damage.Add(new(player, amount, dealer.Card, dealer.Object));
             }
             if (damage.Count == 0) return;
             await DamageFunnel.DealTogetherAsync(damage, context.Resolution).ConfigureAwait(false);

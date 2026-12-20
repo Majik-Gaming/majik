@@ -2,6 +2,216 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "pr-6675-greatest-power",
+   "pr": 6675,
+   "base": "615f28e7c8baf1eb47c1562caa97172d1f79cbde",
+   "head": "33e761693ac36d3161fc78957a4777d5888ee71c",
+   "digest": "d047b87275d57eef90c32f58ccb6ee89269db4994e2ebd17ac9f52415ea4095c",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.GreatestPowerGroupPumpInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.GreatestPowerGroupPumpReplayTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.GreatestPowerGroupPumpWriterTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.CharacteristicSetGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.GreatestPowerQuantityTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Costs.TriggeredManaBindingGuardTests",
+     "methods": [
+      "EveryExpressionThatCanContainAPoolReaderIsTraversed"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Layers.PtEffectsAsDataTests",
+     "methods": [
+      "EveryKindOfFilterAndQuantity_IsComparedAbove"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/GreatestPowerGroupPumpInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/GreatestPowerGroupPumpReplayTests.cs",
+    "Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt",
+    "Majik.Core.Tests/CardText/Families/GreatestPowerGroupPumpWriterTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/EffectDefWhereXCase.cs",
+    "Majik.Core.Tests/Definitions/Cases/QuantityDefInViewCase.cs",
+    "Majik.Core.Tests/Layers/CharacteristicSetGuardTests.cs",
+    "Majik.Core.Tests/Layers/GreatestPowerQuantityTests.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-greatest-power-group-pump.tsv",
+    "Majik.Core/CardData/Defined/Generated/OverwhelmingStampede.cs",
+    "Majik.Core/CardData/Records/overwhelming-stampede.tsv",
+    "Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs",
+    "Majik.Core/Definitions/Affected/Each.cs",
+    "Majik.Core/Definitions/EffectContext.cs",
+    "Majik.Core/Definitions/Effects/WhereX.cs",
+    "Majik.Core/Definitions/Quantities/InView.cs",
+    "Majik.Core/Definitions/Quantities/QuantityDef.cs",
+    "Majik.Core/Effects/LiveDefinition.cs",
+    "Majik.Core/Layers/PtFormula.cs",
+    "docs/reference/casting-and-abilities.md",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50563786088
+  },
+  {
+   "name": "6670-explore-on-draw-and-spell-inventories",
+   "pr": 6670,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "3878198d09a3d7ee3b776f7f9121b1331076e7ee",
+   "digest": "fc5c4ec514b4c2c92f4d7a94a7bf8ca8ee24f46b5ed9fa43daaadfe309226170",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedDefinitionTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.AdditionalLandPlaySpellInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "GeneratedDefinitions.GeneratedDefinitionGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.ExploreTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.SpellFaceGeneratorTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.SpellTemplates.PartialTemplateBindsTests",
+     "methods": [
+      "TheListOnlyShrinks_AndEachGroupHoldsWhatItSays"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.DrawCardsProofTests",
+     "methods": [
+      "EveryCardWhoseOtherParagraphsAreDriven_IsPlayed_AndItsPartitionHasACard"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Definitions/GeneratedDefinitionGuardTests.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs",
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionTests.cs",
+    "Majik.Core.Api.Tests/Families/AdditionalLandPlaySpellInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/DrawSpellGame.cs",
+    "Majik.Core.Tests/CardData/ExploreTests.cs",
+    "Majik.Core.Tests/CardText/SpellFaceGeneratorTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/EffectDefAdditionalLandPlayThisTurnCase.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-additional-land-play-this-turn.tsv",
+    "Majik.Core/CardData/Defined/Generated/Explore.cs",
+    "Majik.Core/CardData/Factories/ExploreFactory.cs",
+    "Majik.Core/CardData/Factories/GrowthSpiralFactory.cs",
+    "Majik.Core/CardData/Factories/MosswoodDreadknightFactory.cs",
+    "Majik.Core/CardData/Factories/SwordOfForgeAndFrontierFactory.cs",
+    "Majik.Core/CardData/Records/explore.tsv",
+    "Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs",
+    "Majik.Core/CardText/DefinitionGenerator.cs",
+    "Majik.Core/CardText/Families/AdditionalLandPlaySpellFamily.cs",
+    "Majik.Core/Definitions/Effects/AdditionalLandPlayThisTurn.cs",
+    "Majik.Core/Game/GameBuilder.cs",
+    "Majik.Core/Game/LandDropTracker.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Simulation/SandboxGame.cs",
+    "docs/reference/casting-and-abilities.md"
+   ],
+   "run": 50559662930,
+   "candidate": true
+  },
+  {
+   "name": "bite-down-target-scope-cdf5f577",
+   "pr": 6672,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "cdf5f577a0556ac404200c618b4d05912f7e6b92",
+   "digest": "bbee3ce138492a873de3d46f48d9c067b8de56ac923541d2b368a2388345aee3",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.CreaturePowerDamageInAGameTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.FamilyProofGuardTests",
+     "methods": [
+      "EveryReading_IsPlayed"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.PutCountersOnTargetProofTests",
+     "methods": [
+      "PoolInventoryAndClaims"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.TriggeredLineProofTests",
+     "methods": [
+      "Baseline_EveryReadingDoesWhatItsWordsSay",
+      "LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedLines.cs",
+    "Majik.Core.Api.Tests/Families/CreaturePowerDamageInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/CreaturePowerDamageProof.cs",
+    "Majik.Core.Tests/Definitions/Cases/EarlierRecordCases.cs",
+    "Majik.Core.Tests/Definitions/Cases/QuantityDefTargetPowerCase.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-creature-power-damage.tsv",
+    "Majik.Core/CardData/Defined/Generated/BiteDown.cs",
+    "Majik.Core/CardData/Records/bite-down.tsv",
+    "Majik.Core/CardText/Families/CreaturePowerDamageFamily.cs",
+    "Majik.Core/CardText/Families/TargetPhraseFamily.cs",
+    "Majik.Core/Definitions/Affected/Affected.cs",
+    "Majik.Core/Definitions/Affected/Target.cs",
+    "Majik.Core/Definitions/Affected/ThisObject.cs",
+    "Majik.Core/Definitions/Effects/DealDamage.cs",
+    "Majik.Core/Definitions/Quantities/TargetPower.cs",
+    "docs/reference/casting-and-abilities.md",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50560862092,
+   "candidate": true
+  },
+  {
    "name": "6661-cast-power-paragraph",
    "pr": 6661,
    "base": "337c886095a55a48dcd9ae8f42e88e92fa88eb93",
@@ -486,79 +696,79 @@
     "Majik.TestSupport/ProofCases.cs"
    ]
   },
-   {
-    "name": "6312-deleted-definition",
-    "synthetic": true,
-    "digest": "aa4e0a7b6471ac12a4bff24fc070852c319a4b77ac3030c29080a57a1d775cec",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/Defined/Generated/BondedFetch.cs"
-    ]
-   },
-   {
-    "name": "6312-renamed-definition",
-    "synthetic": true,
-    "digest": "dc472051c5950d605edafc6c1fda9b1650df470f4e014458cd68180dd76e2723",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/Defined/Generated/MantisEngine.cs",
-     "Majik.Core/CardData/Defined/Generated/RenamedMantisEngine.cs"
-    ]
-   },
-   {
-    "name": "6312-binder",
-    "synthetic": true,
-    "digest": "1f5aac894bca522640607dd3ec5bbedfd01e3d627e1d1a5423c9079574a3dc5c",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/OracleActivatedAbilityBinder.cs"
-    ]
-   },
-   {
-    "name": "6312-json-interpreter",
-    "synthetic": true,
-    "digest": "f81a1b96509d22bc8f968c2ccd74e1f0544e214edbb7b3b34e43c05b35371eb5",
-    "expect": [
-     {
-      "project": "Majik.Core.Api.Tests",
-      "class": "DoneRecords.ConstructedLineGuardTests",
-      "methods": [
-       "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
-      ],
-      "via": "path"
-     }
-    ],
-    "paths": [
-     "Majik.Core/CardData/Definitions/CardDefRuntime.cs"
-    ]
-   },
+  {
+   "name": "6312-deleted-definition",
+   "synthetic": true,
+   "digest": "aa4e0a7b6471ac12a4bff24fc070852c319a4b77ac3030c29080a57a1d775cec",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/Defined/Generated/BondedFetch.cs"
+   ]
+  },
+  {
+   "name": "6312-renamed-definition",
+   "synthetic": true,
+   "digest": "dc472051c5950d605edafc6c1fda9b1650df470f4e014458cd68180dd76e2723",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/Defined/Generated/MantisEngine.cs",
+    "Majik.Core/CardData/Defined/Generated/RenamedMantisEngine.cs"
+   ]
+  },
+  {
+   "name": "6312-binder",
+   "synthetic": true,
+   "digest": "1f5aac894bca522640607dd3ec5bbedfd01e3d627e1d1a5423c9079574a3dc5c",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/OracleActivatedAbilityBinder.cs"
+   ]
+  },
+  {
+   "name": "6312-json-interpreter",
+   "synthetic": true,
+   "digest": "f81a1b96509d22bc8f968c2ccd74e1f0544e214edbb7b3b34e43c05b35371eb5",
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedLineGuardTests",
+     "methods": [
+      "EveryCompleteRecordHasItsPrintedActivationsInTheNamedDeckBuild"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core/CardData/Definitions/CardDefRuntime.cs"
+   ]
+  },
   {
    "name": "pr-6295-attack-rules",
    "pr": 6295,
@@ -3005,6 +3215,54 @@
    "run": 50446518040
   },
   {
+   "name": "boast-declaration-6660",
+   "pr": 6660,
+   "base": "c0e68be97d7a00b6a7141f695df2ae259f8f2338",
+   "head": "b227e9c44f7a4e699f3faedaf1422344231492b2",
+   "digest": "e0fabc07687aed3dcbed6841991857f9fbdb4437857c4d37908506a3f762902e",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.AttackEventQualificationInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.TriggeredFrameFamilyTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.FrameTriggersInAForkTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.OnceEachTurnCardsInAGameTests",
+     "methods": [
+      "OnceEachTurn_PerObject"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DeckCardBehaviour/AttackEventQualificationInAGameTests.cs",
+    "Majik.Core.Tests/CardText/TriggeredFrameFamilyTests.cs",
+    "Majik.Core.Tests/Simulation/FrameTriggersInAForkTests.cs",
+    "Majik.Core/CardText/Families/PutCountersOnTargetFamily.cs",
+    "Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs",
+    "Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs",
+    "Majik.Core/CardText/Families/Triggers/TriggerPhrases.cs",
+    "Majik.Core/Combat/CombatState.cs",
+    "Majik.Core/Combat/Declarations/AttackDeclaring.cs",
+    "Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Game/TurnState.cs",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50548996212
+  },
+  {
    "name": "characteristics-owner-6662",
    "pr": 6662,
    "base": "a0c1fa73503ccb8ddd3192cd14add075bd50cebf",
@@ -3063,6 +3321,153 @@
     "docs/reference/casting-and-abilities.md"
    ],
    "run": 50551209432
+  },
+  {
+   "name": "6669-qualified-entry-copy",
+   "pr": 6669,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "fbaff19d94873d479f2e199d50c475f92d9f9b46",
+   "digest": "cbfab213b0954caf961aa32da07280570bcbb5831050d6af5911d3287649ddfc",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.QualifiedCreatureEntryCopyInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.EntersAsCopyPoolGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.EntersAsCopyTerminationGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.QualifiedEntryCopyReaderTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.CopiedDefinitionCardsGuardTests",
+     "methods": [
+      "EveryFrameOfEveryDefinitionCard_IsOnItsTokenCopy_AndOnAPermanentThatBecomesItsCopy"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.DefinitionCaseRegistryTests",
+     "methods": [
+      "EveryRecordOfADefinition_HasExactlyOneExample"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.DefinitionFrameBuildGuardTests",
+     "methods": [
+      "EveryDefinitionCardTheGameKnows_IsBuiltByNameThroughTheOneRoute_AndHoldsWhatItsFramesSay"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/QualifiedCreatureEntryCopyInAGameTests.cs",
+    "Majik.Core.Tests/CardData/EntersAsCopyPoolGuardTests.cs",
+    "Majik.Core.Tests/CardData/EntersAsCopyTerminationGuardTests.cs",
+    "Majik.Core.Tests/CardData/QualifiedEntryCopyReaderTests.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-qualified-creature-entry-copy.tsv",
+    "Majik.Core/CardData/Defined/Generated/DeceptiveFrostkite.cs",
+    "Majik.Core/CardData/EntersAsCopyBinder.cs",
+    "Majik.Core/CardData/Records/deceptive-frostkite.tsv",
+    "Majik.Core/CardText/Families/QualifiedCreatureEntryCopyFamily.cs",
+    "Majik.Core/Definitions/Frames/QualifiedCreatureEntryCopyDef.cs",
+    "Majik.Core/Effects/CopyEffects.cs",
+    "Majik.Core/Effects/EntersAsCopy.cs",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50558765003,
+   "candidate": true
+  },
+  {
+   "name": "haven-full-admission-6673",
+   "pr": 6673,
+   "base": "761c510db576d3d31e7a185651c93a8428ac6327",
+   "head": "c672199b4f9567202b80acc16377fd8571d7c5c6",
+   "digest": "632fb7a46b5b950dd4202c0019a01daf1a7f7f4e7b2b496b8f12e4066cee8f23",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DoneRecords.ConstructedDefinitionTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.GraveyardReturnActivationInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.RestrictedTapManaInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.GraveyardReturnActivationWriterTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "LandRouteClassTests",
+     "methods": [
+      "EveryImplementedLand_CarriesEveryPrintedLine_InARealGame"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.ManaSpendRestrictionsInAGameTests",
+     "methods": [
+      "EveryPlayableRestrictedSource_HasAProbe_OrIsKnown"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests",
+     "methods": [
+      "AnAbilityTheSentenceDoesNotName_IsNotPaidFromTheSource",
+      "RestrictedManaAlreadyFloating_DoesNotPayAnAbilityTheSentenceDoesNotName",
+      "EveryRestrictedSource_IsInTheMatrix",
+      "AnAttackTax_IsNotPaidWithTheSourcesRestrictedMana"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionTests.cs",
+    "Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs",
+    "Majik.Core.Api.Tests/Families/GraveyardReturnActivationInAGameTests.Replay.cs",
+    "Majik.Core.Api.Tests/Families/GraveyardReturnActivationInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/GraveyardReturnActivationProof.cs",
+    "Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs",
+    "Majik.Core.Tests/CardText/Families/GraveyardReturnActivationWriterTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/EffectDefReturnCardFromGraveyardCase.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-graveyard-return-activation.tsv",
+    "Majik.Core/CardData/Defined/Generated/HavenOfTheSpiritDragon.cs",
+    "Majik.Core/CardData/Records/haven-of-the-spirit-dragon.tsv",
+    "Majik.Core/CardText/DefinitionSourceWriter.cs",
+    "Majik.Core/CardText/Families/GraveyardReturnActivationFamily.cs",
+    "Majik.Core/CardText/Families/GraveyardTargetPhrase.cs",
+    "Majik.Core/CardText/TargetSpecSource.cs",
+    "Majik.Core/Definitions/DefinitionTargets.cs",
+    "Majik.Core/Definitions/Effects/ReturnCardFromGraveyard.cs",
+    "Majik.Core/Targeting/Selector.cs",
+    "Majik.Core/Targeting/TargetEvaluator.cs",
+    "docs/reference/casting-and-abilities.md"
+   ],
+   "run": 50561656162
   }
  ]
 }

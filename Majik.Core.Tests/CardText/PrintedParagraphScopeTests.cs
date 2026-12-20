@@ -15,6 +15,73 @@ public sealed class PrintedParagraphScopeTests
     private const string GroupKeyword = "Creatures you control have haste.";
     private const string UpkeepExile = "At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.";
     private const string Activation = "{T}: draw a card.";
+    private const string Destroy = "{1}, Sacrifice this creature: Destroy target artifact or enchantment.";
+    private const string QualifiedCopy = "You may have this creature enter as a copy of a creature you control with power 4 or greater, "
+        + "except it's a Dragon in addition to its other types and it has flying.";
+    private const string ExtraLand = "You may play an additional land on each of your turns.";
+    private const string LandCountSelection = "{4}{G}{G}, {T}: Look at the top six cards of your library. You may reveal a creature card "
+        + "with mana value less than or equal to the number of lands you control from among them and put it onto "
+        + "the battlefield. Put the rest on the bottom in a random order.";
+
+    [Theory]
+    [InlineData(Destroy, false)]
+    [InlineData(Destroy, true)]
+    [InlineData(QualifiedCopy, false)]
+    [InlineData(QualifiedCopy, true)]
+    [InlineData(ExtraLand, false)]
+    [InlineData(ExtraLand, true)]
+    [InlineData(LandCountSelection, false)]
+    [InlineData(LandCountSelection, true)]
+    public void TheOrdinaryOccurrenceReadsBesideAnIdenticalQuotedCopy(string text, bool quotedFirst)
+    {
+        static CardEntity Creature(string oracle) => new() { Name = "Fixture", TypeLine = "Creature", OracleText = oracle };
+        WholeLineFamily family = text switch
+        {
+            Destroy => new DestroyTargetFamily(),
+            QualifiedCopy => new QualifiedCreatureEntryCopyFamily(),
+            ExtraLand => new AdditionalLandPlayStaticFamily(),
+            _ => new LandCountCreatureSelectionFamily(),
+        };
+        var reading = Assert.IsType<LineReading>(family.Read(Creature(text), text));
+        var citation = family.Cite(reading);
+        var grant = $"Other creatures you control have “{text}”";
+        var card = Creature(quotedFirst ? $"{grant}\n{text}" : $"{text}\n{grant}");
+        var lines = PrintedLines.Of(card);
+        var ordinary = lines[quotedFirst ? 2 : 1];
+        var quoted = lines[quotedFirst ? 1 : 2];
+
+        Assert.Null(family.Read(card, text));
+        Assert.Null(family.Uncite(citation, card));
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(text, card, out _));
+        Assert.Equal(reading, family.Read(card, ordinary));
+        Assert.Equal(reading, family.Uncite(citation, card, ordinary));
+        Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(ordinary, card, out _));
+        Assert.Null(family.Read(card, quoted));
+        Assert.Null(family.Uncite(citation, card, quoted));
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(quoted, card, out _));
+
+        var scopedOnly = Creature(grant);
+        Assert.Null(family.Read(scopedOnly, PrintedLines.Of(scopedOnly)[1]));
+        Assert.Null(family.Read(scopedOnly, text));
+        var ordinaryTwice = Creature($"{text}\n{text}");
+        Assert.Equal(reading, family.Read(ordinaryTwice, text));
+        Assert.All(PrintedLines.Of(ordinaryTwice).Skip(1), occurrence => Assert.Equal(reading, family.Read(ordinaryTwice, occurrence)));
+    }
+
+    [Theory]
+    [InlineData(ExtraLand)]
+    [InlineData(LandCountSelection)]
+    public void LootReadsItsOwnedLinesBesideAnIdenticalStationContinuation(string text)
+    {
+        WholeLineFamily family = text == ExtraLand ? new AdditionalLandPlayStaticFamily() : new LandCountCreatureSelectionFamily();
+        var card = new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = $"{text}\nStation\n8+| Flying\n{text}" };
+        var lines = PrintedLines.Of(card);
+        Assert.Null(family.Read(card, text));
+        var reading = Assert.IsType<LineReading>(family.Read(card, lines[1]));
+        Assert.Equal(reading, family.Uncite(family.Cite(reading), card, lines[1]));
+        Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(lines[1], card, out _));
+        Assert.Null(family.Read(card, lines[^1]));
+    }
 
     [Theory]
     [InlineData("Solved — " + Activation)]
@@ -374,6 +441,19 @@ public sealed class PrintedParagraphScopeTests
         Assert.Equal(PrintedParagraphContext.Station | PrintedParagraphContext.Quotation, lines[3].Context);
         Assert.Equal(PrintedParagraphContext.Station, lines[4].Context);
         Assert.All(lines.Skip(1), line => Assert.Equal(SectionKind.None, line.Section.Kind));
+    }
+
+    [Theory]
+    [InlineData("LEVEL 2-3", "", false, SectionKind.None, "")]
+    [InlineData("LEVEL 2+", "LEVEL 1-2\n", false, SectionKind.LevelBand, "1-2")]
+    [InlineData("{G}: Level 3", "{G}: Level 2\n", true, SectionKind.ClassLevel, "2")]
+    public void AQuotedSectionDoesNotChangeTheSourcesSection(string quoted, string before, bool isClass,
+        SectionKind kind, string label)
+    {
+        var lines = LineSplitter.Lines(before + $"Target creature gains “Flying.\n{quoted}\nVigilance.”\nWard {{2}}", isClass);
+        Assert.Equal(PrintedParagraphContext.Quotation, lines[^3].Context);
+        Assert.Equal(PrintedParagraphContext.None, lines[^1].Context);
+        Assert.Equal(new LineSection(kind, label), lines[^1].Section);
     }
 
     [Theory]

@@ -271,19 +271,20 @@ public static class Fx
     /// draw tally see it. The draw loop calls this only after replacements
     /// and only when a card is available (CR 614.1a, 704.5b).
     /// </summary>
-    private static ICard? CompleteDraw(Player player, ICard card)
+    private static bool CompleteDraw(Player player, ICard card, ref List<ICard>? drawn)
     {
-        if (player is null) throw new ArgumentNullException(nameof(player));
-        if (card is null) throw new ArgumentNullException(nameof(card));
-        player.Zones.Library.RemoveCard(card);
+        if (!player.Zones.Library.RemoveCard(card)) return false;
         player.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         // CR 614.6 / 903.9b — a commander its owner put into the command zone
         // instead was not put into a hand: no card was drawn.
-        if (card.Zone != ZoneType.Hand) return null;
-        player.RecordCardDrawn();
-        EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player));
-        return card;
+        if (card.Zone == ZoneType.Hand)
+        {
+            player.RecordCardDrawn();
+            EventBusRegistry.Get(player)?.Publish(new CardDrawnEvent(card, player));
+            (drawn ??= []).Add(card);
+        }
+        return true;
     }
 
     /// <summary>
@@ -342,9 +343,7 @@ public static class Fx
             return player.Replacements?.Has<DrawCardIntent>() == true;
         }
 
-        if (CompleteDraw(player, library[0]) is { } card)
-            (drawn ??= []).Add(card);
-        return true;
+        return CompleteDraw(player, library[0], ref drawn) || player.Replacements?.Has<DrawCardIntent>() == true;
     }
 
     /// <summary>

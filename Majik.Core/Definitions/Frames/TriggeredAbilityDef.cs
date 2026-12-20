@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -90,11 +91,19 @@ public abstract record TriggerDef : IDefinitionData
     /// onto the battlefield attacking.</summary>
     public sealed record AttacksSelf(string? PrintedReference = null) : TriggerDef
     {
+        /// <summary>A qualification of the attack event itself (CR 508.3a, 603.2), evaluated at declaration.</summary>
+        public ConditionDef? While { get; init; }
+
         internal override string Words => "attacks";
 
         internal override Referent Referent => Referent.Source;
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnAttackSelf(source);
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            While is { } condition ? BindQualified(source, builtFor, condition.AsFilter()) : Triggers.OnAttackSelf(source);
+
+        private static ITriggerCondition BindQualified(ICard source, Player builtFor, ObjectFilter filter) =>
+            new EventTriggerCondition<CreatureAttacksEvent>((e, ability) => ReferenceEquals(e.Attacker, source)
+                && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
     }
 
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
@@ -287,6 +296,16 @@ public abstract record TriggerDef : IDefinitionData
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new PermanentsBecomeTargetsCondition(What, builtFor);
+    }
+
+    /// <summary>The beginning of combat on any active player's turn (CR 507.2, 603.2).</summary>
+    public sealed record EachCombat : TriggerDef
+    {
+        private static readonly ITriggerCondition Condition =
+            new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.BeginningOfCombat);
+
+        internal override string Words => "beginning of each combat";
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>

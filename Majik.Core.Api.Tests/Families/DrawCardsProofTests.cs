@@ -127,12 +127,12 @@ public sealed class DrawCardsProofTests(ITestOutputHelper output)
     }
 
     /// <summary>The cards that the family's claims make playable: each prints the draw beside a paragraph of one other proved
-    /// kind. Their other lines are claimed by their own families (a pump, cycling, a type cycling, proliferate, an affinity).</summary>
+    /// kind. Their other lines are claimed by their own families, including the extra land play.</summary>
     internal static readonly string[] Unlocked =
     [
         "Afflict", "Aggressive Urge", "Befuddle", "Bewilder", "Defiant Strike", "Fleeting Distraction", "Rebellious Strike",
         "Shocking Grasp", "Sugar Rush", "Boon of the Wish-Giver", "Hieroglyphic Illumination", "Lórien Revealed", "Mental Journey",
-        "Thoughtcast", "Contentious Plan", "Steady Progress", "Moment of Defiance", "Wildsize",
+        "Thoughtcast", "Contentious Plan", "Steady Progress", "Moment of Defiance", "Wildsize", "Explore",
     ];
 
     /// <summary>The cards whose only paragraph is the draw.</summary>

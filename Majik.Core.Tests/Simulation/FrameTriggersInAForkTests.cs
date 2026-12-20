@@ -87,6 +87,11 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 507.2, 603.2: the combat belongs to another seat, while the firing doubles its own team.
+        ["EachCombat"] = new(new TriggerDef.EachCombat(),
+            new EffectDef.DoublePowerAndToughness(new Affected.Each(Selector.Permanents(
+                ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), distributive: true)),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.BeginningOfCombat, game.Carol))),
         // CR 601.2i, 113.7a: the firing keeps its controller if both the permanent and spell leave.
         ["SpellCast"] = new(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)),
             new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>
@@ -127,7 +132,7 @@ public sealed class FrameTriggersInAForkTests
     };
 
     /// <summary>The event of a two-event trigger that <see cref="Shapes"/> does not fire, each half carried alone, and the other
-    /// forms of an entry trigger.</summary>
+    /// forms of entry and attack triggers.</summary>
     private static readonly Dictionary<string, Shape> OtherHalves = new(StringComparer.Ordinal)
     {
         // CR 603.6c, 603.10a, 700.4
@@ -136,6 +141,14 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6a, 603.2
         ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 508.3a: a changeling arriving after declaration cannot undo the firing.
+        ["AttacksSelf: while"] = new(new TriggerDef.AttacksSelf
+            { While = new ConditionDef.YouControlNone(ObjectFilter.Is(CardSubtype.Dinosaur) & ObjectFilter.Other) },
+            Pump(2, 0), async (game, bearer) =>
+            {
+                await Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob));
+                game.Enter(game.Alice, "Universal Automaton");
+            }),
         // CR 603.6a, 603.2: "another creature with power 2 or less", and the permanent that entered is this firing's "it".
         ["ObjectEnters: another, and it"] = new(new TriggerDef.ObjectEnters(TriggerPlayer.You,
                 ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtMost(2), Another: true),
@@ -229,7 +242,7 @@ public sealed class FrameTriggersInAForkTests
     public Task EveryFrameShape_IsCarriedWhileItWaitsAndWhileItIsStacked_AndResolvesInTheCopyOnly(
         string name, bool stacked, bool supplied) => CarriedAsync(name, Shapes[name], stacked, supplied);
 
-    [Theory] // Each of the two events of "enters or dies" and "enters or attacks" is carried on its own.
+    [Theory] // Multiple event heads and qualified variants carry the firing they produced.
     [MemberData(nameof(OtherHalfCases))]
     public Task TheOtherHalfOfATwoEventTrigger_IsCarriedToo(string name, bool stacked, bool supplied) =>
         CarriedAsync(name, OtherHalves[name], stacked, supplied);

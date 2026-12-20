@@ -365,6 +365,9 @@ public static class RuleEffects
     public static DefinedStaticEffect SearchNeedsPayment(Permanent source) =>
         Static(source, new RuleChange.SearchNeedsPayment(), new RuleBinding(static _ => false));
 
+    internal static DefinedStaticEffect AdditionalLandPlay(Permanent source) =>
+        Static(source, new RuleChange.AdditionalLandPlay(), new RuleBinding(static _ => false));
+
     /// <summary>CR 702.11, 514.2 — "<paramref name="players"/> gain hexproof until end
     /// of turn": the grant is the player registry's, the duration this effect's.</summary>
     public static DefinedEffect PlayersHaveHexproofThisTurn(IEnumerable<Player> players)

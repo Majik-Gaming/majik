@@ -46,6 +46,15 @@ public sealed record CopyExceptions(
     internal CopySpec ApplyTo(CopySpec copied)
     {
         var values = copied.Values;
+        var types = (SetTypeLine?.Types ?? values.Types).Union(AddTypes ?? []);
+        var subtypes = SetTypeLine is { } line ? values.Subtypes.Intersect(line.RetainSubtypes) : values.Subtypes;
+        if (AddSubtypes is { Length: > 0 } additions)
+        {
+            // CR 205.3d, 707.2: an animated permanent can qualify as the source,
+            // but its copied card types must support any creature type the exception adds.
+            subtypes = subtypes.Union(types.CanHaveCreatureTypes()
+                ? additions : additions.Where(subtype => !CreatureTypes.IsCreatureType(subtype)));
+        }
         return copied with
         {
             Values = values with
@@ -55,9 +64,8 @@ public sealed record CopyExceptions(
                 Colors = Colors?.ToImmutableHashSet() ?? values.Colors,
                 Power = PowerToughness?.Power ?? values.Power,
                 Toughness = PowerToughness?.Toughness ?? values.Toughness,
-                Types = (SetTypeLine?.Types ?? values.Types).Union(AddTypes ?? []),
-                Subtypes = (SetTypeLine is { } line ? values.Subtypes.Intersect(line.RetainSubtypes) : values.Subtypes)
-                    .Union(AddSubtypes ?? []),
+                Types = types,
+                Subtypes = subtypes,
                 Supertypes = values.Supertypes.Except(RemoveSupertypes ?? []),
                 Abilities = values.Abilities.AddRange((AddKeywords ?? [])
                     .Where(k => !values.Abilities.Any(a => a.Def is AbilityDef.Keyword has && has.Name == k))

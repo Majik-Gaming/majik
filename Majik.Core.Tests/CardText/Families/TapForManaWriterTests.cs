@@ -14,6 +14,7 @@ namespace Majik.Core.Tests.CardText.Families;
 public sealed class TapForManaWriterTests
 {
     private static readonly WholeLineFamily Family = new TapForManaFamily();
+    private const string DragonMana = "{T}: Add one mana of any color. Spend this mana only to cast a Dragon creature spell.";
 
     private static GeneratedCard Card(string line) =>
         Written(Row("Zz Fixture Stone", "Artifact", line, cost: "{2}", power: null, toughness: null));
@@ -144,10 +145,38 @@ public sealed class TapForManaWriterTests
     [Fact]
     public void TheRestrictedLineCannotBeDetachedFromAStationParagraph()
     {
-        const string text = "{T}: Add one mana of any color. Spend this mana only to cast a Dragon creature spell.";
-        var card = Row("Zz Fixture Station", "Artifact — Spacecraft", "Station\n4+ | " + text, cost: "{2}", power: null, toughness: null);
-        Family.Read(card, text).Should().BeNull();
-        Family.Read(card, "4+ | " + text).Should().BeNull();
+        var card = Row("Zz Fixture Station", "Artifact — Spacecraft", "Station\n4+ | " + DragonMana,
+            cost: "{2}", power: null, toughness: null);
+        Family.Read(card, DragonMana).Should().BeNull();
+        Family.Read(card, "4+ | " + DragonMana).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Other lands you control have “{0}”\n{0}", 2, 1)]
+    [InlineData("{0}\nOther lands you control have “{0}”", 1, 2)]
+    [InlineData("{0}\nStation\n4+ | {0}", 1, 3)]
+    public void OnlyTheOwnedRestrictedManaOccurrenceReadsBesideAnIdenticalScopedAbility(
+        string oracleFormat, int ownedNumber, int scopedNumber)
+    {
+        const string citation = "family:tap-for-mana(any color;Dragon)";
+        var card = Row("Zz Mana Scope Fixture", "Land", string.Format(oracleFormat, DragonMana),
+            cost: null, power: null, toughness: null);
+        var lines = PrintedLines.Of(card);
+        var owned = lines[ownedNumber];
+        var scoped = lines[scopedNumber];
+        var expected = new LineReading(Family.Name, "any color;Dragon");
+
+        Family.Read(card, DragonMana).Should().BeNull();
+        Grammar.Engine.ReadLine<LineReading>(DragonMana, card, out _).Should().BeNull();
+        Family.Uncite(citation, card).Should().BeNull();
+        Family.Read(card, scoped).Should().BeNull();
+        Grammar.Engine.ReadLine<LineReading>(scoped, card, out _).Should().BeNull();
+        Family.Uncite(citation, card, scoped).Should().BeNull();
+        Family.Read(card, owned).Should().Be(expected);
+        Grammar.Engine.ReadLine<LineReading>(owned, card, out _).Should().Be(expected);
+        Family.Uncite(citation, card, owned).Should().Be(expected);
+        Family.Define(expected)!.Value.Should().Equal(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
+            SpendOnly: CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon)));
     }
 
     // The writer takes exactly what the family defines: any other list of outputs is another shape.

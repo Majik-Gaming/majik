@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///
 /// X-scaled, multi-target generalisation of the copy-a-permanent token
 /// mechanic shared by <see cref="CacklingCounterpartFactory"/> /
-/// <see cref="EsikasChariotFactory"/>. The single chosen X both fixes the
+/// Esika's Chariot. The single chosen X both fixes the
 /// number of targets AND the number of copies each target makes (CR 107.3),
 /// so N chosen targets spawn N copies each (N*N tokens total).
 ///

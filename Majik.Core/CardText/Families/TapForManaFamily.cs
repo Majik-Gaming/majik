@@ -88,12 +88,14 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         : Fixed.IsMatch(parameters) ? [parameters]
         : [];
 
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
+        printed.Face is null ? ReadLine(text, card) : null;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (text.StartsWith(RestrictedHead, StringComparison.Ordinal))
         {
             return text.EndsWith('.') && PrintedSpendRestriction.ReadFixedCreatureSpell(text[RestrictedHead.Length..^1]) is { } subtype
-                && (card is null || LineText.UnconditionalParagraph(card, text) is { Face: null })
                 ? new LineReading(Name, RestrictedParameters + subtype) : null;
         }
         if (Shape.Match(text) is not { Success: true } m) return null;

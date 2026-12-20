@@ -209,7 +209,13 @@ Every cast and activation stage has a `DryRun`: whether the step has a legal ans
 
 Playing the hidden card (#5662 step 2): `EffectDef.PlayExiledCard(If)` is "You may play the exiled card without paying its mana cost if <condition>" (the access line of the hideaway lands, `CardText/Families/PlayExiledCardActivationFamily`). The condition is asked as the ability resolves (CR 608.2c) by `ConditionDef.Holds`, with "you" the ability's controller and the source as its last known information (CR 608.2h); the costs were paid at activation (CR 602.2b) whether or not it holds. The card is one `ResolutionContext.ExiledWith(source)` returns, the object's own link and never another permanent's (CR 607.2a, 400.7). If several linked cards are playable, the controller chooses the next card to play or stops (CR 607.3, 608.2f–g). The effect rechecks the unplayed linked objects after each attempt. With only one playable card it asks the usual yes/no question. Either offer names a card only to a seat that may look at it. The bot checks the same condition and visible plays before choosing whether to activate. An unviewable card remains unknown to the bot. The legality check and play read the face that would be played while preserving the face-down exile record for other viewers and the move out of exile (CR 406.3a). A spell is cast through `GameContext.CastWhileResolving` with `EffectCast.WithoutPaying()` (timing is waived, CR 608.2g). A land is played through `GameContext.PlayLandWhileResolving`, which judges `LandPlay.WhyNot(..., byEffect: true)`: an effect cannot let a player play a land when it is not their turn (CR 305.3) or when they have no land play left (CR 305.2b), and that part of the effect is ignored; the step and the stack do not matter, and the play counts as the turn's land play. A modal double-faced card whose back is a land is offered as a cast or as that land. What the effect's conditions read is stored once: `TurnState` has each opponent's damage taken this turn (`MostDamageDealtToOneOpponent`, the one a #6301 "was dealt damage this turn" condition reads too) and the creatures each player declared as attackers in any combat (`CreaturesDeclaredAsAttackersBy`, CR 508.1; a creature that entered attacking was not declared and is not counted). Their `ObjectFilter` leaves are `ObjectFilter.LiveOnly`: asked of the live game by `LiveDefinition.Matches` and refused by the layer engine and by the static combat-rule readers (`LiveDefinition.Supports` is false). Rulings relied on: the Windbrisk Heights and Spinerock Knoll rulings (three different creatures declared in any combat; seven damage to one opponent from any sources, the Knoll need not have been on the battlefield); no published ruling covers the land timing, so it is the rules above.
 
+A spell can increase the resolving controller's land-play allowance for the current turn (CR 305.2). The allowance changes before any following spell paragraph resolves (CR 608.2c), and the normal land-play action uses it after resolution. A fork carries each seat's land plays already used and any current turn allowance (CR 305.2a–b). The allowance expires in cleanup, and the tally resets when the next turn begins. CR 305.3 still requires the controller's own turn.
+
+`StaticAdditionalLandPlayDef` contributes one to its current controller's allowance while the source is on the battlefield and has the ability (CR 305.2a, 611.3a). `LandDropTracker` compares the current allowance with the plays already used. A copy gets its own contribution, and a control change transfers the contribution without changing either player's tally.
+
 ## Turning a face-down permanent face up (CR 116.2b, 701.40b, 708.7; #3914)
+
+Reality Shift combines the shared exile instruction with an instruction for the target's controller. After exile, the spell reads the same battlefield object's controller from last known information. If the target stays on the battlefield, it uses the current controller (CR 608.2c, 608.2h). Manifest puts that player's top card through the awaited entry transaction, so the affected player can answer any entry choice and a redirected move keeps the underlying card (CR 616.1, 701.40).
 
 The client presents each offered cost to the controller, including when turning face up is the only available action. Cancelling payment leaves that player with priority and the card hidden. After a successful turn-up, the public `PermanentTurnedFaceUp` payload links `faceDownId` to `cardId`. Use that link to keep selection, combat, and attachments on the same permanent. Revealing a departing card does not send this event.
 
@@ -233,7 +239,14 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 ## Abilities + effects
 
+`DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
+
 A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
+
+Esika's Chariot creates its two Cat Tokens in one instruction. Creation replacements see the total count, and all the
+resulting tokens enter before their move events are announced (CR 614.16, 701.7a). A declared attack by the Chariot gives
+each firing one controlled token target. At resolution the firing rechecks that target and copies its copiable values
+through `TokenFactory.CreateCopiesAsync` (CR 508.3a, 603.3d, 608.2b, 707.2).
 
 A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
 template or legacy definition, or `EffectDef.Draw` in a typed spell definition.
@@ -244,8 +257,8 @@ proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
 608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
 controller of that occurrence.
 
-Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121): the target slot and the amount, with the resolving
-object as the source (CR 120.1, 609.7), never named by the record. It deals through `DamageFunnel.DealWithResultAsync`, which
+Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121), with the resolving object as the default source
+(CR 120.1, 609.7). It deals through `DamageFunnel.DealTogetherAsync`, which
 asks the replacement bus once with the live resolution, so the affected seat is asked to order two replacements of the damage
 and the resolution waits for the answer with nothing dealt and no change checkpoint held (CR 616.1). What the replacements leave
 (recipient, amount) is committed once by the code the synchronous entry commits with, after checking the recipient is still
@@ -255,6 +268,14 @@ While the affected seat is asked, the question is part of the saved game: a snap
 and deals the damage once, a sandbox fork answers it on its own copy of the replacements and shields, and a seat that leaves
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
+
+A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
+the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
+remain legal targets. The damage uses the dealer's identity, lifelink and the source qualities checked by protection
+(CR 120.7, 208.3, 400.7, 608.2b, 608.2h).
+The trample-excess instruction compares that damage with lethal damage on the target creature, using its marked damage
+and the dealer's deathtouch. It sends the excess to the target's current controller in the same damage event, before
+replacement or prevention effects apply (CR 120.4a).
 
 Damage one spell or ability deals to several recipients is one event, dealt by one `DamageFunnel.DealTogetherAsync` call
 (CR 120.4), never a loop of single deals. Each entry names a recipient, an amount and, when it isn't the resolving object, a
@@ -281,17 +302,29 @@ damage marked otherwise (120.3d-e), and a battle loses defense (120.3h). For exa
 adds creature to a planeswalker's types, wither removes loyalty and puts counters on it. Lifelink
 gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
 
+When a damage replacement reads “a creature you control”, `DamageIntent` reads the source's effective battlefield type and controller. A departed source uses the snapshot for its original object (CR 109.2, 400.7, 608.2h).
+
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
+
+The targetability check reads the current characteristics of an ability's source while that object remains on the battlefield. Once it leaves, protection and hexproof from a quality use the snapshot for that exact source object (CR 400.7, 608.2b, 702.11d, 702.16b).
 
 An effect that reads “the chosen creature” uses the earlier choice made by that source object. The choice is held by object identity and can be read from the source’s last-known information after it is sacrificed. A copy entering the battlefield makes its own choice (CR 607.2d, 614.12, 707.2). A stack copy keeps the original’s targets and can replace a target before announcement when the copying instruction allows it. A replacement keeps the unchanged targets’ identities (CR 115.7, 707.10c).
 
 The target phrase reader builds a battlefield selector from the printed terms in `TargetSpec`. `TargetEvaluator` uses that selector to offer the choice and check it again on resolution (CR 601.2c, 602.2b, 608.2b). A status before a creature subtype list applies to the whole list. A list of statuses shares the noun that follows it. In "artifact creature or black creature", each branch keeps its own restriction. In "Saga or enchantment creature you control", either branch must be under the chooser's control. The reader refuses mixed nouns when it cannot establish the scope of a status or a trailing characteristic.
+
+Decimate requires four declarations, and the same artifact creature can fill both the artifact and creature slots.
+After checking each slot's legality, the spell destroys the surviving objects simultaneously, with one attempt per
+object (CR 115.3, 601.2c, 608.2b, 608.2f).
+
+A typed target in your graveyard uses `Selector.CardsIn` with ownership outside the type and subtype alternatives. `TargetEvaluator` reads the chooser's graveyard and rechecks the held object on resolution (CR 109.5, 400.7, 608.2b). Returning that card to hand uses the same awaited zone move as other resolution effects. Paying a tap and sacrifice cost can move the source before that target is returned (CR 113.7a, 602.2b, 701.21a).
 
 "Attacking alone" reads the current attackers (CR 506.5). "Blocking this creature" reads the blocker assignment and the source object's identity (CR 509.1g, 509.4). A copied activation keeps its source, and an ability of a copied permanent uses the copy as its source (CR 707.2, 707.10b). "Commander" reads the designated card (CR 903.3).
 
 `Majik.Core/Abilities/` — the four ability shapes (`ActivatedAbility`, `TriggeredAbility` + `TriggerManager`, `StaticAbility` + `StaticAbilityManager`, `IReplacementEffect<T>` on the game's `ReplacementBus`, `Majik.Core/Effects/`) plus `ManaAbility`. Effects live under `Majik.Core/Effects/` (each `IEffect` is its own class; one-shot effects are also built inline via `Fx.Inline`). Costs (`Majik.Core/Costs/`), targeting (`Majik.Core/Targeting/`), spells (`Majik.Core/Spells/`) are separate subsystems composed by the cast and activation stages and by `ManaAbilityActivator` in `Majik.Core/Services/`.
 
 The fixed team-pump template resolves through `EffectDef.ModifyPt`. `Affected.Each` reads current creature types and compares each permanent's controller with the resolving spell or ability's controller (CR 109.5, 707.10). It captures one group before registering the layer 7c bonuses together (CR 611.2c, 613.4c). A control change preserves the bonus for the same permanent. A later arrival or a returned object receives no bonus from that resolution (CR 400.7). Cleanup expires the effect (CR 514.2).
+
+`QuantityDef.InView` reads the greatest effective power among the creatures the resolving controller controls. `EffectDef.WhereX` fixes that value before applying the instructions and floors the additive bonus at zero (CR 107.1b, 107.2, 608.2h, 611.2d). The keyword grant and power and toughness modifier share the group picked at resolution. A spell copy measures for its own controller when it resolves (CR 109.5, 707.10).
 
 A granted ability's source is its bearer. Its "you" at resolution comes from `rc.Controller` or `rc.You(bearer)` (CR 109.5, 113.8, 603.3a). `GrantedAbilityPlayerCaptureGuardTests` checks that a builder uses the original player only to construct the ability. `RetireTriggeredAbility` removes its registration and preserves queued firings. `GrantedLeavesTheBattlefieldTriggerGuardTests` covers each grant route.
 
@@ -337,9 +370,13 @@ Explicitly enqueueing a typed modal trigger while its earlier firing is unresolv
 
 A typed trigger with one required targetless mode uses the existing mode prompt before the stack entry is published (CR 603.3c, 700.2b). Its choice and proof trace belong to that entry. A game fork carries the entry with its announced choice, and a firing that still waits makes its choice in the fork. Replay uses the recorded mode answer and the existing prompt contract.
 
+Each typed modal firing has its own identity from the time it is queued (CR 603.3). `OntoTheStack.CopyTriggeredMode` takes a live entry and gives the copy a fresh identity and its own controller. The copy carries the entry's announced mode, source incarnation and triggering event data (CR 700.2g, 707.10, 707.10b), and enters the stack through the same publisher as other abilities.
+
 A replacement can add a battlefield entry to the zone event being prepared through either token creation API. The enclosing operation prepares the contributed entrants and their choices on the same board. A nested awaited move returns after enlisting its objects. Entry callbacks and the creation result list reflect the committed entrants when the enclosing operation finishes. If a seat leaves during preparation, the retry retains completed one-shot replacements and the identity of each object a replacement contributed. A one-shot replacement applied to a contributed entrant therefore still applies to that same entrant (CR 614.5, 616.1, 800.4a). A bulk instruction across several graveyards submits all its cards together, so a look-back condition counts the event once (CR 603.2c, 603.10a).
 
 For a typed upkeep trigger such as Colossal Majesty's, `TriggeredAbilityDef.If` checks the firing controller's battlefield when the event matches and again when the ability resolves (CR 603.3a, 603.4). The check uses current power after continuous effects (CR 613.1g, 613.4). A change to the source after triggering leaves the firing's controller intact (CR 113.7a, 113.8). A game fork carries the condition as definition data and checks its own board when the restored firing resolves.
+
+`TriggerDef.AttacksSelf.While` qualifies the attack declaration. It checks who controls the attacker and the permanents as they exist at that declaration (CR 508.3a, 109.5). A firing that already qualified resolves with its saved controller and source object. A stun counter placed on that source follows the normal counter replacement and untap rules (CR 400.7, 122.1d, 122.6).
 
 A resolution instruction about the power of a triggering spell reads its captured cast occurrence as it reaches that instruction (CR 608.2c, 608.2h). Each conditional checks the spell's current power on the stack or the power frozen when it left. Damage that uses the ability source's power reads the source then, including its exact battlefield snapshot after departure. The damage funnel handles one event for all live opponents in APNAP order (CR 101.4, 102.3, 120.4, 800.4a).
 
