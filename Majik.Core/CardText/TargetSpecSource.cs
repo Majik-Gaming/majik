@@ -54,6 +54,7 @@ internal static class TargetSpecSource
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
         ObjectFilter.HasCardSupertype { Supertype: var supertype } => $"ObjectFilter.Is(CardSupertype.{supertype})",
         ObjectFilter.IsAToken => "ObjectFilter.Token",
+        ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => $"ObjectFilter.Is(CardSubtype.{subtype})",
         ObjectFilter.WithKeyword { Keyword: var keyword } => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(keyword)})",
         ObjectFilter.Not { A: ObjectFilter.WithKeyword keyword } => $"!{WriteFilter(keyword)}",
