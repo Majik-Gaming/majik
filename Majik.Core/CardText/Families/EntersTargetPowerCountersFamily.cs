@@ -31,10 +31,10 @@ public sealed class EntersTargetPowerCountersFamily : WholeLineFamily, IAbilityS
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348777005" };
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         text.StartsWith("When this enchantment enters, put X ", StringComparison.Ordinal) && text == Wording.Value
         && card is { Faces.Count: 0, Layout: null or "normal" } && LineText.HasOneFace(card) && LineText.IsA(card, "Enchantment")
-        && LineText.UnconditionalParagraph(card, text) is { Face: null }
+        && printed.Face is null
             ? new LineReading(Name, Partition) : null;
 
     private static bool IsPartition(LineReading reading) =>
