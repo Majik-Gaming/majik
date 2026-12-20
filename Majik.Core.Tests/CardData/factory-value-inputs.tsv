@@ -12,7 +12,6 @@ Archon of Cruelty	targetAgent	Legacy factory overload retained until #4631.
 Archon of Emeria	allPlayersResolver	Legacy factory overload retained until #4631.
 Ardent Plea	onCascadeResolved	Legacy factory overload retained until #4631.
 Ardent Plea	willCast	Legacy factory overload retained until #4631.
-Atarka, World Render	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Augur of Bolas	choosePick	Legacy factory overload retained until #4631.
 Augur of Bolas	onEtbResolved	Legacy factory overload retained until #4631.
 Bane of Bala Ged	agentSelector	Legacy factory overload retained until #4631.

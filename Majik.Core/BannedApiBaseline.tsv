@@ -159,9 +159,6 @@ non-static card lambda	CardData/Factories/AssassinsTrophyFactory.cs	2
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/AssaultStrobeFactory.cs	1
 non-static card lambda	CardData/Factories/AssaultStrobeFactory.cs	2
 non-static card lambda	CardData/Factories/AsylumVisitorFactory.cs	3
-AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/AtarkaWorldRenderFactory.cs	1
-Card.HasSubtype(CardSubtype)	CardData/Factories/AtarkaWorldRenderFactory.cs	2
-non-static card lambda	CardData/Factories/AtarkaWorldRenderFactory.cs	2
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/AtarkasCommandFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/AtarkasCommandFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/AtarkasCommandFactory.cs	1

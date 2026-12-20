@@ -173,6 +173,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
             return null;
+        if (trigger is TriggerDef.ObjectAttacks && read is EffectDef.GrantKeywords
+            && !AttackingSubtypeDoubleStrikePartition.Matches(mandatory))
+            return null;
         return (mandatory, targets);
     }
 
