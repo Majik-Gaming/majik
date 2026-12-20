@@ -656,3 +656,9 @@ Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Multiplayer.TargetingBef
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.3b: pre-payment targeting and payment triggers enter APNAP order
 Majik.Core/Domain/DomainEvents/TargetsChosenEvent.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c and 602.2b: one committed event from provisional target choices
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.MixedControllerTriggerModeReplayTests	-	#6586: replay modes chosen in APNAP order after a control change
+Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Standing library sight, provisional stacks and real cast/activation payment
+Majik.Core/Cards/SeatCardView.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Private and public top-card visibility by recipient
+Majik.Core/Rules/LibraryTopProposalVisibility.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	The new top stays concealed during a proposal's costs and reversal
+Majik.Core/Game/Proposals/ProposalPipeline.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Both proposal procedures honor CR 401.5
+Majik.Core/Services/ManaAbilityActivator.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Standalone and nested mana activation release the correct scope
+Majik.Core/Stack/Stack.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Stack addition publishes the new top at the cast commit boundary

@@ -75,7 +75,8 @@ internal sealed class BecomeCast : ICastStage
         // with nothing published in between.
         context.Stack.EndCast(card);
         // CR 601.2i — commit the cast and the target announcement made at CR 601.2c.
-        Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, new SpellCastEvent(spell), proposal.Targeting);
+        Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, new SpellCastEvent(spell),
+            proposal.Targeting, context.LibraryTopSight);
 
         // CR 700.14, 603.3: a completed cast publishes the firings its mana
         // payment matched, even if the source left in the rest of the payment.
