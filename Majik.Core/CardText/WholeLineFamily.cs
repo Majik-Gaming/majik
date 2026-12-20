@@ -80,9 +80,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     public LineReading? Read(Phrase phrase, IGrammar grammar)
     {
         var card = phrase.Card ?? (grammar as Grammar.Session)?.Card;
-        return card is not null && phrase.Occurrence is { } printed && printed.RecordText == phrase.Text
-            ? Read(card, printed)
-            : Read(card, phrase.Text);
+        if (phrase.Occurrence is not { } printed) return Read(card, phrase.Text);
+        return card is not null && printed.RecordText == phrase.Text ? Read(card, printed) : null;
     }
 
     /// <summary>The printed line with the card's own name, and "this &lt;its own type&gt;", written as <see cref="OwnName"/>, the way a
@@ -99,7 +98,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     /// <summary>Read an occurrence supplied by <see cref="PrintedLines.Of"/> for the specified card.</summary>
     internal LineReading? Read(CardEntity card, PrintedLine printed) =>
-        LineText.IsUnconditional(printed) ? ReadPrintedLine(printed, card, printed.RecordText) : null;
+        PrintedLines.Contains(card, printed) && LineText.IsUnconditional(printed)
+            ? ReadPrintedLine(printed, card, printed.RecordText) : null;
 
     protected virtual LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         ReadLine(text, card);
