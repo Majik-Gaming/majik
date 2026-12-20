@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treetop Sentinel	hash	c40c4ae9fdf07731	
+Treetop Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Bird Soldier 2/3
+Treetop Sentinel	1	family:intrinsic-color-protection(flying;green)	Flying, protection from green

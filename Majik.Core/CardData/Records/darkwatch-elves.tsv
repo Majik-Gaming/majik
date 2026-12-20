@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darkwatch Elves	hash	3cd108e86f4cbce5	
+Darkwatch Elves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf 2/2
+Darkwatch Elves	1	family:intrinsic-color-protection(black)	Protection from black
+Darkwatch Elves	2	family:cycling({2})	Cycling {2}

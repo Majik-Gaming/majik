@@ -119,6 +119,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
+            if (trigger is TriggerDef.SpellCast { IsNoncreature: true }) return null;
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
                 ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)
@@ -162,6 +163,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
         if ((trigger is TriggerDef.ObjectEnters { SaysWhen: true } || read is EffectDef.ReturnSelfToOwnersHand)
             && !DragonEntryReturnPartition.Matches(mandatory)) return null;
+        if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
+            && !CastTokenOrCountersLineFamily.IsNoncreatureCounters(mandatory)) return null;
         if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
             return null;

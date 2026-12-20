@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voice of Law	hash	4770097b88077f07	
+Voice of Law	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 2/2
+Voice of Law	1	family:intrinsic-color-protection(flying;red)	Flying, protection from red

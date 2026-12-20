@@ -1,0 +1,4 @@
+card	line	proved by	text
+Valeron Outlander	hash	b0de17a7cb4447e2	
+Valeron Outlander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Human Scout 2/2
+Valeron Outlander	1	family:intrinsic-color-protection(black)	Protection from black
