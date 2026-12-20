@@ -175,19 +175,6 @@ public class TriggerWiringAuditTests
             ["Fertile Ground"] =
                 "Mana trigger (CR 605.1b) wired in Create(Player, TriggerManager?) overload; " +
                 "same pattern as Overgrowth.",
-
-            // ── Stormbreath Dragon ──
-            // "At the beginning of your end step, if this creature is monstrous,
-            //  each opponent loses 1 life for each card in their hand."
-            // The "becomes monstrous" trigger is handled INLINE by the monstrosity
-            // activation closure (StormbreathDragonFactory doc: "invokes the
-            // becomes-monstrous trigger inline rather than firing as a separate
-            // triggered ability on the stack — v1"). The trigger text matches
-            // HasTriggerText but the factory deliberately avoids ITriggeredAbility.
-            ["Stormbreath Dragon"] =
-                "v1 defer: 'At the beginning of your end step, if monstrous' check is handled " +
-                "inline by the monstrosity activation closure, not as an ITriggeredAbility. " +
-                "See StormbreathDragonFactory doc.",
         };
 
     // ──────────────────────────────────────────────────────────────────────

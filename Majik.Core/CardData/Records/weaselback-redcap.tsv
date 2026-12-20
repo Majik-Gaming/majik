@@ -1,0 +1,4 @@
+card	line	proved by	text
+Weaselback Redcap	hash	6af20e2cd3f81d8a	
+Weaselback Redcap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Knight 1/1
+Weaselback Redcap	1	family:pump-until-end-of-turn(fixed-self-power;2;0;{1}{R})	{1}{R}: This creature gets +2/+0 until end of turn.

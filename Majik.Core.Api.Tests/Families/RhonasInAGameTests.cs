@@ -58,7 +58,8 @@ public sealed partial class RhonasInAGameTests
     {
         var row = new CardEntity { Name = Rhonas, TypeLine = "Creature", OracleText = line };
         new PumpUntilEndOfTurnFamily().Read(row, line).Should().BeNull();
-        PumpUntilEndOfTurnFamily.ReadFrame(row, line).Should().BeNull();
+        var printed = PrintedLines.Of(row).Should().ContainSingle(occurrence => occurrence.Number == 1).Which;
+        PumpUntilEndOfTurnFamily.ReadFrame(row, printed).Should().BeNull();
     }
 
     [Theory]

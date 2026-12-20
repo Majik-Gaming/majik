@@ -1541,11 +1541,12 @@ public static class OracleActivatedAbilityBinder
             }
             var restricted = line.StartsWith(Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal)
                 || line.StartsWith(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal);
-            var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, line)
+            var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.SelfKeywordGrantFamily.ReadFrame(entity, line)
                 ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line)
                 ?? CardText.Families.TapCostEffectFamily.ReadFrame(entity, line)
                 ?? CardText.Families.SourceCounterDrawFamily.ReadFrame(entity, printed)
+                ?? CardText.Families.CommanderLifelinkFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.AttackPermissionThisTurnFamily.ReadFrame(entity, line)
                 ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)

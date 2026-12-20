@@ -92,10 +92,10 @@ public partial class ZoneService
             .Select(card => new ZoneMove(card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause }).ToArray(), ctx);
     }
 
-    private void ApplyMove(ZoneMove move, ZoneType fromZone)
+    private void ApplyMove(ZoneMove move, ZoneType fromZone, Zone? libraryCastStack = null)
     {
-        var intent = IntentFor(move, fromZone);
-        if (intent is null || TryStageSynchronousMove(intent)) return;
+        var intent = IntentFor(move, fromZone, completingLibraryCast: libraryCastStack is not null);
+        if (intent is null || (libraryCastStack is null && TryStageSynchronousMove(intent))) return;
         // An instruction naming even one card may be replaced by several moves (CR 614.6).
         using var eventScope = _simultaneous is null && move.Card.Zone == fromZone && _replacements?.Has<ZoneMoveIntent>() == true
             ? Simultaneously() : null;
@@ -107,7 +107,8 @@ public partial class ZoneService
             intent = replaced;
         }
 
-        CommitMove(move.Card, fromZone, intent, requested: move.To);
+        CommitMove(move.Card, fromZone, intent, requested: move.To,
+            direct: libraryCastStack is null ? null : (libraryCastStack, null));
     }
 
     /// <summary>
@@ -182,9 +183,9 @@ public partial class ZoneService
         return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync([new(intent)], ctx);
     }
 
-    private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from)
+    private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from, bool completingLibraryCast = false)
     {
-        if (!CanProposeMove(move.Card, from, move.To, move.Controller)) return null;
+        if (!CanProposeMove(move.Card, from, move.To, move.Controller, completingLibraryCast)) return null;
         var intent = BuildIntent(move.Card, from, move.To, move.Controller) with
         {
             EntersTapped = move.EntersTapped,
@@ -197,8 +198,9 @@ public partial class ZoneService
         return move.EntersWith is { } counters ? intent.WithExtraCounter(counters.Type, counters.Amount) : intent;
     }
 
-    private bool CanProposeMove(ICard card, ZoneType from, ZoneType to, Player? controller) =>
-        (!AlreadyMovingTogether(card) || CanEnlistMove(card))
+    private bool CanProposeMove(ICard card, ZoneType from, ZoneType to, Player? controller, bool completingLibraryCast = false) =>
+        (completingLibraryCast || !IsLiftedLibraryCast(card))
+        && (!AlreadyMovingTogether(card) || CanEnlistMove(card))
         && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller);
 
     private bool TryStageSynchronousMove(ZoneMoveIntent intent, IReadOnlyCollection<Player>? faceDownLookers = null,

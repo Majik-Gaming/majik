@@ -56,6 +56,11 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         scene.Facts[Attached] = game.Place(scene.You, Creature);
         scene.Facts[Beside] = game.Place(scene.You, Creature);
         scene.Facts[Theirs] = game.Place(game.Bob, Creature);
+        if (StaticBonusFamily.Parse(node.Parameters)?.GroupSubtype is { } subtype)
+        {
+            game.Services.Effects.Register(TypeEffects.AddSubtype((Permanent)scene.Facts[Attached]!, subtype));
+            game.Services.Effects.Register(TypeEffects.AddSubtype((Permanent)scene.Facts[Theirs]!, subtype));
+        }
     }
 
     protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
@@ -74,8 +79,8 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var card = game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
         using var scope = game.Game.EnterScope();
         var creature = (Permanent)scene.Facts[Attached]!;
-        if (parts.IsGroup) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
-        else card.AttachTo(creature);
+        if (!parts.IsGroup) card.AttachTo(creature);
+        else if (parts.GroupSubtype is null) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
         scene.Facts[Bearer] = card;
         game.CheckStateBasedActions();
         return Task.CompletedTask;
@@ -135,9 +140,10 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
 
     private static void CheckGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
     {
-        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Attached]!, parts, true, "the controlled creature is attacking");
-        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Beside]!, parts, !parts.AttackingOnly, "this creature stays out of combat");
-        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Theirs]!, parts, false, "the defender controls this creature");
+        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Attached]!, parts, true, "the controller's creature matches the printed group");
+        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Beside]!, parts,
+            !parts.AttackingOnly && parts.GroupSubtype is null, "this creature has no extra subtype and stays out of combat");
+        StaticBonusLinesInAGameTests.Expect((Permanent)scene.Facts[Theirs]!, parts, false, "an opponent controls this creature");
 
         var marker = source.Abilities.Should().ContainSingle().Subject;
         var effect = scene.Game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == source)
@@ -146,10 +152,12 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         boundSource.Should().BeSameAs(source);
         boundMarker.Should().BeSameAs(marker);
         var creature = ObjectFilter.Is(CardType.Creature);
-        var group = (parts.AttackingOnly ? creature & ObjectFilter.Attacking : creature) & ObjectFilter.YouControl;
-        effect.Def.Affects.Should().Be(Selector.Permanents(group));
+        var group = parts.GroupSubtype is { } subtype ? creature & ObjectFilter.Is(subtype)
+            : parts.AttackingOnly ? creature & ObjectFilter.Attacking : creature;
+        effect.Def.Affects.Should().Be(Selector.Permanents(group & ObjectFilter.YouControl));
         effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
-        effect.Def.Parts.Select(Describe).Should().Equal($"keywords {parts.Keywords[0]}");
+        effect.Def.Parts.Select(Describe).Should().Equal(parts.Change is { } change
+            ? $"change {change.Power}/{change.Toughness}" : $"keywords {parts.Keywords[0]}");
     }
 
     private static string Describe(LayerPart part) => part switch
@@ -170,6 +178,15 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        if (parts.GroupSubtype is { } subtype && parts.Change is var (power, toughness))
+        {
+            var otherSubtype = subtype == CardSubtype.Dragon ? CardSubtype.Sliver : CardSubtype.Dragon;
+            yield return node with { Parameters = $"group-pt {otherSubtype} {Signed(power)}/{Signed(toughness)}" };
+            yield return node with { Parameters = $"group-pt {subtype} {Signed(power + 1)}/{Signed(toughness)}" };
+            yield return node with { Parameters = $"group-pt {subtype} {Signed(power)}/{Signed(toughness + 1)}" };
+            yield return node with { Parameters = $"{node.Parameters} trample" };
+            yield break;
+        }
         if (parts.IsGroup)
         {
             var alternateSubject = parts.AttackingOnly ? "creatures-you-control" : "attacking-creatures-you-control";

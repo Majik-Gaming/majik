@@ -1,0 +1,4 @@
+card	line	proved by	text
+Megantic Sliver	hash	a6c654959d9be46b	
+Megantic Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Sliver 3/3
+Megantic Sliver	1	family:static-bonus(group-pt Sliver +3/+3)	Sliver creatures you control get +3/+3.
