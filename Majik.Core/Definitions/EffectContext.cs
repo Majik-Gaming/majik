@@ -72,6 +72,8 @@ public sealed class EffectContext
     /// ability resolves in, as the live definition reads it.</summary>
     internal LiveScope Scope => new(Source, Controller, Source?.ActiveEffects);
 
+    internal EffectContext ForTargetlessPlayer(Player player) => new(_resolution.ForTargetlessPlayer(player), _card);
+
     /// <summary>This context for the effect of one mode of a modal spell: a mode's
     /// targets are its own (CR 700.2c), so its slot 0 is the first of the
     /// <paramref name="count"/> slots from <paramref name="offset"/> that the spell's
