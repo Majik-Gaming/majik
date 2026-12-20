@@ -7,7 +7,7 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>A land's paid tap and sacrifice ability to return one creature card of a named subtype or one Ugin
-/// planeswalker card from your graveyard to your hand (CR 602.2b, 608.2b, 701.20). The target is chosen before
+/// planeswalker card from your graveyard to your hand (CR 602.2b, 608.2b, 701.21a). The target is chosen before
 /// the costs are paid and held as that graveyard object through resolution (CR 400.7).</summary>
 public sealed class GraveyardReturnActivationFamily : WholeLineFamily, IAbilitySourceWriter
 {
@@ -15,7 +15,7 @@ public sealed class GraveyardReturnActivationFamily : WholeLineFamily, IAbilityS
     private const string Return = "Return ";
     private const string ToHand = " to your hand";
 
-    public GraveyardReturnActivationFamily() : base(FamilyName, "CR 109.5", "CR 400.7", "CR 602.2b", "CR 608.2b", "CR 701.20")
+    public GraveyardReturnActivationFamily() : base(FamilyName, "CR 109.5", "CR 400.7", "CR 602.2b", "CR 608.2b", "CR 701.21a")
         => Info = Info with { Form = ProofForm.Scenarios };
 
     protected override LineReading? ReadLine(string text, CardEntity? card)

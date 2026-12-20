@@ -320,12 +320,17 @@ Majik.Core/Cards/**	Majik.Core.Tests	class	Simulation.CloakedPermanentCopyTests	
 Majik.Core/Cards/**	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
 Majik.Core/Costs/CastFaces.cs	Majik.Core.Api.Tests	class	AskingForABackFaceMakesNothingGuardTests	0.246	#6289: check every modal back face without creating game objects
 Majik.Core/Domain/DomainEvents/AttackerBlockedByCreature.cs	Majik.Core.Api.Tests	class	RingBlockersInAGameTests	-	block pair occurrences
+Majik.Core/Domain/DomainEvents/PermanentTappedEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	attack tap events see the pre-declaration tally
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	mirror: a scan of that subsystem, left out of @always for its cost (7.021 s) or its game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: defender offers, declarations, bots, and replay
+Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.OnceEachTurnCardsInAGameTests	-	CR 702.142: boast availability follows the current attack declaration
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	Families.AttackRuleDeparturesInAGameTests	-	#6278: requirements, costs, control, protectors and departures around an attack rule
 Majik.Core/Combat/**	Majik.Core.Tests	class	CardData.AttackTriggerGuardTests	0.908	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Tests	class	Combat.LegacyCombatGuardTests	3.351	mirror: a scan of that subsystem, left out of @always for its cost (3.351 s) or its game
+Majik.Core/Combat/Declarations/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	attack taps and triggers see the correct declaration state
+Majik.Core/Combat/Declarations/**	Majik.Core.Api.Tests	class	AttackTaxInAGameTests	-	attack costs and reversed declarations
+Majik.Core/Combat/Declarations/**	Majik.Core.Tests	class	Combat.DeclarationStagesGuardTests	-	combat declaration stages follow rules order
 Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	-	#6295: captured-service scan also reads combat declaration lambdas
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	OnePipRuleGuardTests	10.566	#6151: one pip per payer (10.6 s)
@@ -355,6 +360,7 @@ Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.6
 Majik.Core/Definitions/**	Majik.Core.Tests	class	CardData.Definitions.JsonCardDefToCardDefParityTests	6.563	mirror: a scan of that subsystem
 Majik.Core/Definitions/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.SplinterTwinInAGameTests	1.826	#6161: the trigger-copy path reaches saved-game replay
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	#6300: a declared attack qualifies at the event before any response
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	2.066	#6161: the trigger-copy path reaches saved-game replay
@@ -571,6 +577,14 @@ Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPo
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: the explicitly named damage source through targeting and replay
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: distinct source and recipient target slots
+Majik.Core/Definitions/Affected/Target.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: a legal target can deal damage
+Majik.Core/Definitions/Quantities/TargetPower.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#3846: live power and illegal target checks
+Majik.Core/CardText/Families/CreaturePowerDamageFamily.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: complete one-way damage in a real spell
+Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: the controller restriction scopes over both target types
+Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6672: new target phrases can introduce unplayed readings in other families
+Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	-	#6672: the counters inventory follows what the shared target reader accepts
+Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	#6672: triggered readings and last-known-information games use the shared target reader
 Majik.Core/Domain/DomainEvents/DamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: damage event and history identify the object named by the instruction
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: departure characteristics reuse unchanged sets
 Majik.Core/Game/Casting/ChooseTargets.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c: targets are matched before spell costs

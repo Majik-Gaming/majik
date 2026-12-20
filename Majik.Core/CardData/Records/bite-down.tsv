@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bite Down	hash	81404df0f8d8659b	
+Bite Down	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Bite Down	1	family:creature-power-damage(creature-or-planeswalker)	Target creature you control deals damage equal to its power to target creature or planeswalker you don't control.

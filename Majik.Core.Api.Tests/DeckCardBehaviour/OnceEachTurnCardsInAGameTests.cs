@@ -196,6 +196,7 @@ public sealed class OnceEachTurnCardsInAGameTests
             case "Three Tree Mascot": game.AddMana(alice, "5"); break;
             case "Usher of the Fallen":
                 game.AddMana(alice, "WWWWWWWWWW");
+                LiveAttack.Begin(alice);
                 LiveAttack.Declare(alice, bob, (Permanent)card);
                 break;
         }

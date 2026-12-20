@@ -83,11 +83,15 @@ public sealed class TrackedObject
         {
             Observe();
             // CR 800.4a — a card that has left the game is no object of it.
-            return !_awaitsTheBattlefield && !_missedTheBattlefield && _card.Ref == _object && !_card.HasLeftTheGame
+            return !_awaitsTheBattlefield && !_missedTheBattlefield && StillNames(_card, _object)
                 ? _card
                 : null;
         }
     }
+
+    /// <summary>Check a card and an already-held reference without allocating another tracker (CR 400.7).</summary>
+    internal static bool StillNames(Card card, ObjectRef reference) =>
+        card.Ref == reference && !card.HasLeftTheGame;
 
     /// <summary>The object named is gone for good: its card has changed zones
     /// (or, for an awaited permanent, went somewhere other than the stack or the
