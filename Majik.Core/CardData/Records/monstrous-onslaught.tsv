@@ -1,0 +1,4 @@
+card	line	proved by	text
+Monstrous Onslaught	hash	cf5441080c343d63	
+Monstrous Onslaught	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Monstrous Onslaught	1	family:announced-power-damage-division(creatures)	Monstrous Onslaught deals X damage divided as you choose among any number of target creatures, where X is the greatest power among creatures you control as you cast this spell.

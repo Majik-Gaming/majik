@@ -31,8 +31,9 @@ public sealed class AttachedCombatRestrictionInAGameTests
 {
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    internal static bool Selects(CardEntity card) =>
-        IsProvedHere(card.Name) || OrdinaryCreatureAuraInAGameTests.Selects(card);
+    internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
+        || OrdinaryCreatureAuraInAGameTests.Selects(card)
+        || AttachedLayerTransformationInAGameTests.Selects(card);
 
     internal static bool IsProvedHere(string name) => name is "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
         or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker";

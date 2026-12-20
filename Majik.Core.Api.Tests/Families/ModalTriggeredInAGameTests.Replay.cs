@@ -27,6 +27,60 @@ public sealed partial class ModalTriggeredInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task ACombatDeclarationReplaysBeforeAndAfterTheModeChoice(bool saveAfterChoice)
+    {
+        const int seed = 348998861;
+        static GameFacade Table() => LiveTable.Create(new Seat(Battlefield: [Gargaroth]), new Seat(), new Seat(), new Seat()).Facade;
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Table();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(seed));
+
+        var source = live.Alice.Zones.Battlefield.CardsView.Single(card => card.Name == Gargaroth);
+        var offer = await Next(prompts);
+        while (offer.ModeOptions is null)
+        {
+            var command = offer.AttackOptions?.Any(option => option.AttackerId == source.InstanceId) == true
+                ? new DeclareAttackersCommand([new(source.InstanceId, live.Seats[3].Id)])
+                : SnapshotReplayTests.NextCommand(live, offer);
+            offer = await Answer(live, prompts, offer, command);
+        }
+        offer.PlayerId.Should().Be(live.Alice.Id);
+        live.LiveStack.IsEmpty.Should().BeTrue();
+        offer.ModeOptions.Should().HaveCount(3);
+        var lifeBefore = live.Alice.LifeTotal;
+        if (saveAfterChoice) offer = await Answer(live, prompts, offer, new ChooseModeCommand(1));
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var expected = await Finish(live, prompts, offer);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        var repeats = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, Table,
+            facade => facade.SubscribePrompts(prompt => repeats.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeats);
+        while (repeats.Reader.TryRead(out var later)) restored = later;
+        restored.PlayerId.Should().Be(offer.PlayerId);
+        restored.ModeOptions.Should().BeEquivalentTo(offer.ModeOptions);
+        (await Finish(replay, repeats, restored)).Should().Be(expected);
+
+        async Task<string> Finish(GameFacade game, Channel<PromptDto> channel, PromptDto prompt)
+        {
+            if (prompt.ModeOptions is not null)
+                prompt = await Answer(game, channel, prompt, new ChooseModeCommand(1));
+            var firing = Assert.Single(Firings(game));
+            firing.Mode.Should().Be(1);
+            firing.Controller.Should().Be(game.Alice.Id);
+            while (!game.LiveStack.IsEmpty)
+                prompt = await Answer(game, channel, prompt, new PassPriorityCommand());
+            game.Alice.LifeTotal.Should().Be(lifeBefore + 3);
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task IndependentDeathsChooseBeforePriorityAndACopyReplaysTheChosenMode(bool saveAfterCopy)
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
