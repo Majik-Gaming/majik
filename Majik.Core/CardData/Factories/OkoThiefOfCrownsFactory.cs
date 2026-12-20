@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
@@ -243,6 +244,10 @@ public static class OkoThiefOfCrownsFactory
 /// </summary>
 public sealed class OkoBecomesElkTypeEffect : ContinuousEffect
 {
+    // Keep noncreature types and subtypes as the existing Oko effect does.
+    private static readonly ContinuousEffectDef Elk = ContinuousEffectDef.Of(Selector.Source,
+        new LayerPart.Type(TypeChange.Remove(subtypes: CreatureTypes.AllSubtypes)),
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Creature], subtypes: [CardSubtype.Elk])));
     private readonly Permanent _target;
     private readonly Permanent _source;
 
@@ -265,6 +270,8 @@ public sealed class OkoBecomesElkTypeEffect : ContinuousEffect
 
     public override Layer Layer => Layer.Type;
     public override Permanent? Source => _source;
+    internal override Permanent PaymentRecipient => _target;
+    internal override ContinuousEffectDef? PaymentDefinition => IsActive() ? Elk : null;
     public override bool IsActive() =>
         _target.Zone == Majik.Core.Zones.ZoneType.Battlefield
         && _source.Zone == Majik.Core.Zones.ZoneType.Battlefield;
@@ -273,40 +280,7 @@ public sealed class OkoBecomesElkTypeEffect : ContinuousEffect
     public override bool AppliesTo(Permanent permanent) =>
         ReferenceEquals(permanent, _target);
 
-    public override void Apply(CreatureCharacteristics chars)
-    {
-        // Creature row — set creature subtype to Elk (replace any
-        // existing creature subtypes; CR 613.1d "becomes a green Elk
-        // creature" overwrites the subtype slot rather than appending).
-        // Non-creature subtypes (Land subtypes, Artifact subtypes like
-        // Equipment) are untouched — Oko's +1 strips creature identity,
-        // not all subtyping.
-        chars.Subtypes.RemoveWhere(IsCreatureSubtype);
-        chars.Subtypes.Add(CardSubtype.Elk);
-        // Also stamp Creature on the type set so a Compute pass over the
-        // creature row continues to report Creature.
-        if (!chars.Types.Contains(CardType.Creature))
-        {
-            chars.Types.Add(CardType.Creature);
-        }
-    }
+    public override void Apply(CreatureCharacteristics chars) => Apply((PermanentCharacteristics)chars);
 
-    public override void Apply(PermanentCharacteristics chars)
-    {
-        // Permanent row (non-creature target) — stamp Creature type so the
-        // layer system would, in a future Compute-promotion world, route
-        // the permanent through the Creature pipeline. Subtype rewrite
-        // happens on the Creature row (Apply(CreatureCharacteristics));
-        // for non-Creature permanents we still drop the Elk marker on the
-        // subtypes set so consumers reading Subtypes-only see the rider.
-        if (!chars.Types.Contains(CardType.Creature))
-        {
-            chars.Types.Add(CardType.Creature);
-        }
-        chars.Subtypes.RemoveWhere(IsCreatureSubtype);
-        chars.Subtypes.Add(CardSubtype.Elk);
-    }
-
-    // Creature types only; the category comes from CreatureTypes, the one classification.
-    private static bool IsCreatureSubtype(CardSubtype st) => CreatureTypes.IsCreatureType(st);
+    public override void Apply(PermanentCharacteristics chars) => TypeEffects.ApplyAnimation(Elk, chars);
 }

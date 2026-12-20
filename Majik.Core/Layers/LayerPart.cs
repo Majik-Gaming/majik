@@ -378,19 +378,19 @@ public abstract record TypeChange
     /// <summary>What the change can alter (<see cref="LayerPart.Changes"/>).</summary>
     internal abstract CharacteristicSet Changes { get; }
 
-    /// <summary>Whether this change keeps the Land card type and all five basic land types (CR 305.6).</summary>
-    internal bool PreservesIntrinsicLandMana => this switch
+    /// <summary>Whether this change keeps Land and the requested basic land type, or all five (CR 305.6).</summary>
+    internal bool PreservesIntrinsicLandMana(CardSubtype? kind = null) => this switch
     {
-        AddTypes add => PreservesLandTypes(add.Types, add.Subtypes),
-        RemoveTypes remove => PreservesLandTypes(remove.Types, remove.Subtypes),
+        AddTypes add => PreservesLandTypes(add.Types, add.Subtypes, kind),
+        RemoveTypes remove => PreservesLandTypes(remove.Types, remove.Subtypes, kind),
         _ => false,
     };
 
-    private static bool PreservesLandTypes(ImmutableArray<CardType> types, ImmutableArray<CardSubtype> subtypes)
+    private static bool PreservesLandTypes(ImmutableArray<CardType> types, ImmutableArray<CardSubtype> subtypes, CardSubtype? kind)
     {
         if (types.Contains(CardType.Land)) return false;
         foreach (var subtype in subtypes)
-            if (BasicLandManaColors.IsBasicLandSubtype(subtype)) return false;
+            if (kind is { } needed ? subtype == needed : BasicLandManaColors.IsBasicLandSubtype(subtype)) return false;
         return true;
     }
 

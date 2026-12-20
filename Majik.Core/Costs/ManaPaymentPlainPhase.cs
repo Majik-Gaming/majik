@@ -135,9 +135,9 @@ public sealed partial class ManaPaymentResolver
         || ability.ExtraCost is { Component: not (null or ITapChoiceCost) }
         || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource);
 
-    /// <summary>Known nonland departures whose effect dependencies must be checked (CR 601.2g, 611.3).
-    /// Null means a land or an unspecified object could leave, so its order must be kept.</summary>
-    private static IReadOnlySet<ICard>? PossibleNonlandDepartures(SourceGroup[] groups)
+    /// <summary>Known departures whose effects and recipients must be checked (CR 601.2g, 611.3).
+    /// Null means an unspecified object could leave, so its order must be kept.</summary>
+    private static IReadOnlySet<ICard>? PossibleDepartures(SourceGroup[] groups)
     {
         HashSet<ICard>? departing = null;
         foreach (var group in groups)
@@ -150,9 +150,6 @@ public sealed partial class ManaPaymentResolver
                     && (ability.CostSacrificesOnlyItsSource || CanRunOutOfCounters(group, source, ability));
             }
             if (!leaves) continue;
-            if (CurrentTypes.HasType(group.Source, CardType.Land)
-                || CurrentTypes.Subtypes(group.Source).Any(BasicLandManaColors.IsBasicLandSubtype))
-                return null;
             (departing ??= new(ReferenceEqualityComparer.Instance)).Add(group.Source);
         }
         return departing is null ? ImmutableHashSet<ICard>.Empty : departing;

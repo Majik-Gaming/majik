@@ -218,10 +218,10 @@ public sealed partial class ManaPaymentResolver
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))));
-        var departures = readsBoard ? PossibleNonlandDepartures(groups) : null;
-        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, knownNonlandDepartures: departures);
+        var departures = readsBoard ? PossibleDepartures(groups) : null;
+        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, knownDepartures: departures);
         var basicLandTypeEffects = typeEffects
-            && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownNonlandDepartures: departures);
+            && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownDepartures: departures);
         // If a later condition can see a change in the layers (CR 605.3a, 613),
         // keep activation order and the identity of equally named sources.
         var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>

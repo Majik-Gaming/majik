@@ -329,9 +329,9 @@ internal static class LegacyBoard
                 {
                     if (effect.StaticAbilityOf is not null) AddStatic(projectedBearer, stat, projectedDefinition);
                 }
-                else
+                else if (effect.PaymentRecipient is { } recipient && byRef.ContainsKey(recipient.Ref))
                     AddCreated(new ActiveEffect(projectedDefinition, projectedSource.Ref, default, effect.Timestamp,
-                        [projectedSource.Ref], ExpiresAt.Never), effect);
+                        [recipient.Ref], ExpiresAt.Never), effect);
                 continue;
             }
             if (!appliesToEntry && !effect.IsLive()) continue;

@@ -643,6 +643,10 @@ Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicMana
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
+Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	Resolved type changes preserve complete named and automatic Forest payments
+Majik.Core/CardData/Factories/WerewolfPackLeaderFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	A resolved subtype change does not block a later two-Forest cast
+Majik.Core/CardData/Factories/TezzeretsTouchFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	An opposing animated artifact preserves legal Forest payments
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PromptAnswerDataTests	-	Fixed false conditions never appear as priced mana abilities
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected sources and layer quantities share the rules view
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected control duration follows the keeper

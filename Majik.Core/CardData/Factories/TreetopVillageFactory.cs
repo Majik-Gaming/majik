@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -143,6 +144,8 @@ public static class TreetopVillageFactory
 /// </summary>
 public sealed class TreetopVillageAnimateEffect : ContinuousEffect
 {
+    private static readonly ContinuousEffectDef Animation = TypeEffects.AnimationRule(
+        TypeChange.Add(types: [CardType.Creature], subtypes: [CardSubtype.Ape]), "Trample");
     private readonly Permanent _target;
 
     public TreetopVillageAnimateEffect(Permanent target)
@@ -155,6 +158,7 @@ public sealed class TreetopVillageAnimateEffect : ContinuousEffect
     public Permanent Target => _target;
 
     public override Layer Layer => Layer.Type;
+    internal override ContinuousEffectDef PaymentDefinition => Animation;
 
     public override Permanent? Source => _target;
 
@@ -171,12 +175,7 @@ public sealed class TreetopVillageAnimateEffect : ContinuousEffect
     public override void Apply(CreatureCharacteristics chars) =>
         Apply((PermanentCharacteristics)chars);
 
-    public override void Apply(PermanentCharacteristics chars)
-    {
-        chars.Types.Add(CardType.Creature);
-        chars.Subtypes.Add(CardSubtype.Ape);
-        chars.Keywords.Add("Trample");
-    }
+    public override void Apply(PermanentCharacteristics chars) => TypeEffects.ApplyAnimation(Animation, chars);
 }
 
 /// <summary>

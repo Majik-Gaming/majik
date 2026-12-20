@@ -139,9 +139,11 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     [InlineData("Gemstone Mine", true, 6)]
     [InlineData("Gemstone Mine", true, 8)]
     [InlineData("Gemstone Mine", true, 10)]
+    [InlineData("Gemstone Mine", true, 12)]
     [InlineData("Gemstone Mine", false, 6)]
     [InlineData("Gemstone Mine", false, 8)]
     [InlineData("Gemstone Mine", false, 10)]
+    [InlineData("Gemstone Mine", false, 12)]
     [InlineData("Eldrazi Spawn", true, 6)]
     [InlineData("Eldrazi Spawn", true, 8)]
     [InlineData("Eldrazi Spawn", true, 10)]
@@ -189,6 +191,39 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         last.Zone.Should().Be(ZoneType.Battlefield);
         lands.Should().OnlyContain(land => !land.IsTapped);
         you.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true, 6)]
+    [InlineData(true, 8)]
+    [InlineData(true, 10)]
+    [InlineData(true, 12)]
+    [InlineData(false, 6)]
+    [InlineData(false, 8)]
+    [InlineData(false, 10)]
+    [InlineData(false, 12)]
+    public async Task ALastMiningCounterBesideALandGrantLeavesIndependentForestPaymentsGrouped(bool dryad, int forests)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var verge = Place(game, "Hushwood Verge").Single();
+        GiveOpponentLandGrant(game, dryad);
+        var lands = Place(game, "Forest", forests);
+        var mine = (Permanent)await game.EnterAsync(you, "Gemstone Mine");
+        CountersService.Remove(mine, CounterType.Mining, 2);
+
+        var (payment, _) = Select(game, $"{{{forests}}}{{B}}{{W}}");
+
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge).Append(mine));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(30 * forests);
+        mine.Zone.Should().Be(ZoneType.Battlefield);
+        mine.Counters.Count(CounterType.Mining).Should().Be(1);
+        var request = TestPayments.Request(you, $"{{{forests}}}{{B}}{{W}}");
+        var named = request.PlanFrom(lands.Cast<ICard>().Append(verge).Append(mine).ToArray());
+        (await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context())).Paid.Should().BeTrue();
+        mine.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Theory]

@@ -130,6 +130,22 @@ public static class TypeEffects
 
     // ---- the parts ----
 
+    internal static ContinuousEffectDef AnimationRule(TypeChange change, string? keyword = null) =>
+        keyword is null
+            ? ContinuousEffectDef.Of(Selector.Source, new LayerPart.Type(change))
+            : ContinuousEffectDef.Of(Selector.Source, new LayerPart.Type(change),
+                new LayerPart.Abilities(AbilityChange.AddKeywords([keyword])));
+
+    internal static void ApplyAnimation(ContinuousEffectDef definition, PermanentCharacteristics chars, Layer? layer = null)
+    {
+        foreach (var part in definition.Parts)
+        {
+            if (part is LayerPart.Type type && layer is null or Layer.Type) LiveDefinition.Apply(type.Change, chars);
+            if (part is LayerPart.Abilities abilities && layer is null or Layer.Abilities)
+                LiveDefinition.Apply(abilities.Change, chars);
+        }
+    }
+
     private static bool IsBasicLandType(CardSubtype type) => type is CardSubtype.Plains or CardSubtype.Island
         or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Forest or CardSubtype.Wastes;
 

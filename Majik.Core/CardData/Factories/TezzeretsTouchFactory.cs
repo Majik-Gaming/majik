@@ -5,8 +5,10 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -204,6 +206,8 @@ public sealed class TezzeretsTouchFactory
 /// </summary>
 public sealed class AuraAnimateArtifactEffect : StaticAbilityEffect
 {
+    private static readonly ContinuousEffectDef Animation = ContinuousEffectDef.Of(Selector.AttachedTo,
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Creature])));
     private readonly Permanent _aura;
 
     public AuraAnimateArtifactEffect(Permanent aura)
@@ -212,6 +216,7 @@ public sealed class AuraAnimateArtifactEffect : StaticAbilityEffect
     }
 
     public override Layer Layer => Layer.Type;
+    internal override ContinuousEffectDef PaymentDefinition => Animation;
 
     public override Permanent? Source => _aura;
 
@@ -228,10 +233,5 @@ public sealed class AuraAnimateArtifactEffect : StaticAbilityEffect
     public override void Apply(CreatureCharacteristics chars) =>
         Apply((PermanentCharacteristics)chars);
 
-    public override void Apply(PermanentCharacteristics chars)
-    {
-        // CR 613.1c — additive: Creature added on top of the printed
-        // Artifact (and any other) type.
-        chars.Types.Add(CardType.Creature);
-    }
+    public override void Apply(PermanentCharacteristics chars) => TypeEffects.ApplyAnimation(Animation, chars);
 }

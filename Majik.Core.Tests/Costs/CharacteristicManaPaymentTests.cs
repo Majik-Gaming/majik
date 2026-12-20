@@ -238,16 +238,123 @@ public sealed class CharacteristicManaPaymentTests
     }
 
     [Fact]
-    public void ACompactProposalMustSurviveAnUnsupportedProjection()
+    public async Task IndependentForestsKeepTheirOutputBesideAnOpaqueCreatureOnlyChange()
     {
         using var game = new TestGame();
         var bearer = game.Place(game.Alice, new Artifact("Opaque animation", ""));
         game.Services.Effects.Register(new KaitoAnimateEffect(bearer, () => true));
         var forest = (Permanent)game.Place(game.Alice, "Forest");
         game.Services.Effects.Register(TypeEffects.AddSubtype(forest, CardSubtype.Plains));
-        game.Place(game.Alice, "Forest");
+        var other = (Permanent)game.Place(game.Alice, "Forest");
+        var request = TestPayments.Request(game.Alice, "GG");
 
-        TestPayments.Request(game.Alice, "GG").Proposal.Should().BeNull();
+        request.Proposal.Should().NotBeNull();
+        request.CheckSources([forest, other]).Should().BeNull();
+        request.Check(PaymentAnswer.Of(request.Proposal!)).Should().BeNull();
+        (await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context())).Paid.Should().BeTrue();
+    }
+
+    [Fact]
+    public void APaymentThatNeedsTheOpaqueCreatureSelectorHasNoUncheckedProposal()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var bearer = (Permanent)game.Place(you, "Wastes");
+        bearer.Tap();
+        game.Services.Effects.Register(new KaitoAnimateEffect(bearer, () => true));
+        bearer.IsEffectivelyCreature().Should().BeTrue();
+        var first = AddGatedSource("First black source");
+        var other = AddGatedSource("Second black source");
+
+        var request = TestPayments.Request(you, "BB");
+
+        request.Proposal.Should().BeNull();
+        request.CheckSources([first, other]).Should().NotBeNull();
+        first.IsTapped.Should().BeFalse();
+        other.IsTapped.Should().BeFalse();
+
+        Permanent AddGatedSource(string name)
+        {
+            var source = (Permanent)game.Place(you, new Artifact(name, ""));
+            var ability = new ManaAbility(source, you, ManaCost.Parse("B"),
+                ManaRead.Controls(source, ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Land)));
+            source.AddAbility(ability);
+            ability.CanActivate().Should().BeTrue();
+            return source;
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AProjectedCreatureChangeSuppliesTheEarlierTypeFilterUntilItsSourceLeaves(bool aura)
+    {
+        using var game = new TestGame();
+        // The cross-layer static enables the shared live pass for the layer-four dependency.
+        game.Place(game.Bob, "Bello, Bard of the Brambles");
+        var you = game.Alice;
+        var wastes = (Permanent)game.Place(you, "Wastes");
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        var land = (Permanent)game.Place(you, "Darksteel Citadel");
+        land.Tap();
+        var grant = game.Place(you, new Enchantment("Creature lands grant", ""));
+        game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(grant,
+            ObjectFilter.Is(CardType.Creature) & ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl, CardSubtype.Plains));
+        var animator = (Permanent)(aura
+            ? game.Place(you, new Enchantment("Artifact animator", ""))
+            : game.Enter(you, "Oko, Thief of Crowns"));
+        if (aura)
+        {
+            animator.AttachTo(land);
+            game.Services.Effects.Register(new AuraAnimateArtifactEffect(animator));
+        }
+        else game.Services.Effects.Register(new OkoBecomesElkTypeEffect(animator, land));
+
+        // CR 613.6: losing the Aura's ability in layer six does not undo its layer-four effect.
+        if (aura) game.Services.Effects.Register(AbilityEffects.LoseAll(animator));
+        CurrentTypes.HasSubtype(land, CardSubtype.Plains).Should().BeTrue();
+        var colorless = Use(game, wastes, wastes.Abilities.OfType<ManaAbility>().Single());
+        var white = Use(game, verge, verge.Abilities.OfType<ManaAbility>().Single(a => a.ConditionRead?.BasicLandTypesOnly == true));
+        var total = TotalCost.OfMana(ManaCost.Parse("CW"), ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var plan = Payment.PlanWith(total, context, [colorless, white]);
+        Payment.Validate(total, plan, context).IsValid.Should().BeTrue();
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().BeTrue();
+
+        wastes.Untap();
+        verge.Untap();
+        game.Leave(animator, ZoneType.Exile);
+        CurrentTypes.HasSubtype(land, CardSubtype.Plains).Should().BeFalse();
+        TestPayments.Request(you, "CW").CheckSources([wastes, verge]).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    [InlineData(3)]
+    public async Task AVergeCanReadTheMinesPlainsOnlyWhileTheMineRemains(int counters)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        var mine = (Permanent)await game.EnterAsync(you, "Gemstone Mine");
+        CountersService.Remove(mine, CounterType.Mining, 3 - counters);
+        game.Services.Effects.Register(TypeEffects.AddSubtype(mine, CardSubtype.Plains));
+        var black = Use(game, mine, mine.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated.Black == 1));
+        var white = Use(game, verge, verge.Abilities.OfType<ManaAbility>().Single(a => a.ConditionRead?.BasicLandTypesOnly == true));
+        var total = TotalCost.OfMana(ManaCost.Parse("BW"), ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+
+        var mineFirst = Payment.PlanWith(total, context, [black, white]);
+        Payment.Validate(total, mineFirst, context).IsValid.Should().Be(counters > 1);
+        var vergeFirst = Payment.PlanWith(total, context, [white, black]);
+        Payment.Validate(total, vergeFirst, context).IsValid.Should().BeTrue();
+        var request = TestPayments.Request(you, "BW");
+        request.CheckSources([mine, verge]).Should().BeNull();
+        var named = request.PlanFrom([mine, verge]);
+        if (counters == 1) named.Activations.Select(a => a.Source).Should().Equal(verge.Ref, mine.Ref);
+        (await Payment.ExecuteAsync(total, named, context, game.Context())).Paid.Should().BeTrue();
+        mine.Zone.Should().Be(counters == 1 ? ZoneType.Graveyard : ZoneType.Battlefield);
     }
 
     [Theory]
@@ -658,9 +765,9 @@ public sealed class CharacteristicManaPaymentTests
         {
             var unrelated = game.Place(you, new Artifact("Unrelated support", ""));
             ManaPaymentState.HasTypeEffects(you, intrinsicLandManaOnly: true,
-                knownNonlandDepartures: new HashSet<ICard> { unrelated }).Should().BeFalse();
+                knownDepartures: new HashSet<ICard> { unrelated }).Should().BeFalse();
             ManaPaymentState.HasTypeEffects(you, intrinsicLandManaOnly: true,
-                knownNonlandDepartures: new HashSet<ICard> { source }).Should().BeTrue();
+                knownDepartures: new HashSet<ICard> { source }).Should().BeTrue();
         }
 
         var total = TotalCost.OfMana(ManaCost.Parse("BW"), ManaSpendContext.None);

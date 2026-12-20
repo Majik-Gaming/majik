@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData.Factories;
@@ -145,6 +146,8 @@ public static class StalkingStonesFactory
 /// </summary>
 public sealed class StalkingStonesAnimateEffect : ContinuousEffect
 {
+    private static readonly ContinuousEffectDef Animation = TypeEffects.AnimationRule(
+        TypeChange.Add(types: [CardType.Creature, CardType.Artifact], subtypes: [CardSubtype.Elemental]));
     private readonly Permanent _target;
 
     public StalkingStonesAnimateEffect(Permanent target)
@@ -165,6 +168,7 @@ public sealed class StalkingStonesAnimateEffect : ContinuousEffect
         new[] { CardType.Artifact };
 
     public override Layer Layer => Layer.Type;
+    internal override ContinuousEffectDef PaymentDefinition => Animation;
 
     public override Permanent? Source => _target;
 
@@ -182,12 +186,7 @@ public sealed class StalkingStonesAnimateEffect : ContinuousEffect
     public override void Apply(CreatureCharacteristics chars) =>
         Apply((PermanentCharacteristics)chars);
 
-    public override void Apply(PermanentCharacteristics chars)
-    {
-        chars.Types.Add(CardType.Creature);
-        chars.Types.Add(CardType.Artifact);
-        chars.Subtypes.Add(CardSubtype.Elemental);
-    }
+    public override void Apply(PermanentCharacteristics chars) => TypeEffects.ApplyAnimation(Animation, chars);
 }
 
 /// <summary>

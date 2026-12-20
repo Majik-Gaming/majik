@@ -52,6 +52,9 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// from a projected board. Its selector includes any condition normally checked by IsActive.</summary>
     internal virtual ContinuousEffectDef? PaymentDefinition => null;
 
+    /// <summary>A resolved type effect's locked recipient, when distinct from its source (CR 611.2c).</summary>
+    internal virtual Permanent? PaymentRecipient => Source;
+
     /// <summary>
     /// CR 611.2a, 800.4m — true iff this effect lasts "until
     /// <see cref="ExpiryController"/>'s next turn" rather than merely until end
@@ -161,11 +164,17 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>CR 613.1f, 613.6 — true for an effect that gives abilities in
     /// layer 6 and does the rest in its own later <see cref="Layer"/> ("get
     /// +1/+1 and have islandwalk").</summary>
-    internal virtual bool GrantsAbilitiesBeforeItsLayer => false;
+    internal virtual bool GrantsAbilitiesBeforeItsLayer =>
+        Layer == Layer.Type && PaymentDefinition is { } definition && DefinedEffects.SpansLayer6(definition, Layer.Type);
 
     /// <summary>What the effect does in <paramref name="layer"/>: all of it,
     /// unless <see cref="GrantsAbilitiesBeforeItsLayer"/>.</summary>
-    internal virtual void ApplyIn(Layer layer, PermanentCharacteristics chars) => Apply(chars);
+    internal virtual void ApplyIn(Layer layer, PermanentCharacteristics chars)
+    {
+        if (GrantsAbilitiesBeforeItsLayer && PaymentDefinition is { } definition)
+            TypeEffects.ApplyAnimation(definition, chars, layer);
+        else Apply(chars);
+    }
 
     /// <summary>
     /// CR 613.7b — when this effect was created: stamped by the game's
