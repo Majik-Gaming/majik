@@ -299,6 +299,7 @@ Majik.Core/Cards/**	Majik.Core.Tests	class	Simulation.CloakedPermanentCopyTests	
 Majik.Core/Cards/**	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	#6173: card and object state through a zone change and game copy
 Majik.Core/Costs/CastFaces.cs	Majik.Core.Api.Tests	class	AskingForABackFaceMakesNothingGuardTests	0.246	#6289: check every modal back face without creating game objects
 Majik.Core/Domain/DomainEvents/AttackerBlockedByCreature.cs	Majik.Core.Api.Tests	class	RingBlockersInAGameTests	-	block pair occurrences
+Majik.Core/Domain/DomainEvents/PermanentTappedEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	attack tap events see the pre-declaration tally
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	mirror: a scan of that subsystem, left out of @always for its cost (7.021 s) or its game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	GoadInventoryGuardTests	2.632	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	Families.AttackRulesInAGameTests	-	#6278: defender offers, declarations, bots, and replay
@@ -306,6 +307,9 @@ Majik.Core/Combat/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.OnceEachTurnCa
 Majik.Core/Combat/**	Majik.Core.Api.Tests	class	Families.AttackRuleDeparturesInAGameTests	-	#6278: requirements, costs, control, protectors and departures around an attack rule
 Majik.Core/Combat/**	Majik.Core.Tests	class	CardData.AttackTriggerGuardTests	0.908	#6171: focused behaviour or mixed scan and game
 Majik.Core/Combat/**	Majik.Core.Tests	class	Combat.LegacyCombatGuardTests	3.351	mirror: a scan of that subsystem, left out of @always for its cost (3.351 s) or its game
+Majik.Core/Combat/Declarations/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	attack taps and triggers see the correct declaration state
+Majik.Core/Combat/Declarations/**	Majik.Core.Api.Tests	class	AttackTaxInAGameTests	-	attack costs and reversed declarations
+Majik.Core/Combat/Declarations/**	Majik.Core.Tests	class	Combat.DeclarationStagesGuardTests	-	combat declaration stages follow rules order
 Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	CardData.BuildTimeServiceCaptureGuardTests	-	#6295: captured-service scan also reads combat declaration lambdas
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	DeckCardBehaviour.AutoPaySacrificeSourcesInAGameTests	0.875	#6171: focused behaviour or mixed scan and game
 Majik.Core/Costs/**	Majik.Core.Api.Tests	class	OnePipRuleGuardTests	10.566	#6151: one pip per payer (10.6 s)

@@ -54,16 +54,17 @@ internal static class AttackDeclaring
             context, ct);
 
     /// <summary>
-    /// CR 508.1k-m — the declaration stands: every declared creature is an
-    /// attacking creature before anything triggers on the attack, the ones
-    /// without vigilance are tapped, and the attack is announced. The only way
-    /// a declared attacker enters a combat.
+    /// CR 508.1f, 508.1k-m — announce the held taps, then record every declared
+    /// attacker before matching any attack trigger. The only way a declared
+    /// attacker enters a combat.
     /// </summary>
     public static void Commit(AttackProposal proposal, CombatState combat, DeclarationContext context)
     {
         if (proposal is not { Declared: { } declared, Checked: true } || (proposal.Cost is not null && !proposal.Paid))
             throw new InvalidOperationException(
                 "An attack is committed only once it has passed the check and its cost is paid (CR 508.1).");
+
+        context.CommitHeldTaps();
 
         // CR 508.1k — each chosen creature still controlled by the attacking
         // player: one sacrificed to pay the cost does not attack.
@@ -81,13 +82,9 @@ internal static class AttackDeclaring
         }
 
         combat.DeclareAttackers(attacking);
-        context.ReleaseHeld();
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(context.Effects);
-        foreach (var attack in attacking)
-            if (!CombatAbilities.HasVigilance(attack.Attacker))
-                Majik.Core.Primitives.Fx.Tap(attack.Attacker, attack.Attacker.Controller);
 
-        // CR 508.1f, 508.1k, 508.1m — every attack and its tap are in place before matching any attack trigger.
+        // CR 508.1m — every attack is in place before matching any attack trigger.
         foreach (var attack in attacking)
             context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker));
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you
@@ -148,10 +145,7 @@ internal static class AttackDeclaring
 
         public Task<AttackProposal> RunAsync(AttackProposal proposal, DeclarationContext context, CancellationToken ct)
         {
-            foreach (var attack in proposal.Declared!.Attackers)
-            {
-                if (!CombatAbilities.HasVigilance(attack.Attacker)) context.HoldTapped(attack.Attacker);
-            }
+            context.HoldAttackTaps(proposal.Declared!.Attackers);
             return Task.FromResult(proposal);
         }
     }
