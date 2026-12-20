@@ -108,7 +108,6 @@ public sealed partial class DragonstormEntryInAGameTests
 
     [Fact]
     [ProvesFamily(Family, Scenario.Copy, Partition = Search)]
-    [ProvesFamily(Family, Scenario.Copy, Partition = Return)]
     public async Task ATokenCopySearchesAndReturnsAsItsOwnObject()
     {
         using var game = new TestGame();
@@ -121,11 +120,7 @@ public sealed partial class DragonstormEntryInAGameTests
         });
         Assert.NotNull(copy);
         copy.IsToken.Should().BeTrue();
-        var moves = game.Record<CardMovedEvent>();
-        await game.EnterAsync(game.Alice, Dragon);
-        await game.ResolveAsync();
-
-        moves.Should().ContainSingle(move => move.Card == copy && move.ToZone == ZoneType.Hand);
+        await VerifyReturn(game, game.Alice, copy);
         original.Zone.Should().Be(ZoneType.Battlefield);
     }
 
@@ -251,13 +246,27 @@ public sealed partial class DragonstormEntryInAGameTests
     internal static async Task VerifyReturn(TestGame game, Player controller, Permanent source)
     {
         var owner = source.Owner!;
+        var returns = 0;
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card != source || move.FromZone != ZoneType.Battlefield || move.ToZone != ZoneType.Hand) return;
+            owner.Zones.Hand.CardsView.Should().Contain(source);
+            returns++;
+        });
         await game.EnterAsync(controller, Dragon);
         var firing = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.QueuedSince(0)));
         firing.SourceObject.Should().Be(source.Ref);
         firing.TargetRequests.Should().BeEmpty();
         await game.ResolveAsync();
-        owner.Zones.Hand.CardsView.Should().Contain(source);
-        source.Zone.Should().Be(ZoneType.Hand);
+        returns.Should().Be(1);
+        // CR 111.7, 704.5d: the return occurs before a token outside the battlefield ceases to exist.
+        if (source.IsToken)
+            owner.Zones.Hand.CardsView.Should().NotContain(source);
+        else
+        {
+            owner.Zones.Hand.CardsView.Should().Contain(source);
+            source.Zone.Should().Be(ZoneType.Hand);
+        }
     }
 
     private static ResolutionContext Context(TestGame game, Player player) => new(player, null, game.Context(player), []);

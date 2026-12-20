@@ -666,6 +666,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
+    [InlineData(TriggeredLineFamily.DragonEntryReturn)]
+    [ProvesFamily(F, Scenario.Copy, Partition = TriggeredLineFamily.DragonEntryReturn)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.Copy)
             : Proof().Sweep(partition, Variant.Copy, Plays, output);
