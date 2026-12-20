@@ -660,6 +660,19 @@ Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Multiplayer.TargetingBef
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 603.3b: pre-payment targeting and payment triggers enter APNAP order
 Majik.Core/Domain/DomainEvents/TargetsChosenEvent.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c and 602.2b: one committed event from provisional target choices
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.MixedControllerTriggerModeReplayTests	-	#6586: replay modes chosen in APNAP order after a control change
+Majik.Core/CardText/Families/PaidGraveyardReturnTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.PaidGraveyardReturnTriggerWriterTests	-	Printed graveyard trigger scope and source emission
+Majik.Core/CardText/Families/PaidGraveyardReturnTriggerFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpitFlameInAGameTests	-	Graveyard-only triggering, resolution payment and exact source return
+Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpitFlameInAGameTests	-	Optional payment, incompatible graveyard objects, fork and replay
+Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Typed graveyard return has a structural sample
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpitFlameInAGameTests	-	Graveyard registration for a typed trigger
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpitFlameInAGameTests	-	Waiting and stacked nonpermanent source identity survives nested forks
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SpitFlameInAGameTests	-	Typed programs restore a nonpermanent game copy
+Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	ResolutionPaymentReachGuardTests	-	The instant reaches the shared resolution payment under facade play
+Majik.Core.Tests/Definitions/Cases/PaidGraveyardReturnCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover the new typed effect's record example
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All typed frames rebuild on their actual bearers across waiting and stacked routes
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All registered frame programs preserve their source and active zones
+Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	A graveyard trigger really asks its controller for the resolution payment
+Majik.Core/CardText/Families/PaidGraveyardReturnTriggerFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	The printed optional payment is measured in a live game
 Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Standing library sight, provisional stacks and real cast/activation payment
 Majik.Core/Cards/SeatCardView.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Private and public top-card visibility by recipient
 Majik.Core/Rules/LibraryTopProposalVisibility.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	The new top stays concealed during a proposal's costs and reversal

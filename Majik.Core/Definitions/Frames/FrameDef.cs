@@ -27,6 +27,9 @@ public abstract record FrameDef : AbilityDef, IDefinitionData
 
     /// <summary>The choice this ability writes as the permanent enters (CR 614.12).</summary>
     internal virtual ChoiceSlot? Sets => null;
+
+    /// <summary>Whether this is a characteristic-defining ability that sets power or toughness (CR 604.3, 707.9d).</summary>
+    internal virtual bool DefinesPowerToughness => false;
 }
 
 internal readonly record struct FaceParagraph(int Number, string Text);

@@ -56,6 +56,8 @@ public static class DefinitionSource
         var cost = DefinitionLiterals.Literal(printed.ManaCost);
         var entry = primary switch
         {
+            CardType.Creature when printed is { PrintedPower: "*", PrintedToughness: "*" } =>
+                $"CreatureWithTwoStars(CardName, {cost})",
             CardType.Creature => $"Creature(CardName, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
             CardType.Planeswalker => $"Planeswalker(CardName, {cost}, {DefinitionLiterals.Number(printed.Loyalty)})",
             CardType.Land => "Land(CardName)",

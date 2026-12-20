@@ -130,6 +130,8 @@ public sealed class ResolutionPaymentReachGuardTests
         s["Mentor of the Meek"] = () => AliceCasts("Grizzly Bears", battlefield: ["Mentor of the Meek"]);
         s["Mishra's Self-Replicator"] = () => AliceCasts("Ornithopter", battlefield: ["Mishra's Self-Replicator"]);
         s["Seer's Sundial"] = () => AlicePlaysLand("Wastes", battlefield: ["Seer's Sundial", "Wastes", "Wastes", "Wastes"]);
+        s["Spit Flame"] = () => AliceCasts("Dragon Whelp", battlefield: ["Mountain", "Mountain", "Mountain", "Mountain", "Mountain"],
+            graveyard: ["Spit Flame"]);
         s["Zoraline, Cosmos Caller"] = () => AliceCasts("Zoraline, Cosmos Caller", battlefield: ["Plains", "Swamp"], graveyard: ["Grizzly Bears"]);
         return s;
     }

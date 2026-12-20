@@ -80,7 +80,11 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
                 TypeLine = except.AddTypes is null && except.SetTypeLine is null && except.AddSubtypes is null && except.RemoveSupertypes is null
                     ? p.TypeLine : TypeWords(v),
             };
-            return new FaceDef(changed, f.Abilities, f.Spell);
+            // CR 707.9d: the fixed size replaces the defining ability in the copy's face as well as in the layer values.
+            var abilities = except.PowerToughness is null
+                ? f.Abilities
+                : new Seq<AbilityDef>(f.Abilities.Where(ability => ability is not FrameDef { DefinesPowerToughness: true }));
+            return new FaceDef(changed, abilities, f.Spell);
         });
         return new(new CardDefinition(Definition.Name, Definition.Layout, new(faces), Definition.DefinitionKey)
             { Meld = Definition.Meld }, Selection);
