@@ -100,19 +100,17 @@ public sealed class RestrictedTapManaInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task APlayersGameAndDeckAdmission_RefuseTheUnprovedGraveyardAbility(int seats)
+    public async Task APlayersGameAndDeckAdmission_AcceptTheGeneratedHaven(int seats)
     {
         var cards = EmbeddedCardRepository.Shared;
-        var missing = CardImplementation.NotProved(Haven)!;
-        CardPlayability.RefusedIn([Haven], cards, seats).Should().ContainSingle().Which.Reason.Should().Be(missing.Reason);
-        missing.Lines.Should().Equal(3);
+        CardPlayability.RefusedIn([Haven], cards, seats).Should().BeEmpty();
         var generated = DefinitionGenerator.Generate(cards.GetByName(Haven)!);
-        generated.Card.Should().BeNull();
-        generated.Refusals.Should().ContainSingle().Which.Should().StartWith("line 3 ");
+        generated.Card.Should().NotBeNull();
+        generated.Refusals.Should().BeEmpty();
         using var game = MainPhase(seats, playersGame: true);
         var land = game.Place(game.Alice, Haven, ZoneType.Hand);
-        (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land))).Should().BeFalse();
-        land.Zone.Should().Be(ZoneType.Hand);
+        (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(land))).Should().BeTrue();
+        land.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     [Fact]
