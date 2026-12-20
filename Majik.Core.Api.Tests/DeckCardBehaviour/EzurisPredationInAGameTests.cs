@@ -32,7 +32,6 @@ public sealed class EzurisPredationInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [Validates(Predation, 0)]
     [Validates(Predation, 1)]
     public async Task AStockSpellPairsItsEnteredTokensWithTheOpposingCreatures(bool fourSeats)
     {
