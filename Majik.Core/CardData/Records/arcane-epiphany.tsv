@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arcane Epiphany	hash	a035156fb598938e	
+Arcane Epiphany	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Arcane Epiphany	1	family:controlled-subtype-presence-reduction(1;Wizard)	This spell costs {1} less to cast if you control a Wizard.
+Arcane Epiphany	2	family:draw-cards(3)	Draw three cards.
