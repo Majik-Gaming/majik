@@ -1093,11 +1093,10 @@ for pr in (node for page in prs for node in page['nodes']):
             first_seen = seen[1]
     # The head a held pull request had when it was last seen, for a push that follows.
     held_before = held_head.get(num) if hold_on else None
-    if complete_labels:
-        if hold_on and held_before != sha:
-            out('REC', 'hhead:%d:%s' % (num, sha))
-        elif not hold_on and num in held_head:
-            out('REC', 'hclear:%d' % num)
+    if hold_on and held_before != sha:
+        out('REC', 'hhead:%d:%s' % (num, sha))
+    elif complete_labels and not hold_on and num in held_head:
+        out('REC', 'hclear:%d' % num)
     if loop and not complete_labels:
         out('PARTIAL', num)
     elif loop and not held and needs_label not in labels and not pr['isDraft'] and (
@@ -1172,6 +1171,7 @@ for pr in (node for page in prs for node in page['nodes']):
         out('PR', num, 'WAITING', '(merged; GitHub still lists it as open)', 'none', sha, '', '0')
         continue
     truncated = pr['comments']['pageInfo']['hasPreviousPage'] and not pr['isDraft'] and (held or reviewed or removed_before)
+    approval_needs_labels = False
     if not auto and queue is None and (approval or truncated or (managed and removed_before)):
         def note(slug, text):
             # Each drop is said, also when the same head or reason was reported before it.
@@ -1206,6 +1206,7 @@ for pr in (node for page in prs for node in page['nodes']):
             note('target', 'only same-repository engine pull requests targeting the main merge queue are eligible')
         elif not complete_labels:
             note('labels', 'incomplete label list: check for needs-agent and hold')
+            approval_needs_labels = True
         elif needs_label in labels:
             note('needs-agent', 'labelled needs-agent: an agent has it (approved head %s)' % short(sha))
         elif conflicting:
@@ -1267,7 +1268,7 @@ for pr in (node for page in prs for node in page['nodes']):
 
     # A held pull request, draft or not, is its holder's (#6178). Report a conflict
     # at once, or a new head that no live review or approval covers.
-    if hold_on and complete_labels:
+    if hold_on:
         if conflicting:
             key = 'held:%d:%s' % (num, sha)
             if key not in state:
@@ -1328,17 +1329,10 @@ for pr in (node for page in prs for node in page['nodes']):
                     'none', sha, '', '0')
             continue
 
-    if not complete_labels:
-        if 'review-labels-unknown:%d:%s' % (num, sha) not in state:
-            waiting = ('green; read all labels before assigning a reviewer (some labels were not read)'
-                       if check_verdict == 'ready' else 'read all labels before taking action (some labels were not read)')
-            out('PR', num, 'WAITING', waiting, 'wake:review-labels-unknown', sha, waiting, '0')
-        continue
-
     # Time both agent labels before deciding whether to act on the pull request;
     # and a draft that is red or in conflict, which is its builder's (#203).
     agent_label = needs_label if needs_label in labels else hold_label if held else None
-    red_draft = agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in nodes))
+    red_draft = complete_labels and agent_label is None and pr['isDraft'] and (conflicting or any(judge(n)[2] for n in nodes))
     verdict = check_verdict if pr['isDraft'] and agent_label is None and mergeable else ''
     if red_draft and verdict != 'contract':
         agent_label = 'red draft'
@@ -1347,7 +1341,7 @@ for pr in (node for page in prs for node in page['nodes']):
     timing = since > max(state.get('cleared:%d:%s' % (num, sha), [0]))
     if agent_label is None:
         # A draft's conflict may still be there when GitHub has no answer yet.
-        if timing and not (pr['isDraft'] and mergeability_unknown):
+        if complete_labels and timing and not (pr['isDraft'] and mergeability_unknown):
             out('REC', 'cleared:%d:%s' % (num, sha))
     elif (red_draft or not pr['isDraft']) and (queue is None or str(queue['state']).upper() == 'UNMERGEABLE'):
         if not timing:
@@ -1359,7 +1353,7 @@ for pr in (node for page in prs for node in page['nodes']):
         wait = max(quiet_after, review_quiet) if live else quiet_after
         last_activity = max([since, live] + [epoch(c['updatedAt']) for c in pr['comments']['nodes']])
         idle = now - last_activity
-        if idle >= wait and 'quiet:%d:%s' % (num, sha) not in state:
+        if complete_labels and idle >= wait and 'quiet:%d:%s' % (num, sha) not in state:
             if agent_label == hold_label and os.environ.get('SHEPHERD_DRY') != '1':
                 # A wake that is due is said on the next pass if it is still due: a review
                 # start posted since this snapshot was read cancels it.
@@ -1372,6 +1366,13 @@ for pr in (node for page in prs for node in page['nodes']):
             out('PR', num, word, reason + ' (no new commit or comment: check its agent, which may still be at work)',
                 'wake:quiet', sha, reason, '1' if auto else '0')
             continue
+
+    if not complete_labels:
+        if not approval_needs_labels and 'review-labels-unknown:%d:%s' % (num, sha) not in state:
+            waiting = ('green; read all labels before assigning a reviewer (some labels were not read)'
+                       if check_verdict == 'ready' else 'read all labels before taking action (some labels were not read)')
+            out('PR', num, 'WAITING', waiting, 'wake:review-labels-unknown', sha, waiting, '0')
+        continue
 
     # A green pull request out of draft that nobody has started a review on, once per
     # head (#204). A "hold" (put on when it was marked ready) or a review start
