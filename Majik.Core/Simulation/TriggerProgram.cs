@@ -121,6 +121,8 @@ internal abstract record TriggerProgram
 
     internal virtual bool HasInterveningIf => false;
 
+    internal virtual bool IsReflexive => false;
+
     /// <summary>The ability this program stands for, with <paramref name="bearer"/> as its source and,
     /// when <paramref name="identity"/> is given, the identity of the firing a copy of the game carries.</summary>
     internal abstract TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity);
@@ -209,6 +211,8 @@ internal abstract record TriggerProgram
         internal override bool CanBuild => true;
 
         internal override int Targets => Frame.Targets.Count;
+
+        internal override bool IsReflexive => Frame.When is Definitions.TriggerDef.Reflexive;
 
         // CR 603.4: a frame with a condition holds one, and a firing that waits carries it into a copy of the game.
         internal override bool HasInterveningIf => Frame.If is not null;

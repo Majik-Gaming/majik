@@ -71,13 +71,24 @@ public static class ReflexiveTrigger
     /// with no game either, it resolves with none chosen (factories' resolver
     /// fallbacks), as the legacy direct-resolution path did.
     /// </summary>
-    public static async ValueTask FireAsync(TriggeredAbility trigger, ResolutionContext rc)
+    public static ValueTask FireAsync(TriggeredAbility trigger, ResolutionContext rc) => FireAsync(trigger, rc, null);
+
+    /// <summary>CR 603.7e, 603.12. A typed reflexive trigger inherits the creator's exact source and controller.</summary>
+    internal static ValueTask FireAsync(Definitions.TriggeredAbilityDef frame, ICard source, Player controller, ResolutionContext rc) =>
+        FireAsync(frame.Build(source, controller), rc, new(rc.SourceObject, controller, rc.SourceHistory));
+
+    private static async ValueTask FireAsync(TriggeredAbility trigger, ResolutionContext rc, TriggerSourceAtMove? creator)
     {
         ArgumentNullException.ThrowIfNull(trigger);
         if (TriggerManagerRegistry.Get() is { } triggers && rc.Game is not null)
         {
-            triggers.EnqueuePending(trigger);
+            triggers.EnqueuePending(trigger, creator);
             return;
+        }
+        if (creator is { } inherited)
+        {
+            trigger.NameSourceObject(null, inherited);
+            trigger.NoteSourceWhenTriggered(waitsForTheStack: false, inherited);
         }
         // No trigger manager (a bare driver or a direct resolution): choose the
         // targets now, as putting it on the stack would (CR 603.3d: none to

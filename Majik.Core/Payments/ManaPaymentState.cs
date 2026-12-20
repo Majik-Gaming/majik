@@ -152,7 +152,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                     || definition.Duration is DurationDef.Conditional))
                 return false;
         }
-        return !game.Services.Triggers.CouldStartManaChainWithStableControllers(payer);
+        return !game.Services.Triggers.ManaAddedChainCanChangeDuringPayment(payer, departures);
 
         bool Independent(ContinuousEffectDef definition, ICard? source, ICard? recipient, BoundDuration? bound)
         {

@@ -402,6 +402,174 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         game.Bob.ManaPool.IsEmpty.Should().BeTrue();
     }
 
+    public static TheoryData<int, ManaColor, string?, bool> FixedManaTriggerCases()
+    {
+        var cases = new TheoryData<int, ManaColor, string?, bool>();
+        foreach (var forests in new[] { 6, 8, 10, 12 })
+        foreach (var color in new[] { ManaColor.Blue, ManaColor.White, ManaColor.Green })
+        {
+            cases.Add(forests, color, null, false);
+            cases.Add(forests, color, "Wall of Roots", false);
+        }
+        cases.Add(6, ManaColor.Green, "Wall of Roots", true);
+        cases.Add(12, ManaColor.Green, "Wall of Roots", true);
+        cases.Add(6, ManaColor.Green, "Gemstone Mine", false);
+        cases.Add(12, ManaColor.Green, "Gemstone Mine", true);
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(FixedManaTriggerCases))]
+    public async Task FixedManaAddedBonusesLeaveEquivalentLandPaymentsGrouped(
+        int forests, ManaColor color, string? pricedSource, bool stolen)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        game.SetTurn(payer);
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(stolen ? game.Bob : payer, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(color);
+        if (stolen) game.Services.Effects.Register(ControlEffects.Gain(sun, payer));
+        sun.Controller.Should().BeSameAs(payer);
+        var sources = Place(game, "Forest", forests);
+        sources.Insert(0, verge);
+        Permanent? mine = null;
+        if (pricedSource is not null)
+        {
+            var priced = (Permanent)await game.EnterAsync(payer, pricedSource);
+            sources.Add(priced);
+            if (pricedSource == "Gemstone Mine")
+            {
+                mine = priced;
+                CountersService.Remove(mine, CounterType.Mining, 2);
+            }
+        }
+        var generic = forests * (color == ManaColor.Green ? 2 : 1) + (pricedSource == "Wall of Roots" ? 1 : 0);
+        var cost = $"{{{generic}}}{{W}}" + (color == ManaColor.White ? "{W}" : "") + (mine is null ? "" : "{B}");
+
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(sources);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo((pricedSource is null ? 16 : 32) * forests);
+
+        using (ManaPaymentResolver.WithoutPlainPhase())
+        {
+            var ordered = Select(game, cost).Payment;
+            ordered.Should().NotBeNull();
+            ordered!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(sources);
+            ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(32 * forests);
+            if (forests == 6)
+            {
+                using var grouping = ManaPaymentResolver.WithoutGrouping();
+                var individual = Select(game, cost).Payment;
+                individual.Should().NotBeNull();
+                individual!.Steps!.Select(step => step.Source).Should().Equal(ordered.Steps!.Select(step => step.Source));
+            }
+        }
+
+        if (forests != 6) return;
+        var request = TestPayments.Request(payer, cost);
+        var named = request.PlanFrom(sources.Cast<ICard>().ToArray());
+        var producers = sources.Select(source => source.Ref).ToArray();
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        var bonus = color == ManaColor.Green ? forests : color == ManaColor.White ? 1 : 0;
+        receipt.Spent.Select(unit => unit.Source)
+            .Should().BeEquivalentTo(producers.Concat(Enumerable.Repeat(sun.Ref, bonus)));
+        payer.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+        if (mine is not null) mine.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ARedirectedTapChainKeepsEachPlayersManaAndItsSources(bool recipientIsPayer)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var recipient = recipientIsPayer ? payer : game.Bob;
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(recipient, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        var bridge = (Permanent)game.Place(game.Bob, "Island");
+        var forest = Place(game, "Forest").Single();
+        game.Services.Triggers.RegisterTriggeredAbility(new TappedForManaAbility(bridge, game.Bob,
+            (_, production) => ReferenceEquals(production.Source, forest), (_, _) => [ManaCost.Parse("G")],
+            recipient: (_, _) => recipient));
+
+        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null).Should().BeFalse();
+        var request = TestPayments.Request(payer, recipientIsPayer ? "GGGGW" : "GW");
+        request.Proposal.Should().NotBeNull();
+        var receipt = await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        payer.ManaPool.IsEmpty.Should().BeTrue();
+        var spent = receipt.Spent.Select(unit => unit.Source);
+        if (recipientIsPayer)
+        {
+            spent.Should().BeEquivalentTo([verge.Ref, forest.Ref, bridge.Ref, sun.Ref, sun.Ref]);
+            game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+        }
+        else
+        {
+            spent.Should().BeEquivalentTo([verge.Ref, forest.Ref]);
+            game.Bob.ManaPool.Units.Select(unit => unit.Source).Should().BeEquivalentTo([bridge.Ref, sun.Ref]);
+        }
+    }
+
+    [Fact]
+    public async Task PossibleDepartureDoesNotProveTheManaTriggerOrItsControllerFixed()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var sun = (Permanent)await game.EnterAsync(you, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        ManaPaymentState.TypeFactsStayDuringPayment(you, new HashSet<ICard> { sun }, null).Should().BeFalse();
+
+        var keeper = game.Place(you, "Sower of Temptation");
+        game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(sun, game.Bob, keeper));
+        sun.Controller.Should().BeSameAs(game.Bob);
+        ManaPaymentState.TypeFactsStayDuringPayment(you, new HashSet<ICard> { keeper }, null).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task OrderedGroupsDistinguishSeparateBonusProducers()
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        game.SetTurn(payer);
+        var forests = Place(game, "Forest", 2);
+        var bonuses = new List<Permanent>();
+        foreach (var forest in forests)
+        {
+            var aura = (Permanent)game.Enter(payer, "Overgrowth");
+            aura.AttachTo(forest);
+            bonuses.Add(aura);
+        }
+        var wall = Place(game, "Wall of Roots").Single();
+
+        const string cost = "{7}";
+        using var ordered = ManaPaymentResolver.WithoutPlainPhase();
+        var (choice, states) = Select(game, cost);
+        choice.Should().NotBeNull();
+        using (ManaPaymentResolver.WithoutGrouping())
+        {
+            var (individual, individualStates) = Select(game, cost);
+            individual.Should().NotBeNull();
+            states.Should().Be(individualStates, "the two Aura refs distinguish the Forest activations");
+        }
+
+        var request = TestPayments.Request(payer, cost);
+        var named = request.PlanFrom(forests.Cast<ICard>().Append(wall).ToArray());
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should()
+            .BeEquivalentTo(forests.Select(forest => forest.Ref).Append(wall.Ref)
+                .Concat(bonuses.SelectMany(aura => Enumerable.Repeat(aura.Ref, 2))));
+    }
+
     private static async Task AttachSeasClaim(TestGame game)
     {
         game.SetTurn(game.Bob);

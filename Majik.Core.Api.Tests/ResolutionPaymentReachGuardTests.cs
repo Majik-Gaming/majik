@@ -127,6 +127,7 @@ public sealed class ResolutionPaymentReachGuardTests
             s[c] = () => AliceActivates(c, battlefield: [c]);
         s["Krenko, Baron of Tin Street"] = () => AliceActivates("Nihil Spellbomb", battlefield: ["Krenko, Baron of Tin Street", "Nihil Spellbomb"]);
         s["Leyline of Lightning"] = () => AliceCasts("Grizzly Bears", battlefield: ["Leyline of Lightning"]);
+        s["Leyline Tyrant"] = LeylineTyrantPayment;
         s["Mentor of the Meek"] = () => AliceCasts("Grizzly Bears", battlefield: ["Mentor of the Meek"]);
         s["Mishra's Self-Replicator"] = () => AliceCasts("Ornithopter", battlefield: ["Mishra's Self-Replicator"]);
         s["Seer's Sundial"] = () => AlicePlaysLand("Wastes", battlefield: ["Seer's Sundial", "Wastes", "Wastes", "Wastes"]);
@@ -249,6 +250,28 @@ public sealed class ResolutionPaymentReachGuardTests
     // ------------------------------------------------------------------
     // Scenario shapes
     // ------------------------------------------------------------------
+
+    private static async Task<(LiveTable, Func<PromptDto, bool>?)> LeylineTyrantPayment()
+    {
+        const string name = "Leyline Tyrant";
+        var (table, _) = await Play(
+            new Seat(Hand: ["Terminate"], Battlefield: [name, "Swamp", "Mountain", "Mountain", "Mountain"]),
+            new Seat(),
+            t => t.InMain(() => LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Terminate"))),
+            setup: t =>
+            {
+                t.XAnswer = 2;
+                t.PreferTargets.Add(t.In(t.Alice, ZoneType.Battlefield, name).InstanceId);
+                t.PreferTargets.Add(t.Bob.Id);
+            });
+
+        table.Problems.Should().BeEmpty();
+        table.Bob.LifeTotal.Should().Be(18);
+        var tyrant = table.In(table.Alice, ZoneType.Graveyard, name);
+        table.Prompts.Should().Contain(prompt => prompt.ManaPayment != null
+            && prompt.ManaPayment.SourceCardId == tyrant.InstanceId);
+        return (table, p => p.YesNoView!.Question == $"{name}: pay any amount of {{R}} to deal that much damage to any target?");
+    }
 
     private static async Task<(LiveTable, Func<PromptDto, bool>?)> Play(
         Seat alice, Seat bob, Func<LiveTable, Func<PromptDto, GameCommand?>?> aliceScript,

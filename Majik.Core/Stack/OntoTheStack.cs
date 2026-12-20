@@ -67,6 +67,19 @@ internal static class OntoTheStack
         return copy;
     }
 
+    /// <summary>CR 707.10c. Copy a typed reflexive trigger, keeping or changing its targets before announcement.</summary>
+    internal static async ValueTask<TriggeredAbility> CopyReflexiveAsync(Stack stack, StackEntry original, Player controller,
+        IEventBus? events, Game.GameContext game, Decisions.IDecisions? retarget, CancellationToken ct = default)
+    {
+        if (original.Object is not TriggeredAbility trigger || !stack.Contains(original))
+            throw new InvalidOperationException("Only a triggered ability entry on the stack can be copied.");
+        var copy = trigger.CopyReflexiveOnStack(original.EntryId, controller);
+        if (retarget is not null)
+            await new TargetChange(copy, game).ChooseAsync(controller, retarget, isCopy: true, ct).ConfigureAwait(false);
+        Put(stack, copy, events);
+        return copy;
+    }
+
     internal static void PutSpellCopy(Stack stack, Spell copy, IEventBus? events) =>
         Put(stack, copy, events, copy.CurrentHeldTargets());
 

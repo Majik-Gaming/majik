@@ -117,9 +117,10 @@ const fmt = n => n.toLocaleString('en-US');
 const tiles = headlines.map(([key, label, note]) => {
   const [done, total] = summary[key];
   const percent = total ? 100 * done / total : 0;
-  return `<article><h2>${label}</h2>
-    <strong>${total ? percent.toFixed(1) + '%' : '—'}</strong>
-    <div>${fmt(done)} of ${fmt(total)}</div>
+  const primary = key === 'cards playable' ? ' coverage-primary' : '';
+  return `<article class="coverage-tile${primary}"><h3>${label}</h3>
+    <div class="coverage-numbers"><strong class="coverage-value">${total ? percent.toFixed(1) + '%' : '—'}</strong>
+      <span class="coverage-denominator">${fmt(done)} of ${fmt(total)}</span></div>
     <div class="bar" aria-hidden="true"><span class="proved" style="width:${percent}%"></span></div>
     <p>${note}</p></article>`;
 }).join('\n');
@@ -132,10 +133,17 @@ try {
 } catch (error) {
   fail(`commander-progress.json: ${error.message}`);
 }
-const html = fs.readFileSync(new URL('status.html', import.meta.url), 'utf8')
-  .replaceAll('{{commit}}', commit).replace('{{short}}', commit.slice(0, 9)).replace('{{date}}', date)
-  .replace('{{tiles}}', tiles).replace('{{data}}', () => JSON.stringify(data).replace(/</g, '\\u003c'))
-  .replace('{{commander}}', () => commander);
+const source = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
+const slots = {
+  commit, short: commit.slice(0, 9), date, tiles, commander,
+  data: JSON.stringify(data).replace(/</g, '\\u003c'),
+  styles: source('status.css'),
+  client: source('status-client.js'),
+};
+const html = source('status.html').replace(/\{\{(\w+)\}\}/g, (_, name) => {
+  if (!Object.hasOwn(slots, name)) fail(`Unknown status page template slot: ${name}`);
+  return slots[name];
+});
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 fs.writeFileSync(out, html);
 console.log(`wrote ${path.basename(out)}: ${Math.round(Buffer.byteLength(html) / 1024)} KB, ${rows.length} rows, ${shared.length} shared, ${families.length} families, commit ${commit.slice(0, 9)}`);

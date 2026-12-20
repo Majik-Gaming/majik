@@ -1,8 +1,10 @@
+using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
+using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -12,6 +14,7 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
@@ -171,6 +174,77 @@ public sealed class ManaProjectionPromptsInAGameTests
         var second = (Permanent)game.Place(game.Alice, "Forest");
 
         await PayThroughRemote(game, "GG", first, second);
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ReplayedFilterPaymentKeepsBothSourcesOfTheGreenMana(bool stolen, bool fundWithBonus)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        game.SetTurn(game.Bob);
+        var mountain = (Permanent)game.Place(game.Bob, "Mountain");
+        var claim = game.Place(game.Bob, "Sea's Claim", ZoneType.Hand);
+        game.AddMana(game.Bob, "U");
+        Assert.True(await game.CastAsync(game.Bob, claim, mountain));
+        await game.ResolveAsync();
+        Assert.True(CurrentTypes.HasSubtype(mountain, CardSubtype.Island));
+        game.SetTurn(you);
+        var sun = (Permanent)await game.EnterAsync(stolen ? game.Bob : you, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        if (stolen) game.Services.Effects.Register(ControlEffects.Gain(sun, you));
+
+        var other = (Permanent)game.Place(you, "Forest");
+        var forest = (Permanent)game.Place(you, "Forest");
+        var filter = game.Place(you, new Land("Green to black"));
+        filter.AddAbility(ManaAbility.ForManaAndTap(filter, you, ManaCost.Parse("B"), ManaCost.Parse("G")));
+        var sources = new[] { verge, other, forest, filter };
+        var request = TestPayments.Request(you, "BGW");
+        var agent = new RemoteAgent(you, id => sources.SingleOrDefault(card => card.InstanceId == id));
+        var records = new List<BotDecisionRecord>();
+        var recorder = new RecordingPlayerAgent(agent, record => { records.Add(record); return Task.CompletedTask; });
+        var context = game.Context();
+        var pending = recorder.ChoosePaymentAsync(context, request);
+        var view = agent.PendingPayload!.ManaPayment!;
+        view.PayableSources!.Select(source => source.PermanentId).Should().BeEquivalentTo(sources.Select(source => source.InstanceId));
+        view.Proposal.Should().NotBeNull();
+        string Key(Permanent card, string mana) =>
+            view.Units!.Single(unit => unit.SourceId == card.InstanceId && unit.Mana == mana).Key;
+        ManaAbilityUseDto Using(Permanent card, string key) =>
+            new(card.InstanceId, view.Abilities!.Single(ability => ability.PermanentId == card.InstanceId
+                && ability.UnitKeys.Contains(key)).Ability);
+
+        var green = Key(forest, "{G}");
+        var bonus = Key(sun, "{G}");
+        var white = Key(verge, "{W}");
+        var black = Key(filter, "{B}");
+        var proposed = new PaymentPlanDto([Using(forest, green), Using(verge, white), Using(filter, black)],
+            [new(white, "{W}"), new(fundWithBonus ? green : bonus, "{G}"), new(black, "{B}")]);
+        agent.Submit(new ChooseManaCommand([], Plan: proposed) { PlayerId = you.Id });
+        var recorded = await pending.WaitAsync(HangGuard.Bound);
+        Assert.Null(request.Check(recorded));
+
+        var replay = new ScriptedPlayerAgent(JsonSerializer.Deserialize<BotDecisionRecord[]>(JsonSerializer.Serialize(records))!);
+        var answer = await replay.ChoosePaymentAsync(context, request);
+        Assert.True(replay.Exhausted);
+        Assert.Null(request.Check(answer));
+        var plan = Assert.IsType<PaymentPlan>(answer.Plan);
+        plan.Activations.Select(activation => activation.Source).Should().Equal(forest.Ref, verge.Ref, filter.Ref);
+        plan.Assignments.Should().Equal(recorded.Plan!.Assignments);
+        var funding = Assert.Single(plan.Activations.Single(activation => activation.Source == filter.Ref).ActivationPayment!);
+        funding.Source.Should().Be(fundWithBonus ? sun.Ref : forest.Ref);
+
+        var receipt = await Payment.ExecuteAsync(request.Cost, plan, request.Context, context);
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source)
+            .Should().BeEquivalentTo([verge.Ref, filter.Ref, fundWithBonus ? forest.Ref : sun.Ref]);
+        other.IsTapped.Should().BeFalse();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
     }
 
     private static async Task<ManaPaymentViewDto> PayThroughRemote(TestGame game, string mana, params Permanent[] sources)

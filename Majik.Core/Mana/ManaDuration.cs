@@ -1,7 +1,7 @@
 namespace Majik.Core.Mana;
 
 /// <summary>
-/// CR 500.4, 106.4 — how long a unit of floating mana stays in its pool if it
+/// CR 500.5, 106.4 — how long a unit of floating mana stays in its pool if it
 /// is not spent. Ordered: a unit empties when a boundary at or past its
 /// duration is reached (<see cref="Players.Player.EmptyManaPool"/>).
 /// </summary>

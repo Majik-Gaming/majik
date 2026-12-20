@@ -68,6 +68,12 @@ internal interface ILibraryPickScreen
     Task<ICard?> ShowLibraryPickAsync(Game.GameContext view, ChooseOne<ICard> pick, CancellationToken ct);
 }
 
+/// <summary>A number prompt that keeps the decision's exact validation while a player enters it.</summary>
+internal interface INumberPromptScreen
+{
+    Task<int> ShowNumberAsync(Game.GameContext view, ChooseNumber number, CancellationToken ct);
+}
+
 /// <summary>
 /// A decision that is also a <see cref="ChoiceRequest"/>: what lets any
 /// <see cref="IPlayerAgent"/> answer a choice of a kind it has no prompt
@@ -176,7 +182,13 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
             }
 
             case PromptMethod.ChooseX:
-                return As<TAnswer, int>(Agent.ChooseXAsync(view, cx.Source!, ct));
+            {
+                var number = (ChooseNumber)d;
+                if (number.CanPayAmount is not null && Agent is INumberPromptScreen screen)
+                    return As<TAnswer, int>(screen.ShowNumberAsync(view, number, ct));
+                var suggested = number.Suggested is { } x && view is not null ? view.WithSuggestedX(() => x) : view;
+                return As<TAnswer, int>(Agent.ChooseXAsync(suggested!, cx.Source!, ct));
+            }
 
             case PromptMethod.ChooseDamageDivision:
             {

@@ -3,8 +3,10 @@ using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -429,7 +431,9 @@ public class TriggerManager
     /// like an event-matched trigger, so an opponent receives a priority
     /// window before it resolves.
     /// </summary>
-    public void EnqueuePending(ITriggeredAbility ability)
+    public void EnqueuePending(ITriggeredAbility ability) => EnqueuePending(ability, null);
+
+    internal void EnqueuePending(ITriggeredAbility ability, TriggerSourceAtMove? source)
     {
         if (ability == null)
         {
@@ -445,9 +449,9 @@ public class TriggerManager
             if (firing.HasTypedMode && (ReferenceEquals(firing, firing.RegisteredOriginal)
                 || firing.HasStackedMode || firing.IsResolving || IsUnresolved(firing)))
                 ability = firing = firing.NewFiring();
-            firing.NameSourceObject(null);
+            firing.NameSourceObject(null, source);
         }
-        Queue(ability);
+        Queue(ability, source);
     }
 
     /// <summary>
@@ -851,18 +855,32 @@ public class TriggerManager
     // evaluated against nothing.
     internal bool HasManaAdded { get { AbilitiesSnapshot(); return _addedMana.Length != 0; } }
 
-    // With control stable through payment, an added-mana listener can only see
-    // mana its controller receives. Keep tap listeners with other recipients
-    // or side effects conservative, including ones that could become active.
-    internal bool CouldStartManaChainWithStableControllers(Player payer)
+    // Call after proving that the payment preserves type and control. The typed
+    // added-mana listener only deposits a fixed bonus for its controller (CR
+    // 605.4a). Keep order if the prefix could change the chain itself.
+    internal bool ManaAddedChainCanChangeDuringPayment(Player payer, IReadOnlySet<ICard> departures)
     {
         AbilitiesSnapshot();
         if (_addedMana.Length == 0) return false;
-        foreach (var ability in _addedMana)
-            if (ability.Controller == payer) return true;
         foreach (var ability in _tappedMana)
             if (ability.CanRedirectOrApplyRider) return true;
-        return false;
+
+        var reachesPayer = false;
+        foreach (var ability in _addedMana)
+        {
+            if (ability.Controller != payer) continue;
+            reachesPayer = true;
+            if (ability.Source is ICard source && departures.Contains(source)) return true;
+        }
+
+        // Tap listeners and mana replacements can compute the next deposit with
+        // callbacks. A grant or suppression can change which listeners see it.
+        return reachesPayer && (_tappedMana.Length != 0 || _sourceSuppressions.Count != 0
+            || payer.Game?.Services.Replacements.Has<ManaAddition>() == true
+            || Layers?.RegisteredEffects.Any(static effect => effect.ChangesCharacteristics
+                && (DefinedEffects.RemovesAllAbilities(effect)
+                    || DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword }
+                    || effect.Layer == Layer.Abilities && effect is not IDefinedEffect)) == true);
     }
 
     // When a reader can change a permanent's characteristics during the deposit,
