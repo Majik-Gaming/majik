@@ -269,6 +269,8 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 ## Abilities + effects
 
+Fixed creature-token spells use the same typed token creation effect as entry and death triggers. The spell's controller creates the cohort as one event after token replacements, including when the spell is a copy controlled by another player (CR 111.2–4, 608.2c, 614.16, 701.7a, 707.10).
+
 Clifftop Lookout's enter effect reveals the library through the first land to all seats (CR 701.20a). The awaited move keeps that land tapped and applies its entry replacements. The other revealed cards go to the bottom in seeded random order without changing zones. If there is no land, every revealed card goes to the bottom (CR 110.5b, 401.4, 608.2c, 609.3, 614.12).
 
 `DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
