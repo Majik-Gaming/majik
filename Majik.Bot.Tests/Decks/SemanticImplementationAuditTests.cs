@@ -358,7 +358,6 @@ public class SemanticImplementationAuditTests
             // become a 0/0 Elemental creature …" counter-accumulate
             // conditional-animate ability) — removed from this allowlist. --
             "Den of the Bugbear",            // quoted "create a Goblin token" attack trigger on the animated body
-            "Raging Ravine",                 // quoted "+1/+1 counter on it" attack trigger on the animated body
             "Hive of the Eye Tyrant",        // quoted "exile target card from defending player's GY" attack trigger
 
             // -- Token riders — ALL NOW BIND in prod, removed from this allowlist. --

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kjeldoran Outrider	hash	5a39eb88e791845f	
+Kjeldoran Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier 2/2
+Kjeldoran Outrider	1	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

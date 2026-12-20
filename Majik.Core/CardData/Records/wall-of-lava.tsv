@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wall of Lava	hash	ed8973a837980175	
+Wall of Lava	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Creature — Wall 1/3
+Wall of Lava	1	family:combat-keyword(defender)	Defender
+Wall of Lava	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{R})	{R}: This creature gets +1/+1 until end of turn.

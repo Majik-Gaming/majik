@@ -1,0 +1,6 @@
+card	line	proved by	text
+Foggy Bottom Swamp	hash	3a14b97b990b77d0	
+Foggy Bottom Swamp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Foggy Bottom Swamp	1	family:enters-tapped(this)	This land enters tapped.
+Foggy Bottom Swamp	2	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Foggy Bottom Swamp	3	family:sacrifice-source-fixed-draw({4};1;tap;land)	{4}, {T}, Sacrifice this land: Draw a card.

@@ -7,13 +7,13 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>Fixed power and toughness until cleanup (CR 613.4c, 514.2): targeted entry,
-/// mana-only team, limited self, unrestricted power-only, and targeted activations, and fixed team or targeted spells with one keyword.</summary>
+/// mana-only team, limited self, unrestricted fixed self, and targeted activations, and fixed team or targeted spells with one keyword.</summary>
 /// <remarks>
 /// The creature's own entry reads one unrestricted creature target and fixed nonnegative power and toughness changes (#5991).
 /// Generated definitions and printed cards use the same triggered frame. The controller chooses the target as the ability goes
 /// on the stack, and the shared power and toughness effect applies only if that target is still legal (CR 603.3d, 608.2b,
 /// 613.4c). Other printed lines of the card need their own evidence.
-/// An unrestricted self activation has one fixed mana cost and changes only its own power by a positive fixed amount
+/// An unrestricted self activation has one fixed mana cost and increases its own power, toughness, or both by fixed amounts
 /// (CR 602.2, 400.7, 611.2c). It is read on a single-face creature outside conditional sections.
 /// </remarks>
 public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbilitySourceWriter
@@ -23,6 +23,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
     internal const string Team = "team";
     internal const string LimitedSelf = "limited-self";
     internal const string FixedSelfPower = "fixed-self-power";
+    internal const string FixedSelfToughness = "fixed-self-toughness";
     private const string TeamEffect = ": Creatures you control get +";
     private const string When = "When ";
     private const string Join = " enters, ";
@@ -35,7 +36,8 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         {
             Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#5991",
-            Partitions = [Enters, Team, LimitedSelf, FixedSelfPower, ActivatedOtherTrample, SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant],
+            Partitions = [Enters, Team, LimitedSelf, FixedSelfPower, FixedSelfToughness, ActivatedOtherTrample,
+                SpellTeam, SpellTrample, SpellFirstStrike, SpellGrant],
             Exclusions =
             [
                 new(Scenario.Replacement, "CR 611.1, 613.1f, 613.4c, 614.1: The pump and keyword grant change characteristics continuously.", ActivatedOtherTrample),
@@ -50,7 +52,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
 
     private static bool MayActivate(string text) => text.Contains(':') && text.Contains(End, StringComparison.Ordinal)
         && (text.Contains(TeamEffect, StringComparison.Ordinal) || ActivationRestrictionText.IsRestricted(text)
-            || text.Contains("/+0 " + End, StringComparison.Ordinal));
+            || text.Contains(" gets +", StringComparison.Ordinal) && text.EndsWith(End, StringComparison.Ordinal));
 
     protected override LineReading? ReadPrintedLine(PrintedLine line, CardEntity card, string text) =>
         (MayRead(text) || MayActivate(text) || MayActivateOtherTrample(text) || MaySpell(text))
@@ -64,7 +66,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         if (!text.StartsWith('{')) return ReadEnters(text, face, label);
         if (ReadOtherTrample(face, text) is { } other) return new LineReading(Name, other.Parameters, Rest: label);
         if (ReadActivation(face, text) is not { } activation
-            || (activation.Partition == FixedSelfPower && label is not null))
+            || (IsUnrestrictedSelf(activation.Partition) && label is not null))
             return null;
         return new LineReading(Name,
             FormattableString.Invariant($"{activation.Partition};{activation.Power};{activation.Toughness};{activation.Cost}"),
@@ -89,7 +91,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
 
         var self = activation.Self;
         if (self is not null && (self == OwnName || !LineText.IsA(face, "Creature"))) return null;
-        if (activation.Partition == FixedSelfPower
+        if (IsUnrestrictedSelf(activation.Partition)
             && (face.Faces.Count != 0 || !LineText.HasOneFace(face) || face.Layout is not (null or "normal"))) return null;
         return activation.Render() == line ? activation : null;
     }
@@ -163,15 +165,18 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         {
             Team when reading.Self is null => new Activation(cost, null, p, t),
             LimitedSelf when reading.Self is { Length: > 0 } self && self != OwnName => new Activation(cost, self, p, t),
-            FixedSelfPower when p > 0 && t == 0 && reading.Rest is null && reading.Self is { Length: > 0 } self && self != OwnName
+            FixedSelfPower or FixedSelfToughness when reading.Rest is null && reading.Self is { Length: > 0 } self && self != OwnName
+                && (partition == FixedSelfPower ? p > 0 && t == 0 : t > 0)
                 => new Activation(cost, self, p, t, Limited: false),
             _ => null,
         };
     }
 
+    internal static bool IsUnrestrictedSelf(string partition) => partition is FixedSelfPower or FixedSelfToughness;
+
     internal readonly record struct Activation(string Cost, string? Self, int Power, int Toughness, bool Limited = true)
     {
-        internal string Partition => Self is null ? Team : Limited ? LimitedSelf : FixedSelfPower;
+        internal string Partition => Self is null ? Team : Limited ? LimitedSelf : Toughness == 0 ? FixedSelfPower : FixedSelfToughness;
 
         internal ActivatedAbilityDef ToFrame() => new(Seq.Of<CostDef>(new CostDef.Mana(Cost)), default,
             Self is null ? EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn(Power, Toughness)
@@ -186,7 +191,7 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
                 return null;
             var self = (pump.Who as Affected.ThisObject)?.PrintedReference;
             var limited = frame.Timing == TimingDef.OncePerTurn;
-            if (self is not null && !limited && (power.Value == 0 || toughness.Value != 0 || frame.Timing != TimingDef.AnyTime))
+            if (self is not null && !limited && (power.Value == 0 && toughness.Value == 0 || frame.Timing != TimingDef.AnyTime))
                 return null;
             var activation = new Activation(mana.Cost, self, power.Value, toughness.Value, limited);
             return frame == activation.ToFrame() && ManaCostFamily.IsFixedCost(activation.Cost) ? activation : null;

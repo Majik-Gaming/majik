@@ -63,9 +63,20 @@ public sealed class PutCountersEffectFamilyTests
         session.Render(NodeKind.Effect, node!).Should().Be(phrase);
     }
 
+    [Fact]
+    public void ATriggeringPermanentReferenceCreatesNoTarget()
+    {
+        const string phrase = "put a +1/+1 counter on it";
+        var session = Grammar.Engine.Start();
+        var node = session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(phrase, Referent: Referent.TriggeringPermanent));
+
+        node.Should().Be(new EffectDef.PutCounters(new Affected.TriggeringPermanent(), CounterType.PlusOnePlusOne, 1));
+        session.Targets.Should().BeEmpty();
+        session.Render(NodeKind.Effect, node!).Should().Be(phrase);
+    }
+
     [Theory]
     [InlineData("put a +1/+1 counter on it", Referent.None)]
-    [InlineData("put a +1/+1 counter on it", Referent.TriggeringPermanent)]
     [InlineData("put a +1/+1 counter on target creature each", Referent.Source)]
     [InlineData("put a +1/+1 counter on this creature and target creature each", Referent.Source)]
     [InlineData("put a -1/-1 counter on it", Referent.Source)]

@@ -49,27 +49,22 @@ public sealed partial class OptionalDiscardDrawInAGameTests
         var proof = ProofRunner.For(familyProof);
         var cases = proof.Cases.Cast<LineReading>().Where(node => familyProof.PartitionOf(node) == Partition).ToArray();
         cases.Should().HaveCount(2);
+        var reunion = Assert.Single(cases, IsEntry);
+        var monument = Assert.Single(cases, reading => !IsEntry(reading));
+        var swaps = new[]
+        {
+            await proof.Kills(reunion, monument),
+            await proof.Kills(monument, reunion),
+        };
+        swaps.Should().Equal([true, true], "each printed event keeps its own fixture when the applied trigger is swapped");
+
         foreach (var reading in cases)
         {
-            var entry = IsEntry(reading);
-            using (var game = NewFixture())
-                await Baseline(game, entry, TriggeredLineFamily.Frame(reading));
-
-            // An omitted frame carries no trigger kind. Exercise removal in the original fixture for both readings.
-            using (var game = NewFixture())
-                await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => Baseline(game, entry, null));
-
-            var other = cases.Single(candidate => IsEntry(candidate) != entry);
-            using (var game = NewFixture())
-                await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() =>
-                    Baseline(game, entry, TriggeredLineFamily.Frame(other)));
-
+            await proof.Baseline(reading);
             (await proof.KillsLineRemoval(reading)).Should().BeTrue();
             foreach (var mutant in proof.Mutations(reading).Cast<LineReading>())
                 (await proof.Kills(reading, mutant)).Should().BeTrue(mutant.Parameters);
         }
-
-        static TestGame NewFixture() => new(new(Deck: ["Island", "Forest", "Mountain"]));
     }
 
     private static bool IsEntry(LineReading reading) =>
@@ -79,8 +74,8 @@ public sealed partial class OptionalDiscardDrawInAGameTests
     {
         internal override string Id => Partition;
 
-        internal override Task Play(TestGame game, TriggeredAbilityDef? frame) =>
-            Baseline(game, frame?.When is TriggerDef.EntersSelf, frame);
+        internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame) =>
+            Baseline(game, IsEntry(printed), frame);
 
         internal override Task PlayCard(TestGame game, Table table, string card)
         {

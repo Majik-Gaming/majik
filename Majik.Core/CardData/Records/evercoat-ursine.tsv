@@ -1,0 +1,6 @@
+card	line	proved by	text
+Evercoat Ursine	hash	0eea8d187c33322f	
+Evercoat Ursine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Elemental Bear 6/5
+Evercoat Ursine	1	family:combat-keyword(trample)	Trample
+Evercoat Ursine	2	family:hideaway(3;3)	Hideaway 3, hideaway 3
+Evercoat Ursine	3	family:combat-hit-play-exiled(one)	Whenever this creature deals combat damage to a player, if there are cards exiled with it, you may play one of them without paying its mana cost.

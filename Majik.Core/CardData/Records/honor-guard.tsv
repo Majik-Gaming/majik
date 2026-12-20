@@ -1,0 +1,4 @@
+card	line	proved by	text
+Honor Guard	hash	f93774b2cbed4c6a	
+Honor Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier 1/1
+Honor Guard	1	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{W})	{W}: This creature gets +0/+1 until end of turn.

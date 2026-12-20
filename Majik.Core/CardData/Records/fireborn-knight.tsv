@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fireborn Knight	hash	718e63297a531871	
+Fireborn Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W}{R/W}{R/W}{R/W} Creature — Human Knight 2/3
+Fireborn Knight	1	family:combat-keyword(double strike)	Double strike
+Fireborn Knight	2	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{R/W}{R/W}{R/W}{R/W})	{R/W}{R/W}{R/W}{R/W}: This creature gets +1/+1 until end of turn.

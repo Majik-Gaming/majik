@@ -30,7 +30,7 @@ internal static class ArtifactSacrificeDraw
         return Definition(Seq.Of<CostDef>(sacrifice), cards);
     }
 
-    private static ActivatedAbilityDef Definition(Seq<CostDef> costs, int cards)
+    internal static ActivatedAbilityDef Definition(Seq<CostDef> costs, int cards)
     {
         ArgumentOutOfRangeException.ThrowIfLessThan(cards, 1);
         return new ActivatedAbilityDef(costs, default, new EffectDef.Draw(QuantityDef.Of(cards)), TimingDef.AnyTime);

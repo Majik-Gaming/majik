@@ -84,9 +84,23 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         (await runner.Kills(reading, mutation)).Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData("fixed-self-power;1;0;{U/B}")]
+    [InlineData("limited-self;1;1;{U/B}")]
+    public async Task FixedToughnessAndUnrestrictedTimingAreProvedInPlay(string parameters)
+    {
+        var reading = Reading("Loch Korrigan");
+        var runner = ProofRunner.For(new PumpUntilEndOfTurnProof());
+        var mutation = runner.Mutations(reading).Cast<LineReading>().Single(node => node.Parameters == parameters);
+
+        await runner.Baseline(mutation);
+        (await runner.Kills(reading, mutation)).Should().BeTrue();
+    }
+
     public static bool Plays(CardEntity card, PrintedLine line)
     {
-        if (Reader.Read(card, line.RecordText) is not { } reading || PumpUntilEndOfTurnProof.Partition(reading) != FixedSelfPower)
+        if (Reader.Read(card, line) is not { } reading
+            || !PumpUntilEndOfTurnFamily.IsUnrestrictedSelf(PumpUntilEndOfTurnProof.Partition(reading)))
             return true;
         if (card.Name == Hellkite || !EmbeddedCardRepository.HasFactory(card.Name)) return true;
         // Other factories can claim the line once the named card declares this exact frame.
@@ -126,7 +140,9 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
                 "Wild Aesthir", "Wolfsbane, Highland Hero" }));
         claims[ActivatedOtherTrample].Should().Equal(RhonasInAGameTests.Rhonas);
         claims[FixedSelfPower].Should().Contain(Hellkite);
+        claims[FixedSelfToughness].Should().Contain(Parapet);
         output.WriteLine($"{FixedSelfPower}: {string.Join(", ", claims[FixedSelfPower])}");
+        output.WriteLine($"{FixedSelfToughness}: {string.Join(", ", claims[FixedSelfToughness])}");
         claims[SpellTeam].Should().Contain(ExpectedTeamSpells);
         claims[SpellTrample].Should().Contain(ExpectedTrampleSpells);
         claims[SpellFirstStrike].Should().Contain(ExpectedFirstStrikeSpells);
@@ -188,7 +204,11 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
     }
 
     [Theory]
-    [InlineData("{G}: This creature gets +2/+2 until end of turn.")]
+    [InlineData("{G}: This creature gets +2/-2 until end of turn.")]
+    [InlineData("{G}: This creature gets -1/+2 until end of turn.")]
+    [InlineData("{G}, {T}: This creature gets +0/+1 until end of turn.")]
+    [InlineData("{G}: This creature gets +1/+2 until end of turn. Activate only during your turn.")]
+    [InlineData("{G}: This creature gets +1/+2 until the beginning of the next end step.")]
     [InlineData("{G}: This creature gets +0/+0 until end of turn.")]
     [InlineData("{G}: This creature gets +1/+0 until end of turn. Activate only as a sorcery.")]
     [InlineData("{G}: Target creature gets +1/+0 until end of turn.")]
@@ -260,7 +280,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
             await (partition switch
             {
                 Enters => PlayCard(name, Variant.Plain),
-                Team or LimitedSelf or FixedSelfPower => PlayActivation(name, Variant.Plain, partition),
+                Team or LimitedSelf or FixedSelfPower or FixedSelfToughness => PlayActivation(name, Variant.Plain, partition),
                 ActivatedOtherTrample => RhonasInAGameTests.Plays(name),
                 _ => PlaySpell(name, Variant.Plain),
             });
@@ -273,6 +293,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = LimitedSelf)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ActivatedOtherTrample)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = FixedSelfPower)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = FixedSelfToughness)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTeam)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellTrample)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = SpellFirstStrike)]
@@ -692,7 +713,10 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         var host = Exemplars.Value.FirstOrDefault(example => example.Key.Self == node.Self && example.Key.Rest == node.Rest
                 && IsSpell(example.Key) == IsSpell(node)).Value
             ?? new CardEntity { Name = "Fixture", TypeLine = IsSpell(node) ? "Instant" : "Creature — Bear" };
-        return Partition(node) is PumpUntilEndOfTurnFamily.FixedSelfPower or PumpUntilEndOfTurnFamily.ActivatedOtherTrample
+        var partition = Partition(node);
+        return PumpUntilEndOfTurnFamily.IsUnrestrictedSelf(partition)
+            || partition == PumpUntilEndOfTurnFamily.LimitedSelf && node.Rest is null
+            || partition == PumpUntilEndOfTurnFamily.ActivatedOtherTrample
             ? new CardEntity { Name = host.Name, TypeLine = host.TypeLine, OracleText = Family.TryRender(node) }
             : host;
     }
@@ -714,7 +738,7 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         if (Partition(node) != PumpUntilEndOfTurnFamily.Enters)
         {
             scene.Facts["cost"] = node.Parameters.Split(';')[3];
-            scene.Facts["uses"] = Partition(node) == PumpUntilEndOfTurnFamily.FixedSelfPower ? 2 : 1;
+            scene.Facts["uses"] = PumpUntilEndOfTurnFamily.IsUnrestrictedSelf(Partition(node)) ? 2 : 1;
             scene.Facts["life"] = scene.You.LifeTotal;
             if (node.Rest is not null) scene.Facts["host"] = Host(node);
         }
@@ -837,8 +861,10 @@ public sealed partial class PumpUntilEndOfTurnProof : WholeLineProof<PumpUntilEn
         if (partition != PumpUntilEndOfTurnFamily.Enters)
         {
             var cost = node.Parameters.Split(';')[3];
-            if (partition == PumpUntilEndOfTurnFamily.FixedSelfPower)
+            if (PumpUntilEndOfTurnFamily.IsUnrestrictedSelf(partition))
                 yield return node with { Parameters = $"{PumpUntilEndOfTurnFamily.LimitedSelf};{p};{t};{cost}" };
+            if (partition == PumpUntilEndOfTurnFamily.FixedSelfToughness)
+                yield return node with { Parameters = $"{PumpUntilEndOfTurnFamily.FixedSelfPower};{p};0;{cost}" };
             yield return node with { Parameters = $"{partition};{p + 1};{t};{cost}" };
             yield return node with { Parameters = $"{partition};{p};{t + 1};{cost}" };
             yield return node with { Parameters = $"{partition};{p};{t};{{1}}{cost}" };

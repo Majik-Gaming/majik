@@ -377,7 +377,7 @@ public abstract partial record TriggerDef : IDefinitionData
                 throw new ArgumentOutOfRangeException(nameof(who));
             if (who == TriggerPlayer.You
                 ? spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
-                    && !IsNoncreatureOrDragonFilter(spell)
+                    && !IsNoncreatureFilter(spell) && !IsNoncreatureOrDragonFilter(spell)
                 : spell is not null) throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
             Spell = spell;
@@ -386,7 +386,11 @@ public abstract partial record TriggerDef : IDefinitionData
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
 
+        internal bool IsNoncreature => IsNoncreatureFilter(Spell);
         internal bool IsNoncreatureOrDragon => IsNoncreatureOrDragonFilter(Spell);
+
+        private static bool IsNoncreatureFilter(CostSpellFilter? filter) =>
+            filter is CostSpellFilter.Except { Filter: CostSpellFilter.Type { Value: CardType.Creature } };
 
         private static bool IsNoncreatureOrDragonFilter(CostSpellFilter? filter) => filter is CostSpellFilter.Either
         {
@@ -432,6 +436,17 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override string Words => $"beginning of your {Step}";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnStepBegin(builtFor, Step);
+    }
+
+    /// <summary>CR 505.1, 505.1a. One firing for each main phase the controller begins.</summary>
+    internal sealed record YourMainPhase : TriggerDef
+    {
+        internal override string Words => "beginning of each of your main phases";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<Events.StepStartedEvent>((step, ability) =>
+                step.StepType is StepStateType.PreCombatMain or StepStateType.PostCombatMain
+                && ReferenceEquals(step.Player, Triggers.You(ability, builtFor)));
     }
 }
 
@@ -486,6 +501,12 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal bool CanOfferOptionalDraw => Effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0;
 
+    internal EffectDef.FightTriggeringPermanent? OptionalEntryFight => this is
+        {
+            Optional: true, When: TriggerDef.ObjectEnters { OneOrMore: false }, Effect: EffectDef.FightTriggeringPermanent fight,
+            Targets: [var target],
+        } && target == TargetSpec.CreaturePermanentYouDontControl ? fight : null;
+
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
@@ -518,6 +539,8 @@ public sealed record TriggeredAbilityDef : FrameDef
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
             else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
+            else if (OptionalEntryFight is not null)
+                prompt = restoredPrompt ?? new OptionalTriggerPrompt("Have the entering creature fight its target?", Cards.BotIntent.Removal);
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }

@@ -2,8 +2,10 @@ using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Xunit;
 using Xunit.Abstractions;
 using Majik.TestSupport;
@@ -16,7 +18,8 @@ namespace Majik.Core.Tests.CardData;
 /// starts with "you may" (not "you may pay", asked as a payment, CR 118.3) asks
 /// its controller as the trigger resolves. Built the way a game builds it, the
 /// card either has an <see cref="TriggeredAbility.OptionalPrompt"/> on as many
-/// of its triggers as it has such lines, or asks in its own body through the
+/// of its triggers as it has such lines, offers a typed linked-card choice or resolution
+/// payment, or asks in its own body through the
 /// resolving context's agent (<see cref="OptionalTriggerBinder.AsksInItsBody"/>),
 /// or is in <see cref="Known"/> with its item. Known only shrinks.
 /// A "you may" outside a triggered ability is #4195's.
@@ -42,9 +45,18 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         using var game = new TestGame();
         var owner = game.Alice;
         var card = game.Game.CreateCard(owner, name);
-        return card.Abilities.OfType<TriggeredAbility>()
-            .Count(t => t.OptionalPrompt is not null || OptionalTriggerBinder.OffersItsOwnPayment(t));
+        return card.Abilities.OfType<TriggeredAbility>().Count(AsksOnResolution);
     }
+
+    private static bool AsksOnResolution(TriggeredAbility trigger) => trigger.OptionalPrompt is not null
+        || OptionalTriggerBinder.OffersItsOwnPayment(trigger) || OffersLinkedCardChoice(trigger);
+
+    private static bool OffersLinkedCardChoice(TriggeredAbility trigger) =>
+        trigger.Program is TriggerProgram.FrameProgram
+        {
+            Frame: { When: TriggerDef.CombatDamageSelf, If: ConditionDef.HasLinkedExiledCards,
+                Effect: EffectDef.PlayExiledCard { AtMostOne: true } },
+        };
 
     [Fact]
     public void EveryYouMayTrigger_Asks_OrAsksInItsBody_OrIsKnown()
@@ -115,16 +127,17 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         modular.Should().OnlyContain(t => t.OptionalPrompt != null);
     }
 
-    /// <summary>For each card the binder covers, exactly the triggers built
-    /// for its printed "you may" line carry the prompt.</summary>
+    /// <summary>Each covered printed trigger has one resolution offer, supplied by
+    /// its outer prompt or by its typed choice or payment.</summary>
     [Fact]
     public void ACoveredCard_PromptsExactlyItsPrintedLinesTriggers()
     {
         var wrong = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
             .Where(e => OptionalTriggerBinder.Covers(e.Name, e.OracleText) && !Known.ContainsKey(e.Name))
             .Select(e => (e.Name, All: Triggers(e.Name)))
-            .Where(c => c.All.Any(t => (t.OptionalPrompt is not null) != OptionalTriggerBinder.UsesOuterPrompt(t))
-                || c.All.Count(OptionalTriggerBinder.IsForAPrintedLine) == 0)
+            .Where(c => c.All.Any(trigger => (trigger.OptionalPrompt is not null)
+                    != (OptionalTriggerBinder.UsesOuterPrompt(trigger) && !OffersLinkedCardChoice(trigger)))
+                || !c.All.Any(OptionalTriggerBinder.IsForAPrintedLine))
             .Select(c => c.Name)
             .ToList();
         wrong.Should().BeEmpty();

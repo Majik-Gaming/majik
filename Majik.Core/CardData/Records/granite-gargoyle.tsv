@@ -1,0 +1,5 @@
+card	line	proved by	text
+Granite Gargoyle	hash	d539738e41821fd3	
+Granite Gargoyle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Gargoyle 2/2
+Granite Gargoyle	1	family:combat-keyword(flying)	Flying
+Granite Gargoyle	2	family:pump-until-end-of-turn(fixed-self-toughness;0;1;{R})	{R}: This creature gets +0/+1 until end of turn.

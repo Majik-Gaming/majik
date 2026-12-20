@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tramway Station	hash	647e636b44d43ce4	
+Tramway Station	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Tramway Station	1	family:enters-tapped(this)	This land enters tapped.
+Tramway Station	2	family:tap-for-mana(B or R)	{T}: Add {B} or {R}.
+Tramway Station	3	family:sacrifice-source-fixed-draw({2}{B}{R};1;tap;land)	{2}{B}{R}, {T}, Sacrifice this land: Draw a card.

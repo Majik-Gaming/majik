@@ -17,7 +17,7 @@ namespace Majik.Core.CardText.Families;
 /// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
 /// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
-/// An X (CR 107.3m) and words no record carries leave the line unread.
+/// An X (CR 107.3m) leaves the line unread unless a counted entry damage instruction binds it.
 /// An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
 /// </summary>
@@ -26,7 +26,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^""\n—]+)\.$")]
     private static partial Regex Printed();
 
-    // CR 107.3m: an X in a permanent's triggered ability is the X of the spell, which no record carries to it.
+    // CR 107.3: only an effect that says what X is can supply it here.
     [GeneratedRegex(@"\bX\b")]
     private static partial Regex VariableX();
 
@@ -50,14 +50,16 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
-        if (VariableX().IsMatch(m.Groups["body"].Value)) return null;
-
         var body = m.Groups["body"].Value;
+        var hasX = VariableX().IsMatch(body);
+        if (hasX && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
+            if (hasX && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
+                    Amount: QuantityDef.CountOf }) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
             found = read;
@@ -130,6 +132,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
+            if (trigger is TriggerDef.SpellCast { IsNoncreature: true }) return null;
             var words = new Phrase(effect[MayWords.Length..], phrase.Card, trigger.Referent);
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
                 ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)
@@ -146,6 +149,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 ? CastSpellPowerSequence.Read(new Phrase(effect, phrase.Card), session) : null;
             return sequence is null ? null : (new TriggeredAbilityDef(trigger, sequence), []);
         }
+        if (word is null && condition is null && EntryCounterHasteSequence.AppliesTo(trigger)
+            && EntryCounterHasteSequence.Read(new Phrase(effect, phrase.Card, trigger.Referent)) is { } entrantSequence)
+            return (new TriggeredAbilityDef(trigger, entrantSequence), []);
         if (trigger is TriggerDef.Expend && word is null && condition is null
             && FixedOpponentDamage.Read(new Phrase(effect, phrase.Card)) is { } damage)
             return (new TriggeredAbilityDef(trigger, damage), []);
@@ -162,7 +168,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
-        if (read is null) return null;
+        if (read is null or EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
         // The larger fixed cohorts are proved for spells. Triggered cohorts still use the existing count range.
         if (read is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: > 2 } }) return null;
         if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
@@ -171,6 +177,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
+            && !CastTokenOrCountersLineFamily.IsNoncreatureCounters(mandatory)) return null;
         if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
             return null;
@@ -186,6 +194,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? (node.Effect is EffectDef.OptionalDiscardDraw discard
                 ? OptionalDiscard + renderer.Render(NodeKind.Effect, discard.Then) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
+            ?? (EntryCounterHasteSequence.AppliesTo(node.When) ? EntryCounterHasteSequence.Render(node.Effect, renderer) : null)
             ?? renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
