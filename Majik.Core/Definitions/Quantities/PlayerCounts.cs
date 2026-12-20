@@ -1,3 +1,4 @@
+using Majik.Core.CardText;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 
@@ -5,6 +6,16 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record QuantityDef
 {
+    /// <summary>"The number of cards in your hand", read for the resolving controller (CR 402.1, 608.2h).</summary>
+    public sealed record HandSize : QuantityDef
+    {
+        internal override int Evaluate(EffectContext context) => For(context.Controller);
+
+        internal override int For(Player you) => you.Zones.Hand.Count;
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.HandSize()";
+    }
+
     /// <summary>"The number of opponents you have" (CR 102.2): the other players still in the game
     /// (CR 800.4a) as the instruction resolves (CR 608.2h).</summary>
     public sealed record Opponents : QuantityDef

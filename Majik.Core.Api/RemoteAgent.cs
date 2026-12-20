@@ -1864,7 +1864,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             BlockOptions: options,
             AttackerBlockRules: request.Attackers.Select(a => new AttackerBlockRuleDto(
                 Known(a), CombatDeclarationRules.MinBlockers(a), CombatAbilities.MustBeBlockedByAllAble(a),
-                CombatDamageAssignment.EstimateUnblockedDamage(a))).ToList(),
+                CombatDamageAssignment.EstimateUnblockedDamage(a))
+            {
+                MaxBlockers = CombatDeclarationRules.MaxBlockers(a, request.Effects),
+            }).ToList(),
             RequirementsToObey: board.Maximum,
             DefaultBlocks: board.Default.Blockers.Count == 0 ? null : board.Default.Blockers
                 .Select(DescribeBlockIds).ToArray());
