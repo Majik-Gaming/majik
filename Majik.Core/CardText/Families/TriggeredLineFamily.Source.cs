@@ -19,6 +19,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         if (frame.When is TriggerDef.DamageReceivedSelf && !IsDamageReceivedDraw(frame)) return false;
+        if (frame.Effect is EffectDef.CreateCreatureTokens tokens && CreatureTokenEffectFamily.IsFixedReachSpider(tokens)
+            && !IsOpponentSpellSpider(frame)) return false;
         try
         {
             return (!(frame.Optional || IsSelfCounters(frame)
