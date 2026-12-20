@@ -292,6 +292,14 @@ internal static class EarlierRecordCases
         protected override EffectDef.Discard Make() => new EffectDef.Discard(1);
     }
 
+    internal sealed class EffectDefDivideDamageCase : RecordCase<EffectDef.DivideDamage>
+    {
+        protected override EffectDef.DivideDamage Make() => new(0, new QuantityDef.InView(
+            Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))));
+
+        internal override IEnumerable<object> Different() => [Make() with { TargetSlot = 1 }];
+    }
+
     internal sealed class EffectDefDealDamageCase : RecordCase<EffectDef.DealDamage>
     {
         protected override EffectDef.DealDamage Make() => new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.Of(4));

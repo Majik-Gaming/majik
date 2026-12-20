@@ -23,6 +23,9 @@ public sealed record SpellDef : IDefinitionData
         DefinitionTargets.RefuseRuntimeBound(targets);
         if (effect is EffectDef.Modal && targets.Count > 0)
             throw new ArgumentException("A modal spell's targets belong to its modes (CR 700.2c).", nameof(targets));
+        if (effect is EffectDef.DivideDamage { TargetSlot: var slot }
+            && (slot < 0 || slot >= targets.Count || targets[slot].Min != 0))
+            throw new ArgumentException("An announced damage amount requires an optional target slot (CR 601.2d).", nameof(targets));
         Targets = targets;
         Effect = effect;
     }
@@ -50,6 +53,7 @@ public sealed record SpellDef : IDefinitionData
                     ChosenTargets = chosen.Targets,
                     ChosenModes = chosen.ModeIndexes ?? (chosen.ModeIndex is { } mode ? [mode] : null),
                     ChosenX = chosen.X,
+                    DamageDivision = chosen.DamageDivision,
                 },
                 card)))];
         var hasX = ManaCost.Parse(manaCost ?? string.Empty).HasX;
@@ -60,7 +64,9 @@ public sealed record SpellDef : IDefinitionData
                 Modes: Array.Empty<string>(),
                 HasVariableX: hasX,
                 TargetRequests: [.. Targets.Select(spec => TargetRequest.For(spec, effect.Intent))],
-                EffectFactory: Effects) { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
+                EffectFactory: Effects,
+                DamageDivision: (effect as EffectDef.DivideDamage)?.Division)
+                { Effect = effect, WouldChangeSomething = effect.WouldChangeSpell };
         }
 
         // CR 700.2 — mode m's requests carry its index; the cast lays the slots out mode by mode.
