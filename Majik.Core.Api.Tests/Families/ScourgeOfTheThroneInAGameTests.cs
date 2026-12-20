@@ -244,7 +244,6 @@ public sealed class ScourgeOfTheThroneInAGameTests
             game.Services.Zones.MoveCard(dragon, ZoneType.Exile, ZoneType.Battlefield, game.Alice);
             Assert.NotEqual(original, dragon.Ref);
             dragon.ClearSummoningSickness();
-            AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
             return PriorityAction.Pass;
         });
 
@@ -253,6 +252,48 @@ public sealed class ScourgeOfTheThroneInAGameTests
         Assert.Equal(2, declarations.Count);
         Assert.Equal(3, game.Services.TurnState.CombatPhasesThisTurn);
         Assert.Equal(1, dragon.Counters.Count(CounterType.PlusOnePlusOne));
+    }
+
+    [Theory]
+    [InlineData(false, false, true)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task ADepartedDragonUsesItsOwnLastAttackAndTheDefendersCurrentLife(
+        bool removedFromCombat, bool anotherPlayerTakesTheLead, bool addsCombat)
+    {
+        using var game = new TestGame(Seat, Seat, Seat);
+        var dragon = Dragon(game, game.Alice);
+        var other = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        other.ClearSummoningSickness();
+        game.Bob.GainLife(15);
+        var original = dragon.Ref;
+        var script = game.Script(game.Alice);
+        SandboxGame? fork = null;
+        script.QueueAttackers(new CombatPlan([new(dragon, game.Bob), new(other, game.Carol)]));
+        script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            var firings = Firings(game, dragon);
+            Assert.Equal(2, firings.Length);
+            Assert.All(firings, firing => Assert.Equal(original, firing.SourceObject));
+            if (removedFromCombat) dragon.RemoveFromCombat();
+            game.Leave(dragon, ZoneType.Exile);
+            if (anotherPlayerTakesTheLead) game.Carol.GainLife(20);
+            fork = Copy(game.Game);
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(addsCombat ? 2 : 1, game.Services.TurnState.CombatPhasesThisTurn);
+        Assert.Equal(!addsCombat, other.IsTapped);
+
+        Assert.NotNull(fork);
+        var child = Copy(fork.Game);
+        Assert.True(child.State.IsComplete);
+        var copiedOther = (Permanent)child.State.CardMap[other.InstanceId];
+        using (child.UncheckedDriver.Open())
+            await child.UncheckedDriver.PriorityRoundAsync();
+        Assert.Equal(!addsCombat, copiedOther.IsTapped);
     }
 
     [Fact]

@@ -358,10 +358,14 @@ public sealed class CombatState
     public Attack? AttackOf(Permanent? creature)
     {
         if (creature is null || creature.Zone != ZoneType.Battlefield) return null;
-        var self = creature.Ref;
+        return RecordedAttackOf(creature.Ref);
+    }
+
+    private Attack? RecordedAttackOf(ObjectRef attacker)
+    {
         foreach (var attack in _data.Attacks)
         {
-            if (attack.Attacker == self) return attack;
+            if (attack.Attacker == attacker) return attack;
         }
         return null;
     }
@@ -374,6 +378,11 @@ public sealed class CombatState
     /// </summary>
     public object? DefenderOf(Permanent? creature) =>
         AttackOf(creature) is { } attack ? Resolve(attack.Target) : null;
+
+    /// <summary>The target of an attack still recorded for this exact object. An object that
+    /// left the battlefield keeps its prior record, while removal from combat clears it (CR 506.4, 608.2h).</summary>
+    internal object? DefenderOfRecordedAttack(ObjectRef attacker) =>
+        RecordedAttackOf(attacker) is { } attack ? Resolve(attack.Target) : null;
 
     /// <summary>CR 704.5w — an attacking creature is attacking <paramref name="permanent"/>.</summary>
     internal bool IsBeingAttacked(Permanent permanent) =>

@@ -18,7 +18,7 @@ internal static class Dethrone
     internal static TriggeredAbility Build(Permanent source, Player controller, TriggerIdentity? restored) =>
         new TriggeredAbility(source: source, controller: controller,
             condition: new EventTriggerCondition<CreatureAttacksEvent>((attack, _) =>
-                ReferenceEquals(source, attack.Attacker) && AttacksLifeLeader(source, attack.DefendingPlayerOrPlaneswalker)),
+                ReferenceEquals(source, attack.Attacker) && AttacksLifeLeader(source.Controller, attack.DefendingPlayerOrPlaneswalker)),
             effects: [new Effect($"{source.Name}: Dethrone", resolution =>
                 new EffectDef.PutCounters(new Affected.ThisObject(), CounterType.PlusOnePlusOne, 1)
                     .Resolve(new EffectContext(resolution, source)))],
@@ -30,9 +30,9 @@ internal static class Dethrone
             Program = TriggerProgram.OfKeyword(Keyword),
         };
 
-    internal static bool AttacksLifeLeader(Permanent attacker, object? attacked) =>
+    internal static bool AttacksLifeLeader(Player? controller, object? attacked) =>
         attacked is Player { HasLost: false } defender
-        && attacker.Controller is { Game: { } game } controller
+        && controller?.Game is { } game
         && game.AreOpponents(controller.Id, defender.Id)
         && defender.LifeTotal == game.Players.Where(player => !player.HasLost).Max(player => player.LifeTotal);
 }

@@ -4,6 +4,7 @@ using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -31,15 +32,29 @@ public abstract partial record ConditionDef
             throw new NotSupportedException("This condition is read from the firing's attacking source.");
 
         internal override bool Holds(EffectContext context) =>
-            !context.SourceHasLeft && context.Source is Permanent source && Holds(source, context.Controller);
+            context.Source is Permanent source
+            && Holds(source, context.Resolution.SourceObject ?? source.Ref, context.Controller);
 
         internal override bool Holds(Permanent source, Player you) =>
-            Dethrone.AttacksLifeLeader(source, CombatStatus.Of(source)?.DefenderOf(source));
+            Holds(source, source.Ref, you);
 
         internal override Func<TriggeredAbility, bool> BindTriggerCheck() => firing =>
             firing.Source is Permanent source
-            && firing.SourceObject == source.Ref
+            && firing.SourceObject is { } attacker
             && firing.TriggeringAttack?.Attacked is Player
-            && Holds(source, firing.Controller);
+            && Holds(source, attacker, firing.Controller);
+
+        private static bool Holds(Permanent source, ObjectRef attacker, Player controller)
+        {
+            var game = controller.Game;
+            if (game?.Combat is not { } combat) return false;
+            if (source.Ref == attacker && source.Zone == ZoneType.Battlefield)
+                return Dethrone.AttacksLifeLeader(source.Controller, combat.DefenderOf(source));
+
+            // CR 608.2h. Read the departed object's attack and controller as
+            // they were before it left. The defending player's life is current.
+            return game.LastKnown(attacker) is { Zone: ZoneType.Battlefield, Controller: { } lastController }
+                && Dethrone.AttacksLifeLeader(lastController, combat.DefenderOfRecordedAttack(attacker));
+        }
     }
 }
