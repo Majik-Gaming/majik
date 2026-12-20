@@ -198,7 +198,7 @@ public sealed class ControllerCreatureAnthemEffect : StaticAbilityEffect
         // color") wins when supplied: it reads the live chosen colour each
         // evaluation. A null provider result means no colour has been chosen
         // yet, so the anthem restricts to nothing (no creature qualifies).
-        var gateColor = UsesChosenColor ? ColorChoice.Of(_source)?.Chosen : _colorProvider != null ? _colorProvider() : _requiredColor;
+        var gateColor = UsesChosenColor ? ColorChoice.LinkedColorAt(_source, GainedAt) : _colorProvider != null ? _colorProvider() : _requiredColor;
         if ((UsesChosenColor || _colorProvider != null) && gateColor == null)
         {
             return false;

@@ -33,10 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ContinuousEffectsService"/> is supplied, the
 ///   <see cref="HonorOfThePureFactory"/> posture) as a
 ///   <see cref="ControllerCreatureAnthemEffect"/> at Layer 7c (CR 613.7c).
-///   Because the colour isn't a fixed printed gate but the live CHOSEN colour,
-///   the anthem is given a <c>colorProvider</c> reading the same
-///   <see cref="ColorChoice"/> holder, so the bonus tracks the agent's pick
-///   (CR 614.12).</item>
+///   The anthem reads the choice linked to its own ability (CR 607.5a, 614.12).</item>
 /// </list>
 /// </para>
 ///
@@ -93,40 +90,19 @@ public static class HeraldicBannerFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var artifact = (Artifact)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = artifact;
         artifact.SetOwner(owner);
         artifact.SetController(owner);
 
-        // CR 614.12 — one shared per-card choice holder seeded to a
-        // deterministic default (White), so a pre-ETB / no-agent activation
-        // produces exactly ONE colour. The overlay ChooseColorReplacement
-        // stamps the agent's real pick as the artifact enters.
-        var choice = ColorChoice.Declare(artifact, ManaColor.White);
-
-        // "{T}: Add one mana of the chosen color." — a single dynamic-output
-        // ManaAbility reading the holder (CR 605.1a / 614.12).
-        artifact.AddAbility(new ManaAbility(
-            source: artifact,
-            controller: owner,
-            manaGenerator: ManaRead.FixedChoice(choice.SinglePip),
-            canActivateCheck: ManaRead.Cost(() => !abilitySource.IsTapped),
-            printedManaGenerated: choice.SinglePip(),
-            spendRestriction: null,
-            livePreview: () => choice.SinglePip()));
+        var choice = ColorChoice.Declare(artifact);
+        artifact.AddAbility(new ChosenColorManaAbility(artifact, owner, choice, doubled: false));
 
         if (continuousEffects != null)
         {
-            // CR 613.7c / 614.12 — "Creatures you control of the chosen color
-            // get +1/+0." Layer 7c P/T modification scoped to the source's
-            // controller, gated on the LIVE chosen colour (the colorProvider
-            // reads the same ColorChoice holder the mana ability reads, so the
-            // anthem and the mana production always agree on the picked colour).
             continuousEffects.Register(new ControllerCreatureAnthemEffect(
                 source: artifact,
                 power: 1,
                 toughness: 0,
-                includeSelf: false,
-                colorProvider: () => choice.Chosen));
+                includeSelf: false) { UsesChosenColor = true });
         }
 
         return artifact;

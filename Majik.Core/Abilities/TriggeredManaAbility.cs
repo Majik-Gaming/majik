@@ -65,7 +65,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
 internal sealed class ManaAddedAbility(Card source, Player controller)
     : TriggeredManaAbility(source, controller)
 {
-    internal ManaColor? Chosen => ColorChoice.Of((Card)Source)?.Chosen;
+    internal ManaColor? Chosen => ColorChoice.LinkedColorAt((Card)Source, CopyEffect);
 
     internal ManaFiring? Match(ManaAddedEvent added)
     {

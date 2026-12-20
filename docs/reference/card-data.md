@@ -61,7 +61,9 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
 
 A family's own text (what it reads, its rules, its games) is in the doc comments of its reader and proof classes, not in this file: [where a family's text goes](proofs.md#whole-line-family-proofs-l10-5380).
 
-Pacifism and Rancor install their attached effects through `CardBuildContext.ContinuousEffectWhileOnBattlefield` (CR 611.3a). Pacifism's combat rules and Rancor's boost follow the current attachment. Rancor's departure trigger and Utopia Sprawl's mana trigger are bound by zone. Sprawl also binds its as-enters color choice to the game's replacement bus (CR 614.12).
+Pacifism and Rancor install their attached effects through `CardBuildContext.ContinuousEffectWhileOnBattlefield` (CR 611.3a). Pacifism's combat rules and Rancor's boost follow the current attachment. Rancor's departure trigger and Utopia Sprawl's mana trigger are bound by zone. `ChooseColorPermanentBinder` registers each declared as-enters color choice on the game's replacement bus for both lands and other permanents (CR 614.12). The entering controller chooses, independently of any reveal or tapped-entry replacement. The choice stays with the same permanent when control changes and ends when it leaves the battlefield (CR 400.7).
+
+An accepted color stays with the entry when a concession causes the entry to retry (CR 614.12a, 800.4a). A land's linked mana abilities use the color chosen for their own pair of abilities (CR 607.2d, 607.5a). An undefined choice produces no mana (CR 106.5).
 
 A draw-count trigger reads the drawing player's turn history as it checks
 `CardDrawnEvent` (CR 121.2, 603.2). The history includes draws from earlier
