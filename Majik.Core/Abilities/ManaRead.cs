@@ -23,9 +23,9 @@ internal enum PaymentReadInputs
 {
     None = 0,
     Tapped = 1,
-    ManaPool = 2,
+    UnspentMana = 2,
     Counters = 4,
-    All = Tapped | ManaPool | Counters,
+    All = Tapped | UnspentMana | Counters,
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
@@ -158,7 +158,7 @@ internal static class ManaRead
     internal static PaymentReadInputs InputsOf(ObjectFilter filter) => filter switch
     {
         ObjectFilter.IsTappedNow => PaymentReadInputs.Tapped,
-        ObjectFilter.UnspentManaBelow => PaymentReadInputs.ManaPool,
+        ObjectFilter.UnspentManaBelow => PaymentReadInputs.UnspentMana,
         ObjectFilter.WithCounters or ObjectFilter.SourceCounters => PaymentReadInputs.Counters,
         ObjectFilter.LiveOnly => PaymentReadInputs.All,
         ObjectFilter.And(var first, var second) => InputsOf(first) | InputsOf(second),

@@ -151,7 +151,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 ZoneSelector zone => zone.Filter,
                 _ => null,
             };
-            if (filter is null || (ManaRead.InputsOf(filter) & (PaymentReadInputs.Tapped | PaymentReadInputs.ManaPool)) != 0)
+            if (filter is null || (ManaRead.InputsOf(filter) & (PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana)) != 0)
                 return false;
             foreach (var part in definition.Parts)
             {
