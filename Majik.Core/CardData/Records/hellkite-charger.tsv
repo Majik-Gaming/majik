@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hellkite Charger	hash	ded233c39f939477	
+Hellkite Charger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 5/5
+Hellkite Charger	1	PaidAttackCombatInAGameTests.TheCastDragonPaysWithLandsAndUntapsOnlyTheCurrentAttackers, family:combat-keyword(flying;haste)	Flying, haste
+Hellkite Charger	2	PaidAttackCombatInAGameTests.TheCastDragonPaysWithLandsAndUntapsOnlyTheCurrentAttackers, family:paid-attack-combat({5}{R}{R})	Whenever this creature attacks, you may pay {5}{R}{R}. If you do, untap all attacking creatures and after this phase, there is an additional combat phase.
