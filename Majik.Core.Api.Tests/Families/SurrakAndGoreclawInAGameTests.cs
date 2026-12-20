@@ -27,7 +27,35 @@ public sealed class SurrakAndGoreclawInAGameTests
 {
     internal const string CardName = "Surrak and Goreclaw";
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = TriggeredLineFamily.EntryCounterHaste;
+    private const string Partition = EntryCounterHastePartition.Name;
+
+    public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
+
+    [Theory]
+    [MemberData(nameof(Readings))]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = Partition)]
+    public Task EveryReadingGivesTheEntrantItsCounterAndHaste(LineReading reading) =>
+        ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+
+    private sealed class Game : TriggeredPartitionGame
+    {
+        internal override string Id => Partition;
+        internal override Task Play(TestGame game, TriggeredAbilityDef? frame) => Baseline(game, frame);
+        internal override Task PlayCard(TestGame game, Table table, string card) =>
+            VerifyEntries(game, table.You, table.Foe, table.Put(card));
+
+        internal override IEnumerable<string> Mutations(string line)
+        {
+            yield return line.Replace("another nontoken", "a nontoken", StringComparison.Ordinal);
+            yield return line.Replace("nontoken creature", "creature", StringComparison.Ordinal);
+            yield return line.Replace("you control", "an opponent controls", StringComparison.Ordinal);
+            yield return line.Replace("a +1/+1 counter", "two +1/+1 counters", StringComparison.Ordinal);
+            yield return line.Replace("on it", "on target creature", StringComparison.Ordinal);
+            yield return line.Replace("gains haste", "gains trample", StringComparison.Ordinal);
+            yield return line.Replace("end of turn", "your next turn", StringComparison.Ordinal);
+            yield return line.Replace(". It gains haste until end of turn", "", StringComparison.Ordinal);
+        }
+    }
 
     [Theory]
     [InlineData(2)]

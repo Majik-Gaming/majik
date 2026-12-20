@@ -238,6 +238,51 @@ public sealed class FaceRecoveryGameTests
             replay.Alice.Zones.Graveyard.CardsView.Select(card => replayed.InstanceKeys[card.InstanceId]));
     }
 
+    [Fact]
+    public async Task CommanderPaymentCheckpointReplaysAnnouncedXAndCancellation()
+    {
+        const string armor = "Tangleweave Armor", host = "Grizzly Bears", commander = "The Goose Mother";
+        static GameFacade Position()
+        {
+            var table = LiveTable.CreateCommander(
+                new Seat(Battlefield: [armor, host, "Island", "Forest", "Forest", "Forest", "Forest"]),
+                commander, new Seat(), "Isamaru, Hound of Konda");
+            ((Permanent)table.In(table.Alice, ZoneType.Battlefield, armor))
+                .AttachTo((Permanent)table.In(table.Alice, ZoneType.Battlefield, host));
+            return table.Facade;
+        }
+
+        using var original = Position();
+        var proposed = original.Alice.Zones.Command.CardsView.Single();
+        var saved = await Drive(original, prompt =>
+        {
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseXCommand))) return new ChooseXCommand(3);
+            if (prompt.LegalActions?.CastableCardIds.Contains(proposed.InstanceId) == true)
+                return LiveTable.Cast(proposed);
+            return Default(prompt);
+        }, prompt => prompt.ManaPayment is not null);
+        AssertPending(saved.State);
+
+        using var replay = await GameFacade.FromSnapshot(saved, Position).WaitAsync(HangGuard.Bound);
+        AssertPending(replay.GetState());
+        var reversal = new TaskCompletionSource<GameStateDto>(TaskCreationOptions.RunContinuationsAsynchronously);
+        replay.EventBus.Subscribe<CastReversedEvent>(_ => reversal.TrySetResult(replay.GetState()));
+        await replay.SubmitAsync(new CancelCastCommand { PlayerId = replay.Alice.Id }).WaitAsync(HangGuard.Bound);
+        var cancelled = await reversal.Task.WaitAsync(HangGuard.Bound);
+        Assert.Empty(cancelled.Stack);
+        Assert.Equal(commander, Assert.Single(cancelled.Players[0].Command!.Cards).Name);
+        Assert.Equal(4, cancelled.Players[0].Battlefield.Cards.Single(card => card.Name == host).Power);
+
+        static void AssertPending(GameStateDto state)
+        {
+            var spell = Assert.Single(state.Stack);
+            Assert.True(spell.IsBeingCast);
+            Assert.Equal(5, spell.Card?.ManaValue);
+            var bearer = state.Players[0].Battlefield.Cards.Single(card => card.Name == host);
+            Assert.Equal((7, 7), ((int?)bearer.Power, (int?)bearer.Toughness));
+        }
+    }
+
     private static GameCommand Default(PromptDto p) => p.ExpectedKinds.First() switch
     {
         nameof(MulliganCommand) => new MulliganCommand(true),

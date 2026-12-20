@@ -26,6 +26,8 @@ public static class KeywordTriggers
     private static readonly FrozenDictionary<string, Entry> ByName =
         new Dictionary<string, Entry>(StringComparer.OrdinalIgnoreCase)
         {
+            [Dethrone.Keyword] = new(Dethrone.Build, OnAnyPermanent: false,
+                BuildRestoring: static (p, c, _, id) => Dethrone.Build(p, c, id)), // CR 702.105
             ["Melee"] = new(Melee.Build, OnAnyPermanent: false, BuildRestoring: static (p, c, _, id) => Melee.Build(p, c, id)), // CR 702.121a
             [ProwessFactory.Keyword] = new(ProwessFactory.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => ProwessFactory.Build(p, c, id)), // CR 702.108a
