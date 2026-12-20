@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using Majik.Bot.Probes;
 using Majik.Bot.Tests.Invariants;
 using Majik.Core.Api;
 using Majik.Core.CardData;
@@ -25,8 +26,6 @@ public sealed record GateGame(string DeckA, string DeckB, int Seed, string Chaos
         $"{string.Join(" vs ", new[] { DeckA, DeckB }.Concat(AdditionalDecks))} seed {Seed}" +
         (Chaos.Length > 0 ? $" chaos {Chaos}" : "");
 }
-
-internal sealed record CommanderGateDeck(string Name, IReadOnlyList<DeckListEntry> List);
 
 /// <summary>The outcome of one gate game: the distinct failure signatures it
 /// produced (each at most once per game) and its wall time.</summary>
@@ -206,7 +205,7 @@ public static class FullGameGateRunner
             throw new ArgumentOutOfRangeException(nameof(decks), decks.Count, "Unsupported seat count.");
 
         var problems = decks.Distinct().SelectMany(deck =>
-            DeckCheck.Problems(deck.List, [], GameFormat.Commander, Repo, decks.Count)
+            CommanderAdmission.Problems(deck, Repo, decks.Count)
                 .Select(problem => $"{deck.Name}: {problem.Message}")).ToArray();
         if (problems.Length > 0)
             throw new InvalidOperationException($"Commander deck admission failed at {decks.Count} seats."

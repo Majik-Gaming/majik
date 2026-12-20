@@ -90,6 +90,8 @@ The cast or activation proposal owns the announced number until it puts its obje
 
 ### Changing targets
 
+A cast or activation matches targeting triggers at target choice, before payment (CR 601.2c, 602.2b, 603.2e). The proposal retains each match with the source, controller and values it read at that point. Once the action commits, the targeting event names the exact stack entry and releases those firings to the ordinary APNAP order (CR 603.3a–b). A reversed proposal discards its provisional matches and uses no trigger allowance (CR 732.1). Rules copies, triggered abilities and target changes to existing entries match and publish together.
+
 `TargetChange` checks one proposal against the whole announced set (CR 115.7,
 707.10c). Every position keeps its held object or takes a replacement. The
 announced counts and any damage assigned to each position carry over. A card
@@ -105,6 +107,13 @@ For relations between choices, such as a creature controlled by a chosen player,
 the final proposal must satisfy the relation or the original set is kept.
 A copy announces its targets when it enters the stack. An existing stack
 object announces only objects that became targets of it.
+
+**Becomes the target (CR 115.7, 603.2c, 603.3a, #6305).** The typed trigger
+checks each distinct announced permanent against its live characteristics and
+controller. An opposing spell or ability can produce one firing for each
+matching permanent. Each firing remembers that opponent for the untargeted
+damage, with the ability's source dealing it through the damage funnel
+(CR 113.7a, 120, 608.2h). Ward still uses the entry that chose the targets.
 
 ## Activating an ability (CR 602.2, 606; #4605)
 
@@ -126,6 +135,8 @@ controller and its owner is the player who can activate it (CR 108.4, 602.2).
 A text-built mana ability whose line has a cost beyond mana and {T} is read whole by `CostedManaLine` (`Majik.Core/CardData/`) and lowered to ordinary `ManaAbility` objects, one per choice; `OracleManaBinder` removes the line before its other patterns run. It reads "{T}, Pay {E}…: Add …" (CR 107.14) and "{T}, Pay N life: Add …" (CR 119.4, 119.8) with a plain list of outputs; a "Spend this mana only …" sentence is taken off first and restricts the mana (CR 106.6). Any other wording stays unbound and in the mana inventory (`Majik.Core/CardData/unresolved-mana-lines.tsv`), never bound in part (a printed condition or rider keeps its own binding, as Spire of Industry's and Boseiju's do). The ability pays the energy itself (`ManaAbilityCosts.PayEnergy`), life is paid by the one payment rule (`ManaAbilityCosts.PayLife`, `LifePayment.CanPay`), and nothing captures the source or a player, so a control change or a copy pays from its own controller (CR 602.2b, 707.2). A factory that owns such a line lowers it the same way (#4074).
 
 Declare a mana ability's mana price with `ManaAbilityCosts.PayMana` or as the mana part of a combined cost. `ManaAbility` checks and pays that price from the current controller's pool, accounting for spending restrictions (CR 109.5, 106.4, 106.6, 602.2, 605.3). The payment search checks the same declaration against the projected pool. The source can change controllers while mana stays in the pool of the player who received it. A callback receives the activating player, including when paying the cost moves the source to another zone. Declare an object cost with `ManaAbilityCosts.Pays`. `ManaAbility.CanActivate` checks that same component for the current controller, including when the source changes control (CR 602.2, 605.3a, 601.2h).
+
+A fixed restriction to casting a creature spell of a named creature type uses the same `CostSpellFilter` in `TapManaDef.SpendOnly` and the Oracle mana binder. Both card type and subtype are checked on the proposed spell. Each mana unit keeps the restriction through replacement, departure of its source and game copies (CR 106.4, 106.6, 601.2a, 702.73a).
 
 CR 106.12 and 605.1b distinguish a permanent tapped for mana using its own tap symbol from mana entering a pool. The trigger manager snapshots the triggered mana abilities that match the event. The mana engine resolves their choices and effects during the activation or deposit (CR 605.4a). A tap trigger reads the originating ability's production after replacements. Each added unit retains the trigger's source, duration and spending restriction. The payment search projects the same alternatives and validates the units it spends. A reversed activation takes back its bonus units, reversible damage and pending triggers together (CR 732.1).
 
@@ -317,9 +328,15 @@ A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, E
 
 The shared `Triggers` builders declare when a zone-change condition reads the game. After replacements and entry choices determine the actual moves, `TriggerManager` matches battlefield departures, graveyard departures, sacrifices and visible objects moving to a hand or library on the intact board (CR 603.10a). It checks the effective printed, copied and granted abilities in their functional zones and retains each matching occurrence, its captured values, source object and controller (CR 113.6, 603.3a, 613.1f, 707.2). Ordinary abilities and graveyard-from-anywhere abilities match after every object moves (CR 603.6a, 603.6c). A token retains its intrinsic text until state-based actions remove it (CR 111.7). A one-shot delayed ability's controller chooses among simultaneous matching occurrences (CR 603.7b). A move contributed by a replacement belongs to the same event on both move paths (CR 614.6). A “one or more” ability fires once for simultaneous qualifying moves and again for a separate event, even before anyone receives priority (CR 603.2c). Each move retains the players who could see the departing object, including public library reveals, private looks and hand reveals (CR 603.10a). Firings are published with the move and go on the stack at the usual priority boundary. An intervening condition is checked at trigger time using the new occurrence's source and controller. The resolution check uses those same captured values (CR 603.3a, 603.4).
 
+Explicitly enqueueing a typed modal trigger while its earlier firing is unresolved gives the new firing its own identity and source stamp. APNAP groups it by its captured controller, and the chosen order carries the same firing objects onto the stack (CR 400.7, 603.3a–c). Replay identifies a modal order option by its stamped source, incarnation, controller and the firing's own creation slot. The occurrence counts offers with that same binding.
+
+A typed trigger with one required targetless mode uses the existing mode prompt before the stack entry is published (CR 603.3c, 700.2b). Its choice and proof trace belong to that entry. A game fork carries the entry with its announced choice, and a firing that still waits makes its choice in the fork. Replay uses the recorded mode answer and the existing prompt contract.
+
 A replacement can add a battlefield entry to the zone event being prepared through either token creation API. The enclosing operation prepares the contributed entrants and their choices on the same board. A nested awaited move returns after enlisting its objects. Entry callbacks and the creation result list reflect the committed entrants when the enclosing operation finishes. If a seat leaves during preparation, the retry retains completed one-shot replacements and the identity of each object a replacement contributed. A one-shot replacement applied to a contributed entrant therefore still applies to that same entrant (CR 614.5, 616.1, 800.4a). A bulk instruction across several graveyards submits all its cards together, so a look-back condition counts the event once (CR 603.2c, 603.10a).
 
 For a typed upkeep trigger such as Colossal Majesty's, `TriggeredAbilityDef.If` checks the firing controller's battlefield when the event matches and again when the ability resolves (CR 603.3a, 603.4). The check uses current power after continuous effects (CR 613.1g, 613.4). A change to the source after triggering leaves the firing's controller intact (CR 113.7a, 113.8). A game fork carries the condition as definition data and checks its own board when the restored firing resolves.
+
+A resolution instruction about the power of a triggering spell reads its captured cast occurrence as it reaches that instruction (CR 608.2c, 608.2h). Each conditional checks the spell's current power on the stack or the power frozen when it left. Damage that uses the ability source's power reads the source then, including its exact battlefield snapshot after departure. The damage funnel handles one event for all live opponents in APNAP order (CR 101.4, 102.3, 120.4, 800.4a).
 
 A typed optional draw trigger carries its question with the firing's program. The firing controller answers once on resolution (CR 603.5). A draw prohibition prevents the choice. An empty library still allows acceptance and may cause a loss at the next state-based action check. An accepted draw goes through the usual draw replacement path (CR 121.3–4, 608.2d, 614.11).
 
@@ -340,7 +357,7 @@ the game carries it. "Activate only once each turn" is `ActivatedAbility.OnceEac
 `TriggeredAbility.OnceEachTurnLine` (`TimesEachTurn` for "twice"): the printed line is the key, a grant puts its
 source in the key, the use is counted when the ability triggers (a failed intervening "if" uses nothing, a countered
 ability has been used), and a firing withdrawn by a reversed action gives it back (CR 603.2, 732.1). "For the first
-time each turn" flags come from `CardBuildContext.FlagForThisTurn`. A card build never subscribes to
+time each turn" targeting triggers use the same ledger. A card build never subscribes to
 `TurnStartedEvent` to reset a counter of its own (`OnceEachTurnTriggerGuardTests`).
 
 A cost that returns a permanent you control is `ReturnPermanentYouControlCost`; the player chooses which

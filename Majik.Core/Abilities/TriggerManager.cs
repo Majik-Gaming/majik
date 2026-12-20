@@ -97,6 +97,13 @@ public class TriggerManager
     /// <summary>Source suppressions in force (guard tests).</summary>
     internal int SourceSuppressionCount => _sourceSuppressions.Count;
 
+    private bool SourceIsSuppressed(ITriggeredAbility ability)
+    {
+        foreach (var (_, suppressed) in _sourceSuppressions)
+            if (suppressed(ability)) return true;
+        return false;
+    }
+
     public TriggerManager(Majik.Core.Stack.Stack stack, IEventBus? eventBus = null)
     {
         _stack = stack ?? throw new ArgumentNullException(nameof(stack));
@@ -322,6 +329,7 @@ public class TriggerManager
         if (timing == ZoneTriggerTiming.LookBack && _lookBack.Add(ability)) _lookBackSnapshot = null;
         if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering++;
         if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment++;
+        if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen++;
     }
 
     /// <summary>Remove from the registered set, marking the snapshot dirty if membership changed.</summary>
@@ -333,6 +341,7 @@ public class TriggerManager
             if (_lookBack.Remove(ability)) _lookBackSnapshot = null;
             if (ability.Condition is IAbilityTriggeredCondition) _onAnotherTriggering--;
             if (ability.Condition.EventType == typeof(SpellManaPayment)) _onSpellManaPayment--;
+            if (ability.Condition.EventType == typeof(TargetsChosenEvent)) _onTargetsChosen--;
             return true;
         }
         return false;
@@ -427,7 +436,14 @@ public class TriggerManager
 
         if (ability.Condition is CardData.Sagas.SagaChapter)
             throw new InvalidOperationException("A Saga chapter requires a matching lore counter event (CR 714.2b).");
-        (ability as TriggeredAbility)?.NameSourceObject(null);
+        if (ability is TriggeredAbility firing)
+        {
+            // CR 400.7, 603.3a–c. Ordering can move any modal firing ahead of another.
+            // Give an overlapping firing its own ability object before stamping its source.
+            if (firing.HasTypedMode && (firing.IsResolving || IsUnresolved(firing)))
+                ability = firing = firing.NewFiring();
+            firing.NameSourceObject(null);
+        }
         Queue(ability);
     }
 
@@ -449,9 +465,11 @@ public class TriggerManager
     // with the ledger each was counted on: an undone one gives it back (CR 732.1).
     private readonly List<(ITriggeredAbility Firing, ObjectState Ledger, AbilityUseKey Key, int Turn)> _turnUses = new();
 
-    private static int TurnOf(ITriggeredAbility ability) => ability.Controller.Game?.TurnNumber ?? 0;
+    // A manager used without a seated game still receives the start of each turn.
+    private int _detachedTurn;
+    private int TurnOf(ITriggeredAbility ability) => ability.Controller.Game?.TurnNumber ?? _detachedTurn;
 
-    private static bool UsedUp(TriggeredAbility ability, ObjectState ledger) =>
+    private bool UsedUp(TriggeredAbility ability, ObjectState ledger) =>
         ledger.TimesUsedOnTurn(ability.TurnUseKey, TurnOf(ability)) >= ability.TimesEachTurn;
 
     private void GiveBackTurnUse(ITriggeredAbility firing)
@@ -629,6 +647,17 @@ public class TriggerManager
     }
 
     private int _onSpellManaPayment;
+    private int _onTargetsChosen;
+
+    internal bool HasTargetingListeners => _onTargetsChosen > 0;
+
+    internal void CaptureTargeting(TargetsChosenEvent chosen)
+    {
+        chosen.MatchedBy = this;
+        foreach (var ability in AbilitiesSnapshot())
+            if (ability.Condition.EventType == typeof(TargetsChosenEvent) && Match(ability, chosen, null) is { } match)
+                (chosen.Matches ??= []).Add(match);
+    }
 
     // CR 601.2h, 603.2: read the firing and source now, before another cost can
     // remove the source. The cast keeps these privately until it succeeds.
@@ -655,6 +684,18 @@ public class TriggerManager
     {
         if (gameEvent == null)
         {
+            return;
+        }
+
+        if (gameEvent is TargetsChosenEvent chosen && ReferenceEquals(chosen.MatchedBy, this))
+        {
+            if (chosen.Matches is { } targeting)
+            {
+                chosen.Matches = null;
+                foreach (var match in targeting)
+                    if ((match.Source.Controller ?? match.Ability.Controller) is { HasLost: false })
+                        PublishMatch(match);
+            }
             return;
         }
 
@@ -843,8 +884,9 @@ public class TriggerManager
         var previousObject = trigger?.SourceObject;
         try
         {
-            if (_sourceSuppressions.Count != 0 && _sourceSuppressions.Any(s => s.Suppressed(ability))) return null;
-            if (!(trigger?.IsTriggered(occurrence, before) ?? ability.IsTriggered(occurrence))) return null;
+            if (SourceIsSuppressed(ability)) return null;
+            var occurrences = 1;
+            if (!(trigger?.IsTriggered(occurrence, before, out occurrences) ?? ability.IsTriggered(occurrence))) return null;
             if (before is null && CreatureEtbTriggerSuppressionCount > 0
                 && occurrence is CardMovedEvent { ToZone: ZoneType.Battlefield } moved
                 && CurrentTypes.HasType(moved.Card, CardType.Creature)) return null;
@@ -861,7 +903,7 @@ public class TriggerManager
                     $"\"{trigger.OnceEachTurnLine}\" is counted on its source's object, and {trigger.Source} is no card")).TurnLedger;
                 if (UsedUp(trigger, ledger)) return null;
             }
-            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger);
+            return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences);
         }
         finally
         {
@@ -880,6 +922,11 @@ public class TriggerManager
     }
 
     private void PublishMatch(TriggerMatch match, bool zoneMatch = false)
+    {
+        for (var i = 0; i < match.Occurrences; i++) PublishOccurrence(match, zoneMatch);
+    }
+
+    private void PublishOccurrence(TriggerMatch match, bool zoneMatch)
     {
         var ability = match.Ability;
         if (ability.Condition is IBatchedTriggerCondition batched)
@@ -901,7 +948,10 @@ public class TriggerManager
         if (ability is TriggeredAbility registered)
         {
             var trigger = IsUnresolved(registered) ? registered.NewFiring() : registered;
-            trigger.RestoreFiring(match.Values);
+            var values = match.Values;
+            if (match.Event is TargetsChosenEvent chosen && trigger.Condition is not PermanentsBecomeTargetsCondition)
+                values = values with { TargetingEntry = chosen.TargetingEntry };
+            trigger.RestoreFiring(values);
             trigger.RestoreSourceObject(match.Source.Object);
             if (ability.Condition is BatchedTriggerCondition batch) batch.CaptureFiring?.Invoke(match.Event, trigger);
             firing = trigger;
@@ -923,13 +973,13 @@ public class TriggerManager
         || (_announcing.Count != 0 && _announcing.Any(p => IsOrRestores(p, ability)))
         || _stack.GetAll().Any(o => IsOrRestores(o, ability));
 
-    // A firing restored into a copy of the game stands in for the ability's own first firing, which
-    // the copy does not hold as its registration (#6048, CR 603.8). A later NewFiring has its
-    // own id and does not reserve the registration once the first firing has been countered.
+    // A restored firing stands in for the registration's occurrence when it retains that identity
+    // (#6048, CR 603.8).
+    // A later NewFiring has an id of its own.
     private static bool IsOrRestores(object firing, TriggeredAbility ability) =>
         ReferenceEquals(firing, ability)
-        || (firing is TriggeredAbility { IsRestoredOccurrence: true } restored
-            && restored.Id == ability.Id && restored.IsFiringOf(ability));
+        || (firing is TriggeredAbility { IsRestoredOccurrence: true } occurrence
+            && occurrence.Id == ability.Id && occurrence.IsFiringOf(ability));
 
     // CR 603.2c, 603.3b. A departure or immediate return can trigger the same
     // ability again while its first firing is between the queue and the stack.
@@ -1037,6 +1087,12 @@ public class TriggerManager
             foreach (var ability in ordered)
             {
                 announcements.Next++;
+                // CR 603.3c: the synchronous drain has no agent to announce a typed mode.
+                if (ability is TriggeredAbility { HasTypedMode: true } modal)
+                {
+                    modal.DiscardModeAnnouncement();
+                    continue;
+                }
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
         }
@@ -1061,7 +1117,7 @@ public class TriggerManager
                 continue;
             }
 
-            if (_sourceSuppressions.Count > 0 && _sourceSuppressions.Any(s => s.Suppressed(ability)))
+            if (SourceIsSuppressed(ability))
             {
                 continue;
             }
@@ -1156,12 +1212,21 @@ public class TriggerManager
                 if (group.Controller.HasLost) break;
                 if (ability is TriggeredAbility ta)
                 {
+                    if (agent is null && ta.HasTypedMode)
+                    {
+                        ta.DiscardModeAnnouncement();
+                        continue;
+                    }
                     IReadOnlyList<TargetRequest?> requests = ta.TargetRequests;
                     if (ta.ModeRequest is { } modeReq && agent is not null)
                     {
                         var tagged = ModeTagged(ta);
                         var modes = await AnnounceModesAsync(ta, agent, modeReq, tagged, ctx, retryGame, ct).ConfigureAwait(false);
-                        if (modes.Count == 0) continue;
+                        if (modes.Count == 0)
+                        {
+                            if (ta.HasTypedMode) ta.DiscardModeAnnouncement();
+                            continue;
+                        }
                         ta.SetChosenModes(modes);
                         if (tagged)
                             requests = ta.TargetRequests.Select(r =>
@@ -1297,6 +1362,8 @@ public class TriggerManager
         _lookBack.Clear();
         _lookBackSnapshot = null;
         _onAnotherTriggering = 0;
+        _onTargetsChosen = 0;
+        _detachedTurn = 0;
         foreach (var dropped in _pending.OfType<TriggeredAbility>()) dropped.ForgetQueuedFirings();
         _pending.Clear();
         _turnUses.Clear();
@@ -1306,6 +1373,8 @@ public class TriggerManager
 
     private void OnAnyEvent(GameEvent e)
     {
+        if (e is TurnStartedEvent turn) _detachedTurn = turn.TurnNumber;
+
         // CR 603.3b — an ability triggering is an event only for the abilities
         // whose trigger condition is another ability triggering.
         if (e is TriggeredAbilityTriggeredEvent)

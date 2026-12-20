@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thunderbreak Regent	hash	03e58c7f6c0b94c4	
+Thunderbreak Regent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 4/4
+Thunderbreak Regent	1	family:combat-keyword(flying)	Flying
+Thunderbreak Regent	2	family:triggered(becomes-target-damage;Whenever a Dragon you control becomes the target of a spell or ability an opponent controls^ ~ deals 3 damage to that player.)	Whenever a Dragon you control becomes the target of a spell or ability an opponent controls, this creature deals 3 damage to that player.

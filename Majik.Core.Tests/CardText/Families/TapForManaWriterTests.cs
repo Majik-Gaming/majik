@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Xunit;
@@ -109,6 +110,44 @@ public sealed class TapForManaWriterTests
             new TapManaDef(Seq.Of("{C}")), new TapManaDef(Seq.Of("{G}", "{W}")));
         DefinitionSource.Write(card).Should().Contain(
             "WithAbility(new TapManaDef(Seq.Of(\"{C}\")))\n        .WithAbility(new TapManaDef(Seq.Of(\"{G}\", \"{W}\")))");
+    }
+
+    [Theory]
+    [InlineData("a Dragon", CardSubtype.Dragon)]
+    [InlineData("an Elf", CardSubtype.Elf)]
+    public void RestrictedColors_WriteBothTheSubtypeAndTheCreatureType(string noun, CardSubtype subtype)
+    {
+        var text = $"{{T}}: Add one mana of any color. Spend this mana only to cast {noun} creature spell.";
+        var card = Card("{T}: Add {C}.\n" + text);
+        var frames = card.Definition.Faces[0].Abilities;
+        frames.Should().Equal(new TapManaDef(Seq.Of("{C}")),
+            new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
+                SpendOnly: new CostSpellFilter.Both(new CostSpellFilter.Subtype(subtype), new CostSpellFilter.Type(CardType.Creature))));
+        DefinitionSource.Write(card).Should().Contain(
+            $"SpendOnly: new CostSpellFilter.Both(new CostSpellFilter.Subtype(CardSubtype.{subtype}), new CostSpellFilter.Type(CardType.Creature)))");
+        var reading = Family.Read((CardEntity?)null, text)!;
+        Family.TryRender(reading).Should().Be(text);
+        Family.Uncite(Family.Cite(reading)).Should().Be(reading);
+    }
+
+    [Theory]
+    [InlineData("an Dragon creature spell.")]
+    [InlineData("a Dragon spell.")]
+    [InlineData("a Forest creature spell.")]
+    [InlineData("a Dragon or a Goblin creature spell.")]
+    [InlineData("a creature spell of the chosen type.")]
+    [InlineData("a Dragon creature spell, and that spell can't be countered.")]
+    [InlineData("a Dragon creature spell. Activate only once each turn.")]
+    public void OtherSpendingScopesHaveNoReading(string ending) => Family.Read((CardEntity?)null,
+        "{T}: Add one mana of any color. Spend this mana only to cast " + ending).Should().BeNull();
+
+    [Fact]
+    public void TheRestrictedLineCannotBeDetachedFromAStationParagraph()
+    {
+        const string text = "{T}: Add one mana of any color. Spend this mana only to cast a Dragon creature spell.";
+        var card = Row("Zz Fixture Station", "Artifact — Spacecraft", "Station\n4+ | " + text, cost: "{2}", power: null, toughness: null);
+        Family.Read(card, text).Should().BeNull();
+        Family.Read(card, "4+ | " + text).Should().BeNull();
     }
 
     // The writer takes exactly what the family defines: any other list of outputs is another shape.

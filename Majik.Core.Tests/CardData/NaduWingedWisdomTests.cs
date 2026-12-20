@@ -114,8 +114,8 @@ public class NaduWingedWisdomTests
             "Nadu triggers when a creature Alice controls becomes the target");
 
         // Resolve.
-        var trigger = nadu.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
+        triggers.PutPendingTriggersOnStack(_alice);
+        stack.Pop()!.Resolve();
 
         topLand.Zone.Should().Be(ZoneType.Battlefield, "revealed land goes onto the battlefield");
         _alice.Zones.Battlefield.GetCards().Should().Contain(topLand);
@@ -139,21 +139,22 @@ public class NaduWingedWisdomTests
         var topLand = NewCardInLibrary(_alice, "Forest", isLand: true);
         var nextNonLand = NewCardInLibrary(_alice, "Shock", isLand: false);
 
-        var trigger = nadu.Abilities.OfType<TriggeredAbility>().Single();
 
         // First target → first trigger.
         var bolt1 = new Instant("Bolt1", "R") { Owner = _bob };
         var spell1 = new Majik.Core.Spells.Spell(bolt1, _bob, new[] { Target.Permanent(bear) });
         bus.Publish(new TargetsChosenEvent(spell1, spell1.Targets));
         triggers.PendingCount.Should().Be(1);
-        foreach (var e in trigger.Effects) e.Execute();
+        triggers.PutPendingTriggersOnStack(_alice);
+        stack.Pop()!.Resolve();
 
         // Second target → second trigger.
         var bolt2 = new Instant("Bolt2", "R") { Owner = _bob };
         var spell2 = new Majik.Core.Spells.Spell(bolt2, _bob, new[] { Target.Permanent(bear) });
         bus.Publish(new TargetsChosenEvent(spell2, spell2.Targets));
-        triggers.PendingCount.Should().Be(2, "Nadu triggers twice each turn");
-        foreach (var e in trigger.Effects) e.Execute();
+        triggers.PendingCount.Should().Be(1, "the second trigger is also allowed this turn");
+        triggers.PutPendingTriggersOnStack(_alice);
+        stack.Pop()!.Resolve();
 
         nextNonLand.Zone.Should().Be(ZoneType.Hand, "non-land revealed → put into hand");
         _alice.Zones.Hand.GetCards().Should().Contain(nextNonLand);
@@ -200,23 +201,12 @@ public class NaduWingedWisdomTests
         nadu.SetZone(ZoneType.Battlefield);
 
         var bear = NewCreature(_alice);
-        // 4 cards in library — 2 consumed turn 1, 1 consumed turn 2.
-        NewCardInLibrary(_alice, "T1A", isLand: false);
-        NewCardInLibrary(_alice, "T1B", isLand: false);
-        NewCardInLibrary(_alice, "T2A", isLand: false);
-        NewCardInLibrary(_alice, "T2B", isLand: false);
-
-        var trigger = nadu.Abilities.OfType<TriggeredAbility>().Single();
-
-        // Turn 1: two triggers fire + resolve, third is capped.
+        // Turn 1: two triggers fire. The third is capped.
         for (var i = 0; i < 3; i++)
         {
             var bolt = new Instant($"T1Bolt{i}", "R") { Owner = _bob };
             var spell = new Majik.Core.Spells.Spell(bolt, _bob, new[] { Target.Permanent(bear) });
             bus.Publish(new TargetsChosenEvent(spell, spell.Targets));
-            // Drain any pending so the per-turn count reflects only the
-            // predicate increments; resolving doesn't affect the budget.
-            if (triggers.PendingCount > 0) foreach (var e in trigger.Effects) e.Execute();
         }
         triggers.PendingCount.Should().Be(2,
             "two triggers surfaced on turn 1 before the cap halted further matches");

@@ -39,6 +39,9 @@ public enum Referent
 
     /// <summary>The other permanent the event is about.</summary>
     TriggeringPermanent,
+
+    /// <summary>The player named by the event, used by "that player".</summary>
+    TriggeringPlayer,
 }
 
 /// <summary>What a triggered ability watches for (CR 603.1), as data.</summary>
@@ -285,6 +288,17 @@ public abstract record TriggerDef : IDefinitionData
         };
     }
 
+    /// <summary>A permanent you control becomes a target of a spell or ability an opponent controls (CR 115.7, 603.2c).</summary>
+    public sealed record BecomesTarget(ObjectFilter What) : TriggerDef
+    {
+        internal override Referent Referent => Referent.TriggeringPlayer;
+
+        internal override string Words => CardText.Families.BecomesTargetTriggerFamily.WordsOf(this);
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new PermanentsBecomeTargetsCondition(What, builtFor);
+    }
+
     /// <summary>"At the beginning of [step] on your turn" (CR 503.1a, 507.2, 603.2).</summary>
     public sealed record YourStep(StepStateType Step) : TriggerDef
     {
@@ -334,6 +348,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
         } && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
+    internal bool CanOfferOptionalDraw => Effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0;
+
     internal override IEnumerable<LinkDef> Reads => Effect.Links;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
@@ -358,12 +374,13 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, OptionalTriggerPrompt? restoredPrompt = null)
     {
         var effect = Effect;
+        var modeRequest = effect is EffectDef.Modal modal ? BindModes(modal) : null;
         OptionalTriggerPrompt? prompt = null;
         if (Optional)
         {
             if (OptionalCastCounters is { } put)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
-            else if (effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0)
+            else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
@@ -384,7 +401,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             interveningIf: null,
             activeZones: [ZoneType.Battlefield],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
-            activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: prompt,
+            activeWhen: null, modeRequest: modeRequest, damageDivision: null, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
         {
@@ -393,5 +410,16 @@ public sealed record TriggeredAbilityDef : FrameDef
             // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
             KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
         };
+    }
+
+    // CR 603.3c, 700.2b: the existing announcement asks for the selected mode before the trigger is stacked.
+    private ModeRequest BindModes(EffectDef.Modal modal)
+    {
+        if (modal.Min != 1 || modal.Max != 1 || Targets.Count != 0 || Optional || If is not null
+            || modal.Modes.Any(mode => mode.Targets.Count != 0 || mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower))
+            throw new InvalidOperationException("A typed modal trigger requires one targetless choice and self-contained modes.");
+
+        return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],
+            ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)]);
     }
 }

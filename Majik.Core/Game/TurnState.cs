@@ -371,8 +371,6 @@ public sealed class TurnState
         if (caster == null) return;
         caster.RecordSpellCast();
         if (isInstantOrSorcery) caster.RecordInstantOrSorceryCast();
-        // "As long as you haven't cast a spell this turn" is a continuous effect's condition.
-        caster.Game?.Services.Effects.BumpGeneration();
 
         var traits = isNoncreatureSpell ? SpellCastTraits.None : SpellCastTraits.Creature;
         if (isInstantOrSorcery) traits |= SpellCastTraits.InstantOrSorcery;
@@ -384,6 +382,8 @@ public sealed class TurnState
         var cast = new SpellCast(caster.Id, spell, traits, mask);
         _spellsCast.Add(cast);
         Tally(cast);
+        // Refresh effects that count casts after the whole record is available (CR 601.2i).
+        caster.Game?.Services.Effects.BumpGeneration(Effects.GrantMutation.SpellsCast);
     }
 
     /// <summary>The spells cast this turn, by every player, first cast first.</summary>

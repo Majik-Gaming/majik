@@ -24,6 +24,7 @@ internal sealed class ChooseTargets : ICastStage
             inProgress is null ? null : slots => inProgress.Targets = slots;
         var (requests, count) = ChosenRequirements(proposal.Definition, proposal.Modes);
         var (payable, pricing) = PayableTargets(proposal, context);
+        var earlier = divide ? proposal.Targets.ToArray() : null;
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
             context.Agent, proposal.Caster, ct, action: "cast", progress: progress,
             payable: payable, x: proposal.X ?? 0,
@@ -32,7 +33,10 @@ internal sealed class ChooseTargets : ICastStage
         if (inProgress is not null) inProgress.Targets = announced.Targets.ToArray();
         if (proposal.Card is Card concrete && announced.Targets.Count > 0)
             concrete.SetPendingCastTargets(announced.Targets);
-        return proposal with { Targets = announced.Targets, Division = announced.Division };
+        var chosen = earlier is not null && earlier.SequenceEqual(announced.Targets, ReferenceEqualityComparer.Instance)
+            ? proposal.Targeting
+            : Stack.OntoTheStack.CaptureTargets(proposal.Caster, proposal.Card, announced.Targets);
+        return proposal with { Targets = announced.Targets, Division = announced.Division, Targeting = chosen };
     }
 
     /// <summary>The dry run: enough legal targets exist, by the evaluation the

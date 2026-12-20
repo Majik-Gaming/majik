@@ -98,6 +98,19 @@ public sealed class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
+        // CR 115.7, 113.7a: keep the player even after both stack operand and source leave.
+        ["BecomesTarget"] = new(new TriggerDef.BecomesTarget(ObjectFilter.Is(CardSubtype.Dragon)),
+            new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(3)), async (game, bearer) =>
+            {
+                var dragon = game.Place(game.Alice, "Universal Automaton");
+                var bolt = game.Place(game.Carol, "Lightning Bolt", ZoneType.Hand);
+                game.SetTurn(game.Carol);
+                game.AddMana(game.Carol, "R");
+                (await game.CastAsync(game.Carol, bolt, dragon)).Should().BeTrue();
+                Kill(game, bearer);
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }),
         // CR 700.14, 113.7a: the real payment triggers, then its source is sacrificed for the other cost.
         ["Expend"] = new(new TriggerDef.Expend(1), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             async (game, bearer) =>
@@ -357,6 +370,43 @@ public sealed class FrameTriggersInAForkTests
         Fingerprint(live.Game).Should().Be(before);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MandatoryCastCountersResolveInBothForksWithoutAChoice(bool stacked)
+    {
+        using var live = Game();
+        var source = (Permanent)live.Place(live.Alice, "Managorger Hydra");
+        live.SetTurn(live.Carol);
+        var spell = live.Place(live.Carol, "Ornithopter", ZoneType.Hand);
+        (await live.CastAsync(live.Carol, spell)).Should().BeTrue();
+        using (live.Game.EnterScope()) Fx.Counter(live.Services.Stack, (Spell)live.Services.Stack.Top!);
+        var waiting = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var forkAgents = new Agents();
+        var fork = Copy(live.Game, supplied: true, forkAgents);
+        var childAgents = new Agents();
+        var child = Copy(fork.Game, supplied: true, childAgents);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = (TriggeredAbility)(stacked ? copy.Game.Services.Stack.Top! : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            firing.Id.Should().Be(waiting.Id);
+            firing.Program.Should().BeAssignableTo<TriggerProgram.FrameProgram>().Which.Frame.Optional.Should().BeFalse();
+            firing.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+            firing.OptionalPrompt.Should().BeNull();
+            await DriveAsync(copy);
+            var bearer = (Permanent)copy.State.CardMap[source.InstanceId];
+            bearer.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        }
+
+        forkAgents.BySeat[live.Alice.Id].YesNoAsked.Should().BeEmpty();
+        childAgents.BySeat[live.Alice.Id].YesNoAsked.Should().BeEmpty();
+        Fingerprint(live.Game).Should().Be(before);
+    }
+
     private static async Task CarriedAsync(string name, Shape shape, bool stacked, bool supplied)
     {
         using var live = Game();
@@ -387,6 +437,11 @@ public sealed class FrameTriggersInAForkTests
             var carried = (TriggeredAbility)(stacked
                 ? copy.Game.Services.Stack.Top!
                 : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            if (shape.When is TriggerDef.BecomesTarget)
+            {
+                carried.Firing.Player.Should().BeSameAs(copy.Game.Players[2]);
+                carried.Firing.TargetingEntry.Should().BeNull();
+            }
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
             (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
             carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);

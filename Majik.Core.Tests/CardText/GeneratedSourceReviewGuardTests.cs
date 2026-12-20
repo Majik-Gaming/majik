@@ -49,6 +49,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("ObjectFilter.HasKeyword(\"Flying and a whole sentence.\");", "string")]
     [InlineData("new TriggerDef.EntersSelf(\"When this creature enters\");", "string")]
     [InlineData("new Affected.ThisObject(\"this creature gets +1/+1\");", "string")]
+    [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature deals 3 damage\" };", "string")]
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
     [InlineData("ObjectFilter.HasKeyword(\"flying or reach\");", "string")]
@@ -81,7 +82,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void ASourceNounAndAKeywordOfARecordAreBuilderData() =>
         Assert.Empty(UnexpectedText("new TriggerDef.AttacksSelf(\"this creature\"); new Affected.ThisObject(\"this land\"); "
             + "new DurationDef.Conditional(conditions, \"this creature\"); new AbilityDef.Keyword(\"Flying\"); "
-            + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\"); new TriggerDef.AttacksSelf(\"this Vehicle\");"));
+            + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\"); new TriggerDef.AttacksSelf(\"this Vehicle\"); "
+            + "new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature\" };"));
 
     [Fact]
     public void AnAddedKeywordOfAStaticAbilityIsKeywordData()
@@ -163,6 +165,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
               Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax initializer } })
             return initializer.Type.ToString() == "TriggeredAbilityDef"
                 && (ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(initializer, value));
+        if (literal.Parent is AssignmentExpressionSyntax
+            { Left: IdentifierNameSyntax { Identifier.ValueText: "PrintedSource" },
+              Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax damage } })
+            return damage.Type.ToString() == "EffectDef.DealDamage" && IsSourceNoun(value);
         if (literal.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: ObjectCreationExpressionSyntax record } args } fieldArg)
         {
             var slot = args.Arguments.IndexOf(fieldArg);
@@ -173,9 +179,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 case ("Affected.ThisObject" or "TriggerDef.EntersSelf" or "TriggerDef.DiesSelf" or "TriggerDef.AttacksSelf"
                     or "TriggerDef.EntersOrDiesSelf" or "TriggerDef.EntersOrAttacksSelf", 0):
                 case ("TriggerDef.CombatDamageSelf" or "DurationDef.Conditional", 1):
-                    return value is "this creature" or "this land" or "this artifact" or "this enchantment"
-                        or "this permanent" or "this planeswalker" or "this battle" or "this Equipment" or "this Aura"
-                        or "this Vehicle";
+                    return IsSourceNoun(value);
                 case ("AbilityDef.Keyword", 0):
                     return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);
                 case ("ActivatedAbilityDef", 4):
@@ -204,6 +208,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
             _ => false,
         };
     }
+
+    private static bool IsSourceNoun(string value) =>
+        value is "this creature" or "this land" or "this artifact" or "this enchantment" or "this permanent"
+            or "this planeswalker" or "this battle" or "this Equipment" or "this Aura" or "this Vehicle";
 
     private static bool PrintedLabel(ObjectCreationExpressionSyntax initializer, string value)
     {
