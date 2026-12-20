@@ -214,7 +214,7 @@ internal abstract record TriggerProgram
         internal override bool HasInterveningIf => Frame.If is not null;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Frame.Build((Permanent)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)), Optional);
+            Frame.Build((ICard)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)), Optional);
     }
 
     // CR 603.5: keep the original question in the program when this firing is restored.

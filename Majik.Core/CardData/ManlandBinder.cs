@@ -243,9 +243,10 @@ public static class ManlandBinder
     // --- Attack trigger ---------------------------------------------------
     // "Whenever this land attacks, <effect>." The non-targeted Restless
     // riders we bind (each branch handled in BindAttackTrigger):
+    private const string AttackTriggerLead = "Whenever this land attacks,";
     private static readonly Regex AttackTrigger = new(
-        @"Whenever this land attacks,\s*(?<effect>[^.]*(?:\.[^.]*)*?)\.?$",
-        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.Multiline);
+        @"\A" + AttackTriggerLead + @"\s*(?<effect>[^.]*(?:\.[^.]*)*?)\.?\z",
+        RegexOptions.IgnoreCase | RegexOptions.Compiled | RegexOptions.CultureInvariant);
 
     private static readonly Regex Rummage = new(
         @"you may discard a card\.\s*If you do, draw a card",
@@ -319,7 +320,7 @@ public static class ManlandBinder
 
         if (BindFixedAnimation(land, entity, controller, text))
         {
-            BindAttackTrigger(land, text, controller, effects, triggers);
+            BindOwnedAttackTriggers(land, entity, controller, effects, triggers);
             return true;
         }
 
@@ -575,11 +576,7 @@ public static class ManlandBinder
             MinimumX = capturedIsX && text.Contains("X can't be 0", StringComparison.Ordinal) ? 1 : 0,
         });
 
-        // Restless cycle attack trigger (non-targeted subset only).
-        // #6296 — a line the triggered frame reads is installed from its frame; it is one ability, not two (CR 603.2).
-        var attack = AttackTrigger.Match(text);
-        if (!attack.Success || !OracleTriggeredAbilityBinder.InstallsFrame(entity, attack.Value.Split('\n')[0].TrimEnd()))
-            BindAttackTrigger(land, text, controller, effects, triggers);
+        BindOwnedAttackTriggers(land, entity, controller, effects, triggers);
 
         return true;
     }
@@ -716,25 +713,30 @@ public static class ManlandBinder
         return result;
     }
 
-    /// <summary>
-    /// Bind the non-targeted Restless "Whenever this land attacks, …" trigger
-    /// re-using the same effect primitives the Restless factories use. Targeted
-    /// triggers (put a counter on target creature, mill target player, exile
-    /// target card, pump another target creature) are deferred — they need an
-    /// agent target prompt wired through the binder.
-    /// </summary>
+    private static void BindOwnedAttackTriggers(Permanent land, CardEntity entity, Player controller,
+        ContinuousEffectsService effects, TriggerManager? triggers)
+    {
+        if (entity.OracleText?.Contains(AttackTriggerLead, StringComparison.OrdinalIgnoreCase) != true) return;
+
+        // CR 113.2c, 603.2 — only owned paragraphs bind here. Ask whether the
+        // typed binder installed that same occurrence before using the fallback.
+        foreach (var paragraph in PrintedLines.Of(entity))
+        {
+            if (!LineText.IsUnconditional(paragraph)) continue;
+            var attack = AttackTrigger.Match(paragraph.Text);
+            if (attack.Success && !OracleTriggeredAbilityBinder.InstallsFrame(entity, paragraph))
+                BindAttackTrigger(land, attack.Groups["effect"].Value, controller, effects, triggers);
+        }
+    }
+
+    /// <summary>Bind the supported Restless attack-trigger effect of an owned paragraph.</summary>
     private static void BindAttackTrigger(
         Permanent land,
-        string text,
+        string effectText,
         Player controller,
         ContinuousEffectsService effects,
         TriggerManager? triggers)
     {
-        var am = AttackTrigger.Match(text);
-        if (!am.Success) return;
-
-        var effectText = am.Groups["effect"].Value;
-
         IEffect? effect = null;
 
         if (Rummage.IsMatch(effectText))

@@ -24,6 +24,9 @@ public sealed class CyclingFamily() : WholeLineFamily("cycling", "CR 702.29", "C
     private static readonly Regex Life = new(@"^pay (0|[1-9][0-9]*) life\z", RegexOptions.CultureInvariant);
     private static readonly Regex GenericPip = new(@"\{[0-9]+\}", RegexOptions.CultureInvariant);
 
+    // Ownership has already been checked by the calling family. Only compare the printed syntax here.
+    internal static bool HasStandaloneSyntax(string bare) => ForMana.IsMatch(bare) || ForLife.IsMatch(bare);
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         var bare = LineText.Bare(text);

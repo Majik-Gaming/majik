@@ -6,6 +6,7 @@ using Majik.Core.Effects;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
@@ -103,7 +104,7 @@ public static class StateSnapshotter
             Hand: SnapshotHand(p, viewer, hideHidden),
             Battlefield: SnapshotZone(p.Zones.Battlefield, viewer),
             Graveyard: SnapshotZone(p.Zones.Graveyard, viewer, NotBeingCast),
-            Library: HiddenZone(p.Zones.Library),       // always hidden, even to owner
+            Library: SnapshotLibrary(p.Zones.Library, viewer, beingCast.Count == 0 ? null : NotBeingCast),
             Exile: SnapshotZone(p.Zones.Exile, viewer, NotBeingCast),
             // CR 400.2 — the command zone is public. A commander being cast
             // from it is shown on the stack (CR 601.2a), not also here.
@@ -154,9 +155,24 @@ public static class StateSnapshotter
         return !IsFaceDown(card) || MayLookAt(card, viewer);
     }
 
-    /// <summary>Zone whose contents are hidden — DTO carries only the count.</summary>
-    private static ZoneDto HiddenZone(IZone zone) =>
-        new(zone.GetCards().Select(HiddenCard).ToList());
+    /// <summary>The library count and, when a standing effect lets the recipient see it, the top card (CR 401.2–5).
+    /// Temporary looks and searches belong to the decision that grants them.</summary>
+    private static ZoneDto SnapshotLibrary(IZone library, Player? viewer, Func<ICard, bool>? include)
+    {
+        var cards = library.CardsView;
+        var snapshot = new List<CardSnapshotDto>(cards.Count);
+        for (var i = 0; i < cards.Count; i++)
+        {
+            var card = cards[i];
+            // CR 601.2a: a library spell being cast is already represented on the stack.
+            // The physically next card is concealed while the top card still occupies this position.
+            if (include?.Invoke(card) == false) continue;
+            var sight = i == 0 ? SeatCardView.StandingLibrarySight(card, viewer) : LibraryTopVisibility.Hidden;
+            snapshot.Add(sight == LibraryTopVisibility.Hidden ? HiddenCard(card)
+                : SnapshotCard(card, viewer) with { IsRevealed = sight == LibraryTopVisibility.Public });
+        }
+        return new(snapshot);
+    }
 
     /// <summary>CR 400.2 — identity masked; the zone and owner of a hidden card are public.</summary>
     private static CardSnapshotDto HiddenCard(ICard hidden) => new(
@@ -281,9 +297,12 @@ public static class StateSnapshotter
     /// nested pass so the snapshot stays SHALLOW (an imprinted card never
     /// carries its own imprints).</param>
     internal static CardSnapshotDto SnapshotCard(ICard card, bool includeImprints, Player? viewer) =>
+        SnapshotCard(card, includeImprints, viewer, includeStackKeywords: false);
+
+    private static CardSnapshotDto SnapshotCard(ICard card, bool includeImprints, Player? viewer, bool includeStackKeywords) =>
         // Zone fan (#4397), CR 400.2: zone and owner are public, so every
         // snapshot (face-up, face-down, face-down exile) states them here.
-        SnapshotCardCore(card, includeImprints, viewer) with
+        SnapshotCardCore(card, includeImprints, viewer, includeStackKeywords) with
         {
             Zone = card.Zone.ToString(),
             OwnerId = card.Owner?.Id,
@@ -293,7 +312,7 @@ public static class StateSnapshotter
                 ? game.GoaderIdsInTurnOrder(permanent) : null,
         };
 
-    private static CardSnapshotDto SnapshotCardCore(ICard card, bool includeImprints, Player? viewer)
+    private static CardSnapshotDto SnapshotCardCore(ICard card, bool includeImprints, Player? viewer, bool includeStackKeywords)
     {
         // CR 406.3 — same shape as a face-down permanent (CR 708.2): the object
         // has no characteristics; IsFaceDown; the real card (name + FaceDownCard)
@@ -314,10 +333,10 @@ public static class StateSnapshotter
                 IsFaceDown: true,
                 FaceDownCard: looks ? SnapshotFaceUp(card, includeImprints: false, viewer) : null);
         }
-        return SnapshotFaceUp(card, includeImprints, viewer);
+        return SnapshotFaceUp(card, includeImprints, viewer, includeStackKeywords);
     }
 
-    private static CardSnapshotDto SnapshotFaceUp(ICard card, bool includeImprints, Player? viewer)
+    private static CardSnapshotDto SnapshotFaceUp(ICard card, bool includeImprints, Player? viewer, bool includeStackKeywords = false)
     {
         var f = BuildPermanentFields(card, viewer: viewer);
 
@@ -334,7 +353,7 @@ public static class StateSnapshotter
             return SnapshotFaceDown((Permanent)card, f, imprinted, viewer);
 
         var chars = CharacteristicsOf(card);
-        var keywords = KeywordsWithOrigins(card, viewer);
+        var keywords = KeywordsWithOrigins(card, viewer, includeStackKeywords);
         var playable = CardPlayability.Of(card);
         var concrete = card as Card;
         var physical = concrete?.PrintedDefinition;
@@ -706,14 +725,15 @@ public static class StateSnapshotter
     /// one answer for every way a keyword is added.
     /// </summary>
     internal static (IReadOnlyList<string> Enforced, IReadOnlyList<string> Unproven, IReadOnlyList<KeywordDto> Details)
-        KeywordsWithOrigins(ICard card, Player? viewer)
+        KeywordsWithOrigins(ICard card, Player? viewer, bool includeStackKeywords = false)
     {
         var abilities = card.Abilities;
         var printed = abilities.OfType<KeywordAbility>().ToList();
         var unproven = new List<string>();
         bool LabelOnly(string name) => KeywordEnforcement.EnforcedBy(card, name) is null;
-        var origins = OriginsOf(card);
-        IEnumerable<string> names = card is Permanent { ActiveEffects: { } fx, Zone: ZoneType.Battlefield } perm
+        var origins = OriginsOf(card, includeStackKeywords);
+        IEnumerable<string> names = card is Permanent { ActiveEffects: { } fx } perm
+            && (perm.Zone == ZoneType.Battlefield || includeStackKeywords)
             ? fx.Compute(perm).Keywords
             : abilities.Select(KeywordAbility.NameOf).OfType<string>();
         var result = new List<string>();
@@ -756,8 +776,9 @@ public static class StateSnapshotter
 
     /// <summary>#5351 — the layer pass's answer for a permanent on the battlefield;
     /// every other card has only what it prints, native.</summary>
-    private static AbilityOrigins OriginsOf(ICard card) =>
-        card is Permanent { ActiveEffects: { } fx, Zone: ZoneType.Battlefield } perm ? fx.OriginsOf(perm) : AbilityOrigins.None;
+    private static AbilityOrigins OriginsOf(ICard card, bool includeStackKeywords = false) =>
+        card is Permanent { ActiveEffects: { } fx } perm && (perm.Zone == ZoneType.Battlefield || includeStackKeywords)
+            ? fx.OriginsOf(perm) : AbilityOrigins.None;
 
     private static KeywordDto KeywordDtoOf(string name, AbilityOrigin? origin, bool unproven, Player? viewer)
     {
@@ -910,7 +931,10 @@ public static class StateSnapshotter
     private static StackObjectDto SnapshotBeingCast(Majik.Core.Stack.CastInProgress cast, Player? viewer,
         IReadOnlyDictionary<IStackObject, List<Guid>>? entryIds)
     {
-        var card = !IsFaceDown(cast.Card) && IsHiddenFrom(cast.Card, viewer)
+        // CR 601.2a: the cast places this spell on the stack immediately. The engine still
+        // holds the physical card in the library while it verifies and pays for the cast.
+        var fromLibrary = cast.Card.Zone == ZoneType.Library;
+        var card = !fromLibrary && !IsFaceDown(cast.Card) && IsHiddenFrom(cast.Card, viewer)
             ? null
             : SnapshotCard(cast.Card, includeImprints: false, viewer) with { Zone = ZoneType.Stack.ToString() };
         if (card is { IsFaceDown: false } && cast.AnnouncedManaValue is int value)
@@ -922,7 +946,7 @@ public static class StateSnapshotter
             Targets: TargetRefs(cast.Targets.SelectMany(s => s), viewer, entryIds),
             IsBeingCast: true,
             Card: card,
-            SourceCardId: SourceCardId(cast.Card, viewer));
+            SourceCardId: fromLibrary ? IdFor(cast.Card, viewer) : SourceCardId(cast.Card, viewer));
     }
 
     // CR 601.2c / 603.3d — the object's chosen targets in announcement order.
@@ -1000,11 +1024,26 @@ public static class StateSnapshotter
 
     private static CardSnapshotDto SnapshotSpellCard(ISpell spell, Player? viewer)
     {
-        var snapshot = SnapshotCard(spell.Card, includeImprints: false, viewer);
-        if (spell is Majik.Core.Spells.Spell { IsCopy: true } && snapshot.IsToken)
-            snapshot = snapshot with { IsToken = false };
+        // CR 601.2i, 707.2: only this original stack occurrence receives
+        // noncopiable grants made as it was cast. Card observations for copies
+        // keep using the printed/copiable path.
+        var includeStackKeywords = spell is Majik.Core.Spells.Spell
+        {
+            IsCopy: false, SourceObject: { } source, Card: Card { Zone: ZoneType.Stack, HasCommittedKeywordGrant: true } card,
+        } && card.Ref == source;
+        var snapshot = SnapshotCard(spell.Card, includeImprints: false, viewer, includeStackKeywords);
+        if (spell is Majik.Core.Spells.Spell { IsCopy: true } copy)
+        {
+            if (snapshot.IsToken) snapshot = snapshot with { IsToken = false };
+            snapshot = WithLiveCopiedSize(copy, snapshot);
+        }
         return snapshot.IsFaceDown ? snapshot : snapshot with { ManaValue = Rules.SpellManaValue.Of(spell) };
     }
+
+    private static CardSnapshotDto WithLiveCopiedSize(Majik.Core.Spells.Spell copy, CardSnapshotDto snapshot) =>
+        !snapshot.IsFaceDown && copy.CopiedLiveSize is { } size
+            ? snapshot with { Power = size, Toughness = size }
+            : snapshot;
 
     internal static StackObjectDto SnapshotStackObjectCore(IStackObject obj, Player? viewer) => obj switch
     {
@@ -1013,12 +1052,12 @@ public static class StateSnapshotter
         Majik.Core.Stack.StackEntry entry => SnapshotStackObjectCore(entry.Object, viewer) with { Id = entry.EntryId },
         Majik.Core.Spells.Spell { IsCopy: true, CopiedAppearance: CardObservation observation } copy
             when observation.For(viewer) is { } captured => new StackObjectDto(copy.Id, "Spell", copy.Controller.Id,
-                captured.Name, Card: captured with
+                captured.Name, Card: WithLiveCopiedSize(copy, captured with
                 {
                     InstanceId = copy.Id,
                     ManaValue = captured.IsFaceDown ? 0 : Rules.SpellManaValue.Of(copy),
                     IsToken = false, // CR 111.12 — a permanent spell copy becomes a token only as it resolves.
-                }),
+                })),
         ISpell spell => new StackObjectDto(
             Id: spell.Id,
             Kind: "Spell",

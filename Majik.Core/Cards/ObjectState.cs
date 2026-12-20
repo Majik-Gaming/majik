@@ -199,6 +199,7 @@ internal sealed class SpellStamps
     public bool ReturnToHandOnResolution;
     public bool ExileOnResolution;
     public bool ShuffleIntoLibraryOnResolution;
+    public bool HasCommittedKeywordGrant;
 
     /// <summary>CR 715.3d — what the card may do once this spell has put it
     /// into exile.</summary>
@@ -268,6 +269,9 @@ internal sealed class ChoiceSlots
 
     /// <summary>A color (CR 105.1): Coldsteel Heart, Utopia Sprawl.</summary>
     public ManaColor? Color;
+
+    /// <summary>CR 607.5: the copy effect that supplied the abilities linked to <see cref="Color"/>.</summary>
+    public Layers.Timestamp ColorCopyEffect;
 
     /// <summary>A card type (CR 205.2a): Cloud Key.</summary>
     public CardType? CardType;

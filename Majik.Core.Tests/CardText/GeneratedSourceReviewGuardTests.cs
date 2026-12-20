@@ -57,6 +57,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new TriggerDef.ObjectEnters(player, \"this creature\");", "string")]
     [InlineData("new Affected.ThisObject(\"this way\");", "string")]
     [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
+    [InlineData("new CostDef.RemoveCounters(kind, 1, \"this artifact: Draw a card.\");", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying until end of turn.\"));", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, Seq.Of(\"Flying\"), keywords);", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, keywords, Subtypes: Seq.Of(\"Flying\"));", "string")]
@@ -170,6 +171,10 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"When this creature enters, draw a card.\"")]
     [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"Deceptive Frostkite\"")]
     [InlineData("Deceptive Frostkite", "new AbilityDef.Keyword(\"Flying\")", "new AbilityDef.Keyword(Name: \"{U}\")")]
+    [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",
+        "new CostDef.RemoveCounters(CounterType.Gold, 1, PrintedReference: \"this creature\")")]
+    [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",
+        "new CostDef.RemoveCounters(CounterType.Gold, 1, Other: \"this artifact\")")]
     public void TheCommittedAndCurrentWriterOutputPassTheSameReview(string name, string printed, string invalid)
     {
         var row = WriterTestKit.Pool(name);
