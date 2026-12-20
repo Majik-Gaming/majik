@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lightning Talons	hash	7f3f098705600cb8	
+Lightning Talons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Lightning Talons	1	family:enchant-creature(creature)	Enchant creature
+Lightning Talons	2	family:static-bonus(enchanted +3/+0 first strike)	Enchanted creature gets +3/+0 and has first strike.

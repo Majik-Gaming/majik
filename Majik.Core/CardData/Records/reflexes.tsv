@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reflexes	hash	15d4415ae7a6ba21	
+Reflexes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Reflexes	1	family:enchant-creature(creature)	Enchant creature
+Reflexes	2	family:static-bonus(enchanted first strike)	Enchanted creature has first strike.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hardened-Scale Armor	hash	dd892f116635f0c0	
+Hardened-Scale Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Hardened-Scale Armor	1	family:enchant-creature(creature)	Enchant creature
+Hardened-Scale Armor	2	family:static-bonus(enchanted +3/+3)	Enchanted creature gets +3/+3.

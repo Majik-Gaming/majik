@@ -64,7 +64,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         else if (IsCreatureCastPump(node)) scene.Facts[Expected] = CreatureCastPumpInAGameTests.Expected(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
-            or TriggeredLineFamily.EachCombatDouble))
+            or TriggeredLineFamily.EachCombatDouble or TriggeredLineFamily.FilteredCastOpponentDamage))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -121,6 +121,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return EachCombatDoubleInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsExpendOpponentDamage(node))
             return ExpendOpponentDamageInAGameTests.Baseline(scene.Game, ((int, int))scene.Facts[Expected]!, omitLine ? null : frame);
+        if (PartitionOf(node) == TriggeredLineFamily.FilteredCastOpponentDamage)
+            return FirespitterWhelpInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsCreatureCastPump(node))
             return CreatureCastPumpInAGameTests.Baseline(scene.Game, ((int, int))scene.Facts[Expected]!, omitLine ? null : frame);
         if (IsQualifiedAttackStun(node))
@@ -171,6 +173,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         {
             var (_, damage) = ExpendOpponentDamageInAGameTests.Expected(node);
             yield return With(line.Replace($"deals {damage} damage", $"deals {damage + 1} damage", StringComparison.Ordinal));
+            yield return With(line.Replace("each opponent", "each player", StringComparison.Ordinal));
+        }
+        if (PartitionOf(node) == TriggeredLineFamily.FilteredCastOpponentDamage)
+        {
+            yield return With(line.Replace("noncreature", "creature", StringComparison.Ordinal));
+            yield return With(line.Replace("or Dragon", "or Goblin", StringComparison.Ordinal));
+            yield return With(line.Replace("or Dragon", "and Dragon", StringComparison.Ordinal));
+            yield return With(line.Replace("deals 1 damage", "deals 2 damage", StringComparison.Ordinal));
             yield return With(line.Replace("each opponent", "each player", StringComparison.Ordinal));
         }
         if (IsQualifiedAttackStun(node))
@@ -443,6 +453,17 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task TheAuditRejectsChangedFilteredCastDamageReadings()
+    {
+        var original = Assert.Single(Family.LinesOf(FirespitterWhelpInAGameTests.Whelp)).Reading;
+        var runner = ProofRunner.For(Proof());
+        var mutants = runner.Mutations(original).Cast<LineReading>().ToArray();
+        mutants.Should().HaveCount(9);
+        foreach (var mutant in mutants)
+            (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
+    }
+
+    [Fact]
     public async Task TheAuditDistinguishesEachCreatureCastPumpStat()
     {
         var claim = Family.LinesOf(CreatureCastPumpInAGameTests.Monument)
@@ -489,6 +510,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.QualifiedAttackStun)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EachCombatDouble)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.ExpendOpponentDamage)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.FilteredCastOpponentDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.CreatureCastPump)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
@@ -534,6 +556,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             {
                 await ExpendOpponentDamageInAGameTests.Verify(game, table.You, table.Put(name),
                     ExpendOpponentDamageInAGameTests.Expected(line.Reading));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.FilteredCastOpponentDamage)
+            {
+                await FirespitterWhelpInAGameTests.Verify(game, table.You, table.Put(name));
                 continue;
             }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.CreatureCastPump)
