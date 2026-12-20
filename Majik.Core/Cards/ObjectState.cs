@@ -270,6 +270,9 @@ internal sealed class ChoiceSlots
     /// <summary>A color (CR 105.1): Coldsteel Heart, Utopia Sprawl.</summary>
     public ManaColor? Color;
 
+    /// <summary>CR 607.5: the copy effect that supplied the abilities linked to <see cref="Color"/>.</summary>
+    public Layers.Timestamp ColorCopyEffect;
+
     /// <summary>A card type (CR 205.2a): Cloud Key.</summary>
     public CardType? CardType;
 

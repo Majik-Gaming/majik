@@ -201,9 +201,7 @@ public class BoundLandBinderTests
     [Fact]
     public void SunkenCitadel_ChosenColorAbilities_TrackTheEtbColorChoice()
     {
-        // CR 614.12 — the chosen-colour holder drives BOTH abilities. Default
-        // (pre-choice) is White; stamping the holder (what the ETB
-        // ChooseColorReplacement does) flips both the single and double pip.
+        // CR 614.12 — the entry choice drives both abilities.
         var land = MakeLandShell("Sunken Citadel");
         OracleManaBinder.Bind(land, _repo.GetByName("Sunken Citadel")!, _alice);
 
@@ -213,8 +211,9 @@ public class BoundLandBinderTests
         var single = land.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated.TotalValue == 1);
         var dbl = land.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated.TotalValue == 2);
 
-        // Default seed: White.
-        single.Activate().White.Should().Be(1, "default chosen colour is White");
+        single.ManaGenerated.White.Should().Be(1, "off-battlefield inspection can preview a color");
+        land.SetZone(ZoneType.Battlefield);
+        single.Activate().Should().Be(ManaCost.Zero, "an undefined choice produces no mana (CR 106.5)");
         land.Untap();
 
         // Stamp Blue (the ETB choice) → both abilities now produce blue.

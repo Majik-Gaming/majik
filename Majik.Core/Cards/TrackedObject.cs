@@ -32,10 +32,8 @@ public sealed class TrackedObject
     private bool _awaitsTheBattlefield;
     // The awaited permanent can no longer be: the card went somewhere else.
     private bool _missedTheBattlefield;
-    // Made by NextOnTheBattlefield for a card that was not there yet.
-    private readonly bool _wasAwaited;
-    // The current stack object, which can become a permanent on its next move.
-    private bool _followsCommittedSpell;
+    private enum Follow : byte { ThisObject, NextBattlefield, CommittedSpell }
+    private Follow _follow;
     // TakeNow has named the object once; a second registration names no other.
     private bool _taken;
 
@@ -44,7 +42,7 @@ public sealed class TrackedObject
         _card = card;
         _object = card.Ref;
         _awaitsTheBattlefield = awaitsTheBattlefield;
-        _wasAwaited = awaitsTheBattlefield;
+        if (awaitsTheBattlefield) _follow = Follow.NextBattlefield;
     }
 
     /// <summary>The object <paramref name="card"/> is now. Null for no card.</summary>
@@ -70,7 +68,7 @@ public sealed class TrackedObject
     /// <summary>CR 400.7a: the committed spell and the permanent it becomes.</summary>
     internal static TrackedObject? CommittedSpell(ICard? card) =>
         card is Card { Zone: ZoneType.Stack } spell
-            ? new TrackedObject(spell, awaitsTheBattlefield: false) { _followsCommittedSpell = true, _taken = true }
+            ? new TrackedObject(spell, awaitsTheBattlefield: false) { _follow = Follow.CommittedSpell, _taken = true }
             : null;
 
     /// <summary>The object named. For one still awaited on the battlefield, the
@@ -137,7 +135,7 @@ public sealed class TrackedObject
     internal void TakeNow()
     {
         Observe();
-        if (_wasAwaited)
+        if (_follow == Follow.NextBattlefield)
         {
             if (!_awaitsTheBattlefield && !_missedTheBattlefield) return; // arrived: that permanent
             _object = _card.Ref;
@@ -165,12 +163,12 @@ public sealed class TrackedObject
         return CopyState(card);
     }
 
-    private TrackedObject CopyState(Card card) => new TrackedObject(card, _wasAwaited)
+    private TrackedObject CopyState(Card card) => new TrackedObject(card, awaitsTheBattlefield: false)
         {
             _object = _object,
             _awaitsTheBattlefield = _awaitsTheBattlefield,
             _missedTheBattlefield = _missedTheBattlefield,
-            _followsCommittedSpell = _followsCommittedSpell,
+            _follow = _follow,
             _taken = _taken,
         };
 
@@ -179,11 +177,11 @@ public sealed class TrackedObject
     // it is never going to be that permanent.
     private void Observe()
     {
-        if (_followsCommittedSpell)
+        if (_follow == Follow.CommittedSpell)
         {
             var current = _card.Ref;
             if (current == _object) return;
-            _followsCommittedSpell = false;
+            _follow = Follow.ThisObject;
             if (_card.Zone == ZoneType.Battlefield && current.CardId == _object.CardId
                 && current.Incarnation == _object.Incarnation + 1)
                 _object = current;

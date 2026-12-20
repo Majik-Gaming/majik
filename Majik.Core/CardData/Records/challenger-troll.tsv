@@ -1,0 +1,4 @@
+card	line	proved by	text
+Challenger Troll	hash	4be058882aa59298	
+Challenger Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Troll 6/5
+Challenger Troll	1	family:power-gated-max-blockers(4)	Each creature you control with power 4 or greater can't be blocked by more than one creature.
