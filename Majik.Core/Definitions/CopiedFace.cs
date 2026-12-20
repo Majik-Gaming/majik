@@ -32,7 +32,7 @@ internal static class CopiedFace
             var host = new CopyHost(target, gifts, services.Replacements, selection.IsFlip ? ordinal : null);
             var context = new FrameBuildContext(target, build, ordinal, host);
             DefinitionBuild.MaterializeFace(selection.Definition, selection.Definition.Faces[ordinal],
-                context, controller, markers: false);
+                context, controller, isPrintedBuild: false);
         }
     }
 

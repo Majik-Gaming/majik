@@ -225,6 +225,44 @@ public sealed class ForestCountCharacteristicInAGameTests
     }
 
     [Theory]
+    [InlineData("Machine God's Effigy")]
+    [InlineData("Imposter Mech")]
+    public async Task AnArtifactCopyAndItsNextCopyKeepTheDefiningAbilityWithoutCurrentSize(string copier)
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Forest");
+        game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, "Stomping Ground");
+        var elder = game.Place(game.Bob, Elder);
+
+        game.Script(game.Alice).QueueFromPile(elder);
+        var first = (Permanent)await game.EnterAsync(game.Alice, copier);
+        game.Script(game.Alice).QueueFromPile(first);
+        var second = (Permanent)await game.EnterAsync(game.Alice, "Sculpting Steel");
+        AssertNoncreatureElder(first);
+        AssertNoncreatureElder(second);
+
+        var effects = game.Services.Effects;
+        var firstAnimation = TypeEffects.AddType(first, CardType.Creature);
+        var secondAnimation = TypeEffects.AddType(second, CardType.Creature);
+        effects.Register(firstAnimation);
+        effects.Register(secondAnimation);
+        Assert.Equal((2, 2), first.CurrentCreatureBody());
+        Assert.Equal((2, 2), second.CurrentCreatureBody());
+
+        effects.Register(ControlEffects.Gain(second, game.Bob));
+        Assert.Equal((1, 1), second.CurrentCreatureBody());
+        game.Place(game.Alice, "Forest");
+        Assert.Equal((3, 3), first.CurrentCreatureBody());
+        Assert.Equal((1, 1), second.CurrentCreatureBody());
+
+        effects.Unregister(firstAnimation);
+        effects.Unregister(secondAnimation);
+        AssertNoncreatureElder(first);
+        AssertNoncreatureElder(second);
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void AFixedSizeCopyAndItsNextCopyOmitOnlyTheSizeDefiningAbility(bool token)
@@ -296,6 +334,35 @@ public sealed class ForestCountCharacteristicInAGameTests
         var failure = Assert.Throws<NotSupportedException>(() => DefinitionBuild.Build(invalid, game.Alice));
 
         Assert.Contains("normal creature with two stars", failure.Message);
+    }
+
+    [Fact]
+    public void APrintedNoncreatureWithTwoStarsCannotCarryTheCreatureSizeFrame()
+    {
+        using var game = new TestGame();
+        var creature = CardDefinition.CreatureWithTwoStars("Invalid Forest artifact", "{G}")
+            .WithAbility(new ControlledSubtypePowerToughnessDef(CardType.Land, CardSubtype.Forest)).Build();
+        var front = creature.Faces[0];
+        var artifact = new FaceDef(front.Printed with { Types = Seq.Of(CardType.Artifact) }, front.Abilities);
+        var invalid = new CardDefinition(creature.Name, Layout.Normal, Seq.Of(artifact));
+
+        var failure = Assert.Throws<NotSupportedException>(() => DefinitionBuild.Build(invalid, game.Alice));
+        Assert.Contains("normal creature with two stars", failure.Message);
+    }
+
+    private static void AssertNoncreatureElder(Permanent copy)
+    {
+        Assert.Equal(Elder, copy.GetEffectiveName());
+        Assert.Equal(new[] { CardType.Artifact }, CurrentTypes.Types(copy));
+        Assert.True(copy.HasEffectiveKeyword("Hexproof"));
+        var visible = StateSnapshotter.SnapshotCard(copy);
+        Assert.Null(visible.Power);
+        Assert.Null(visible.Toughness);
+
+        var spec = CopyEffects.CopiableValuesOf(copy).Spec;
+        Assert.NotNull(spec.DefinedPowerToughness);
+        var face = Assert.Single(Assert.IsType<SelectedFaces>(spec.Faces).Faces);
+        Assert.Contains(face.Abilities, ability => ability is ControlledSubtypePowerToughnessDef);
     }
 
     private static void AssertFixedElder(Creature creature)

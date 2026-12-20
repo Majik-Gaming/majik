@@ -105,7 +105,7 @@ public static class DefinitionBuild
         {
             var face = definition.Faces[i];
             var frames = new FrameBuildContext(card, context, i);
-            MaterializeFace(definition, face, frames, owner, markers: true);
+            MaterializeFace(definition, face, frames, owner, isPrintedBuild: true);
             if (readFaces is not null)
             {
                 // Copies only rebind a legacy activation if its original build produced an ability.
@@ -131,11 +131,11 @@ public static class DefinitionBuild
 
     /// <summary>
     /// The one place a face's abilities become runtime objects: for a card being built
-    /// (<paramref name="markers"/>: a keyword line is a marker on the card) and for a copy of one
+    /// (<paramref name="isPrintedBuild"/>: validate the printed face and install keyword markers) and for a copy of one
     /// (CR 707.2: the same frames, onto the copy; its keywords are copiable values the layers give it).
     /// </summary>
     internal static void MaterializeFace(
-        CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool markers)
+        CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool isPrintedBuild)
     {
         var card = frames.Card;
         for (var i = 0; i < face.Abilities.Count; i++)
@@ -149,7 +149,7 @@ public static class DefinitionBuild
                 case AbilityDef.Keyword keyword
                     when KeywordTriggers.Has(keyword.Name) && card is Permanent bearer:
                     var trigger = KeywordTriggers.Build(keyword.Name, bearer, owner, keyword.Value);
-                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
+                    if (isPrintedBuild) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.Add(trigger);
                     break;
                 // CR 702.165a — consume the marker and its matching entry frame together.
@@ -160,7 +160,7 @@ public static class DefinitionBuild
                         || target != Targeting.TargetSpec.CreaturePermanent || keyword.Value != backup.Count
                         || !backup.MatchesSuffix(face.Abilities, i + 2))
                         throw new NotSupportedException($"{definition.Name}: Backup needs its matching entry frame and printed abilities.");
-                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
+                    if (isPrintedBuild) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.SourceParagraph = entry.SourceParagraph;
                     entry.Materialize(frames);
                     i++;
@@ -168,11 +168,11 @@ public static class DefinitionBuild
                 case TriggeredAbilityDef { Effect: EffectDef.Backup }:
                     throw new NotSupportedException($"{definition.Name}: Backup needs its numbered marker.");
                 case AbilityDef.Keyword keyword when BloodthirstReplacement.IsKeyword(keyword.Name) && card is Permanent:
-                    if (markers) frames.Add(BloodthirstReplacement.Marker(card, owner, keyword.Value));
+                    if (isPrintedBuild) frames.Add(BloodthirstReplacement.Marker(card, owner, keyword.Value));
                     break;
                 // A numbered keyword read from its markers, one for each instance (CR 702.164b).
                 case AbilityDef.Keyword { Value: > 0 } keyword when KeywordMarkers.IsNumbered(keyword.Name) && card is Permanent:
-                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
+                    if (isPrintedBuild) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     break;
                 case AbilityDef.Keyword keyword:
                     // A keyword with a rule of its own (ward, flashback) expands through its family.
@@ -183,18 +183,17 @@ public static class DefinitionBuild
                         && !KeywordMarkers.IsReadFromMarker(keyword.Name))
                         throw new NotSupportedException(
                             $"{definition.Name}: the keyword {keyword.Name} is more than a marker the rules read; its family brings it.");
-                    if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner));
+                    if (isPrintedBuild) frames.Add(new KeywordAbility(keyword.Name, card, owner));
                     break;
                 case AbilityDef.Static fixedAbility:
                     frames.AddStatic(fixedAbility);
                     break;
-                case ControlledSubtypePowerToughnessDef size:
-                    if (definition.Layout != Layout.Normal || !face.Printed.Types.Contains(CardType.Creature)
+                // CR 707.9b–d: a copy may change the type line and retain its definition of power and toughness.
+                case ControlledSubtypePowerToughnessDef when isPrintedBuild
+                    && (definition.Layout != Layout.Normal || !face.Printed.Types.Contains(CardType.Creature)
                         || face.Printed is not { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
-                        || face.Abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1)
-                        throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with two stars.");
-                    size.Materialize(frames);
-                    break;
+                        || face.Abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1):
+                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with two stars.");
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;
