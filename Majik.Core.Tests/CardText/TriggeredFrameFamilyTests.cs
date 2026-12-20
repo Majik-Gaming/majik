@@ -23,6 +23,8 @@ public sealed class TriggeredFrameFamilyTests
     private const string StunLine = QualifiedAttack + ", put a stun counter on it.";
     private const string EntryCounterHaste = "Whenever another nontoken creature you control enters, "
         + "put a +1/+1 counter on it. It gains haste until end of turn.";
+    private const string EntryReveal = "When this creature enters, reveal cards from the top of your library "
+        + "until you reveal a land card. Put that card onto the battlefield tapped and the rest on the bottom of your library in a random order.";
 
     private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird", string? oracle = null) =>
         new() { Name = name, TypeLine = type, OracleText = oracle };
@@ -147,6 +149,50 @@ public sealed class TriggeredFrameFamilyTests
         var line = EntryCounterHaste.Replace(original, changed, StringComparison.Ordinal).TrimEnd();
         var row = Creature(type: "Creature — Bear", oracle: line);
         new TriggeredLineFamily().Read(row, line).Should().BeNull();
+    }
+
+    [Fact]
+    public void TheFirstLandEffectHasOneOwnedEntryFrameAndNoTargets()
+    {
+        var row = Creature(type: "Creature — Frog Scout", oracle: EntryReveal);
+        var family = new TriggeredLineFamily();
+        var line = PrintedLines.Of(row)[1];
+        var reading = family.Read(row, line).Should().BeOfType<LineReading>().Which;
+        var ability = family.Define(reading)!.Value.Single().Should().BeOfType<TriggeredAbilityDef>().Which;
+        ability.When.Should().Be(new TriggerDef.EntersSelf("this creature"));
+        ability.Effect.Should().Be(new EffectDef.RevealFirstLandTapped());
+        ability.Targets.Should().BeEmpty();
+        Render(ability).Should().Be(EntryReveal);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        ((IAbilitySourceWriter)family).TryWriteAbility(ability, row.Name).Should().NotBeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("this creature enters", "this creature attacks")]
+    [InlineData("this creature", "this artifact")]
+    [InlineData("a land card", "a basic land card")]
+    [InlineData("a land card", "a creature card")]
+    [InlineData("onto the battlefield tapped", "onto the battlefield")]
+    [InlineData("the bottom", "the top")]
+    [InlineData("a random order", "any order")]
+    [InlineData("a random order.", "a random order. Draw a card.")]
+    public void NeighboringRevealWordingHasNoWholeLineProof(string oldWords, string newWords)
+    {
+        var text = EntryReveal.Replace(oldWords, newWords, StringComparison.Ordinal);
+        var row = Creature(type: "Creature — Frog Scout", oracle: text);
+        new TriggeredLineFamily().Read(row, text).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, text).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has “Flying\n", "”")]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    public void ADetachedRevealParagraphDoesNotInstallAnEntryTrigger(string before, string after)
+    {
+        var row = Creature(type: "Creature — Frog Scout", oracle: before + EntryReveal + after);
+        new TriggeredLineFamily().Read(row, EntryReveal).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, EntryReveal).Should().BeFalse();
     }
 
     [Fact]

@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -16,22 +15,15 @@ namespace Majik.Core.CardData.Factories;
 ///    When this creature enters, create a 1/1 white Soldier creature token."
 ///
 /// ## Shape source
-/// Card identity (name, {1}{W}, 1/1, Creature — Human Soldier) is loaded from
-/// <c>Majik.Core/CardData/Cards/resolute-reinforcements.json</c> via
-/// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
-/// <see cref="CardDefinitionFactory"/> — same posture as
-/// <see cref="GoblinInstigatorFactory"/> (identity from JSON, behaviour in
-/// C#). Resolute Reinforcements is the white-Soldier, Flash-bearing analogue
-/// of Goblin Instigator: the Flash keyword marker and the ETB token trigger
-/// are attached in code because the JSON ability schema does not yet express
-/// a keyword marker or a "create a creature token" effect.
+/// Direct callers get the card's printed characteristics from the pool. Deck
+/// construction uses the generated definition, including Flash and its typed entry trigger.
 ///
 /// ## Implemented (v1)
 /// - 1/1 Creature — Human Soldier (CR 205.3m) at {1}{W}. Colour white is
 ///   derived from the {W} pip (CR 202.2). Mana value 2 (CR 202.3). Both
 ///   <see cref="Majik.Core.Cards.Types.CardSubtype.Human"/> and
-///   <see cref="Majik.Core.Cards.Types.CardSubtype.Soldier"/> are stamped from
-///   the JSON so tribal scopes pick it up correctly.
+///   <see cref="Majik.Core.Cards.Types.CardSubtype.Soldier"/> come from the
+///   type line so tribal scopes pick it up correctly.
 /// - <b>Flash</b> (CR 702.8): <see cref="KeywordAbility"/> marker — the
 ///   spell may be cast any time its controller could cast an instant
 ///   (CR 601.3e / CR 702.8a). Same wire-up shape as
@@ -63,13 +55,9 @@ namespace Majik.Core.CardData.Factories;
 ///   posture as Goblin Instigator / Raise the Alarm — the raw fallback
 ///   bypasses <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>.
 /// </summary>
-[CardName("Resolute Reinforcements")]
 public static class ResoluteReinforcementsFactory
 {
     public const string CardName = "Resolute Reinforcements";
-
-    private static readonly CardDefinition Definition =
-        CardDefinitionLoader.FromEmbeddedResource("resolute-reinforcements");
 
     /// <summary>
     /// Construct Resolute Reinforcements with its Flash marker and ETB trigger
@@ -91,7 +79,7 @@ public static class ResoluteReinforcementsFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
+        var card = (Creature)DeckCardShellBuilder.Build(EmbeddedCardRepository.Shared.GetByName(CardName)!);
         Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);

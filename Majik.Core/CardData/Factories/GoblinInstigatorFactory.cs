@@ -1,5 +1,4 @@
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -14,17 +13,8 @@ namespace Majik.Core.CardData.Factories;
 ///   "When this creature enters, create a 1/1 red Goblin creature token."
 ///
 /// ## Shape source
-/// Card identity (name, {1}{R}, 1/1, Creature — Goblin Rogue) is loaded
-/// from <c>Majik.Core/CardData/Cards/goblin-instigator.json</c> via
-/// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built through
-/// <see cref="CardDefinitionFactory"/>. The single ETB triggered ability is
-/// attached in code below: the JSON ability schema does not yet express a
-/// "create a creature token" effect, so it is hand-rolled here — same
-/// posture as <see cref="BorderlandRangerFactory"/> (identity from JSON,
-/// behaviour in C#) and the token-creation analogue
-/// <see cref="MoggWarMarshalFactory"/> (same {1}{R} 1/1 Goblin + ETB
-/// "create a 1/1 red Goblin token"). Goblin Instigator is the strict
-/// ETB-only subset of Mogg War Marshal — no Echo, no dies trigger.
+/// Direct callers get the card's printed characteristics from the pool. Deck
+/// construction uses the generated definition and its typed entry trigger.
 ///
 /// ## Implemented (v1)
 /// - 1/1 Creature — Goblin Rogue (CR 205.3m) at {1}{R}. Colour red is
@@ -59,13 +49,9 @@ namespace Majik.Core.CardData.Factories;
 ///   posture as Krenko / Rabblemaster / Mogg War Marshal — the raw fallback
 ///   bypasses <see cref="Majik.Core.Domain.DomainEvents.CardMovedEvent"/>.
 /// </summary>
-[CardName("Goblin Instigator")]
 public static class GoblinInstigatorFactory
 {
     public const string CardName = "Goblin Instigator";
-
-    private static readonly CardDefinition Definition =
-        CardDefinitionLoader.FromEmbeddedResource("goblin-instigator");
 
     /// <summary>
     /// Construct Goblin Instigator with its ETB trigger attached to the
@@ -87,7 +73,7 @@ public static class GoblinInstigatorFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
 
-        var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
+        var card = (Creature)DeckCardShellBuilder.Build(EmbeddedCardRepository.Shared.GetByName(CardName)!);
         Permanent abilitySource = card;
         card.SetOwner(owner);
         card.SetController(owner);

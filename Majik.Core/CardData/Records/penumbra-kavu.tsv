@@ -1,0 +1,4 @@
+card	line	proved by	text
+Penumbra Kavu	hash	ab1dce98769f0b9b	
+Penumbra Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Kavu 3/3
+Penumbra Kavu	1	family:triggered(dies;When ~ dies^ create a 3/3 black Kavu creature token.)	When this creature dies, create a 3/3 black Kavu creature token.

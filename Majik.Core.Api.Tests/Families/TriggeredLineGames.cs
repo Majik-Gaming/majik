@@ -611,7 +611,7 @@ internal static partial class TriggeredLineGames
         var after = snap.States;
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings);
         if (words.Token is { } token)
-            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p)), firings * (words.Doubler == you ? 2 : 1));
+            token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p)), token.Count * firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
             : words.Counter == CounterType.MinusOneMinusOne ? -words.Counters : 0;
         foreach (var (permanent, was) in moment.States)

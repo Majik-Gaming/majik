@@ -1,0 +1,5 @@
+card	line	proved by	text
+Invasion Reinforcements	hash	cf01be3762d0e141	
+Invasion Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior Ally 1/1
+Invasion Reinforcements	1	family:flash(this)	Flash
+Invasion Reinforcements	2	family:triggered(enters;When ~ enters^ create a 1/1 white Ally creature token.)	When this creature enters, create a 1/1 white Ally creature token.
