@@ -41,6 +41,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     internal static bool IsEachCombatDouble(LineReading node) =>
         node.Parameters.StartsWith(TriggeredLineFamily.EachCombatDouble + ";", StringComparison.Ordinal);
 
+    private static bool IsExpendOpponentDamage(LineReading node) =>
+        node.Parameters.StartsWith(TriggeredLineFamily.ExpendOpponentDamage + ";", StringComparison.Ordinal);
+
     protected override CardEntity Host(LineReading node)
     {
         if (IsUpkeepExilePlay(node))
@@ -54,6 +57,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     {
         if (IsQualifiedAttackStun(node) || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             scene.Facts[Expected] = Line(node);
+        else if (IsExpendOpponentDamage(node)) scene.Facts[Expected] = ExpendOpponentDamageInAGameTests.Expected(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
             or TriggeredLineFamily.EachCombatDouble))
@@ -74,7 +78,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             after[1].Life.Should().Be(before[1].Life);
             return;
         }
-        if (!IsQualifiedAttackStun(node) && PartitionOf(node) != TriggeredLineFamily.SubtypeCombatHitDraw
+        if (!IsQualifiedAttackStun(node) && !IsExpendOpponentDamage(node)
+            && PartitionOf(node) != TriggeredLineFamily.SubtypeCombatHitDraw
             && scene.Facts.TryGetValue(Expected, out var words))
             ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
     }
@@ -110,6 +115,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         if (IsEachCombatDouble(node))
             return EachCombatDoubleInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (IsExpendOpponentDamage(node))
+            return ExpendOpponentDamageInAGameTests.Baseline(scene.Game, ((int, int))scene.Facts[Expected]!, omitLine ? null : frame);
         if (IsQualifiedAttackStun(node))
             return QualifiedAttackStunGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
@@ -147,6 +154,12 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (IsExpendOpponentDamage(node))
+        {
+            var (_, damage) = ExpendOpponentDamageInAGameTests.Expected(node);
+            yield return With(line.Replace($"deals {damage} damage", $"deals {damage + 1} damage", StringComparison.Ordinal));
+            yield return With(line.Replace("each opponent", "each player", StringComparison.Ordinal));
+        }
         if (IsQualifiedAttackStun(node))
         {
             yield return With(line.Replace("another Dinosaur", "another Bird"));
@@ -401,6 +414,21 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         }
     }
 
+    [Fact]
+    public async Task TheAuditRejectsChangedExpendThresholdAndDamageAmounts()
+    {
+        var claim = Assert.Single(Family.LinesOf(ExpendOpponentDamageInAGameTests.Slinger));
+        var original = claim.Reading;
+        var runner = ProofRunner.For(Proof());
+        var mutations = runner.Mutations(original).Cast<LineReading>().ToArray();
+        foreach (var changed in new[] { "expend 5", "deals 3 damage" })
+        {
+            var mutant = Assert.Single(mutations, reading => TriggeredLineProof.Line(reading).Contains(changed, StringComparison.Ordinal));
+            await runner.Baseline(mutant);
+            (await runner.Kills(original, mutant)).Should().BeTrue(changed);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Enters)]
@@ -431,6 +459,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.QualifiedAttackStun)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EachCombatDouble)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.ExpendOpponentDamage)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -469,6 +498,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
             {
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.ExpendOpponentDamage)
+            {
+                await ExpendOpponentDamageInAGameTests.Verify(game, table.You, table.Put(name),
+                    ExpendOpponentDamageInAGameTests.Expected(line.Reading));
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)
