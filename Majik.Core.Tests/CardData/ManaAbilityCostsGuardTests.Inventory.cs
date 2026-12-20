@@ -205,6 +205,12 @@ public sealed partial class ManaAbilityCostsGuardTests
             rider = $"when that mana is spent to cast a creature spell that shares a creature type with your commander, scry {scry.Groups["count"].Value}";
             tail = "";
         }
+        // CR 106.6: this clause changes only a matching spell and leaves the red mana unrestricted.
+        if (tail == "If that mana is spent on a Dragon creature spell, it gains haste until end of turn.")
+        {
+            rider = "if that mana is spent on a Dragon creature spell, it gains haste until end of turn";
+            tail = "";
+        }
         var pain = PainRider.Match(RowNormaliser.Normalise(tail, names));
         if (pain.Success && RowNormaliser.Parameters(tail, names) is [var amount]
             && int.TryParse(amount, CultureInfo.InvariantCulture, out damage)) tail = "";
