@@ -52,13 +52,14 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (word is not null && IsRestrictingWord(word)) return null;
         var body = m.Groups["body"].Value;
         var hasX = VariableX().IsMatch(body);
-        if (hasX && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
+        if (hasX && !body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
+            && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
-            if (hasX && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
+            if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf }) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
@@ -110,8 +111,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (effect == ArtifactManaValueAttackPartition.EffectText)
+            return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
         if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
-            return DeathGainControlPartition.Read(trigger, effect, word, condition);
+            return ExpendArtifactControlPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition)
+                ?? DeathGainControlPartition.Read(trigger, effect, word, condition);
         if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
         {
             if (word is not null || condition is not null
@@ -180,7 +184,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
-            ?? (node.Effect is EffectDef.GainControl ? DeathGainControlPartition.Render(node, renderer) : null)
+            ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
+            ?? (node.Effect is EffectDef.GainControl control
+                ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
+                    : ExpendArtifactControlPartition.Render(node, renderer)
+                : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)

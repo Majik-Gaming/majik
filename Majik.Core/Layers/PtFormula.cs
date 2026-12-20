@@ -75,6 +75,9 @@ public abstract record Quantity
     /// <summary>The greatest power of a creature the selector picks (CR 107.1b, 107.2, 208.3).</summary>
     public static Quantity GreatestPower(Selector selector) => new GreatestPowerOf(RequireViewSelector(selector));
 
+    /// <summary>The greatest mana value among the objects the selector picks (CR 202.3, 107.2).</summary>
+    public static Quantity GreatestManaValue(Selector selector) => new GreatestManaValueOf(RequireViewSelector(selector));
+
     /// <summary>The number of card types among the objects <paramref name="selector"/> picks out (Tarmogoyf).</summary>
     public static Quantity CardTypesAmong(Selector selector) => new CardTypesOf(RequireViewSelector(selector));
 
@@ -137,6 +140,19 @@ public abstract record Quantity
         }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types | CharacteristicSet.Power;
+    }
+
+    internal sealed record GreatestManaValueOf(Selector Selector) : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            var greatest = 0;
+            foreach (var obj in Selector.Select(scope))
+                greatest = Math.Max(greatest, scope.View[obj].ManaValue);
+            return greatest;
+        }
+
+        internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.ManaCost;
     }
 
     internal sealed record CardTypesOf(Selector Selector) : Quantity

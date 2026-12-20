@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	attack-artifact-mana-value	Baseline	passed	PyreswipeHawkInAGameTests.TheAttackReadingUsesTheGreatestArtifactManaValue	-
+triggered	attack-artifact-mana-value	ControlChange	passed	PyreswipeHawkInAGameTests.AStolenHawkUsesItsNewControllersArtifactsAndSpellPayments	-
+triggered	attack-artifact-mana-value	LastKnownInformation	passed	PyreswipeHawkInAGameTests.TheOriginalAttackCannotPumpTheReturnedHawk	-
+triggered	attack-artifact-mana-value	ThreeSeats	passed	PyreswipeHawkInAGameTests.TheThirdSeatUsesItsOwnArtifactsAndSpellPayments	-
+triggered	attack-artifact-mana-value	Replacement	passed	PyreswipeHawkInAGameTests.AReplacedArtifactEntryIsAbsentFromTheResolvingAttackBonus	-
+triggered	attack-artifact-mana-value	Copy	passed	PyreswipeHawkInAGameTests.ACopyUsesItsOwnAttackAndControlsItsOwnPrize	-
