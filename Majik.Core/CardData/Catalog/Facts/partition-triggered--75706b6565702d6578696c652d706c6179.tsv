@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	upkeep-exile-play	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	upkeep-exile-play	ControlChange	passed	CountOnLuckInAGameTests.TheCurrentControllerExilesTheirOwnCard	-
+triggered	upkeep-exile-play	LastKnownInformation	passed	CountOnLuckInAGameTests.AWaitingTriggerStillGrantsPermissionAfterItsSourceLeaves	-
+triggered	upkeep-exile-play	ThreeSeats	passed	CountOnLuckInAGameTests.OnlyTheThirdSeatsOwnUpkeepTriggers	-
+triggered	upkeep-exile-play	Replacement	passed	CountOnLuckInAGameTests.ACardMovedElsewhereGetsNoPermission	-
+triggered	upkeep-exile-play	Copy	passed	CountOnLuckInAGameTests.TheTokenCopyTriggersForItsOwnController	-

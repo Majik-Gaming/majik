@@ -71,7 +71,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `notcastable` | `kept by hand` | PartialTemplateBindsTests | 1, 1,317 | yes | `undecided` | 1,317 spells with no spell definition; they leave as node slices prove them (#5384, #5383), but nothing says every one does. |
 | `growth` | `kept by hand` | (the check tests of its generator) | 1, 30 | yes | `permanent` | Empty whenever no ratchet has an intended rise; it exists as long as the ratchets do. |
 | `layershadow` | `kept by hand` | LayerShadowTests | 1, 3 | yes | `zero by #4479,#5019` | Its 3 rows cite #4479 and #5019; the table is empty when both are fixed. |
-| `catalog` | `MAJIK_UPDATE_CATALOG` | CatalogFactGuardTests, CatalogCalculationTests | one file per whole-line family; `pins.tsv` one value per line | yes | `permanent` | What each whole-line family says about itself (standing, cells, exclusions, blocks) under `Majik.Core/CardData/Catalog/Facts/`, and the pins of what the catalog reads from the printed pool (`pins.tsv`, #6063). The seven aggregate reports are generated on read. |
+| `catalog` | `MAJIK_UPDATE_CATALOG` | CatalogFactGuardTests, CatalogCalculationTests | one standing file per family; optional scenario file per partition; `pins.tsv` one value per line | yes | `permanent` | What each whole-line family says about itself (standing, cells, exclusions, blocks) under `Majik.Core/CardData/Catalog/Facts/`, and the pins of what the catalog reads from the printed pool (`pins.tsv`, #6063). The seven aggregate reports are generated on read. |
 | `definitions` | `MAJIK_UPDATE_DEFINITIONS` (`generate-definitions --existing`) | GeneratedDefinitionGuardTests | 105, 1386 | yes | `permanent` | The generated card definitions (#5893): one C# file for each card. A conflict or a drift is regenerated; see [card data](card-data.md#generated-definitions). |
 | `rulesmap` | `old` | — | 0 | no | `deleted with #6148` | The retired tracked path. `tools/rules-map.sh` builds the map on demand and CI reports changed rules. |
 | `rulesmap-owners` | `kept by hand` | RulesMapGuardTests | 1, 102 | yes | `permanent` | The hand-kept map from rules to the board item that owns the gap. |
@@ -79,10 +79,15 @@ Rows are the lines of the file or files, without comments (a header row counts).
 
 ### Catalog facts (#5973)
 
-Each whole-line family has one TSV, `family-<name>.tsv`: its standing, its cells (passing of required), its
+Each whole-line family has a standing file, `family-<name>.tsv`, with its status, scenario counts,
 exclusions and what blocks it. It is projected from the family registry's own cells and real-game check, not from the
 catalog build, so it cannot see a card record, a row, a node or another family. Two pull requests that prove different
 families edit different files and cannot make each other's facts stale (the drift of #6549 with #6550, #6560).
+
+The triggered family uses `family-triggered.tsv` for the standing and blocks and one scenario file per partition.
+The scenario files record the real games and exclusions for each cell. The file name encodes the partition ID as
+lowercase UTF-8 hex after `partition-triggered--`, so IDs containing characters such as `+` remain distinct.
+The catalog checks that those cells add up to the published family totals.
 Rows, nodes and owner keys are not tracked: the reports are built from the checkout, so they are calculated from the
 current pool, records and proofs when they are made. A folder still holding a `row-*`, `node-*` or `owner-*` file
 reports each as an `orphan`, and the writer deletes it.

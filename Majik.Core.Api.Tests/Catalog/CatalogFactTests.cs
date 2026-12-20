@@ -52,6 +52,8 @@ public sealed class CatalogFactTests : IDisposable
     [InlineData("family-one.tsv")]
     [InlineData("FAMILY-ONE.tsv")]
     [InlineData("../family-one.tsv")]
+    [InlineData("../partition-one--6162.tsv")]
+    [InlineData("partition-one--not-encoded.tsv")]
     [InlineData("row-0123456789ab.tsv")]
     [InlineData("node-0123456789ab-flying.tsv")]
     [InlineData("owner-0123456789abcdef0123456789abcdef0123456789abcdef0123456789abcdef.tsv")]
@@ -96,6 +98,70 @@ public sealed class CatalogFactTests : IDisposable
     }
 
     [Fact]
+    public void TwoNewPartitionsMergeInEitherOrderWithoutEditingTheFamilyFile()
+    {
+        const string id = "fixture-a";
+        const string root = "base";
+        const string firstPartition = "linked+threshold";
+        const string secondPartition = "linked-threshold";
+
+        var main = FactsOf(root);
+        var first = FactsOf(root, firstPartition);
+        var second = FactsOf(root, secondPartition);
+        var both = FactsOf(root, firstPartition, secondPartition);
+
+        first.Where(fact => main.ContainsKey(fact.Key)).Should().BeEquivalentTo(main);
+        second.Where(fact => main.ContainsKey(fact.Key)).Should().BeEquivalentTo(main);
+        var addedByFirst = first.Keys.Except(main.Keys).Should().ContainSingle().Which;
+        var addedBySecond = second.Keys.Except(main.Keys).Should().ContainSingle().Which;
+        addedByFirst.Should().NotBe(addedBySecond);
+
+        foreach (var (ours, theirs) in new[] { (first, second), (second, first) })
+        {
+            var merged = ours.Concat(theirs.Where(fact => !main.ContainsKey(fact.Key)));
+            CatalogFacts.Index(merged.Select(fact => (fact.Key, fact.Value))).Should().BeEquivalentTo(both);
+        }
+
+        Dictionary<string, string> FactsOf(params string[] partitions)
+        {
+            var family = Family(id);
+            family = family with { Info = family.Info with { Partitions = partitions } };
+            var cells = partitions.SelectMany(p => AllScenarios.Select(s => new ProofCell(id, s, p, null, $"game.{p}.{s}")));
+            return CatalogFacts.Expected([id], [family], [.. cells], _ => (true, ""), id);
+        }
+    }
+
+    [Fact]
+    public void PartitionFactsKeepMissingGamesAndExclusionsDistinct()
+    {
+        const string id = "fixture-a";
+        const string partition = "damage";
+        var family = Family(id);
+        family = family with
+        {
+            Info = family.Info with
+            {
+                Partitions = [partition],
+                Exclusions = [new(Scenario.Replacement, "No replacement in these games.", partition)],
+            },
+        };
+        var cells = AllScenarios.Select(s => new ProofCell(id, s, partition, null, $"game.{s}")).ToArray();
+        var valid = CatalogFacts.Expected([id], [family], cells, _ => (true, ""), id);
+        var weakened = CatalogFacts.Expected([id], [family], cells, name => (name != "game.Baseline", ""), id);
+        var file = PartitionCatalogFacts.FileName(id, partition);
+
+        valid[file].Should().Contain("\tBaseline\tpassed\tgame.Baseline\t-\n")
+            .And.Contain("\tReplacement\texcluded\t-\tNo replacement in these games.\n");
+        weakened[file].Should().Contain("\tBaseline\tmissing\t-\t-\n");
+        CatalogFacts.Write(_folder.FullName, valid);
+        CatalogFacts.Differences(_folder.FullName, weakened).Should().Contain($"changed {file}");
+        File.Delete(Path.Combine(_folder.FullName, file));
+        CatalogFacts.Differences(_folder.FullName, valid).Should().Contain($"missing {file}");
+        File.WriteAllText(Path.Combine(_folder.FullName, PartitionCatalogFacts.FileName(id, "old")), "old\n");
+        CatalogFacts.Differences(_folder.FullName, valid).Should().Contain($"orphan {PartitionCatalogFacts.FileName(id, "old")}");
+    }
+
+    [Fact]
     public void ACellTakenFromAFamilyWhileKeepingItsOldFactChangesThatFile()
     {
         string[] registered = ["fixture-a"];
@@ -135,8 +201,10 @@ public sealed class CatalogFactTests : IDisposable
     [Fact]
     public void EveryRegisteredLineFamilyHasAFile()
     {
-        var names = FamilyRegistry.LineFamilies.Select(f => f.Name).ToList();
-        CatalogFacts.Expected().Keys.Should().BeEquivalentTo(names.Select(n => $"family-{n}.tsv"));
+        var names = FamilyRegistry.LineFamilies.Select(f => $"family-{f.Name}.tsv");
+        var triggeredPartitions = FamilyRegistry.LineFamilies.Single(f => f.Name == "triggered").Info.Partitions
+            .Select(partition => PartitionCatalogFacts.FileName("triggered", partition));
+        CatalogFacts.Expected().Keys.Should().BeEquivalentTo(names.Concat(triggeredPartitions));
     }
 
     public void Dispose() => _folder.Delete(recursive: true);
