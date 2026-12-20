@@ -1,0 +1,6 @@
+card	line	proved by	text
+Feebleness	hash	225d560f0932ba9f	
+Feebleness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Feebleness	1	family:flash(this)	Flash
+Feebleness	2	family:enchant-creature(creature)	Enchant creature
+Feebleness	3	family:static-bonus(enchanted -2/-1)	Enchanted creature gets -2/-1.
