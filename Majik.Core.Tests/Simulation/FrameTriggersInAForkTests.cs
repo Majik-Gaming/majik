@@ -66,6 +66,15 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6c, 603.10a: it looks back at its source however it left.
         ["LeavesSelf"] = new(new TriggerDef.LeavesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 603.6c, 603.10a: read the creature's controller before exile restores its owner.
+        ["ControlledCreatureLeaves"] = new(new TriggerDef.ControlledCreatureLeaves(), new EffectDef.Draw(QuantityDef.Of(1)),
+            (game, _) =>
+            {
+                var creature = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+                creature.ChangeController(game.Alice);
+                game.Leave(creature, ZoneType.Exile);
+                return Task.CompletedTask;
+            }),
         // CR 701.37b: the same permanent generates a firing only when it gains the designation.
         ["BecomesMonstrousSelf"] = new(new TriggerDef.BecomesMonstrousSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) =>
@@ -83,12 +92,35 @@ public sealed class FrameTriggersInAForkTests
         // CR 508.3a
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
+        // CR 508.3a, 400.7: the firing keeps the exact attacker, distinct from the source.
+        ["ObjectAttacks"] = new(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)),
+            new EffectDef.ModifyPt(new Affected.TriggeringPermanent(), QuantityDef.Of(2), QuantityDef.Of(0), DurationDef.UntilEndOfTurn),
+            (game, _) => Evaluate(game, new CreatureAttacksEvent((Permanent)game.Place(game.Alice, "Universal Automaton"), game.Bob))),
+        // CR 508.3a, 509.3a: a single trigger can observe either declaration.
+        ["AttacksOrBlocksSelf"] = new(new TriggerDef.AttacksOrBlocksSelf(), Pump(2, 0),
+            (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
         // CR 603.6a, 603.2c
         ["ObjectEnters"] = new(TriggerDef.ObjectEnters.Landfall, Pump(1, 1),
             (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
         ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),
             (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
+        // CR 120.4, 603.2: damage from two sources is one occurrence, even after the recipient leaves.
+        ["DamageReceivedSelf"] = new(new TriggerDef.DamageReceivedSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, bearer) =>
+            {
+                var first = game.Place(game.Bob, "Grizzly Bears");
+                var second = game.Place(game.Carol, "Runeclaw Bear");
+                using (DamageFunnel.Simultaneously())
+                {
+                    DamageFunnel.Deal(bearer, 1, first);
+                    DamageFunnel.Deal(bearer, 1, second);
+                }
+                game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().Should().ContainSingle()
+                    .Which.TriggeringAmount.Should().Be(2);
+                Kill(game, bearer);
+                return Task.CompletedTask;
+            }),
         // CR 510.2, 603.2c
         ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => Evaluate(game, new CreaturesHitPlayer(game.Alice, game.Bob, [bearer]))),
@@ -156,6 +188,16 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6a, 603.2
         ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 509.3a: the block declaration names the same bearer independently of the attacker.
+        ["AttacksOrBlocksSelf"] = new(new TriggerDef.AttacksOrBlocksSelf(), Pump(2, 0),
+            (game, bearer) =>
+            {
+                var attacker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+                using var scope = game.Game.EnterScope();
+                var combat = LiveAttack.Declare(game.Bob, game.Alice, attacker);
+                LiveAttack.Block(bearer, attacker);
+                return Evaluate(game, new BlockersDeclaredEvent(combat));
+            }),
         // CR 508.3a: a changeling arriving after declaration cannot undo the firing.
         ["AttacksSelf: while"] = new(new TriggerDef.AttacksSelf
             { While = new ConditionDef.YouControlNone(ObjectFilter.Is(CardSubtype.Dinosaur) & ObjectFilter.Other) },

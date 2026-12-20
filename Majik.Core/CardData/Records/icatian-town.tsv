@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icatian Town	hash	6e611e4377fc2753	
+Icatian Town	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Sorcery
+Icatian Town	1	family:fixed-creature-token-spell(Create four 1/1 white Citizen creature tokens.)	Create four 1/1 white Citizen creature tokens.

@@ -154,7 +154,9 @@ public sealed record CastSpellPayload(
     IReadOnlyList<AdditionalCostDescriptor>? AdditionalCosts,
     int? FaceSelection = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    string? FaceDownCastOptionId = null) : BotDecisionPayload;
+    string? FaceDownCastOptionId = null,
+    [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    bool? LibraryHaste = null) : BotDecisionPayload;
 
 public sealed record UnlockDoorPayload(Guid PermanentId, int DoorOrdinal) : BotDecisionPayload;
 

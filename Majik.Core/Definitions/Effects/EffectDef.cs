@@ -33,6 +33,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>What the bot is told the instruction is for, when it is asked to choose its target.</summary>
     internal virtual Cards.BotIntent Intent => Cards.BotIntent.None;
 
+    /// <summary>The keyword whose definition supplies this triggered ability (CR 702.1).</summary>
+    internal virtual string? TriggerKeyword => null;
+
     /// <summary>The group of permanents the instruction takes off the battlefield, picked as it resolves; null for an
     /// instruction that takes none.</summary>
     internal virtual Affected.Each? Removes => null;

@@ -1,23 +1,29 @@
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A mandatory self-death trigger with one choice between two targetless modes (CR 603.3c, 700.2).
-/// The proved partition is two cards playable through your next turn or three Treasure tokens.</summary>
+/// <summary>Mandatory self-death and attack-or-block triggers with one choice among targetless modes (CR 603.3c, 700.2).</summary>
 public sealed class ModalTriggeredLineFamily : WholeLineFamily, IAbilitySourceWriter
 {
     private const string ChooseOne = ", choose one —";
     private const string Bullet = "• ";
-    private const string Partition = "dies;exile-two-through-next-turn;three-treasures";
+    private const string DeathChoice = "dies;exile-two-through-next-turn;three-treasures";
+    private const string CombatChoice = "attacks-or-blocks;beast;life;draw";
 
     private static readonly EffectDef.ExileTopForPlay Exile = new(2) { Expiry = ExilePlayExpiry.EndOfYourNextTurn };
     private static readonly EffectDef.CreatePredefinedTokens Treasure = new(QuantityDef.Of(3), PredefinedToken.Treasure);
+    private static readonly EffectDef.CreateCreatureTokens Beast = new(QuantityDef.Of(1), 3, 3, ManaColor.Green,
+        Seq.Of(CardSubtype.Beast), default);
+    private static readonly EffectDef.GainLife Life = new(QuantityDef.Of(3));
+    private static readonly EffectDef.Draw Draw = new(QuantityDef.Of(1));
 
-    public ModalTriggeredLineFamily() : base("modal-triggered", "CR 603.3c", "CR 603.6c", "CR 700.2",
+    public ModalTriggeredLineFamily() : base("modal-triggered", "CR 603.3c", "CR 603.6c", "CR 700.2", "CR 508.3a", "CR 509.3a",
         "CR 111.10a", "CR 406", "CR 611.2a")
     {
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348754113" };
@@ -29,19 +35,28 @@ public sealed class ModalTriggeredLineFamily : WholeLineFamily, IAbilitySourceWr
     {
         if (printed is not { Face: null, IsModal: true } || card.Layout is not (null or "normal") || card.Faces.Count != 0
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")
-            || printed.Parts is not [var header, var first, var second]
+            || printed.Parts is not [var header, var first, var second, ..]
             || !header.Text.EndsWith(ChooseOne, StringComparison.Ordinal)
             || first.Section is not { Kind: SectionKind.Mode, Label: "1" }
             || second.Section is not { Kind: SectionKind.Mode, Label: "2" }) return null;
 
         var grammar = Grammar.Engine.Start(card);
-        if (grammar.Read<TriggerDef.DiesSelf>(NodeKind.Trigger, new Phrase(header.Text[..^ChooseOne.Length])) is not
-            { PrintedReference: { } self } || ReadMode<EffectDef.ExileTopForPlay>(first, grammar) != Exile
-            || ReadMode<EffectDef.CreatePredefinedTokens>(second, grammar) != Treasure
-            || grammar.Targets.Count != 0) return null;
-
-        var reading = new LineReading(Name, Partition, self);
-        return PrintLine(reading) == text ? reading : null;
+        var trigger = grammar.Read<TriggerDef>(NodeKind.Trigger, new Phrase(header.Text[..^ChooseOne.Length]));
+        var reading = trigger switch
+        {
+            TriggerDef.DiesSelf { PrintedReference: { } self } when printed.Parts is [_, _, _]
+                && ReadMode<EffectDef.ExileTopForPlay>(first, grammar) == Exile
+                && ReadMode<EffectDef.CreatePredefinedTokens>(second, grammar) == Treasure
+                => new LineReading(Name, DeathChoice, self),
+            TriggerDef.AttacksOrBlocksSelf { PrintedReference: { } self } when printed.Parts is [_, _, _, var third]
+                && third.Section is { Kind: SectionKind.Mode, Label: "3" }
+                && ReadMode<EffectDef.CreateCreatureTokens>(first, grammar) == Beast
+                && ReadMode<EffectDef.GainLife>(second, grammar) == Life
+                && ReadMode<EffectDef.Draw>(third, grammar) == Draw
+                => new LineReading(Name, CombatChoice, self),
+            _ => null,
+        };
+        return reading is not null && grammar.Targets.Count == 0 && PrintLine(reading) == text ? reading : null;
     }
 
     private static TEffect? ReadMode<TEffect>(LinePart mode, Grammar.Session grammar)
@@ -53,17 +68,21 @@ public sealed class ModalTriggeredLineFamily : WholeLineFamily, IAbilitySourceWr
         return grammar.Read<TEffect>(NodeKind.Effect, new Phrase(SliceInfo.Lower(text[Bullet.Length..^1])));
     }
 
-    private bool HasPartition(LineReading reading) =>
-        reading.Family == Name && reading.Parameters == Partition && reading.Rest is null;
-
-    protected override string? PrintLine(LineReading reading) => HasPartition(reading)
-        ? $"{Grammar.Engine.Start().Render(NodeKind.Trigger, new TriggerDef.DiesSelf(reading.Self))}{ChooseOne}"
-            + $" {Bullet}{EffectDef.Modal.ModeText(Exile)} {Bullet}{EffectDef.Modal.ModeText(Treasure)}"
+    protected override string? PrintLine(LineReading reading) => Frame(reading) is { Effect: EffectDef.Modal modal } frame
+        ? Grammar.Engine.Start().Render(NodeKind.Trigger, frame.When) + ChooseOne
+            + string.Concat(modal.Modes.Select(mode => $" {Bullet}{mode.Text}"))
         : null;
 
-    private TriggeredAbilityDef? Frame(LineReading reading) =>
-        HasPartition(reading) && !string.IsNullOrWhiteSpace(reading.Self)
-            ? new(new TriggerDef.DiesSelf(reading.Self), EffectDef.Modal.ChooseOne(Exile, Treasure)) : null;
+    private TriggeredAbilityDef? Frame(LineReading reading)
+    {
+        if (reading.Family != Name || reading.Rest is not null || string.IsNullOrWhiteSpace(reading.Self)) return null;
+        return reading.Parameters switch
+        {
+            DeathChoice => new(new TriggerDef.DiesSelf(reading.Self), EffectDef.Modal.ChooseOne(Exile, Treasure)),
+            CombatChoice => new(new TriggerDef.AttacksOrBlocksSelf(reading.Self), EffectDef.Modal.ChooseOne(Beast, Life, Draw)),
+            _ => null,
+        };
+    }
 
     internal static TriggeredAbilityDef? FrameOf(CardEntity card, PrintedLine line)
     {
@@ -78,13 +97,22 @@ public sealed class ModalTriggeredLineFamily : WholeLineFamily, IAbilitySourceWr
     {
         if (ability is not TriggeredAbilityDef
             {
-                When: TriggerDef.DiesSelf { PrintedReference: not null }, If: null, Optional: false,
+                If: null, Optional: false,
                 Word: null, Targets.Count: 0, Effect: EffectDef.Modal { Min: 1, Max: 1 } modal,
-            } frame || modal.Modes is not [var first, var second] || first.Effect != Exile || second.Effect != Treasure)
+            } frame || !HasSupportedModes(frame.When, modal))
             return null;
 
         var writer = new DefinitionSourceWriter(cardName);
         return TriggeredLineFamily.SourceOf(frame, writer) is { } source
             ? AbilitySourceCall.Needing($"WithAbility({source})", [.. writer.Namespaces]) : null;
     }
+
+    private static bool HasSupportedModes(TriggerDef trigger, EffectDef.Modal modal) => trigger switch
+    {
+        TriggerDef.DiesSelf { PrintedReference: not null } => modal.Modes is [var first, var second]
+            && first.Effect == Exile && second.Effect == Treasure,
+        TriggerDef.AttacksOrBlocksSelf { PrintedReference: not null } => modal.Modes is [var first, var second, var third]
+            && first.Effect == Beast && second.Effect == Life && third.Effect == Draw,
+        _ => false,
+    };
 }

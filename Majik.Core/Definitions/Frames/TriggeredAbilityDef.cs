@@ -88,6 +88,45 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
     }
 
+    /// <summary>"Whenever this creature is dealt damage" (CR 120.4, 603.2): once per damage event to this object.</summary>
+    public sealed record DamageReceivedSelf(string? PrintedReference = null) : TriggerDef
+    {
+        internal override string Words => "is dealt damage";
+        internal override Referent Referent => Referent.Source;
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<DamageReceivedEvent>((damage, ability) => ability.Source is Permanent bearer
+                && ReferenceEquals(damage.Recipient, bearer) && damage.RecipientObject == bearer.Ref);
+    }
+
+    /// <summary>"Whenever a creature you control leaves the battlefield" (CR 603.6c, 603.10a).</summary>
+    public sealed record ControlledCreatureLeaves : TriggerDef
+    {
+        internal override string Words => "a creature you control leaves the battlefield";
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ControlledCreatureDeparture.Instance;
+    }
+
+    private sealed class ControlledCreatureDeparture : ICopiableRulesTrigger
+    {
+        internal static readonly ControlledCreatureDeparture Instance = new();
+        public Type EventType => typeof(CardMovedEvent);
+        ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.LookBack;
+        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) =>
+            occurrence is CardMovedEvent { LeavesBattlefield: true } ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Inapplicable;
+
+        public bool Matches(GameEvent occurrence, ITriggeredAbility ability)
+        {
+            if (occurrence is not CardMovedEvent { LeavesBattlefield: true, LkiController: { } controller } move
+                || ability is not TriggeredAbility firing || !ReferenceEquals(firing.ControllerNow(), controller)
+                || !move.LkiHasType(CardType.Creature) || move.DepartedCard is not Permanent permanent
+                || move.DepartingObject is not { } departed) return false;
+
+            firing.SetTriggeringObject(permanent, departed);
+            return true;
+        }
+    }
+
     /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
     public sealed record BecomesMonstrousSelf : TriggerDef
     {
@@ -117,6 +156,40 @@ public abstract record TriggerDef : IDefinitionData
         private static ITriggerCondition BindQualified(ICard source, Player builtFor, ObjectFilter filter) =>
             new EventTriggerCondition<CreatureAttacksEvent>((e, ability) => ReferenceEquals(e.Attacker, source)
                 && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
+    }
+
+    /// <summary>"Whenever a [permanent] you control attacks" (CR 508.3a, 603.2). The declared attacker
+    /// must match at the event and is the object of this firing's "it" (CR 400.7).</summary>
+    public sealed record ObjectAttacks(ObjectFilter What) : TriggerDef
+    {
+        internal override string Words => (CardText.Families.ObjectAttacksTriggerFamily.Subject(What) ?? "a creature you control") + " attacks";
+
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<CreatureAttacksEvent>((attack, ability) =>
+            {
+                var you = Triggers.You(ability, builtFor);
+                var attacker = attack.Attacker;
+                if (!ReferenceEquals(attacker.Controller, you)) return false;
+
+                var bearer = ability.Source as Permanent;
+                var scope = new LiveScope(bearer, you, bearer?.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true };
+                if (!LiveDefinition.Matches(What, scope, attacker)) return false;
+
+                if (ability is TriggeredAbility firing) firing.SetTriggeringObject(attacker);
+                return true;
+            });
+    }
+
+    /// <summary>One firing when this creature is declared as an attacker or blocker (CR 508.3a, 509.3a).</summary>
+    public sealed record AttacksOrBlocksSelf(string? PrintedReference = null) : TriggerDef
+    {
+        internal override string Words => "attacks or blocks";
+
+        internal override Referent Referent => Referent.Source;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.AttacksOrBlocksSelf();
     }
 
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
@@ -380,6 +453,10 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public TriggerDef When { get; }
 
+    // CR 614.12c, 607.2m. Once fired, a linked trigger resolves independently of
+    // the source's choice or abilities (CR 113.7a).
+    internal EntryAnchor? RequiredAnchor { get; init; }
+
     public EffectDef Effect { get; }
 
     public Seq<TargetSpec> Targets { get; }
@@ -443,6 +520,10 @@ public sealed record TriggeredAbilityDef : FrameDef
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
         var description = $"{card.Name}: {When.Words}";
+        if (effect is EffectDef.GivePromisedCardGift)
+            description = $"{card.Name}: {PermanentCardGiftDef.GiftKeyword}";
+        else if (If is ConditionDef.GiftWasPromised && effect is EffectDef.Destroy && Targets.Count == 1)
+            description += $", destroy {Targets[0].Description}";
         // #5964 — a landfall self-pump says what it does: it has no target and no linked choice (CR 603.3).
         if (When is TriggerDef.ObjectEnters { IsLandfall: true } && Targets.Count == 0
             && effect is EffectDef.ModifyPt
@@ -451,8 +532,10 @@ public sealed record TriggeredAbilityDef : FrameDef
             } pump && pump.Duration == DurationDef.UntilEndOfTurn)
             description += $", it gets {power.Value:+#;-#;+0}/{toughness.Value:+#;-#;+0} until end of turn";
 
+        var condition = When.Bind(card, builtFor);
+        if (RequiredAnchor is { } anchor) condition = new LinkedAnchorCondition(anchor, condition);
         return new TriggeredAbility(
-            source: card, controller: builtFor, condition: When.Bind(card, builtFor),
+            source: card, controller: builtFor, condition: condition,
             targets: null,
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             interveningIf: null,
@@ -464,8 +547,8 @@ public sealed record TriggeredAbilityDef : FrameDef
         {
             Program = TriggerProgram.OfFrame(this, prompt),
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
-            // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
-            KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
+            // CR 702.1. The keyword supplied the ability.
+            KeywordName = effect.TriggerKeyword,
         };
     }
 
@@ -478,5 +561,18 @@ public sealed record TriggeredAbilityDef : FrameDef
 
         return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],
             ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)]);
+    }
+
+    private sealed class LinkedAnchorCondition(EntryAnchor anchor, ITriggerCondition inner) : ICopiableRulesTrigger
+    {
+        public Type EventType => inner.EventType;
+        ZoneTriggerTiming ITriggerCondition.ZoneTiming => inner.ZoneTiming;
+        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) => inner.TimingFor(occurrence);
+
+        public bool Matches(GameEvent occurrence, ITriggeredAbility ability) =>
+            ability is TriggeredAbility { Source: Card source } firing
+            && source.ChoicesMade?.AnchorWord is { } choice
+            && choice.CopyEffect == firing.CopyEffect && choice.Word == anchor
+            && inner.Matches(occurrence, ability);
     }
 }

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	enters-or-attacks	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	enters-or-attacks	ControlChange	passed	TriggeredLineProofTests.ControlChange_EveryCard_IsTheTakersAbility	-
+triggered	enters-or-attacks	LastKnownInformation	passed	TriggeredLineProofTests.LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting	-
+triggered	enters-or-attacks	ThreeSeats	passed	TriggeredLineProofTests.ThreeSeats_EveryCard_WorksForTheThirdSeat	-
+triggered	enters-or-attacks	Replacement	passed	TriggeredLineProofTests.Replacement_WhatReplacesTheEventLeavesNothingToTrigger	-
+triggered	enters-or-attacks	Copy	passed	TriggeredLineProofTests.Copy_EveryCard_HasTheAbilityAsAToken	-

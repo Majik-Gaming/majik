@@ -39,7 +39,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(Affected.ThisObject), nameof(Affected.ThisObject.PrintedReference), Rule.ThisObject),
         Constructor(typeof(TriggerDef.EntersSelf), nameof(TriggerDef.EntersSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DiesSelf), nameof(TriggerDef.DiesSelf.PrintedReference), Rule.Source),
+        Constructor(typeof(TriggerDef.DamageReceivedSelf), nameof(TriggerDef.DamageReceivedSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.AttacksSelf), nameof(TriggerDef.AttacksSelf.PrintedReference), Rule.Source),
+        Constructor(typeof(TriggerDef.AttacksOrBlocksSelf), nameof(TriggerDef.AttacksOrBlocksSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersOrDiesSelf), nameof(TriggerDef.EntersOrDiesSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersOrAttacksSelf), nameof(TriggerDef.EntersOrAttacksSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.CombatDamageSelf), nameof(TriggerDef.CombatDamageSelf.PrintedReference), Rule.Source),
@@ -48,6 +50,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(AbilityDef.Keyword), nameof(AbilityDef.Keyword.Name), Rule.Keyword),
         Constructor(typeof(EffectDef.CreateCreatureTokens), nameof(EffectDef.CreateCreatureTokens.Keywords), Rule.KeywordSequence),
         Constructor(typeof(EffectDef.AnimateSelf), nameof(EffectDef.AnimateSelf.Keywords), Rule.KeywordSequence),
+        Constructor(typeof(EffectDef.BecomeCreatureForm),
+            (nameof(EffectDef.BecomeCreatureForm.PrintedReference), Rule.Source),
+            (nameof(EffectDef.BecomeCreatureForm.Keyword), Rule.PlainKeyword)),
     }.SelectMany(entry => Names(entry.Owner).Select(name => (name, entry.Calls)))
         .ToFrozenDictionary(entry => entry.name, entry => entry.Calls, StringComparer.Ordinal);
 
@@ -292,16 +297,23 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     private static partial Regex ProducedMana();
 
     private static (Type Owner, Call[] Calls) Constructor(Type owner, string parameter, Rule rule) =>
-        (owner, RulesFor(owner.GetConstructors(), parameter, rule));
+        Constructor(owner, (parameter, rule));
+
+    private static (Type Owner, Call[] Calls) Constructor(Type owner, params (string Parameter, Rule Rule)[] rules) =>
+        (owner, RulesFor(owner.GetConstructors(), rules));
 
     private static Call[] Methods(Type owner, string name, string parameter, Rule rule) =>
         RulesFor(owner.GetMethods(BindingFlags.Public | BindingFlags.Static | BindingFlags.Instance | BindingFlags.DeclaredOnly)
             .Where(method => method.Name == name), parameter, rule);
 
-    private static Call[] RulesFor(IEnumerable<MethodBase> declarations, string parameter, Rule rule)
+    private static Call[] RulesFor(IEnumerable<MethodBase> declarations, string parameter, Rule rule) =>
+        RulesFor(declarations, [(parameter, rule)]);
+
+    private static Call[] RulesFor(IEnumerable<MethodBase> declarations, (string Parameter, Rule Rule)[] rules)
     {
-        var signatures = declarations.Select(declaration => new Call(declaration, parameter, rule)).Where(call => call.HasRule).ToArray();
-        if (signatures.Length == 0) throw new InvalidOperationException($"No builder signature declares {parameter}.");
+        var signatures = declarations.Select(declaration => new Call(declaration, rules)).Where(call => call.HasRule).ToArray();
+        if (signatures.Length == 0)
+            throw new InvalidOperationException($"No builder signature declares {string.Join(", ", rules.Select(rule => rule.Parameter))}.");
         return signatures;
     }
 
@@ -343,11 +355,14 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         private readonly Parameter[] _parameters;
 
-        internal Call(MethodBase declaration, string parameter, Rule rule) => _parameters = declaration.GetParameters()
+        internal Call(MethodBase declaration, string parameter, Rule rule) : this(declaration, [(parameter, rule)]) { }
+
+        internal Call(MethodBase declaration, (string Parameter, Rule Rule)[] rules) => _parameters = declaration.GetParameters()
             .Select(input =>
             {
                 var isParams = input.IsDefined(typeof(ParamArrayAttribute));
-                var destination = input.Name == parameter && MatchesType(input.ParameterType, isParams, rule) ? rule : Rule.Refuse;
+                var destination = rules.SingleOrDefault(rule => input.Name == rule.Parameter
+                    && MatchesType(input.ParameterType, isParams, rule.Rule)).Rule;
                 return new Parameter(input.Name!, input.IsOptional, isParams, destination);
             }).ToArray();
 

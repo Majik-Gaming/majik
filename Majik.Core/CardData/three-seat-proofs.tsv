@@ -123,6 +123,7 @@ Exhume	1	each player	-	Each player puts a creature card from their graveyard ont
 Exotic Orchard	1	an opponent	ThreeSeatOpponentTests.TheLandsOfBothOpponentsAreRead	{T}: Add one mana of any color that a land an opponent controls could produce.
 Exquisite Blood	1	an opponent	ThreeSeatAnOpponentTests.WheneverAnOpponentLosesLife_YouGainThatMuch	Whenever an opponent loses life, you gain that much life.
 Exsanguinate	1	each opponent	ThreeSeatEachOpponentTests.Exsanguinate_EachOpponentLosesX_AndYouGainAllOfIt	Each opponent loses X life. You gain life equal to the life lost this way.
+Ezuri's Predation	1	an opponent	ThreeSeatEzurisPredationTests.EachOpponentsCreatureGivesOneTokenAndFightsIt	For each creature your opponents control, create a 4/4 green Phyrexian Beast creature token. Each of those tokens fights a different one of those creatures.
 Fact or Fiction	1	an opponent	-	Reveal the top five cards of your library. An opponent separates those cards into two piles. Put one pile into your hand and the other into your graveyard.
 Faebloom Trick	1	an opponent	ThreeSeatAnOpponentControlsTests.FaebloomTrick_TapsACreatureOfEitherOpponent	Create two 1/1 blue Faerie creature tokens with flying. When you do, tap target creature an opponent controls.
 Faerie Mastermind	3	an opponent	ThreeSeatAnOpponentTests.FaerieMastermind_DrawsWhenEitherOpponentDrawsTheirSecondCard	Whenever an opponent draws their second card each turn, you draw a card.
@@ -290,6 +291,7 @@ Runaway Boulder	2	an opponent	-	When this artifact enters, it deals 6 damage to 
 Sanguine Bond	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
 Sanguine Syphoner	1	each opponent	ThreeSeatEachOpponentTests.SanguineSyphoner_WhenItAttacks_EachOpponentLosesOne	Whenever this creature attacks, each opponent loses 1 life and you gain 1 life.
 Scourge of the Skyclaves	2	each player	ThreeSeatEachPlayerTests.ScourgeOfTheSkyclaves_Kicked_EachPlayerLosesHalfTheirLifeRoundedUp	When you cast this spell, if it was kicked, each player loses half their life, rounded up.
+Scrapshooter	3	an opponent	PermanentGiftThreeSeatTests.TheThirdSeatsArtifactIsAValidTargetWhileTheSecondSeatGetsTheGift	When this creature enters, if the gift was promised, destroy target artifact or enchantment an opponent controls.
 Sea Monster	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Sea of Clouds	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Seal Away	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.

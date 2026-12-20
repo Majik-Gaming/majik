@@ -238,6 +238,25 @@ public sealed class CharacteristicManaPaymentTests
     }
 
     [Fact]
+    public async Task LosingAGrantedKeywordDoesNotUndoTheLandAnimation()
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Bello, Bard of the Brambles");
+        var village = (Permanent)game.Place(game.Alice, "Treetop Village");
+        game.AddMana(game.Alice, "CG");
+        (await game.ActivateAsync(game.Alice, village.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
+        village.HasEffectiveKeyword("Trample").Should().BeTrue();
+
+        game.Services.Effects.Register(AbilityEffects.LoseAll(village));
+
+        village.HasEffectiveKeyword("Trample").Should().BeFalse();
+        CurrentTypes.HasType(village, CardType.Land).Should().BeTrue();
+        village.IsEffectivelyCreature().Should().BeTrue();
+        CurrentTypes.HasSubtype(village, CardSubtype.Ape).Should().BeTrue();
+    }
+
+    [Fact]
     public async Task IndependentForestsKeepTheirOutputBesideAnOpaqueCreatureOnlyChange()
     {
         using var game = new TestGame();

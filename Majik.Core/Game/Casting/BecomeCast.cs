@@ -78,6 +78,8 @@ internal sealed class BecomeCast : ICastStage
         // CR 106.6, 601.2i. Nontriggered effects of the units paid apply to this spell before its cast is announced.
         if (!proposal.CastRiders.IsDefaultOrEmpty)
             foreach (var rider in proposal.CastRiders) rider.ApplyAsCast(spell);
+        if (proposal.LibraryHasteGranted && card is Permanent creature && caster.Game?.Services.Effects is { } effects)
+            Definitions.EffectDef.GrantKeywords.GrantToCommittedSpell(effects, creature, "Haste");
 
         // Hand over from the in-progress entry to the stack object (same id)
         // with nothing published in between.
@@ -240,12 +242,12 @@ internal sealed class BecomeCast : ICastStage
             spell.CannotBeCountered = true;
         }
 
-        // CR 701.59 — stamp Gift recipient + deliver the promised gift NOW
-        // (v1 cast-time delivery — see IGiftClause xmldoc).
-        if (giftRecipient != null && card is IGiftClause giftClauseForDelivery)
+        // CR 702.174. A permanent spell's choice is consumed by its eventual entry.
+        // Keep the original spell-only delivery path (see IGiftClause).
+        if (giftRecipient is not null)
         {
             spell.GiftRecipient = giftRecipient;
-            giftClauseForDelivery.DeliverTo(giftRecipient, spell);
+            if (card is IGiftClause giftClauseForDelivery) giftClauseForDelivery.DeliverTo(giftRecipient, spell);
         }
 
         // CR 113.5 / CR 400.7 — persistent "was cast" marker (survives Stack →

@@ -27,6 +27,8 @@ internal sealed record CastOption(
     IReadOnlyList<IAdditionalCost>? Additional,
     bool? BackFace = null)
 {
+    internal bool? LibraryHaste { get; init; }
+
     internal FaceSelection? SelectedFace => Alternative is FaceDownCastCost ? null : BackFace switch
     {
         true => FaceSelection.Back,
@@ -141,7 +143,7 @@ internal static class CastOptions
     /// <summary>
     /// CR 608.2g / 601.2b — the ways to cast <paramref name="card"/> while an
     /// effect resolves: the card's own, as from the hand, less what is not a
-    /// cast there (suspend, a land face) and fuse, which is the hand's alone
+    /// cast there (suspend, a land face). Fuse is available only from the hand
     /// (CR 702.102a). A cast without paying the mana cost takes no other
     /// alternative cost (CR 118.9a): what is left is the choice of face and the
     /// additional costs, each for <paramref name="free"/>.
@@ -155,7 +157,7 @@ internal static class CastOptions
         if (OnlyPlaysAsLand(card)) yield break;
         foreach (var option in FromHand(card, self, ctx))
         {
-            if (option.Kind is SuspendKind or FuseKind) continue;
+            if (option.Kind == SuspendKind || option.Kind == FuseKind && card.Zone != ZoneType.Hand) continue;
             if (option.Kind is BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
             if (free is null)
             {
@@ -216,7 +218,13 @@ internal static class CastOptions
             {
                 if (option.Kind is SuspendKind or FuseKind) continue;
                 if (option.Kind is BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
-                yield return option with { Zone = permitted.Zone, Label = $"{option.Label} {from}" };
+                yield return option with
+                {
+                    Id = permitted.GrantsCastHaste ? option.Id + PlayPermissions.TopHasteWaySuffix : option.Id,
+                    Zone = permitted.Zone,
+                    Label = $"{option.Label} {from}" + (permitted.GrantsCastHaste ? " with haste" : ""),
+                    LibraryHaste = permitted.Zone == ZoneType.Library ? permitted.GrantsCastHaste : null,
+                };
             }
             yield break;
         }

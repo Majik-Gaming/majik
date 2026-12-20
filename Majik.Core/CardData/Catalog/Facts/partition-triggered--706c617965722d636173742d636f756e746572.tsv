@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	player-cast-counter	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	player-cast-counter	ControlChange	passed	TriggeredLineProofTests.ControlChange_EveryCard_IsTheTakersAbility	-
+triggered	player-cast-counter	LastKnownInformation	passed	TriggeredLineProofTests.LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting	-
+triggered	player-cast-counter	ThreeSeats	passed	TriggeredLineProofTests.ThreeSeats_EveryCard_WorksForTheThirdSeat	-
+triggered	player-cast-counter	Replacement	passed	OptionalCastCountersInAGameTests.ForgottenAncientPlacesTheDoubledAmount	-
+triggered	player-cast-counter	Copy	passed	TriggeredLineProofTests.Copy_EveryCard_HasTheAbilityAsAToken	-

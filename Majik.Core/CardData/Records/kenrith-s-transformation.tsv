@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kenrith's Transformation	hash	bc956fdc8a02c28e	
+Kenrith's Transformation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment — Aura
+Kenrith's Transformation	1	AttachedLayerTransformationInAGameTests.TheAuraDrawsOnceAndChangesTheCurrentHost, family:enchant-creature(creature)	Enchant creature
+Kenrith's Transformation	2	AttachedLayerTransformationInAGameTests.TheAuraDrawsOnceAndChangesTheCurrentHost, family:enters-draw(1)	When this Aura enters, draw a card.
+Kenrith's Transformation	3	family:attached-layer-transformation(green-elk-3-3)	Enchanted creature loses all abilities and is a green Elk creature with base power and toughness 3/3.

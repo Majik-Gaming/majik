@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -159,6 +160,28 @@ public sealed class FrameBuildContext
             maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame);
     }
 
+    /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission)
+    {
+        RefuseInASection();
+        var source = (Permanent)Card;
+        var ability = Add(marker);
+        var restriction = permission.While;
+        var active = permission with
+        {
+            While = player => ReferenceEquals(player, source.Controller)
+                && source.HasAttachedAbility(ability) && (restriction?.Invoke(player) ?? true),
+        };
+        WhileOnBattlefield(() =>
+        {
+            var controller = source.Controller ?? source.Owner;
+            if (controller is null) return static () => { };
+            var token = new object();
+            ZonePlayPermissions.Add(token, controller, active);
+            return () => ZonePlayPermissions.Remove(token);
+        }, frame);
+    }
+
     /// <summary>
     /// CR 604.1, 611.3a: a static ability of a definition card, held as the layer engine's own record. Its effect
     /// is made as the permanent enters and removed as it leaves, applies only while the permanent has the ability
@@ -170,7 +193,8 @@ public sealed class FrameBuildContext
         var requirement = Add(new StaticAbility());
         var quoted = layer == Layer.Type
             ? ability.Effect.Parts.OfType<LayerPart.Abilities>()
-                .SelectMany(part => ((AbilityChange.AddAbilities)part.Change).Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
+                .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
+                .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
             : null;
         var granted = quoted is null ? null : GrantTrigger(quoted);
         WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
@@ -198,6 +222,11 @@ public sealed class FrameBuildContext
             && parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
                 && add.Added.All(a => a is AbilityDef.Keyword { Value: null })))
             return Layer.Abilities;
+        if (ability.Effect.Affects == Selector.AttachedTo && parts is
+            [LayerPart.Type { Change: TypeChange.CreatureForm }, LayerPart.Color { Change: ColorChange.SetColors },
+                LayerPart.Abilities { Change: AbilityChange.RemoveAllAbilities },
+                LayerPart.PtSet { Formula: { Power.Fixed: not null, Toughness.Fixed: not null } }])
+            return Layer.Type;
         var changesPt = parts.Count(p => p is LayerPart.PtModify);
         var givesAbilities = parts.Count(p => p is LayerPart.Abilities);
         var changesType = parts.Any(p => p is LayerPart.Type);

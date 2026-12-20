@@ -160,17 +160,18 @@ public static class AbilityCatalog
         public string PerCardForm => Proved ? "definition-built" : "per-card games";
     }
 
-    /// <summary>The scenario cells of a family with a real game: one for each scenario and declared partition. An excluded
-    /// scenario is not one, and neither is a cell of a partition the family does not have (a pair proof, or a cell written
-    /// before the family had partitions): <c>required</c> counts only the declared ones.</summary>
-    internal static int PassingCells(AuditedFamily family, IEnumerable<ProofCell> cells, Func<string, bool> isRealGame)
+    /// <summary>The real-game claims for required scenarios in a family's declared partitions.</summary>
+    internal static IEnumerable<ProofCell> PassingProofs(AuditedFamily family, IEnumerable<ProofCell> cells, Func<string, bool> isRealGame)
     {
         var partitions = family.Info.PartitionsOrDefault;
         return cells.Where(c => c.Family == family.Id && partitions.Contains(c.Partition))
             .Where(c => !family.Info.Exclusions.Any(e => e.Scenario == c.Scenario && (e.Partition is null || e.Partition == c.Partition)))
-            .Where(c => isRealGame(c.Test))
-            .Select(c => (c.Scenario, c.Partition)).Distinct().Count();
+            .Where(c => isRealGame(c.Test));
     }
+
+    /// <summary>Count each scenario and partition once, even when more than one game proves the cell.</summary>
+    internal static int PassingCells(AuditedFamily family, IEnumerable<ProofCell> cells, Func<string, bool> isRealGame) =>
+        PassingProofs(family, cells, isRealGame).Select(c => (c.Scenario, c.Partition)).Distinct().Count();
 
     internal static Dictionary<string, Standing> Standings(IEnumerable<string> names,
         IReadOnlyList<AuditedFamily> audited, IReadOnlyList<ProofCell> cells, Func<string, (bool Real, string Why)> isRealGame)

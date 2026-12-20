@@ -18,7 +18,7 @@ namespace Majik.Core.Effects;
 /// order; that's the behavior here.
 /// </summary>
 public sealed class PreventNextNDamageToAnyTargetShield
-    : IDamagePrevention, IEndOfTurnExpirable, IReplacementSource
+    : IFiniteDamagePrevention, IEndOfTurnExpirable, IReplacementSource
 {
     /// <inheritdoc />
     public Majik.Core.Cards.ICard? Source { get; }
@@ -27,14 +27,11 @@ public sealed class PreventNextNDamageToAnyTargetShield
     /// differently by each order, so an order says how much of this one it
     /// uses.</summary>
     public string? Instead(DamageIntent intent) =>
-        $"{Source?.Name ?? "a shield"} prevents {Math.Min(RemainingPool, intent.Amount)}";
+        $"{Source?.Name ?? "a shield"} prevents {intent.PreventionAmount(this)}";
 
     /// <summary>What the shield would let through; none of it is used up.</summary>
-    public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history)
-    {
-        var remaining = intent.Amount - Math.Min(RemainingPool, intent.Amount);
-        return remaining == 0 ? null : intent with { Amount = remaining };
-    }
+    public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) =>
+        intent.ReduceByPrevention(intent.PreventionAmount(this));
 
     /// <summary>Damage points still available to prevent.</summary>
     public int RemainingPool { get; private set; }
@@ -51,15 +48,9 @@ public sealed class PreventNextNDamageToAnyTargetShield
     public bool ExpiresAtEndOfTurn => true;
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
-        RemainingPool > 0 && intent.Amount > 0;
+        intent.AvailablePrevention(this) > 0 && intent.Amount > 0;
 
-    public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
-    {
-        var absorbed = Math.Min(RemainingPool, intent.Amount);
-        RemainingPool -= absorbed;
-        var remaining = intent.Amount - absorbed;
-        // CR 615.1 — if the shield fully soaks the intent, return null to
-        // cancel it entirely. Otherwise pass through a reduced-Amount copy.
-        return remaining == 0 ? null : intent with { Amount = remaining };
-    }
+    public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history) => intent.ApplyPrevention(this);
+
+    void IFiniteDamagePrevention.Spend(int amount) => RemainingPool -= amount;
 }

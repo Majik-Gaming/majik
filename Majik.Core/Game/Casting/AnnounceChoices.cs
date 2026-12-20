@@ -2,6 +2,7 @@ using Majik.Core.Decisions;
 using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -241,27 +242,24 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
                 + string.Join(" ", unavailable.Where(r => r != null));
     }
 
-    /// <summary>CR 701.59 — Bloomburrow Gift cast-time prompt. Promised gifts
-    /// upgrade target predicates and are read at resolve time via
-    /// Card.HasGiftPromised.</summary>
+    /// <summary>CR 702.174a. Announce the optional promise before choosing targets.
+    /// Legacy spell Gift clauses also use the choice to qualify their casting targets.</summary>
     private static async Task<Player?> PromptForGiftRecipientAsync(
         ICard card, Player caster, GameContext ctx, IPlayerAgent agent, CancellationToken ct)
     {
-        if (card is not IGiftClause giftClause || card is not Card giftCardForPrompt)
-        {
-            return null;
-        }
-        giftCardForPrompt.SetHasGiftPromised(false);
-        var opponents = ctx.AllPlayers.Where(p => p.IsInGame && !ReferenceEquals(p, caster)).ToList();
+        if (card is not Card giftCard) return null;
+        var legacy = card as IGiftClause;
+        if (legacy is null && !PermanentCardGiftDef.IsOfferedOn(giftCard)) return null;
+        if (legacy is not null) giftCard.SetHasGiftPromised(false);
+        var opponents = ctx.AllPlayers.Where(player => player.IsInGame
+            && (legacy is not null || caster.Game is null
+                ? !ReferenceEquals(player, caster) : caster.Game.AreOpponents(caster.Id, player.Id))).ToList();
         if (opponents.Count == 0) return null;
 
-        // PLAN 01 (Slice G) — the bespoke ChooseGiftRecipientAsync prompt is
-        // gone; the gift recipient is now an optional declarative PickOne over
-        // the opponent pool, surfaced through the single ChooseAsync sink.
-        // Empty result == decline the gift (CR 701.59 — "you may promise").
+        // An empty result declines the additional cost (CR 702.174a).
         var giftRequest = new ChoiceRequest(
             ChoiceKind.PickOne,
-            giftClause.Description,
+            legacy?.Description ?? PermanentCardGiftDef.GiftKeyword,
             Min: 0,
             Max: 1,
             Candidates: opponents.Cast<object>().ToList(),
@@ -269,10 +267,7 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             Optional: true);
         var chosen = await AgentDecisions.Of(agent).Ask(DeclarativeChoice.Of(caster, ctx, giftRequest), ct);
         var giftRecipient = chosen.Count > 0 ? (Player)chosen[0] : null;
-        if (giftRecipient != null)
-        {
-            giftCardForPrompt.SetHasGiftPromised(true);
-        }
+        if (legacy is not null && giftRecipient is not null) giftCard.SetHasGiftPromised(true);
         return giftRecipient;
     }
 

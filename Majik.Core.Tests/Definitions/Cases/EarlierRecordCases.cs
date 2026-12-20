@@ -65,6 +65,23 @@ internal static class EarlierRecordCases
         protected override EffectDef.PutCounters Make() => new EffectDef.PutCounters(new Affected.Target(0), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
     }
 
+    internal sealed class EffectDefBecomeCreatureFormCase : RecordCase<EffectDef.BecomeCreatureForm>
+    {
+        protected override EffectDef.BecomeCreatureForm Make() => new("This creature", CardSubtype.Dragon, 5, 5, "Flying");
+
+        internal override IEnumerable<object> Different() =>
+        [
+            Make() with { PrintedReference = "it" },
+            new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Shark, 5, 5, "Flying"),
+            Make() with { Power = 4 },
+            Make() with { Toughness = 4 },
+            Make() with { Keyword = "Haste" },
+        ];
+
+        internal override IEnumerable<Action> Refused() =>
+            [() => _ = new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Equipment, 5, 5, "Flying")];
+    }
+
     internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
     {
         protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant),
@@ -228,6 +245,11 @@ internal static class EarlierRecordCases
             new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, PrintedReference: "this land"),
             new TriggerDef.ObjectEnters(TriggerPlayer.You, Land, Under: true),
         ];
+    }
+
+    internal sealed class TriggerDefObjectAttacksCase : RecordCase<TriggerDef.ObjectAttacks>
+    {
+        protected override TriggerDef.ObjectAttacks Make() => new(ObjectFilter.Is(CardSubtype.Dragon));
     }
 
     internal sealed class TriggerDefAttacksSelfCase : RecordCase<TriggerDef.AttacksSelf>

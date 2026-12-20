@@ -416,6 +416,9 @@ public abstract record TypeChange
         IEnumerable<CardSupertype>? supertypes = null) =>
         new RemoveTypes(Array(types), Array(subtypes), Array(supertypes));
 
+    /// <summary>CR 205.1a. Becomes a creature with this creature type and keeps its supertypes.</summary>
+    public static TypeChange SetCreatureForm(CardSubtype subtype) => new CreatureForm(subtype);
+
     /// <summary>
     /// CR 305.7 — the land's subtypes are set to these basic land types
     /// ("nonbasic lands are Mountains"). It loses its old land types and every
@@ -473,6 +476,17 @@ public abstract record TypeChange
         internal override CharacteristicSet Changes => Named(Types, Subtypes, Supertypes);
     }
 
+    internal sealed record CreatureForm(CardSubtype Subtype) : TypeChange
+    {
+        internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with
+        {
+            Types = [CardType.Creature],
+            Subtypes = [Subtype],
+        };
+
+        internal override CharacteristicSet Changes => CharacteristicSet.Types | CharacteristicSet.Subtypes;
+    }
+
     internal sealed record SetLandSubtypes(ImmutableArray<CardSubtype> LandTypes) : TypeChange
     {
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with
@@ -502,6 +516,10 @@ public abstract record ColorChange
 
     internal sealed record SetColors(ImmutableHashSet<ManaColor> Colors) : ColorChange
     {
+        public bool Equals(SetColors? other) => other is not null && Colors.SetEquals(other.Colors);
+
+        public override int GetHashCode() => HashCode.Combine(typeof(SetColors), Colors.Count);
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with { Colors = Colors };
     }
 
