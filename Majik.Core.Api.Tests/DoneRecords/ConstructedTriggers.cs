@@ -545,7 +545,8 @@ internal static class ConstructedTriggers
         foreach (var extra in triggers.Where(t => !consumed.Contains(t)))
         {
             // CR 702.21a: WardTriggerWiring still tags its legacy stack-bound firing when it cannot supply a program.
-            if (extra.Program is TriggerProgram.WardProgram || extra.KeywordName == Ward)
+            if (extra.Program is TriggerProgram.WardProgram
+                || extra.Program is null && string.Equals(extra.KeywordName, Ward, StringComparison.OrdinalIgnoreCase))
             {
                 if (IsOwnTrigger(card, extra) && checkedWard.Contains(ScopeOf(extra)))
                     found.Problems.Add($"{row.Name}: unmatched Ward installation: {extra.Program?.ToString() ?? extra.KeywordName}");

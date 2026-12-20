@@ -28,10 +28,13 @@ public sealed class HulkingRaptorInAGameTests
     private const string Raptor = "Hulking Raptor";
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AnExtraLegacyWardCountersShockEvenAfterTheCasterAgreesToPay(bool extraWard)
+    [InlineData(null)]
+    [InlineData("Ward")]
+    [InlineData("ward")]
+    [InlineData("WARD")]
+    public async Task AnExtraLegacyWardCountersShockEvenAfterTheCasterAgreesToPay(string? keywordName)
     {
+        var extraWard = keywordName is not null;
         using var game = Table(2, playersGame: true);
         var raptor = (Creature)game.Alice.Zones.Library.GetCards().Single(card => card.Name == Raptor);
         game.Place(game.Alice, raptor);
@@ -40,6 +43,7 @@ public sealed class HulkingRaptorInAGameTests
             var extra = WardTriggerWiring.Attach(new WardEffect(raptor, ManaCost.Parse("{1}")), game.Alice,
                 stackFallback: game.Services.Stack, triggers: game.Services.Triggers);
             extra.Program.Should().BeNull();
+            extra.KeywordName = keywordName;
         }
         var row = EmbeddedCardRepository.Shared.GetByName(Raptor)!;
         var check = ConstructedTriggers.Check(row, raptor, CardRecords.All[Raptor], new List<IAbility>());

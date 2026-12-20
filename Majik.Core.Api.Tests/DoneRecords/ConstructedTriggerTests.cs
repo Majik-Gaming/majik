@@ -595,8 +595,10 @@ public sealed class ConstructedTriggerTests
             .Should().ContainSingle().Which.Should().Contain("installed twice: equip");
     });
 
-    [Fact]
-    public void AFrameTriggerMissingDoubledOrOnAnotherEventFails() => Visit(Familiar, (row, card, record) =>
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Ward")]
+    public void AFrameTriggerMissingDoubledOrOnAnotherEventFails(string? keywordName) => Visit(Familiar, (row, card, record) =>
     {
         var dies = ConstructedTriggers.Own(card).Single(t => t.Program is TriggerProgram.FrameProgram);
         var frame = ((TriggerProgram.FrameProgram)dies.Program!).Frame;
@@ -612,6 +614,7 @@ public sealed class ConstructedTriggerTests
             .Should().Contain(problem => problem.Contains("line 2") && problem.Contains("no installed trigger is this one"));
 
         var doubled = frame.Build(card, card.Owner!);
+        doubled.KeywordName = keywordName;
         Check(row, card, record, triggers: [entry, dies, doubled]).Problems
             .Should().ContainSingle().Which.Should().StartWith($"{Familiar}: installed twice");
     });
