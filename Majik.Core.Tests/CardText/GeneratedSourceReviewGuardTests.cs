@@ -47,6 +47,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new EffectDef.ReturnSelfToOwnersHand(\"return this enchantment to its owner's hand\");", "string")]
     [InlineData("new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature deals 3 damage\" };", "string")]
     [InlineData("new AbilityDef.Keyword(\"Flying until end of turn.\");", "string")]
+    [InlineData("new GraveyardCreatureKeywordGrantDef(CardSubtype.Mountain, \"haste until end of turn\");", "string")]
     [InlineData("new EffectDef.BecomeCreatureForm(CardName, CardSubtype.Dragon, 5, 5, \"Flying until end of turn\");", "string")]
     [InlineData("new EffectDef.BecomeCreatureForm(\"this creature becomes a Dragon\", CardSubtype.Dragon, 5, 5, \"Flying\");", "string")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Draw a card.\" };", "string")]
@@ -134,6 +135,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("new AbilityDef.Keyword(Name: \"Flying\");")]
+    [InlineData("new GraveyardCreatureKeywordGrantDef(CardSubtype.Mountain, KeywordName: \"Haste\");")]
     [InlineData("new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" };")]
     [InlineData("ObjectFilter.HasKeyword(keyword: \"flying\");")]
     [InlineData("new TapManaDef(Seq.Of(\"{W}\", \"{U}\"));")]

@@ -21,7 +21,7 @@ namespace Majik.Core.Mana;
 /// <param name="Restriction">"Spend this mana only …" (CR 106.6); null: none.</param>
 /// <param name="Rider">What happens when this unit is spent (CR 106.6); null:
 /// nothing.</param>
-/// <param name="Lasts">When the unit empties if it is not spent (CR 500.4).</param>
+/// <param name="Lasts">When the unit empties if it is not spent (CR 500.5).</param>
 public sealed record ManaUnit(
     ManaColor Color,
     ObjectRef Source,

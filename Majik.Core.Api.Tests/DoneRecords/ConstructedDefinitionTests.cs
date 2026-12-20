@@ -40,6 +40,7 @@ public sealed class ConstructedDefinitionTests
     [InlineData("Bloodscale Prowler")]
     [InlineData("Path of Ancestry")]
     [InlineData("Explore")]
+    [InlineData("Anger")]
     [InlineData(LibraryPermissions)]
     public void TheBuiltCardHasWhatItsLinesDefine(string name) => Problems(name).Should().BeEmpty();
 
@@ -120,6 +121,18 @@ public sealed class ConstructedDefinitionTests
             foreach (var entry in card.BattlefieldRegistrationsMade.ToList()) card.RemoveBattlefieldRegistration(entry);
             card.AddBattlefieldRegistration(() => () => { });
         }).Should().Contain(p => p.Contains("not installed", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AGraveyardStaticRegistrationOnTheBattlefieldFails()
+    {
+        Problems("Anger", (card, _) =>
+        {
+            var entry = Assert.Single(card.BattlefieldRegistrationsMade);
+            Assert.Equal(ZoneType.Graveyard, entry.Zone);
+            card.RemoveBattlefieldRegistration(entry);
+            card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(entry.Register, entry.FaceOrdinal));
+        }).Should().Contain(p => p.Contains("not installed: a graveyard registration", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -394,7 +407,7 @@ public sealed class ConstructedDefinitionTests
 
         public void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? requirement) where TIntent : class { }
 
-        public void WhileOnBattlefield(Func<Action> register) { }
+        public void WhileInZone(ZoneType zone, Func<Action> register) { }
     }
 
     private static void Empty(Card card, Player owner)

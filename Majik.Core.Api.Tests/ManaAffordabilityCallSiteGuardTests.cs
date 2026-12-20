@@ -36,6 +36,7 @@ public sealed class ManaAffordabilityCallSiteGuardTests
         [("Majik.Core/Game/Casting/ChooseTargets.cs", "CanPayWithAnySource")] = (1, AnySource),    // #4604: the targets whose price can be paid, where the price reads the target
         [("Majik.Core/Game/Casting/SuspendFromHand.cs", "CanPayWithAnySource")] = (1, AnySource),  // #4604: suspend's cost, for the offer and the action alike (CR 702.62a)
         [("Majik.Core/Payments/Payment.cs", "TryAutoSelectSources")] = (1, AutoPay),               // the engine's proposal (Payment.Propose), for every payment prompt
+        [("Majik.Core/Primitives/ResolutionPayment.cs", "CanPayWithAnySource")] = (1, AnySource),   // a variable payment amount can use a named sacrifice source (CR 118.3, 605.3a)
         [("Majik.Core/Payments/Payment.cs", "CanPayWithAnySource")] = (1, AnySource),              // Payment.IsPayable: may any source pay (every offer and refusal of a payment that is not a cast: activation, attack tax, resolution; #4600)
         [("Majik.Bot/BotPlayerAgent.cs", "CanAutoPay")] = (3, AutoPay),                      // token pick; the X it can pay; a Phyrexian cost its sources cannot pay (#3885)
         [("Majik.Bot/BotPlayerAgent.cs", "SelectSourcesAllowing")] = (4, BotNames),          // token pick; the X it can pay

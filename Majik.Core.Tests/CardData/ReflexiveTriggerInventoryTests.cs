@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -61,7 +62,9 @@ public sealed class ReflexiveTriggerInventoryTests
     });
 
     private static bool UsesHelper(string name) =>
-        FactorySources.Value.TryGetValue(name, out var source) && CallsHelper(source);
+        NamedCardFactory.DeclaredDefinitionOf(name)?.Faces.Any(face => face.Abilities.Any(ability => ability is
+            TriggeredAbilityDef { Effect: EffectDef.PayAnyColoredManaForReflexiveDamage })) == true
+        || FactorySources.Value.TryGetValue(name, out var source) && CallsHelper(source);
 
     /// <summary>Comments (line, block and XML doc) and string literals, removed
     /// before looking for a call.</summary>

@@ -90,7 +90,8 @@ public sealed class TransformingGuardTests
                 if (IsUnscopedRegistration(target)) return target;
                 if (target.DeclaringType == typeof(FrameBuildContext)
                     && target.Name is nameof(FrameBuildContext.Add) or nameof(FrameBuildContext.Replace)
-                        or nameof(FrameBuildContext.WhileOnBattlefield) or nameof(FrameBuildContext.AddPrintedActivation)) continue;
+                        or nameof(FrameBuildContext.WhileOnBattlefield) or nameof(FrameBuildContext.AddPrintedActivation)
+                        or nameof(FrameBuildContext.AddStatic)) continue;
                 // A characteristic mutation reconciles abilities from effects already
                 // registered with the service. The frame supplies no new registration here.
                 if (target.DeclaringType == typeof(ContinuousEffectsService)

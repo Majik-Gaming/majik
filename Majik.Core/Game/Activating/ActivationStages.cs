@@ -198,7 +198,7 @@ internal sealed class AnnounceActivationChoices : IActivationStage, IAnnouncesPr
         var x = await AgentDecisions.Of(context.Agent).Ask(new ChooseNumber(
             proposal.Activator, new DecisionContext(DecisionReason.X)
             {
-                View = game.ForActivationX(() => ActivationTotal.SuggestedX(proposal, game, mana)),
+                View = game.WithSuggestedX(() => ActivationTotal.SuggestedX(proposal, game, mana)),
                 Source = source,
             }), ct).ConfigureAwait(false);
         if (x < proposal.What.MinimumX)

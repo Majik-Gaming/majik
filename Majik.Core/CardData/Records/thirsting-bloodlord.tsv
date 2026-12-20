@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thirsting Bloodlord	hash	d298defe0abe4a95	
+Thirsting Bloodlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Vampire 3/3
+Thirsting Bloodlord	1	family:static-bonus(group-pt-other Vampire +1/+1)	Other Vampires you control get +1/+1.

@@ -173,10 +173,14 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if (read is EffectDef.BecomeMonarch && !EntryBecomeMonarchPartition.Matches(mandatory)) return null;
         if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
             && !CastTokenOrCountersLineFamily.IsNoncreatureCounters(mandatory)) return null;
         if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
+            return null;
+        if (trigger is TriggerDef.ObjectAttacks && read is EffectDef.GrantKeywords
+            && !AttackingSubtypeDoubleStrikePartition.Matches(mandatory))
             return null;
         return (mandatory, targets);
     }

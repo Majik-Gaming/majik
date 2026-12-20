@@ -372,7 +372,9 @@ public sealed class ManaPoolEmptiesInvariant : IInvariant
     {
         foreach (var p in game.Players)
         {
-            var left = p.ManaPool.Units.Count(u => u.Lasts == Majik.Core.Mana.ManaDuration.Step);
+            var retained = p.Game?.Services.Effects.RetainedManaColors(p) ?? 0;
+            var left = p.ManaPool.Units.Count(u => u.Lasts == Majik.Core.Mana.ManaDuration.Step
+                && (retained & (1 << (int)u.Color)) == 0);
             if (left <= 0) continue;
             yield return new("floating-mana", $"{p.Name}:{game.Where}", $"{p.Name} keeps {left} mana after the {game.Step} step");
         }

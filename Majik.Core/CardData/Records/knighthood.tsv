@@ -1,0 +1,4 @@
+card	line	proved by	text
+Knighthood	hash	f3c5e448cdd400e4	
+Knighthood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Knighthood	1	family:static-bonus(creatures-you-control first strike)	Creatures you control have first strike.

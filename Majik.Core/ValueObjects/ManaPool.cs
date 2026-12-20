@@ -10,7 +10,7 @@ namespace Majik.Core.ValueObjects;
 /// new pool, made by <see cref="Players.Player"/> when mana is added
 /// (<see cref="Players.Player.AddManaToPool"/>), spent
 /// (<see cref="Players.Player.PayManaUnderSpendContext"/>), taken back
-/// (CR 732.1) or emptied (CR 500.4).
+/// (CR 732.1) or emptied (CR 500.5).
 /// <para>A value with no identity of its own: two games never share a pool,
 /// only (until a copy binds its own, <see cref="Players.Player"/>) the units
 /// in it.</para>
@@ -153,6 +153,35 @@ public readonly struct ManaPool : IEquatable<ManaPool>
         ArgumentNullException.ThrowIfNull(keep);
         var kept = Units.RemoveAll(u => !keep(u));
         return kept.Length == Units.Length ? this : Of(kept);
+    }
+
+    internal ManaPool ExpireAt(ManaDuration ending, int retainedColors)
+    {
+        if (retainedColors == 0) return Where(unit => unit.Lasts > ending);
+
+        var units = Units;
+        ImmutableArray<ManaUnit>.Builder? kept = null;
+        for (var i = 0; i < units.Length; i++)
+        {
+            var original = units[i];
+            ManaUnit? unit = original;
+            if (original.Lasts <= ending)
+            {
+                if ((retainedColors & (1 << (int)original.Color)) == 0)
+                    unit = null;
+                else if (original.Lasts != ManaDuration.Step)
+                    // Retention saved the unit at this boundary. Its own exception has now expired.
+                    unit = original with { Lasts = ManaDuration.Step };
+            }
+
+            if (kept is null && !ReferenceEquals(unit, original))
+            {
+                kept = ImmutableArray.CreateBuilder<ManaUnit>(units.Length);
+                kept.AddRange(units, i);
+            }
+            if (unit is not null) kept?.Add(unit);
+        }
+        return kept is null ? this : new ManaPool(kept.ToImmutable());
     }
 
     /// <summary>The same units in the same order.</summary>
