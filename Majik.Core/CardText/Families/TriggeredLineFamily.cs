@@ -29,6 +29,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Attacks = "attacks";
     internal const string QualifiedAttackStun = "qualified-attack-stun";
     internal const string AttackingSubtypeTokens = "attacking-subtype-tokens";
+    internal const string AttackingSubtypeDoubleStrike = "attacking-subtype-double-strike";
     internal const string InterveningAttackForm = "intervening-attack-creature-form";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
@@ -66,7 +67,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static readonly string[] Proved =
     [
-        Enters, Dies, Attacks, AttackingSubtypeTokens, EntersOrAttacks, LandEnters,
+        Enters, Dies, Attacks, AttackingSubtypeTokens, AttackingSubtypeDoubleStrike, EntersOrAttacks, LandEnters,
         ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
@@ -86,7 +87,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
-        if (frame.When is TriggerDef.ObjectAttacks) return IsAttackingSubtypeToken(frame);
+        if (frame.When is TriggerDef.ObjectAttacks) return IsAttackingSubtypeToken(frame) || IsAttackingSubtypeDoubleStrike(frame);
         if (frame.Effect is EffectDef.BecomeCreatureForm) return IsInterveningAttackForm(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
@@ -192,6 +193,14 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: 1 }, PrintedSource: "this creature" },
         If: null, Optional: false, Word: null, Targets.Count: 0,
     } && FixedOpponentDamage.HasShape(frame.Effect);
+
+    // CR 508.3a, 608.2h: the pronoun identifies one declared attacker, without a target or a new subtype check.
+    internal static bool IsAttackingSubtypeDoubleStrike(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectAttacks { What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon } },
+        Effect: EffectDef.GrantKeywords { Who: Affected.TriggeringPermanent, Keywords: [{ Name: "Double strike" }] } grant,
+        Targets.Count: 0, Word: null, Optional: false, If: null,
+    } && grant.Duration == DurationDef.UntilEndOfTurn;
 
     private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
     {
@@ -438,6 +447,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
         if (IsInterveningAttackForm(frame)) return InterveningAttackForm;
+        if (IsAttackingSubtypeDoubleStrike(frame)) return AttackingSubtypeDoubleStrike;
         if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;

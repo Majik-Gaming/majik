@@ -31,8 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// layered on in C# (the JSON <c>AbilityDefinition</c> schema does not express a
 /// tribal anthem nor a scaling attack trigger) — same posture as
 /// <see cref="ImperiousPerfectFactory"/> (anthem) and
-/// <see cref="SvyelunOfSeaAndSkyFactory"/> / <see cref="AtarkaWorldRenderFactory"/>
-/// (attack trigger).
+/// <see cref="SvyelunOfSeaAndSkyFactory"/> (attack trigger).
 ///
 /// ## Implemented (v1)
 ///
@@ -58,9 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// the per-attacker self-trigger keyed on Dwynen itself (NOT "a creature you
 /// control attacks", so the trigger fires once, when Dwynen is declared as an
 /// attacker — CR 508.1f). On resolution the effect re-reads the live attacker
-/// set via the supplied <c>attackingCreaturesSource</c> closure (same
-/// production-wiring shape as <see cref="AtarkaWorldRenderFactory"/> — there is
-/// no live <c>ICurrentCombatProvider</c> yet), counts the attacking Elves the
+/// set via the supplied <c>attackingCreaturesSource</c> closure, counts the attacking Elves the
 /// controller controls (Dwynen is an Elf, so it counts itself), and the
 /// controller gains that much life via <see cref="Player.GainLife"/> (CR 119.3).
 ///
@@ -68,9 +65,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Live combat-attackers provider</b>: production callers must wire the
 ///   <c>attackingCreaturesSource</c> closure manually. Once
 ///   <c>ICurrentCombatProvider</c> ships, this factory will read the live
-///   attackers off the provider directly — same posture as
-///   <see cref="AtarkaWorldRenderFactory"/> and every other count-the-attackers
-///   factory in this repo. When the closure is null the lifegain effect is a
+///   attackers off the provider directly. When the closure is null the lifegain effect is a
 ///   no-op (the trigger still fires, but gains 0 life).
 /// - <b>LTB unregister</b>: the registered <see cref="Majik.Core.Effects.PtEffects.Lord"/> stays
 ///   on the <see cref="ContinuousEffectsService"/> across zone changes; its
@@ -108,7 +103,7 @@ public static class DwynenGiltLeafDaenFactory
     /// <param name="attackingCreaturesSource">Closure returning the current
     /// attacker creature list. Called at trigger resolution to count attacking
     /// Elves the controller controls. May be null — the lifegain effect then
-    /// gains 0 life (same posture as <see cref="AtarkaWorldRenderFactory"/>).</param>
+    /// gains 0 life.</param>
     public static Creature Create(
         Player owner,
         ContinuousEffectsService? continuousEffects,

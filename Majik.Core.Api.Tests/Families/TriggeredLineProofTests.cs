@@ -65,7 +65,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
             or TriggeredLineFamily.EntryRevealFirstLand or TriggeredLineFamily.EachCombatDouble
-            or TriggeredLineFamily.InterveningAttackForm or TriggeredLineFamily.FilteredCastOpponentDamage))
+            or TriggeredLineFamily.InterveningAttackForm or TriggeredLineFamily.FilteredCastOpponentDamage
+            or TriggeredLineFamily.AttackingSubtypeDoubleStrike))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -96,6 +97,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (PartitionOf(node) == TriggeredLineFamily.AttackingSubtypeDoubleStrike)
+            return AtarkaWorldRenderInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsAttackingSubtypeToken(node))
             return AttackingSubtypeTokenGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
@@ -167,6 +170,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (PartitionOf(node) == TriggeredLineFamily.AttackingSubtypeDoubleStrike)
+        {
+            yield return With(line.Replace("a Dragon", "a Bird", StringComparison.Ordinal));
+            yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
+            yield return With(line.Replace("it gains", "target creature gains", StringComparison.Ordinal));
+            yield return With(line.Replace("double strike", "first strike", StringComparison.Ordinal));
+            yield return With(line.Replace("end of turn", "end of combat", StringComparison.Ordinal));
+        }
         if (IsAttackingSubtypeToken(node))
         {
             yield return With(line.Replace("a Dragon you control", "a Bird you control", StringComparison.Ordinal));
@@ -502,6 +513,17 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
     }
 
+    [Fact]
+    public async Task TheAuditRejectsChangedDoubleStrikeAttackReadings()
+    {
+        var original = Assert.Single(Family.LinesOf(AtarkaWorldRenderInAGameTests.Atarka)).Reading;
+        var runner = ProofRunner.For(Proof());
+        var mutants = runner.Mutations(original).Cast<LineReading>().ToArray();
+        mutants.Should().HaveCount(10);
+        foreach (var mutant in mutants)
+            (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
+    }
+
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Enters)]
@@ -529,6 +551,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = EntersIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.AttackingSubtypeTokens)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.AttackingSubtypeDoubleStrike)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
@@ -551,6 +574,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.AttackingSubtypeDoubleStrike)
+            {
+                await AtarkaWorldRenderInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
             if (TriggeredLineProof.IsAttackingSubtypeToken(line.Reading))
             {
                 var (subtype, token) = AttackingSubtypeTokenGame.Expectations(TriggeredLineProof.Line(line.Reading));

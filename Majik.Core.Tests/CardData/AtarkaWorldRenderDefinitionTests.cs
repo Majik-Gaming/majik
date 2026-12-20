@@ -1,38 +1,18 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
-using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
-using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
-using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
 using Creature = Majik.Core.Cards.Creature;
 
-namespace Majik.Core.Tests.CardData.Factories;
+namespace Majik.Core.Tests.CardData;
 
-/// <summary>
-/// Tests for Atarka, World Render (Dragons of Tarkir, {5}{R}{R},
-/// Legendary Creature — Elder Dragon 6/4).
-///
-/// Covers:
-/// - Identity (name, type, cost, P/T, supertype, subtypes).
-/// - <see cref="NamedCardFactory"/> dispatch.
-/// - Flying + Trample keyword markers wired.
-/// - Attack trigger condition matches CreatureAttacksEvent for ANY Dragon
-///   controlled by Atarka's controller (including Atarka itself).
-/// - Attack trigger does NOT fire for non-Dragon attackers or
-///   opponent-controlled Dragon attackers.
-/// - Resolution grants Double strike EOT to every attacking Dragon
-///   Atarka's controller controls.
-/// </summary>
+/// <summary>Checks the printed characteristics and the shared declaration condition on the named definition.</summary>
 [Trait("Color", "R")]
-public class AtarkaWorldRenderFactoryTests
+public class AtarkaWorldRenderDefinitionTests : IDisposable
 {
     private readonly TestGame _game = new();
     private Player _alice => _game.Alice;
@@ -128,57 +108,5 @@ public class AtarkaWorldRenderFactoryTests
         trigger.IsTriggered(new CreatureAttacksEvent(oppDragon, _alice)).Should().BeFalse(
             "an opponent-controlled Dragon attacking does not match (CR 109.5 'you').");
     }
-
-    [Fact]
-    public void Resolution_GrantsDoubleStrikeToAttackingDragonsYouControl()
-    {
-        var svc = _game.Services.Effects;
-        var attackers = new List<Creature>();
-
-        // Overload: the attacker list stands in for a live combat.
-        var atarka = AtarkaWorldRenderFactory.Create(
-            _alice,
-            triggers: null,
-            attackingCreaturesSource: () => attackers);
-        _game.Place(_alice, atarka);
-
-        var alliedDragon = MakeDragon(_alice);
-
-        var alliedBear = MakeNonDragon(_alice);
-
-        var oppDragon = MakeDragon(_bob);
-
-        attackers.AddRange(new[] { atarka, alliedDragon, alliedBear, oppDragon });
-
-        var trigger = GetAttackTrigger(atarka);
-        foreach (var e in trigger.Effects) e.Execute();
-
-        CombatAbilities.HasDoubleStrike(atarka).Should().BeTrue(
-            "Atarka itself is an attacking Dragon you control — gains Double strike.");
-        CombatAbilities.HasDoubleStrike(alliedDragon).Should().BeTrue(
-            "Allied attacking Dragon gains Double strike.");
-        CombatAbilities.HasDoubleStrike(alliedBear).Should().BeFalse(
-            "Non-Dragon attackers are not granted Double strike.");
-        CombatAbilities.HasDoubleStrike(oppDragon).Should().BeFalse(
-            "Opponent-controlled Dragons are not granted Double strike (CR 109.5).");
-    }
-
-    [Fact]
-    public void Resolution_IsNoOp_WhenNoAttackersSourceWired()
-    {
-        var svc = _game.Services.Effects;
-        var atarka = (Creature)_game.Game.CreateCard(_alice, "Atarka, World Render");
-        _game.Place(_alice, atarka);
-
-        var trigger = GetAttackTrigger(atarka);
-
-        // No attackers-source supplied — the effect body is a no-op.
-        var act = () =>
-        {
-            foreach (var e in trigger.Effects) e.Execute();
-        };
-        act.Should().NotThrow();
-        CombatAbilities.HasDoubleStrike(atarka).Should().BeFalse(
-            "no source → no grants registered.");
-    }
+    public void Dispose() => _game.Dispose();
 }

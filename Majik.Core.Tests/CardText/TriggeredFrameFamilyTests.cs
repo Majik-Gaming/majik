@@ -5,6 +5,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Xunit;
@@ -34,6 +35,58 @@ public sealed class TriggeredFrameFamilyTests
         var session = Grammar.Engine.Start();
         session.UseTargets([.. frame.Targets]);
         return session.Render(NodeKind.Ability, frame);
+    }
+
+    private const string AtarkaLine = "Whenever a Dragon you control attacks, it gains double strike until end of turn.";
+
+    [Fact]
+    public void AtarkaReadsAndWritesOneDeclaredAttackersUntargetedGrant()
+    {
+        var row = Creature("Atarka, World Render", "Legendary Creature — Dragon", AtarkaLine);
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, AtarkaLine).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(TriggeredLineFamily.AttackingSubtypeDoubleStrike + ";");
+        family.TryRender(reading).Should().Be(AtarkaLine);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, AtarkaLine).Should().BeTrue();
+
+        var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().Be(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)));
+        frame.Effect.Should().Be(new EffectDef.GrantKeywords(new Affected.TriggeringPermanent(),
+            Seq.Of(new AbilityDef.Keyword("Double strike")), DurationDef.UntilEndOfTurn));
+        frame.Targets.Should().BeEmpty();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("a Dragon", "a Bird")]
+    [InlineData("a Dragon", "another Dragon")]
+    [InlineData("you control", "an opponent controls")]
+    [InlineData("it gains", "target creature gains")]
+    [InlineData("double strike", "first strike")]
+    [InlineData("end of turn", "end of combat")]
+    [InlineData("it gains", "if you control a Dragon, it gains")]
+    public void AtarkaDoesNotClaimAnotherAttackGrant(string original, string replacement)
+    {
+        var line = AtarkaLine.Replace(original, replacement, StringComparison.Ordinal);
+        var row = Creature(oracle: line);
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, line).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData("Equipped creature has “Flying\n", "\nTrample.”")]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    public void AtarkaGrantRequiresAnOwnedUnconditionalParagraph(string prefix, string suffix)
+    {
+        var row = Creature(oracle: prefix + AtarkaLine + suffix);
+        var family = new TriggeredLineFamily();
+        var original = family.Read(Creature(oracle: AtarkaLine), AtarkaLine)!;
+
+        family.Read(row, AtarkaLine).Should().BeNull();
+        family.Uncite(family.Cite(original), row).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, AtarkaLine).Should().BeFalse();
     }
 
     private const string FilteredCast = "Whenever you cast a noncreature or Dragon spell";
