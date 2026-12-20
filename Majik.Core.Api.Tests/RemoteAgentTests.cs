@@ -4,11 +4,14 @@ using Majik.Core.Api;
 using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -2345,6 +2348,54 @@ public class RemoteAgentTests
         answer.Plan!.Assignments.Should().Equal(plan.Assignments);
         request.Check(answer).Should().BeNull();
         (await Payment.ExecuteAsync(request.Cost, answer.Plan, request.Context, game.Context())).Paid.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task NamedCounterEnablerUsesItsIncreasedOutputThroughRemotePaymentAndReplay(bool dryad)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var wall = (Permanent)game.Place(payer, "Wall of Roots");
+        wall.ClearSummoningSickness();
+        var black = ManaCost.Parse("B");
+        var doubleBlack = ManaCost.Parse("BB");
+        wall.AddAbility(new ManaAbility(wall, payer, ManaRead.Counters(wall, CounterType.MinusZeroMinusOne,
+            count => count > 0 ? doubleBlack : black), canActivateCheck: null, printedManaGenerated: null, spendRestriction: null));
+        var verge = (Permanent)game.Place(payer, "Hushwood Verge");
+        ((Permanent)game.Place(payer, "Forest")).Tap();
+        game.Place(game.Bob, "Island");
+        if (dryad) game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        else game.Enter(game.Bob, YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        var request = TestPayments.Request(payer, "BBW");
+        var proposal = request.Proposal;
+        proposal.Should().NotBeNull();
+
+        var agent = new RemoteAgent(payer, id => new[] { wall, verge }.FirstOrDefault(card => card.InstanceId == id));
+        var pending = agent.ChoosePaymentAsync(game.Context(), request);
+        var prompt = agent.PendingPayload!.ManaPayment!;
+        prompt.PayableSources!.Select(offer => offer.PermanentId).Should().BeEquivalentTo([wall.InstanceId, verge.InstanceId]);
+        agent.Submit(new ChooseManaCommand([verge.InstanceId, wall.InstanceId]) { PlayerId = payer.Id });
+        var answer = await pending.WaitAsync(HangGuard.Bound);
+        answer.Plan.Should().NotBeNull();
+        answer.Plan!.Activations.Where(step => step.Source == wall.Ref).Select(step => step.Ability).Should().Equal(0, 1);
+        answer.Plan.Assignments.Should().Equal(proposal!.Assignments);
+        request.Check(answer).Should().BeNull();
+
+        var payload = BotDecisionCodec.EncodePayment(answer, request);
+        var json = System.Text.Json.JsonSerializer.Serialize(payload);
+        var recorded = System.Text.Json.JsonSerializer.Deserialize<BotDecisionPayload>(json)!;
+        var replayed = BotDecisionCodec.DecodePayment(recorded, game.Context(), request);
+        replayed.Plan!.Activations.Select(use => (use.Source, use.Ability, use.Output)).Should()
+            .Equal(answer.Plan.Activations.Select(use => (use.Source, use.Ability, use.Output)));
+        replayed.Plan.Assignments.Should().Equal(answer.Plan.Assignments);
+        request.Check(replayed).Should().BeNull();
+        (await Payment.ExecuteAsync(request.Cost, replayed.Plan, request.Context, game.Context())).Paid.Should().BeTrue();
+        wall.Counters.Count(CounterType.MinusZeroMinusOne).Should().Be(1);
+        wall.IsTapped.Should().BeTrue();
+        verge.IsTapped.Should().BeTrue();
+        payer.ManaPool.Units.Select(unit => unit.Color).Should().Equal(ManaColor.Green);
     }
 
     private sealed class RefusingSeat(RemoteAgent remote, object? answer = null) : IDecider, ICorrectionDecider

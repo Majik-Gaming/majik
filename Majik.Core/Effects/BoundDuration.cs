@@ -31,6 +31,17 @@ internal sealed class BoundDuration(
     // CR 732.1: a rolled-back action never changed the condition.
     public void Resume() => Ended = false;
 
+    /// <summary>Whether any candidate departure would end this bound duration (CR 611.2b).</summary>
+    internal bool DependsOnDepartureOf(IReadOnlySet<ICard> candidates)
+    {
+        foreach (var term in definition.Conditions)
+        {
+            var tracked = term.Object == DurationObject.Source ? _source : _affected;
+            if (OnBattlefield(tracked) is { } card && candidates.Contains(card)) return true;
+        }
+        return false;
+    }
+
     // Resolved designations keep only active bindings. Their links are remade
     // on the fork's battlefield objects and players (CR 400.7).
     internal BoundDuration CopyFor(Func<Card, ICard> card, IReadOnlyDictionary<Player, Player> players)

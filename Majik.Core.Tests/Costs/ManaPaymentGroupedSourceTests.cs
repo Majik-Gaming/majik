@@ -10,6 +10,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -132,6 +133,62 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(20 * forests);
         wall.Counters.Count(CounterType.MinusZeroMinusOne).Should().Be(0);
         lands.Should().OnlyContain(land => !land.IsTapped);
+    }
+
+    [Theory]
+    [InlineData("Gemstone Mine", true, 6)]
+    [InlineData("Gemstone Mine", true, 8)]
+    [InlineData("Gemstone Mine", true, 10)]
+    [InlineData("Gemstone Mine", false, 6)]
+    [InlineData("Gemstone Mine", false, 8)]
+    [InlineData("Gemstone Mine", false, 10)]
+    [InlineData("Eldrazi Spawn", true, 6)]
+    [InlineData("Eldrazi Spawn", true, 8)]
+    [InlineData("Eldrazi Spawn", true, 10)]
+    [InlineData("Eldrazi Spawn", true, 12)]
+    [InlineData("Eldrazi Spawn", false, 6)]
+    [InlineData("Eldrazi Spawn", false, 8)]
+    [InlineData("Eldrazi Spawn", false, 10)]
+    [InlineData("Eldrazi Spawn", false, 12)]
+    [InlineData("Treasure", true, 6)]
+    [InlineData("Treasure", true, 8)]
+    [InlineData("Treasure", true, 10)]
+    [InlineData("Treasure", false, 6)]
+    [InlineData("Treasure", false, 8)]
+    [InlineData("Treasure", false, 10)]
+    public async Task AResourcePaymentBesideALandGrantLeavesForestPaymentsGrouped(string name, bool dryad, int forests)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.SetTurn(you);
+        var verge = Place(game, "Hushwood Verge").Single();
+        GiveOpponentLandGrant(game, dryad);
+        var lands = Place(game, "Forest", forests);
+        var last = name switch
+        {
+            "Eldrazi Spawn" => TokenFactory.CreateEldraziSpawn(you, game.Services.Zones),
+            "Treasure" => TokenFactory.CreateTreasure(you, game.Services.Zones),
+            _ => (Permanent)await game.EnterAsync(you, name),
+        };
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        ManaPaymentResolver.ResetSearchStates();
+
+        IEnumerable<object>? sources;
+        if (name == "Gemstone Mine")
+        {
+            last.Counters.Count(CounterType.Mining).Should().Be(3);
+            resolver.TryAutoSelectSources(you, ManaCost.Parse($"{{{forests}}}{{B}}{{W}}"), out var payment).Should().BeTrue();
+            sources = payment.Steps!.Select(step => step.Source);
+        }
+        else sources = resolver.SelectSourcesAllowing(you, ManaCost.Parse($"{{{forests + 1}}}{{W}}"), BotManaPolicy.MadeToBeSpent);
+
+        sources.Should().BeEquivalentTo(lands.Append(verge).Append(last));
+        output.WriteLine($"{name}, {(dryad ? "Dryad" : "Yavimaya")}, {forests}: " +
+            $"{ManaPaymentResolver.OrderedSearchStatesTotal} ordered, {ManaPaymentResolver.SearchStatesTotal} total");
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(30 * forests);
+        last.Zone.Should().Be(ZoneType.Battlefield);
+        lands.Should().OnlyContain(land => !land.IsTapped);
+        you.ManaPool.IsEmpty.Should().BeTrue();
     }
 
     [Theory]

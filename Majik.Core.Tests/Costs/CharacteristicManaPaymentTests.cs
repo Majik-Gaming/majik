@@ -578,6 +578,107 @@ public sealed class CharacteristicManaPaymentTests
     }
 
     [Theory]
+    [InlineData(true, true)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    public async Task ASurplusCounterActivationCanBeNamedOnlyIfItsLaterOutputIsNeeded(bool dryad, bool counterNeeded)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var wall = (Permanent)game.Place(you, "Wall of Roots");
+        wall.ClearSummoningSickness();
+        var black = ManaCost.Parse("B");
+        var doubleBlack = ManaCost.Parse("BB");
+        wall.AddAbility(new ManaAbility(wall, you, ManaRead.Counters(wall, CounterType.MinusZeroMinusOne,
+            count => count > 0 ? doubleBlack : black), canActivateCheck: null, printedManaGenerated: null, spendRestriction: null));
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        ((Permanent)game.Place(you, "Forest")).Tap();
+        game.Place(game.Bob, "Island");
+        if (dryad) game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+        else game.Enter(game.Bob, YavimayaCradleOfGrowthFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
+
+        var cost = ManaCost.Parse(counterNeeded ? "BBW" : "BW");
+        var total = TotalCost.OfMana(cost, ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var proposal = Payment.Propose(total, context);
+        proposal.Should().NotBeNull();
+        proposal!.Activations.Where(step => step.Source == wall.Ref).Select(step => step.Ability)
+            .Should().Equal(counterNeeded ? new[] { 0, 1 } : [1]);
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        var problem = resolver.ProblemWith(you, cost, [wall, verge], ManaSpendContext.None, null, "the spell");
+        if (counterNeeded)
+        {
+            resolver.OptionsFor(you, cost, ManaSpendContext.None, null, autoAvailable: true)
+                .Sources.Select(option => option.Source).Should().BeEquivalentTo([wall, verge]);
+            problem.Should().BeNull();
+            (await Payment.ExecuteAsync(total, proposal, context, game.Context())).Paid.Should().BeTrue();
+            wall.Counters.Count(CounterType.MinusZeroMinusOne).Should().Be(1);
+            you.ManaPool.Units.Select(unit => unit.Color).Should().Equal(ManaColor.Green);
+        }
+        else
+        {
+            // Explicitly naming the source twice cannot force a useless extra activation.
+            resolver.ProblemWith(you, cost, [wall, wall, verge], ManaSpendContext.None, null, "the spell").Should().NotBeNull();
+            problem.Should().BeNull();
+        }
+    }
+
+    [Theory]
+    [InlineData("grant")]
+    [InlineData("land")]
+    [InlineData("control")]
+    public async Task ADepartureThatChangesTheLandReadStillConstrainsThePayment(string dependency)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var verge = (Permanent)game.Place(you, "Hushwood Verge");
+        var source = dependency == "land"
+            ? game.Place<Permanent>(you, new Land("Sacrificed Plains", subtypes: [CardSubtype.Plains]))
+            : game.Place<Permanent>(you, new Artifact("Sacrificed support", ""));
+        source.Tap();
+        source.AddAbility(new ManaAbility(source, you, ManaCost.Parse("B"),
+            ManaRead.Cost(() => source.Zone == ZoneType.Battlefield), _ => ManaAbilityCosts.SacrificeSource(source),
+            tapsAsCost: false) { CostSacrificesOrDiscards = true, CostSacrificesOnlyItsSource = true });
+        if (dependency == "grant")
+        {
+            ((Permanent)game.Place(you, "Island")).Tap();
+            game.Services.Effects.Register(TypeEffects.AddSubtypeToPermanents(source,
+                ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl, CardSubtype.Plains));
+        }
+        else if (dependency == "control")
+        {
+            var plains = (Permanent)game.Place(game.Bob, "Plains");
+            plains.Tap();
+            game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(plains, you, source));
+            plains.Controller.Should().BeSameAs(you);
+        }
+
+        if (dependency != "land")
+        {
+            var unrelated = game.Place(you, new Artifact("Unrelated support", ""));
+            ManaPaymentState.HasTypeEffects(you, intrinsicLandManaOnly: true,
+                knownNonlandDepartures: new HashSet<ICard> { unrelated }).Should().BeFalse();
+            ManaPaymentState.HasTypeEffects(you, intrinsicLandManaOnly: true,
+                knownNonlandDepartures: new HashSet<ICard> { source }).Should().BeTrue();
+        }
+
+        var total = TotalCost.OfMana(ManaCost.Parse("BW"), ManaSpendContext.None);
+        var context = PaymentContext.For(you);
+        var black = Use(game, source, source.Abilities.OfType<ManaAbility>().Single());
+        var white = Use(game, verge, verge.Abilities.OfType<ManaAbility>().Single(a => a.ConditionRead?.BasicLandTypesOnly == true));
+        var reverse = Payment.PlanWith(total, context, [black, white]);
+        Payment.Validate(total, reverse, context).IsValid.Should().BeFalse();
+        var request = TestPayments.Request(you, "BW");
+        request.CheckSources([source, verge]).Should().BeNull();
+        var named = request.PlanFrom([source, verge]);
+        named.Activations.Select(a => a.Source).Should().Equal(verge.Ref, source.Ref);
+        (await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context())).Paid.Should().BeTrue();
+        source.Zone.Should().Be(ZoneType.Graveyard);
+        you.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public void APriceDoesNotOfferAnUnsupportedActivationCondition(bool supported)

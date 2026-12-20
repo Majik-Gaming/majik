@@ -72,7 +72,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return view is not null;
     }
 
-    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false, bool battlefieldStays = false)
+    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false,
+        IReadOnlySet<ICard>? knownNonlandDepartures = null)
     {
         if (payer.Game is not { } game) return false;
         var effects = game.Services.Effects.RegisteredEffects;
@@ -81,22 +82,27 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             var effect = effects[i];
             if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
             if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect)) continue;
-            if (battlefieldStays && UnchangedWithoutDepartures(effect)) continue;
+            if (knownNonlandDepartures is not null && UnchangedDuringPayment(effect, knownNonlandDepartures)) continue;
             if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
         }
         return false;
     }
 
-    private static bool UnchangedWithoutDepartures(ContinuousEffect effect)
+    private static bool UnchangedDuringPayment(ContinuousEffect effect, IReadOnlySet<ICard> departures)
     {
         // CR 601.2g, 613. A fixed change to one object, or a static land grant
         // that reads only the Land type and control, cannot see changes to
-        // taps, counters, life, energy, or the mana pool. With all its objects
-        // still present, only another early writer can change those inputs.
-        // The outer scan still sees those writers, including copy effects.
-        if (effect is not IDefinedEffect { Def: var definition }
+        // taps, counters, life, energy or the mana pool. Its own anchor and
+        // duration must survive, and the outer scan checks other early writers.
+        if (effect is not IDefinedEffect { Def: var definition } data
             || definition.Duration is DurationDef.Conditional conditional
                 && conditional.Conditions.Any(term => term.State != DurationState.OnBattlefield))
+            return false;
+        if (departures.Count != 0 && (data.Anchor is { } anchor && departures.Contains(anchor)
+            || effect.RequiredAbility is { } requirement && departures.Contains(requirement.Card)
+            || (effect is DefinedEffect resolved
+                ? resolved.Condition?.DependsOnDepartureOf(departures) is true
+                : definition.Duration is DurationDef.Conditional)))
             return false;
         var fixedSelection = effect switch
         {
@@ -291,7 +297,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public IEnumerable<(IManaAbility Step, ManaPaymentState After)> Advance(IManaAbility ability,
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
-        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false)
+        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false)
     {
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
@@ -349,7 +355,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 : next with { ReservedByOpaqueCost = next.ReservedByOpaqueCost.Add(source) };
         }
 
-        var production = HasPaidResource && original?.OutputRead is { } output
+        var production = (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
                 .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
             : Payment.ActivateFrom(Pool, ability, mana, anySource);

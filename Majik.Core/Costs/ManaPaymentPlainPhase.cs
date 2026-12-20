@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -5,6 +6,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Costs;
 
@@ -124,14 +126,42 @@ public sealed partial class ManaPaymentResolver
     /// give lands something, off the battlefield, or does something nobody
     /// declared. A Treasure sacrificing itself leaves the lands as they are.</summary>
     internal static bool MayChangeTheLands(IEnumerable<IManaAbility> abilities) =>
-        abilities.Any(ability => MayRemoveFromBattlefield(ability, affectingLandsOnly: true));
+        abilities.Any(ability => MayRemoveUnspecifiedObject(ability)
+            || (ability.CostSacrificesOnlyItsSource || ability.ExtraCost is { SacrificesWhenEmpty: true })
+                && !OnlyMakesMana(ability.Source));
 
-    private static bool MayRemoveFromBattlefield(IManaAbility ability, bool affectingLandsOnly = false) =>
+    private static bool MayRemoveUnspecifiedObject(IManaAbility ability) =>
         ManaPaymentState.IsOpaque(ability)
         || ability.ExtraCost is { Component: not (null or ITapChoiceCost) }
-        || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource)
-        || (ability.CostSacrificesOnlyItsSource || ability.ExtraCost is { SacrificesWhenEmpty: true })
-            && (!affectingLandsOnly || !OnlyMakesMana(ability.Source));
+        || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource);
+
+    /// <summary>Known nonland departures whose effect dependencies must be checked (CR 601.2g, 611.3).
+    /// Null means a land or an unspecified object could leave, so its order must be kept.</summary>
+    private static IReadOnlySet<ICard>? PossibleNonlandDepartures(SourceGroup[] groups)
+    {
+        HashSet<ICard>? departing = null;
+        foreach (var group in groups)
+        {
+            var leaves = false;
+            foreach (var ability in group.Abilities)
+            {
+                if (MayRemoveUnspecifiedObject(ability)) return null;
+                leaves |= group.Source is Permanent { Zone: ZoneType.Battlefield } source
+                    && (ability.CostSacrificesOnlyItsSource || CanRunOutOfCounters(group, source, ability));
+            }
+            if (!leaves) continue;
+            if (CurrentTypes.HasType(group.Source, CardType.Land)
+                || CurrentTypes.Subtypes(group.Source).Any(BasicLandManaColors.IsBasicLandSubtype))
+                return null;
+            (departing ??= new(ReferenceEqualityComparer.Instance)).Add(group.Source);
+        }
+        return departing is null ? ImmutableHashSet<ICard>.Empty : departing;
+    }
+
+    private static bool CanRunOutOfCounters(SourceGroup group, Permanent source, IManaAbility ability) =>
+        ability.ExtraCost is { SacrificesWhenEmpty: true } price
+        && (price.RemovedCounter is not { } counter || source.Counters.Count(counter) <= 1
+            || !ability.TapsAsCost || group.Abilities.Any(other => !other.TapsAsCost && other.ExtraCost?.RemovedCounter == counter));
 
     private static bool OnlyMakesMana(object source) =>
         source is Permanent permanent && !CurrentTypes.HasType(permanent, CardType.Land)

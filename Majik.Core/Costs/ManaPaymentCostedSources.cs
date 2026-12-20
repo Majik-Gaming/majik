@@ -218,10 +218,10 @@ public sealed partial class ManaPaymentResolver
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))));
-        var battlefieldStays = readsBoard && groups.All(g => g.Abilities.All(a => !MayRemoveFromBattlefield(a)));
-        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, battlefieldStays: battlefieldStays);
+        var departures = readsBoard ? PossibleNonlandDepartures(groups) : null;
+        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, knownNonlandDepartures: departures);
         var basicLandTypeEffects = typeEffects
-            && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, battlefieldStays: battlefieldStays);
+            && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownNonlandDepartures: departures);
         // If a later condition can see a change in the layers (CR 605.3a, 613),
         // keep activation order and the identity of equally named sources.
         var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
@@ -451,12 +451,25 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 var usable = ManaPool.CountOf(output.Where(u => spend is null || u.CanSpendOn(spend.Value)));
                 if (!usable.IsEmpty && cost.HybridResolutions().Any(plain => Helps(plain, counts, usable))) continue;
-                if (MayEnableLaterRead(path[i])
-                    && After(initial, path.Where((_, index) => index != i).ToArray(), spend, keepLastLife, reservedLife) is null)
-                    continue;
+                if (MayEnableLaterRead(path[i]) && !CanPayWithout(i, 0, initial)) continue;
                 return false;
             }
             return true;
+        }
+
+        // CR 106.4, 605.3a. A named activation can leave all of its mana floating
+        // and still be necessary for another activation's condition or production.
+        bool CanPayWithout(int omitted, int at, ManaPaymentState state)
+        {
+            if (at == omitted) at++;
+            if (at == path.Count)
+                return Count(state.Pool).CanPay(cost) && state.CanFinish(spend, reservedLife, keepLastLife);
+            var step = path[at];
+            var objects = (step as ProjectedManaAbility)?.CostObjects;
+            foreach (var (_, next) in state.Advance(step, spend, objects: objects, keepLastLife: keepLastLife,
+                         reservedLife: reservedLife, demand: cost.MaximumManaPayment, anySource: true, recomputeOutput: true))
+                if (CanPayWithout(omitted, at + 1, next)) return true;
+            return false;
         }
 
         string ResourceKey(ManaPaymentState state)
