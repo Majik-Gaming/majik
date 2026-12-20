@@ -131,7 +131,7 @@ public static class DefinitionGenerator
                 entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
             reasons.Add($"its class name '{className}' is another type's");
 
-        var builder = Characteristics(row, reasons);
+        var builder = Characteristics(row, lines, reasons);
         if (builder is null || reasons.Count > 0) return new(null, reasons);
 
         foreach (var ability in lines.SelectMany(l => l.Abilities)) builder.WithAbility(ability);
@@ -202,10 +202,15 @@ public static class DefinitionGenerator
     }
 
     // Line 0: the card data's characteristics, read as the game reads them (SeedFaces).
-    private static CardDefinitionBuilder? Characteristics(CardEntity row, List<string> reasons)
+    private static CardDefinitionBuilder? Characteristics(CardEntity row, IReadOnlyList<GeneratedLine> lines, List<string> reasons)
     {
         var printed = SeedFaces.Printed(SeedFaces.RowFace(row));
-        if (row.Power is not null && printed.Power is null || row.Toughness is not null && printed.Toughness is null)
+        var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types);
+        var hasTwoDefinedStars = printed is { PrintedPower: "*", PrintedToughness: "*", Loyalty: null }
+            && primary == CardType.Creature
+            && lines.SelectMany(line => line.Abilities).Count(ability => ability is ControlledSubtypePowerToughnessDef) == 1;
+        if (!hasTwoDefinedStars
+            && (row.Power is not null && printed.Power is null || row.Toughness is not null && printed.Toughness is null))
         {
             reasons.Add("its power and toughness are not numbers");
             return null;
@@ -213,9 +218,9 @@ public static class DefinitionGenerator
         var cost = row.ManaCost ?? "";
         var hasStats = printed.Power is not null || printed.Toughness is not null;
         var plain = !hasStats && printed.Loyalty is null;
-        var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types);
         var builder = primary switch
         {
+            CardType.Creature when hasTwoDefinedStars => CardDefinition.CreatureWithTwoStars(row.Name, cost),
             CardType.Creature when printed is { Power: { } power, Toughness: { } toughness, Loyalty: null } =>
                 CardDefinition.Creature(row.Name, cost, power, toughness),
             CardType.Planeswalker when printed.Loyalty is { } loyalty && !hasStats =>

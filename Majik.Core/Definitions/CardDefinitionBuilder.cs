@@ -11,6 +11,10 @@ public sealed partial record CardDefinition
     public static CardDefinitionBuilder Creature(string name, string manaCost, int power, int toughness) =>
         new(name, manaCost, CardType.Creature, power, toughness, null);
 
+    /// <summary>A creature whose characteristic-defining ability supplies both printed stars (CR 208.2a).</summary>
+    public static CardDefinitionBuilder CreatureWithTwoStars(string name, string manaCost) =>
+        new(name, manaCost, CardType.Creature, null, null, null, twoStars: true);
+
     public static CardDefinitionBuilder Instant(string name, string manaCost) =>
         new(name, manaCost, CardType.Instant, null, null, null);
 
@@ -49,13 +53,15 @@ public sealed class CardDefinitionBuilder
     private readonly int? _power;
     private readonly int? _toughness;
     private readonly int? _loyalty;
+    private readonly bool _twoStars;
     private readonly List<CardSubtype> _subtypes = [];
     private readonly List<CardSupertype> _supertypes = [];
     private readonly List<ManaColor> _indicator = [];
     private readonly List<AbilityDef> _abilities = [];
     private SpellDef? _spell;
 
-    internal CardDefinitionBuilder(string name, string manaCost, CardType type, int? power, int? toughness, int? loyalty)
+    internal CardDefinitionBuilder(string name, string manaCost, CardType type, int? power, int? toughness, int? loyalty,
+        bool twoStars = false)
     {
         _name = name;
         _manaCost = manaCost;
@@ -63,6 +69,7 @@ public sealed class CardDefinitionBuilder
         _power = power;
         _toughness = toughness;
         _loyalty = loyalty;
+        _twoStars = twoStars;
     }
 
     public CardDefinitionBuilder WithSubtype(CardSubtype subtype) { _subtypes.Add(subtype); return this; }
@@ -124,15 +131,18 @@ public sealed class CardDefinitionBuilder
         return this;
     }
 
-    public CardDefinition Build() => new(
-        _name,
-        Layout.Normal,
-        Seq.Of(new FaceDef(
+    public CardDefinition Build()
+    {
+        if (_twoStars && _abilities.Count(ability => ability is ControlledSubtypePowerToughnessDef) != 1)
+            throw new NotSupportedException($"{_name}: the two stars need one characteristic-defining ability.");
+        return new CardDefinition(_name, Layout.Normal, Seq.Of(new FaceDef(
             new PrintedFace(
                 _name, _manaCost, new Seq<CardType>(_types), new Seq<CardSubtype>(_subtypes),
-                new Seq<CardSupertype>(_supertypes), _power, _toughness, _loyalty, new Seq<ManaColor>(_indicator)),
+                new Seq<CardSupertype>(_supertypes), _power, _toughness, _loyalty, new Seq<ManaColor>(_indicator),
+                PrintedPower: _twoStars ? "*" : null, PrintedToughness: _twoStars ? "*" : null),
             new Seq<AbilityDef>(_abilities),
             _spell)));
+    }
 
     public static implicit operator CardDefinition(CardDefinitionBuilder builder) => builder.Build();
 }

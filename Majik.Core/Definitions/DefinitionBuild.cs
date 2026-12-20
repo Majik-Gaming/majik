@@ -131,7 +131,7 @@ public static class DefinitionBuild
 
     /// <summary>
     /// The one place a face's abilities become runtime objects: for a card being built
-    /// (<paramref name="markers"/>: a keyword line is a marker on the card) and for a copy of one
+    /// (<paramref name="markers"/>: validate the printed face and install keyword markers) and for a copy of one
     /// (CR 707.2: the same frames, onto the copy; its keywords are copiable values the layers give it).
     /// </summary>
     internal static void MaterializeFace(
@@ -188,6 +188,12 @@ public static class DefinitionBuild
                 case AbilityDef.Static fixedAbility:
                     frames.AddStatic(fixedAbility);
                     break;
+                // CR 707.9b–d: a copy may change the type line and retain its definition of power and toughness.
+                case ControlledSubtypePowerToughnessDef when markers
+                    && (definition.Layout != Layout.Normal || !face.Printed.Types.Contains(CardType.Creature)
+                        || face.Printed is not { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
+                        || face.Abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1):
+                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with two stars.");
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;
