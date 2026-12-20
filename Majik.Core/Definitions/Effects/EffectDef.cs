@@ -48,6 +48,9 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Whether this instruction needs the power of the spell whose cast caused its firing (CR 608.2h).</summary>
     internal virtual bool ReadsCastSpellPower => false;
 
+    /// <summary>Whether the instruction needs a mode chosen at announcement (CR 700.2).</summary>
+    internal virtual bool ContainsModalChoice => false;
+
     /// <summary>A known effect on a target or group, as seen by the recipient's controller.</summary>
     public readonly record struct RecipientChange(Affected Who, bool Helps, bool Temporary, int? Damage = 0);
 

@@ -364,6 +364,7 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, OptionalTriggerPrompt? restoredPrompt = null)
     {
         var effect = Effect;
+        var modeRequest = effect is EffectDef.Modal modal ? BindModes(modal) : null;
         OptionalTriggerPrompt? prompt = null;
         if (Optional)
         {
@@ -390,7 +391,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             interveningIf: null,
             activeZones: [ZoneType.Battlefield],
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
-            activeWhen: null, modeRequest: null, damageDivision: null, optionalPrompt: prompt,
+            activeWhen: null, modeRequest: modeRequest, damageDivision: null, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
         {
@@ -399,5 +400,16 @@ public sealed record TriggeredAbilityDef : FrameDef
             // CR 702.165a — a backup trigger is the keyword's own ability, not text of the card's.
             KeywordName = effect is EffectDef.Backup ? EffectDef.Backup.Keyword : null,
         };
+    }
+
+    // CR 603.3c, 700.2b: the existing announcement asks for the selected mode before the trigger is stacked.
+    private ModeRequest BindModes(EffectDef.Modal modal)
+    {
+        if (modal.Min != 1 || modal.Max != 1 || Targets.Count != 0 || Optional || If is not null
+            || modal.Modes.Any(mode => mode.Targets.Count != 0 || mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower))
+            throw new InvalidOperationException("A typed modal trigger requires one targetless choice and self-contained modes.");
+
+        return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],
+            ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)]);
     }
 }

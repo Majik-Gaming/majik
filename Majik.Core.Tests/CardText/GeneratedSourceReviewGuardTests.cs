@@ -58,6 +58,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new Other { Word = \"Landfall\" };", "string")]
     [InlineData("new TriggerDef.EntersSelf(\"this turn\");", "string")]
     [InlineData("new TriggerDef.YourStep(\"this creature\");", "string")]
+    [InlineData("new TriggerDef.ObjectEnters(player, filter, PrintedReference: \"this creature enters\");", "string")]
+    [InlineData("new TriggerDef.ObjectEnters(player, \"this creature\");", "string")]
     [InlineData("new Affected.ThisObject(\"this way\");", "string")]
     [InlineData("new CostDef.TapPermanents(1, \"creature you control gets +1/+1\");", "string")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying until end of turn.\"));", "string")]
@@ -87,7 +89,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Empty(UnexpectedText("new TriggerDef.AttacksSelf(\"this creature\"); new Affected.ThisObject(\"this land\"); "
             + "new DurationDef.Conditional(conditions, \"this creature\"); new AbilityDef.Keyword(\"Flying\"); "
             + "new TriggeredAbilityDef(when, effect) { Word = \"Landfall\" }; ObjectFilter.HasKeyword(\"flying\"); new TriggerDef.AttacksSelf(\"this Vehicle\"); "
-            + "new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature\" };"));
+            + "new EffectDef.DealDamage(who, amount) { PrintedSource = \"this creature\" }; "
+            + "new TriggerDef.ObjectEnters(player, filter, OrSelf: true, PrintedReference: \"this creature\");"));
 
     [Fact]
     public void AnAddedKeywordOfAStaticAbilityIsKeywordData()
@@ -189,6 +192,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
                 case ("Affected.ThisObject" or "TriggerDef.EntersSelf" or "TriggerDef.DiesSelf" or "TriggerDef.AttacksSelf"
                     or "TriggerDef.EntersOrDiesSelf" or "TriggerDef.EntersOrAttacksSelf", 0):
                 case ("TriggerDef.CombatDamageSelf" or "DurationDef.Conditional", 1):
+                    return IsSourceNoun(value);
+                case ("TriggerDef.ObjectEnters", _) when fieldArg.NameColon?.Name.Identifier.ValueText == "PrintedReference":
                     return IsSourceNoun(value);
                 case ("AbilityDef.Keyword", 0):
                     return KeywordNames.All.Contains(value, StringComparer.Ordinal) || IsProtection(value);

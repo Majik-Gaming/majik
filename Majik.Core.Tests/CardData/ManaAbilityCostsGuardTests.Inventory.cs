@@ -5,8 +5,10 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
@@ -42,6 +44,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     private static readonly Regex PainRider = new(@"^(~|This land|This creature|This artifact) deals N damage to you\.$");
     private static readonly Regex ScryRiderClause = new(@"^When that mana is spent to cast a creature spell that shares a creature type with your commander, scry (?<count>[1-9][0-9]*)\.$");
     private static readonly Regex SpendClause = new(@"^Spend this mana only to (?<scope>[^.]+)\.\s*");
+    private static readonly Regex FixedCreatureSpell = new(@"^cast an? (?<subtype>[A-Z][A-Za-z]+) creature spell$");
 
     private sealed record LineKey(string Card, string Face, int Number, string Text)
     {
@@ -55,7 +58,7 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private sealed record PrintedMode(PrintedLine Printed, bool Tap, ManaCost? Mana, int Life, int Energy,
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
-        int Damage, string? Unknown, ManaOutputSet? Reads = null);
+        int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null);
 
     [Fact]
     public void PrintedManaLineInventory_IsExactAndOnlyShrinks()
@@ -172,6 +175,7 @@ public sealed partial class ManaAbilityCostsGuardTests
         var outputs = reads is null ? ReadOutputs(production, names)
             : [.. (reads is ManaOutputSet.CouldProduce { ColorsOnly: false } ? "WUBRGC" : "WUBRG").Select(pip => ManaCost.Parse($"{{{pip}}}"))];
         string? scope = null, rider = null;
+        CostSpellFilter? spellFilter = null;
         bool abilitySpend = false;
         if (SpendClause.Match(tail) is { Success: true } spend)
         {
@@ -183,6 +187,9 @@ public sealed partial class ManaAbilityCostsGuardTests
                 rider = ManaRider.SpellCantBeCountered.Description;
             }
             abilitySpend = scope.Contains("activate ", StringComparison.Ordinal);
+            if (rider is null && FixedCreatureSpell.Match(scope) is { Success: true } typed
+                && Enum.TryParse<CardSubtype>(typed.Groups["subtype"].Value, out var subtype) && CreatureTypes.IsCreatureType(subtype))
+                spellFilter = new CostSpellFilter.Both(new CostSpellFilter.Subtype(subtype), new CostSpellFilter.Type(CardType.Creature));
             scope = NormaliseSpendScope(scope);
             tail = tail[spend.Length..];
         }
@@ -207,7 +214,7 @@ public sealed partial class ManaAbilityCostsGuardTests
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
-            reads);
+            reads, spellFilter);
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -343,6 +350,7 @@ public sealed partial class ManaAbilityCostsGuardTests
             && bound.CostSacrificesOrDiscards == mode.Sacrifice && bound.CostSacrificesOnlyItsSource == mode.Sacrifice
             && (TurnLimit(bound) is not null) == mode.Once
             && NormaliseSpendScope(bound.SpendRestriction?.Description) == mode.SpellOrAbilityScope
+            && bound.SpendRestriction?.SpellFilter == mode.SpellFilter
             && (bound.SpendRestriction?.AbilityPredicate is not null) == mode.AbilitySpend
             && bound.SpendRestriction?.ResolutionPredicate is null
             && bound.Rider?.Description == mode.Rider;
