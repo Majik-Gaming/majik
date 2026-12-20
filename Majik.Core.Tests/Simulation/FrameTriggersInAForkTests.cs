@@ -92,6 +92,13 @@ public sealed class FrameTriggersInAForkTests
         // CR 508.3a
         ["AttacksSelf"] = new(new TriggerDef.AttacksSelf(), Pump(2, 0),
             (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
+        // CR 508.3a, 508.4: put a real declaration in combat so the first-attack flag is captured.
+        [nameof(TriggerDef.FirstAttacksSelf)] = new(new TriggerDef.FirstAttacksSelf(), Pump(2, 0),
+            (game, bearer) =>
+            {
+                LiveAttack.Declare(game.Alice, game.Bob, bearer);
+                return Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob));
+            }),
         // CR 508.3a, 400.7: the firing keeps the exact attacker, distinct from the source.
         ["ObjectAttacks"] = new(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)),
             new EffectDef.ModifyPt(new Affected.TriggeringPermanent(), QuantityDef.Of(2), QuantityDef.Of(0), DurationDef.UntilEndOfTurn),
@@ -515,6 +522,8 @@ public sealed class FrameTriggersInAForkTests
                 carried.Firing.Player.Should().BeSameAs(copy.Game.Players[2]);
                 carried.Firing.TargetingEntry.Should().BeNull();
             }
+            if (shape.When is TriggerDef.FirstAttacksSelf)
+                carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
             (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
             carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);

@@ -143,7 +143,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             && word is null && CreatureFormEffect.Read(new Phrase(effect, phrase.Card)) is { } form)
         {
             var frame = new TriggeredAbilityDef(trigger, form) { If = condition };
-            return TriggeredLineFamily.IsInterveningAttackForm(frame) ? (frame, []) : null;
+            return InterveningAttackFormPartition.MatchesForm(frame) ? (frame, []) : null;
         }
 
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
@@ -161,7 +161,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
         if ((trigger is TriggerDef.ObjectEnters { SaysWhen: true } || read is EffectDef.ReturnSelfToOwnersHand)
-            && !TriggeredLineFamily.IsDragonEntryReturn(mandatory)) return null;
+            && !DragonEntryReturnPartition.Matches(mandatory)) return null;
         if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
         if (trigger is TriggerDef.YourCreatureSubtypeHitsAPlayer && !TriggeredLineFamily.IsSubtypeCombatHitDraw(mandatory))
             return null;

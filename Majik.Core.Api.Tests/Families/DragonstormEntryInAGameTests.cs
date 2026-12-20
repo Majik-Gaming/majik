@@ -5,7 +5,6 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -28,23 +27,26 @@ public sealed partial class DragonstormEntryInAGameTests
     private const string Breaching = "Breaching Dragonstorm";
     private const string Roiling = "Roiling Dragonstorm";
     private const string Dragon = "Universal Automaton";
-    internal const string Search = TriggeredLineFamily.EntryBasicLandSearch;
-    internal const string Return = TriggeredLineFamily.DragonEntryReturn;
+    private const string Search = EntryBasicLandSearchPartition.Name;
+    private const string Return = DragonEntryReturnPartition.Name;
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
 
-    internal static async Task Baseline(TestGame game, string partition, TriggeredAbilityDef? frame)
+    [Theory]
+    [InlineData(Search)]
+    [InlineData(Return)]
+    public async Task EachPartitionRejectsItsChangedWords(string partition)
     {
-        var definition = CardDefinition.Enchantment("Dragonstorm fixture", "");
-        if (frame is not null) definition.WithAbility(frame);
-        var source = (Permanent)DefinitionBuild.Build(definition.Build(), game.Alice);
-        if (partition == Search)
-        {
-            await VerifySearch(game, game.Alice, 2, () => game.EnterAsync(game.Alice, source));
-            return;
-        }
-
-        game.Place(game.Alice, source);
-        await VerifyReturn(game, game.Alice, source);
+        var proof = new TriggeredLineProof();
+        var family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);
+        var reading = Assert.Single(family.LinesOf(Encroaching), line => proof.PartitionOf(line.Reading) == partition).Reading;
+        var runner = ProofRunner.For(proof);
+        var mutants = runner.Mutations(reading).Cast<LineReading>().ToArray();
+        mutants.Should().OnlyHaveUniqueItems().And.NotContain(reading);
+        var changed = mutants.Where(mutant => mutant.Family == reading.Family && mutant.Self == reading.Self
+            && mutant.Rest == reading.Rest && proof.PartitionOf(mutant) == partition).ToArray();
+        changed.Should().HaveCount(partition == Search ? 6 : 7);
+        foreach (var mutant in changed)
+            (await runner.Kills(reading, mutant)).Should().BeTrue(mutant.Parameters);
     }
 
     [Theory]

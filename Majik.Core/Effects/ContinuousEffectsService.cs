@@ -464,20 +464,43 @@ public sealed partial class ContinuousEffectsService
     {
         ArgumentNullException.ThrowIfNull(read);
         if (_observing) return read();
-        var (cache, ptCache, typesCache, typeLayer) = (_cache, _ptCache, _typesCache, _typeLayer);
         var generation = _generation;
-        _cache = new(ReferenceEqualityComparer.Instance);
-        _ptCache = new(ReferenceEqualityComparer.Instance);
-        _typesCache = new(ReferenceEqualityComparer.Instance);
-        _typeLayer = default;
+        using var caches = IsolateReadCaches();
         _observing = true;
         try { return read(); }
         finally
         {
             _observing = false;
-            (_cache, _ptCache, _typesCache, _typeLayer) = (cache, ptCache, typesCache, typeLayer);
             _generation = generation;
         }
+    }
+
+    /// <summary>Give a synchronous projection its own layer caches. Neither
+    /// the live view nor an enclosing projection shares the answers.</summary>
+    internal ReadCaches IsolateReadCaches() => new(this);
+
+    internal readonly struct ReadCaches : IDisposable
+    {
+        private readonly ContinuousEffectsService _service;
+        private readonly Dictionary<Permanent, (long gen, PermanentCharacteristics chars)> _layered;
+        private readonly Dictionary<Permanent, (long gen, int power, int toughness)> _powerToughness;
+        private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes)> _types;
+        private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
+
+        internal ReadCaches(ContinuousEffectsService service)
+        {
+            _service = service;
+            (_layered, _powerToughness, _types, _typeLayer) =
+                (service._cache, service._ptCache, service._typesCache, service._typeLayer);
+            service._cache = new(ReferenceEqualityComparer.Instance);
+            service._ptCache = new(ReferenceEqualityComparer.Instance);
+            service._typesCache = new(ReferenceEqualityComparer.Instance);
+            service._typeLayer = default;
+        }
+
+        public void Dispose() =>
+            (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer) =
+                (_layered, _powerToughness, _types, _typeLayer);
     }
 
     /// <summary>
