@@ -9,6 +9,7 @@ internal abstract class TriggeredLinePartition : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
     internal virtual bool RequiresCreature => false;
+    internal virtual IReadOnlyList<string> Wordings => [];
 
     // Reserve the shape even when its particular frame has no proof. It cannot fall through to a broader proof.
     internal abstract bool Owns(TriggeredAbilityDef frame);

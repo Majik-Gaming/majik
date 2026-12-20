@@ -374,20 +374,23 @@ public static class Triggers
     // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
     internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter filter) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-        {
-            if (!ReferenceEquals(e.Spell.Controller, You(ability, builtFor))) return false;
-            IReadOnlySet<ManaColor>? colors = null;
-            return filter.Matches(e.Spell.Card, ref colors);
-        });
+            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && CastMatches(e.Spell.Card, filter));
 
-    // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a spell.
-    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor) =>
+    // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a qualifying spell.
+    internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
             var you = You(ability, builtFor);
             var caster = e.Spell.Controller;
-            return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false;
+            return you.Id != caster.Id && you.Game?.AreOpponents(you.Id, caster.Id) != false
+                && (filter is null || CastMatches(e.Spell.Card, filter));
         });
+
+    private static bool CastMatches(ICard card, CostSpellFilter filter)
+    {
+        IReadOnlySet<ManaColor>? colors = null;
+        return filter.Matches(card, ref colors);
+    }
 
     /// <summary>"Whenever a player casts their Nth spell each turn"; counted as
     /// <see cref="OnYouCastYourNthSpellEachTurn"/> counts.</summary>

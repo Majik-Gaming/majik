@@ -575,6 +575,8 @@ Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	clas
 Majik.Core/Definitions/Quantities/SacrificedPower.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Sacrificed power quantity value semantics
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	fixed counter costs have a registered structural sample
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.ArastaInAGameTests	-	opponent cast filtering and actual blocking with the created Reach token
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Multiplayer.ArastaThreeSeatTests	-	each opposing seat casts its separate qualifying spell
 Majik.Core.Tests/Definitions/Cases/TriggerDefSpellCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	typed cast trigger equality and constructor constraints
 Majik.Core/Abilities/PermanentsBecomeTargetsCondition.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageInAGameTests	-	#6305: count distinct targets and capture the controller
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	#6305: retain ward's per-entry targeting operand

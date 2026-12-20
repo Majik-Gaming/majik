@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	opponent-spell-spider	Baseline	passed	ArastaInAGameTests.EveryReadingCreatesThePrintedSpiderForAnOpposingSpell	-
+triggered	opponent-spell-spider	ControlChange	passed	ArastaInAGameTests.AnAnnouncementUsesTheSourcesCurrentControllerAndAStackedFiringKeepsThatController	-
+triggered	opponent-spell-spider	LastKnownInformation	passed	ArastaInAGameTests.TheFiringCreatesTheSpiderEvenWhenArastaLeavesAndTheSpellIsCountered	-
+triggered	opponent-spell-spider	ThreeSeats	passed	ArastaInAGameTests.EachOfTheOtherTwoSeatsCanCastAQualifyingSpell [an opponent]	-
+triggered	opponent-spell-spider	Replacement	passed	ArastaInAGameTests.ATokenDoublerAppliesToTheOneFiringAndBothTokensHaveReach	-
+triggered	opponent-spell-spider	Copy	passed	ArastaInAGameTests.ACopiedArastaUsesItsOwnControllerToRecognizeAnOpponent	-

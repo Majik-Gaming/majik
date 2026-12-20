@@ -41,7 +41,7 @@ public sealed class FixedCreatureTokenSpellFamily : WholeLineFamily, IAbilitySou
             is EffectDef.CreateCreatureTokens tokens && Supported(tokens) && Print(tokens) == text ? tokens : null;
 
     private static bool Supported(EffectDef.CreateCreatureTokens tokens) =>
-        tokens.Count is QuantityDef.Fixed
+        tokens is { Count: QuantityDef.Fixed, Keywords: [] or ["Flying"] }
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
     private static string Print(EffectDef.CreateCreatureTokens tokens)
