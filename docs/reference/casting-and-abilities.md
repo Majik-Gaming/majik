@@ -239,6 +239,11 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
 
+Esika's Chariot creates its two Cat Tokens in one instruction. Creation replacements see the total count, and all the
+resulting tokens enter before their move events are announced (CR 614.16, 701.7a). A declared attack by the Chariot gives
+each firing one controlled token target. At resolution the firing rechecks that target and copies its copiable values
+through `TokenFactory.CreateCopiesAsync` (CR 508.3a, 603.3d, 608.2b, 707.2).
+
 A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
 template or legacy definition, or `EffectDef.Draw` in a typed spell definition.
 Both await `Fx.DrawCardsAsync` with the live resolution. The draw count can
@@ -298,6 +303,8 @@ The target phrase reader builds a battlefield selector from the printed terms in
 Decimate requires four declarations, and the same artifact creature can fill both the artifact and creature slots.
 After checking each slot's legality, the spell destroys the surviving objects simultaneously, with one attempt per
 object (CR 115.3, 601.2c, 608.2b, 608.2f).
+
+A typed target in your graveyard uses `Selector.CardsIn` with ownership outside the type and subtype alternatives. `TargetEvaluator` reads the chooser's graveyard and rechecks the held object on resolution (CR 109.5, 400.7, 608.2b). Returning that card to hand uses the same awaited zone move as other resolution effects. Paying a tap and sacrifice cost can move the source before that target is returned (CR 113.7a, 602.2b, 701.21a).
 
 "Attacking alone" reads the current attackers (CR 506.5). "Blocking this creature" reads the blocker assignment and the source object's identity (CR 509.1g, 509.4). A copied activation keeps its source, and an ability of a copied permanent uses the copy as its source (CR 707.2, 707.10b). "Commander" reads the designated card (CR 903.3).
 

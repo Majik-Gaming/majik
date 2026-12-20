@@ -3,4 +3,4 @@ Haven of the Spirit Dragon	hash	a52f71a93b0b009c
 Haven of the Spirit Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Haven of the Spirit Dragon	1	family:tap-for-mana(C)	{T}: Add {C}.
 Haven of the Spirit Dragon	2	RestrictedTapManaInAGameTests.ADeckBuiltHaven_PaysForADragonButNotOtherSpells, family:tap-for-mana(any color;Dragon)	{T}: Add one mana of any color. Spend this mana only to cast a Dragon creature spell.
-Haven of the Spirit Dragon	3	-	{2}, {T}, Sacrifice this land: Return target Dragon creature card or Ugin planeswalker card from your graveyard to your hand.
+Haven of the Spirit Dragon	3	family:graveyard-return-activation(2;Dragon;Ugin)	{2}, {T}, Sacrifice this land: Return target Dragon creature card or Ugin planeswalker card from your graveyard to your hand.
