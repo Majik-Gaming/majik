@@ -26,6 +26,8 @@ The ordinary trigger binder (`OracleTriggeredAbilityBinder`) scans the card's ow
 
 `PrintedLines.Of` keeps the source card and its text inputs with the numbered occurrences it classifies. Exact readers check that the supplied occurrence belongs to that classification and that the card's text inputs are current (CR 113.2c). Repeated wording retains a separate occurrence at each printed position.
 
+Surrak and Goreclaw uses the filtered entry frame to name the exact nontoken creature that entered. The counter placement and temporary haste resolve in printed order on that incarnation. The haste instruction still applies if counter placement is prevented (CR 400.7, 603.6a, 608.2c, 609.3). Its static keyword grant uses the live creature group with the source excluded (CR 109.5, 611.3a, 613.1f).
+
 ## Legality is per format
 
 Each row carries Scryfall's `legalities` per format (`CardEntity.Legalities`; read it through `LegalityIn(GameFormat)`). A game has a format (`GameOptions.Format`, `GameFacade.Format`; Modern by default). Legality is deck construction: `Majik.Core.Rules.DeckValidator` checks it and `Majik.Core.Api.DeckCheck`, which a client runs before building a game, adds the cards the engine cannot play. `GameFacade.Create` checks no deck and no rule of play refuses a card for its legality.
