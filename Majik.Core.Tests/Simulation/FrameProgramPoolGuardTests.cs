@@ -4,7 +4,10 @@ using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
+using Majik.Core.Stack;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -35,7 +38,7 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
     ]);
 
     [Fact]
-    public void EveryFrameOfADefinitionCard_IsBuiltAgainAsTheSameAbility_AndSelectedOnEveryRoute()
+    public async Task EveryFrameOfADefinitionCard_IsBuiltAgainAsTheSameAbility_AndSelectedOnEveryRoute()
     {
         using var game = new TestGame();
         var frames = new SortedDictionary<string, int>(StringComparer.Ordinal);
@@ -63,8 +66,12 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
                 // Selection checks the shape of an announcement. The game cases exercise legality.
                 again.SetChosenTargets(again.TargetRequests.Select(request =>
                     (IReadOnlyList<object>)Enumerable.Repeat<object>(card, request.MinTargets).ToArray()).ToArray());
-                TriggerProgram.Select(again, TriggerSite.StackSeated).Should().Be(TriggerCarry.Build, because);
-                TriggerProgram.Select(again, TriggerSite.StackSupplied).Should().Be(TriggerCarry.Build, because);
+                if (again.HasTypedMode) await CheckAnnouncedModes(game, again, because);
+                else
+                {
+                    TriggerProgram.Select(again, TriggerSite.StackSeated).Should().Be(TriggerCarry.Build, because);
+                    TriggerProgram.Select(again, TriggerSite.StackSupplied).Should().Be(TriggerCarry.Build, because);
+                }
             }
         }
 
@@ -74,5 +81,33 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         frames.Keys.Should().BeEquivalentTo(typeof(Majik.Core.Definitions.TriggerDef).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && typeof(Majik.Core.Definitions.TriggerDef).IsAssignableFrom(type)).Select(type => type.Name),
             "every shape of trigger is on some card, and so is exercised here");
+    }
+
+    private static async Task CheckAnnouncedModes(TestGame game, TriggeredAbility ability, string because)
+    {
+        TriggerSite[] routes = [TriggerSite.StackSeated, TriggerSite.StackSupplied];
+        foreach (var route in routes)
+            TriggerProgram.Select(ability, route).Should().Be(TriggerCarry.Unsupported, because);
+
+        var agent = game.Script(game.Alice);
+        var agents = new Dictionary<Player, IPlayerAgent> { [game.Alice] = agent };
+        var stack = game.Services.Stack;
+        for (var mode = 0; mode < ability.ModeRequest!.Modes.Count; mode++)
+        {
+            agent.QueueMode(mode);
+            game.Services.Triggers.EnqueuePending(ability);
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice, agents, game.Context());
+
+            var entry = stack.TargetableEntries().OfType<StackEntry>().Should().ContainSingle(because).Which;
+            var announced = entry.Object.Should().BeOfType<TriggeredAbility>(because).Subject;
+            announced.ModeOfEntry(entry.EntryId)!.Value.Choice.Should().Equal(mode);
+            foreach (var route in routes)
+            {
+                TriggerProgram.Select(announced, route, entry.EntryId).Should().Be(TriggerCarry.Build, because);
+                TriggerProgram.Select(announced, route).Should().Be(TriggerCarry.Unsupported, because);
+                TriggerProgram.Select(announced, route, Guid.Empty).Should().Be(TriggerCarry.Unsupported, because);
+            }
+            stack.Remove(entry).Should().BeTrue(because);
+        }
     }
 }

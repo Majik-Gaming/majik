@@ -44,7 +44,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #3938: the printed spell protection is bound separately from the resolution template (-8).
     // #6403: Ram Through carries its trample-excess instruction in a definition (-1).
     // Arcane Epiphany has a generated definition for its reduction and draw (-1).
-    private const int UnimplementedCount = 2288;
+    // Shamanic Revelation has a definition for both ordered paragraphs (-1).
+    private const int UnimplementedCount = 2287;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).

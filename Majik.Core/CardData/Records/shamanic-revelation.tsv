@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shamanic Revelation	hash	172e666f46dfe243	
+Shamanic Revelation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Shamanic Revelation	1	family:ordered-creature-draw-life-gain(draw)	Draw a card for each creature you control.
+Shamanic Revelation	2	family:ordered-creature-draw-life-gain(gain;4;power-at-least-4)	Ferocious — You gain 4 life for each creature you control with power 4 or greater.
