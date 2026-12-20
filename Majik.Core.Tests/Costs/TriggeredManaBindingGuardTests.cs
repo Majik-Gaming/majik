@@ -123,6 +123,17 @@ public sealed class TriggeredManaBindingGuardTests
     }
 
     [Fact]
+    public void GreatestPowerIncludesThePoolReadAndThresholdInItsSelector()
+    {
+        const int threshold = 1700;
+        var filter = ObjectFilter.YouControl & ObjectFilter.UnspentBelow(ManaColor.Green, threshold, ManaColor.White);
+        var greatestPower = Quantity.GreatestPower(Selector.Permanents(filter));
+        var effect = ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtSet(new PtFormula(greatestPower, null)));
+
+        effect.ManaRead.Should().Be(new ManaPoolRead(ReadsPool: true, Constants: threshold));
+    }
+
+    [Fact]
     public void EveryExpressionThatCanContainAPoolReaderIsTraversed()
     {
         Type[] expressions = [typeof(Majik.Core.Layers.Quantity), typeof(Majik.Core.Targeting.ObjectFilter), typeof(Majik.Core.Targeting.Selector),

@@ -33,21 +33,22 @@ namespace Majik.Core.Api.Tests.Families;
 [CatalogOwner(typeof(CreaturePowerDamageFamily))]
 [PlaysFamily(CreaturePowerDamageFamily.FamilyName)]
 [Trait("Category", "Guard")]
-public sealed class CreaturePowerDamageInAGameTests
+public sealed partial class CreaturePowerDamageInAGameTests
 {
     private const string Family = "line." + CreaturePowerDamageFamily.FamilyName;
     private const string BiteDown = "Bite Down";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableDictionary<string, string>.Empty;
 
-    public static bool Selects(CardEntity card) => card.Name == BiteDown;
+    public static bool Selects(CardEntity card) => card.Name is BiteDown or RamThrough;
 
     [Fact]
-    [ProvesFamily(Family, Scenario.Baseline)]
+    [ProvesFamily(Family, Scenario.Baseline, Partition = CreaturePowerDamageFamily.CreatureOrPlaneswalker)]
     public Task Baseline()
     {
         var proof = new CreaturePowerDamageProof();
-        return ProofRunner.For(proof).Baseline(Assert.Single(proof.PoolReadings));
+        return ProofRunner.For(proof).Baseline(Assert.Single(proof.PoolReadings,
+            reading => reading.Parameters == CreaturePowerDamageFamily.CreatureOrPlaneswalker));
     }
 
     [Theory]
@@ -64,20 +65,22 @@ public sealed class CreaturePowerDamageInAGameTests
     }
 
     [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    public async Task CompleteCardEntersAndPlaysInAStrictCommanderGame(int seats)
+    [InlineData(BiteDown, 2)]
+    [InlineData(BiteDown, 4)]
+    [InlineData(RamThrough, 2)]
+    [InlineData(RamThrough, 4)]
+    public async Task CompleteCardEntersAndPlaysInAStrictCommanderGame(string name, int seats)
     {
-        Assert.Empty(CardPlayability.RefusedIn([BiteDown], EmbeddedCardRepository.Shared, seats));
+        Assert.Empty(CardPlayability.RefusedIn([name], EmbeddedCardRepository.Shared, seats));
         const string body = "Rumbling Baloth";
         var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"],
-            Deck: [BiteDown, body, .. Enumerable.Repeat("Forest", 97)]);
+            Deck: [name, body, .. Enumerable.Repeat("Forest", 97)]);
         using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null,
             format: GameFormat.Commander, playersGame: true);
         var caster = seats == 4 ? game.Carol : game.Alice;
         var dealer = (Permanent)FromLibrary(caster, body, ZoneType.Battlefield);
         var recipient = (Permanent)FromLibrary(game.Bob, body, ZoneType.Battlefield);
-        var spell = FromLibrary(caster, BiteDown, ZoneType.Hand);
+        var spell = FromLibrary(caster, name, ZoneType.Hand);
         var hits = game.Record<DamageDealtEvent>();
         game.AddMana(caster, "{1}{G}");
         Assert.True(await game.CastAsync(caster, spell, dealer, recipient));
@@ -93,7 +96,6 @@ public sealed class CreaturePowerDamageInAGameTests
     }
 
     [Theory]
-    [InlineData("Ram Through")]
     [InlineData("Devouring Tendrils")]
     [InlineData("Rabid Bite")]
     [InlineData("Gravitic Punch")]
@@ -140,7 +142,7 @@ public sealed class CreaturePowerDamageInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.ThreeSeats)]
+    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = CreaturePowerDamageFamily.CreatureOrPlaneswalker)]
     public async Task TheTwoOffersUseTheCastersControllerAndOnlyTheSecondCanNameAPlaneswalker()
     {
         using var game = new TestGame(carol: new());
@@ -196,7 +198,7 @@ public sealed class CreaturePowerDamageInAGameTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    [ProvesFamily(Family, Scenario.ControlChange)]
+    [ProvesFamily(Family, Scenario.ControlChange, Partition = CreaturePowerDamageFamily.CreatureOrPlaneswalker)]
     public async Task CurrentControlMakesTheOriginalTargetsLegalButChangingEitherSlotStopsTheHit(bool changeDealer)
     {
         using var game = new TestGame();
@@ -222,12 +224,17 @@ public sealed class CreaturePowerDamageInAGameTests
     }
 
     [Theory]
-    [InlineData(true, true)]
-    [InlineData(false, true)]
-    [InlineData(true, false)]
-    [InlineData(false, false)]
-    [ProvesFamily(Family, Scenario.LastKnownInformation)]
-    public async Task NeitherSlotMayUseLastKnownInformationOrATargetThatStoppedBeingACreature(bool changeDealer, bool blink)
+    [InlineData(BiteDown, true, true)]
+    [InlineData(BiteDown, false, true)]
+    [InlineData(BiteDown, true, false)]
+    [InlineData(BiteDown, false, false)]
+    [InlineData(RamThrough, true, true)]
+    [InlineData(RamThrough, false, true)]
+    [InlineData(RamThrough, true, false)]
+    [InlineData(RamThrough, false, false)]
+    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = CreaturePowerDamageFamily.CreatureOrPlaneswalker)]
+    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = CreaturePowerDamageFamily.TrampleExcess)]
+    public async Task NeitherSlotMayUseLastKnownInformationOrATargetThatStoppedBeingACreature(string name, bool changeDealer, bool blink)
     {
         using var game = new TestGame();
         var dealer = (Permanent)game.Place(game.Alice, "Forest");
@@ -239,7 +246,8 @@ public sealed class CreaturePowerDamageInAGameTests
         game.Services.Effects.Register(PtEffects.AnimatedBasePt(dealer, 3, 7));
         game.Services.Effects.Register(PtEffects.AnimatedBasePt(recipient, 2, 8));
         var hits = game.Record<DamageDealtEvent>();
-        var spell = await Cast(game, game.Alice, dealer, recipient);
+        game.Services.Effects.Register(AbilityEffects.Grant(dealer, "Trample"));
+        var spell = await ScenarioKit.Cast(game, game.Alice, name, "{1}{G}", dealer, recipient);
         var changed = changeDealer ? dealer : recipient;
         var original = changed.Ref;
         if (blink)
@@ -267,7 +275,7 @@ public sealed class CreaturePowerDamageInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.Copy)]
+    [ProvesFamily(Family, Scenario.Copy, Partition = CreaturePowerDamageFamily.CreatureOrPlaneswalker)]
     public async Task ACopyRebindsBothSlotsToItsControllerAndAForkResolvesBothIndependently()
     {
         using var game = new TestGame();
@@ -305,7 +313,7 @@ public sealed class CreaturePowerDamageInAGameTests
     [Theory]
     [InlineData(0, 2)]
     [InlineData(1, 4)]
-    [ProvesFamily(Family, Scenario.Replacement)]
+    [ProvesFamily(Family, Scenario.Replacement, Partition = CreaturePowerDamageFamily.CreatureOrPlaneswalker)]
     public async Task TheRecipientsControllerOrdersReplacementAndOnlyActualDamageGainsLife(int order, int result)
     {
         using var game = new TestGame();

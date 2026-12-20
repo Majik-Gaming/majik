@@ -125,6 +125,19 @@ public sealed class PrintedParagraphScopeTests
     }
 
     [Theory]
+    [InlineData("LEVEL 2-3", "", false, SectionKind.None, "")]
+    [InlineData("LEVEL 2+", "LEVEL 1-2\n", false, SectionKind.LevelBand, "1-2")]
+    [InlineData("{G}: Level 3", "{G}: Level 2\n", true, SectionKind.ClassLevel, "2")]
+    public void AQuotedSectionDoesNotChangeTheSourcesSection(string quoted, string before, bool isClass,
+        SectionKind kind, string label)
+    {
+        var lines = LineSplitter.Lines(before + $"Target creature gains “Flying.\n{quoted}\nVigilance.”\nWard {{2}}", isClass);
+        Assert.Equal(PrintedParagraphContext.Quotation, lines[^3].Context);
+        Assert.Equal(PrintedParagraphContext.None, lines[^1].Context);
+        Assert.Equal(new LineSection(kind, label), lines[^1].Section);
+    }
+
+    [Theory]
     [InlineData("STATION 7+\n")]
     [InlineData("Target creature gains “Flying.\n")]
     public void StationAndQuotationContextCannotCrossFromOneFaceToAnother(string frontPrefix)

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overwhelming Stampede	hash	840463fef7f2f5f3	
+Overwhelming Stampede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Overwhelming Stampede	1	family:greatest-power-group-pump(trample)	Until end of turn, creatures you control gain trample and get +X/+X, where X is the greatest power among creatures you control.

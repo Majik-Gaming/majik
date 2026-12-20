@@ -41,6 +41,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CombatDamage = "combat-damage";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
+    internal const string EachCombatDouble = "each-combat-double";
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
@@ -60,7 +61,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun, EntryGoldCounter,
+        UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
+        EachCombatDouble, EntryGoldCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -71,6 +73,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
+            return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
@@ -132,6 +136,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this artifact" }, Count: 1 } put,
         Optional: false, If: null, Word: null, Targets.Count: 0,
     } && put.Counter == CounterType.Gold;
+
+    private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.EachCombat,
+        Effect: EffectDef.DoublePowerAndToughness doublePt,
+        If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && DoublePowerAndToughnessEffectFamily.IsTeam(doublePt.Who);
 
     private static bool IsEntryToughnessLife(TriggeredAbilityDef frame) => frame is
     {
@@ -260,7 +271,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // has no section label of its own.
         if (IsSpellCastPower(frame) && LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
         if ((frame.Effect is EffectDef.ExileTopForPlay || IsUpkeepTokenWithLandThreshold(frame)
-                || IsEntryToughnessLife(frame) || IsMandatoryPlayerCastCounter(frame) || IsEntryGoldCounter(frame))
+                || IsEntryToughnessLife(frame) || IsMandatoryPlayerCastCounter(frame)
+                || IsEachCombatDouble(frame) || IsEntryGoldCounter(frame))
             && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } &&
@@ -378,6 +390,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.CombatDamageSelf => CombatDamage,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourStep => Step,
+        TriggerDef.EachCombat => EachCombatDouble,
         TriggerDef.Expend => Expend,
         TriggerDef.SpellCast => SpellCastDraw,
         TriggerDef.BecomesTarget => BecomesTargetDamage,

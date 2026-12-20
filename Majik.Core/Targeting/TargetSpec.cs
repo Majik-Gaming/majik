@@ -69,6 +69,9 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     public static TargetSpec CreatureYouControl() => Target("target creature you control");
     /// <summary>"target creature you don't control".</summary>
     public static TargetSpec CreatureYouDontControl() => Target("target creature you don't control");
+    internal static TargetSpec CreaturePermanentYouDontControl { get; } = new(
+        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls), 1, 1, TargetRules.None)
+    { Description = "target creature you don't control" };
     /// <summary>"target creature an opponent controls".</summary>
     public static TargetSpec CreatureAnOpponentControls() => Target("target creature an opponent controls");
     /// <summary>"any target" (CR 115.4: a creature, a player, a planeswalker or a battle).</summary>
