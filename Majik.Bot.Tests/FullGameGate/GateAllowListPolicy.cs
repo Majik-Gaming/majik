@@ -138,7 +138,7 @@ public sealed class GitHubIssueState
               id
               number
               state
-              repository { nameWithOwner }
+              repository { nameWithOwner visibility }
             }
           }
         }
@@ -261,10 +261,12 @@ public sealed class GitHubIssueState
 
         var node = Property(Property(doc.RootElement, "data"), "node");
         var number = Property(node, "number");
+        var repository = Property(node, "repository");
         if (StringProperty(node, "__typename") != "Issue"
             || StringProperty(node, "id") != nodeId
             || number.ValueKind != JsonValueKind.Number || !number.TryGetInt32(out var actualIssue) || actualIssue != issue
-            || !string.Equals(StringProperty(Property(node, "repository"), "nameWithOwner"), _repository,
+            || StringProperty(repository, "visibility") != "PUBLIC"
+            || !string.Equals(StringProperty(repository, "nameWithOwner"), _repository,
                 StringComparison.OrdinalIgnoreCase))
         {
             problem = "the GitHub GraphQL answer did not identify the requested legacy issue";
@@ -309,7 +311,7 @@ public sealed class GitHubIssueState
                 {
                     // An error page served as success is a transient fault too.
                     var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
-                    using var parsed = JsonDocument.Parse(body);
+                    using var parsed = JsonDocument.Parse(body, new JsonDocumentOptions { AllowDuplicateProperties = false });
                     problem = null;
                     return body;
                 }
@@ -321,6 +323,7 @@ public sealed class GitHubIssueState
                 usedUp = response.Headers.TryGetValues("x-ratelimit-remaining", out var left) && left.FirstOrDefault() == "0";
                 if (usedUp) problem += ", the hour's rate limit is used up";
             }
+            catch (JsonException) { problem = "GitHub returned invalid JSON"; }
             catch (Exception e) { problem = $"{e.GetType().Name}: {e.Message}"; }
 
             if (usedUp || attempt >= _attempts)

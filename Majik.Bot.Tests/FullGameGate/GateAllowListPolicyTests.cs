@@ -142,7 +142,7 @@ public sealed class GateAllowListPolicyTests
         new(github, LegacyGateIssues.Repository, token, attempts: 3, wait: _ => { });
 
     private static HttpResponseMessage GraphIssue(int issue, string state, string? id = null,
-        string type = "Issue", string repository = LegacyGateIssues.Repository, bool errors = false)
+        string type = "Issue", string repository = LegacyGateIssues.Repository, bool errors = false, string? visibility = "PUBLIC")
     {
         var data = new
         {
@@ -152,7 +152,7 @@ public sealed class GateAllowListPolicyTests
                 id = id ?? LegacyGateIssues.NodeIds[issue],
                 number = issue,
                 state,
-                repository = new { nameWithOwner = repository },
+                repository = visibility is null ? (object)new { nameWithOwner = repository } : new { nameWithOwner = repository, visibility },
             },
         };
         return errors ? Json(JsonSerializer.Serialize(new { data, errors = new[] { new { message = "private fixture detail" } } }))
@@ -164,7 +164,8 @@ public sealed class GateAllowListPolicyTests
         request.Method.Should().Be(HttpMethod.Post);
         request.AuthorizationScheme.Should().Be("Bearer");
         using var payload = JsonDocument.Parse(request.Body);
-        payload.RootElement.GetProperty("query").GetString().Should().Contain("node(id: $id)");
+        payload.RootElement.GetProperty("query").GetString().Should().Contain("node(id: $id)")
+            .And.Contain("repository { nameWithOwner visibility }");
         payload.RootElement.GetProperty("variables").GetProperty("id").GetString().Should().Be(LegacyGateIssues.NodeIds[issue]);
     }
 
@@ -291,6 +292,8 @@ public sealed class GateAllowListPolicyTests
     [InlineData("wrong number")]
     [InlineData("wrong type")]
     [InlineData("wrong repository")]
+    [InlineData("private repository")]
+    [InlineData("missing visibility")]
     [InlineData("wrong state")]
     [InlineData("partial data")]
     [InlineData("malformed data")]
@@ -303,6 +306,8 @@ public sealed class GateAllowListPolicyTests
             "wrong number" => GraphIssue(3902, "CLOSED", id: LegacyGateIssues.NodeIds[issue]),
             "wrong type" => GraphIssue(issue, "CLOSED", type: "PullRequest"),
             "wrong repository" => GraphIssue(issue, "CLOSED", repository: "other/repo"),
+            "private repository" => GraphIssue(issue, "OPEN", visibility: "PRIVATE"),
+            "missing visibility" => GraphIssue(issue, "OPEN", visibility: null),
             "wrong state" => GraphIssue(issue, "MERGED"),
             "partial data" => GraphIssue(issue, "CLOSED", errors: true),
             _ => Json("""{"data":{"node":[]}}"""),
@@ -312,6 +317,23 @@ public sealed class GateAllowListPolicyTests
         states.IsOpen(issue).Should().BeNull();
         states.ProblemWith(issue).Should().NotBeNull().And.NotContain("private fixture detail");
         github.Asked.Should().HaveCount(2);
+    }
+
+    [Theory]
+    [InlineData("OPEN", "CLOSED")]
+    [InlineData("CLOSED", "OPEN")]
+    public async Task LegacyLookup_RejectsConflictingStateProperties(string first, string second)
+    {
+        const int issue = 3899;
+        using var valid = GraphIssue(issue, second);
+        var body = await valid.Content.ReadAsStringAsync();
+        var ambiguous = body.Replace($"\"state\":\"{second}\"", $"\"state\":\"{first}\",\"state\":\"{second}\"");
+        ambiguous.Should().NotBe(body);
+        var github = new FakeGitHub((_, call) => call == 1 ? new HttpResponseMessage(HttpStatusCode.Gone) : Json(ambiguous));
+        var states = LegacyReader(github);
+
+        states.IsOpen(issue).Should().BeNull();
+        states.ProblemWith(issue).Should().Be("GitHub returned invalid JSON");
     }
 
     [Fact]
