@@ -213,6 +213,7 @@ Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definit
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: case discovery, text and resolution failures
 Majik.Core.Tests/Definitions/Cases/*Departure*.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6085: independent expectations in case source files
 Majik.Core.Tests/Definitions/Cases/Frames/RuleEffectsCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	#6278: static combat rule frame cases
+Majik.Core.Tests/Definitions/Cases/Frames/LibraryTopPermissionDefCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Private look and power-filtered cast are distinct typed records
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6085: record discovery and shared case instantiation
 Majik.Core.Tests/Definitions/Cases/EffectDefShufflePermanentAndRevealCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	#6617: shuffle and reveal record discovery
 Majik.Core.Tests/Definitions/Cases/DefinitionCases.cs	Majik.Core.Tests	class	Definitions.DepartureCaseTests	0.049	#6085: departure discovery and shared case instantiation
@@ -797,6 +798,11 @@ Majik.Core/Payments/ManaAvailability.cs	Majik.Core.Api.Tests	class	LibraryTopSna
 Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Only the dry cast reads the projected library, including nested checks
 Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library reads during a payment probe agree with the proposal and preserve public visibility
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library spell commits one move when it becomes cast
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	A selected library permission grants haste at cast publication
+Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Permission choice survives the costs of proposing a qualifying top card
+Majik.Core.Api/GameFacade.Replay.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Replay distinguishes two same-price cast offers after cancellation
+Majik.Core/Definitions/Frames/LibraryTopPermissionsDef.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Private top-card sight and casting follow the source and its controller
+Majik.Core/CardText/Families/LibraryTopPermissionFamilies.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Whole printed permission lines, parameters and real two- and four-seat games
 Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	CastOptionsInAGameTests	-	A library spell keeps the exact permission and alternative price used to propose it
 Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Tests	class	Zones.CommittedDestructionResultsTests	-	Only committed original moves contribute to a destruction result
 Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Count redirected destruction, preserve the source incarnation and award counters together

@@ -27,6 +27,8 @@ internal sealed record CastOption(
     IReadOnlyList<IAdditionalCost>? Additional,
     bool? BackFace = null)
 {
+    internal bool? LibraryHaste { get; init; }
+
     internal FaceSelection? SelectedFace => Alternative is FaceDownCastCost ? null : BackFace switch
     {
         true => FaceSelection.Back,
@@ -216,7 +218,13 @@ internal static class CastOptions
             {
                 if (option.Kind is SuspendKind or FuseKind) continue;
                 if (option.Kind is BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
-                yield return option with { Zone = permitted.Zone, Label = $"{option.Label} {from}" };
+                yield return option with
+                {
+                    Id = permitted.GrantsCastHaste ? option.Id + PlayPermissions.TopHasteWaySuffix : option.Id,
+                    Zone = permitted.Zone,
+                    Label = $"{option.Label} {from}" + (permitted.GrantsCastHaste ? " with haste" : ""),
+                    LibraryHaste = permitted.Zone == ZoneType.Library ? permitted.GrantsCastHaste : null,
+                };
             }
             yield break;
         }
