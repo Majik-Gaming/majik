@@ -47,7 +47,7 @@ public static class LineText
         {
             if (line.Number == 0) continue;
             var exact = line.RecordText == text;
-            if (!IsUnconditional(line) && !(includeModal && IsUnconditionalModal(line)))
+            if (!IsUnconditional(line) && !(exact && includeModal && IsUnconditionalModal(line)))
             {
                 if (exact || HasScopedBody(line, text)) return null;
                 continue;
