@@ -571,6 +571,11 @@ Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourc
 Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
+Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment
+Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay
+Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRiderCastInAGameTests	-	committed delays and immediate modifiers use their original timing
+Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	the exact mana spend is classified before later costs are paid
+Majik.Core/Definitions/Frames/ManaRiderDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed mana riders have a structural example
 Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: current mana colours in the client snapshot
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: basic deck shells with and without a basic type
 Majik.Core/CardData/NamedCardFactory.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: both basic-land binders use the same printed-mana fallback

@@ -80,6 +80,10 @@ public abstract partial record EffectDef
             return ValueTask.CompletedTask;
         }
 
+        /// <summary>CR 400.7a, 702.10. Haste given to a spell follows the permanent that spell becomes.</summary>
+        internal static void GrantHasteThroughResolution(Cards.Permanent spell) =>
+            spell.ActiveEffects!.Register(AbilityEffects.GrantUntilEndOfTurn(spell, "Haste", ObjectTracking.NextBattlefieldObject));
+
         /// <summary>One keyword given to one permanent until end of turn (CR 613.1f). Protection is an ability object
         /// that the protection rules read (CR 702.16), and a keyword that is a triggered ability is one that triggers
         /// (<see cref="Abilities.KeywordTriggers"/>), so each is given as one; the other keywords are read by name.</summary>
