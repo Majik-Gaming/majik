@@ -515,6 +515,9 @@ Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Tests	clas
 Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	fixed token count and characteristics after resolution
 Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	class	CardText.Families.RemoveSourceCountersCostFamilyTests	-	fixed counter quantities and the exact source reference
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
+Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificedPowerDrawInAGameTests	-	Greater Good ordered resolution and saved object costs
+Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificedPowerDrawWriterTests	-	Exact ordinary printed occurrences and nearby refusals
+Majik.Core/Definitions/Quantities/SacrificedPower.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Sacrificed power quantity value semantics
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	fixed counter costs have a registered structural sample
 Majik.Core.Tests/Definitions/Cases/TriggerDefSpellCastCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	typed cast trigger equality and constructor constraints
