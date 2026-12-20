@@ -307,6 +307,9 @@ public abstract class ContinuousEffect : IHoldsObjects
         {
             case ObjectTracking.ThisObject: Tracks(card); break;
             case ObjectTracking.NextBattlefieldObject: TracksNextBattlefieldIncarnation(card); break;
+            case ObjectTracking.CommittedSpell:
+                if (TrackedObject.CommittedSpell(card) is { } spell) (_tracked ??= new()).Add(spell);
+                break;
         }
     }
 
@@ -429,6 +432,8 @@ public enum ObjectTracking
     /// (a type chosen when the card is built), which applies to whatever
     /// object the card is on the battlefield.</summary>
     None,
+    /// <summary>CR 400.7a: a spell and the permanent it becomes directly on resolution.</summary>
+    CommittedSpell,
 }
 
 public sealed class CreatureCharacteristics : PermanentCharacteristics

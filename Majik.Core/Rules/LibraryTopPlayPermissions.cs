@@ -171,7 +171,7 @@ public static class LibraryTopPlayPermissions
         return MayCastTopCard(controller, top) ? top : null;
     }
 
-    /// <summary>Who can see this library's top card under its standing permissions.</summary>
+    /// <summary>The standing visibility granted for this library. A specific card is also subject to the top position and CR 401.5.</summary>
     public static LibraryTopVisibility VisibilityOfTop(Player controller) =>
         controller is null ? LibraryTopVisibility.Hidden : ZonePlayPermissions.TopVisibility(controller);
 
@@ -185,7 +185,9 @@ public static class LibraryTopPlayPermissions
         // Direct placement can provisionally remove the top card before ZoneService sees it.
         var wasTop = card is Card { HeldBy: null, RemovedFrom: { Index: 0 } removed } && removed.Zone == library;
         if (!wasTop && !ReferenceEquals(TopOfLibrary(owner), card)) return LibraryTopVisibility.Hidden;
-        return VisibilityOfTop(owner);
+        var visibility = VisibilityOfTop(owner);
+        return visibility != LibraryTopVisibility.Hidden && owner.Game?.LibraryTopSight?.Allows(owner, card) == false
+            ? LibraryTopVisibility.Hidden : visibility;
     }
 
     /// <summary>Install a fresh per-game store.</summary>

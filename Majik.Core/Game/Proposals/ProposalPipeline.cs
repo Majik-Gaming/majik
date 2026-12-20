@@ -3,6 +3,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Game.Proposals;
@@ -13,7 +14,10 @@ internal record StageContext(
     IEventBus Events,
     GameContext Game,
     IPlayerAgent Agent,
-    ProposalJournal Journal);
+    ProposalJournal Journal)
+{
+    internal LibraryTopProposalVisibility.Scope LibraryTopSight { get; set; }
+}
 
 /// <summary>One lettered step of proposing a spell or an ability (CR 601.2,
 /// 602.2).</summary>
@@ -142,6 +146,8 @@ internal static class ProposalPipeline
         where TContext : StageContext
     {
         var rule = stages[0].Rule;
+        using var libraryTopSight = proposal.PayingPlayer.Game?.BeginLibraryTopProposal() ?? default;
+        context.LibraryTopSight = libraryTopSight;
         try
         {
             foreach (var stage in stages)
@@ -182,12 +188,14 @@ internal static class ProposalPipeline
         {
             var ex = new InvalidOperationException("The proposal could not continue after a player left (CR 732.1).");
             var kept = context.Journal.Reverse();
+            libraryTopSight.Dispose();
             reversed(proposal, rule, ex, kept);
             throw ex;
         }
         catch (Exception ex) when (!happened())
         {
             var kept = context.Journal.Reverse();
+            libraryTopSight.Dispose();
             reversed(proposal, rule, ex, kept);
             throw;
         }

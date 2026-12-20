@@ -116,6 +116,7 @@ public sealed class SpellCastFlow
         // it, refuse the move entirely.
         // A special action's cost is no spell's and no ability's (CR 116.2g),
         // so mana with a spend restriction does not pay it (CR 106.6).
+        using var libraryTopSight = caster.Game?.BeginLibraryTopProposal() ?? default;
         var tax = TotalCost.OfMana(ValueObjects.ManaCost.Parse("{3}"), Mana.ManaSpendContext.None, what: card.Name);
         var taxContext = PaymentContextFor(caster, _eventBus);
         var receipt = agent is null

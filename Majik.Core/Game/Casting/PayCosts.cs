@@ -1,4 +1,3 @@
-using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -44,21 +43,7 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
             payment.WhenPaid?.Invoke(receipt);
         }
         return proposal with { PaidObjects = receipt.PaidObjects, Spent = Majik.Core.Mana.ManaSpent.Of(receipt.Spent),
-            SpendTriggers = receipt.SpendTriggers, CastRiders = CastRidersOf(receipt) };
-    }
-
-    /// <summary>CR 106.6a — the rider of each unit the payment spent that triggers once the spell is cast. No
-    /// allocation when no unit has one.</summary>
-    private static ImmutableArray<Majik.Core.Mana.ManaRider> CastRidersOf(PaymentReceipt receipt)
-    {
-        ImmutableArray<Majik.Core.Mana.ManaRider>.Builder? riders = null;
-        foreach (var unit in receipt.Spent)
-        {
-            if (unit.Rider is not { TriggersWhenCast: true } rider) continue;
-            riders ??= ImmutableArray.CreateBuilder<Majik.Core.Mana.ManaRider>();
-            riders.Add(rider);
-        }
-        return riders?.ToImmutable() ?? [];
+            SpendTriggers = receipt.SpendTriggers, CastRiders = receipt.CastRiders };
     }
 
     /// <summary>What the spell, and the permanent it becomes, knows about its
