@@ -1,0 +1,5 @@
+card	line	proved by	text
+Undergrowth Leopard	hash	dec04e6f13060d80	
+Undergrowth Leopard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Cat 2/2
+Undergrowth Leopard	1	family:combat-keyword(vigilance)	Vigilance
+Undergrowth Leopard	2	family:destroy-target(paid-sacrifice;artifact or enchantment)	{1}, Sacrifice this creature: Destroy target artifact or enchantment.
