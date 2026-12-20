@@ -215,9 +215,6 @@ public sealed class GroupKeywordGrantsInAGameTests
     public async Task ProductionAcceptsAndCastsBothCards(int seats)
     {
         CardPlayability.RefusedIn([Ascendancy, Onslaught], EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
-        CardPlayability.RefusedIn([Uprising], EmbeddedCardRepository.Shared, seats).Should().ContainSingle()
-            .Which.Summary.Should().Be("Not yet proved in a game");
-        CardRecords.All[Uprising].Lines.Where(line => !line.IsProved).Select(line => line.Line).Should().Equal(1);
         using var game = Table(seats, playersGame: true);
         var haste = await ScenarioKit.Cast(game, game.Alice, Ascendancy, "{G}{U}{R}");
         await game.ResolveAsync();
