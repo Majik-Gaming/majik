@@ -1,10 +1,14 @@
 using System.Collections.Immutable;
+using System.Text.Json;
+using Majik.Core.Api.BotReplay;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -133,6 +137,33 @@ public sealed partial class ManaGeyserInAGameTests
     }
 
     [Fact]
+    public async Task OnlyTheCopyProducedTheManaSpentOnLightningBolt()
+    {
+        using var game = new TestGame();
+        Tapped(game, game.Alice, "Mountain");
+        var original = await Cast(game, game.Alice);
+        var originalSource = original.SourceObject!.Value;
+        await SpellCopier.PushCopyOfTopSpellAsync(game.Services.Stack, original, game.Services.Decisions,
+            game.Context(game.Bob), game.Bob);
+        var copy = Assert.IsType<Spell>(game.Services.Stack.Top);
+        Assert.True(copy.IsCopy);
+        Assert.NotEqual(original.Id, copy.Id);
+
+        await game.ResolveAsync();
+
+        Assert.Empty(game.Alice.ManaPool.Units);
+        var unit = Assert.Single(game.Bob.ManaPool.Units);
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Bob, bolt, game.Alice));
+
+        var paid = Assert.IsType<Spell>(game.Services.Stack.Top).ManaSpent;
+        Assert.Equal(0, paid.From(originalSource));
+        Assert.Equal(copy.Id, unit.Source.CardId);
+        Assert.Equal(new SpentMana(ManaColor.Red, unit.Source, Snow: false), Assert.Single(paid.Units));
+        Assert.Empty(game.Bob.ManaPool.Units);
+    }
+
+    [Fact]
     public async Task TheCopyAndForkCountOpponentLandsForTheirOwnController()
     {
         using var game = new TestGame(carol: new());
@@ -159,12 +190,68 @@ public sealed partial class ManaGeyserInAGameTests
         }
 
         AssertMana(fork.Game.Players[0], original.SourceObject!.Value, 1);
-        AssertMana(fork.Game.Players[1], forkedCopy.SourceObject!.Value, 2);
+        AssertMana(fork.Game.Players[1], ManaUnit.SourceOf(forkedCopy), 2);
         Assert.True(mutableLand.IsTapped);
         Assert.Empty(game.Bob.ManaPool.Units);
         await game.ResolveAsync();
         AssertMana(game.Alice, original.SourceObject!.Value, 2);
-        AssertMana(game.Bob, copy.SourceObject!.Value, 3);
+        AssertMana(game.Bob, ManaUnit.SourceOf(copy), 3);
+    }
+
+    [Fact]
+    public async Task ACopyKeepsItsSnowCharacteristicAndUsesItsControllerForManaReplacement()
+    {
+        using var game = new TestGame();
+        var definition = CardDefinition.Sorcery("Snow mana spell", "{0}")
+            .WithSupertype(CardSupertype.Snow)
+            .Spell(static _ => { }, new EffectDef.AddMana(ManaColor.Red, QuantityDef.Of(1))).Build();
+        var card = game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        Assert.True(await game.CastAsync(game.Alice, card));
+        var original = Assert.IsType<Spell>(game.Services.Stack.Top);
+        game.Services.Replacements.Register(new ReplaceColoredMana(game.Bob, ManaColor.White));
+        await SpellCopier.PushCopyOfTopSpellAsync(game.Services.Stack, original, game.Services.Decisions,
+            game.Context(game.Bob), game.Bob);
+        var copy = Assert.IsType<Spell>(game.Services.Stack.Top);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(new ManaUnit(ManaColor.Red, original.SourceObject!.Value, null, null, ManaDuration.Step) { Snow = true },
+            Assert.Single(game.Alice.ManaPool.Units));
+        Assert.Equal(new ManaUnit(ManaColor.White, ManaUnit.SourceOf(copy), null, null, ManaDuration.Step) { Snow = true },
+            Assert.Single(game.Bob.ManaPool.Units));
+    }
+
+    [Fact]
+    public async Task LegacyRitualManaAlsoKeepsTheSpellCopyAsItsSource()
+    {
+        using var game = new TestGame();
+        var ritual = game.Place(game.Alice, "Pyretic Ritual", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1R");
+        Assert.True(await game.CastAsync(game.Alice, ritual));
+        var original = Assert.IsType<Spell>(game.Services.Stack.Top);
+        await SpellCopier.PushCopyOfTopSpellAsync(game.Services.Stack, original, game.Services.Decisions,
+            game.Context(game.Alice), game.Alice);
+        var copy = Assert.IsType<Spell>(game.Services.Stack.Top);
+
+        await game.ResolveAsync();
+
+        var from = ManaUnit.SourceOf(copy);
+        Assert.Equal(copy.Id, from.CardId);
+        Assert.NotEqual(original.SourceObject, from);
+        Assert.Equal(3, game.Alice.ManaPool.Units.Count(unit => unit.Source == original.SourceObject));
+        Assert.Equal(3, game.Alice.ManaPool.Units.Count(unit => unit.Source == from));
+        Assert.Equal(6, game.Alice.ManaPool.Total);
+
+        var selected = game.Alice.ManaPool.Units.First(unit => unit.Source == from);
+        var request = TestPayments.Request(game.Alice, "{R}");
+        var answer = PaymentAnswer.Of(new PaymentPlan([], [new UnitAssignment(selected, CostSymbol.Of(ManaColor.Red))], []));
+        var json = JsonSerializer.Serialize(BotDecisionCodec.EncodePayment(answer));
+        var restored = JsonSerializer.Deserialize<BotDecisionPayload>(json)!;
+        var decoded = BotDecisionCodec.DecodePayment(restored, game.Context(game.Alice), request);
+        Assert.Equal(selected, Assert.Single(decoded.Plan!.Assignments).Unit);
+        Assert.Null(request.Check(decoded));
     }
 
     [Theory]

@@ -451,6 +451,7 @@ public class Stack
             // in the destination's object memory and its view contains only values (CR 608.2h).
             PaidObjects = original.PaidObjects,
             CopiedManaValueBasis = original.CopiedManaValueBasis,
+            CopiedSnowSource = original.CopiedSnowSource,
             // CR 707.2, 707.10: isolate the per-seat views and the permanent's
             // characteristic functions as we do for a copy on the battlefield.
             CopiedAppearance = (ICardObservation?)rebinder.Rebind(original.CopiedAppearance),

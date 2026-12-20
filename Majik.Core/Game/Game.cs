@@ -396,6 +396,7 @@ public sealed partial class Game
     /// </summary>
     public Card? TryGet(ObjectRef reference)
     {
+        if (reference.IsSpellCopy) return null;
         foreach (var player in Players)
         {
             foreach (var permission in player.ManaPaymentPermissions)

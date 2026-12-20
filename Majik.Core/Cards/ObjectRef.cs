@@ -15,10 +15,19 @@ namespace Majik.Core.Cards;
 /// <para>What it does not name: a spell as a target. A copy of a spell shares
 /// the original's card (CR 707.10), so a reference to the card cannot tell the
 /// copy from the original; a spell or ability on the stack is named by its
-/// stack object (<see cref="Majik.Core.Targeting.HeldTarget.StackObject"/>).</para>
+/// stack object (<see cref="Majik.Core.Targeting.HeldTarget.StackObject"/>). Mana provenance
+/// can also store a cardless spell copy's stack object ID with a reserved incarnation (CR 106.3).
+/// It has no physical card to resolve.</para>
 /// </summary>
 /// <param name="CardId">The card's <see cref="Card.InstanceId"/>: the same in a
-/// simulated copy, so a reference taken in the live game resolves to the copy's
-/// card there.</param>
-/// <param name="Incarnation">How many zone changes the card had made.</param>
-public readonly record struct ObjectRef(Guid CardId, int Incarnation);
+/// simulated game. For a cardless source of mana, the stack spell ID.</param>
+/// <param name="Incarnation">How many zone changes the card had made, or the reserved spell copy tag.</param>
+public readonly record struct ObjectRef(Guid CardId, int Incarnation)
+{
+    // Card incarnations are nonnegative. A spell copy is a cardless object (CR 112.1a, 707.10).
+    // The tag keeps mana provenance distinct while reusing the recorded source ID and incarnation.
+    private const int SpellCopyIncarnation = -1;
+
+    internal static ObjectRef ForSpellCopy(Guid spellId) => new(spellId, SpellCopyIncarnation);
+    internal bool IsSpellCopy => Incarnation == SpellCopyIncarnation;
+}
