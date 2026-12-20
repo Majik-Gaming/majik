@@ -25,6 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 {
     private const string Expected = "expected";
+    private const string DiscoveredReading = "discovered-reading";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
@@ -61,7 +62,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (TriggeredPartitionGame.For(PartitionOf(node)) is not null) return;
+        if (TriggeredPartitionGame.For(PartitionOf(node)) is not null)
+        {
+            scene.Facts[DiscoveredReading] = node;
+            return;
+        }
         if (IsQualifiedAttackStun(node) || IsAttackingSubtypeToken(node)
             || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             scene.Facts[Expected] = Line(node);
@@ -102,8 +107,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
-        if (TriggeredPartitionGame.For(PartitionOf(node)) is { } partition)
-            return partition.Play(scene.Game, omitLine ? null : frame);
+        if (scene.Facts.TryGetValue(DiscoveredReading, out var original) && original is LineReading printed
+            && TriggeredPartitionGame.For(PartitionOf(printed)) is { } partition)
+            return partition.Play(scene.Game, printed, omitLine ? null : frame);
         if (IsAttackingSubtypeToken(node))
             return AttackingSubtypeTokenGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
@@ -191,7 +197,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("create a", "create two", StringComparison.Ordinal));
         }
         if (TriggeredPartitionGame.For(PartitionOf(node)) is { } proof)
-            foreach (var changed in proof.Mutations(line)) yield return With(changed);
+            foreach (var changed in proof.MutateReadings(node)) yield return changed;
         if (IsExpendOpponentDamage(node))
         {
             var (_, damage) = ExpendOpponentDamageInAGameTests.Expected(node);
@@ -653,12 +659,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)
                 ? null : TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
-            // Isolate the printed line before entry or copying: tokens this
-            // line creates can themselves fire a sibling's ability (CR 603.2).
-            var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
-            if (siblings.Length > 0)
-                game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility
-                    { Program: TriggerProgram.FrameProgram program } && siblings.Contains(program.Frame));
+            IsolatePrintedTrigger(game, line, lines);
             if (words?.EntersItself == true)
             {
                 await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
@@ -670,6 +671,15 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             else
                 await TriggeredLineGames.Play(game, table.You, table.Foe, words, null, source);
         }
+    }
+
+    // Isolate the printed line before entry or copying: its event can itself fire a sibling's ability (CR 603.2).
+    internal static void IsolatePrintedTrigger(TestGame game, FoundLine line, IReadOnlyList<FoundLine> lines)
+    {
+        var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
+        if (siblings.Length > 0)
+            game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility
+                { Program: TriggerProgram.FrameProgram program } && siblings.Contains(program.Frame));
     }
 
     // The card comes onto your battlefield now: yours from your hand, another player's taken (CR 110.2), or a token copy of

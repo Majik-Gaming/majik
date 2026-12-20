@@ -42,8 +42,9 @@ public sealed partial class PlayExiledCardFamily : INodeFamily<EffectDef.PlayExi
 
     public string Render(EffectDef.PlayExiledCard node, IRenderer renderer)
     {
-        if (node.If is null) return Words;
+        var words = node.AtMostOne ? "You may play one of them without paying its mana cost" : Words;
+        if (node.If is null) return words;
         var condition = renderer.Render(NodeKind.Condition, node.If);
-        return $"{Words} if {char.ToLowerInvariant(condition[0])}{condition[1..]}";
+        return $"{words} if {char.ToLowerInvariant(condition[0])}{condition[1..]}";
     }
 }

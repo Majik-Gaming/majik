@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon Tempest	hash	07e9efd9103a5fcc	
+Dragon Tempest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Dragon Tempest	1	family:triggered(object-enters-yours;Whenever a creature you control with flying enters^ it gains haste until end of turn.)	Whenever a creature you control with flying enters, it gains haste until end of turn.
+Dragon Tempest	2	family:triggered(counted-entry-damage;Whenever a Dragon you control enters^ it deals X damage to any target^ where X is the number of Dragons you control.)	Whenever a Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.

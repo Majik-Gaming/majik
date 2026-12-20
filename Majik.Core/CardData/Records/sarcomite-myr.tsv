@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sarcomite Myr	hash	c81bd5b25368275a	
+Sarcomite Myr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Phyrexian Myr 2/1
+Sarcomite Myr	1	family:self-keyword-grant({2};Flying)	{2}: This creature gains flying until end of turn.
+Sarcomite Myr	2	family:sacrifice-source-fixed-draw({2};1;untapped;creature)	{2}, Sacrifice this creature: Draw a card.

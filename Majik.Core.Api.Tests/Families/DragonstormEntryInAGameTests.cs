@@ -32,6 +32,23 @@ public sealed partial class DragonstormEntryInAGameTests
     private const string Family = "line." + TriggeredLineFamily.FamilyName;
 
     [Theory]
+    [InlineData("When a Dragon enters, you may draw a card.", false)]
+    [InlineData("When another nontoken creature you control enters, you may draw a card.", false)]
+    [InlineData("When a creature you control with power 4 or greater enters, you may draw a card.", false)]
+    [InlineData("Whenever a Dragon enters, you may draw a card.", true)]
+    public async Task OnlyProvedOptionalEntryWordingReachesTheProofGame(string text, bool supported)
+    {
+        var card = new CardEntity
+        {
+            Name = "Optional Entry Fixture", TypeLine = "Enchantment", Layout = "normal", ManaCost = "{2}{G}", OracleText = text,
+        };
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(card, text);
+        if (reading is not null) await ProofRunner.For(new TriggeredLineProof()).Baseline(reading);
+        Assert.Equal(supported, reading is not null);
+    }
+
+    [Theory]
     [InlineData(Search)]
     [InlineData(Return)]
     public async Task EachPartitionRejectsItsChangedWords(string partition)

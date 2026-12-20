@@ -182,6 +182,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"When this creature enters, draw a card.\"")]
     [InlineData("Dragonmaster Outcast", "CardName = \"Dragonmaster Outcast\"", "CardName = \"Deceptive Frostkite\"")]
     [InlineData("Deceptive Frostkite", "new AbilityDef.Keyword(\"Flying\")", "new AbilityDef.Keyword(Name: \"{U}\")")]
+    [InlineData("Frontier Siege", "new EffectDef.AddFixedMana(\"{G}{G}\")", "new EffectDef.AddFixedMana(Mana: \"{2/G}\")")]
+    [InlineData("Frontier Siege", "new EffectDef.AddFixedMana(\"{G}{G}\")", "new EffectDef.AddFixedMana(Cost: \"{G}{G}\")")]
     [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",
         "new CostDef.RemoveCounters(CounterType.Gold, 1, PrintedReference: \"this creature\")")]
     [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",

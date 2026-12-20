@@ -1,0 +1,6 @@
+card	line	proved by	text
+Skybridge Towers	hash	cd397564bd60599d	
+Skybridge Towers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Skybridge Towers	1	family:enters-tapped(this)	This land enters tapped.
+Skybridge Towers	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+Skybridge Towers	3	family:sacrifice-source-fixed-draw({2}{W}{U};1;tap;land)	{2}{W}{U}, {T}, Sacrifice this land: Draw a card.

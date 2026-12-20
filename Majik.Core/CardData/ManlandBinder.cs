@@ -413,17 +413,15 @@ public static class ManlandBinder
         //      exists during the controller's turn, so "during your turn" is
         //      observationally always-true while it can attack; matches
         //      RestlessSpireFactory).
-        //   2) A granted "Whenever this creature attacks, <effect>" TRIGGER
-        //      (Den of the Bugbear / Raging Ravine / Hive of the Eye Tyrant) —
-        //      registered as a TriggeredAbility at animate-resolution (see
-        //      grantedAttackQuote below).
+        //   2) A "Whenever this creature attacks, <effect>" trigger granted
+        //      in layer 6 for the animation's duration.
         var grantedKeywordFromQuote = ParseQuotedConditionalKeyword(rest);
         if (grantedKeywordFromQuote is not null &&
             !keywords.Contains(grantedKeywordFromQuote))
         {
             keywords.Add(grantedKeywordFromQuote);
         }
-        var grantedAttackQuote = ParseQuotedAttackTrigger(rest, land, triggers);
+        var grantedAttackQuote = ParseQuotedAttackTrigger(rest);
 
         // CR 613.1f — granted quoted ACTIVATED ability ("with \"{X}: …\"").
         // Two firebreathing-family shapes bind (Lavaclaw Reaches, Wandering
@@ -494,6 +492,9 @@ public static class ManlandBinder
         // (CR 107.1b) clamps the body to a minimum 1/1.
         Func<ResolutionContext, ValueTask> resolve = ctx =>
         {
+            if (grantedAttackQuote is not null && !ctx.SourceIsStillThatPermanent(abilitySource))
+                return ValueTask.CompletedTask;
+
             // CR 613.1c — Great Hall's conditional: do nothing if the land is
             // already a creature (avoids re-stacking the animation on itself).
             if (capturedConditionalNotCreature &&
@@ -530,15 +531,10 @@ public static class ManlandBinder
                     abilitySource, capturedColors, untilEndOfTurn: capturedExpires));
             }
 
-            // CR 508.1f — granted quoted "Whenever this creature attacks,
-            // <effect>" trigger. Registered at animate-resolution and
-            // attached to the land (matches the per-card factories'
-            // animate-time grant). A land can only attack while it's the
-            // animated creature (CR 508.1a), so leaving it attached after
-            // the animation expires is observationally equivalent to an
-            // until-EOT grant (the land can't attack once it's no longer a
-            // creature). Mirrors RagingRavineFactory / DenOfTheBugbearFactory.
-            grantedAttackQuote?.Invoke(ctx);
+            // CR 113.2c, 613.1f, 514.2. Each resolution grants one instance.
+            if (grantedAttackQuote is not null)
+                ResolvingGame.Effects(ctx, effects).Register(AbilityEffects.Gains(
+                    abilitySource, grantedAttackQuote, capturedExpires, ResolvingGame.Triggers(ctx, triggers)));
 
             // CR 613.1f — granted quoted ACTIVATED ability on animate. Same
             // animate-resolution timing as the granted attack trigger; the
@@ -1151,11 +1147,9 @@ public static class ManlandBinder
 
     /// <summary>
     /// Recognise a quoted "Whenever this creature attacks, &lt;effect&gt;"
-    /// granted trigger in the animate remainder and return an action that, when
-    /// invoked at animate-resolution, registers the corresponding
-    /// <see cref="TriggeredAbility"/> on <paramref name="land"/> (CR 508.1f).
-    /// Returns null for an unrecognised effect body (deferred — the body +
-    /// simple keywords still animate). Bound effect bodies:
+    /// grant in the animation remainder (CR 508.3a, 613.1f).
+    /// A quoted effect the reader supports builds a fresh trigger for the bearer.
+    /// Bound effect bodies:
     /// <list type="bullet">
     ///   <item>"create a [N/N] [color] &lt;Subtype&gt; creature token …" — a
     ///     simple fixed creature token (Den of the Bugbear's Goblin). "… that's
@@ -1165,12 +1159,10 @@ public static class ManlandBinder
     ///     (Raging Ravine).</item>
     ///   <item>"exile target card from [defending player's] graveyard" — a 1..1
     ///     TargetRequest over graveyard cards; resolution exiles the chosen card
-    ///     (Hive of the Eye Tyrant; the defending-player scoping is simplified
-    ///     to any graveyard, matching HiveOfTheEyeTyrantFactory).</item>
+    ///     (Hive of the Eye Tyrant).</item>
     /// </list>
     /// </summary>
-    private static Action<ResolutionContext>? ParseQuotedAttackTrigger(
-        string rest, Permanent land, TriggerManager? triggers)
+    internal static GrantedAbility? ParseQuotedAttackTrigger(string rest)
     {
         if (string.IsNullOrWhiteSpace(rest)) return null;
         var qm = QuotedAttackTrigger.Match(rest);
@@ -1189,13 +1181,13 @@ public static class ManlandBinder
             var p = int.Parse(tokenM.Groups["p"].Value);
             var t = int.Parse(tokenM.Groups["t"].Value);
             var attacking = effectText.Contains("tapped and attacking", StringComparison.OrdinalIgnoreCase);
-            return rc =>
+            return GrantedAbility.Triggered(qm.Value, bearer =>
             {
                 var tokenEffect = new Effect(
-                    $"{land.Name}: create a {p}/{t} {subtype} token (granted attack trigger, CR 508.1f)",
+                    $"{bearer.Name}: create a {p}/{t} {subtype} token",
                     async ctx =>
                     {
-                        var ctrl = ctx.You(land); // CR 109.5, 603.3a
+                        var ctrl = ctx.You(bearer);
                         var spec = new Majik.Core.Tokens.TokenFactory.TokenSpec(
                             Name: subtype.ToString(),
                             Power: p,
@@ -1207,42 +1199,22 @@ public static class ManlandBinder
                             await Majik.Core.Combat.EntersAttacking.CreateTokensAsync(ctx, ctrl, spec)
                                 .ConfigureAwait(false);
                         else
-                            Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(spec, ctrl);
+                            await Majik.Core.Tokens.TokenFactory.CreateOnBattlefieldAsync(spec, ctrl, ctx)
+                                .ConfigureAwait(false);
                     });
-                var trigger = new TriggeredAbility(
-                    source: land,
-                    controller: rc.You(land), // CR 603.7d: made as the animation resolves
-                    condition: Triggers.OnAttackSelf(land),
+                return new TriggeredAbility(
+                    source: bearer,
+                    controller: bearer.Controller ?? bearer.Owner!,
+                    condition: Triggers.OnAttackSelf(bearer),
                     effects: new IEffect[] { tokenEffect },
                     activeZones: new[] { ZoneType.Battlefield });
-                land.AddAbility(trigger);
-                ResolvingGame.Triggers(rc, triggers)?.RegisterTriggeredAbility(trigger);
-            };
+            });
         }
 
         // --- "put a +1/+1 counter on it" (Raging Ravine) --------------------
         if (Regex.IsMatch(effectText,
                 @"put a \+1/\+1 counter on it", RegexOptions.IgnoreCase))
-        {
-            return rc =>
-            {
-                var counterEffect = new Effect(
-                    $"{land.Name}: put a +1/+1 counter on itself (granted attack trigger, CR 508.1f)",
-                    () =>
-                    {
-                        if (land.Zone != ZoneType.Battlefield) return;
-                        CountersService.Add(land, Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
-                    });
-                var trigger = new TriggeredAbility(
-                    source: land,
-                    controller: rc.You(land), // CR 603.7d: made as the animation resolves
-                    condition: Triggers.OnAttackSelf(land),
-                    effects: new IEffect[] { counterEffect },
-                    activeZones: new[] { ZoneType.Battlefield });
-                land.AddAbility(trigger);
-                ResolvingGame.Triggers(rc, triggers)?.RegisterTriggeredAbility(trigger);
-            };
-        }
+            return GrantedAbility.Triggered(LandAnimationAttackCounterFamily.CounterAttack);
 
         // --- "exile target card from [defending player's] graveyard" (Hive) -
         if (Regex.IsMatch(effectText,
@@ -1251,22 +1223,19 @@ public static class ManlandBinder
             // CR 508.5, 802.2a — "from defending player's graveyard" is the
             // attacking firing's defending player's, not any graveyard.
             var defendingPlayers = effectText.Contains("defending player", StringComparison.OrdinalIgnoreCase);
-            return rc =>
+            return GrantedAbility.Triggered(qm.Value, bearer =>
             {
-                TriggeredAbility? trigger = null;
                 var exileEffect = new Effect(
-                    $"{land.Name}: exile target card from a graveyard (granted attack trigger, CR 508.1f)",
+                    $"{bearer.Name}: exile target card from a graveyard",
                     async ctx =>
                     {
-                        var chosen = FirstChosen(trigger);
-                        if (chosen is not ICard card) return;
-                        if (!ctx.SourceIsStillThatCard(card, ZoneType.Graveyard)) return;
-                        await Majik.Core.Primitives.Fx.MoveToExileAsync(card, ctx).ConfigureAwait(false);
+                        if (ctx.ChosenTargets is [[ICard { Zone: ZoneType.Graveyard } card]])
+                            await Fx.MoveToExileAsync(card, ctx).ConfigureAwait(false);
                     });
-                trigger = new TriggeredAbility(
-                    source: land,
-                    controller: rc.You(land), // CR 603.7d: made as the animation resolves
-                    condition: Triggers.OnAttackSelf(land),
+                return new TriggeredAbility(
+                    source: bearer,
+                    controller: bearer.Controller ?? bearer.Owner!,
+                    condition: Triggers.OnAttackSelf(bearer),
                     effects: new IEffect[] { exileEffect },
                     activeZones: new[] { ZoneType.Battlefield },
                     targetRequests: defendingPlayers ? null : new[]
@@ -1280,9 +1249,7 @@ public static class ManlandBinder
                     targetRequestsFor: defendingPlayers
                         ? DefendingPlayerTargets.GraveyardCard(BotIntent.Removal)
                         : null);
-                land.AddAbility(trigger);
-                ResolvingGame.Triggers(rc, triggers)?.RegisterTriggeredAbility(trigger);
-            };
+            });
         }
 
         // Unrecognised quoted attack-trigger body — defer (body + simple

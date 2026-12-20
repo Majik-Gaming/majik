@@ -14,6 +14,7 @@ internal static class TargetSpecSource
     internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters)
     {
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
+        if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
         if (spec == TargetSpec.CreaturePermanentYouDontControl) return "TargetSpec.CreaturePermanentYouDontControl";
         if (spec == TargetSpec.CreatureOrPlaneswalkerYouDontControl) return "TargetSpec.CreatureOrPlaneswalkerYouDontControl";
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)

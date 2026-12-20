@@ -1,4 +1,5 @@
 using FluentAssertions;
+using FluentAssertions.Execution;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -93,5 +94,51 @@ public sealed class DragonstormEntryReaderTests
         Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, Name));
     }
 
-    private static CardEntity Host(string oracle) => new() { Name = "Fixture Dragonstorm", TypeLine = "Enchantment", OracleText = oracle };
+    [Theory]
+    [InlineData("When a Dragon enters, you may draw a card.")]
+    [InlineData("When another nontoken creature you control enters, you may draw a card.")]
+    [InlineData("When a creature you control with power 4 or greater enters, you may draw a card.")]
+    public void UnprovedWhenDrawsHaveNoFrameBinderOrGeneratedDefinition(string text)
+    {
+        var card = Host(text);
+        var head = text[..text.IndexOf(", ", StringComparison.Ordinal)];
+        var trigger = Assert.IsType<TriggerDef.ObjectEnters>(
+            Grammar.Engine.Start(card).Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, card)));
+        var frame = new TriggeredAbilityDef(trigger, new EffectDef.Draw(QuantityDef.Of(1))) { Optional = true };
+        CheckUnclaimedFrame(card, text, frame);
+    }
+
+    [Fact]
+    public void OrderedEntrantCounterAndHasteNeedsItsOriginalWheneverWording()
+    {
+        const string recurring = "Whenever another nontoken creature you control enters, "
+            + "put a +1/+1 counter on it. It gains haste until end of turn.";
+        var original = Assert.IsType<TriggeredAbilityDef>(
+            Grammar.Engine.ReadLine<TriggeredAbilityDef>(recurring, Host(recurring), out _));
+        var trigger = Assert.IsType<TriggerDef.ObjectEnters>(original.When);
+        var text = "When " + recurring["Whenever ".Length..];
+        var changed = new TriggeredAbilityDef(trigger with { SaysWhen = true }, original.Effect, original.Targets);
+        CheckUnclaimedFrame(Host(text), text, changed);
+    }
+
+    private static void CheckUnclaimedFrame(CardEntity card, string text, TriggeredAbilityDef frame)
+    {
+        var family = new TriggeredLineFamily();
+        using var game = new TestGame();
+        var host = game.Place(game.Alice, "Forest");
+
+        using var assertions = new AssertionScope();
+        Grammar.Engine.ReadLine<TriggeredAbilityDef>(text, card, out _).Should().BeNull();
+        family.Read(card, text).Should().BeNull();
+        OracleTriggeredAbilityBinder.Bind(host, card, game.Alice).Should().BeEmpty();
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, card.Name).Should().BeNull();
+        var generated = DefinitionGenerator.Generate(card);
+        generated.Card.Should().BeNull();
+        generated.Refusals.Should().Equal("line 1 is not read whole by any family");
+    }
+
+    private static CardEntity Host(string oracle) => new()
+    {
+        Name = "Fixture Dragonstorm", TypeLine = "Enchantment", Layout = "normal", ManaCost = "{2}{G}", OracleText = oracle,
+    };
 }

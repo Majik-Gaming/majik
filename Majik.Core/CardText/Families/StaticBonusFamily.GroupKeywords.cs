@@ -10,11 +10,13 @@ public sealed partial class StaticBonusFamily
     public const string GroupKeywords = "group-keywords";
 
     private const string Controlled = "creatures-you-control";
+    private const string OtherControlled = "other-creatures-you-control";
     private const string Attacking = "attacking-creatures-you-control";
     private const string Have = " have ";
 
     private static readonly ObjectFilter Creature = ObjectFilter.Is(CardType.Creature);
     private static readonly ZoneSelector ControlledGroup = (ZoneSelector)Selector.Permanents(Creature & ObjectFilter.YouControl);
+    private static readonly ZoneSelector OtherControlledGroup = (ZoneSelector)Selector.Permanents(ControlledGroup.Filter & ObjectFilter.Other);
     private static readonly ZoneSelector AttackingGroup =
         (ZoneSelector)Selector.Permanents(Creature & ObjectFilter.Attacking & ObjectFilter.YouControl);
 
@@ -26,29 +28,38 @@ public sealed partial class StaticBonusFamily
         var group = subject switch
         {
             "Creatures you control" => Controlled,
+            "Other creatures you control" => OtherControlled,
             "Attacking creatures you control" => Attacking,
             _ => null,
         };
         if (group is null) return null;
         var keyword = line[(verb + Have.Length)..^1];
-        if (!IsReadKeyword(keyword) || AffectedGroupFamily.ReadDeclarationGroup(subject) != Group(group == Attacking))
+        if (!IsReadKeyword(keyword) || AffectedGroupFamily.ReadDeclarationGroup(subject) != Group(group))
             return null;
         var reading = new LineReading(Name, Cite(group, null, [keyword]));
         return PrintLine(reading) == line ? reading : null;
     }
 
     private static string PrintGroup(Parts parts) =>
-        $"{SliceInfo.Sentence(AffectedGroupFamily.PrintDeclarationGroup(Group(parts.AttackingOnly).Filter)!)}{Have}{parts.Keywords[0]}.";
+        $"{SliceInfo.Sentence(AffectedGroupFamily.PrintDeclarationGroup(Group(parts.Subject).Filter)!)}{Have}{parts.Keywords[0]}.";
 
-    private static ZoneSelector Group(bool attacking) => attacking ? AttackingGroup : ControlledGroup;
+    private static ZoneSelector Group(string subject) => subject switch
+    {
+        Attacking => AttackingGroup,
+        OtherControlled => OtherControlledGroup,
+        _ => ControlledGroup,
+    };
 
     // CR 611.3a, 613.1f. The grant follows the source's controller and current combat membership.
     internal static AbilityDef.Static GroupKeyword(string keyword, bool attacking = false) =>
-        new(ContinuousEffectDef.Of(Group(attacking), new LayerPart.Abilities(AbilityChange.AddKeywords(keyword))));
+        GroupKeyword(keyword, attacking ? Attacking : Controlled);
+
+    private static AbilityDef.Static GroupKeyword(string keyword, string subject) =>
+        new(ContinuousEffectDef.Of(Group(subject), new LayerPart.Abilities(AbilityChange.AddKeywords(keyword))));
 
     private static AbilitySourceCall? WriteGroup(ContinuousEffectDef effect)
     {
-        if (effect.Affects is not ZoneSelector group || group != ControlledGroup && group != AttackingGroup
+        if (effect.Affects is not ZoneSelector group || group != ControlledGroup && group != AttackingGroup && group != OtherControlledGroup
             || effect.Duration != DurationDef.WhileAbilityExists
             || effect.Parts is not [LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: [AbilityDef.Keyword keyword] } }]
             || !IsReadKeyword(SliceInfo.Lower(keyword.Name)) || keyword != new AbilityDef.Keyword(keyword.Name)

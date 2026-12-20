@@ -108,6 +108,8 @@ public sealed class PutAttackingGuardTests
             .Select(f => (Name: Path.GetFileName(f), Code: Code(f)))
             .ToList();
 
+        var manlandBinder = Code(Path.Combine(RepoRoot(), "Majik.Core", "CardData", "ManlandBinder.cs"));
+        var manlandUsesAttackingEntry = manlandBinder.Contains("EntersAttacking.CreateTokensAsync(", StringComparison.Ordinal);
         var offenders = new List<string>();
         foreach (var (card, text) in inventory)
         {
@@ -115,6 +117,8 @@ public sealed class PutAttackingGuardTests
             offenders.AddRange(factories
                 .Where(f => f.Code.Contains($"[CardName(\"{card}\")]", StringComparison.Ordinal))
                 .Where(f => !Regex.IsMatch(f.Code, @"\bEntersAttacking\.|\bMobilizeHelper\.AttachTo\("))
+                .Where(f => !manlandUsesAttackingEntry
+                    || !f.Code.Contains("ManlandBinder.ParseQuotedAttackTrigger(", StringComparison.Ordinal))
                 .Select(f => $"{card}: {f.Name}"));
         }
         offenders.Should().BeEmpty("\"put onto the battlefield attacking\" goes through EntersAttacking (CR 508.4)");

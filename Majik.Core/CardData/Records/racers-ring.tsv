@@ -1,0 +1,6 @@
+card	line	proved by	text
+Racers' Ring	hash	c21b3fc9ad9ca09f	
+Racers' Ring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Racers' Ring	1	family:enters-tapped(this)	This land enters tapped.
+Racers' Ring	2	family:tap-for-mana(R or G)	{T}: Add {R} or {G}.
+Racers' Ring	3	family:sacrifice-source-fixed-draw({2}{R}{G};1;tap;land)	{2}{R}{G}, {T}, Sacrifice this land: Draw a card.

@@ -11,7 +11,9 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Festering Goblin", DepartureFirings.Dies),
         new("Havoc Demon", DepartureFirings.Dies),
         new("Hornet Harasser", DepartureFirings.Dies),
+        new("Marker Beetles", DepartureFirings.Dies),
         new("Onulet", DepartureFirings.Dies),
+        new("Plague Dogs", DepartureFirings.Dies),
         new("Tarpan", DepartureFirings.Dies),
     ];
 }

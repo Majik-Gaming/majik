@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blighted Cataract	hash	42ee6845fd16f3b6	
+Blighted Cataract	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Blighted Cataract	1	family:tap-for-mana(C)	{T}: Add {C}.
+Blighted Cataract	2	family:sacrifice-source-fixed-draw({5}{U};2;tap;land)	{5}{U}, {T}, Sacrifice this land: Draw two cards.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alchemist's Apprentice	hash	706b59681dbfb3d5	
+Alchemist's Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 1/1
+Alchemist's Apprentice	1	family:sacrifice-source-fixed-draw(;1;untapped;creature)	Sacrifice this creature: Draw a card.

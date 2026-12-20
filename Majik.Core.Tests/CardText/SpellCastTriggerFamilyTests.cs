@@ -33,6 +33,18 @@ public sealed class SpellCastTriggerFamilyTests
         family.Render(parsed!, null!).Should().Be(text);
     }
 
+    [Fact]
+    public void AnOpponentsInstantOrSorceryRoundTripsAsAnAlternativeBetweenTwoSpellTypes()
+    {
+        const string text = "Whenever an opponent casts an instant or sorcery spell";
+        var family = new SpellCastTriggerFamily();
+        var parsed = family.Read(new Phrase(text), null!);
+        var either = new CostSpellFilter.Either(new CostSpellFilter.Type(CardType.Instant),
+            new CostSpellFilter.Type(CardType.Sorcery), UsesAnd: false);
+        parsed.Should().Be(new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, either));
+        family.Render(parsed!, null!).Should().Be(text);
+    }
+
     [Theory]
     [InlineData("Whenever you cast spell")]
     [InlineData("Whenever you cast a spell")]
@@ -40,6 +52,10 @@ public sealed class SpellCastTriggerFamilyTests
     [InlineData("Whenever you cast a Dragon spell")]
     [InlineData("Whenever you cast an artifact or enchantment spell")]
     [InlineData("Whenever a player casts a creature spell")]
+    [InlineData("Whenever an opponent casts an instant and sorcery spell")]
+    [InlineData("Whenever an opponent casts an instant spell")]
+    [InlineData("Whenever a player casts an instant or sorcery spell")]
+    [InlineData("Whenever you cast an instant or sorcery spell")]
     [InlineData("Whenever you cast or copy a creature spell")]
     [InlineData("Whenever you cast an creature spell")]
     public void OtherPhrasesRemainUnrecognized(string text) =>

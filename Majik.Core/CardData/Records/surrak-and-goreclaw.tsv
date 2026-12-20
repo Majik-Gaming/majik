@@ -1,0 +1,6 @@
+card	line	proved by	text
+Surrak and Goreclaw	hash	89b3e827c9be9e65	
+Surrak and Goreclaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Human Bear 6/5
+Surrak and Goreclaw	1	family:combat-keyword(trample)	Trample
+Surrak and Goreclaw	2	family:static-bonus(other-creatures-you-control trample)	Other creatures you control have trample.
+Surrak and Goreclaw	3	family:triggered(entry-counter-haste;Whenever another nontoken creature you control enters^ put a +1/+1 counter on it. It gains haste until end of turn.)	Whenever another nontoken creature you control enters, put a +1/+1 counter on it. It gains haste until end of turn.
