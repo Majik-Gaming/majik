@@ -1,6 +1,9 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText;
@@ -23,6 +26,19 @@ public sealed class GroupedDamageHandEntryReaderTests
         Assert.True(OracleTriggeredAbilityBinder.InstallsFrame(row, Line));
     }
 
+    [Fact]
+    public void LegacyBindingKeepsThePrivateHandChoiceAsTheOnlyOffer()
+    {
+        using var game = new TestGame();
+        var row = Row(Line);
+        var definition = DefinitionGenerator.Generate(row).Card!.Definition;
+        var card = DefinitionBuild.Build(definition, game.Alice);
+        var trigger = Assert.Single(card.Abilities.OfType<TriggeredAbility>());
+        Assert.True(OptionalTriggerBinder.Covers(row.Name, row.OracleText));
+        Assert.Equal(0, OptionalTriggerBinder.Bind(card, row.OracleText));
+        Assert.Null(trigger.OptionalPrompt);
+    }
+
     [Theory]
     [InlineData("one or more Dragons", "a Dragon")]
     [InlineData("to a player", "to an opponent")]
@@ -37,7 +53,7 @@ public sealed class GroupedDamageHandEntryReaderTests
     {
         var line = Line.Replace(words, replacement, StringComparison.Ordinal);
         var row = Row(line);
-        Assert.Null(Grammar.Engine.Start(row).Read<Majik.Core.Definitions.TriggeredAbilityDef>(NodeKind.Ability, new Phrase(line, row)));
+        Assert.Null(Grammar.Engine.Start(row).Read<TriggeredAbilityDef>(NodeKind.Ability, new Phrase(line, row)));
         Assert.Null(new TriggeredLineFamily().Read(row, line));
         Assert.False(OracleTriggeredAbilityBinder.InstallsFrame(row, line));
         Assert.Null(DefinitionGenerator.Generate(row).Card);
