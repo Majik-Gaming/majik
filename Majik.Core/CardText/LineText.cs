@@ -15,12 +15,17 @@ public static class LineText
     public static string Bare(string text) => Reminder.Replace(text, "").Trim();
 
     internal static bool IsUnconditional(PrintedLine line) =>
-        line is { Number: > 0, Section.Kind: SectionKind.None, IsModal: false, Context: PrintedParagraphContext.None };
+        line is { Number: > 0, Section.Kind: SectionKind.None, IsGrouped: false, Context: PrintedParagraphContext.None };
 
     // CR 700.2: all parts of the modal paragraph belong to the same, unscoped ability.
     internal static bool IsUnconditionalModal(PrintedLine line) =>
-        line is { Number: > 0, Section.Kind: SectionKind.None, IsModal: true }
-        && line.Parts.All(part => part is
+        line.IsModal && IsUnconditionalGroup(line);
+
+    internal static bool IsUnconditionalAnchoredChoice(PrintedLine line) =>
+        line.IsAnchoredChoice && IsUnconditionalGroup(line);
+
+    private static bool IsUnconditionalGroup(PrintedLine line) =>
+        line is { Number: > 0, Section.Kind: SectionKind.None } && line.Parts.All(part => part is
         {
             Context: PrintedParagraphContext.None, UnquotedText: null, Quotations.Count: 0,
         });
@@ -36,18 +41,20 @@ public static class LineText
 
     // Require the complete record text and a single scope. Repeated identical unrestricted
     // occurrences can share a reading, while a detached section body makes a text-only lookup ambiguous.
-    internal static PrintedLine? UnconditionalParagraph(CardEntity card, string text, bool includeModal = false) =>
-        UnconditionalParagraph(PrintedLines.Of(card), text, includeModal);
+    internal static PrintedLine? UnconditionalParagraph(CardEntity card, string text,
+        bool includeModal = false, bool includeAnchored = false) =>
+        UnconditionalParagraph(PrintedLines.Of(card), text, includeModal, includeAnchored);
 
     internal static PrintedLine? UnconditionalParagraph(
-        IReadOnlyList<PrintedLine> lines, string text, bool includeModal = false)
+        IReadOnlyList<PrintedLine> lines, string text, bool includeModal = false, bool includeAnchored = false)
     {
         PrintedLine? match = null;
         foreach (var line in lines)
         {
             if (line.Number == 0) continue;
             var exact = line.RecordText == text;
-            if (!IsUnconditional(line) && !(exact && includeModal && IsUnconditionalModal(line)))
+            if (!IsUnconditional(line) && !(exact && (includeModal && IsUnconditionalModal(line)
+                || includeAnchored && IsUnconditionalAnchoredChoice(line))))
             {
                 if (exact || HasScopedBody(line, text)) return null;
                 continue;
@@ -85,13 +92,13 @@ public static class LineText
     {
         var body = part.Text.AsSpan();
         if (part.QuotedPrefixLength > 0) body = body[..(part.QuotedPrefixLength - 1)].TrimEnd();
-        if (part.Section.Kind == SectionKind.Mode) body = body.TrimStart('•').TrimStart();
+        if (part.Section.Kind is SectionKind.Mode or SectionKind.Anchor) body = body.TrimStart('•').TrimStart();
 
         var thresholdHeader = (part.Context & (PrintedParagraphContext.Station | PrintedParagraphContext.NumericThreshold)) != 0
             && LineSplitter.IsStationBoundary(part.Text);
         if (thresholdHeader && body.IndexOf('|') is >= 0 and var pipe)
             body = body[(pipe + 1)..].TrimStart();
-        else if ((thresholdHeader || part.Section.Kind is SectionKind.Case or SectionKind.Chapter or SectionKind.ModeCost
+        else if ((thresholdHeader || part.Section.Kind is SectionKind.Case or SectionKind.Chapter or SectionKind.ModeCost or SectionKind.Anchor
                 || part.Section.Kind == SectionKind.Mode && body.StartsWith("+ {", StringComparison.Ordinal))
             && body.IndexOf(" — ", StringComparison.Ordinal) is >= 0 and var dash)
             body = body[(dash + 3)..];

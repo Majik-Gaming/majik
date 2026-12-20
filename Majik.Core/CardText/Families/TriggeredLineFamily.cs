@@ -28,6 +28,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Dies = "dies";
     internal const string Attacks = "attacks";
     internal const string QualifiedAttackStun = "qualified-attack-stun";
+    internal const string AttackingSubtypeTokens = "attacking-subtype-tokens";
     internal const string InterveningAttackForm = "intervening-attack-creature-form";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
@@ -66,7 +67,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static readonly string[] Proved =
     [
-        Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
+        Enters, Dies, Attacks, AttackingSubtypeTokens, EntersOrAttacks, LandEnters,
+        ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
@@ -85,6 +87,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
+        if (frame.When is TriggerDef.ObjectAttacks) return IsAttackingSubtypeToken(frame);
         if (frame.Effect is EffectDef.BecomeCreatureForm) return IsInterveningAttackForm(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
@@ -148,6 +151,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsAttackingSubtypeToken(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectAttacks attack,
+        Effect: EffectDef.CreateCreatureTokens tokens,
+        Targets.Count: 0, Word: null, Optional: false, If: null,
+    } && ObjectAttacksTriggerFamily.IsCreatureSubtype(attack.What) && CreatureTokenEffectFamily.IsFixedSingle(tokens);
 
     internal static bool IsSubtypeCombatHitDraw(TriggeredAbilityDef frame) => frame is
     {
@@ -465,6 +475,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.DiesSelf => Dies,
         TriggerDef.AttacksSelf { While: not null } => QualifiedAttackStun,
         TriggerDef.AttacksSelf => Attacks,
+        TriggerDef.ObjectAttacks => AttackingSubtypeTokens,
         TriggerDef.AttacksOrBlocksSelf => "attacks-or-blocks",
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,

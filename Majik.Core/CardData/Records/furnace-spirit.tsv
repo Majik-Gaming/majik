@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furnace Spirit	hash	a5b33181a1929fba	
+Furnace Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Spirit 1/1
+Furnace Spirit	1	family:combat-keyword(haste)	Haste
+Furnace Spirit	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

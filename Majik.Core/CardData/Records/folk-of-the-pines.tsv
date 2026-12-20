@@ -1,0 +1,4 @@
+card	line	proved by	text
+Folk of the Pines	hash	3bd4bb1d9ae0d6c0	
+Folk of the Pines	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Dryad 2/5
+Folk of the Pines	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{G})	{1}{G}: This creature gets +1/+0 until end of turn.

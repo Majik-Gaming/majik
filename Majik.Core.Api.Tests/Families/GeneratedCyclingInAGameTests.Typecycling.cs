@@ -29,7 +29,7 @@ public sealed partial class GeneratedCyclingInAGameTests
 {
     private static readonly string[] TypecyclingCohort =
     [
-        "Ash Barrens", "Cold-Blooded Crew", "Elvish Aberration", "Free Borg Revolutionaries", "Horta",
+        "Ash Barrens", "Chartooth Cougar", "Cold-Blooded Crew", "Elvish Aberration", "Free Borg Revolutionaries", "Horta",
         "Kree Sentinel", "Marvelous Melee", "Noble Templar", "Savage Land Dinosaur", "Shardless Outlander",
         "Shoreline Ranger", "Undulating Witness", "Vinelasher Adept", "Wirewood Guardian",
     ];
