@@ -31,7 +31,9 @@ public sealed class GroupedDamageHandEntryReaderTests
     {
         using var game = new TestGame();
         var row = Row(Line);
-        var definition = DefinitionGenerator.Generate(row).Card!.Definition;
+        var generated = DefinitionGenerator.Generate(row);
+        Assert.Empty(generated.Refusals);
+        var definition = Assert.IsType<GeneratedCard>(generated.Card).Definition;
         var card = DefinitionBuild.Build(definition, game.Alice);
         var trigger = Assert.Single(card.Abilities.OfType<TriggeredAbility>());
         Assert.True(OptionalTriggerBinder.Covers(row.Name, row.OracleText));
@@ -56,9 +58,14 @@ public sealed class GroupedDamageHandEntryReaderTests
         Assert.Null(Grammar.Engine.Start(row).Read<TriggeredAbilityDef>(NodeKind.Ability, new Phrase(line, row)));
         Assert.Null(new TriggeredLineFamily().Read(row, line));
         Assert.False(OracleTriggeredAbilityBinder.InstallsFrame(row, line));
-        Assert.Null(DefinitionGenerator.Generate(row).Card);
+        var generated = DefinitionGenerator.Generate(row);
+        Assert.Null(generated.Card);
+        Assert.Contains(generated.Refusals, refusal => refusal.StartsWith("line 1 ", StringComparison.Ordinal));
     }
 
-    private static CardEntity Row(string line) =>
-        new() { Name = "Fixture Dragon", TypeLine = "Creature — Dragon", ManaCost = "{5}{G}{G}", Power = "5", Toughness = "7", OracleText = line };
+    private static CardEntity Row(string line) => new()
+    {
+        Name = "Fixture Dragon", TypeLine = "Creature — Dragon", Layout = "normal",
+        ManaCost = "{5}{G}{G}", Power = "5", Toughness = "7", OracleText = line,
+    };
 }
