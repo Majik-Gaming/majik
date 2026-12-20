@@ -108,6 +108,7 @@ public class UtopiaSprawlTests
         var sprawl = UtopiaSprawlFactory.Create(_alice, ManaColor.Blue, triggers);
         sprawl.AttachTo(forest);
         sprawl.SetZone(ZoneType.Battlefield);
+        ColorChoice.Of(sprawl)!.Choose(ManaColor.Blue);
         _alice.Zones.Battlefield.AddCard(sprawl);
 
         var manaAbility = forest.Abilities.OfType<IManaAbility>().Single();
@@ -144,6 +145,7 @@ public class UtopiaSprawlTests
         var sprawl = UtopiaSprawlFactory.Create(_alice, ManaColor.Red, triggers);
         sprawl.AttachTo(forest);
         sprawl.SetZone(ZoneType.Battlefield);
+        ColorChoice.Of(sprawl)!.Choose(ManaColor.Red);
         _alice.Zones.Battlefield.AddCard(sprawl);
 
         var manaAbility = forest.Abilities.OfType<IManaAbility>().Single();
@@ -179,6 +181,7 @@ public class UtopiaSprawlTests
         var sprawl = UtopiaSprawlFactory.Create(_alice, ManaColor.Blue, triggers);
         sprawl.AttachTo(enchanted);
         sprawl.SetZone(ZoneType.Battlefield);
+        ColorChoice.Of(sprawl)!.Choose(ManaColor.Blue);
         _alice.Zones.Battlefield.AddCard(sprawl);
 
         var otherMana = other.Abilities.OfType<IManaAbility>().Single();

@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="ManaColor"/> is supplied to the full overload and the {T} mana
 /// ability then produces exactly that colour (CR 605.1a — mana abilities don't
 /// use the stack). On the live prod path lands route through the binder chain
-/// (<see cref="OracleManaBinder"/> + <see cref="ChooseColorLandBinder"/>), which
+/// (<see cref="OracleManaBinder"/> + <see cref="ChooseColorPermanentBinder"/>), which
 /// prompts the controller's agent for the colour; this factory path takes the
 /// already-chosen colour up front (same posture as
 /// <see cref="TempleOfTheDragonQueenFactory"/> / <see cref="UtopiaSprawlFactory"/>).
