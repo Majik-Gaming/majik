@@ -27,8 +27,8 @@ public class Stack
 
     /// <summary>
     /// CR 601.2a — spells being cast: moved to the stack, not yet pushed
-    /// (see <see cref="CastInProgress"/>), oldest first. Display data for
-    /// snapshots only; not part of <see cref="GetAll"/>.
+    /// (see <see cref="CastInProgress"/>), oldest first. Used by snapshots
+    /// and current characteristic reads, independently of <see cref="GetAll"/>.
     /// </summary>
     public IReadOnlyList<CastInProgress> BeingCast => _beingCast.ToArray();
 
@@ -39,8 +39,12 @@ public class Stack
         return cast;
     }
 
-    internal CastInProgress? FindCast(ICard card) =>
-        _beingCast.LastOrDefault(c => ReferenceEquals(c.Card, card));
+    internal CastInProgress? FindCast(ICard card)
+    {
+        for (var i = _beingCast.Count - 1; i >= 0; i--)
+            if (ReferenceEquals(_beingCast[i].Card, card)) return _beingCast[i];
+        return null;
+    }
 
     internal void EndCast(ICard card) => _beingCast.RemoveAll(c => ReferenceEquals(c.Card, card));
     private readonly IEventBus? _eventBus;

@@ -443,6 +443,7 @@ public sealed partial class Game
         ArgumentNullException.ThrowIfNull(player);
         var infos = Commanders.Of(player);
         if (infos.Count == 0) return [];
+        var casts = Services.Stack.BeingCast;
         var found = new List<Card>(infos.Count);
         foreach (var info in infos)
             if (Find(info) is { } card) found.Add(card);
@@ -450,10 +451,19 @@ public sealed partial class Game
 
         Card? Find(CommanderInfo info)
         {
+            // CR 601.2a. An in-progress spell can already be out of the library
+            // without being in any zone list yet.
+            for (var i = casts.Count - 1; i >= 0; i--)
+                if (casts[i].Card is Card { HasLeftTheGame: false } proposed && Commanders.Of(proposed) == info)
+                    return proposed;
             foreach (var zone in CommanderZones)
             foreach (var holder in Players)
             {
-                var cards = holder.Zones.GetZone(zone).CardsView;
+                var holderZone = holder.Zones.GetZone(zone);
+                // CR 903.3. A library cast probe hides its proposed card from library rules.
+                // Commander identity still includes that card during the price calculation.
+                var cards = zone == ZoneType.Library && holderZone is Zone library
+                    ? library.ActualCardsView : holderZone.CardsView;
                 for (var i = 0; i < cards.Count; i++)
                     if (cards[i] is Card card && Commanders.Of(card) == info) return card;
             }

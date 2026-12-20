@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 
 namespace Majik.Core.Zones;
@@ -9,15 +10,22 @@ internal sealed class LibraryReadProjection : IDisposable
 {
     private readonly ThreadLocal<IReadOnlyList<ICard>?> _view;
     private readonly IReadOnlyList<ICard>? _previous;
+    private readonly ContinuousEffectsService.ReadCaches? _caches;
 
-    internal LibraryReadProjection(ThreadLocal<IReadOnlyList<ICard>?> view, IReadOnlyList<ICard>? cards)
+    internal LibraryReadProjection(ThreadLocal<IReadOnlyList<ICard>?> view, IReadOnlyList<ICard>? cards,
+        ContinuousEffectsService? effects)
     {
         _view = view;
         _previous = view.Value;
+        _caches = effects?.IsolateReadCaches();
         view.Value = cards;
     }
 
-    public void Dispose() => _view.Value = _previous;
+    public void Dispose()
+    {
+        _view.Value = _previous;
+        _caches?.Dispose();
+    }
 
     /// <summary>Standing visibility and snapshots read the actual libraries (CR 401.2–5).</summary>
     internal static IDisposable? ReadActual(Player player) => player.Game is { } game

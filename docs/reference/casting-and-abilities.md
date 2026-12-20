@@ -102,6 +102,8 @@ paragraph and the hand-ability binder must be able to build it (CR 702.29e).
 
 The cast or activation proposal owns the announced number until it puts its object on the stack (CR 107.3, 601.2b, 602.2b). Target selection uses the proposal. A target recheck, mana value on the stack, resolution, and copies read the stack object's choice (CR 202.3e, 608.2b, 707.10). Rules that read an unannounced X use zero. Activation offers with a mana-value-X target test the candidate mana values through the payment planner. The resolving permanent spell passes X through its battlefield entry, including when a copy resolves as a token. Entry replacements and ensuing triggers capture that entry's X (CR 107.3m).
 
+A proposed commander spell contributes its current spell mana value during payment (CR 601.2a–b, 202.3e, 903.3e). The cast proposal supplies the designated object and announced X while its physical zone move is pending. A reversed cast restores the card's contribution from its original zone (CR 732.1).
+
 An "as though it had flash" permission is checked for the actual caster and the proposed spell's characteristics (CR 109.5, 601.2a, 601.3, 609.4, 702.8a). `TimingRules` consults the game's flash grant registry. A typed battlefield permission follows its source's effective ability and current controller (CR 611.3a, 613.1f). A cast still requires its own zone permission, payment and priority.
 
 ### Changing targets
