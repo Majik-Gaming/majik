@@ -1,0 +1,5 @@
+card	line	proved by	text
+Witch's Clinic	hash	d22641c6d09ea4cd	
+Witch's Clinic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Witch's Clinic	1	family:tap-for-mana(C)	{T}: Add {C}.
+Witch's Clinic	2	family:commander-lifelink({2})	{2}, {T}: Target commander gains lifelink until end of turn.

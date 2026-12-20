@@ -64,7 +64,8 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
 
     /// <summary>One object of the fixed board, and its printed characteristics.</summary>
     private sealed record Member(string Id, object Object, PrintedNoun Kind, bool Mine,
-        HashSet<CardType> Types, HashSet<CardSupertype> Supertypes, HashSet<CardSubtype> Subtypes, bool Token);
+        HashSet<CardType> Types, HashSet<CardSupertype> Supertypes, HashSet<CardSubtype> Subtypes, bool Token,
+        bool Commander = false);
 
     private static readonly string[] Permanents =
     {
@@ -98,6 +99,10 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             var who = mine ? "you" : "opp";
             foreach (var name in Permanents)
                 zoo.Add(Describe($"{who}:permanent:{name}", game.Place(player, name), PrintedNoun.Permanent, mine));
+            var commander = (Permanent)game.Place(player, "Isamaru, Hound of Konda");
+            game.Game.Commanders.Designate(commander, player, cards: null);
+            zoo.Add(Describe($"{who}:permanent:commander Isamaru", commander, PrintedNoun.Permanent, mine)
+                with { Commander = true });
             var token = (Permanent)game.Place(player, "Grizzly Bears");
             token.MarkAsToken();
             zoo.Add(Describe($"{who}:permanent:token Grizzly Bears", token, PrintedNoun.Permanent, mine));
@@ -149,6 +154,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             if (!a.Supertypes.IsSubsetOf(m.Supertypes) || a.NotSupertypes.Overlaps(m.Supertypes)) continue;
             if (!a.Subtypes.IsSubsetOf(m.Subtypes) || a.NotSubtypes.Overlaps(m.Subtypes)) continue;
             if ((a.Token && !m.Token) || (a.NotToken && m.Token)) continue;
+            if (a.Commander && !m.Commander) continue;
             if (a.PermanentCard && (m.Types.Contains(CardType.Instant) || m.Types.Contains(CardType.Sorcery))) continue;
             return true;
         }
@@ -283,6 +289,17 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             Assert.Equal(1, phrase.GraveyardOwner);
             Assert.True(phrase.AnyRider);
         }
+    }
+
+    [Theory]
+    [InlineData("target commander", "you:permanent:commander Isamaru", "opp:permanent:commander Isamaru")]
+    [InlineData("target commander creature you control", "you:permanent:commander Isamaru")]
+    public void CommanderTargetRequiresDesignation(string text, params string[] expected)
+    {
+        using var game = new TestGame();
+        var phrase = Assert.Single(PrintedTargetPhrase.AllIn(text));
+        Assert.False(phrase.AnyRider);
+        Zoo(game).Where(member => Allows(phrase, member)).Select(member => member.Id).Should().Equal(expected);
     }
 
     /// <summary>An assignment of every requirement to a printed phrase of its
