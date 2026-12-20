@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Knight	hash	8b47a0f1f65a8e6c	
+Black Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Human Knight 2/2
+Black Knight	1	family:combat-keyword(first strike)	First strike
+Black Knight	2	family:intrinsic-color-protection(white)	Protection from white

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zombie Outlander	hash	988e145af08cedaf	
+Zombie Outlander	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Zombie Scout 2/2
+Zombie Outlander	1	family:intrinsic-color-protection(green)	Protection from green

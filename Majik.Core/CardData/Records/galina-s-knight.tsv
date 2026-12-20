@@ -1,0 +1,4 @@
+card	line	proved by	text
+Galina's Knight	hash	aa8eb61e57b6a67b	
+Galina's Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Creature — Merfolk Knight 2/2
+Galina's Knight	1	family:intrinsic-color-protection(red)	Protection from red

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mountain Yeti	hash	9c4e30c654117928	
+Mountain Yeti	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Yeti 3/3
+Mountain Yeti	1	family:landwalk(mountainwalk)	Mountainwalk
+Mountain Yeti	2	family:intrinsic-color-protection(white)	Protection from white

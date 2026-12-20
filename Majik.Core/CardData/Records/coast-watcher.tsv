@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coast Watcher	hash	3af551b738abc039	
+Coast Watcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird Soldier 1/1
+Coast Watcher	1	family:intrinsic-color-protection(flying;green)	Flying, protection from green
