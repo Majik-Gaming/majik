@@ -129,7 +129,7 @@ public sealed class UtvaraHellkiteInAGameTests
             _ => quote,
         };
         var row = new CardEntity { Name = "Fixture Equipment", TypeLine = "Artifact — Equipment", OracleText = oracle };
-        using var game = Table.New(Variant.ThreeSeats);
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
         var source = (Permanent)DefinitionBuild.Build(CardDefinition.Artifact(row.Name, "{2}")
             .WithSubtypes(CardSubtype.Equipment).Build(), game.Alice);
         var installed = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice, game.Players, game.Services.EventBus).ToArray();
