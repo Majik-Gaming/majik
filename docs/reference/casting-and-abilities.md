@@ -253,6 +253,8 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
 
+An instruction that creates tokens for creatures attacking you counts the current combat entries that name the resolving controller as the attacked player (CR 109.5, 506.4, 508.1b, 508.4, 608.2h). The following prevention instruction registers one shield for the turn. It reads the damage source’s effective subtype and the combat damage flag for each intent (CR 510.2, 608.2c, 615.1, 615.12). The shield expires during cleanup (CR 514.2).
+
 Esika's Chariot creates its two Cat Tokens in one instruction. Creation replacements see the total count, and all the
 resulting tokens enter before their move events are announced (CR 614.16, 701.7a). A declared attack by the Chariot gives
 each firing one controlled token target. At resolution the firing rechecks that target and copies its copiable values
