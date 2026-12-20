@@ -16,6 +16,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         if (frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } }) return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
+        if (frame.When is TriggerDef.DamageReceivedSelf && !IsDamageReceivedDraw(frame)) return false;
         try
         {
             return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
@@ -35,6 +36,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersSelf t => t.PrintedReference,
         TriggerDef.DiesSelf t => t.PrintedReference,
         TriggerDef.AttacksSelf t => t.PrintedReference,
+        TriggerDef.DamageReceivedSelf t => t.PrintedReference,
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
         TriggerDef.EntersOrAttacksSelf t => t.PrintedReference,
         TriggerDef.CombatDamageSelf t => t.PrintedReference,
@@ -93,6 +95,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,

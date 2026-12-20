@@ -335,6 +335,10 @@ Each printed or granted Prowess instance has a separate battlefield trigger (CR 
 
 Exalted requires exactly one declared attacker in the combat. The source's current controller must control that attacker (CR 506.5, 508.4, 702.83). Each firing records that attacker's object reference. It gives that object +1/+1 through cleanup even if the creature left combat or the trigger's source left the battlefield (CR 113.7a, 514.2, 611.2c). A game copy rebinds the firing to its own attacker. A creature that returns to the battlefield after a zone change has a new object reference (CR 400.7).
 
+### Damage received by a permanent
+
+A typed "whenever this creature is dealt damage" frame sees one occurrence per recipient in each simultaneous combat damage step or noncombat damage instruction (CR 120.4, 510.2, 603.2). The damage funnel combines positive committed amounts for the exact permanent incarnation and captures the firing's controller at the damage event (CR 400.7, 113.7a). The individual hits still carry their sources and last known information for abilities such as Phyrexian Obliterator's. A fully prevented hit contributes no damage occurrence (CR 615.6).
+
 ### Block triggers and flanking
 
 Combat reports one internal `AttackerBlockedByCreature` occurrence per new attacker and blocker pair after recording the block (CR 509.3d). It records both battlefield object references. A creature put onto the battlefield blocking forms a pair under CR 509.4. The occurrence marks that entry separately from a declared block.

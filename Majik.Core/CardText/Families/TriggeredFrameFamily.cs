@@ -116,7 +116,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 : session.Read<EffectDef.Draw>(NodeKind.Effect, words);
             if (may is null || session.Targets.Count != 0) return null;
             var frame = new TriggeredAbilityDef(trigger, may) { Word = word, If = condition, Optional = true };
-            return may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null
+            return trigger is not TriggerDef.DamageReceivedSelf
+                && (may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null)
                 ? (frame, []) : null;
         }
         if (CastSpellPowerSequence.CanRead(trigger) && CastSpellPowerSequence.MayRead(effect))
@@ -137,7 +138,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })
             return null;
         var targets = session.Targets.ToArray();
-        return (new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition }, targets);
+        var triggered = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(triggered)) return null;
+        return (triggered, targets);
     }
 
     public string Render(TriggeredAbilityDef node, IRenderer renderer)

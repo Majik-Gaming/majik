@@ -39,6 +39,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string EntryGoldCounter = "entry-gold-counter";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CombatDamage = "combat-damage";
+    internal const string DamageReceivedDraw = "damage-received-draw";
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
     internal const string EachCombatDouble = "each-combat-double";
@@ -62,7 +63,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter,
+        EachCombatDouble, EntryGoldCounter, DamageReceivedDraw,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -76,6 +77,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
         if (frame.When is TriggerDef.AttacksSelf { While: not null }) return IsQualifiedAttackStun(frame);
+        if (frame.When is TriggerDef.DamageReceivedSelf) return IsDamageReceivedDraw(frame);
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -125,6 +127,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    internal static bool IsDamageReceivedDraw(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.DamageReceivedSelf { PrintedReference: "this creature" },
+        Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
+        Optional: false, If: null, Word: null or "Enrage", Targets.Count: 0,
+    };
 
     private static bool IsEntryGoldCounter(TriggeredAbilityDef frame) => frame is
     {
@@ -377,6 +386,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.ObjectEnters { Whose: TriggerPlayer.AnOpponent } => ObjectEntersOpponents,
         TriggerDef.ObjectEnters => ObjectEntersAny,
         TriggerDef.CombatDamageSelf => CombatDamage,
+        TriggerDef.DamageReceivedSelf => DamageReceivedDraw,
         TriggerDef.YourCreaturesHitAPlayer => CreaturesHit,
         TriggerDef.YourStep => Step,
         TriggerDef.EachCombat => EachCombatDouble,

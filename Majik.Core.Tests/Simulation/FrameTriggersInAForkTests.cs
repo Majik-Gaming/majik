@@ -81,6 +81,22 @@ public sealed class FrameTriggersInAForkTests
         // CR 510.2: the opponent damaged and the amount are this firing's "that player" and "that much".
         ["CombatDamageSelf"] = new(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), new EffectDef.DealThatMuchToEachOtherOpponent(),
             (game, bearer) => Evaluate(game, new CombatDamageDealtEvent(bearer, game.Bob, 3))),
+        // CR 120.4, 603.2: damage from two sources is one occurrence, even after the recipient leaves.
+        ["DamageReceivedSelf"] = new(new TriggerDef.DamageReceivedSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, bearer) =>
+            {
+                var first = game.Place(game.Bob, "Grizzly Bears");
+                var second = game.Place(game.Carol, "Runeclaw Bear");
+                using (DamageFunnel.Simultaneously())
+                {
+                    DamageFunnel.Deal(bearer, 1, first);
+                    DamageFunnel.Deal(bearer, 1, second);
+                }
+                game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().Should().ContainSingle()
+                    .Which.TriggeringAmount.Should().Be(2);
+                Kill(game, bearer);
+                return Task.CompletedTask;
+            }),
         // CR 510.2, 603.2c
         ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => Evaluate(game, new CreaturesHitPlayer(game.Alice, game.Bob, [bearer]))),
