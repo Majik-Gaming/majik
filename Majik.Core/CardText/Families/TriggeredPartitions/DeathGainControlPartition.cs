@@ -12,13 +12,13 @@ internal sealed class DeathGainControlPartition : TriggeredLinePartition
 
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.GainControl;
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.GainControl { Duration: null };
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     private static bool Matches(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.DiesSelf { PrintedReference: not null },
-        Effect: EffectDef.GainControl { TargetSlot: 0 },
+        Effect: EffectDef.GainControl { TargetSlot: 0, Duration: null },
         Targets: [var target],
         Optional: false, If: null, Word: null, RequiredAnchor: null, FunctionsIn: ZoneType.Battlefield,
     } && target == TargetSpec.CreaturePermanent;
