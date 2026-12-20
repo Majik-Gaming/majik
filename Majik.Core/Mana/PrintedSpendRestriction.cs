@@ -1,6 +1,8 @@
 using System.Text.RegularExpressions;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 
@@ -75,6 +77,9 @@ public static class PrintedSpendRestriction
         var body = m.Groups["body"].Value.Trim();
         if (!body.StartsWith("to ", StringComparison.OrdinalIgnoreCase)) return null;
         body = body[3..].Trim();
+        if (!m.Groups["uncounterable"].Success && body.StartsWith("cast ", StringComparison.Ordinal)
+            && ReadFixedCreatureSpell(body[5..]) is { } subtype)
+            return new Printed(SpendRestriction.ForCreatureSpell(CostSpellFilter.CreatureOfSubtype(subtype)), false);
 
         var spellTests = new List<Func<Majik.Core.Spells.ISpell, bool>>();
         var abilityTests = new List<Func<ICard?, bool>>();
@@ -114,6 +119,18 @@ public static class PrintedSpendRestriction
             spell => spells.Any(t => t(spell)),
             abilities.Length == 0 ? null : ctx => abilities.Any(t => t(ctx.AbilitySource)));
         return new Printed(restriction, m.Groups["uncounterable"].Success);
+    }
+
+    internal static CardSubtype? ReadFixedCreatureSpell(string phrase)
+    {
+        const string ending = " creature spell";
+        var separator = phrase.IndexOf(' ');
+        if (separator < 0 || !phrase.EndsWith(ending, StringComparison.Ordinal)
+            || phrase.Length <= separator + 1 + ending.Length) return null;
+        var name = phrase[(separator + 1)..^ending.Length];
+        return phrase[..separator] == LineText.Article(name)
+            && Enum.TryParse<CardSubtype>(name, out var subtype) && subtype.ToString() == name
+            && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
     }
 
     /// <summary>Mana whose printed restriction is not read pays for nothing: a

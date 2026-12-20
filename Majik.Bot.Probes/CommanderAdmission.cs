@@ -53,10 +53,10 @@ public static class CommanderAdmission
 
     private static string CanonicalName(ICardRepository cards, string name) => cards.GetByName(name)?.Name ?? name;
 
-    private static IEnumerable<string> RefusedCards(IEnumerable<CommanderAuditProblem> problems) =>
+    internal static IEnumerable<string> RefusedCards(IEnumerable<CommanderAuditProblem> problems) =>
         problems.Where(problem => IsCardRefusal(problem.Kind)).Select(problem => problem.CardName).OfType<string>();
 
-    private static bool IsCardRefusal(DeckProblemKind kind) => kind is DeckProblemKind.NotImplemented or DeckProblemKind.NotPlayable;
+    internal static bool IsCardRefusal(DeckProblemKind kind) => kind is DeckProblemKind.NotImplemented or DeckProblemKind.NotPlayable;
 }
 
 /// <summary>Publishable admission aggregates. Individual card names and problem messages are absent.</summary>
@@ -84,5 +84,8 @@ public sealed record CommanderProblemCount(DeckProblemKind Kind, int Count);
 public sealed record CommanderAuditProblem(DeckProblemKind Kind, string? CardName);
 
 public sealed record CommanderAuditDetail(string Deck, int Seats, IReadOnlyList<CommanderAuditProblem> Problems);
+
+public sealed record CommanderAuditPrivateReport(string SourceRevision, string ManifestSetId,
+    IReadOnlyList<CommanderAuditDetail> Decks);
 
 public sealed record CommanderAuditResult(CommanderAuditReport Summary, IReadOnlyList<CommanderAuditDetail> Details);

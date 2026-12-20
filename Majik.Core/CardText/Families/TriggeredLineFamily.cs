@@ -41,8 +41,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
+    internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
     internal const string PlayerCastCounter = "player-cast-counter";
+    internal const string MandatoryPlayerCastCounter = "player-cast-counter-mandatory";
     internal const string BecomesTargetDamage = "becomes-target-damage";
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
@@ -53,8 +55,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter, UpkeepExilePlay,
-        BecomesTargetDamage,
+        Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
+        UpkeepExilePlay, BecomesTargetDamage, MandatoryPlayerCastCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -77,8 +79,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
-            return cast.Who == TriggerPlayer.You
-                && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
+            return IsSpellCastPower(frame)
+                || IsMandatoryPlayerCastCounter(frame)
+                || cast.Who == TriggerPlayer.You
+                    && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null };
 
         if (frame.When is TriggerDef.BecomesTarget)
             return frame is
@@ -106,6 +110,19 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
+        frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
+        && CastSpellPowerSequence.CanRead(frame.When) && CastSpellPowerSequence.IsSequence(frame.Effect);
+
+    // CR 601.2i, 603.5. An unfiltered cast by any player places one counter on
+    // the triggering permanent without a target or an optional instruction.
+    private static bool IsMandatoryPlayerCastCounter(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.APlayer, Spell: null },
+        Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: "this creature" }, Count: 1 } put,
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    } && put.Counter == CounterType.PlusOnePlusOne;
 
     private static bool IsOptionalEntryDraw(TriggeredAbilityDef frame)
     {
@@ -159,6 +176,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = Proved,
+            Wordings = ["each opponent"],
         };
     }
 
@@ -189,7 +207,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (PrintedLines.Of(card).Any(l => l.Number > 0 && l.RecordText == text && !LineText.IsUnconditional(l))) return null;
         if (FrameOf(bare, card) is not { } frame || !IsProved(frame) || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
-        if (frame.Effect is EffectDef.ExileTopForPlay && LineText.UnconditionalParagraph(card, text) is not { Face: null })
+        // CR 721.2a, 113.6. A Station threshold governs the paragraphs after it, even if the paragraph
+        // has no section label of its own.
+        if (IsSpellCastPower(frame) && LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
+        if ((frame.Effect is EffectDef.ExileTopForPlay || IsMandatoryPlayerCastCounter(frame))
+            && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
         foreach (var family in DefinitionGenerator.Readers)
@@ -272,6 +294,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
+        if (IsSpellCastPower(frame)) return SpellCastPower;
+        if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional) return frame.If is null ? PartitionOf(frame.When) : StepIf;
         return frame.When switch
         {

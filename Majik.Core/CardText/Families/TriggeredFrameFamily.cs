@@ -118,6 +118,13 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return may is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } || frame.OptionalCastCounters is not null
                 ? (frame, []) : null;
         }
+        if (CastSpellPowerSequence.CanRead(trigger) && CastSpellPowerSequence.MayRead(effect))
+        {
+            var sequence = word is null && condition is null
+                ? CastSpellPowerSequence.Read(new Phrase(effect, phrase.Card), session) : null;
+            return sequence is null ? null : (new TriggeredAbilityDef(trigger, sequence), []);
+        }
+
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.
         var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
@@ -131,7 +138,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        var effect = renderer.Render(NodeKind.Effect, node.Effect);
+        var effect = CastSpellPowerSequence.CanRead(node.When) && CastSpellPowerSequence.Render(node.Effect, renderer) is { } sequence
+            ? sequence : renderer.Render(NodeKind.Effect, node.Effect);
         // In the middle of the sentence only a card's name stays capitalised.
         if (effect.StartsWith("Regenerate ", StringComparison.Ordinal)) effect = SliceInfo.Lower(effect);
         var word = node.Word is null ? "" : node.Word + " — ";

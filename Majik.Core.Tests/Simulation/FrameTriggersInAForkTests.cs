@@ -362,6 +362,43 @@ public sealed class FrameTriggersInAForkTests
         Fingerprint(live.Game).Should().Be(before);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task MandatoryCastCountersResolveInBothForksWithoutAChoice(bool stacked)
+    {
+        using var live = Game();
+        var source = (Permanent)live.Place(live.Alice, "Managorger Hydra");
+        live.SetTurn(live.Carol);
+        var spell = live.Place(live.Carol, "Ornithopter", ZoneType.Hand);
+        (await live.CastAsync(live.Carol, spell)).Should().BeTrue();
+        using (live.Game.EnterScope()) Fx.Counter(live.Services.Stack, (Spell)live.Services.Stack.Top!);
+        var waiting = (TriggeredAbility)live.Services.Triggers.WaitingOrDelayed.Single();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var forkAgents = new Agents();
+        var fork = Copy(live.Game, supplied: true, forkAgents);
+        var childAgents = new Agents();
+        var child = Copy(fork.Game, supplied: true, childAgents);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            var firing = (TriggeredAbility)(stacked ? copy.Game.Services.Stack.Top! : copy.Game.Services.Triggers.WaitingOrDelayed.Single());
+            firing.Id.Should().Be(waiting.Id);
+            firing.Program.Should().BeAssignableTo<TriggerProgram.FrameProgram>().Which.Frame.Optional.Should().BeFalse();
+            firing.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);
+            firing.OptionalPrompt.Should().BeNull();
+            await DriveAsync(copy);
+            var bearer = (Permanent)copy.State.CardMap[source.InstanceId];
+            bearer.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
+        }
+
+        forkAgents.BySeat[live.Alice.Id].YesNoAsked.Should().BeEmpty();
+        childAgents.BySeat[live.Alice.Id].YesNoAsked.Should().BeEmpty();
+        Fingerprint(live.Game).Should().Be(before);
+    }
+
     private static async Task CarriedAsync(string name, Shape shape, bool stacked, bool supplied)
     {
         using var live = Game();
