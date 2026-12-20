@@ -1,0 +1,5 @@
+card	line	proved by	text
+Atsushi, the Blazing Sky	hash	21a000394c00aa41	
+Atsushi, the Blazing Sky	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Dragon Spirit 4/4
+Atsushi, the Blazing Sky	1	family:combat-keyword(flying;trample)	Flying, trample
+Atsushi, the Blazing Sky	2	ModalTriggeredInAGameTests.ExiledCardsKeepNormalPlayRulesThroughTheControllersNextTurn, ModalTriggeredInAGameTests.TheChosenTreasureModeSurvivesNestedForksAndCreatesExactlyThree, family:modal-triggered(dies;exile-two-through-next-turn;three-treasures)	When Atsushi dies, choose one — • Exile the top two cards of your library. Until the end of your next turn, you may play those cards. • Create three Treasure tokens.

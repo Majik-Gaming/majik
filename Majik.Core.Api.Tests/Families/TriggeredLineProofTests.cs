@@ -52,9 +52,11 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (IsQualifiedAttackStun(node)) scene.Facts[Expected] = Line(node);
+        if (IsQualifiedAttackStun(node) || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
+            scene.Facts[Expected] = Line(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
-            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter or TriggeredLineFamily.EachCombatDouble))
+            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
+            or TriggeredLineFamily.EachCombatDouble))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -72,7 +74,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             after[1].Life.Should().Be(before[1].Life);
             return;
         }
-        if (!IsQualifiedAttackStun(node) && scene.Facts.TryGetValue(Expected, out var words))
+        if (!IsQualifiedAttackStun(node) && PartitionOf(node) != TriggeredLineFamily.SubtypeCombatHitDraw
+            && scene.Facts.TryGetValue(Expected, out var words))
             ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
     }
 
@@ -93,6 +96,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         }
         if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
             return VerdantSunsAvatarInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
+            return CuriousAltisaurInAGameTests.Baseline(scene.Game,
+                CuriousAltisaurInAGameTests.SubtypeOf((string)scene.Facts[Expected]!), omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.EntryGoldCounter)
         {
             var definition = CardDefinition.Artifact("Fixture Source", "");
@@ -294,6 +300,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var changedCaster = otherCaster == "an opponent" ? "a player" : "an opponent";
             yield return With(line.Replace(otherCaster, changedCaster, StringComparison.Ordinal));
         }
+        if (partition == TriggeredLineFamily.SubtypeCombatHitDraw + ";")
+        {
+            var subtype = CuriousAltisaurInAGameTests.SubtypeOf(line) == CardSubtype.Dragon ? "Dinosaur" : "Dragon";
+            yield return With($"Whenever a {subtype}" + line[line.IndexOf(" you control", StringComparison.Ordinal)..]);
+            yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
+            yield return With(line.Replace("combat damage", "damage", StringComparison.Ordinal));
+            yield return With(line.Replace("a player", "a creature", StringComparison.Ordinal));
+            yield return With(line.Replace("draw a card", "draw two cards", StringComparison.Ordinal));
+        }
         if (partition == TriggeredLineFamily.EntryGoldCounter + ";")
         {
             yield return With(line.Replace("a Dragon", "a Beast", StringComparison.Ordinal));
@@ -413,6 +428,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = ObjectEntersOrSelf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Step)]
     [ProvesFamily(F, Scenario.Baseline, Partition = CombatDamage)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.SubtypeCombatHitDraw)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Expend)]
     [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastDraw)]
     [ProvesFamily(F, Scenario.Baseline, Partition = SpellCastPower)]
@@ -458,6 +474,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (TriggeredLineProof.IsEachCombatDouble(line.Reading))
             {
                 await EachCombatDoubleInAGameTests.Verify(game, table.Put(name), table.You, table.Foe);
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.SubtypeCombatHitDraw)
+            {
+                await CuriousAltisaurInAGameTests.PlayHits(game, table.You, table.Foe, table.Put(name),
+                    CuriousAltisaurInAGameTests.SubtypeOf(TriggeredLineProof.Line(line.Reading)));
                 continue;
             }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)

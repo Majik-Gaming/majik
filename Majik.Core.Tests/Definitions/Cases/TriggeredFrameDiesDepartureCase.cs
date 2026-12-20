@@ -5,6 +5,7 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
 {
     internal override IEnumerable<NamedDeparture> Faces() =>
     [
+        new("Atsushi, the Blazing Sky", DepartureFirings.Dies),
         new("Death's-Head Buzzard", DepartureFirings.Dies),
         new("Disease Carriers", DepartureFirings.Dies),
         new("Festering Goblin", DepartureFirings.Dies),

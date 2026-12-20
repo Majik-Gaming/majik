@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seafloor Oracle	hash	e310493ea7463f0a	
+Seafloor Oracle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Merfolk Wizard 2/3
+Seafloor Oracle	1	family:triggered(subtype-combat-hit-draw;Whenever a Merfolk you control deals combat damage to a player^ draw a card.)	Whenever a Merfolk you control deals combat damage to a player, draw a card.

@@ -1762,7 +1762,6 @@ public static partial class PartialTemplateBinds
         @"Shadow Slice",
         @"Shadow Summoning",
         @"Shadow of Doubt",
-        @"Shamanic Revelation",
         @"Shared Summons",
         @"Shatter Assumptions",
         @"Shatter the Oath",

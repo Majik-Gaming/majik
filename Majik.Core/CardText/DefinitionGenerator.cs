@@ -8,7 +8,7 @@ using Majik.Core.Layers;
 namespace Majik.Core.CardText;
 
 /// <summary>A rules line of a generated card: its number, what a family read it as and the records it stands for: its
-/// abilities, or its spell ability when it is the one line of an instant or sorcery's spell (#5990), never both.</summary>
+/// abilities, or its contribution to an instant or sorcery's spell ability (#5990), never both.</summary>
 public sealed record GeneratedLine(int Line, LineReading Reading, string Citation, Seq<AbilityDef> Abilities, SpellDef? Spell = null);
 
 /// <summary>What the generator writes for one card.</summary>
@@ -119,7 +119,7 @@ public static class DefinitionGenerator
         var spell = spells.Count == 1 ? spells[0].Spell : null;
         if (spells.Count > 1)
         {
-            spell = WithTrailingDraw(lines);
+            spell = lines is [var first, var second] ? ComposeSpellParagraphs(first.Spell, second.Spell) : null;
             if (spell is null)
                 reasons.Add($"line {spells[1].Line}: a second spell ability, after line {spells[0].Line}'s, is not composed in printed order yet");
         }
@@ -152,10 +152,11 @@ public static class DefinitionGenerator
         return new(new(row.Name, className, definition, lines), []);
     }
 
-    // Keep both GeneratedLine records for their separate printed proofs. The face gets one ordered spell body.
-    private static SpellDef? WithTrailingDraw(IReadOnlyList<GeneratedLine> lines) =>
-        lines is [{ Spell: { Targets.Count: 0 } first }, { Spell: { Targets.Count: 0 } second }]
-        && AdditionalLandPlaySpellFamily.CanPrecedeTrailingDraw(first.Effect, second.Effect)
+    // Keep both printed proofs. The face gets one ordered spell body.
+    internal static SpellDef? ComposeSpellParagraphs(SpellDef? first, SpellDef? second) =>
+        first is { Targets.Count: 0 } && second is { Targets.Count: 0 }
+        && (AdditionalLandPlaySpellFamily.CanPrecedeTrailingDraw(first.Effect, second.Effect)
+            || OrderedCreatureDrawLifeGainFamily.CanCompose(first.Effect, second.Effect))
             ? new SpellDef(first.Targets, new EffectDef.Sequence(Seq.Of(first.Effect, second.Effect)))
             : null;
 
