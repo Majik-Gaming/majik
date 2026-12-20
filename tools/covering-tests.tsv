@@ -696,6 +696,11 @@ Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factori
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied triggers and cast modifiers use the current face
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopiedBattlefieldAbilityVisibilityInAGameTests	-	copied and independently granted ability identity
+Majik.Core/Effects/CopyGifts.cs	Majik.Core.Api.Tests	class	Families.LinkedAnchorChoiceInAGameTests	-	CR 607.5 and 707.6: copied entry choices and copy overlays
+Majik.Core/Definitions/Frames/AsEntersChoiceReplacement.cs	Majik.Core.Api.Tests	class	Families.LinkedAnchorChoiceInAGameTests	-	CR 614.12c: each entry chooses one linked ability
+Majik.Core/Definitions/Frames/LinkedAnchorTriggersDef.cs	Majik.Core.Api.Tests	class	Families.LinkedAnchorChoiceInAGameTests	-	CR 607.2m and 603.10a: exact choice and separate departures
+Majik.Core/Cards/ObjectState.cs	Majik.Core.Tests	class	Cards.ObjectStateClassificationTests	-	CR 400.7: classify each object-state field across zone changes and simulation copies
+Majik.Core/CardText/LineSplitter.cs	Majik.Core.Api.Tests	class	Families.LinkedAnchorChoiceInAGameTests	-	CR 614.12c: grouped anchor ownership and generated definitions
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.ThespiansStageFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Tests	class	CardData.Factories.TheMycosynthGardensFactoryTests	0.1	#6287: the copier has the copied object’s mana
 Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6236: audit the shared combat restriction proof

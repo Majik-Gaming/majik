@@ -88,6 +88,35 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
     }
 
+    /// <summary>"Whenever a creature you control leaves the battlefield" (CR 603.6c, 603.10a).</summary>
+    public sealed record ControlledCreatureLeaves : TriggerDef
+    {
+        internal override string Words => "a creature you control leaves the battlefield";
+        internal override Referent Referent => Referent.TriggeringPermanent;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ControlledCreatureDeparture.Instance;
+    }
+
+    private sealed class ControlledCreatureDeparture : ICopiableRulesTrigger
+    {
+        internal static readonly ControlledCreatureDeparture Instance = new();
+        public Type EventType => typeof(CardMovedEvent);
+        ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.LookBack;
+        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) =>
+            occurrence is CardMovedEvent { LeavesBattlefield: true } ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Inapplicable;
+
+        public bool Matches(GameEvent occurrence, ITriggeredAbility ability)
+        {
+            if (occurrence is not CardMovedEvent { LeavesBattlefield: true, LkiController: { } controller } move
+                || ability is not TriggeredAbility firing || !ReferenceEquals(firing.ControllerNow(), controller)
+                || !move.LkiHasType(CardType.Creature) || move.DepartedCard is not Permanent permanent
+                || move.DepartingObject is not { } departed) return false;
+
+            firing.SetTriggeringObject(permanent, departed);
+            return true;
+        }
+    }
+
     /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
     public sealed record BecomesMonstrousSelf : TriggerDef
     {
@@ -414,6 +443,10 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public TriggerDef When { get; }
 
+    // CR 614.12c, 607.2m. Once fired, a linked trigger resolves independently of
+    // the source's choice or abilities (CR 113.7a).
+    internal EntryAnchor? RequiredAnchor { get; init; }
+
     public EffectDef Effect { get; }
 
     public Seq<TargetSpec> Targets { get; }
@@ -489,8 +522,10 @@ public sealed record TriggeredAbilityDef : FrameDef
             } pump && pump.Duration == DurationDef.UntilEndOfTurn)
             description += $", it gets {power.Value:+#;-#;+0}/{toughness.Value:+#;-#;+0} until end of turn";
 
+        var condition = When.Bind(card, builtFor);
+        if (RequiredAnchor is { } anchor) condition = new LinkedAnchorCondition(anchor, condition);
         return new TriggeredAbility(
-            source: card, controller: builtFor, condition: When.Bind(card, builtFor),
+            source: card, controller: builtFor, condition: condition,
             targets: null,
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             interveningIf: null,
@@ -516,5 +551,18 @@ public sealed record TriggeredAbilityDef : FrameDef
 
         return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],
             ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)]);
+    }
+
+    private sealed class LinkedAnchorCondition(EntryAnchor anchor, ITriggerCondition inner) : ICopiableRulesTrigger
+    {
+        public Type EventType => inner.EventType;
+        ZoneTriggerTiming ITriggerCondition.ZoneTiming => inner.ZoneTiming;
+        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) => inner.TimingFor(occurrence);
+
+        public bool Matches(GameEvent occurrence, ITriggeredAbility ability) =>
+            ability is TriggeredAbility { Source: Card source } firing
+            && source.ChoicesMade?.AnchorWord is { } choice
+            && choice.CopyEffect == firing.CopyEffect && choice.Word == anchor
+            && inner.Matches(occurrence, ability);
     }
 }
