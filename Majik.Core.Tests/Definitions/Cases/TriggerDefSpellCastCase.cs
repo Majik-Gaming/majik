@@ -13,6 +13,7 @@ internal sealed class TriggerDefSpellCastCase : RecordCase<TriggerDef.SpellCast>
         new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Enchantment)),
         new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, null),
         new TriggerDef.SpellCast(TriggerPlayer.APlayer, null),
+        new TriggerDef.SpellCast(TriggerPlayer.You, EitherCreatureOrDragon(usesAnd: false)),
     ];
 
     internal override IEnumerable<Action> Refused() =>
@@ -21,5 +22,11 @@ internal sealed class TriggerDefSpellCastCase : RecordCase<TriggerDef.SpellCast>
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Instant)),
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, null),
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.APlayer, new CostSpellFilter.Type(CardType.Creature)),
+        () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, EitherCreatureOrDragon(usesAnd: true)),
+        () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, EitherCreatureOrDragon(usesAnd: false)),
     ];
+
+    private static CostSpellFilter EitherCreatureOrDragon(bool usesAnd) =>
+        new CostSpellFilter.Either(new CostSpellFilter.Except(new CostSpellFilter.Type(CardType.Creature)),
+            new CostSpellFilter.Subtype(CardSubtype.Dragon), usesAnd);
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hero's Resolve	hash	7b93be7ee7bbcb54	
+Hero's Resolve	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Hero's Resolve	1	family:enchant-creature(creature)	Enchant creature
+Hero's Resolve	2	family:static-bonus(enchanted +1/+5)	Enchanted creature gets +1/+5.

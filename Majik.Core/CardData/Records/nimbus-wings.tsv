@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nimbus Wings	hash	db7bd01332abd3e6	
+Nimbus Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment — Aura
+Nimbus Wings	1	family:enchant-creature(creature)	Enchant creature
+Nimbus Wings	2	family:static-bonus(enchanted +1/+2 flying)	Enchanted creature gets +1/+2 and has flying.

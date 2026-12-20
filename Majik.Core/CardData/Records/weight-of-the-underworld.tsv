@@ -1,0 +1,5 @@
+card	line	proved by	text
+Weight of the Underworld	hash	e2a1f139f1561937	
+Weight of the Underworld	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment — Aura
+Weight of the Underworld	1	family:enchant-creature(creature)	Enchant creature
+Weight of the Underworld	2	family:static-bonus(enchanted -3/-2)	Enchanted creature gets -3/-2.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Primal Visitation	hash	e5251291fb9b9e55	
+Primal Visitation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Enchantment — Aura
+Primal Visitation	1	family:enchant-creature(creature)	Enchant creature
+Primal Visitation	2	family:static-bonus(enchanted +3/+3 haste)	Enchanted creature gets +3/+3 and has haste.
