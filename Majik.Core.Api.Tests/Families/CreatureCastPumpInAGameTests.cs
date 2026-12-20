@@ -162,6 +162,47 @@ public sealed partial class CreatureCastPumpInAGameTests
         await Verify(game, game.Alice, copy, (2, 2));
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task BecomingMindStoneSuppressesNewCastAbilitiesAndKeepsTheEarlierFiring(bool stacked)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var source = Put(game, you, Monument);
+        var target = Put(game, you, Bears);
+        var stone = Put(game, game.Bob, "Mind Stone");
+        var first = await CastForTrigger(game, you, source, Bears, "G");
+        if (stacked) await StackTrigger(game, you, source, target);
+
+        var sourceRef = source.Ref;
+        var copy = CopyEffects.RegisterCopy(game.Services.Effects, source, stone);
+        source.GetEffectiveName().Should().Be("Mind Stone");
+        source.Ref.Should().Be(sourceRef);
+        source.Tap(); // The copied mana ability cannot supply the generic payment.
+        if (!stacked) await StackTrigger(game, you, source, target);
+        await game.ResolveAsync();
+        first.Zone.Should().Be(ZoneType.Battlefield);
+        Stats(target).Should().Be((4, 4, true));
+
+        var second = game.Place(you, Bears, ZoneType.Hand);
+        game.AddMana(you, "G");
+        (await game.CastAsync(you, second)).Should().BeFalse();
+        second.Zone.Should().Be(ZoneType.Hand);
+        game.AddMana(you, "1");
+        (await game.CastAsync(you, second)).Should().BeTrue();
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        game.Services.Triggers.PendingCount.Should().Be(0);
+        await game.ResolveAsync();
+        second.Zone.Should().Be(ZoneType.Battlefield);
+        Stats(target).Should().Be((4, 4, true));
+
+        game.Services.Effects.Unregister(copy);
+        await CastAndStackTrigger(game, you, source, target, Bears, "G");
+        await game.ResolveAsync();
+        Stats(target).Should().Be((6, 6, true));
+    }
+
     [Fact]
     [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Partition)]
     public async Task RemovingTheSourceAfterAnnouncementKeepsItsFiringAndChosenObject()
@@ -250,6 +291,13 @@ public sealed partial class CreatureCastPumpInAGameTests
     private static async Task<Permanent> CastAndStackTrigger(TestGame game, Player you, Permanent source, Permanent target,
         string name, string mana)
     {
+        var spell = await CastForTrigger(game, you, source, name, mana);
+        await StackTrigger(game, you, source, target);
+        return spell;
+    }
+
+    private static async Task<Permanent> CastForTrigger(TestGame game, Player you, Permanent source, string name, string mana)
+    {
         var spell = (Permanent)game.Place(you, name, ZoneType.Hand);
         game.AddMana(you, mana);
         (await game.CastAsync(you, spell)).Should().BeTrue();
@@ -257,12 +305,16 @@ public sealed partial class CreatureCastPumpInAGameTests
         var trigger = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Triggers.QueuedSince(0)));
         trigger.SourceObject.Should().Be(source.Ref);
         trigger.Controller.Should().BeSameAs(you);
+        return spell;
+    }
+
+    private static async Task StackTrigger(TestGame game, Player you, Permanent source, Permanent target)
+    {
         game.Script(you).QueueTargets([target]);
         await game.Services.Triggers.PutPendingTriggersOnStackAsync(you,
             game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context(you));
         var stacked = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
         stacked.SourceObject.Should().Be(source.Ref);
         Assert.Same(target, Assert.Single(Assert.Single(stacked.ChosenTargets)));
-        return spell;
     }
 }

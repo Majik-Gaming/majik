@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ferocious Pup	hash	a9432e4fe7e0d960	
+Ferocious Pup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Wolf 0/1
+Ferocious Pup	1	family:triggered(enters;When ~ enters^ create a 2/2 green Wolf creature token.)	When this creature enters, create a 2/2 green Wolf creature token.

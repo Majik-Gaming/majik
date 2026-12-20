@@ -1,0 +1,5 @@
+card	line	proved by	text
+S.H.I.E.L.D. Deployment Drone	hash	c78ec0df9bbaa9d5	
+S.H.I.E.L.D. Deployment Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Robot 2/2
+S.H.I.E.L.D. Deployment Drone	1	family:combat-keyword(flying)	Flying
+S.H.I.E.L.D. Deployment Drone	2	family:triggered(enters;When ~ enters^ create a 1/1 white Soldier creature token.)	When this creature enters, create a 1/1 white Soldier creature token.

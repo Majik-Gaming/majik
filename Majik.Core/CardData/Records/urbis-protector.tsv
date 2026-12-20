@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urbis Protector	hash	136ca6cada97f0d2	
+Urbis Protector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Human Cleric 1/1
+Urbis Protector	1	family:triggered(enters;When ~ enters^ create a 4/4 white Angel creature token with flying.)	When this creature enters, create a 4/4 white Angel creature token with flying.

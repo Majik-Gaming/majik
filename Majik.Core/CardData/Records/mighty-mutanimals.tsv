@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mighty Mutanimals	hash	be3ffa37fad1ac8b	
+Mighty Mutanimals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Mutant Rebel 2/1
+Mighty Mutanimals	1	family:triggered(enters;When ~ enters^ create a 2/2 red Mutant creature token.)	When this creature enters, create a 2/2 red Mutant creature token.
+Mighty Mutanimals	2	family:triggered(object-enters-yours;Alliance — Whenever another creature you control enters^ put a +1/+1 counter on target creature you control.)	Alliance — Whenever another creature you control enters, put a +1/+1 counter on target creature you control.
