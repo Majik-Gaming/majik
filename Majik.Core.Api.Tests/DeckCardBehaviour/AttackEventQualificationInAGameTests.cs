@@ -21,6 +21,25 @@ public sealed class AttackEventQualificationInAGameTests
     private static readonly ConditionDef NoOtherDinosaur = new ConditionDef.YouControlNone(
         ObjectFilter.Is(CardSubtype.Dinosaur) & ObjectFilter.Other);
 
+    [Fact]
+    public void AnUnqualifiedAttackUsesTheOrdinaryTriggerAllocation()
+    {
+        using var game = new TestGame();
+        var creature = game.Place(game.Alice, "Grizzly Bears");
+        var trigger = new TriggerDef.AttacksSelf();
+
+        Assert.Equal(Measure(() => Triggers.OnAttackSelf(creature)),
+            Measure(() => trigger.Bind(creature, game.Alice)));
+
+        static long Measure(Func<ITriggerCondition> bind)
+        {
+            for (var i = 0; i < 128; i++) GC.KeepAlive(bind());
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 512; i++) GC.KeepAlive(bind());
+            return GC.GetAllocatedBytesForCurrentThread() - before;
+        }
+    }
+
     [Theory]
     [InlineData(false, false, 1)]
     [InlineData(true, false, 0)]

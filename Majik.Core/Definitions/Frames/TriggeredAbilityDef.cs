@@ -98,13 +98,12 @@ public abstract record TriggerDef : IDefinitionData
 
         internal override Referent Referent => Referent.Source;
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor)
-        {
-            if (While is null) return Triggers.OnAttackSelf(source);
-            var filter = While.AsFilter();
-            return new EventTriggerCondition<CreatureAttacksEvent>((e, ability) => ReferenceEquals(e.Attacker, source)
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            While is { } condition ? BindQualified(source, builtFor, condition.AsFilter()) : Triggers.OnAttackSelf(source);
+
+        private static ITriggerCondition BindQualified(ICard source, Player builtFor, ObjectFilter filter) =>
+            new EventTriggerCondition<CreatureAttacksEvent>((e, ability) => ReferenceEquals(e.Attacker, source)
                 && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
-        }
     }
 
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
