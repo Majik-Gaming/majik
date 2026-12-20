@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pygmy Pyrosaur	hash	06711558da5635ce	
+Pygmy Pyrosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard 1/1
+Pygmy Pyrosaur	1	family:blocking-restriction(cant-block)	This creature can't block.
+Pygmy Pyrosaur	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
