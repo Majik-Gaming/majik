@@ -12,6 +12,9 @@ namespace Majik.Core.Effects;
 /// source when it is not the resolving object's (CR 120.1).</summary>
 internal readonly record struct DamageToDeal(object Recipient, int Amount, object? Source = null, ObjectRef? SourceObject = null);
 
+/// <summary>Optional validity of whole instructions that contribute hits to one damage event.</summary>
+internal sealed record DamageValidity(Func<int, bool> Includes, Action Freeze);
+
 /// <summary>
 /// #3991 — the one damage funnel (CR 120). Every damage event, combat and
 /// noncombat, comes here once:
@@ -208,7 +211,8 @@ public static class DamageFunnel
         ResolutionContext context,
         IEventBus? events = null,
         bool spell = false,
-        ReplacementBus? replacements = null)
+        ReplacementBus? replacements = null,
+        DamageValidity? validity = null)
     {
         ArgumentNullException.ThrowIfNull(damage);
         ArgumentNullException.ThrowIfNull(context);
@@ -237,39 +241,59 @@ public static class DamageFunnel
             hits.Add(new Hit(i, recipient, Cards.TrackedObject.Of(recipient as Permanent), amount, info?.Source ?? source, info));
         }
 
-        var judged = new DamageGroup();
+        var judged = new DamageGroup(validity);
         var ready = new List<Hit>(hits.Count);
-        foreach (var hit in InApnapOrder(hits, context))
+        var ordered = InApnapOrder(hits, context);
+        for (var order = 0; order < ordered.Count;)
         {
+            var hit = ordered[order];
             // Whoever was asked took time: the recipient may be gone (CR 800.4a, 400.7).
-            if (!hit.CanStillBeDealt) continue;
-            var next = hit;
-            if (next.Source is null)
+            if (hit.CanStillBeDealt && judged.Includes(hit.Index))
             {
-                ReportWithoutSource(next.Recipient, next.Amount);
-            }
-            else if ((replacements ?? BusFor(next.Recipient)) is { } bus
-                && IntentFor(next.Recipient, next.Amount, next.Source, combat: false, next.Info!) is { } intent)
-            {
-                // No change checkpoint is held while a player may be asked.
-                var replaced = await bus.ApplyAsync(intent with { Group = judged }, context).ConfigureAwait(false);
-                if (replaced is null || replaced.Amount <= 0) continue;
-                // A replacement may redirect the damage (CR 614.9, 616).
-                var target = replaced.Target ?? next.Recipient;
-                next = next with
+                judged.Begin(hit.Index, order, ready.Count, hit.Recipient);
+                if (await PrepareHitAsync(hit, judged, context, replacements).ConfigureAwait(false) is { } next
+                    && judged.Includes(hit.Index))
                 {
-                    Amount = replaced.Amount,
-                    Recipient = target,
-                    Object = ReferenceEquals(target, next.Recipient) ? next.Object : Cards.TrackedObject.Of(target as Permanent),
-                };
+                    judged.Expect(next.Recipient, next.Amount, next.Info);
+                    ready.Add(next);
+                }
             }
-            judged.Expect(next.Recipient, next.Amount, next.Info);
-            ready.Add(next);
+            if (judged.Rewind() is { } rewind)
+            {
+                ready.RemoveRange(rewind.ReadyCount, ready.Count - rewind.ReadyCount);
+                order = rewind.Order;
+            }
+            else order++;
         }
 
         Commit(ready, judged, results, events, spell);
         judged.DealWhatFollows();
         return results;
+    }
+
+    private static async ValueTask<Hit?> PrepareHitAsync(
+        Hit hit, DamageGroup judged, ResolutionContext context, ReplacementBus? replacements)
+    {
+        if (hit.Source is null)
+        {
+            ReportWithoutSource(hit.Recipient, hit.Amount);
+            return hit;
+        }
+        if ((replacements ?? BusFor(hit.Recipient)) is not { } bus
+            || IntentFor(hit.Recipient, hit.Amount, hit.Source, combat: false, hit.Info!) is not { } intent)
+            return hit;
+
+        // CR 614.9, 616. The replacement can redirect the damage or remove it.
+        // Its effects on the game are staged while the players may be asked.
+        var replaced = await bus.ApplyAsync(intent with { Group = judged }, context).ConfigureAwait(false);
+        if (replaced is null || replaced.Amount <= 0) return null;
+        var target = replaced.Target ?? hit.Recipient;
+        return hit with
+        {
+            Amount = replaced.Amount,
+            Recipient = target,
+            Object = ReferenceEquals(target, hit.Recipient) ? hit.Object : Cards.TrackedObject.Of(target as Permanent),
+        };
     }
 
     /// <summary>One damage of a group: its place in the caller's list, and what was read of it.</summary>
@@ -293,7 +317,11 @@ public static class DamageFunnel
     {
         using var together = Simultaneously();
         var group = Open.Value!;
-        ready.RemoveAll(static hit => !hit.CanStillBeDealt);
+        judged.Freeze();
+        if (judged.HasValidity)
+            ready.RemoveAll(hit => !hit.CanStillBeDealt || !judged.Includes(hit.Index));
+        else
+            ready.RemoveAll(static hit => !hit.CanStillBeDealt);
         // What each recipient is, read before any counter goes on or comes off (CR 120.4c).
         var kinds = new RecipientKinds[ready.Count];
         for (var i = 0; i < ready.Count; i++)

@@ -9,6 +9,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Services;
+using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -17,7 +18,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Deck-built games for generated Auras with an exact enchant creature line and one unconditional
-/// static change to the attached creature. The static-bonus proof also exercises each partition's mutations.</summary>
+/// static change to the attached creature. Flash Auras are cast during an opponent's upkeep.
+/// The static-bonus proof also exercises each partition's mutations.</summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 public sealed class OrdinaryCreatureAuraInAGameTests
@@ -31,13 +33,19 @@ public sealed class OrdinaryCreatureAuraInAGameTests
     private static readonly Lazy<IReadOnlySet<string>> Generated = new(() => typeof(CardDefinition).Assembly.GetTypes()
         .Select(DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
 
-    internal static bool Selects(CardEntity card) =>
-        Generated.Value.Contains(card.Name)
-        && PrintedLines.Of(card) is [_, { Face: null } enchant, { Face: null } bonus]
-        && Enchant.Read(card, enchant) is not null
-        && Bonus.Read(card, bonus) is { } reading
-        && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false } parts
-        && !parts.Keywords.Contains("flash");
+    internal static bool Selects(CardEntity card)
+    {
+        if (!Generated.Value.Contains(card.Name)) return false;
+        var printed = PrintedLines.Of(card);
+        var enchantIndex = printed is [_, { Face: null, Text: "Flash" }, _, _] ? 2 : 1;
+        return printed.Count == enchantIndex + 2
+            && printed[enchantIndex] is { Face: null } enchant
+            && printed[enchantIndex + 1] is { Face: null } bonus
+            && Enchant.Read(card, enchant) is not null
+            && Bonus.Read(card, bonus) is { } reading
+            && StaticBonusFamily.Parse(reading.Parameters) is { IsGroup: false, Equipment: false } parts
+            && !parts.Keywords.Contains("flash");
+    }
 
     private static IEnumerable<CardEntity> Selected() =>
         Repository.Search(null, implementedOnly: false, limit: int.MaxValue).Where(Selects);
@@ -61,11 +69,12 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         var names = Selected().Select(card => card.Name).ToArray();
         Assert.Contains(Flight, names);
         Assert.Contains(Grasp, names);
+        Assert.Contains("Buoyancy", names);
         Assert.Empty(CardPlayability.RefusedIn(names, Repository, seats));
     }
 
     [Theory]
-    [InlineData("Buoyancy")]
+    [InlineData("Frantic Strength")]
     [InlineData("Pin to the Earth")]
     [InlineData("Holy Mantle")]
     [InlineData("Luminous Bonds")]
@@ -82,7 +91,8 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         var other = (Permanent)game.Place(game.Alice, Host);
         game.Place(game.Bob, "Forest");
         var row = Repository.GetByName(name)!;
-        var expected = ReadPrintedChange(PrintedLines.Of(row)[2].Text);
+        var printed = PrintedLines.Of(row);
+        var expected = ReadPrintedChange(printed[^1].Text);
         Permanent? bearerAtEntry = null;
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
@@ -90,6 +100,12 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         });
 
         KeywordLines.Give(game, game.Alice, KeywordLines.Mana(row.ManaCost));
+        if (printed.Count == 4)
+        {
+            game.SetTurn(game.Bob, StepStateType.Upkeep);
+            var offered = PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects);
+            Assert.Contains(aura.InstanceId, offered.CastableCardIds);
+        }
         // CR 303.4a, 702.5a: a creature of either controller can be chosen. The land and players cannot.
         var targets = await KeywordLines.TargetsOffered(game, () => game.CastAsync(game.Alice, aura, bearer));
         Assert.Equal(2, targets.Count);
@@ -144,10 +160,12 @@ public sealed class OrdinaryCreatureAuraInAGameTests
         Expect(target, default);
     }
 
-    [Fact]
-    public async Task LethalToughnessPutsTheBearerAndThenTheUnattachedAuraInTheGraveyard()
+    [Theory]
+    [InlineData(Grasp, "1B", false)]
+    [InlineData("Maggot Therapy", "2B", true)]
+    public async Task LethalToughnessPutsTheBearerAndThenTheUnattachedAuraInTheGraveyard(string aura, string mana, bool flash)
     {
-        using var game = NewGame(Grasp, 2);
+        using var game = NewGame(aura, 2);
         var source = PutInHand(game);
         var bearer = (Permanent)game.Place(game.Bob, "Grizzly Bears");
         var beside = (Permanent)game.Place(game.Bob, "Grizzly Bears");
@@ -157,7 +175,8 @@ public sealed class OrdinaryCreatureAuraInAGameTests
             if (move.ToZone == ZoneType.Graveyard && (move.Card == bearer || move.Card == source))
                 moved.Add(move.Card);
         });
-        game.AddMana(game.Alice, "1B");
+        if (flash) game.SetTurn(game.Bob, StepStateType.Upkeep);
+        game.AddMana(game.Alice, mana);
         Assert.True(await game.CastAsync(game.Alice, source, bearer));
         await game.ResolveAsync();
 

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tiger Claws	hash	d8b6a58ce33022b2	
+Tiger Claws	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
+Tiger Claws	1	family:flash(this)	Flash
+Tiger Claws	2	family:enchant-creature(creature)	Enchant creature
+Tiger Claws	3	family:static-bonus(enchanted +1/+1 trample)	Enchanted creature gets +1/+1 and has trample.
