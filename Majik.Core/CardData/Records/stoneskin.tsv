@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stoneskin	hash	bf37935b87370532	
+Stoneskin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Stoneskin	1	family:flash(this)	Flash
+Stoneskin	2	family:enchant-creature(creature)	Enchant creature
+Stoneskin	3	family:static-bonus(enchanted +0/+10)	Enchanted creature gets +0/+10.

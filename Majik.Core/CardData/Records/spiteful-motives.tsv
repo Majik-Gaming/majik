@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spiteful Motives	hash	e9f37dddd380d0e7	
+Spiteful Motives	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment — Aura
+Spiteful Motives	1	family:flash(this)	Flash
+Spiteful Motives	2	family:enchant-creature(creature)	Enchant creature
+Spiteful Motives	3	family:static-bonus(enchanted +3/+0 first strike)	Enchanted creature gets +3/+0 and has first strike.
