@@ -450,7 +450,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         var ability = source.Abilities.OfType<ActivatedAbility>().Should().ContainSingle(a => a.Definition == frame).Which;
         var line = Reader.TryRender(reading)!;
         ability.Label.Should().Be(reading.Rest is { } face ? line[(face.Length + 2)..] : line);
-        ability.TargetRequests.Should().BeEmpty();
+        ability.TargetRequests.Should().HaveCount(((ActivatedAbilityDef)frame).Targets.Count);
         return ability;
     }
 
