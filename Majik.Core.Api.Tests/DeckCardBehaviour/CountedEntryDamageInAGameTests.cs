@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -152,6 +153,47 @@ public sealed class CountedEntryDamageInAGameTests
         damage.Select(hit => (hit.ExplicitSource!.Object, hit.Amount, hit.TargetPlayer))
             .Should().Equal((scourge.Ref, 1, game.Bob), (egg.Ref, 2, game.Carol));
         game.Players.Select(player => player.LifeTotal).Should().Equal(20, 19, 18);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    [Validates(Scourge, 1)]
+    [Validates(Scourge, 3)]
+    public async Task ScourgeFliesAndPaysForEachPumpWithoutChangingTheDragonCount(int seats)
+    {
+        using var game = new TestGame(bob: new(Deck: ["Island"]),
+            carol: seats == 4 ? new() : null, dave: seats == 4 ? new() : null);
+        game.SetTurn(game.Alice, turn: 2);
+        var ground = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var flyer = (Permanent)game.Place(game.Bob, "Wind Drake");
+        var scourge = (Permanent)game.Place(game.Alice, Scourge, ZoneType.Hand);
+        var hits = game.Record<DamageDealtEvent>();
+        game.AddMana(game.Alice, "{2}{R}{R}{R}");
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        (await game.CastAsync(game.Alice, scourge)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var effects = game.Services.Effects;
+        BlockLegality.CanBlock(ground, scourge, effects).Should().BeFalse();
+        BlockLegality.CanBlock(flyer, scourge, effects).Should().BeTrue();
+
+        var pump = scourge.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which;
+        game.AddMana(game.Alice, "{R}{R}");
+        (await game.ActivateAsync(game.Alice, pump)).Should().BeTrue();
+        (await game.ActivateAsync(game.Alice, pump)).Should().BeTrue();
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+        (scourge.GetEffectivePower(), scourge.GetEffectiveToughness()).Should().Be((6, 4));
+
+        var egg = game.Enter(game.Alice, Egg);
+        game.Script(game.Alice).QueueTargets([game.Players[^1]]);
+        await game.ResolveAsync();
+        hits.Select(hit => (hit.ExplicitSource!.Object, hit.Amount, hit.TargetPlayer))
+            .Should().Equal((scourge.Ref, 1, game.Bob), (egg.Ref, 2, game.Players[^1]));
+
+        await game.RunTurnAsync(game.Bob);
+        (scourge.GetEffectivePower(), scourge.GetEffectiveToughness()).Should().Be((4, 4));
     }
 
     [Fact]

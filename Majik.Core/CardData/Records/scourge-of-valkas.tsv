@@ -1,6 +1,6 @@
 card	line	proved by	text
 Scourge of Valkas	hash	aaebeed1627305aa	
 Scourge of Valkas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{R} Creature — Dragon 4/4
-Scourge of Valkas	1	-	Flying
-Scourge of Valkas	2	CountedEntryDamageInAGameTests.ScourgeTriggersForItselfAndAnotherControlledDragon	Whenever this creature or another Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.
-Scourge of Valkas	3	-	{R}: This creature gets +1/+0 until end of turn.
+Scourge of Valkas	1	CountedEntryDamageInAGameTests.ScourgeFliesAndPaysForEachPumpWithoutChangingTheDragonCount, family:combat-keyword(flying)	Flying
+Scourge of Valkas	2	CountedEntryDamageInAGameTests.ScourgeTriggersForItselfAndAnotherControlledDragon, family:triggered(counted-entry-damage;Whenever ~ or another Dragon you control enters^ it deals X damage to any target^ where X is the number of Dragons you control.)	Whenever this creature or another Dragon you control enters, it deals X damage to any target, where X is the number of Dragons you control.
+Scourge of Valkas	3	CountedEntryDamageInAGameTests.ScourgeFliesAndPaysForEachPumpWithoutChangingTheDragonCount, family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

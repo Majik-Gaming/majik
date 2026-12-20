@@ -85,9 +85,10 @@ public sealed class TriggeredLineCountedDamageWriterTests
     }
 
     [Fact]
-    public void OnlyTheCardsWithAllTheirLinesGetAGeneratedDefinition()
+    public void BothCardsComposeTheirIndependentPrintedLines()
     {
         FileOf(Pool("Dragon Tempest")).Should().Contain("new EffectDef.GrantKeywords").And.Contain("new EffectDef.DealDamage");
-        Refused(Pool("Scourge of Valkas")).Should().ContainSingle().Which.Should().Contain("line 3");
+        FileOf(Pool("Scourge of Valkas")).Should().Contain("Flying").And.Contain("new EffectDef.DealDamage")
+            .And.Contain("new EffectDef.ModifyPt");
     }
 }
