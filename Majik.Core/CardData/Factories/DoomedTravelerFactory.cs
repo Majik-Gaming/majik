@@ -44,7 +44,6 @@ namespace Majik.Core.CardData.Factories;
 ///   controller's control.
 /// - CR 702.9 — Flying keyword ability.
 /// </summary>
-[CardName("Doomed Traveler")]
 public static class DoomedTravelerFactory
 {
     public const string CardName = "Doomed Traveler";

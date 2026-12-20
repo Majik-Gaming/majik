@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tukatongue Thallid	hash	70c18affd89af4ef	
+Tukatongue Thallid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Fungus 1/1
+Tukatongue Thallid	1	family:triggered(dies;When ~ dies^ create a 1/1 green Saproling creature token.)	When this creature dies, create a 1/1 green Saproling creature token.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Messenger's Speed	hash	c454e964df10e442	
+Messenger's Speed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Messenger's Speed	1	family:enchant-creature(creature)	Enchant creature
+Messenger's Speed	2	family:static-bonus(enchanted trample|haste)	Enchanted creature has trample and haste.

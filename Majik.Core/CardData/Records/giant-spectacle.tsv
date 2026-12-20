@@ -1,0 +1,5 @@
+card	line	proved by	text
+Giant Spectacle	hash	0bcae10226d096df	
+Giant Spectacle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Giant Spectacle	1	family:enchant-creature(creature)	Enchant creature
+Giant Spectacle	2	family:static-bonus(enchanted +2/+1 menace)	Enchanted creature gets +2/+1 and has menace.

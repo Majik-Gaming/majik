@@ -147,7 +147,7 @@ public class ActionValidator
     {
         // CR 117.1 / 302.1 — non-instant non-Flash cards need sorcery speed.
         if (!action.SorcerySpeedAvailable
-            && !TimingRules.CanCastAtInstantSpeed(action.Card))
+            && !TimingRules.CanCastAtInstantSpeed(action.Card, action.Player))
         {
             return ValidationResult.Invalid(
                 $"{action.Card.Name} requires sorcery speed",

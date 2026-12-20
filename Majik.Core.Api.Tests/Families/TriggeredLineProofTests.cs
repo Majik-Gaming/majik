@@ -61,7 +61,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
             or TriggeredLineFamily.EachCombatDouble
-            or TriggeredLineFamily.InterveningAttackForm))
+            or TriggeredLineFamily.InterveningAttackForm or TriggeredLineFamily.FilteredCastOpponentDamage))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -120,6 +120,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return NogiInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsExpendOpponentDamage(node))
             return ExpendOpponentDamageInAGameTests.Baseline(scene.Game, ((int, int))scene.Facts[Expected]!, omitLine ? null : frame);
+        if (PartitionOf(node) == TriggeredLineFamily.FilteredCastOpponentDamage)
+            return FirespitterWhelpInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsQualifiedAttackStun(node))
             return QualifiedAttackStunGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
@@ -170,6 +172,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         {
             var (_, damage) = ExpendOpponentDamageInAGameTests.Expected(node);
             yield return With(line.Replace($"deals {damage} damage", $"deals {damage + 1} damage", StringComparison.Ordinal));
+            yield return With(line.Replace("each opponent", "each player", StringComparison.Ordinal));
+        }
+        if (PartitionOf(node) == TriggeredLineFamily.FilteredCastOpponentDamage)
+        {
+            yield return With(line.Replace("noncreature", "creature", StringComparison.Ordinal));
+            yield return With(line.Replace("or Dragon", "or Goblin", StringComparison.Ordinal));
+            yield return With(line.Replace("or Dragon", "and Dragon", StringComparison.Ordinal));
+            yield return With(line.Replace("deals 1 damage", "deals 2 damage", StringComparison.Ordinal));
             yield return With(line.Replace("each opponent", "each player", StringComparison.Ordinal));
         }
         if (IsQualifiedAttackStun(node))
@@ -267,17 +277,21 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("your upkeep", "your end step", StringComparison.Ordinal));
             yield return With(line.Replace($"if you control {count} or more lands^ ", "", StringComparison.Ordinal));
         }
-        mutated = Regex.Replace(line, @"\bcreate a (\d+)/(\d+) ", m => $"create a {int.Parse(m.Groups[1].Value) + 1}/{m.Groups[2].Value} ");
+        mutated = Regex.Replace(line, @"\bcreate (a|two) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 1}/{m.Groups[3].Value} ");
         if (mutated != line) yield return With(mutated);
-        mutated = Regex.Replace(line, @"\bcreate a (\d+)/(\d+) ", m => $"create a {m.Groups[1].Value}/{int.Parse(m.Groups[2].Value) + 1} ");
+        mutated = Regex.Replace(line, @"\bcreate (a|two) (\d+)/(\d+) ", m => $"create {m.Groups[1].Value} {m.Groups[2].Value}/{int.Parse(m.Groups[3].Value) + 1} ");
         if (mutated != line) yield return With(mutated);
-        mutated = Regex.Replace(line, @"(\bcreate a \d+/\d+) (\w+) (\w+) creature token", m =>
+        mutated = Regex.Replace(line, @"(\bcreate (?:a|two) \d+/\d+) (\w+) (\w+) creature token", m =>
             $"{m.Groups[1].Value} {(m.Groups[2].Value == "red" ? "blue" : "red")} {m.Groups[3].Value} creature token");
         if (mutated != line) yield return With(mutated);
-        mutated = Regex.Replace(line, @"(\bcreate a \d+/\d+ \w+) (\w+) creature token", m =>
+        mutated = Regex.Replace(line, @"(\bcreate (?:a|two) \d+/\d+ \w+) (\w+) creature token", m =>
             $"{m.Groups[1].Value} {(m.Groups[2].Value == "Dragon" ? "Bird" : "Dragon")} creature token");
         if (mutated != line) yield return With(mutated);
-        mutated = Regex.Replace(line, @"\bcreature token( with flying)?\.", m => m.Groups[1].Success ? "creature token." : "creature token with flying.");
+        mutated = Regex.Replace(line, @"\b(creature tokens?)( with flying)?\.", m =>
+            m.Groups[2].Success ? $"{m.Groups[1].Value}." : $"{m.Groups[1].Value} with flying.");
+        if (mutated != line) yield return With(mutated);
+        mutated = Regex.Replace(line, @"\bcreate (a|two)( \d+/\d+ \w+ \w+ creature token)s?",
+            m => m.Groups[1].Value == "a" ? $"create two{m.Groups[2].Value}s" : $"create a{m.Groups[2].Value}");
         if (mutated != line) yield return With(mutated);
         // The partition alone, and then the event with it: neither is the line that was read.
         var other = partition == TriggeredLineFamily.Attacks + ";" ? TriggeredLineFamily.Enters : TriggeredLineFamily.Attacks;
@@ -452,6 +466,17 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         }
     }
 
+    [Fact]
+    public async Task TheAuditRejectsChangedFilteredCastDamageReadings()
+    {
+        var original = Assert.Single(Family.LinesOf(FirespitterWhelpInAGameTests.Whelp)).Reading;
+        var runner = ProofRunner.For(Proof());
+        var mutants = runner.Mutations(original).Cast<LineReading>().ToArray();
+        mutants.Should().HaveCount(9);
+        foreach (var mutant in mutants)
+            (await runner.Kills(original, mutant)).Should().BeTrue(mutant.Parameters);
+    }
+
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Enters)]
@@ -484,6 +509,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EachCombatDouble)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.InterveningAttackForm)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.ExpendOpponentDamage)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.FilteredCastOpponentDamage)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -535,19 +561,25 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                     ExpendOpponentDamageInAGameTests.Expected(line.Reading));
                 continue;
             }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.FilteredCastOpponentDamage)
+            {
+                await FirespitterWhelpInAGameTests.Verify(game, table.You, table.Put(name));
+                continue;
+            }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)
                 ? null : TriggeredWords.Of(TriggeredLineProof.Line(line.Reading));
+            // Isolate the printed line before entry or copying: tokens this
+            // line creates can themselves fire a sibling's ability (CR 603.2).
+            var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
+            if (siblings.Length > 0)
+                game.Services.Triggers.AddAbilitySuppression(line, ability => ability is TriggeredAbility
+                    { Program: TriggerProgram.FrameProgram program } && siblings.Contains(program.Frame));
             if (words?.EntersItself == true)
             {
                 await TriggeredLineGames.Play(game, table.You, table.Foe, words, () => Entry(game, table, name), null);
                 continue;
             }
             var source = table.Put(name);
-            // The same event can fire two lines (CR 603.2). Observe the line under test.
-            var siblings = lines.Where(other => other != line).Select(other => TriggeredLineFamily.Frame(other.Reading)).ToArray();
-            foreach (var ability in source.Abilities.OfType<TriggeredAbility>())
-                if (ability.Program is TriggerProgram.FrameProgram program && siblings.Contains(program.Frame))
-                    game.Services.Triggers.UnregisterTriggeredAbility(ability);
             if (words is null)
                 await CountOnLuckInAGameTests.VerifyUpkeep(game, table.You);
             else

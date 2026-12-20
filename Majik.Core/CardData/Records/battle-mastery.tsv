@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battle Mastery	hash	7f83974e861c6dce	
+Battle Mastery	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Battle Mastery	1	family:enchant-creature(creature)	Enchant creature
+Battle Mastery	2	family:static-bonus(enchanted double strike)	Enchanted creature has double strike.

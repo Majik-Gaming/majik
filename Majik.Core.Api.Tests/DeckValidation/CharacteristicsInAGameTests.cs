@@ -456,7 +456,12 @@ public sealed class CharacteristicsInAGameTests
     /// under test, and an enchantment when the spell aims at one.</summary>
     private static LiveTable Table(Printed printed, IReadOnlyList<string> lands, params string[] bobAlso)
     {
-        var text = Repo.GetByName(printed.Name)?.OracleText ?? "";
+        var card = Repo.GetByName(printed.Name);
+        var text = card?.OracleText ?? "";
+        var shrinksEnchantedCreature = printed.Subtypes.Contains("Aura", StringComparer.Ordinal)
+            && card is not null && PrintedLines.Of(card).Any(line =>
+                FamilyRegistry.LineFamily("static-bonus").Read(card, line) is { } bonus
+                && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness);
         var combat = NeedsCombatTarget(printed);
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
@@ -487,7 +492,9 @@ public sealed class CharacteristicsInAGameTests
         var clearBoard = !text.Contains("target", StringComparison.OrdinalIgnoreCase)
             && text.Split('\n').Any(line => CostModifierFamily.ReadSpellReduction(line.Trim())?.Amount
                 is CostZoneAmount { Scope: CostZoneScope.All, Zone: ZoneType.Battlefield });
-        string[] opposingCreatures = clearBoard ? [] : ["Hill Giant", "Memnite"];
+        const string auraBearer = StaticBonusLinesInAGameTests.Host;
+        string[] opposingCreatures = clearBoard ? [] : shrinksEnchantedCreature
+            ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
@@ -495,6 +502,9 @@ public sealed class CharacteristicsInAGameTests
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)]),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. bobAlso], Graveyard: graveyard));
         t.PreferTargets.Add(t.Bob.Id);
+        // CR 704.5f/m: a toughness-reducing Aura needs a bearer that survives so both zones are observed.
+        if (shrinksEnchantedCreature && !clearBoard)
+            t.PreferTargets.Add(t.In(t.Bob, ZoneType.Battlefield, auraBearer).InstanceId);
         if (combat)
         {
             var attacker = t.In(t.Alice, ZoneType.Battlefield, "Memnite");

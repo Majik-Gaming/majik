@@ -8,6 +8,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 using Creature = Majik.Core.Cards.Creature;
 
@@ -85,7 +86,7 @@ public class SlingGangLieutenantFactoryTests
     {
         var card = SlingGangLieutenantFactory.Create(_alice);
         var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
-        var cond = (EventTriggerCondition<CardMovedEvent>)trigger.Condition;
+        var cond = trigger.Condition;
 
         cond.Matches(
             new CardMovedEvent(card, ZoneType.Stack, ZoneType.Battlefield), trigger)
@@ -126,22 +127,35 @@ public class SlingGangLieutenantFactoryTests
     }
 
     [Fact]
-    public void SlingGangLieutenant_EtbEffect_CreatesTwoGoblinsUnderController()
+    public void ExplicitZoneService_StillPublishesBothTokenEntries()
     {
-        var lieutenant = SlingGangLieutenantFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(lieutenant);
-        lieutenant.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var lieutenant = SlingGangLieutenantFactory.Create(game.Alice, game.Services.Zones, triggers: null);
+        var entries = new List<ICard>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.ToZone == ZoneType.Battlefield)
+                entries.Add(move.Card);
+        });
 
-        var trigger = lieutenant.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var e in trigger.Effects) e.Execute();
+        lieutenant.Abilities.OfType<TriggeredAbility>().Single().Effects.Single().Execute();
 
-        var tokens = _alice.Zones.Battlefield.GetCards()
+        entries.Should().HaveCount(2).And.OnlyContain(card => ((Permanent)card).IsToken && card.Controller == game.Alice);
+    }
+
+    [Fact]
+    public async Task SlingGangLieutenant_EtbEffect_CreatesTwoGoblinsUnderController()
+    {
+        using var game = new TestGame();
+        game.Enter(game.Alice, "Sling-Gang Lieutenant");
+        await game.ResolveAsync();
+        var tokens = game.Alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
-            .Where(c => c.Name == "Goblin" && c.IsToken)
+            .Where(c => c.Name == "Goblin Token" && c.IsToken)
             .ToList();
 
         tokens.Should().HaveCount(2);
-        tokens.Should().OnlyContain(t => t.Controller == _alice);
+        tokens.Should().OnlyContain(t => t.Controller == game.Alice);
     }
 
     // ── Activated ability — structural ──────────────────────────────────

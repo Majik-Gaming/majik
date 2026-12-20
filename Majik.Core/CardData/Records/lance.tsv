@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lance	hash	07aa5528fe345b5c	
+Lance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Lance	1	family:enchant-creature(creature)	Enchant creature
+Lance	2	family:static-bonus(enchanted first strike)	Enchanted creature has first strike.

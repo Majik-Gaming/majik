@@ -1,0 +1,5 @@
+card	line	proved by	text
+Furious Strength	hash	78786f451ffdb7a0	
+Furious Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment — Aura
+Furious Strength	1	family:enchant-creature(creature)	Enchant creature
+Furious Strength	2	family:static-bonus(enchanted +2/+2 menace)	Enchanted creature gets +2/+2 and has menace.

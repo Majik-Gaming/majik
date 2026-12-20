@@ -1,0 +1,5 @@
+card	line	proved by	text
+Broodmate Dragon	hash	6a118acae10287e0	
+Broodmate Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{R}{G} Creature — Dragon 4/4
+Broodmate Dragon	1	family:combat-keyword(flying)	Flying
+Broodmate Dragon	2	family:triggered(enters;When ~ enters^ create a 4/4 red Dragon creature token with flying.)	When this creature enters, create a 4/4 red Dragon creature token with flying.

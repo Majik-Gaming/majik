@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flight	hash	30606427c6ffbb95	
+Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Flight	1	family:enchant-creature(creature)	Enchant creature
+Flight	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
