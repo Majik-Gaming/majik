@@ -30,6 +30,10 @@ Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParag
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
 Majik.Core/CardText/Grammar.cs	Majik.Core.Tests	class	CardText.CastSpellPowerSequenceReaderTests	-	#6661: the full Eshki trigger reads only with its printed paragraph
 Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Whole spell instructions bind to one fixed token cohort
+Majik.Core/CardText/Families/CombatHitPlayExiledFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatHitPlayExiledWriterTests	-	Exact owned combat hit wording and intervening condition
+Majik.Core/CardText/Families/CombatHitPlayExiledFamily.cs	Majik.Core.Api.Tests	class	Families.CombatHitPlayExiledInAGameTests	-	Combat hits play one linked card and preserve remaining hidden cards in live games and copies
+Majik.Core/Definitions/Effects/PlayExiledCard.cs	Majik.Core.Api.Tests	class	Families.CombatHitPlayExiledInAGameTests	-	Linked choices respect turn and land limits and survive replay
+Majik.Core/Cards/ExileLinks.cs	Majik.Core.Api.Tests	class	Families.CombatHitPlayExiledInAGameTests	-	Linked cards remain bound to the original source incarnation
 Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Token spell copies create a single replacement-aware cohort for their controller
 Majik.Core/CardText/Families/OrderedPowerDrawHandCastFamily.cs	Majik.Core.Api.Tests	class	Families.OrderedPowerDrawHandCastInAGameTests	-	The draw and optional hand cast require both owned paragraphs
 Majik.Core/Definitions/Effects/CastFromHandForFree.cs	Majik.Core.Api.Tests	class	Families.OrderedPowerDrawHandCastInAGameTests	-	Private choice from the current hand, mana value and casting costs
@@ -568,6 +572,10 @@ Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificedPowerDrawInAGameTests	-	Greater Good ordered resolution and saved object costs
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificedPowerDrawWriterTests	-	Exact ordinary printed occurrences and nearby refusals
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: pay the printed costs and draw for the resolving controller
+Majik.Core/CardText/Families/SacrificeSourceFixedDrawFamily.cs	Majik.Core.Tests	class	CardText.Families.SacrificeSourceFixedDrawWriterTests	-	CR 701.21a: exact source sacrifice and fixed draw round trip
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.ArtifactSacrificeDrawProofTests	-	CR 602.2: established artifact forms use the shared draw frame
+Majik.Core/Definitions/Frames/ArtifactSacrificeDraw.cs	Majik.Core.Api.Tests	class	Families.SacrificeSourceFixedDrawInAGameTests	-	CR 602.2: ordered costs on each newly proved source
 Majik.Core/Definitions/Quantities/SacrificedPower.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Sacrificed power quantity value semantics
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	ordered payment consumes only counters of the named kind on the bearer
 Majik.Core/Definitions/Costs/RemoveCounters.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	fixed counter costs have a registered structural sample
@@ -845,6 +853,13 @@ Majik.Core/CardText/Families/CreaturePowerDamageFamily.cs	Majik.Core.Api.Tests	c
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: the controller restriction scopes over both target types
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6672: new target phrases can introduce unplayed readings in other families
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	-	#6672: the counters inventory follows what the shared target reader accepts
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: bound counts and the canonical damage target
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedEntryDamageInAGameTests	-	#6296: production counted entry damage and Dragon Tempest admission
+Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Api.Tests	class	Families.CountedEntryDamagePartitionTests	-	six discovered counted entry cells and their per-card and mutation games
+Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	only the proved counted explicit-dealer frame may write
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageInAGameTests	-	#6305: damage to the triggering player shares the same renderer
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: X requires a supported binding
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Api.Tests	class	Families.GroupDamageLinesInAGameTests	-	#6518: the same battlefield count words in an ordinary damage spell
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	#6672: triggered readings and last-known-information games use the shared target reader
 Majik.Core/Domain/DomainEvents/DamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: damage event and history identify the object named by the instruction
 Majik.Core/Domain/DomainEvents/DamageReceivedEvent.cs	Majik.Core.Api.Tests	class	EventPayloadCoverageTests	-	private trigger receipt stays off the client event surface
@@ -909,6 +924,15 @@ Majik.Core/Definitions/Effects/Destroy.cs	Majik.Core.Api.Tests	class	Families.Wh
 Majik.Core/CardData/Defined/WhiptongueHydra.cs	Majik.Core.Api.Tests	class	Families.WhiptongueHydraInAGameTests	-	Reach and the complete entry ability through real games and strict admission
 Majik.Core/CardText/Families/ActivatedFlyingSweepFamily.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	Fixed activation costs and live flying filters through real games and strict admission
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.ActivatedFlyingSweepInAGameTests	-	The activating creature damages the whole qualifying group with the correct source identity
+Majik.Core/CardText/Families/LinkedAnchorTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	The two scoped branches are installed and played from the definition
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	Each phase and entrant has its own firing
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	Announce the fight target before offering the optional resolution
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OptionalTriggersInAGameTests	-	Existing resolution-prompt timing and targetless choices
+Majik.Core/Definitions/Effects/AddFixedMana.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	Mana is added for the firing's controller at all main boundaries
+Majik.Core/Definitions/Effects/AddFixedMana.cs	Majik.Core.Tests	class	CardText.GeneratedSourceReviewGuardTests	-	Generated fixed outputs use the declared produced-mana parameter
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	Each typed trigger carries its occurrence and source through a fork
+Majik.Core/Definitions/Effects/FightTriggeringPermanent.cs	Majik.Core.Api.Tests	class	Families.FrontierSiegeInAGameTests	-	Fights retain the entrant and target through replay and forks
+Majik.Core.Tests/Definitions/Cases/FrontierTriggerRecordCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	New trigger and effect records have registered examples
 Majik.Core/Keywords/ExploreAction.cs	Majik.Core.Tests	class	Keywords.ExploreActionTests	-	Existing explore actions still resolve and keep the correct object identity
 Majik.Core/Keywords/ExploreAction.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Each named entrant explores with its own identity and controller
 Majik.Core/Events/CreatureExploredEvent.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	The public reveal and explore completion name the proper library and battlefield incarnation

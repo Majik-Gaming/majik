@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eidolon of Philosophy	hash	b30eac05357b918e	
+Eidolon of Philosophy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment Creature — Spirit 1/2
+Eidolon of Philosophy	1	family:sacrifice-source-fixed-draw({6}{U};3;untapped;creature)	{6}{U}, Sacrifice this creature: Draw three cards.

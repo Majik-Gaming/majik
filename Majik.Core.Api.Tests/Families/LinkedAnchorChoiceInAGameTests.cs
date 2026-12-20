@@ -30,7 +30,7 @@ public sealed partial class LinkedAnchorChoiceInAGameTests
     private const string Family = "line." + LinkedAnchorTriggerFamily.FamilyName;
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-    public static bool Selects(CardEntity card) => card.Name == Siege;
+    public static bool Selects(CardEntity card) => card.Name is Siege or FrontierSiegeInAGameTests.Frontier;
 
     [Theory]
     [InlineData(2, false)]

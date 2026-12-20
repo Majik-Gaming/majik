@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slinking Skirge	hash	727bb94bb840072f	
+Slinking Skirge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Phyrexian Imp 2/1
+Slinking Skirge	1	family:combat-keyword(flying)	Flying
+Slinking Skirge	2	family:sacrifice-source-fixed-draw({2};1;untapped;creature)	{2}, Sacrifice this creature: Draw a card.

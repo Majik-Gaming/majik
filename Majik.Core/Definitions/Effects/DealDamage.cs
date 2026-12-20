@@ -84,7 +84,15 @@ public abstract partial record EffectDef
         // The enclosing frame writes the targets. Standalone fixed damage families keep their own canonical writer.
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Dealer is not null || TrampleExcessToController || Amount.SourceIn(writer) is not { } amount) return null;
+            if (TrampleExcessToController) return null;
+            if (Dealer is not null)
+                return Recipient is Affected.Target { JoinedSource: null, Distributive: false } && Players == DamagedPlayers.None
+                    && PrintedSource is null && Recipient.SourceIn(writer) is { } target && Amount is QuantityDef.CountOf
+                    && Amount.SourceIn(writer) is { } counted && Dealer.SourceIn(writer) is { } dealer
+                    ? $"new EffectDef.DealDamage({target}, {counted}, {dealer})"
+                    : null;
+
+            if (Amount.SourceIn(writer) is not { } amount) return null;
             if (Recipient is Affected.Target && Amount is not QuantityDef.CountOf
                 || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.Target)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);

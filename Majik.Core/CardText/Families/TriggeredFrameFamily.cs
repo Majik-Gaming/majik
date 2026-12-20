@@ -17,7 +17,8 @@ namespace Majik.Core.CardText.Families;
 /// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
 /// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
-/// An X without a proved resolution quantity (CR 107.3m, 608.2h) and words no record carries leave the line unread.
+/// A counted entry damage instruction or a token-creating attack can bind X to its printed resolution quantity
+/// (CR 107.3m, 608.2h). A line with an unbound X or words no record carries stays unread.
 /// An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
 /// </summary>
@@ -26,7 +27,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^""\n—]+)\.$")]
     private static partial Regex Printed();
 
-    // An X requires a disclosed rule for its value, such as an explicit count in the resolution instructions (CR 107.3, 608.2h).
+    // CR 107.3m and 608.2h: the effect must define X.
     [GeneratedRegex(@"\bX\b")]
     private static partial Regex VariableX();
 
@@ -51,14 +52,19 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
         var body = m.Groups["body"].Value;
-        if (VariableX().IsMatch(body))
-            return word is null ? AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) : null;
-
+        var hasX = VariableX().IsMatch(body);
+        if (hasX)
+        {
+            if (word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
+            if (!TriggeredDamageEffectFamily.MayBindX(body)) return null;
+        }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
+            if (hasX && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
+                    Amount: QuantityDef.CountOf }) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
             found = read;

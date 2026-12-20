@@ -141,6 +141,9 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 505.1, 603.3a: a main-phase firing carries its controller and mana source.
+        ["YourMainPhase"] = new(new TriggerDef.YourMainPhase(), new EffectDef.AddFixedMana("{G}{G}"),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.PostCombatMain, game.Alice))),
         // CR 507.2, 603.2: the combat belongs to another seat, while the firing doubles its own team.
         ["EachCombat"] = new(new TriggerDef.EachCombat(),
             new EffectDef.DoublePowerAndToughness(new Affected.Each(Selector.Permanents(
@@ -284,12 +287,12 @@ public sealed class FrameTriggersInAForkTests
     private static string Fingerprint(Majik.Core.Game.Game game) =>
         StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
 
-    /// <summary>What a seat has: life, cards in hand, and the power of each creature it controls.</summary>
+    /// <summary>What a seat has: life, cards in hand, mana, and the power of each creature it controls.</summary>
     private static string Outcome(Majik.Core.Game.Game game)
     {
         using var scope = game.EnterScope();
         return string.Join(" | ", game.Players.Select(player =>
-            $"{player.LifeTotal}/{player.Zones.Hand.GetCards().Count()}/"
+            $"{player.LifeTotal}/{player.Zones.Hand.GetCards().Count()}/{player.ManaPool.Counts}/"
             + string.Join(",", player.Zones.Battlefield.GetCards().OfType<Permanent>().OrderBy(c => c.Name, StringComparer.Ordinal)
                 .ThenBy(c => c.InstanceId).Select(c => $"{c.Name}:{c.GetEffectivePower()}"))));
     }

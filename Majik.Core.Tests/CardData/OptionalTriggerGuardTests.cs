@@ -2,8 +2,10 @@ using System.Runtime.CompilerServices;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Xunit;
 using Xunit.Abstractions;
 using Majik.TestSupport;
@@ -16,7 +18,8 @@ namespace Majik.Core.Tests.CardData;
 /// starts with "you may" (not "you may pay", asked as a payment, CR 118.3) asks
 /// its controller as the trigger resolves. Built the way a game builds it, the
 /// card either has an <see cref="TriggeredAbility.OptionalPrompt"/> on as many
-/// of its triggers as it has such lines, or asks in its own body through the
+/// of its triggers as it has such lines, offers a typed choice of one linked card,
+/// or asks in its own body through the
 /// resolving context's agent (<see cref="OptionalTriggerBinder.AsksInItsBody"/>),
 /// or is in <see cref="Known"/> with its item. Known only shrinks.
 /// A "you may" outside a triggered ability is #4195's.
@@ -42,8 +45,15 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         using var game = new TestGame();
         var owner = game.Alice;
         var card = game.Game.CreateCard(owner, name);
-        return card.Abilities.OfType<TriggeredAbility>().Count(t => t.OptionalPrompt is not null);
+        return card.Abilities.OfType<TriggeredAbility>().Count(AsksOnResolution);
     }
+
+    private static bool AsksOnResolution(TriggeredAbility trigger) => trigger.OptionalPrompt is not null
+        || trigger.Program is TriggerProgram.FrameProgram
+        {
+            Frame: { When: TriggerDef.CombatDamageSelf, If: ConditionDef.HasLinkedExiledCards,
+                Effect: EffectDef.PlayExiledCard { AtMostOne: true } },
+        };
 
     [Fact]
     public void EveryYouMayTrigger_Asks_OrAsksInItsBody_OrIsKnown()
@@ -122,7 +132,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
         var wrong = Repo.Search(null, implementedOnly: true, limit: int.MaxValue)
             .Where(e => OptionalTriggerBinder.Covers(e.Name, e.OracleText) && !Known.ContainsKey(e.Name))
             .Select(e => (e.Name, All: Triggers(e.Name)))
-            .Where(c => c.All.Count(t => t.OptionalPrompt is not null) != c.All.Count(OptionalTriggerBinder.IsForAPrintedLine)
+            .Where(c => c.All.Count(AsksOnResolution) != c.All.Count(OptionalTriggerBinder.IsForAPrintedLine)
                 || c.All.Count(OptionalTriggerBinder.IsForAPrintedLine) == 0)
             .Select(c => c.Name)
             .ToList();

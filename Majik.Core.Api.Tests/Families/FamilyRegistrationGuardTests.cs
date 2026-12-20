@@ -21,6 +21,17 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class FamilyRegistrationGuardTests
 {
     [Fact]
+    public void EveryTypedGrammarNodeHasOneRendererPerKind()
+    {
+        // Whole-line readers render their own LineReading values. Typed nodes use Grammar.Session.Render.
+        var duplicates = Grammar.Engine.Families.Where(family => family is not WholeLineFamily)
+            .GroupBy(family => (family.Kind, family.NodeType))
+            .Where(group => group.Count() > 1)
+            .Select(group => $"{group.Key.Kind} {group.Key.NodeType.Name}: {string.Join(", ", group.Select(family => family.Id))}");
+        duplicates.Should().BeEmpty();
+    }
+
+    [Fact]
     public void SharedGuardsHaveNoHandWrittenReaderLists()
     {
         var tests = Directory.GetParent(SourceFolder())!.FullName;

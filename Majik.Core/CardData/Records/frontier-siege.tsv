@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frontier Siege	hash	d10eaea632ea831e	
+Frontier Siege	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Frontier Siege	1	FrontierSiegeInAGameTests.DragonsAnnouncesItsTargetBeforeTheControllerChoosesWhetherToFight, FrontierSiegeInAGameTests.KhansAddsTwoGreenAtTheStartOfEachControllerMain, family:linked-anchor-trigger(khans-main-mana;dragons-flying-entry-fight)	As this enchantment enters, choose Khans or Dragons. • Khans — At the beginning of each of your main phases, add {G}{G}. • Dragons — Whenever a creature you control with flying enters, you may have it fight target creature you don't control.
