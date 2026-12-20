@@ -15,6 +15,44 @@ public sealed class PrintedParagraphScopeTests
     private const string GroupKeyword = "Creatures you control have haste.";
     private const string UpkeepExile = "At the beginning of your upkeep, exile the top card of your library. You may play that card this turn.";
     private const string Activation = "{T}: draw a card.";
+    private const string Destroy = "{1}, Sacrifice this creature: Destroy target artifact or enchantment.";
+    private const string QualifiedCopy = "You may have this creature enter as a copy of a creature you control with power 4 or greater, "
+        + "except it's a Dragon in addition to its other types and it has flying.";
+
+    [Theory]
+    [InlineData(Destroy, false)]
+    [InlineData(Destroy, true)]
+    [InlineData(QualifiedCopy, false)]
+    [InlineData(QualifiedCopy, true)]
+    public void TheOrdinaryOccurrenceReadsBesideAnIdenticalQuotedCopy(string text, bool quotedFirst)
+    {
+        static CardEntity Creature(string oracle) => new() { Name = "Fixture", TypeLine = "Creature", OracleText = oracle };
+        WholeLineFamily family = text == Destroy ? new DestroyTargetFamily() : new QualifiedCreatureEntryCopyFamily();
+        var reading = Assert.IsType<LineReading>(family.Read(Creature(text), text));
+        var citation = family.Cite(reading);
+        var grant = $"Other creatures you control have “{text}”";
+        var card = Creature(quotedFirst ? $"{grant}\n{text}" : $"{text}\n{grant}");
+        var lines = PrintedLines.Of(card);
+        var ordinary = lines[quotedFirst ? 2 : 1];
+        var quoted = lines[quotedFirst ? 1 : 2];
+
+        Assert.Null(family.Read(card, text));
+        Assert.Null(family.Uncite(citation, card));
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(text, card, out _));
+        Assert.Equal(reading, family.Read(card, ordinary));
+        Assert.Equal(reading, family.Uncite(citation, card, ordinary));
+        Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(ordinary, card, out _));
+        Assert.Null(family.Read(card, quoted));
+        Assert.Null(family.Uncite(citation, card, quoted));
+        Assert.Null(Grammar.Engine.ReadLine<LineReading>(quoted, card, out _));
+
+        var scopedOnly = Creature(grant);
+        Assert.Null(family.Read(scopedOnly, PrintedLines.Of(scopedOnly)[1]));
+        Assert.Null(family.Read(scopedOnly, text));
+        var ordinaryTwice = Creature($"{text}\n{text}");
+        Assert.Equal(reading, family.Read(ordinaryTwice, text));
+        Assert.All(PrintedLines.Of(ordinaryTwice).Skip(1), occurrence => Assert.Equal(reading, family.Read(ordinaryTwice, occurrence)));
+    }
 
     [Theory]
     [InlineData("Solved — " + Activation)]
