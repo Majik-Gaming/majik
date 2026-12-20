@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sea Spirit	hash	2bfbf6fddff2b8af	
+Sea Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Elemental Spirit 2/3
+Sea Spirit	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{U})	{U}: This creature gets +1/+0 until end of turn.
