@@ -314,6 +314,11 @@ Majik.Core.Tests/Snapshots/**/*.json	Majik.Core.Tests	class	Snapshots.ScryfallCa
 Majik.Core/CardData/OracleActivatedAbilityBinder.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6134: a binder change moved a factory's snapshot
 Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/GraveyardReturnActivationFamily.cs	Majik.Core.Api.Tests	class	LandRouteClassTests	-	#6673: typed graveyard targets on an implemented land
+Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnActivationInAGameTests	-	typed ownership and target alternatives are checked in real games
+Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.ExpendGraveyardReturnInAGameTests	-	optional permanent card target uses exact graveyard identity
+Majik.Core/CardText/Families/ExpendGraveyardReturnFamily.cs	Majik.Core.Api.Tests	class	Families.ExpendGraveyardReturnInAGameTests	-	real expend tally and optional graveyard target
+Majik.Core/CardText/Families/ExpendGraveyardReturnFamily.cs	Majik.Core.Tests	class	CardText.Families.ExpendGraveyardReturnWriterTests	-	exact whole line and generated frame
+Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Tests	class	CardText.Families.GraveyardReturnActivationWriterTests	-	one-target alternatives keep their canonical source
 Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaSpendRestrictionsInAGameTests	-	#6673: admitting a restricted mana source extends its spell probes
 Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests	1.17	#6673: admitting a restricted mana source extends its payment matrix
 Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	#6662: characteristics claims belong to the shared proof
