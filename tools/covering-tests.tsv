@@ -28,6 +28,10 @@ Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParag
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
+Majik.Core/CardText/Families/GraveyardCreatureKeywordGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardCreatureKeywordGrantWriterTests	-	owned graveyard grant syntax and generated frame
+Majik.Core/Definitions/Frames/GraveyardCreatureKeywordGrantDef.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	real attacks and tap costs from an owner's graveyard
+Majik.Core/Cards/BattlefieldRegistrations.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	individual graveyard entry and departure, copy and replay
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	the layer bridge retains graveyard scope and the owner's condition
 Majik.Core/CardText/Grammar.cs	Majik.Core.Tests	class	CardText.CastSpellPowerSequenceReaderTests	-	#6661: the full Eshki trigger reads only with its printed paragraph
 Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Whole spell instructions bind to one fixed token cohort
 Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Token spell copies create a single replacement-aware cohort for their controller

@@ -334,12 +334,13 @@ public static class LayerEngine
             var changes = b.Part.Changes;
             var started = _started.ContainsKey(a.Key);
             // A static ability's effect exists while its object has the ability, and its
-            // "you" is that object's controller: both are on one row.
+            // "you" is that object's controller or its owner in the graveyard (CR 109.5).
             var bearer = a.Key.Created < 0 ? a.Key.Bearer : -1;
             // CR 613.6: an effect that has started goes on without its ability.
             var existenceAtStake = bearer >= 0 && !started && a.Key.Ability is not null
                                    && (changes & CharacteristicSet.Abilities) != 0;
-            var youAtStake = bearer >= 0 && (changes & CharacteristicSet.Controller) != 0;
+            var youAtStake = bearer >= 0 && _board.Objects[bearer].Zone != ZoneType.Graveyard
+                && (changes & CharacteristicSet.Controller) != 0;
             // CR 613.6, 611.2c: a set that is fixed does not change.
             var setReads = !started && !IsLocked(a.Key) && (a.SelectorReads & changes) != 0;
             var doingReads = (a.Part.Reads & changes) != 0;
@@ -358,7 +359,7 @@ public static class LayerEngine
                 var then = RowAfter(b, bearer);
                 if (existenceAtStake && then.Abilities != now.Abilities && !then.Abilities.Contains(a.Key.Ability!))
                     return Found();
-                youChanges = then.Controller != now.Controller;
+                youChanges = youAtStake && then.Controller != now.Controller;
             }
 
             var targets = TargetsNow(a);
@@ -646,9 +647,11 @@ public static class LayerEngine
         }
 
         /// <summary>"You" for an effect: the controller of the spell or ability that created it,
-        /// or the controller, in <paramref name="rows"/>, of the object whose ability it is.</summary>
+        /// or the controller of the object whose ability it is. A card in a graveyard uses its owner (CR 109.5).</summary>
         private PlayerRef YouOf(EffectKey key, ObjectCharacteristics[] rows) =>
-            key.Created >= 0 ? _effects[key.Created].Controller : rows[key.Bearer].Controller;
+            key.Created >= 0 ? _effects[key.Created].Controller
+                : _board.Objects[key.Bearer] is { Zone: ZoneType.Graveyard } source ? source.Owner
+                : rows[key.Bearer].Controller;
 
         /// <summary>The effect's source and its controller as <paramref name="view"/> has them.</summary>
         private EffectScope ScopeOf(EffectKey key, CharacteristicsView view, ObjectCharacteristics[] rows) =>

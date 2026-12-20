@@ -8,6 +8,8 @@ A permanent mana-value filter reads the cost from layer 1. A physical transforme
 
 A static animation can add creature types, grant keywords and set fixed base power and toughness in one definition (CR 613.1d, 613.1f, 613.4b). The live service shares a battlefield type pass for that generation. It uses the layer engine's order and carries the recipients chosen in layer 4 through layers 6 and 7b, even if the supplying ability is removed in layer 6 (CR 613.6, 613.8). A face change or copy can change which static ability is present before layer 4.
 
+A printed graveyard keyword grant registers when its source enters its owner's graveyard and is removed as it leaves. Both layer reads use that card's owner for "you" and judge the condition against effective land types and control. The grant applies to the creatures that player currently controls (CR 109.5, 113.6b, 400.7, 611.3a, 613.1f).
+
 A quoted combat-damage draw is materialized through the triggered ability frame on each recipient that has it after layer 6. The recipient is the source of the damage trigger, and a firing retains its own trigger program through game copies, even if the animation later ends (CR 113.7a, 113.8, 603.2).
 
 Blocking capacity is a rule permission (CR 101.1, 509.1a, 613.11). A static permission belongs to the face and ability that supplies it. Its selector and amount read the current battlefield. A resolved permission follows its target's battlefield incarnation through cleanup (CR 400.7, 611.2–3). `ContinuousEffectsService.BlockingCapacity` reads the base of one plus all live additions, or returns null for an unlimited permission. A simulation fork binds the same definitions to its own objects.

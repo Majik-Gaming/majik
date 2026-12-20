@@ -766,8 +766,7 @@ public partial class Card : ICard
         // invalidates the whole memoization cache on any zone change.
         if (enchant is not null && this is Permanent aura) aura.AttachAura(enchant);
         ((this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects)?.BumpGeneration();
-        // CR 611.3a / 400.7 — what the card registered while on the
-        // battlefield is undone as it leaves and made as it enters.
+        // CR 113.6b, 611.3a, 400.7 — registrations follow the zone where the ability functions.
         if (!deferEntryNotification && previousZone != value) NotifyZoneChange(previousZone, value);
         if (previousZone != value && (previousZone == ZoneType.Battlefield || value == ZoneType.Battlefield))
             (this as Permanent)?.ActiveEffects?.EndFailedDurations();
@@ -987,7 +986,7 @@ public partial class Card : ICard
     }
 
     internal void InstallBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
-        (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Add(entry, _zone == ZoneType.Battlefield, BattlefieldFaceOrdinal);
+        (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Add(entry, _zone, BattlefieldFaceOrdinal);
 
     internal void ImportBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
         (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Import(entry);
