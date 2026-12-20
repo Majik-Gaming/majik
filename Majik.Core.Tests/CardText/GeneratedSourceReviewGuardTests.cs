@@ -102,6 +102,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Creature — Bird", "new TriggerDef.AttacksSelf(\"this creature\");")]
+    [InlineData("Creature — Bird", "new TriggerDef.AttacksOrBlocksSelf(\"this creature\");")]
     [InlineData("Creature — Bird", "new global::Majik.Core.Definitions.TriggerDef.EntersSelf(PrintedReference: \"this creature\");")]
     [InlineData("Land — Forest", "new Affected.ThisObject(PrintedReference: \"this land\");")]
     [InlineData("Creature — Bird", "new DurationDef.Conditional(sourceWords: \"this creature\", conditions: conditions);")]

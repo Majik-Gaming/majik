@@ -43,6 +43,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.AttacksSelf t => t.PrintedReference,
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
         TriggerDef.EntersOrAttacksSelf t => t.PrintedReference,
+        TriggerDef.AttacksOrBlocksSelf t => t.PrintedReference,
         TriggerDef.CombatDamageSelf t => t.PrintedReference,
         TriggerDef.ObjectEnters { PrintedReference: { } reference } => reference,
         _ => frame.Effect.SelfWords,
@@ -105,6 +106,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectAttacks t => writer.Filter(t.What) is { } attacker ? $"new TriggerDef.ObjectAttacks({attacker})" : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.ObjectEnters { IsLandfall: true, Under: false } => "TriggerDef.ObjectEnters.Landfall",
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"

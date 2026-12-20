@@ -87,6 +87,9 @@ public sealed class FrameTriggersInAForkTests
         ["ObjectAttacks"] = new(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardSubtype.Dragon)),
             new EffectDef.ModifyPt(new Affected.TriggeringPermanent(), QuantityDef.Of(2), QuantityDef.Of(0), DurationDef.UntilEndOfTurn),
             (game, _) => Evaluate(game, new CreatureAttacksEvent((Permanent)game.Place(game.Alice, "Universal Automaton"), game.Bob))),
+        // CR 508.3a, 509.3a: a single trigger can observe either declaration.
+        ["AttacksOrBlocksSelf"] = new(new TriggerDef.AttacksOrBlocksSelf(), Pump(2, 0),
+            (game, bearer) => Evaluate(game, new CreatureAttacksEvent(bearer, game.Bob))),
         // CR 603.6a, 603.2c
         ["ObjectEnters"] = new(TriggerDef.ObjectEnters.Landfall, Pump(1, 1),
             (game, _) => { game.Enter(game.Alice, "Forest"); return Task.CompletedTask; }),
@@ -160,6 +163,16 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6a, 603.2
         ["EntersOrAttacksSelf"] = new(new TriggerDef.EntersOrAttacksSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) => { game.Enter(game.Alice, bearer); return Task.CompletedTask; }, Placed: false),
+        // CR 509.3a: the block declaration names the same bearer independently of the attacker.
+        ["AttacksOrBlocksSelf"] = new(new TriggerDef.AttacksOrBlocksSelf(), Pump(2, 0),
+            (game, bearer) =>
+            {
+                var attacker = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+                using var scope = game.Game.EnterScope();
+                var combat = LiveAttack.Declare(game.Bob, game.Alice, attacker);
+                LiveAttack.Block(bearer, attacker);
+                return Evaluate(game, new BlockersDeclaredEvent(combat));
+            }),
         // CR 508.3a: a changeling arriving after declaration cannot undo the firing.
         ["AttacksSelf: while"] = new(new TriggerDef.AttacksSelf
             { While = new ConditionDef.YouControlNone(ObjectFilter.Is(CardSubtype.Dinosaur) & ObjectFilter.Other) },

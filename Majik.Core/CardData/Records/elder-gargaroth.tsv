@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elder Gargaroth	hash	0598fa3020b13141	
+Elder Gargaroth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Beast 6/6
+Elder Gargaroth	1	family:combat-keyword(reach;vigilance;trample)	Reach, vigilance, trample
+Elder Gargaroth	2	ModalTriggeredInAGameTests.TheBeastModeMakesOneGreenBeast, ModalTriggeredInAGameTests.TheDrawModeDrawsACard, ModalTriggeredInAGameTests.TheLifeModeGainsThreeLife, family:modal-triggered(attacks-or-blocks;beast;life;draw)	Whenever this creature attacks or blocks, choose one — • Create a 3/3 green Beast creature token. • You gain 3 life. • Draw a card.
