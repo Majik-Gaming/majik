@@ -79,7 +79,7 @@ public sealed class BackupFamily : WholeLineFamily, IAbilitySourceWriter
             Seq<AbilityDef>? abilities = null;
             foreach (var family in Grantable)
             {
-                if (family.Read(card, line.RecordText) is not { } reading) continue;
+                if (family.Read(card, line) is not { } reading) continue;
                 if (abilities is not null) return null;
                 abilities = family.Define(reading);
             }

@@ -96,6 +96,32 @@ public sealed partial class BackupLinesInAGameTests
     }
 
     [Fact]
+    public async Task OnlyThePrintedFlyingBelowBackupIsGrantedBesideAQuotedCopy()
+    {
+        using var game = NewGame();
+        var bears = Other(game, game.Alice, Bears);
+        var row = new CardEntity
+        {
+            Name = "Backup Quotation Fixture", TypeLine = "Creature — Elemental", ManaCost = "{3}",
+            Power = "2", Toughness = "2", OracleText = "Other Dragons you control have “Haste\nFlying\nVigilance.”\nBackup 1\nFlying",
+        };
+        var factory = new ScryfallCardFactory(new EmbeddedCardRepository(() => [row]), game.Services.Replacements,
+            game.Services.Effects, game.Services.Triggers, game.Services.EventBus, game.Services.Zones);
+        var bearer = (Permanent)factory.Create(row.Name, game.Alice);
+        game.Script(game.Alice).QueueTargets([bears]);
+        var added = game.Record<StackObjectAddedEvent>();
+        game.Enter(game.Alice, (Card)bearer);
+
+        await game.ResolveAsync();
+
+        added.Select(e => e.StackObject).OfType<TriggeredAbility>().Select(t => t.Source).Should().Equal(bearer);
+        Plus(bears).Should().Be(1);
+        Plus(bearer).Should().Be(0);
+        KeywordsOf(bears).Should().Equal("Flying");
+        Majik.Core.Combat.CombatAbilities.HasKeyword(bears, "Haste").Should().BeFalse();
+    }
+
+    [Fact]
     public async Task CounteringTheAbility_GivesNeitherCountersNorAbilities()
     {
         using var game = new TestGame();
