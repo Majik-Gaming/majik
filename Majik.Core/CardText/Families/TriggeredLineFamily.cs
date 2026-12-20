@@ -47,6 +47,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Expend = "expend";
     internal const string ExpendOpponentDamage = "expend-opponent-damage";
     internal const string FilteredCastOpponentDamage = "filtered-cast-opponent-damage";
+    internal const string OpponentSpellSpider = "opponent-spell-spider";
     internal const string SpellCastDraw = "spell-cast-draw";
     internal const string SpellCastPower = "spell-cast-power";
     internal const string OpponentCastCounter = "opponent-cast-counter";
@@ -68,6 +69,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
         EachCombatDouble, EntryGoldCounter, ExpendOpponentDamage, SubtypeCombatHitDraw, FilteredCastOpponentDamage,
+        OpponentSpellSpider,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -93,6 +95,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return IsEntryToughnessLife(frame);
         if (frame.When is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
             return IsFilteredCastOpponentDamage(frame);
+        if (frame.When is TriggerDef.SpellCast { IsInstantOrSorcery: true }) return IsOpponentSpellSpider(frame);
         if (FixedOpponentDamage.HasShape(frame.Effect))
             return IsExpendOpponentDamage(frame);
 
@@ -168,6 +171,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: 1 }, PrintedSource: "this creature" },
         If: null, Optional: false, Word: null, Targets.Count: 0,
     } && FixedOpponentDamage.HasShape(frame.Effect);
+
+    // CR 603.2, 603.3a: the opponent casts either spell type and the trigger's controller creates the token.
+    private static bool IsOpponentSpellSpider(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.SpellCast { Who: TriggerPlayer.AnOpponent, IsInstantOrSorcery: true },
+        Effect: EffectDef.CreateCreatureTokens spider, Targets.Count: 0, If: null, Optional: false, Word: null,
+    } && CreatureTokenEffectFamily.IsFixedReachSpider(spider);
 
     private static bool IsEachCombatDouble(TriggeredAbilityDef frame) => frame is
     {
@@ -278,7 +288,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.CreateCreatureTokens tokens, Targets.Count: 0, If: null, Optional: false, Word: null,
     } && SelfOfFrame(frame) is { } reference
         && (reference == "this creature" || !reference.StartsWith("this ", StringComparison.OrdinalIgnoreCase))
-        && CreatureTokenEffectFamily.CanWrite(tokens);
+        && CreatureTokenEffectFamily.IsFixedWithOptionalFlying(tokens);
 
     private static bool IsSelfCounters(TriggeredAbilityDef frame) =>
         frame.Effect is EffectDef.PutCounters { Who: Affected.ThisObject };
@@ -292,7 +302,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = Proved,
-            Wordings = ["each opponent"],
+            Wordings = ["each opponent", "an opponent"],
         };
     }
 
@@ -410,6 +420,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         if (IsEntryGoldCounter(frame)) return EntryGoldCounter;
         if (IsExpendOpponentDamage(frame)) return ExpendOpponentDamage;
         if (IsFilteredCastOpponentDamage(frame)) return FilteredCastOpponentDamage;
+        if (IsOpponentSpellSpider(frame)) return OpponentSpellSpider;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
         {

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -10,7 +11,7 @@ namespace Majik.Core.CardText.Families;
 /// <summary>One or two creature tokens with identical printed characteristics (CR 111.2, 111.3, 701.7a).</summary>
 public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.CreateCreatureTokens>
 {
-    [GeneratedRegex(@"\A[Cc]reate (?<count>a|two) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<color>white|blue|black|red|green) (?<subtype>[A-Z][A-Za-z]*) creature token(?<plural>s)?(?: with (?<keyword>flying))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?<count>a|two) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<color>white|blue|black|red|green) (?<subtype>[A-Z][A-Za-z]*) creature token(?<plural>s)?(?: with (?<keyword>flying|reach))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -51,11 +52,22 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             keywords = Seq.Of(read.Name);
         }
 
-        return new(QuantityDef.Of(pair ? 2 : 1), power, toughness, color, Seq.Of(subtype), keywords);
+        var token = new EffectDef.CreateCreatureTokens(QuantityDef.Of(pair ? 2 : 1), power, toughness, color,
+            Seq.Of(subtype), keywords);
+        return CanWrite(token) ? token : null;
     }
 
     internal static bool IsFixedSingle(EffectDef.CreateCreatureTokens node) =>
-        node.Count is QuantityDef.Fixed { Value: 1 } && CanWrite(node);
+        node.Count is QuantityDef.Fixed { Value: 1 } && IsFixedWithOptionalFlying(node);
+
+    internal static bool IsFixedWithOptionalFlying(EffectDef.CreateCreatureTokens node) =>
+        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, Keywords: [] or ["Flying"] } && CanWrite(node);
+
+    internal static bool IsFixedReachSpider(EffectDef.CreateCreatureTokens node) => node is
+    {
+        Count: QuantityDef.Fixed { Value: 1 }, Power: 1, Toughness: 2, Color: ManaColor.Green,
+        Subtypes: [CardSubtype.Spider], Keywords: ["Reach"],
+    };
 
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => node is
     {
@@ -63,7 +75,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         Toughness: > 0,
         Color: ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green,
         Subtypes: [var subtype],
-    } && CreatureTypes.IsCreatureType(subtype) && (node is
+    } && CreatureTypes.IsCreatureType(subtype) && (IsFixedReachSpider(node) || node is
         { Count: QuantityDef.Fixed { Value: 1 or 2 }, Keywords: [] or ["Flying"] }
         or { Count: QuantityDef.CreaturesAttackingYou, Keywords: ["Reach"] });
 
