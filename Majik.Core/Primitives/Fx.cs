@@ -151,9 +151,9 @@ public static class Fx
     }
 
     /// <summary>
-    /// CR 701.12 — Fight. <paramref name="a"/> and <paramref name="b"/> each
+    /// CR 701.14 — Fight. <paramref name="a"/> and <paramref name="b"/> each
     /// deal damage equal to their (current) power to the other SIMULTANEOUSLY
-    /// (CR 701.12a). This is damage, but NOT combat damage — first strike,
+    /// (CR 701.14a). This is damage, but NOT combat damage — first strike,
     /// double strike, combat triggers, and trample do not apply — yet
     /// deathtouch (CR 702.2 — any lethal-marking source) and lifelink (CR
     /// 702.15 — any damage a source deals gains its controller that much life)
@@ -162,7 +162,7 @@ public static class Fx
     /// <para>
     /// Both powers are read BEFORE any damage is applied so a creature that
     /// dies (or shrinks) from the exchange still deals its full pre-fight
-    /// power (CR 701.12a — "simultaneously"). Zero/negative power deals no
+    /// power (CR 701.14a). Zero/negative power deals no
     /// damage (a creature only deals damage if its power is greater than 0).
     /// Deathtouch from a fighter that deals ≥1 damage marks the other for
     /// destruction (CR 702.2b); the lethal-damage / deathtouch state-based
@@ -182,7 +182,7 @@ public static class Fx
         // creature does not fight, and then neither deals damage.
         if (!CurrentTypes.IsCreatureOnBattlefield(a) || !CurrentTypes.IsCreatureOnBattlefield(b)) return;
 
-        // CR 701.12a — snapshot both powers before any damage applies so the
+        // CR 701.14a — snapshot both powers before any damage applies so the
         // exchange is genuinely simultaneous. #4352 — either fighter may be a
         // land animated into a creature: its power comes from the layers.
         var aPower = a.GetEffectivePower();
@@ -192,8 +192,59 @@ public static class Fx
         DealFightDamage(a, b, aPower);
         DealFightDamage(b, a, bPower);
 
-        if ((a.Controller ?? a.Owner) is { } fighter)
-            EventBusRegistry.Get(fighter)?.Publish(new KeywordActionEvent(KeywordActionFamilies.Fight, fighter, 1, [a, b]));
+        PublishFight(a, b, a.Controller ?? a.Owner);
+    }
+
+    /// <summary>A creature object named by the fight instruction (CR 400.7, 701.14b).</summary>
+    internal readonly record struct Fighter(Permanent Card, ObjectRef Object)
+    {
+        public Fighter(Permanent card) : this(card, card.Ref) { }
+
+        public Permanent? Current
+        {
+            get
+            {
+                // CR 708.8. Turning a manifested creature face up keeps its identity.
+                var current = Card is ManifestedCreature { IsFaceDown: false, UnderlyingCard: Permanent revealed } ? revealed : Card;
+                return TrackedObject.StillNames(current, Object) && CurrentTypes.IsCreatureOnBattlefield(current) ? current : null;
+            }
+        }
+    }
+
+    internal readonly record struct FightPair(Fighter First, Fighter Second);
+
+    /// <summary>CR 701.14, 120.4. Prepare the valid fights together. Each creature's damage uses the
+    /// power and source it had before any of the fights dealt damage.</summary>
+    internal static async ValueTask FightTogetherAsync(IReadOnlyList<FightPair> pairs, ResolutionContext context)
+    {
+        if (pairs.Count == 0) return;
+        var damage = new List<DamageToDeal>(pairs.Count * 2);
+        var fought = new List<(Permanent First, Permanent Second, Player? Player)>(pairs.Count);
+        foreach (var pair in pairs)
+        {
+            var (first, second) = pair;
+            if (first.Current is not { } a || second.Current is not { } b) continue;
+            fought.Add((a, b, a.Controller ?? a.Owner));
+            var firstPower = a.GetEffectivePower();
+            if (ReferenceEquals(a, b))
+            {
+                // CR 701.14c. A self-fight deals twice its power in one hit.
+                if (firstPower > 0) damage.Add(new(a, firstPower * 2, a, first.Object));
+                continue;
+            }
+            var secondPower = b.GetEffectivePower();
+            if (firstPower > 0) damage.Add(new(b, firstPower, a, first.Object));
+            if (secondPower > 0) damage.Add(new(a, secondPower, b, second.Object));
+        }
+
+        if (damage.Count > 0) await DamageFunnel.DealTogetherAsync(damage, context).ConfigureAwait(false);
+        foreach (var (first, second, player) in fought) PublishFight(first, second, player);
+    }
+
+    private static void PublishFight(Permanent first, Permanent second, Player? player)
+    {
+        if (player is not null)
+            EventBusRegistry.Get(player)?.Publish(new KeywordActionEvent(KeywordActionFamilies.Fight, player, 1, [first, second]));
     }
 
     /// <summary>

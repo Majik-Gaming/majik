@@ -1,0 +1,116 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Primitives;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.Primitives;
+
+public sealed class FightTogetherTests
+{
+    [Fact]
+    public async Task EveryFightIsMarkedBeforeTheFirstDamageEvent()
+    {
+        using var game = new TestGame();
+        var first = Place(game, game.Alice, "First", 3, 3);
+        var mate = Place(game, game.Bob, "Mate", 2, 3);
+        var next = Place(game, game.Alice, "Next", 4, 4);
+        var last = Place(game, game.Bob, "Last", 5, 4);
+        var seen = new List<(int First, int Mate, int Next, int Last)>();
+        game.Services.EventBus.Subscribe<DamageDealtEvent>(_ => seen.Add((first.Damage, mate.Damage, next.Damage, last.Damage)));
+        var damage = game.Record<DamageDealtEvent>();
+        var fights = game.Record<KeywordActionEvent>();
+
+        await Fx.FightTogetherAsync([new(new(first), new(mate)), new(new(next), new(last))], new(game.Alice, null, null, []));
+
+        seen.Should().Equal((2, 3, 5, 4), (2, 3, 5, 4), (2, 3, 5, 4), (2, 3, 5, 4));
+        damage.Select(hit => (hit.SourceCard, hit.TargetCard, hit.Amount)).Should().BeEquivalentTo(
+            new[] { ((ICard)first, (ICard)mate, 3), (mate, first, 2), (next, last, 4), (last, next, 5) });
+        damage.Should().OnlyContain(hit => hit.DamageType != DamageType.Combat
+            && hit.ExplicitSource!.Object == ((Card)hit.SourceCard!).Ref);
+        fights.Should().HaveCount(2);
+        fights[0].Objects.Should().Equal(first, mate);
+        fights[1].Objects.Should().Equal(next, last);
+        new[] { first, mate, next, last }.Should().OnlyContain(card => card.Zone == ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task PreventionDeathtouchLifelinkAndNonpositivePowerUseTheSharedDamageRules()
+    {
+        using var game = new TestGame();
+        var protectedCreature = Place(game, game.Bob, "Protected", 0, 6);
+        var other = Place(game, game.Bob, "Other", -1, 6);
+        var blocked = Place(game, game.Alice, "Blocked", 1, 3, "Deathtouch", "Lifelink");
+        var unblocked = Place(game, game.Alice, "Unblocked", 2, 3, "Deathtouch", "Lifelink");
+        game.Services.Replacements.Register(new PreventNextNDamageToCreatureShield(protectedCreature, 1));
+        var events = game.Record<DamageDealtEvent>();
+
+        await Fx.FightTogetherAsync([new(new(blocked), new(protectedCreature)), new(new(unblocked), new(other))],
+            new(game.Alice, null, null, []));
+
+        var hit = events.Should().ContainSingle().Subject;
+        hit.SourceCard.Should().BeSameAs(unblocked);
+        hit.TargetCard.Should().BeSameAs(other);
+        hit.Amount.Should().Be(2);
+        protectedCreature.Damage.Should().Be(0);
+        protectedCreature.MarkedForDestructionByDeathtouch.Should().BeFalse();
+        other.MarkedForDestructionByDeathtouch.Should().BeTrue();
+        game.Alice.LifeTotal.Should().Be(22);
+    }
+
+    [Fact]
+    public async Task OnlyCurrentCreatureObjectsFightAndASelfFightDealsOneHit()
+    {
+        using var game = new TestGame();
+        var self = Place(game, game.Alice, "Self", 2, 9);
+        var stale = Place(game, game.Alice, "Stale", 4, 4);
+        var other = Place(game, game.Bob, "Other", 3, 4);
+        var noncreature = (Permanent)game.Place(game.Bob, "Forest");
+        var original = new Fx.Fighter(stale);
+        game.Services.Zones.MoveCard(stale, ZoneType.Battlefield, ZoneType.Exile);
+        game.Services.Zones.MoveCard(stale, ZoneType.Exile, ZoneType.Battlefield);
+        var events = game.Record<DamageDealtEvent>();
+        var fights = game.Record<KeywordActionEvent>();
+
+        await Fx.FightTogetherAsync([new(original, new(other)), new(new(noncreature), new(other)), new(new(self), new(self))],
+            new(game.Alice, null, null, []));
+
+        stale.Ref.Should().NotBe(original.Object);
+        events.Should().ContainSingle().Which.Amount.Should().Be(4);
+        fights.Should().ContainSingle().Which.Objects.Should().Equal(self, self);
+        (self.Damage, stale.Damage, other.Damage).Should().Be((4, 0, 0));
+    }
+
+    [Fact]
+    public async Task TurningFaceUpKeepsTheFighterAndUsesItsCurrentPower()
+    {
+        using var game = new TestGame();
+        var other = Place(game, game.Alice, "Other", 1, 5);
+        var giant = (Creature)game.Place(game.Bob, "Hill Giant", ZoneType.Library);
+        await ManifestEffect.ResolveAsync(game.Bob, new(game.Bob, null, null, []));
+        var wrapper = game.Bob.Zones.Battlefield.CardsView.OfType<ManifestedCreature>().Single();
+        var named = new Fx.Fighter(wrapper);
+        wrapper.TryTurnFaceUp().Should().BeSameAs(giant);
+        giant.Ref.Should().Be(named.Object);
+        var fights = game.Record<KeywordActionEvent>();
+
+        await Fx.FightTogetherAsync([new(named, new(other))], new(game.Alice, null, null, []));
+
+        fights.Should().ContainSingle().Which.Objects.Should().Equal(giant, other);
+        (giant.Damage, other.Damage).Should().Be((1, 3));
+    }
+
+    private static Creature Place(TestGame game, Player owner, string name, int power, int toughness, params string[] keywords)
+    {
+        var creature = new Creature(name, "{G}", power, toughness);
+        game.Place(owner, creature);
+        foreach (var word in keywords) creature.AddAbility(new KeywordAbility(word, creature, owner));
+        return creature;
+    }
+}
