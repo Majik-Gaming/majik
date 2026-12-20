@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Services;
 
@@ -53,13 +54,18 @@ public abstract partial record EffectDef
         /// usual source (CR 608.2b, 608.2h).</summary>
         public Affected? Dealer { get; }
 
+        /// <summary>When the explicit dealer has trample, send damage in excess of lethal to the target
+        /// creature's controller before either portion is modified (CR 120.4a).</summary>
+        internal bool TrampleExcessToController { get; init; }
+
         /// <summary>The seats that are dealt damage in the same event.</summary>
         public DamagedPlayers Players { get; init; }
 
         internal override BotIntent Intent => Recipient is Affected.Each ? BotIntent.Wrath : BotIntent.Burn;
 
         // Damage to players is not a change to the group alone, so the bot is not told one that could look one-sided.
-        public override RecipientChange? DescribeRecipientChange() => Players == DamagedPlayers.None && Recipient is { } who
+        public override RecipientChange? DescribeRecipientChange() => !TrampleExcessToController
+            && Players == DamagedPlayers.None && Recipient is { } who
             ? new(who, false, false, (Amount as QuantityDef.Fixed)?.Value)
             : null;
 
@@ -76,7 +82,7 @@ public abstract partial record EffectDef
         // A target's damage is written by the family that reads its line, with the line's target phrase.
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Dealer is not null || Amount.SourceIn(writer) is not { } amount) return null;
+            if (Dealer is not null || TrampleExcessToController || Amount.SourceIn(writer) is not { } amount) return null;
             if (Recipient is not (null or Affected.Each or Affected.TriggeringPlayer)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
@@ -96,7 +102,21 @@ public abstract partial record EffectDef
             // CR 120.4 — every recipient is dealt its damage at once, in one call.
             var damage = new List<DamageToDeal>();
             if (Recipient is not null)
-                foreach (var recipient in Recipient.Resolve(context)) damage.Add(new(recipient, amount, dealer.Card, dealer.Object));
+            {
+                foreach (var recipient in Recipient.Resolve(context))
+                {
+                    if (TrampleExcessToController && dealer.Card is Permanent source
+                        && recipient is Permanent { Controller: { } controller } creature
+                        && creature.IsEffectivelyCreature() && CombatAbilities.HasTrample(source))
+                    {
+                        var toCreature = Math.Min(amount, CombatDamageAssignment.Lethal(source, creature));
+                        if (toCreature > 0) damage.Add(new(creature, toCreature, source, dealer.Object));
+                        if (toCreature < amount) damage.Add(new(controller, amount - toCreature, source, dealer.Object));
+                    }
+                    else
+                        damage.Add(new(recipient, amount, dealer.Card, dealer.Object));
+                }
+            }
             if (Players != DamagedPlayers.None)
             {
                 var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);

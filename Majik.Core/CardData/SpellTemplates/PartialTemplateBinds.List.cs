@@ -1513,7 +1513,6 @@ public static partial class PartialTemplateBinds
         @"Rally the Righteous",
         @"Rally to Battle",
         @"Rallying Roar",
-        @"Ram Through",
         @"Rampage of the Clans",
         @"Ranger's Firebrand",
         @"Rankle's Prank",

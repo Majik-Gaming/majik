@@ -42,7 +42,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #6517 step 3: Explosive Vegetation, Migration Path and Seek the Horizon are definitions now (-3).
     // #6569: Fanatical Offering and Pirate's Pillage bind the whole draw and creation sentence (-2).
     // #3938: the printed spell protection is bound separately from the resolution template (-8).
-    private const int UnimplementedCount = 2291;
+    // #6403: Ram Through carries its trample-excess instruction in a definition (-1).
+    private const int UnimplementedCount = 2290;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
