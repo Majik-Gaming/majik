@@ -232,6 +232,10 @@ Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Tests	class	CardT
 Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Tests	class	CardData.CreatureSelfSacBusTests	-	Cathar Commando still publishes the paid sacrifice event
 Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetLinesInAGameTests	-	Printed destruction on every eligible permanent type
 Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetScenarioTests	-	Live destruction, target identity, replacement, and independent companion proofs
+Majik.Core/CardText/Families/ArtifactSelfZoneTriggerFamilies.cs	Majik.Core.Api.Tests	class	Families.SpineOfIshSahInAGameTests	-	Owned entry destruction and exact departing source return through both printed lines
+Majik.Core/Definitions/Effects/ReturnDepartedSourceToHand.cs	Majik.Core.Api.Tests	class	Families.SpineOfIshSahInAGameTests	-	Only the original graveyard arrival returns to its owner's hand
+Majik.Core.Tests/Definitions/Cases/ArtifactSelfZoneTriggerCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The departed source return has a structural sample
+Majik.Core.Tests/Definitions/Cases/ArtifactSelfZoneTriggerCases.cs	Majik.Core.Tests	class	Definitions.CopiedFactoryDepartureTriggersGuardTests	-	Artifact self-return fires for a copied graveyard departure including sacrifice
 Majik.Core.Api.Tests/Families/DestroyTargetProof.cs	Majik.Core.Api.Tests	class	Families.DestroyTargetScenarioTests	-	The shared baseline plays every destroy-target reading
 Majik.Core.Api.Tests/Families/DestroyTargetProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	The shared proof is complete and fails when the source line is removed
 Majik.Core/CardText/Families/DestroySeveralTargetsFamily.cs	Majik.Core.Tests	class	CardText.Families.DestroySeveralTargetsWriterTests	-	ordinary spell paragraphs read back to ordered required declarations
