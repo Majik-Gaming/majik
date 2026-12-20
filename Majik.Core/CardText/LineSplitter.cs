@@ -85,8 +85,12 @@ public static class LineSplitter
         foreach (var group in groups)
         {
             var header = group[0];
-            if (Band.Match(header) is { Success: true } b) band = b.Groups["band"].Value;
-            if (isClass && ClassLevelUp.Match(header) is { Success: true } up) level = up.Groups["level"].Value;
+            // CR 113.1a, 711.2 and 716.2: a quoted section cannot set the source's band or level.
+            if (!scope.InQuotation)
+            {
+                if (Band.Match(header) is { Success: true } b) band = b.Groups["band"].Value;
+                if (isClass && ClassLevelUp.Match(header) is { Success: true } up) level = up.Groups["level"].Value;
+            }
             var section = SectionOf(header, band, level);
             var parts = new LinePart[group.Count];
             parts[0] = scope.Read(header, section);
@@ -108,7 +112,7 @@ public static class LineSplitter
         private bool _straightQuote;
         private int _curlyDepth;
 
-        private readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
+        internal readonly bool InQuotation => _straightQuote || _curlyDepth > 0;
 
         internal LinePart Read(string text, LineSection section)
         {

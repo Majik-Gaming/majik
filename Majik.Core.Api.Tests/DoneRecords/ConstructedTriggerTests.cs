@@ -63,6 +63,63 @@ public sealed class ConstructedTriggerTests
     });
 
     [Theory]
+    [InlineData("{1}")]
+    [InlineData("{C}{C}")]
+    [InlineData("{2}")]
+    public void ASecondWardTriggerNeedsItsOwnPrintedOccurrence(string extraCost) =>
+        Visit("Hulking Raptor", (row, card, record) =>
+        {
+            var extra = WardTriggerWiring.Attach(new WardEffect((Permanent)card, ManaCost.Parse(extraCost)), card.Owner!,
+                triggers: card.Owner!.Game!.Services.Triggers);
+
+            var report = new ConstructedLineReport();
+            var build = new ConstructedLineBuild(row, row, card, card.Owner!, "named game", record, null, report.Problems);
+            foreach (var comparison in ConstructedLineComparison.Discover()) build.Run(comparison, report);
+            build.Flush(report);
+
+            build.IsClaimed(1).Should().BeTrue();
+            build.Consumed.Should().NotContain(extra);
+            report.Compared["ward trigger"].Should().Be(1);
+            report.Problems.Should().ContainSingle().Which.Should().Contain("unmatched Ward installation");
+        });
+
+    [Theory]
+    [InlineData("Ward {W/U}\nWard {U/B}")]
+    [InlineData("Ward {W/U}, ward {U/B}")]
+    [InlineData("Ward {W/U}, ward {W/U}")]
+    public void EachPrintedWardUsesOneMatchingMarkerAndTrigger(string text) =>
+        Visit("Hulking Raptor", (row, card, record) =>
+        {
+            var (printed, claim) = ClaimKeywordLine(row, record, text);
+            var owner = card.Owner!;
+            var secondCost = text.EndsWith("{U/B}", StringComparison.Ordinal) ? "{U/B}" : "{W/U}";
+            var first = new KeywordAbility("Ward", card, owner) { Parameter = "{W/U}" };
+            var second = new KeywordAbility("Ward", card, owner) { Parameter = secondCost };
+            var firstTrigger = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{W/U}")), owner);
+            var secondTrigger = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse(secondCost)), owner);
+
+            var result = Check(printed, card, claim, abilities: [second, first], triggers: [secondTrigger, firstTrigger]);
+            result.Problems.Should().BeEmpty();
+            result.Compared["keyword marker"].Should().Be(2);
+            result.Compared["ward trigger"].Should().Be(2);
+        });
+
+    [Fact]
+    public void WardMultiplicityIsComparedWithinThePrintedFaceAndGate() => Visit("Hulking Raptor", (row, card, record) =>
+    {
+        var owner = card.Owner!;
+        var back = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{2}")), owner);
+        var gated = WardTriggerWiring.Build(new WardEffect((Permanent)card, ManaCost.Parse("{2}")), owner);
+        card.AddBackFaceAbility(back);
+        card.AddAbility(gated);
+        card.GateAbility(gated, SectionGate.AtLevel(2));
+
+        var result = Check(row, card, record);
+        result.Problems.Should().BeEmpty();
+        result.Compared["ward trigger"].Should().Be(1);
+    });
+
+    [Theory]
     [InlineData("{2}{G/U}")]
     [InlineData("{2}{G/P}")]
     public void WardChecksEveryPaymentSymbolEvenWhenItHasTheRightProgram(string wrongCost) =>
@@ -179,6 +236,10 @@ public sealed class ConstructedTriggerTests
     [InlineData("“", "”", false, "Station\n5+ | Flying\n")]
     [InlineData("“", "”", true, "Station\n5+ | Flying\n")]
     [InlineData("“", "”", true, "15+ | Draw a card.\n")]
+    [InlineData("\"", "\"", true, "Level up {1}\nLEVEL 2-3\n")]
+    [InlineData("\"", "\"", true, "Level up {1}\nLEVEL 2+\n")]
+    [InlineData("“", "”", true, "Level up {1}\nLEVEL 2-3\n")]
+    [InlineData("“", "”", true, "Level up {1}\nLEVEL 2+\n")]
     public void AQuotedWardDoesNotUseTheSourcesOwnInstallation(string open, string close, bool hasOwnWard, string prefix) =>
         Visit("Hulking Raptor", (row, card, record) =>
         {
@@ -208,6 +269,27 @@ public sealed class ConstructedTriggerTests
                 consumed.OfType<TriggeredAbility>().Select(ability => ability.Program)
                     .OfType<TriggerProgram.WardProgram>().Should().BeEmpty();
             }
+        });
+
+    [Theory]
+    [InlineData("\"", "\"", "Flying")]
+    [InlineData("“", "”", "Flying")]
+    [InlineData("\"", "\"", "Station")]
+    [InlineData("“", "”", "Station")]
+    public void AQuotedKeywordDoesNotCompeteWithAnOwnedWardList(string open, string close, string keyword) =>
+        Visit("Colossal Skyturtle", (row, card, record) =>
+        {
+            var (printed, claim) = ClaimKeywordLine(row, record,
+                $"Other creatures you control have {open}Haste\n{keyword}\nTrample{close}.\nFlying, ward {{2}}");
+            var consumed = new List<IAbility>();
+            var claimed = new List<int>();
+            var found = ConstructedTriggers.Check(printed, card, claim, consumed, claimLine: claimed.Add);
+
+            found.Problems.Should().BeEmpty();
+            found.UncheckedFaces.Should().BeEmpty();
+            claimed.Distinct().Should().Equal(4);
+            found.Compared["keyword marker"].Should().Be(2);
+            found.Compared["ward trigger"].Should().Be(1);
         });
 
     [Theory]
@@ -272,7 +354,25 @@ public sealed class ConstructedTriggerTests
             found.Compared["ward trigger"].Should().Be(1);
         });
 
+    public static TheoryData<string, string, int> HybridAndPhyrexianWardPrices()
+    {
+        var prices = new TheoryData<string, string, int>();
+        foreach (var pair in new[] { "W/U", "W/B", "U/B", "U/R", "B/R", "B/G", "R/G", "R/W", "G/W", "G/U" })
+        {
+            prices.Add($"{{{pair}}}", "{0}", 0);
+            prices.Add($"{{{pair}/P}}", "{0}", 0);
+        }
+        foreach (var color in "WUBRG")
+        {
+            prices.Add($"{{2/{color}}}", "{0}", 0);
+            prices.Add($"{{C/{color}}}", "{0}", 0);
+            prices.Add($"{{{color}/P}}", "{0}", 0);
+        }
+        return prices;
+    }
+
     [Theory]
+    [MemberData(nameof(HybridAndPhyrexianWardPrices))]
     [InlineData("{W/U}", "{U/B}", 0)]
     [InlineData("{G/U/P}", "{G/P}", 0)]
     [InlineData("{G/P}", "{G/P}", 3)]

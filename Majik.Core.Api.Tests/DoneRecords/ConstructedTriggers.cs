@@ -183,6 +183,7 @@ internal static class ConstructedTriggers
         triggers ??= Own(card).ToArray();
         var paragraphs = new int[row.Faces.Count + 1];
         var typedLines = new List<(TextWhen When, string Effect)>();
+        var checkedWard = new HashSet<(int Face, SectionGate? Gate)>();
         HashSet<EquipActivatedAbility>? extraEquip = null;
         var checkedCycling = false;
         for (var position = 1; position < lines.Count; position++)
@@ -196,10 +197,13 @@ internal static class ConstructedTriggers
             var side = Math.Max(face, 0);
             var keywords = OracleLines.Classify(line.Text, isInstantOrSorcery: false);
             var kind = keywords[0].Kind;
+            var wardPieces = WardListPieces(line.Text, keywords);
+            // CR 113.1a: a quoted keyword belongs to the recipient of the ability.
+            if ((line.Context & PrintedParagraphContext.Quotation) != 0 && (kind == LineKind.Keyword || wardPieces is not null))
+                continue;
             KeywordReading[]? wardList = null;
-            if (WardListPieces(line.Text, keywords) is { } wardPieces)
+            if (wardPieces is not null)
             {
-                if ((line.Context & PrintedParagraphContext.Quotation) != 0) continue;
                 if (!LineText.IsUnconditional(line) || line.Context != PrintedParagraphContext.None)
                 {
                     Report("conditional Ward has no installation comparison");
@@ -365,6 +369,7 @@ internal static class ConstructedTriggers
                 else
                 {
                     consumed.Add(live);
+                    checkedWard.Add((side, Gate(line.Section)));
                     Count(found.Compared, "ward trigger");
                 }
             }
@@ -415,7 +420,7 @@ internal static class ConstructedTriggers
             void Marker(string name, int? value, string? parameter = null)
             {
                 claimLine?.Invoke(line.Number);
-                var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value);
+                var marker = ConstructedKeywordMarkers.Find(abilities, consumed, card, side, Gate(line.Section), name, value, parameter);
                 if (marker is null) Report($"no installed {name} occurrence{(value is null ? "" : $" for value {value}")}");
                 else if (parameter is not null && marker.Parameter != parameter && (marker.Parameter is not null || value is null))
                     Report($"expected {name} marker cost {parameter}, found {marker.Parameter ?? "no printed parameter"}");
@@ -524,9 +529,17 @@ internal static class ConstructedTriggers
         // A second installation of what a line already has would trigger twice for one printed ability (CR 603.2).
         var used = triggers.Where(consumed.Contains).Select(t => t.Program).ToArray();
         foreach (var extra in triggers.Where(t => !consumed.Contains(t)))
-            if (extra.Program is { } program && (used.Contains(program)
+        {
+            // CR 702.21a: another Ward on this face and gate triggers even if its price differs.
+            if (extra.Program is TriggerProgram.WardProgram ward)
+            {
+                if (checkedWard.Contains((FaceOfAbility(card, extra), card.PrintedSectionGate(extra))))
+                    found.Problems.Add($"{row.Name}: unmatched Ward installation: {ward}");
+            }
+            else if (extra.Program is { } program && (used.Contains(program)
                 || program is TriggerProgram.TextProgram text && typedLines.Contains((text.When, Sentence(text.Effect)))))
                 found.Problems.Add($"{row.Name}: installed twice: {program}");
+        }
         return found;
     }
 
