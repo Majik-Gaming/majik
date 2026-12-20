@@ -43,13 +43,11 @@ namespace Majik.Bot.Tests.Search;
 /// <list type="bullet">
 ///   <item>FAITHFUL: mid-phase priority decisions (empty stack), combat
 ///     DeclareAttackers decisions, cross-phase and cross-turn suffix drives,
-///     determinized (materialized-world) roots.</item>
+///     determinized (materialized-world) roots, and land plays already used
+///     in the snapshot's turn (the original break #2).</item>
 ///   <item>BREAKS — engine state living OUTSIDE the players:
 ///     (1) the Stack subsystem (a spell ON the stack at snapshot time is lost;
 ///     its card is cloned into the stack ZONE as an orphan),
-///     (2) <c>LandDropTracker</c> (driver-level per-turn tally — a land played
-///     earlier in the snapshot turn is forgotten, so restore re-offers the
-///     land drop),
 ///     (3) mid-combat sub-state (declared attackers are tapped in the snapshot,
 ///     so resuming at the Combat phase start cannot re-declare them).</item>
 ///   <item>BREAK #4 — NOT a snapshot problem but a PRE-EXISTING script-replay
@@ -577,24 +575,14 @@ public sealed class TreeStateReuseSpikeTests
         StateHash(restSandbox.State.Players).Should().NotBe(StateHash(fullSandbox.State.Players));
     }
 
-    /// <summary>
-    /// BREAK #2 — <c>LandDropTracker</c>. The per-turn land-drop tally lives on
-    /// the DRIVER (fresh per sandbox), not on the players. A snapshot taken
-    /// after the path played a land IN THE SNAPSHOT'S TURN restores with a
-    /// fresh tracker, so the restored decision re-offers the land drop the
-    /// original decision had already consumed.
-    ///
-    /// <para><b>Workaround:</b> the resume context must carry per-seat
-    /// land-drops-used and seed the restored driver's tracker (small additive
-    /// seam in <c>SandboxGame.From</c> / <c>TurnDriver</c>) — Task 2 scope.</para>
-    /// </summary>
+    /// <summary>A restored position retains land plays already used in that turn (CR 305.2a–b).</summary>
     [Fact(Timeout = 120_000)]
-    public async Task LandDropUsedBeforeSnapshot_RestoreReoffersLand_Divergence()
+    public async Task RestoreKeepsTheLandPlayUsedBeforeSnapshot()
     {
         await Task.Yield();
 
-        // Hand: TWO mountains + a bolt. Path plays mountain #1; at N1 the land
-        // drop is used so mountain #2 is NOT offered. The restore forgets that.
+        // The path plays the first Mountain. At N1 the Bolt gives priority a
+        // substantive action even though the second Mountain is illegal.
         var game = new TestGame(bob: new(Life: 30));
         var alice = game.Alice;
         var bob = game.Bob;
@@ -618,12 +606,9 @@ public sealed class TreeStateReuseSpikeTests
             "the original decision already consumed the turn's land drop");
 
         var snap = Snapshot(sandbox1, alice.Id, ctx1);
-        var (restored, _, _) = TrackedAdvance(sim, snap, Array.Empty<SimMove>());
-
-        // FINDING: the restored decision re-offers the land drop.
-        restored.LegalMoves.Select(m => m.Key).Should().Contain("Land:Mountain",
-            "the restored sandbox's fresh LandDropTracker forgot the consumed drop");
-        Fingerprint(restored).Should().NotBe(Fingerprint(n1));
+        var (restored, sandbox, _) = TrackedAdvance(sim, snap, Array.Empty<SimMove>());
+        sandbox.LandDrops.DropsUsedThisTurn(sandbox.State.Players.Single(p => p.Id == alice.Id)).Should().Be(1);
+        Fingerprint(restored).Should().Be(Fingerprint(n1));
     }
 
     /// <summary>

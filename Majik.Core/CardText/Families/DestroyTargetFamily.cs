@@ -30,11 +30,10 @@ public sealed class DestroyTargetFamily() : WholeLineFamily("destroy-target", "C
         new(Seq.Of<CostDef>(new CostDef.Mana(Mana), CostDef.SacrificeSelf.ThisCreature),
             Seq.Of(OfTypes(CardType.Artifact, CardType.Enchantment)), Destruction(), TimingDef.AnyTime);
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (card is null) return null;
-        if (text == ActivatedLine && LineText.IsA(card, "Creature") && LineText.HasOneFace(card)
-            && card.Faces.Count == 0 && LineText.UnconditionalParagraph(card, text) is not null)
+        if (text == ActivatedLine && printed.Face is null && LineText.IsA(card, "Creature")
+            && LineText.HasOneFace(card) && card.Faces.Count == 0)
             return new(Name, PaidSacrifice);
         if (!text.StartsWith("Destroy target ", StringComparison.Ordinal) || !LineText.IsInstantOrSorcery(card)) return null;
         var m = Regex.Match(text, @"^Destroy target ([a-z, ]+)\.$", RegexOptions.CultureInvariant);

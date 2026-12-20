@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// token-creation trigger are layered on here — the JSON
 /// <c>AbilityDefinition</c> schema doesn't express tribal lords or ETB
 /// token-minting triggers (same posture as
-/// <see cref="GoblinTrashmasterFactory"/> / <see cref="EsikasChariotFactory"/>).
+/// <see cref="GoblinTrashmasterFactory"/> / Esika's Chariot).
 ///
 /// ## Implemented (v1)
 ///

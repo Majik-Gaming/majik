@@ -18,11 +18,14 @@ namespace Majik.Core.Tests.CardText;
 [Trait("NotAGuard", "unit tests of one frame family's reader")]
 public sealed class TriggeredFrameFamilyTests
 {
-    private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird") =>
-        new() { Name = name, TypeLine = type };
+    private const string QualifiedAttack = "Whenever this creature attacks while you don't control another Dinosaur";
+    private const string StunLine = QualifiedAttack + ", put a stun counter on it.";
+
+    private static CardEntity Creature(string name = "Zz Fixture Warden", string type = "Creature — Bird", string? oracle = null) =>
+        new() { Name = name, TypeLine = type, OracleText = oracle };
 
     private static TriggeredAbilityDef? Read(string line, CardEntity? card = null) =>
-        Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card ?? Creature(), out _);
+        Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(line, card ?? Creature(), out _);
 
     private static string Render(TriggeredAbilityDef frame)
     {
@@ -53,9 +56,73 @@ public sealed class TriggeredFrameFamilyTests
             new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1), Seq.Of(TargetSpec.CreaturePermanent));
         var render = () => new AttacksSelfTriggerFamily().Render(attack, Grammar.Engine.Start());
 
-        render.Should().Throw<InvalidOperationException>();
+        render().Should().Be(QualifiedAttack);
         ((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Fixture Dinosaur").Should().BeNull();
         ((IAbilitySourceWriter)new PutCountersOnTargetFamily()).TryWriteAbility(frame, "Fixture Dinosaur").Should().BeNull();
+    }
+
+    [Fact]
+    public void QualifiedSelfStunReadsAndWritesTheAttackTimeCondition()
+    {
+        var row = Creature(type: "Creature — Dinosaur");
+        row.OracleText = StunLine;
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(row, StunLine).Should().BeOfType<LineReading>().Which;
+        reading.Parameters.Should().StartWith(TriggeredLineFamily.QualifiedAttackStun + ";");
+        family.TryRender(reading).Should().Be(StunLine);
+        family.Uncite(family.Cite(reading), row).Should().Be(reading);
+        OracleTriggeredAbilityBinder.InstallsFrame(row, StunLine).Should().BeTrue();
+
+        var frame = family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<TriggeredAbilityDef>().Which;
+        frame.When.Should().Be(new TriggerDef.AttacksSelf("this creature")
+        {
+            While = new ConditionDef.YouControlNone(ObjectFilter.Is(CardSubtype.Dinosaur) & ObjectFilter.Other),
+        });
+        frame.If.Should().BeNull();
+        frame.Targets.Should().BeEmpty();
+        frame.Effect.Should().Be(new EffectDef.PutCounters(new Affected.ThisObject("it"), CounterType.Stun, 1));
+        ((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name).Should().NotBeNull();
+        PutCountersEffectFamily.IsKeyword(CounterType.Stun).Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(QualifiedAttack + ", put two stun counters on it.")]
+    [InlineData(QualifiedAttack + ", put a stun counter on target creature.")]
+    [InlineData(QualifiedAttack + ", you may put a stun counter on it.")]
+    [InlineData(QualifiedAttack + ", put a +1/+1 counter on it.")]
+    [InlineData("Whenever this creature attacks, put a stun counter on it.")]
+    [InlineData("Whenever this creature attacks while you don't control another Vehicle, put a stun counter on it.")]
+    [InlineData("Whenever this creature attacks while you don't control another Dinosaur or Bird, put a stun counter on it.")]
+    [InlineData("Whenever this creature attacks, if you control no other Dinosaurs, put a stun counter on it.")]
+    public void QualifiedSelfStunDoesNotExpandToOtherClaims(string line)
+    {
+        var row = Creature();
+        row.OracleText = line;
+        new TriggeredLineFamily().Read(row, line).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Station\n8+ | Flying\n", "")]
+    [InlineData("STATION 3\n", "")]
+    [InlineData("Choose one —\n• ", "\n• Draw a card.")]
+    [InlineData("LEVEL 2-3\n", "")]
+    [InlineData("Solved — ", "")]
+    [InlineData("Equipped creature has “Flying\n", "\nTrample.”")]
+    [InlineData("Equipped creature has \"Flying\n", "\nTrample.\"")]
+    [InlineData("Haste", "")]
+    public void QualifiedSelfStunRequiresItsCompleteUnconditionalParagraph(string prefix, string suffix)
+    {
+        var row = Creature();
+        var genuine = Creature();
+        genuine.OracleText = StunLine;
+        var family = new TriggeredLineFamily();
+        var reading = family.Read(genuine, StunLine)!;
+
+        row.OracleText = prefix == "Haste" ? prefix : prefix + StunLine + suffix;
+
+        family.Read(row, StunLine).Should().BeNull();
+        family.Uncite(family.Cite(reading), row).Should().BeNull();
+        OracleTriggeredAbilityBinder.InstallsFrame(row, StunLine).Should().BeFalse();
     }
 
     [Theory]
@@ -144,7 +211,7 @@ public sealed class TriggeredFrameFamilyTests
     public void TheCombatCounterFrameHasItsOwnEventAndRecipient(string line, string bearer, int count)
     {
         var family = new TriggeredLineFamily();
-        var reading = family.Read(Creature(), line)!;
+        var reading = family.Read(Creature(oracle: line), line)!;
         var expected = new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.APlayer, bearer),
             new EffectDef.PutCounters(new Affected.ThisObject("it"), CounterType.PlusOnePlusOne, count));
 
@@ -164,7 +231,7 @@ public sealed class TriggeredFrameFamilyTests
         var family = new TriggeredLineFamily();
         var canonical = line.Replace("this creature", "~", StringComparison.Ordinal).Replace(',', '^');
         Read(line).Should().NotBeNull();
-        family.Read(Creature(), line).Should().BeNull();
+        family.Read(Creature(oracle: line), line).Should().BeNull();
         family.TryRender(new LineReading(family.Name, $"{partition};{canonical}", "this creature")).Should().BeNull();
     }
 

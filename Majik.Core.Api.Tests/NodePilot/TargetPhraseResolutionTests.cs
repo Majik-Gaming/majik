@@ -191,9 +191,9 @@ public sealed class TargetPhraseResolutionTests
 
     private static Permanent Bearer(TestGame game, string target, string effect = "gets +1/+0")
     {
-        var row = new CardEntity { Name = "Probe", TypeLine = "Creature" };
-        var line = Grammar.Engine.ReadLine<ActivatedAbilityDef>(
-            $"{{1}}: {target} {effect} until end of turn.", row, out _)!;
+        var text = $"{{1}}: {target} {effect} until end of turn.";
+        var row = new CardEntity { Name = "Probe", TypeLine = "Creature", OracleText = text };
+        var line = Grammar.Engine.ReadLine<ActivatedAbilityDef>(text, row, out _)!;
         var definition = CardDefinition.Creature(row.Name, "", 2, 4).WithAbility(line).Build();
         return (Permanent)game.Place(game.Alice, DefinitionBuild.Build(definition, game.Alice));
     }

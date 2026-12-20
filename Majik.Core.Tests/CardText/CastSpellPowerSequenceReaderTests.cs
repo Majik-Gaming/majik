@@ -15,7 +15,12 @@ public sealed class CastSpellPowerSequenceReaderTests
         + "If that spell's power is 4 or greater, draw a card. "
         + "If that spell's power is 6 or greater, Eshki deals damage equal to Eshki's power to each opponent.";
 
-    private static CardEntity Source => new() { Name = Eshki, TypeLine = "Legendary Creature — Human Warrior" };
+    private static CardEntity Source => new()
+    {
+        Name = Eshki,
+        TypeLine = "Legendary Creature — Human Warrior",
+        OracleText = Line,
+    };
 
     [Fact]
     public void TheCreatureCastBindsEachConditionAndEveryPrintedSelfReference()
@@ -54,6 +59,7 @@ public sealed class CastSpellPowerSequenceReaderTests
         var source = Source;
         source.OracleText = prefix + Line + suffix;
         Assert.Null(new TriggeredLineFamily().Read(source, Line));
+        Assert.Null(Grammar.Engine.ReadLine<TriggeredAbilityDef>(Line, source, out _));
     }
 
     [Fact]
@@ -88,7 +94,9 @@ public sealed class CastSpellPowerSequenceReaderTests
     public void UnsupportedWordsLeaveTheWholeLineUnread(string printed, string replacement)
     {
         var changed = Line.Replace(printed, replacement, StringComparison.Ordinal);
-        Assert.Null(Grammar.Engine.ReadLine<TriggeredAbilityDef>(changed, Source, out var targets));
+        var source = Source;
+        source.OracleText = changed;
+        Assert.Null(Grammar.Engine.ReadLine<TriggeredAbilityDef>(changed, source, out var targets));
         Assert.Empty(targets.Targets);
     }
 }

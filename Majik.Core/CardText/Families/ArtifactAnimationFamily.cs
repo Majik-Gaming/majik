@@ -46,16 +46,13 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
             || (card is not null && !LineText.IsA(card, sourceType == CardType.Land ? "Land" : "Artifact")))
             return null;
 
-        var grammar = Grammar.Engine.Start(card);
-        var frame = grammar.Read<ActivatedAbilityDef>(NodeKind.Ability, new Phrase(line, card));
+        var frame = Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out var grammar);
         return frame is not null && Plain(frame, sourceType) && grammar.Render(NodeKind.Ability, frame) == line ? frame : null;
     }
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !IsCandidate(text, _sourceType)) return null;
-        var line = LineText.Bare(text);
-        return LineText.UnconditionalParagraph(card, line) is { Face: null } paragraph && ReadFrame(card, paragraph.Text, _sourceType) is not null
+        return paragraph.Face is null && IsCandidate(text, _sourceType) && ReadFrame(card, paragraph.Text, _sourceType) is not null
             ? new LineReading(Name, paragraph.Text[..^1]) : null;
     }
 
@@ -63,8 +60,8 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
 
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(',', '+');
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null) =>
-        base.Uncite(citation.Replace('+', ','), card);
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
+        base.UnciteCore(citation.Replace('+', ','), card);
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         FrameOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;

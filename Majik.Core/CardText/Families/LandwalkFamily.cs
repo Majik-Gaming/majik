@@ -27,7 +27,6 @@ public sealed class LandwalkFamily : WholeLineFamily
         var bare = LineText.Bare(text);
         if (Landwalk.Find(bare) is not { } walk || walk.Marker != bare
             || !LineText.HasOneFace(card) || card.Faces.Count != 0
-            || LineText.UnconditionalParagraph(card, bare) is not { Face: null }
             || (!LineText.IsA(card, "Creature") && !CrewFamily.Crews(card))) return null;
 
         return new LineReading(Name, walk.Marker.ToLowerInvariant());

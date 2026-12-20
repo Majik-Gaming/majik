@@ -91,6 +91,11 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 507.2, 603.2: the combat belongs to another seat, while the firing doubles its own team.
+        ["EachCombat"] = new(new TriggerDef.EachCombat(),
+            new EffectDef.DoublePowerAndToughness(new Affected.Each(Selector.Permanents(
+                ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), distributive: true)),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.BeginningOfCombat, game.Carol))),
         // CR 601.2i, 113.7a: the firing keeps its controller if both the permanent and spell leave.
         ["SpellCast"] = new(new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Creature)),
             new EffectDef.Draw(new QuantityDef.Fixed(1)), async (game, bearer) =>

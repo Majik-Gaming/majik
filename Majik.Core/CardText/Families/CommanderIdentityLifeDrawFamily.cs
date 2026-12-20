@@ -18,7 +18,6 @@ public sealed class CommanderIdentityLifeDrawFamily : WholeLineFamily, IAbilityS
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         text == Printed && card is not null && LineText.HasOneFace(card) && LineText.IsA(card, "Land")
-            && LineText.UnconditionalParagraph(card, text) is { Face: null }
             ? new LineReading(Name, Parameters) : null;
 
     protected override string? PrintLine(LineReading reading) => IsReading(reading) ? Printed : null;

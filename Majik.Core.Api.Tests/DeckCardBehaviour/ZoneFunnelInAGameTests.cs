@@ -4,6 +4,7 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Zones;
 using Xunit;
@@ -302,6 +303,48 @@ public sealed class ZoneFunnelInAGameTests
 
         ShouldBeTheSamePermanentFaceUp(t, visionary, before, after);
         before.Life.Should().Be(21, "the manifested 2/2 entered: Soul Warden gained 1 (CR 701.59a)");
+    }
+
+    [Theory]
+    [InlineData("manifest")]
+    [InlineData("manifest dread")]
+    [InlineData("cloak")]
+    public async Task ContainmentPriest_ExilesTheCardThatWouldEnterFaceDown(string method)
+    {
+        var t = LiveTable.Create(new Seat(Hand: ["Reality Shift"],
+                Battlefield: ["Island", "Island", "Memnite", "Viscera Seer", "Innocuous Rat"],
+                Library: ["Forest", "Hill Giant"]),
+            new Seat(Battlefield: ["Containment Priest"]));
+        var giant = t.In(t.Alice, ZoneType.Library, "Hill Giant");
+        var moves = Moves(t);
+
+        await t.RunAsync(t.InMain(() =>
+        {
+            var library = t.Alice.Zones.Library;
+            library.RemoveCard(giant);
+            library.InsertCardAt(0, giant);
+            if (method == "cloak")
+            {
+                CloakEffect.Cloak(t.Alice);
+                return null;
+            }
+            if (method == "manifest dread")
+                return Sacrifice(t, t.In(t.Alice, ZoneType.Battlefield, "Viscera Seer"),
+                    () => t.In(t.Alice, ZoneType.Battlefield, "Innocuous Rat"))();
+
+            t.PreferTargets.Insert(0, t.In(t.Alice, ZoneType.Battlefield, "Memnite").InstanceId);
+            return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Reality Shift"));
+        }));
+
+        t.Problems.Should().BeEmpty();
+        t.Alice.Zones.Exile.GetCards().Should().Contain(giant);
+        t.Alice.Zones.Library.GetCards().Should().NotContain(giant);
+        t.Alice.Zones.Exile.GetCards().Should().NotContain(c => c is ManifestedCreature);
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c is ManifestedCreature);
+        ((Creature)giant).Power.Should().Be(3);
+        moves.Should().ContainSingle(m => ReferenceEquals(m.Card, giant)
+            && m.FromZone == ZoneType.Library && m.ToZone == ZoneType.Exile);
+        moves.Should().NotContain(m => m.Card is ManifestedCreature);
     }
 
     // =====================================================================

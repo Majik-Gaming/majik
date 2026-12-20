@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Targeting;
 
@@ -102,12 +103,18 @@ public static class TargetEvaluator
         ArgumentNullException.ThrowIfNull(spec);
         var view = new SelectorView(game, chooser.Controller, chooser.X)
             { Source = chooser.Source, SourceObject = chooser.SourceObject, ThatPlayer = chooser.ThatPlayer };
-        if (spec.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } battlefield) return spec.Filter.Select(view);
+        if (spec.Filter is ZoneSelector { IsOwnedGraveyard: true } graveyard)
+            return [.. chooser.Controller.Zones.Graveyard.GetCards().Where(card => MatchesGraveyard(graveyard, card, chooser))];
+        if (spec.Filter is not ZoneSelector { Zone: ZoneType.Battlefield } battlefield) return spec.Filter.Select(view);
         var scope = new Effects.LiveScope(view.SourceCard as Cards.Permanent, chooser.Controller, chooser.Controller.Game?.Services.Effects)
             { TargetSource = chooser.SourceObject };
         return [.. game.AllPlayers.SelectMany(player => player.Zones.Battlefield.GetCards().OfType<Cards.Permanent>())
             .Where(permanent => Effects.LiveDefinition.Matches(battlefield.Filter, scope, permanent))];
     }
+
+    private static bool MatchesGraveyard(ZoneSelector selector, object candidate, TargetChooser chooser) =>
+        candidate is Card { Zone: ZoneType.Graveyard, HasLeftTheGame: false } card && card is not Permanent { IsToken: true }
+        && Effects.LiveDefinition.Matches(selector.Filter, new Effects.LiveScope(null, chooser.Controller, null), card);
 
     /// <summary>The per-object half of the evaluation: the chooser can target
     /// <paramref name="o"/> (CR 115.4, 702.11, 702.16, 702.18), it is of the kind
@@ -126,7 +133,8 @@ public static class TargetEvaluator
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the
         // filter itself (a card's own pool may hold what the phrase reader does
         // not model), so the phrase is read only when it is the filter.
-        return spec.Filter is ZoneSelector { Zone: Zones.ZoneType.Battlefield } or CustomSelector or ObjectsSelector or DefendingPlayerSelector
+        return spec.Filter is ZoneSelector { Zone: ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
+            or CustomSelector or ObjectsSelector or DefendingPlayerSelector
             || TargetCandidateService.IsLegalChoice(o, spec.Description, chooser.Controller);
     }
 
@@ -181,7 +189,9 @@ public static class TargetEvaluator
         ArgumentNullException.ThrowIfNull(spec);
         ArgumentNullException.ThrowIfNull(target);
         if (target is Majik.Core.Spells.IllegalTarget) return false;
-        return game is null ? Admits(spec, target, chooser) : IsCandidate(spec, target, game, chooser);
+        if (game is not null) return IsCandidate(spec, target, game, chooser);
+        return Admits(spec, target, chooser)
+            && (spec.Filter is not ZoneSelector { IsOwnedGraveyard: true } graveyard || MatchesGraveyard(graveyard, target, chooser));
     }
 
     /// <summary>

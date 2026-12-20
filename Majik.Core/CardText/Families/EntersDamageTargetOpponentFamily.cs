@@ -25,7 +25,7 @@ public sealed class EntersDamageTargetOpponentFamily : WholeLineFamily, IAbility
         text.StartsWith(Entry, StringComparison.Ordinal)
         && card is not null && LineText.HasOneFace(card) && LineText.IsA(card, "Land")
         && FixedDamagePhrase.Read(text[Entry.Length..], Target) is { Source: "it" } phrase
-        && PositiveAmount(phrase.Amount) is not null && LineText.UnconditionalParagraph(card, text) is not null
+        && PositiveAmount(phrase.Amount) is not null
             ? new LineReading(Name, phrase.Amount, Land)
             : null;
 

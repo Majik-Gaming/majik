@@ -65,17 +65,12 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
     internal static bool CanRead(CardEntity card) =>
         LineText.HasOneFace(card) && card.Faces.Count == 0 && LineText.IsA(card, "Creature");
 
-    private static bool IsUnsectioned(PrintedLine line) =>
-        line is { Number: > 0, Face: null, IsModal: false, Section.Kind: SectionKind.None };
-
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || !text.Contains('.') || !CanRead(card)) return null;
         var bare = LineText.Bare(text);
         if (!bare.EndsWith('.')) return null;
-        if (Parse(bare, card) is not { } reading) return null;
-        // A line the card prints in a section, or twice, is not the card's one ability of this kind.
-        return PrintedLines.Of(card).Where(line => line.Text == bare).All(IsUnsectioned) ? reading : null;
+        return Parse(bare, card);
     }
 
     private static LineReading? Parse(string bare, CardEntity card)
@@ -232,12 +227,11 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
 
     /// <summary>The reading of a citation as the card prints it: the card's own line with these parameters, which says how it names
     /// itself.</summary>
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation, card);
+        var reading = base.UnciteCore(citation, card);
         if (reading is null || card is null) return reading;
-        return PrintedLines.Of(card).Where(IsUnsectioned).Select(line => ReadLine(line.RecordText, card))
-            .FirstOrDefault(found => found?.Parameters == reading.Parameters);
+        return ReadDistinctPrintedLines(card).FirstOrDefault(found => found.Parameters == reading.Parameters);
     }
 
     /// <summary>Gives the printed lines of a card built from its text to the permanent, as its own static abilities.</summary>
@@ -247,10 +241,9 @@ public sealed class BlockingPairFamily : WholeLineFamily, IAbilitySourceWriter
             || !text.Contains("can't block", StringComparison.Ordinal) && !text.Contains("can't be blocked", StringComparison.Ordinal)) return;
 
         var family = new BlockingPairFamily();
-        foreach (var line in LineSplitter.Lines(text))
+        foreach (var line in PrintedLines.Of(entity).Skip(1))
         {
-            if (line.Section.Kind != SectionKind.None || line.IsModal
-                || family.ReadLine(line.Text, entity) is not { } reading) continue;
+            if (family.Read(entity, line) is not { } reading) continue;
             Give(reading, entity, permanent, effects, line.Number, line.Text);
         }
     }

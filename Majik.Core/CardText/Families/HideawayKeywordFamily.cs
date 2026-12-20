@@ -37,8 +37,6 @@ public sealed class HideawayKeywordFamily : WholeLineFamily
         if (!TypeLineParser.Parse(card.TypeLine).Types.Any(type => type is
                 CardType.Artifact or CardType.Battle or CardType.Creature or CardType.Enchantment or CardType.Land or CardType.Planeswalker))
             return null;
-        if (PrintedLines.Of(card).Any(printed => printed.Text == line)
-            && LineText.UnconditionalParagraph(card, line) is null) return null;
 
         return new LineReading(Name, string.Join(';', values));
     }

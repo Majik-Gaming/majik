@@ -41,11 +41,9 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
     private static bool Candidate(string text) => text.Contains(Cant, StringComparison.Ordinal)
         && text.Contains(Duration, StringComparison.Ordinal);
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (card is null || !Candidate(text)) return null;
-        var bare = LineText.Bare(text);
-        if (LineText.UnconditionalParagraph(card, bare) is not { } paragraph || LineText.FaceEntity(card, paragraph.Face) is not { } face)
+        if (!Candidate(text) || LineText.FaceEntity(card, paragraph.Face) is not { } face)
             return null;
 
         if (ReadFrame(face, paragraph.Text, out var shape) is not null)
@@ -70,7 +68,7 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         if (!Candidate(line) || !line.Contains(':') || IsSpell(card)) return null;
         var frame = ArtifactAnimationFamily.Candidate(line) || LandAnimationFamily.Candidate(line)
             ? ReadAnimationRider(card, line)
-            : Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _);
+            : Grammar.Engine.ReadAbilitySyntax<ActivatedAbilityDef>(line, card, out _);
         if (frame is null || Match(frame) is not { } match || Render(frame) != line) return null;
         shape = match;
         return frame;
@@ -94,10 +92,10 @@ public sealed partial class CombatRestrictionThisTurnFamily : WholeLineFamily, I
         parameters.StartsWith(SpellPartition + ";", StringComparison.Ordinal)
         || parameters.StartsWith(BesidePartition + ";", StringComparison.Ordinal);
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
         if (card is null)
-            return base.Uncite(HoldsSignedNumbers(citation[(citation.IndexOf('(') + 1)..])
+            return base.UnciteCore(HoldsSignedNumbers(citation[(citation.IndexOf('(') + 1)..])
                 ? citation.Replace("%2C", ",", StringComparison.Ordinal)
                 : citation.Replace('+', ','));
         var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();

@@ -114,6 +114,36 @@ public sealed class UtvaraHellkiteInAGameTests
     private const string Partition = TriggeredLineFamily.AttackingSubtypeTokens;
 
     [Theory]
+    [InlineData("\"", "\"", 0)]
+    [InlineData("“", "”", 0)]
+    [InlineData("\"", "\"", -1)]
+    [InlineData("“", "”", 1)]
+    public async Task OnlyTheOrdinaryAttackTriggerInAQuotedDuplicateCanFire(string open, string close, int position)
+    {
+        const string printed = "Whenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying.";
+        var quote = $"Equipped creature has {open}Flying\n{printed}\nVigilance.{close}";
+        var oracle = position switch
+        {
+            -1 => $"{printed}\n{quote}",
+            1 => $"{quote}\n{printed}",
+            _ => quote,
+        };
+        var row = new CardEntity { Name = "Fixture Equipment", TypeLine = "Artifact — Equipment", OracleText = oracle };
+        using var game = Table.New(Variant.ThreeSeats);
+        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Artifact(row.Name, "{2}")
+            .WithSubtypes(CardSubtype.Equipment).Build(), game.Alice);
+        var installed = OracleTriggeredAbilityBinder.Bind(source, row, game.Alice, game.Players, game.Services.EventBus).ToArray();
+        foreach (var ability in installed) source.AddAbility(ability);
+        game.Place(game.Alice, source);
+
+        var expectTrigger = position != 0;
+        installed.Should().HaveCount(expectTrigger ? 1 : 0);
+        var dragon = AttackingSubtypeTokenGame.Witness(game, game.Alice, CardSubtype.Dragon);
+        await AttackingSubtypeTokenGame.Verify(game, game.Alice, source, [new(dragon, game.Carol)],
+            expectTrigger ? [dragon] : [], AttackingSubtypeTokenGame.UtvaraToken);
+    }
+
+    [Theory]
     [InlineData(2)]
     [InlineData(4)]
     public async Task AStrictCommanderGameCastsUtvaraAndItFiresForEachDeclaredDragon(int seats)

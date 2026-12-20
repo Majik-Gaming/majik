@@ -1,5 +1,6 @@
 using System.Reflection;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText;
@@ -29,6 +30,36 @@ public sealed class Grammar
     {
         session = Start(card);
         return session.Read<TNode>(NodeKind.Ability, new Phrase(line, card));
+    }
+
+    internal TNode? ReadLine<TNode>(PrintedLine line, CardEntity card, out Session session)
+        where TNode : notnull, IEquatable<TNode>
+    {
+        var face = line.Face is null ? card : LineText.FaceEntity(card, line.Face);
+        session = Start(face);
+        return face is not null ? session.ReadOccurrence<TNode>(line, card) : default;
+    }
+
+    /// <summary>Read ability syntax with a host for self-reference. The caller owns the enclosing rule.</summary>
+    internal TNode? ReadAbilitySyntax<TNode>(string text, CardEntity? host, out Session session)
+        where TNode : notnull, IEquatable<TNode>
+    {
+        session = Start(host);
+        return session.ReadCore<TNode>(NodeKind.Ability, new Phrase(text, host));
+    }
+
+    internal ActivatedAbilityDef? ReadClassOrCaseActivation(PrintedLine line, CardEntity face)
+    {
+        if (!PrintedLines.Contains(face, line) || line.Face is not null
+            || line.IsModal || line.Context != PrintedParagraphContext.None) return null;
+        var body = line.Section switch
+        {
+            { Kind: SectionKind.None } => line.Text,
+            { Kind: SectionKind.ClassLevel } => line.Text,
+            { Kind: SectionKind.Case, Label: "Solved" } => line.Text["Solved — ".Length..],
+            _ => null,
+        };
+        return body is null ? null : ReadAbilitySyntax<ActivatedAbilityDef>(body, face, out _);
     }
 
     private sealed class Entry
@@ -90,6 +121,25 @@ public sealed class Grammar
             where TNode : notnull, IEquatable<TNode>
         {
             phrase = phrase with { Card = phrase.Card ?? Card };
+            if (kind == NodeKind.Ability && phrase.Card is { } card)
+                return LineText.UnconditionalParagraph(card, LineText.Bare(phrase.Text)) is { } printed
+                    ? ReadOccurrence<TNode>(printed, card) : default;
+            return ReadCore<TNode>(kind, phrase);
+        }
+
+        internal TNode? ReadOccurrence<TNode>(PrintedLine line, CardEntity card)
+            where TNode : notnull, IEquatable<TNode>
+        {
+            if (!PrintedLines.Contains(card, line) || !LineText.IsUnconditional(line)) return default;
+            if (typeof(TNode) == typeof(LineReading))
+                return ReadCore<TNode>(NodeKind.Ability, new Phrase(line.RecordText, card) { Occurrence = line });
+            var face = line.Face is null ? card : LineText.FaceEntity(card, line.Face);
+            return face is null ? default : ReadCore<TNode>(NodeKind.Ability, new Phrase(line.Text, face));
+        }
+
+        internal TNode? ReadCore<TNode>(NodeKind kind, Phrase phrase)
+            where TNode : notnull, IEquatable<TNode>
+        {
             var found = new List<(string Family, TNode Node, List<TargetSpec> Declared)>();
             var mark = _targets.Count;
             foreach (var entry in _grammar._entries.Where(e => e.Family.Kind == kind && typeof(TNode).IsAssignableFrom(e.Family.NodeType)))

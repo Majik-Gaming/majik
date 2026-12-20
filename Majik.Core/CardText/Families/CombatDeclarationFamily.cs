@@ -67,9 +67,7 @@ public sealed class CombatDeclarationFamily : WholeLineFamily
         if (card is null || !MightRead(text) || !BlockingRestrictionFamily.CanRead(card)) return null;
         var bare = LineText.Bare(text);
         if (Match(bare, card) is not { } shape) return null;
-        return PrintedLines.Of(card).Where(line => line.Text == bare).All(BlockingRestrictionFamily.IsUnsectioned)
-            ? new(Name, shape.Parameters, Self: bare[shape.Prefix.Length..^shape.Suffix.Length])
-            : null;
+        return new(Name, shape.Parameters, Self: bare[shape.Prefix.Length..^shape.Suffix.Length]);
     }
 
     private static Shape? ShapeOf(LineReading reading) =>
@@ -82,9 +80,9 @@ public sealed class CombatDeclarationFamily : WholeLineFamily
 
     protected override string SelfOf(CardEntity? card) => "this creature";
 
-    public override LineReading? Uncite(string citation, CardEntity? card = null)
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
     {
-        var reading = base.Uncite(citation, card);
+        var reading = base.UnciteCore(citation, card);
         if (reading is null) return null;
         if (card is null) return reading.Parameters == AllAble ? reading : reading with { Self = "This creature" };
         return PrintedLines.Of(card).Where(BlockingRestrictionFamily.IsUnsectioned).Select(line => Read(card, line.RecordText))

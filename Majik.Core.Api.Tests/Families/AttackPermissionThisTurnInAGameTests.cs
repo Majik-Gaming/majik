@@ -154,7 +154,7 @@ public sealed class AttackPermissionThisTurnInAGameTests
         var wall = (Permanent)game.Place(game.Bob, "Mirror Wall");
         var source = game.Place(game.Alice, "Grizzly Bears");
         const string line = "{0}: Target creature can attack this turn as though it didn't have defender.";
-        var card = new Majik.Core.CardData.CardEntity { Name = source.Name, TypeLine = "Creature" };
+        var card = new Majik.Core.CardData.CardEntity { Name = source.Name, TypeLine = "Creature", OracleText = line };
         var frame = Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _)!;
         var ability = frame.Bind(source, game.Alice, line);
         source.AddAbility(ability);

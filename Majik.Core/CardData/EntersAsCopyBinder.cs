@@ -27,6 +27,9 @@ public static class EntersAsCopyBinder
     /// <param name="Unread">The words of the line that nothing honours.</param>
     public sealed record Reading(EntersAsCopy? Line, IReadOnlyList<string> Unread);
 
+    internal const string TemporaryCreatureCopyLine =
+        "As this artifact enters, you may have it become a copy of any creature on the battlefield until end of turn, except it has haste.";
+
     private const RegexOptions Options = RegexOptions.IgnoreCase | RegexOptions.Compiled;
 
     // Any wording that makes something enter as a copy.
@@ -78,22 +81,35 @@ public static class EntersAsCopyBinder
         ArgumentNullException.ThrowIfNull(replacements);
         ArgumentNullException.ThrowIfNull(effects);
 
-        // A double-faced card's text is on its faces (CR 712.3).
-        var text = string.IsNullOrWhiteSpace(entity.OracleText)
-            ? entity.Faces.FirstOrDefault(f => f.Name == card.Name)?.OracleText
-            : entity.OracleText;
-        var printed = PrintedCopyLine(text);
-        if (printed is null) return false;
-        var reading = ReadPrinted(printed, card.Name);
+        // Read the actual entry replacement of this face, even if another paragraph
+        // grants identical wording. A quoted exception remains part of the read (CR 707.5, 707.9, 712.3).
+        var face = string.IsNullOrWhiteSpace(entity.OracleText)
+            ? entity.Faces.FirstOrDefault(f => f.Name == card.Name) : null;
+        var text = face?.OracleText ?? entity.OracleText;
+        if (text is null || !(Mentions.IsMatch(text) || text.Contains(TemporaryCreatureCopyLine, StringComparison.Ordinal)))
+            return false;
+        var occurrence = PrintedLines.Of(entity).FirstOrDefault(printed => printed.Face == face?.Name
+            && LineText.IsUnconditional(printed)
+            && (IsTemporaryCreatureCopy(printed.Text) || Mentions.IsMatch(printed.Parts[0].UnquotedText ?? printed.Text)));
+        if (occurrence is null) return false;
+        var reading = ReadPrinted(occurrence.Text, card.Name);
         if (reading.Line is not { } line) return false;
-        if (line.Sources.MinimumPower is not null && (reading.Unread.Count != 0
-            || LineText.UnconditionalParagraph(entity, LineText.Bare(printed)) is not { Face: null }))
+        if (line.UntilEndOfTurn && !MatchesTemporaryCreatureCopy(entity, occurrence)) return false;
+        if (line.Sources.MinimumPower is not null && (reading.Unread.Count != 0 || occurrence.Face is not null))
             return false;
 
         replacements.Register(new EntersAsCopyReplacement(card, line, effects, replacements, card.Name));
         if (card is Permanent permanent) permanent.ActiveEffects = effects;
         return true;
     }
+
+    // Both the binder and whole-line family supply an already verified owned occurrence.
+    internal static bool MatchesTemporaryCreatureCopy(CardEntity card, PrintedLine printed) =>
+        printed.Face is null && LineText.HasOneFace(card) && LineText.IsA(card, "Artifact")
+        && IsTemporaryCreatureCopy(printed.Text);
+
+    private static bool IsTemporaryCreatureCopy(string line) =>
+        line.AsSpan().TrimEnd('\r').SequenceEqual(TemporaryCreatureCopyLine);
 
     /// <summary>
     /// Reads <paramref name="oracleText"/>; null when no line of it makes
@@ -103,10 +119,13 @@ public static class EntersAsCopyBinder
         PrintedCopyLine(oracleText) is { } printed ? ReadPrinted(printed, name) : null;
 
     private static string? PrintedCopyLine(string? oracleText) =>
-        (oracleText ?? string.Empty).Split('\n').FirstOrDefault(l => Mentions.IsMatch(l));
+        (oracleText ?? string.Empty).Split('\n').FirstOrDefault(line => IsTemporaryCreatureCopy(line) || Mentions.IsMatch(line));
 
     private static Reading ReadPrinted(string printed, string name)
     {
+        if (IsTemporaryCreatureCopy(printed))
+            return new Reading(EntersAsCopy.TemporaryCreature("Haste"), []);
+
         // Reminder text is no part of the line (CR 207.2a); a quoted ability and
         // the card's own name hold full stops and commas of their own.
         var text = Regex.Replace(printed, @"\s*\([^)]*\)", "");
