@@ -82,5 +82,16 @@ public sealed class DragonstormEntryReaderTests
         }
     }
 
+    [Fact]
+    public void ADragonEntryTriggerDoesNotAlsoOwnTheRevealLandEffect()
+    {
+        var frame = new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardSubtype.Dragon))
+            { SaysWhen = true }, new EffectDef.RevealFirstLandTapped());
+
+        var owner = Assert.IsType<EntryRevealFirstLandPartition>(TriggeredLinePartition.OwnerOf(frame));
+        Assert.False(owner.Accepts(frame));
+        Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, Name));
+    }
+
     private static CardEntity Host(string oracle) => new() { Name = "Fixture Dragonstorm", TypeLine = "Enchantment", OracleText = oracle };
 }

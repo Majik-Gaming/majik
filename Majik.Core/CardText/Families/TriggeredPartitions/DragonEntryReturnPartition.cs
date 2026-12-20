@@ -9,8 +9,7 @@ internal sealed class DragonEntryReturnPartition : TriggeredLinePartition
     internal const string Name = "dragon-entry-return";
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ReturnSelfToOwnersHand
-        || frame is { When: TriggerDef.ObjectEnters { SaysWhen: true }, Effect: not EffectDef.SearchForLands };
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ReturnSelfToOwnersHand;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
