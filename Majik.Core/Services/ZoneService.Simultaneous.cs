@@ -1108,7 +1108,7 @@ public partial class ZoneService
             // Only the original incarnations surviving that event can be matched.
             RunPreparedCallback();
             var entering = false;
-            var protectedBatch = false;
+            var notifyAfterPlacement = false;
             foreach (var entry in moves)
             {
                 if (!prepared.TryGetValue(entry.Move.Card, out var ready)) continue;
@@ -1120,7 +1120,9 @@ public partial class ZoneService
                 ready = ResolveFaceDownRedirect(ready);
                 prepared[entry.Move.Card] = ready;
                 entering |= ready.Move.Intent.ToZone == ZoneType.Battlefield;
-                protectedBatch |= zones.NeedsPlacedNotification(ready.Move);
+                // CR 400.7, 614.6. A notification can draw or otherwise change the
+                // source list of a contributed move. Finish all writes before notifying.
+                notifyAfterPlacement |= entry.Order != 0 || zones.NeedsPlacedNotification(ready.Move);
             }
             foreach (var (outgoing, incoming) in _exchanges ?? [])
             {
@@ -1157,7 +1159,7 @@ public partial class ZoneService
                     {
                         var move = entry.Move;
                         if (!prepared.TryGetValue(move.Card, out var ready)) continue;
-                        var defer = protectedBatch || ready.Move.Intent.ToZone == ZoneType.Battlefield
+                        var defer = notifyAfterPlacement || ready.Move.Intent.ToZone == ZoneType.Battlefield
                             && move.From != ZoneType.Battlefield && move.Card is Card;
                         if (defer)
                         {

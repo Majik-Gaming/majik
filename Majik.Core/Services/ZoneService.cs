@@ -201,10 +201,11 @@ public partial class ZoneService
         (!AlreadyMovingTogether(card) || CanEnlistMove(card))
         && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller);
 
-    private bool TryStageSynchronousMove(ZoneMoveIntent intent, IReadOnlyCollection<Player>? faceDownLookers = null)
+    private bool TryStageSynchronousMove(ZoneMoveIntent intent, IReadOnlyCollection<Player>? faceDownLookers = null,
+        (Zone Zone, int? Index)? direct = null)
     {
         if (_simultaneous is not { Batch: not null } preparing) return false;
-        preparing.Include([new(intent)], preparing.Context!, null, synchronous: true, faceDownLookers: faceDownLookers);
+        preparing.Include([new(intent, direct)], preparing.Context!, null, synchronous: true, faceDownLookers: faceDownLookers);
         return true;
     }
 
@@ -221,7 +222,8 @@ public partial class ZoneService
     private PreparedMove? PrepareSynchronousContribution(Preparation input, EntryBatch batch)
     {
         var (original, direct, onEntered) = input.Move;
-        var intent = _replacements is null ? original : _replacements.ApplyDuringEntry(original, batch);
+        var intent = _replacements is null ? original : _replacements.ApplyDuringEntry(original, batch,
+            direct.HasValue ? NoteDirectChoiceSkipped(original.Card) : null);
         ReleaseReplacedEntry(original, intent);
         if (intent is null) return null;
         var card = original.Card;
@@ -676,7 +678,7 @@ public partial class ZoneService
     /// </summary>
     internal void CommitDirectMove(Card card, ZoneType fromZone, Zone destination, int? index)
     {
-        if (AlreadyMovingTogether(card))
+        if (AlreadyMovingTogether(card) && (destination.Type != ZoneType.Battlefield || !CanEnlistMove(card)))
         {
             RestoreSameZone(card, fromZone);
             return;
@@ -701,10 +703,13 @@ public partial class ZoneService
             return;
         }
         var intent = new ZoneMoveIntent(card, fromZone, destination.Type, controller, WasCast: card.WasCast);
+        // CR 614.6, 616.1. Competing contributions are ordered before they spend
+        // replacements. A battlefield add keeps its explicit destination and index.
+        if (destination.Type == ZoneType.Battlefield && TryStageSynchronousMove(intent, direct: (destination, index)))
+            return;
         if (_replacements != null)
         {
-            var replaced = _replacements.ApplyWithoutChoices(intent,
-                skipped => ChoiceReplacementSkipped?.Invoke(card, skipped));
+            var replaced = _replacements.ApplyWithoutChoices(intent, NoteDirectChoiceSkipped(card));
             ReleaseReplacedEntry(intent, replaced);
             if (replaced is null && destination.Type == ZoneType.Battlefield) return;
             intent = replaced ?? intent;
@@ -712,6 +717,9 @@ public partial class ZoneService
 
         CommitMove(card, fromZone, intent, direct: (destination, index));
     }
+
+    private Action<object> NoteDirectChoiceSkipped(ICard card) =>
+        skipped => ChoiceReplacementSkipped?.Invoke(card, skipped);
 
     /// <summary>
     /// #3933 — put a new object onto <paramref name="controller"/>'s

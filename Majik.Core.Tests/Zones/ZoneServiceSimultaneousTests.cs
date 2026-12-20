@@ -767,6 +767,153 @@ public sealed class ZoneServiceSimultaneousTests
     }
 
     [Theory]
+    [InlineData(0, true)]
+    [InlineData(1, true)]
+    [InlineData(2, true)]
+    [InlineData(0, false)]
+    [InlineData(1, false)]
+    [InlineData(2, false)]
+    public async Task ParentZoneNotificationDrawsAfterItsDeclaredContributionIsPlaced(int active, bool faceDown)
+    {
+        using var game = new TestGame(carol: new());
+        game.SetTurn(game.Players[active]);
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var island = game.Place(game.Alice, "Island", ZoneType.Library);
+        var mountain = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var original = forest.Ref;
+        var destination = faceDown ? ZoneType.Exile : ZoneType.Graveyard;
+        var moves = game.Record<CardMovedEvent>();
+        var draws = game.Record<CardDrawnEvent>();
+        var placementsAtNotification = new List<(bool ParentPlaced, bool ChildPlaced)>();
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, mountain),
+            (move, _) =>
+            {
+                if (faceDown) zones.ExileFaceDown(forest, ZoneType.Library, [game.Carol]);
+                else zones.MoveCardTo(forest, destination);
+                return move;
+            })
+        {
+            ExistingMoveContributionClaim = (_, card) => ReferenceEquals(card, forest),
+        });
+        mountain.ZoneChanged += (from, to) =>
+        {
+            if (from != ZoneType.Hand || to != ZoneType.Exile) return;
+            placementsAtNotification.Add((game.Bob.Zones.Exile.ContainsCard(mountain),
+                game.Alice.Zones.GetZone(destination).ContainsCard(forest)));
+            Fx.DrawCards(game.Alice, 1);
+        };
+
+        await zones.MoveCardsToAsync([new ZoneMove(mountain, ZoneType.Exile)],
+            Majik.Core.Abilities.ResolutionContext.For(game.Bob, null, game.Context(), null));
+
+        Assert.Same(island, Assert.Single(draws).Card);
+        Assert.Same(island, Assert.Single(game.Alice.Zones.Hand.CardsView));
+        Assert.Empty(game.Alice.Zones.Library.CardsView);
+        Assert.Same(forest, Assert.Single(game.Alice.Zones.GetZone(destination).CardsView));
+        Assert.Equal(destination, forest.Zone);
+        Assert.Equal(faceDown, forest.IsExiledFaceDown);
+        Assert.Equal(faceDown ? [game.Carol] : [], forest.FaceDownExileLookers);
+        Assert.Equal(1, game.Alice.CardsDrawnThisTurn);
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+        Assert.Equal((true, true), Assert.Single(placementsAtNotification));
+        var departure = Assert.Single(moves, move => ReferenceEquals(move.Card, forest));
+        Assert.Equal(ZoneType.Library, departure.FromZone);
+        Assert.Equal(destination, departure.ToZone);
+        Assert.Equal(original, departure.DepartingObject);
+    }
+
+    [Theory]
+    [InlineData(0, false, ZoneType.Exile, false)]
+    [InlineData(1, false, ZoneType.Exile, false)]
+    [InlineData(2, false, ZoneType.Exile, false)]
+    [InlineData(0, true, ZoneType.Exile, false)]
+    [InlineData(1, true, ZoneType.Exile, false)]
+    [InlineData(2, true, ZoneType.Exile, false)]
+    [InlineData(0, false, ZoneType.Graveyard, false)]
+    [InlineData(1, false, ZoneType.Graveyard, false)]
+    [InlineData(2, false, ZoneType.Graveyard, false)]
+    [InlineData(0, true, ZoneType.Exile, true)]
+    [InlineData(1, true, ZoneType.Exile, true)]
+    [InlineData(2, true, ZoneType.Exile, true)]
+    [InlineData(0, false, ZoneType.Battlefield, false)]
+    [InlineData(1, false, ZoneType.Battlefield, false)]
+    [InlineData(2, false, ZoneType.Battlefield, false)]
+    [InlineData(0, true, ZoneType.Battlefield, false)]
+    [InlineData(1, true, ZoneType.Battlefield, false)]
+    [InlineData(2, true, ZoneType.Battlefield, false)]
+    public async Task DeclaredMoveArbitratesWithALaterDirectBattlefieldAdd(
+        int active, bool removeFirst, ZoneType winner, bool redirectToHand)
+    {
+        using var game = new TestGame(carol: new());
+        game.SetTurn(game.Players[active]);
+        var zones = game.Services.Zones;
+        var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
+        var island = game.Place(game.Alice, "Island", ZoneType.Library);
+        var mountain = game.Place(game.Bob, "Mountain", ZoneType.Hand);
+        var original = forest.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        var oneShotUses = new List<ICard>();
+        var battlefieldChoices = new List<ICard>();
+        var skippedChoices = new List<ICard>();
+        var battlefield = game.Alice.Zones.Battlefield;
+        var plains = game.Place(game.Alice, "Plains", ZoneType.Battlefield);
+        var insertFirst = removeFirst && winner == ZoneType.Battlefield;
+        zones.ChoiceReplacementSkipped += (card, _) => skippedChoices.Add(card);
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Exile && redirectToHand,
+            (move, _) => { oneShotUses.Add(move.Card); return move with { ToZone = ZoneType.Hand }; }, oneShot: true));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, forest) && move.ToZone == ZoneType.Battlefield,
+            (move, _) => { battlefieldChoices.Add(move.Card); return move; },
+            (move, _, _) => { battlefieldChoices.Add(move.Card); return ValueTask.FromResult<ZoneMoveIntent?>(move); }));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, forest) && move.ToZone == ZoneType.Exile && winner == ZoneType.Battlefield,
+            (_, _) => null));
+        game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+            (move, _) => ReferenceEquals(move.Card, mountain),
+            (move, _) =>
+            {
+                if (winner == ZoneType.Graveyard) zones.MoveCardTo(forest, ZoneType.Graveyard);
+                else zones.ExileFaceDown(forest, ZoneType.Library, [game.Carol]);
+                if (removeFirst) Assert.True(game.Alice.Zones.Library.RemoveCard(forest));
+                if (insertFirst) battlefield.InsertCardAt(0, forest);
+                else battlefield.AddCard(forest);
+                return move;
+            })
+        {
+            ExistingMoveContributionClaim = (_, card) => ReferenceEquals(card, forest),
+        });
+
+        await zones.MoveCardsToAsync([new ZoneMove(mountain, ZoneType.Exile)],
+            Majik.Core.Abilities.ResolutionContext.For(game.Bob, null, game.Context(), null));
+        if (redirectToHand) zones.ExileFaceDown(island, ZoneType.Library, [game.Bob]);
+
+        var destination = redirectToHand ? ZoneType.Hand : winner;
+        Assert.Equal(destination, forest.Zone);
+        Assert.Contains(forest, game.Alice.Zones.GetZone(destination).CardsView);
+        Assert.Equal(destination == ZoneType.Exile, forest.IsExiledFaceDown);
+        Assert.Equal(destination == ZoneType.Exile ? [game.Carol] : [], forest.FaceDownExileLookers);
+        Assert.Equal(original.Incarnation + 1, forest.Ref.Incarnation);
+        Assert.DoesNotContain(forest, game.Alice.Zones.Library.CardsView);
+        var departure = Assert.Single(moves, move => ReferenceEquals(move.Card, forest));
+        Assert.Equal(ZoneType.Library, departure.FromZone);
+        Assert.Equal(destination, departure.ToZone);
+        Assert.Equal(original, departure.DepartingObject);
+        Assert.Empty(battlefieldChoices);
+        Assert.Equal(winner == ZoneType.Battlefield ? [forest] : [], skippedChoices);
+        if (destination == ZoneType.Battlefield)
+            Assert.Equal(insertFirst ? [forest, plains] : [plains, forest], battlefield.CardsView);
+        if (redirectToHand)
+        {
+            Assert.Same(forest, Assert.Single(oneShotUses));
+            Assert.Contains(island, game.Alice.Zones.Exile.CardsView);
+            Assert.Equal([game.Bob], island.FaceDownExileLookers);
+        }
+    }
+
+    [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]
     [InlineData(2, false)]

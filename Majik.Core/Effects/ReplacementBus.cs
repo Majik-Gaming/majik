@@ -321,12 +321,13 @@ public sealed class ReplacementBus
     public TIntent? Apply<TIntent>(TIntent intent) where TIntent : class =>
         Run(intent);
 
-    internal ZoneMoveIntent? ApplyDuringEntry(ZoneMoveIntent intent, Services.EntryBatch batch)
+    // Direct adds keep their no-choice policy when they join an awaited event.
+    internal ZoneMoveIntent? ApplyDuringEntry(ZoneMoveIntent intent, Services.EntryBatch batch, Action<object>? onSkipped = null)
     {
         var completed = batch.Resume(intent);
         if (completed is { Prohibited: true }) return (ZoneMoveIntent?)completed.Event;
         using var chain = batch.StartChain(intent, completed);
-        return Run(intent, completed: completed, chain: chain, afterStep: step =>
+        return Run(intent, skipChoices: onSkipped is not null, onSkipped: onSkipped, completed: completed, chain: chain, afterStep: step =>
         {
             if (step.Effect.OneShot || chain.HasContributions)
                 chain.Save(step.Current, step.History, HistoryKey(step.Effect), step.Effect.IsProhibition);
