@@ -556,6 +556,24 @@ public sealed class ConstructedTriggerTests
     });
 
     [Fact]
+    public void AscendNeedsItsOwnAuthoredMarker() => Visit("Tendershoot Dryad", (row, card, record) =>
+    {
+        Check(row, card, record).Problems.Should().BeEmpty();
+
+        var abilities = card.AbilitiesOfEveryFace.ToList();
+        var own = abilities.OfType<KeywordAbility>().Single(k => k.Keyword == "Ascend");
+        abilities.Remove(own);
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Ascend occurrence");
+
+        var descriptive = new KeywordAbility("Ascend", card, card.Owner) { FromCardData = true };
+        card.MarkAbilityFace(0, descriptive);
+        abilities.Add(descriptive);
+        Check(row, card, record, abilities: abilities).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Ascend occurrence");
+    });
+
+    [Fact]
     public void LosingOneOfTwoProwessTriggersOrMarkersFails() => Visit(Thor, (row, card, record) =>
     {
         var triggers = ConstructedTriggers.Own(card).ToList();

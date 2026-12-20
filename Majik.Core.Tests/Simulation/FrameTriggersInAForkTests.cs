@@ -141,6 +141,10 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 503.1a, 603.3a: a third seat's upkeep creates the bearer controller's Saproling.
+        [nameof(TriggerDef.EachUpkeep)] = new(new TriggerDef.EachUpkeep(),
+            new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Saproling), default),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Carol))),
         // CR 505.1, 603.3a: a main-phase firing carries its controller and mana source.
         ["YourMainPhase"] = new(new TriggerDef.YourMainPhase(), new EffectDef.AddFixedMana("{G}{G}"),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.PostCombatMain, game.Alice))),

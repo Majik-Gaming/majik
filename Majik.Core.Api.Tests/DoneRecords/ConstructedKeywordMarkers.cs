@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Keywords;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
@@ -11,7 +12,7 @@ internal static class ConstructedKeywordMarkers
     {
         "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
         "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither", "Toxic", "Unleash",
-        "Fear", "Intimidate",
+        "Fear", "Intimidate", AscendRules.Keyword,
     };
 
     // CR 702.14: a concrete landwalk marker is itself the installed static restriction.
@@ -19,6 +20,7 @@ internal static class ConstructedKeywordMarkers
 
     internal static bool IsOwn(KeywordAbility marker, Card card, string keyword) =>
         string.Equals(marker.Keyword, keyword, StringComparison.OrdinalIgnoreCase)
+        && (!string.Equals(keyword, AscendRules.Keyword, StringComparison.OrdinalIgnoreCase) || !marker.FromCardData)
         && ReferenceEquals(marker.Source, card) && ReferenceEquals(marker.Controller, card.Owner);
 
     internal static KeywordAbility? Find(IEnumerable<IAbility> abilities, ICollection<IAbility> consumed, Card card,
