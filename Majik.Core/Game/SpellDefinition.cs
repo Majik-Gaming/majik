@@ -195,7 +195,15 @@ public sealed record ChosenSpellParams(
 /// the single divided-damage request).</param>
 public sealed record DamageDivisionSpec(
     int TotalDamage,
-    int TargetSlotIndex = 0);
+    int TargetSlotIndex = 0)
+{
+    /// <summary>CR 601.2d — a characteristic quantity read when the division is announced.</summary>
+    internal Layers.Quantity? AnnouncementAmount { get; init; }
+
+    internal int TotalFor(Player caster) => AnnouncementAmount is { } amount
+        ? Math.Max(0, Effects.LiveDefinition.Evaluate(amount, new Effects.LiveScope(null, caster, caster.Game?.Services.Effects)))
+        : TotalDamage;
+}
 
 /// <summary>
 /// CR 601.2d — one entry of a damage division: the chosen target the caster

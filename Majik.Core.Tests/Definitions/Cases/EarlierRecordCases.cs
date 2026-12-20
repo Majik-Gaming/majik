@@ -65,6 +65,23 @@ internal static class EarlierRecordCases
         protected override EffectDef.PutCounters Make() => new EffectDef.PutCounters(new Affected.Target(0), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1);
     }
 
+    internal sealed class EffectDefBecomeCreatureFormCase : RecordCase<EffectDef.BecomeCreatureForm>
+    {
+        protected override EffectDef.BecomeCreatureForm Make() => new("This creature", CardSubtype.Dragon, 5, 5, "Flying");
+
+        internal override IEnumerable<object> Different() =>
+        [
+            Make() with { PrintedReference = "it" },
+            new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Shark, 5, 5, "Flying"),
+            Make() with { Power = 4 },
+            Make() with { Toughness = 4 },
+            Make() with { Keyword = "Haste" },
+        ];
+
+        internal override IEnumerable<Action> Refused() =>
+            [() => _ = new EffectDef.BecomeCreatureForm("This creature", CardSubtype.Equipment, 5, 5, "Flying")];
+    }
+
     internal sealed class EffectDefAnimateSelfCase : RecordCase<EffectDef.AnimateSelf>
     {
         protected override EffectDef.AnimateSelf Make() => new EffectDef.AnimateSelf(4, 4, Seq.Of(CardSubtype.Giant),
@@ -290,6 +307,14 @@ internal static class EarlierRecordCases
         internal override IEnumerable<object> Different() => [new EffectDef.Discard(2)]; // the count is part of the instruction
 
         protected override EffectDef.Discard Make() => new EffectDef.Discard(1);
+    }
+
+    internal sealed class EffectDefDivideDamageCase : RecordCase<EffectDef.DivideDamage>
+    {
+        protected override EffectDef.DivideDamage Make() => new(0, new QuantityDef.InView(
+            Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl))));
+
+        internal override IEnumerable<object> Different() => [Make() with { TargetSlot = 1 }];
     }
 
     internal sealed class EffectDefDealDamageCase : RecordCase<EffectDef.DealDamage>
