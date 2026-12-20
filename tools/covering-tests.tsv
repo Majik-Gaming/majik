@@ -653,6 +653,15 @@ Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	Families.CombatDamageBy
 Majik.Bot/Combat/CombatSearch.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
 Majik.Bot/Search/SearchAgent.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessReplayTests	-	#6374: saved division and replay budget
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: fixed mana self-pump games for each printed occurrence
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	CardText.Families.PumpUntilEndOfTurnWriterTests	-	#6112: the exact generated self-pump frame and timing
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Effects.OverlappingCopiesGuardTests	-	#6112: copy overlays restore printed pumps and their identities
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6112: typed pump bindings change permanent ability snapshots
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.InfectLinesInAGameTests	-	#6112: Ogre Menial pumps to deal infect damage
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	#6112: pump coverage completes cards with self keyword grants
+Majik.Core/CardText/Families/SelfPtTradeFamily.cs	Majik.Core.Api.Tests	class	Families.SelfPtTradeProofTests	-	#6112: power and toughness trade through the shared frame
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: production pump, mana payment and strict admission
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DamageByThisSourceInAGameTests	-	#5774: the X sweep uses combat damage history
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineSubtypeCombatHitWriterTests	-	CR 510.2: whole combat-hit frame and exact subtype wording
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurInAGameTests	-	CR 603.2c: each qualifying combat hit draws independently

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jousting Dummy	hash	7493d39ef32f7c38	
+Jousting Dummy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Scarecrow Knight 2/1
+Jousting Dummy	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{3})	{3}: This creature gets +1/+0 until end of turn.

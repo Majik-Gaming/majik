@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ridgeline Rager	hash	8f2908ddd8162b67	
+Ridgeline Rager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Beast 1/2
+Ridgeline Rager	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

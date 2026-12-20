@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sandstone Warrior	hash	a91e97f995958e06	
+Sandstone Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Soldier Warrior 1/3
+Sandstone Warrior	1	family:combat-keyword(first strike)	First strike
+Sandstone Warrior	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

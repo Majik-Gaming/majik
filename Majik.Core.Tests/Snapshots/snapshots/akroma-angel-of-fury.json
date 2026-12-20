@@ -32,7 +32,7 @@
     "activated": {
       "count": 1,
       "list": [
-        "act:ManaCostCost=\u003EEffect"
+        "act:ManaCostCost=\u003EBoundEffect"
       ]
     },
     "triggered": {

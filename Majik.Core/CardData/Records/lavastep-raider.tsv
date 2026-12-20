@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lavastep Raider	hash	65cde7196ab9a0c7	
+Lavastep Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/2
+Lavastep Raider	1	family:pump-until-end-of-turn(fixed-self-power;2;0;{2}{R})	{2}{R}: This creature gets +2/+0 until end of turn.
