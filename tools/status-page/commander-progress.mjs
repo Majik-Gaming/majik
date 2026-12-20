@@ -54,7 +54,7 @@ function validate(progress) {
   requireCount(observedGames, 0, targetGames, 'recorded priority games');
   const allReady = priority.decks.every(ready);
   const valid = outcome === 'AdmissionBlocked' ? !allReady && observedGames === 0
-    : allReady && (outcome === 'GameplayFailed' || (outcome === 'Verified' && observedGames === targetGames));
+    : allReady && observedGames === targetGames && (outcome === 'GameplayFailed' || outcome === 'Verified');
   if (!valid) throw new Error('Priority game gate disagrees with admission or recorded games');
 }
 

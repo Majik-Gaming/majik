@@ -113,6 +113,11 @@ test('does not treat the number of recorded games as a passing gate', () => {
   }
   data.priority.games.outcome = 'GameplayFailed';
   assert.match(renderCommanderProgress(data, data.priority.revision), /full-game gate did not pass/);
+  for (const observedGames of [0, 17]) {
+    data.priority.games.observedGames = observedGames;
+    assert.throws(() => renderCommanderProgress(data, data.priority.revision), /game gate disagrees/);
+  }
+  data.priority.games.observedGames = 18;
   data.priority.games.outcome = 'Verified';
   assert.match(renderCommanderProgress(data, data.priority.revision), /All required games passed/);
 });
