@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ureni of the Unwritten	hash	befa10bf22e31fd4	
+Ureni of the Unwritten	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{U}{R} Legendary Creature — Spirit Dragon 7/7
+Ureni of the Unwritten	1	family:combat-keyword(flying;trample)	Flying, trample
+Ureni of the Unwritten	2	family:entry-or-attack-library-dragon(8;Dragon)	Whenever Ureni enters or attacks, look at the top eight cards of your library. You may put a Dragon creature card from among them onto the battlefield. Put the rest on the bottom of your library in a random order.

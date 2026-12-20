@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -159,6 +160,28 @@ public sealed class FrameBuildContext
             maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame);
     }
 
+    /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission)
+    {
+        RefuseInASection();
+        var source = (Permanent)Card;
+        var ability = Add(marker);
+        var restriction = permission.While;
+        var active = permission with
+        {
+            While = player => ReferenceEquals(player, source.Controller)
+                && source.HasAttachedAbility(ability) && (restriction?.Invoke(player) ?? true),
+        };
+        WhileOnBattlefield(() =>
+        {
+            var controller = source.Controller ?? source.Owner;
+            if (controller is null) return static () => { };
+            var token = new object();
+            ZonePlayPermissions.Add(token, controller, active);
+            return () => ZonePlayPermissions.Remove(token);
+        }, frame);
+    }
+
     /// <summary>
     /// CR 604.1, 611.3a: a static ability of a definition card, held as the layer engine's own record. Its effect
     /// is made as the permanent enters and removed as it leaves, applies only while the permanent has the ability
@@ -252,9 +275,12 @@ public sealed class FrameBuildContext
                                 + "(CR 613.1f, #3842).");
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
-            if (part.Delta.Power is { Fixed: null } || part.Delta.Toughness is { Fixed: null })
-                throw new NotSupportedException($"{_card.Name}: only fixed power and toughness changes have a frame yet.");
+            if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))
+                throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
         return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
+
+        static bool SupportsPt(Quantity? quantity) =>
+            quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou;
 
         static bool IsMarker(AbilityDef ability) => ability is AbilityDef.Keyword { Value: null } keyword
             && GrantedAbility.WorksFromItsMarker(keyword.Name);

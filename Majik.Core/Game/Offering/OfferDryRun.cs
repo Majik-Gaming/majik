@@ -17,7 +17,7 @@ namespace Majik.Core.Game.Offering;
 /// CR 117.1 — what the player with priority could do now is what the dry run
 /// of the stages completes. The offer has no legality of its own: a way to
 /// act is put to the steps a real one runs, asking nobody and changing
-/// nothing. One per priority window: the board's mana is read once.
+/// nothing. Casts with the same view of the board share one mana read.
 /// </summary>
 internal sealed class OfferDryRun
 {
@@ -74,7 +74,7 @@ internal sealed class OfferDryRun
     /// (CR 608.2g); null: a cast with priority.</param>
     public string? WhyNotCast(
         ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? additional, bool backFace = false,
-        EffectCast? byEffect = null)
+        EffectCast? byEffect = null, bool? libraryHaste = null)
     {
         // #4156 — a face the engine does not implement is not offered.
         if ((byEffect is null || _ctx.RefusesUnimplementedCards)
@@ -94,7 +94,9 @@ internal sealed class OfferDryRun
         // CR 601.3e / 709.3a / 715.3b — judged on the characteristics of the
         // spell as it would be cast.
         var face = back is null ? CastFaces.For(card, alternative) : back.SpellFace;
-        using var asCast = face is null ? null : (card as Card)?.ReadAsFace(face);
+        using var asCast = card is Card concrete && (face is not null || concrete.IsExiledFaceDown)
+            ? concrete.ReadAsFace(face) : null;
+        var mana = asCast is not null || card is Card { IsInspectingExiledFaceForPlay: true } ? Mana.ReadAgain() : Mana;
 
         if (CastDefinitions.Of(card, _self, alternative, back, _ctx) is not { } definition)
         {
@@ -103,7 +105,7 @@ internal sealed class OfferDryRun
 
         if (alternative is SuspendAlternativeCost suspend)
         {
-            return SuspendFromHand.WhyNot(card, _self, suspend, _ctx, Mana);
+            return SuspendFromHand.WhyNot(card, _self, suspend, _ctx, mana);
         }
 
         return CastPipeline.DryRun(
@@ -113,11 +115,12 @@ internal sealed class OfferDryRun
                 Card = card,
                 Definition = definition,
                 Alternative = alternative,
+                LibraryHaste = libraryHaste,
                 Offered = additional ?? Array.Empty<IAdditionalCost>(),
                 WithPriority = byEffect is null,
                 WhileResolving = byEffect is not null,
                 WithoutPayingManaCost = byEffect is { WithoutPayingManaCost: true },
             },
-            new CastDryContext(_ctx, Mana, back is null ? null : face));
+            new CastDryContext(_ctx, mana, back is null ? null : face));
     }
 }

@@ -8,8 +8,9 @@ namespace Majik.Core.Stack;
 /// CR 601.2a — a spell whose card has moved to the stack but whose casting is
 /// not finished: its caster is still choosing modes, X, targets or paying
 /// costs (CR 601.2b–h), and the <see cref="Majik.Core.Spells.Spell"/> object
-/// is not pushed yet. Display data only, for state snapshots:
-/// <see cref="Stack.GetAll"/>, triggers and rules code never see it.
+/// is not pushed yet. State snapshots and an explicit read of the spell's
+/// announced characteristics can see it. <see cref="Stack.GetAll"/> and
+/// triggers see the spell object only after the cast completes.
 /// <see cref="Id"/> is the id the spell gets once it is pushed.
 /// </summary>
 public sealed class CastInProgress
@@ -29,7 +30,7 @@ public sealed class CastInProgress
     /// <summary>The alternative cost or permission the spell is cast with (CR 601.2b), if any.</summary>
     public IAlternativeCost? Alternative { get; }
 
-    /// <summary>Display value after X has been announced (CR 601.2b, 202.3e).</summary>
+    /// <summary>The current mana value after choices are announced (CR 601.2b, 202.3e, 903.3e).</summary>
     internal int? AnnouncedManaValue { get; set; }
 
     /// <summary>Target slots chosen so far (CR 601.2c), in announcement order.</summary>

@@ -6,9 +6,13 @@ The card hierarchy, zones and control, the layer engine, shadow mode and timesta
 
 A permanent mana-value filter reads the cost from layer 1. A physical transformed back face uses the front face's cost for mana value, while a copy of that back face has mana value zero (CR 202.3b). X counts as zero on the battlefield (CR 202.3e). When a Room spell or a copy of it resolves, its selected door supplies its characteristics during entry replacements. Other Rooms enter with both doors locked (CR 614.12, 707.10, 709.5d).
 
+An effect that reads its controller's commanders uses the current objects of those designated cards, including in hidden zones (CR 109.5, 903.3e). A commander spell contributes its announced mana value, including X. A commander exiled face down has no mana cost (CR 406.3a). An attached power and toughness formula reads the greatest of those values and uses zero when the controller has no commanders (CR 107.2, 202.3e, 613.4c). The view exports the resulting public power and toughness through the ordinary visibility rules.
+
 A static animation can add creature types, grant keywords and set fixed base power and toughness in one definition (CR 613.1d, 613.1f, 613.4b). The live service shares a battlefield type pass for that generation. It uses the layer engine's order and carries the recipients chosen in layer 4 through layers 6 and 7b, even if the supplying ability is removed in layer 6 (CR 613.6, 613.8). A face change or copy can change which static ability is present before layer 4.
 
 A quoted combat-damage draw is materialized through the triggered ability frame on each recipient that has it after layer 6. The recipient is the source of the damage trigger, and a firing retains its own trigger program through game copies, even if the animation later ends (CR 113.7a, 113.8, 603.2).
+
+A static grant of a quoted activation binds the printed costs and effects to each currently matching permanent (CR 611.3a, 613.1f). With Bootleggers' Stash, a land taps to put the activation on the stack, and its controller creates the Treasure on resolution even if the grant has ended (CR 602.2, 605.1a, 113.7a).
 
 Blocking capacity is a rule permission (CR 101.1, 509.1a, 613.11). A static permission belongs to the face and ability that supplies it. Its selector and amount read the current battlefield. A resolved permission follows its target's battlefield incarnation through cleanup (CR 400.7, 611.2–3). `ContinuousEffectsService.BlockingCapacity` reads the base of one plus all live additions, or returns null for an unlimited permission. A simulation fork binds the same definitions to its own objects.
 

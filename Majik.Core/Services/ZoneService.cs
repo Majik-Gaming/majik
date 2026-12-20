@@ -932,6 +932,14 @@ public partial class ZoneService
         await zones.MoveCardAsync(card, card.Zone, ZoneType.Battlefield, ctx, controller, tapped).ConfigureAwait(false);
     }
 
+    /// <summary>CR 614.17. Checks an entry prohibition without applying entry replacements.</summary>
+    internal static bool EntryIsProhibited(ICard card, Player controller)
+    {
+        var zones = ZoneServiceRegistry.Get(controller);
+        return zones?._replacements is { } replacements
+            && replacements.Prohibits(zones.BuildIntent(card, card.Zone, ZoneType.Battlefield, controller));
+    }
+
     /// <summary>The same for several cards, which enter at the same time (CR 101.4, 613.7m).
     /// Each names its controller.</summary>
     public static ValueTask PutOntoBattlefieldAsync(

@@ -27,6 +27,8 @@ internal sealed record CastOption(
     IReadOnlyList<IAdditionalCost>? Additional,
     bool? BackFace = null)
 {
+    internal bool? LibraryHaste { get; init; }
+
     internal FaceSelection? SelectedFace => Alternative is FaceDownCastCost ? null : BackFace switch
     {
         true => FaceSelection.Back,
@@ -216,7 +218,13 @@ internal static class CastOptions
             {
                 if (option.Kind is SuspendKind or FuseKind) continue;
                 if (option.Kind is BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
-                yield return option with { Zone = permitted.Zone, Label = $"{option.Label} {from}" };
+                yield return option with
+                {
+                    Id = permitted.GrantsCastHaste ? option.Id + PlayPermissions.TopHasteWaySuffix : option.Id,
+                    Zone = permitted.Zone,
+                    Label = $"{option.Label} {from}" + (permitted.GrantsCastHaste ? " with haste" : ""),
+                    LibraryHaste = permitted.Zone == ZoneType.Library ? permitted.GrantsCastHaste : null,
+                };
             }
             yield break;
         }
@@ -275,13 +283,15 @@ internal static class CastOptions
         using var projected = option.Card is Card { Zone: ZoneType.Library, HeldBy: Zone { Type: ZoneType.Library } library }
             ? library.ReadWithout(option.Card)
             : null;
+        var face = option.BackFace == true ? CastFaces.BackFace(option.Card, self) : CastFaces.For(option.Card, option.Alternative);
+        using var exiledCast = option.Card is Card { IsExiledFaceDown: true } exiled ? exiled.ReadAsFace(face) : null;
         // A printed "or pay {N}" cost paid with mana is in the total (#4014).
         var printed = option.Alternative is FaceDownCastCost
             ? null
             : ctx.SpellDefinitions?.Invoke(option.Card, self)?.AdditionalCosts;
         return CostReduction.TotalCost(option.Card, self, ctx.AllPlayers, option.Alternative,
             PrintedCostMana.With(option.Additional, printed),
-            face: option.BackFace == true ? CastFaces.BackFace(option.Card, self) : null,
+            face: face,
             xValue: x, activePlayer: ctx.ActivePlayer);
     }
 

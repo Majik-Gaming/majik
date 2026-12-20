@@ -28,22 +28,27 @@ public abstract partial record EffectDef
 
             var cap = MaximumManaValue.Evaluate(context);
             var eligible = cards.Where(card => CurrentTypes.HasType(card, CardType.Creature) && SpellManaValue.Of(card) <= cap).ToArray();
-            var resolution = context.Resolution;
-            ICard? picked;
-            using (RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false))
-            {
-                var decisions = resolution.DecisionsOf(player);
-                picked = decisions is null ? eligible.FirstOrDefault()
-                    : await decisions.FromLookedAtAsync(player, resolution.Game, cards, eligible,
-                        $"Reveal a creature card with mana value {cap} or less", resolution.Ct).ConfigureAwait(false);
-            }
+            var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
+                $"Reveal a creature card with mana value {cap} or less").ConfigureAwait(false);
 
             if (picked is not null)
             {
                 LibrarySearch.PublishRevealIfRequested(player, picked, context.SourceName);
-                await ZoneService.PutOntoBattlefieldAsync(picked, player, resolution).ConfigureAwait(false);
+                await ZoneService.PutOntoBattlefieldAsync(picked, player, context.Resolution).ConfigureAwait(false);
             }
             LibraryBottom.PutInRandomOrder(player, cards.Where(card => !ReferenceEquals(card, picked)).ToArray());
         }
+    }
+
+    private static async ValueTask<ICard?> ChooseLookedAtLibraryCard(
+        EffectContext context, IReadOnlyList<ICard> cards, IReadOnlyList<ICard> eligible, string label)
+    {
+        var player = context.Controller;
+        var resolution = context.Resolution;
+        using var showing = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
+        var decisions = resolution.DecisionsOf(player);
+        return decisions is null ? eligible.FirstOrDefault()
+            : await decisions.FromLookedAtAsync(player, resolution.Game, cards, eligible, label, resolution.Ct)
+                .ConfigureAwait(false);
     }
 }
