@@ -241,9 +241,9 @@ public partial class ZoneService
         return Prepare(new(card, original.FromZone, intent, batch.FaceDownLookers, direct, onEntered, null, input.Stamp));
     }
 
-    private async ValueTask<PreparedMove?> PrepareMoveAsync(ZoneMoveIntent original, ResolutionContext ctx,
-        (Zone Zone, int? Index)? direct, Action<Permanent>? onEntered, ObjectRef? expected)
+    private async ValueTask<PreparedMove?> PrepareMoveAsync(PlannedMove planned, ResolutionContext ctx, ObjectRef? expected)
     {
+        var (original, direct, onEntered) = planned;
         var card = original.Card;
         var previous = _askingForEntry;
         if (original.ToZone == ZoneType.Battlefield)
@@ -275,7 +275,7 @@ public partial class ZoneService
                 return null;
             }
             var move = new PendingMove(card, original.FromZone, intent,
-                null, direct, onEntered, null, expected);
+                null, direct, onEntered, null, expected) { OnCommittedEntry = planned.OnCommittedEntry };
             var ready = await PrepareAsync(move, ctx).ConfigureAwait(false);
             ctx.Ct.ThrowIfCancellationRequested();
             if (move.IsCurrent && !RefusedForALeaver(card, intent.ToZone, intent.Controller)) return ready;
@@ -798,12 +798,15 @@ public partial class ZoneService
 
     /// <summary>Rule 111.1. New objects created by one instruction enter as one event.</summary>
     internal ValueTask PutNewObjectsOntoBattlefieldAsync(IReadOnlyList<NewEntry> entries, ResolutionContext ctx, bool entersTapped,
-        AuraEntry? auraEntry, Action<Permanent> onEntered)
+        AuraEntry? auraEntry, Action<Permanent>? onEntered = null, Action<Permanent, ObjectRef>? onCommittedEntry = null)
     {
         var planned = new List<PlannedMove>(entries.Count);
         foreach (var (obj, controller) in entries)
             if (NewObjectEntry(obj, controller, ZoneType.None, entersTapped, 0, auraEntry) is { } intent)
-                planned.Add(new(intent, ((Zone)controller.Zones.Battlefield, null), onEntered));
+                planned.Add(new(intent, ((Zone)controller.Zones.Battlefield, null), onEntered)
+                {
+                    OnCommittedEntry = onCommittedEntry,
+                });
         return MoveTogetherAsync(planned, ctx);
     }
 
@@ -1058,7 +1061,8 @@ public partial class ZoneService
         {
             if (underlying is not null) StashUnderFaceDown(underlying, reservation is not null);
             var made = CommitMoveCore(move.Card, move.From, move.Intent, move.FaceDownLookers,
-                move.Direct, commit, occurrence, prepared.Host?.Current, deferNotification || notifyAfterPlacement);
+                move.Direct, commit, occurrence, prepared.Host?.Current, deferNotification || notifyAfterPlacement,
+                move.OnCommittedEntry);
             // CR 400.7. Hold the just-placed incarnation through its internal
             // notification. The scope releases it before CardMoved is published.
             if (reservation is { } held && physical is not null) RenewCommittedReservation(physical, held, underlying is not null
@@ -1110,7 +1114,7 @@ public partial class ZoneService
 
     private Announcement CommitMoveCore(ICard card, ZoneType fromZone, ZoneMoveIntent intent,
         IReadOnlyCollection<Player>? faceDownLookers, (Zone Zone, int? Index)? direct, CommitScope commit, Announcement occurrence,
-        object? enchant, bool deferEntryNotification)
+        object? enchant, bool deferEntryNotification, Action<Permanent, ObjectRef>? onCommittedEntry)
     {
         if (occurrence.Moved.RevealedCard is Card revealed)
             return CommitStandInLeave((Card)card, revealed, fromZone, intent, direct, commit, occurrence, deferEntryNotification);
@@ -1172,6 +1176,11 @@ public partial class ZoneService
         }
 
         MoveBetweenZones(card, fromZone, finalToZone, finalController, direct);
+
+        // CR 400.7. Awaited new entries defer zone notifications until placement
+        // is complete. A notification can move an entrant again before the call returns.
+        if (onCommittedEntry is not null && finalToZone == ZoneType.Battlefield && card is Permanent entrant)
+            onCommittedEntry(entrant, entrant.Ref);
 
         intent.CompleteExile(card);
         commit.End();

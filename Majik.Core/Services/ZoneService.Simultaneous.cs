@@ -88,6 +88,7 @@ public partial class ZoneService
     {
         public bool IsReversal { get; init; }
         public bool IsPrepared { get; init; }
+        public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
         public bool IsCurrent => IsCurrentMove(Card, From, Expected);
     }
 
@@ -194,7 +195,10 @@ public partial class ZoneService
 
     /// <summary>One object of an awaited event, as the instruction moves it.</summary>
     private readonly record struct PlannedMove(
-        ZoneMoveIntent Intent, (Zone Zone, int? Index)? Direct = null, Action<Permanent>? OnEntered = null);
+        ZoneMoveIntent Intent, (Zone Zone, int? Index)? Direct = null, Action<Permanent>? OnEntered = null)
+    {
+        public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
+    }
 
     /// <summary>
     /// The one awaited move. Every entry is prepared against the battlefield as it is
@@ -315,7 +319,6 @@ public partial class ZoneService
         for (int i = 0; i < pending.Count; i++)
         {
             var input = pending[i];
-            var (intent, direct, onEntered) = input.Move;
             _awaitedPreparation = (pending, i);
             if (together.DeferForClaimedContribution(input, pending, i + 1)) continue;
             together.InstructionIndex = input.Index;
@@ -324,7 +327,7 @@ public partial class ZoneService
             {
                 if (input.Order != 0 && batch.UsesSynchronousChoices)
                     StageSynchronousContribution(input, together, batch);
-                else if (await PrepareMoveAsync(intent, input.Context, direct, onEntered, input.Stamp).ConfigureAwait(false) is { } ready)
+                else if (await PrepareMoveAsync(input.Move, input.Context, input.Stamp).ConfigureAwait(false) is { } ready)
                     together.AddPrepared(ready, input);
                 else
                     batch.DropPayments(input.Position);
