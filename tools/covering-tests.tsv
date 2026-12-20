@@ -910,3 +910,10 @@ Majik.Core/Definitions/Effects/ExploreTriggeringPermanent.cs	Majik.Core.Tests	cl
 Majik.Core.Tests/Definitions/Cases/EffectDefExploreTriggeringPermanentCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Structural equality of the explore instruction
 Majik.Core/CardText/Families/ControlledCreatureEntryExploreFamily.cs	Majik.Core.Api.Tests	class	Families.PathOfDiscoveryInAGameTests	-	Read and play exact controlled entry explore wording
 Majik.Core.Api.Tests/Families/ControlledCreatureEntryExploreProof.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	Exercise the typed line and prove its mutations fail
+Majik.Core/CardText/Families/LandAnimationAttackCounterFamily.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	The exact quotation and its declaration execute through the named deck route
+Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The granted trigger has a structural frame sample
+Majik.Core/Definitions/Effects/GrantTriggeredThisTurn.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Each resolved activation grants one trigger that expires at cleanup
+Majik.Core/CardData/ManlandBinder.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Legacy attack grants add and expire independently
+Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Api.Tests	class	Families.RagingRavineInAGameTests	-	Pending triggers keep their identity after loss of the grant
+Majik.Core/CardData/Factories/RagingRavineFactory.cs	Majik.Core.Tests	class	CardData.RagingRavineTests	-	Injection routes use the expiring counter grant
+Majik.Core/CardData/Factories/HiveOfTheEyeTyrantFactory.cs	Majik.Core.Tests	class	CardData.HiveOfTheEyeTyrantTests	-	The legacy factory grants its trigger only on animation

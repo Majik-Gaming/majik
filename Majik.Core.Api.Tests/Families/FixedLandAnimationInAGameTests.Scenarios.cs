@@ -84,11 +84,10 @@ public sealed partial class FixedLandAnimationInAGameTests
         new CombatRestrictionThisTurnFamily().Read(land, line).Should().BeNull();
     }
 
-    [Theory]
-    [InlineData("Raging Ravine")]
-    [InlineData("Wandering Fumarole")]
-    public void QuotedGrantsStayWithTheirExistingBinder(string name)
+    [Fact]
+    public void QuotedActivatedGrantsStayWithTheirExistingBinder()
     {
+        const string name = "Wandering Fumarole";
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var text = PrintedLines.Of(row).Single(line => line.Text.Contains(AnimateArtifactEffectFamily.LandSubject, StringComparison.Ordinal)).Text;
         new LandAnimationFamily().Read(row, text).Should().BeNull();

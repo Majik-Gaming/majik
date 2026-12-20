@@ -71,8 +71,8 @@ public class DenOfTheBugbearTests
             "{T}: Add {R} mana ability is wired");
         card.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "{3}{R} animate ability is wired");
-        card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
-            "the attack-trigger shape is attached for inspection");
+        card.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
+            "the attack trigger belongs to the resolved animation");
     }
 
     // -----------------------------------------------------------------------
