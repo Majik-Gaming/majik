@@ -182,9 +182,11 @@ public static class LibraryTopPlayPermissions
     internal static LibraryTopVisibility VisibilityOf(ICard card, Player owner)
     {
         var library = owner.Zones.Library;
+        var cards = (library as Zone)?.ActualCardsView ?? library.CardsView;
         // Direct placement can provisionally remove the top card before ZoneService sees it.
         var wasTop = card is Card { HeldBy: null, RemovedFrom: { Index: 0 } removed } && removed.Zone == library;
-        if (!wasTop && !ReferenceEquals(TopOfLibrary(owner), card)) return LibraryTopVisibility.Hidden;
+        if (!wasTop && (cards.Count == 0 || !ReferenceEquals(cards[0], card))) return LibraryTopVisibility.Hidden;
+        using var actual = LibraryReadProjection.ReadActual(owner);
         var visibility = VisibilityOfTop(owner);
         return visibility != LibraryTopVisibility.Hidden && owner.Game?.LibraryTopSight?.Allows(owner, card) == false
             ? LibraryTopVisibility.Hidden : visibility;

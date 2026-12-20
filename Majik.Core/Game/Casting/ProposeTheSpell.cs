@@ -74,17 +74,26 @@ internal sealed class ProposeTheSpell : ICastStage
         else if (from == ZoneType.Library)
         {
             // CR 601.2b. The permission that gave this spell its price was checked while it was on top.
-            libraryPermissionGrantsPrice = proposal.Alternative is { } price && CastCosts.IsPermissionPrice(price, proposal, context.Game);
+            libraryPermissionGrantsPrice = GrantedLibraryPrice(proposal, context.Game);
             context.Zones.LiftLibraryCast(card);
             leftLibrary = true;
         }
         return Task.FromResult(proposal with { From = from, LibraryPermissionGrantsPrice = libraryPermissionGrantsPrice });
     }
 
-    public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context) =>
-        WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty) is { } why
-            ? new DryStep<CastProposal>(proposal, why)
-            : proposal with { From = proposal.Card.Zone };
+    public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context)
+    {
+        if (WhyCantBegin(proposal, context.Game, context.Game.Stack.IsEmpty) is { } why) return new(proposal, why);
+        var from = proposal.Card.Zone;
+        return proposal with
+        {
+            From = from,
+            LibraryPermissionGrantsPrice = from == ZoneType.Library ? GrantedLibraryPrice(proposal, context.Game) : null,
+        };
+    }
+
+    private static bool GrantedLibraryPrice(CastProposal proposal, GameContext game) =>
+        proposal.Alternative is { } price && CastCosts.IsPermissionPrice(price, proposal, game);
 
     /// <summary>
     /// CR 601.3 / 117.1 / 118.9 — why the player may not begin to cast it this

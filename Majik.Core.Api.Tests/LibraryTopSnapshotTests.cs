@@ -3,13 +3,18 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Casting;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Rules;
+using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -295,6 +300,211 @@ public sealed class LibraryTopSnapshotTests
         }
 
         GameStateDto[] Views() => facade.Seats.Select(seat => facade.GetStateFor(seat.Id)!).Append(facade.GetState()).ToArray();
+    }
+
+    [Theory]
+    [InlineData(2, false, false, false)]
+    [InlineData(2, true, false, false)]
+    [InlineData(2, false, true, false)]
+    [InlineData(2, false, false, true)]
+    [InlineData(4, false, false, false)]
+    [InlineData(4, true, false, false)]
+    [InlineData(4, false, true, false)]
+    [InlineData(4, false, false, true)]
+    public async Task TheLibraryOfferCountsPaymentAfterTheProposedCardLeavesTheLibrary(
+        int seats, bool citadel, bool secondLibraryCard, bool secondWastes)
+    {
+        var battlefield = new List<string> { "Mystic Forge", "Wastes" };
+        if (citadel) battlefield.Add("Bolas's Citadel");
+        if (secondWastes) battlefield.Add("Wastes");
+        // CR 103.8. The first player in a duel skips the first draw.
+        var librarySize = 7 + (seats == 2 ? 0 : 1) + (secondLibraryCard ? 2 : 1);
+        var actor = new Seat(Battlefield: battlefield.ToArray(),
+            Library: Enumerable.Repeat("Mind Stone", librarySize).ToArray(), Wastes: 0);
+        var table = seats == 4 ? LiveTable.Create(actor, new Seat(), new Seat(), new Seat()) : LiveTable.Create(actor, new Seat());
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        var millSource = AddMillManaSource(table);
+        var wastes = table.Alice.Zones.Battlefield.CardsView.Where(card => card.Name == "Wastes").ToArray();
+        var normal = secondLibraryCard || secondWastes;
+        Card? top = null;
+        Card[]? library = null;
+        GameStateDto[]? priority = null;
+        string[]? ways = null;
+        bool? autoPay = null;
+        var casts = new List<SpellCastEvent>();
+        var moves = new List<CardMovedEvent>();
+        var mana = new List<ManaAbilityActivatedEvent>();
+        facade.EventBus.Subscribe<SpellCastEvent>(casts.Add);
+        facade.EventBus.Subscribe<CardMovedEvent>(moves.Add);
+        facade.EventBus.Subscribe<ManaAbilityActivatedEvent>(mana.Add);
+        table.ManaAnswer = prompt =>
+        {
+            autoPay = prompt.ManaPayment!.AutoPayAvailable;
+            if (citadel) return null;
+            return secondWastes
+                ? new ChooseManaCommand(wastes.Select(card => card.InstanceId).ToArray())
+                : new ChooseManaCommand([wastes[0].InstanceId, millSource.InstanceId]);
+        };
+        await table.RunAsync(prompt =>
+        {
+            if (top is not null || !table.AliceTurn || !table.IsMain || prompt.LegalActions is not { } actions) return null;
+            library = table.Alice.Zones.Library.CardsView.Cast<Card>().ToArray();
+            top = library[0];
+            priority = facade.Seats.Select(seat => facade.GetStateFor(seat.Id)!).Append(facade.GetState()).ToArray();
+            ways = (actions.CastOptions ?? []).Where(way => way.CardInstanceId == top.InstanceId)
+                .Select(way => way.Id).ToArray();
+            Assert.Equal(ways.Length != 0, actions.CastableCardIds.Contains(top.InstanceId));
+            if (!normal && !citadel) return null;
+            return new CastSpellCommand(top.InstanceId, [], null, null) { CastOptionId = citadel ? "library-life" : "normal" };
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(top);
+        Assert.NotNull(library);
+        Assert.NotNull(priority);
+        Assert.Equal(secondLibraryCard ? 2 : 1, library.Length);
+        Assert.Equal(citadel ? ["library-life"] : normal ? ["normal"] : Array.Empty<string>(), ways);
+        Assert.Equal(citadel ? 18 : 20, table.Alice.LifeTotal);
+        for (var index = 0; index < priority.Length; index++)
+        {
+            Assert.Empty(priority[index].Stack);
+            var cards = Library(priority[index], table.Alice);
+            Assert.Equal(library.Length, cards.Count);
+            if (index == 0) Known(cards[0], top, publicly: false);
+            else Hidden(cards[0]);
+            Assert.All(cards.Skip(1), Hidden);
+        }
+        if (normal || citadel)
+        {
+            Assert.Same(top, Assert.Single(casts).Spell.Card);
+            Assert.Equal(ZoneType.Battlefield, top.Zone);
+            if (normal) Assert.True(autoPay);
+            else Assert.Empty(mana);
+            if (secondLibraryCard)
+                Assert.Same(library[1], Assert.Single(moves,
+                    move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Graveyard).Card);
+        }
+        else
+        {
+            Assert.Empty(casts);
+            Assert.Empty(mana);
+            Assert.Equal(library, table.Alice.Zones.Library.CardsView);
+            Assert.DoesNotContain(moves, move => move.Card == top);
+        }
+    }
+
+    [Fact]
+    public void CachedManaForTheHandDoesNotPayForTheLastLibrarySpell()
+    {
+        using var game = new TestGame();
+        var owner = game.Alice;
+        game.Place(owner, "Mystic Forge");
+        game.Place(owner, "Wastes");
+        var mill = game.Place(owner, BuildMillManaSource(owner));
+        var top = game.Place(owner, "Mind Stone", ZoneType.Library);
+        var hand = game.Place(owner, "Mind Stone", ZoneType.Hand);
+        game.SetTurn(owner, StepStateType.PreCombatMain);
+        var dry = new OfferDryRun(game.Context(owner), game.Services.Effects);
+
+        // Warm the ordinary offer and its mana source cache before pricing the library spell.
+        Assert.Null(dry.WhyNotCast(hand, null, null));
+        Assert.NotEmpty(dry.Mana.AbilitiesOf(mill));
+        Assert.Contains("total cost", dry.WhyNotCast(top, null, null));
+        Assert.Null(dry.WhyNotCast(hand, null, null));
+        Assert.Same(top, Assert.Single(owner.Zones.Library.CardsView));
+    }
+
+    [Fact]
+    public async Task AThrowingNestedLibraryProbeRestoresTheOuterViewAndKeepsSnapshotsActual()
+    {
+        using var game = new TestGame();
+        var owner = game.Alice;
+        game.Place(owner, "Mystic Forge");
+        game.Place(owner, "Wastes");
+        game.Place(owner, BuildMillManaSource(owner));
+        var top = game.Place(owner, "Mind Stone", ZoneType.Library);
+        var below = game.Place(owner, "Mind Stone", ZoneType.Library);
+        var library = owner.Zones.Library;
+        var before = top.Ref;
+        var belowBefore = below.Ref;
+        var moves = game.Record<CardMovedEvent>();
+        var mana = game.Record<ManaAbilityActivatedEvent>();
+        game.SetTurn(owner, StepStateType.PreCombatMain);
+        var dry = new CastDryContext(game.Context(owner), new ManaAvailability(PaymentContext.For(owner)), null);
+        var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        using var release = new ManualResetEventSlim();
+        var innerFailure = new ProbeFailure();
+        var outerFailure = new ProbeFailure();
+
+        using var other = new TestGame();
+        other.Place(other.Alice, "Mystic Forge");
+        other.Place(other.Alice, "Wastes");
+        other.Place(other.Alice, "Wastes");
+        var otherTop = other.Place(other.Alice, "Mind Stone", ZoneType.Library);
+        other.SetTurn(other.Alice, StepStateType.PreCombatMain);
+        var probe = Task.Run(() =>
+        {
+            using var scope = game.Game.EnterScope();
+            Assert.Same(outerFailure, Assert.Throws<ProbeFailure>(() => Inspect(top, new ProbeCost(() =>
+            {
+                Assert.Equal(1, library.Count);
+                Assert.Same(below, Assert.Single(library.GetCards()));
+                Assert.False(library.ContainsCard(top));
+                Assert.Same(otherTop, Assert.Single(other.Alice.Zones.Library.CardsView));
+                Assert.Contains("total cost", Inspect(below));
+                Assert.Same(innerFailure, Assert.Throws<ProbeFailure>(() => Inspect(below, new ProbeCost(() =>
+                {
+                    Assert.Empty(library.CardsView);
+                    var view = Library(Snapshot(game, owner), owner);
+                    Assert.Equal(2, view.Count);
+                    Known(view[0], top, publicly: false);
+                    Hidden(view[1]);
+                    Assert.False(SeatCardView.Of(owner, below).MayKnowFace);
+                    throw innerFailure;
+                }))));
+                Assert.Same(below, Assert.Single(library.CardsView));
+                entered.SetResult();
+                Assert.True(release.Wait(HangGuard.Bound));
+                throw outerFailure;
+            }))));
+            Assert.Equal([top, below], library.CardsView);
+        });
+
+        try
+        {
+            await Task.WhenAny(entered.Task, probe).WaitAsync(HangGuard.Bound);
+            Assert.Equal([top, below], library.CardsView);
+            Assert.Same(otherTop, Assert.Single(other.Alice.Zones.Library.CardsView));
+            var otherDry = new OfferDryRun(other.Context(), other.Services.Effects);
+            Assert.Null(otherDry.WhyNotCast(otherTop, null, null));
+            Assert.Same(otherTop, Assert.Single(other.Alice.Zones.Library.CardsView));
+        }
+        finally { release.Set(); }
+        await probe.WaitAsync(HangGuard.Bound);
+        Assert.Equal(before, top.Ref);
+        Assert.Equal(belowBefore, below.Ref);
+        Assert.Empty(moves);
+        Assert.Empty(mana);
+        Assert.Empty(game.Services.Stack.BeingCast);
+        Assert.Empty(game.Script(owner).PaymentsAsked);
+
+        string? Inspect(Card spell, ProbeCost? cost = null) => CastPipeline.DryRun(new CastProposal
+        {
+            Card = spell,
+            Caster = owner,
+            Definition = SpellDefinition.Vanilla(_ => []) with { AdditionalCosts = cost is null ? null : [cost] },
+            WithPriority = true,
+        }, dry);
+    }
+
+    private sealed class ProbeFailure : Exception;
+
+    private sealed class ProbeCost(Func<bool> probe) : IAdditionalCost
+    {
+        public string Description => "Inspect the projected library";
+        public bool CanPay(Player caster) => probe();
+        public bool Pay(Player caster) => throw new InvalidOperationException("A dry run cannot pay an additional cost.");
     }
 
     [Fact]

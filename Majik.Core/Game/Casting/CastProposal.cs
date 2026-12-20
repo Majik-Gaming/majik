@@ -60,7 +60,7 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     public ZoneType From { get; init; }
 
     /// <summary>The result of checking the proposed price against the library permission while the card was on top.
-    /// Null for a dry run or a cast from another zone.</summary>
+    /// Null for a cast from another zone.</summary>
     public bool? LibraryPermissionGrantsPrice { get; init; }
 
     // ── CR 601.2b ───────────────────────────────────────────────────────

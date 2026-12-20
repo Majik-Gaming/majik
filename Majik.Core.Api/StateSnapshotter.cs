@@ -40,6 +40,7 @@ public static class StateSnapshotter
         ArgumentNullException.ThrowIfNull(players);
         ArgumentNullException.ThrowIfNull(activePlayer);
         ArgumentNullException.ThrowIfNull(stack);
+        using var actual = LibraryReadProjection.ReadActual(players);
 
         var seat = viewer;
         viewer = Recipient.ViewerFor(seat);
