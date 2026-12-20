@@ -139,6 +139,7 @@ public sealed class GraveyardCreatureKeywordGrantInAGameTests
         var bearer = (Permanent)await game.EnterAsync(owner, Bears);
         var first = (Permanent)game.Place(owner, Anger, ZoneType.Graveyard);
         var second = (Permanent)game.Place(owner, Anger, ZoneType.Graveyard);
+        var inLibrary = (Permanent)game.Place(owner, Anger, ZoneType.Library);
         AssertReady(bearer, true);
 
         var fork = Fork(game.Game);
@@ -159,6 +160,14 @@ public sealed class GraveyardCreatureKeywordGrantInAGameTests
         Move(nested.Game, nestedSecond, ZoneType.Graveyard);
         Assert.Single(Grants(nested.Game, nestedSecond));
         AssertReady(nestedBearer, true);
+        Move(nested.Game, nestedSecond, ZoneType.Exile);
+        AssertReady(nestedBearer, false);
+
+        var copiedLibraryCard = (Permanent)nested.State.CardMap[inLibrary.InstanceId];
+        Move(nested.Game, copiedLibraryCard, ZoneType.Graveyard);
+        Assert.Single(Grants(nested.Game, copiedLibraryCard));
+        AssertReady(nestedBearer, true);
+        Assert.Equal(ZoneType.Library, inLibrary.Zone);
         AssertReady(copiedBearer, true);
         AssertReady(bearer, true);
         Assert.Single(Grants(game.Game, first));

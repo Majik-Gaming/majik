@@ -11,7 +11,7 @@ public sealed class GraveyardCreatureKeywordGrantFamily : WholeLineFamily, IAbil
 {
     public const string FamilyName = "graveyard-creature-keyword-grant";
     private const string Printed = "As long as this card is in your graveyard and you control a Mountain, creatures you control have haste.";
-    private static readonly LineReading Reading = new(FamilyName, "Mountain,Haste");
+    private static readonly LineReading Reading = new(FamilyName, "mountain-haste");
     private static readonly GraveyardCreatureKeywordGrantDef Grant = new(CardSubtype.Mountain, "Haste");
 
     public GraveyardCreatureKeywordGrantFamily() : base(FamilyName, "CR 109.5", "CR 113.6b", "CR 305.6",

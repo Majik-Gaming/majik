@@ -11,12 +11,10 @@ namespace Majik.Core.Cards;
 ///
 /// The card owns the lifetime. <see cref="Card.Zone"/> is the one place every
 /// zone move goes through (ZoneService and every direct move set it), so the
-/// registrations are made when the card enters their zone and undone
-/// when it leaves,
-/// whatever moved it. A card that comes back is a new object (CR 400.7) and
-/// registers afresh. A control change (CR 108.4, 110.2) undoes and redoes
-/// them, so a registration that reads the controller reads the new one. A
-/// factory therefore cannot forget to remove what it registered.
+/// registrations are made when the card enters their zone and undone when it
+/// leaves, whatever moved it. A card that comes back is a new object (CR 400.7)
+/// and registers afresh. A control change (CR 108.4, 110.2) remakes battlefield
+/// registrations so they bind to the new controller.
 ///
 /// <para>Turned face down (CR 708.2, 708.2a), a permanent has no abilities of its
 /// own, so every registration it printed is undone, and made again as it is
@@ -28,7 +26,7 @@ namespace Majik.Core.Cards;
 internal sealed class BattlefieldRegistrations
 {
     private readonly List<Entry> _entries = new();
-    private bool _hasOffBattlefieldEntries;
+    private int _offBattlefieldEntries;
 
     /// <summary>How many registrations are made right now (guard tests).</summary>
     internal int ActiveCount => _entries.Count(e => e.IsActive);
@@ -38,7 +36,10 @@ internal sealed class BattlefieldRegistrations
     /// <summary>What was registered, as it was handed in: a copy effect makes the same registrations for the permanent that is the copy (CR 707.2).</summary>
     internal IReadOnlyList<Entry> Made => _entries;
 
-    internal void Remove(Entry entry) => _entries.Remove(entry);
+    internal void Remove(Entry entry)
+    {
+        if (_entries.Remove(entry) && entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries--;
+    }
 
     internal void Add(Entry entry, ZoneType zone, int upFace)
     {
@@ -50,16 +51,16 @@ internal sealed class BattlefieldRegistrations
     internal void Import(Entry entry)
     {
         _entries.Add(entry);
-        _hasOffBattlefieldEntries |= entry.Zone != ZoneType.Battlefield;
+        if (entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries++;
     }
 
     internal void OnZoneChanged(ZoneType from, ZoneType to, int upFace)
     {
         if (from == to) return;
-        if (from == ZoneType.Battlefield || _hasOffBattlefieldEntries)
+        if (from == ZoneType.Battlefield || _offBattlefieldEntries != 0)
             foreach (var entry in _entries)
                 if (entry.Zone == from) entry.Deactivate();
-        if (to == ZoneType.Battlefield || _hasOffBattlefieldEntries) SyncFace(to, upFace);
+        if (to == ZoneType.Battlefield || _offBattlefieldEntries != 0) SyncFace(to, upFace);
     }
 
     internal void SyncFace(int upFace) => SyncFace(ZoneType.Battlefield, upFace);

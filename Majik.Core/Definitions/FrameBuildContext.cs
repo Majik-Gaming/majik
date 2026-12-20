@@ -21,7 +21,7 @@ internal interface IFrameHost
     /// <summary>A replacement effect of the card or of the copy (CR 614.12: as it enters).</summary>
     void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? requirement) where TIntent : class;
 
-    void WhileOnBattlefield(Func<Action> register);
+    void WhileInZone(ZoneType zone, Func<Action> register);
 }
 
 /// <summary>What a frame is materialized onto: the card being built, or the permanent that is a
@@ -303,7 +303,6 @@ public sealed class FrameBuildContext
         RefuseInASection();
         if (_host is null) _card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(register, FaceOrdinal)
         { PrintedFrame = frame, Zone = zone });
-        // A battlefield copy ends on the zone change, before the new graveyard object exists (CR 400.7).
-        else if (zone == ZoneType.Battlefield) _host.WhileOnBattlefield(register);
+        else _host.WhileInZone(zone, register);
     }
 }

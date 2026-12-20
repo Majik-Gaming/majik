@@ -36,6 +36,7 @@ public sealed class ConstructedDefinitionTests
     [InlineData("Bloodscale Prowler")]
     [InlineData("Path of Ancestry")]
     [InlineData("Explore")]
+    [InlineData("Anger")]
     public void TheBuiltCardHasWhatItsLinesDefine(string name) => Problems(name).Should().BeEmpty();
 
     // CR 605.1a. The three guards that ran before this one passed a card built with no abilities at all.
@@ -115,6 +116,18 @@ public sealed class ConstructedDefinitionTests
             foreach (var entry in card.BattlefieldRegistrationsMade.ToList()) card.RemoveBattlefieldRegistration(entry);
             card.AddBattlefieldRegistration(() => () => { });
         }).Should().Contain(p => p.Contains("not installed", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void AGraveyardStaticRegistrationOnTheBattlefieldFails()
+    {
+        Problems("Anger", (card, _) =>
+        {
+            var entry = Assert.Single(card.BattlefieldRegistrationsMade);
+            Assert.Equal(ZoneType.Graveyard, entry.Zone);
+            card.RemoveBattlefieldRegistration(entry);
+            card.InstallBattlefieldRegistration(new BattlefieldRegistrations.Entry(entry.Register, entry.FaceOrdinal));
+        }).Should().Contain(p => p.Contains("not installed: a graveyard registration", StringComparison.Ordinal));
     }
 
     // CR 602.1: Spinning Wheel's five colours and its tap ability are each used once.
@@ -324,7 +337,7 @@ public sealed class ConstructedDefinitionTests
 
         public void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? requirement) where TIntent : class { }
 
-        public void WhileOnBattlefield(Func<Action> register) { }
+        public void WhileInZone(ZoneType zone, Func<Action> register) { }
     }
 
     private static void Empty(Card card, Player owner)

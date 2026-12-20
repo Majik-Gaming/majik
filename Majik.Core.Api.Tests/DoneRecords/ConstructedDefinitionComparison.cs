@@ -264,9 +264,10 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         foreach (var register in recording.Registrations)
         {
             var live = card.BattlefieldRegistrationsMade.FirstOrDefault(entry => !entry.Given && !used.Contains(entry)
-                && (entry.FaceOrdinal is null || entry.FaceOrdinal == side) && LiveBinding.Same(register, entry.Register));
+                && entry.Zone == register.Zone && (entry.FaceOrdinal is null || entry.FaceOrdinal == side)
+                && LiveBinding.Same(register.Register, entry.Register));
             if (live is null && staticForms) anotherForm = true;
-            else if (live is null) problems.Add("not installed: a battlefield registration of the line");
+            else if (live is null) problems.Add($"not installed: a {register.Zone.ToString().ToLowerInvariant()} registration of the line");
             else used.Add(live);
         }
         return anotherForm;
@@ -331,14 +332,14 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
     {
         internal List<IAbility> Abilities { get; } = [];
         internal List<IRecordedReplacement> Replacements { get; } = [];
-        internal List<Func<Action>> Registrations { get; } = [];
+        internal List<(ZoneType Zone, Func<Action> Register)> Registrations { get; } = [];
 
         public void Add(IAbility ability) => Abilities.Add(ability);
 
         public void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? requirement) where TIntent : class =>
             Replacements.Add(new Recorded<TIntent>(replacement));
 
-        public void WhileOnBattlefield(Func<Action> register) => Registrations.Add(register);
+        public void WhileInZone(ZoneType zone, Func<Action> register) => Registrations.Add((zone, register));
     }
 
     private interface IRecordedReplacement
