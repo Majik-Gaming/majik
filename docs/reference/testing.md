@@ -151,3 +151,5 @@ A `DepartureCase.LineRule` contributes the firings of each matching printed line
 ## Suites outside the deck and proof tables
 - `Majik.Core.Api.Tests/IndependentReprove/`: probes that replay the decks' lines through wire commands only.
 - `Majik.Bot.Tests/FullGameGate/`: bot-vs-bot full-game gate over every archetype pair (no fault, zone desync or no-change action; known failures allow-listed by signature) and the opt-in deck soak (`MAJIK_DECK_SOAK=1`, `Category=DeckSoak`).
+
+The full-game gate's state reader accepts a Project 4 draft identity made up of its item node, draft node and numeric row ID. An explicit legacy-issue mapping uses the draft's current Status. A verified Done draft counts as closed. An unrecognized or unreadable draft uses the gate's existing unknown-state policy, and mapped issues never fall back to their old issue state.
