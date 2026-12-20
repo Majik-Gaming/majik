@@ -25,6 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 {
     private const string Expected = "expected";
+    private const string CombatPowerMinimum = "combat-power-minimum";
 
     /// <summary>The line of a reading with the source as "~", which is how the games read it.</summary>
     internal static string Line(LineReading node) =>
@@ -52,7 +53,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (IsQualifiedAttackStun(node)) scene.Facts[Expected] = Line(node);
+        if (PartitionOf(node) == TriggeredLineFamily.CombatTotalPowerHaste)
+            scene.Facts[CombatPowerMinimum] = TotalPowerCombatHasteInAGameTests.ThresholdOf(Line(node));
+        else if (IsQualifiedAttackStun(node)) scene.Facts[Expected] = Line(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter or TriggeredLineFamily.EachCombatDouble))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
@@ -83,6 +86,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (scene.Facts.TryGetValue(CombatPowerMinimum, out var minimum))
+            return TotalPowerCombatHasteInAGameTests.Baseline(scene.Game, (int)minimum!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
         {
             var game = scene.Game;
@@ -147,6 +152,20 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("another Dinosaur", "a Dinosaur"));
             yield return With(line.Replace("a stun counter", "two stun counters"));
             yield return With(line.Replace("attacks while you don't control", "attacks^ if you don't control"));
+        }
+        if (partition == TriggeredLineFamily.CombatTotalPowerHaste + ";")
+        {
+            var power = Regex.Match(line, @"\btotal power (\d+) or greater").Groups[1];
+            var original = TotalPowerCombatHasteInAGameTests.ThresholdOf(line);
+            foreach (var changed in new[] { original - 1, original + 1 }.Where(value => value > 0))
+                yield return With(line[..power.Index] + changed.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                    + line[(power.Index + power.Length)..]);
+            yield return With(line.Replace("creatures you control have total power", "you control a creature with power", StringComparison.Ordinal));
+            yield return With(line.Replace("target creature you control", "target creature", StringComparison.Ordinal));
+            yield return With(line.Replace("target creature", "another target creature", StringComparison.Ordinal));
+            yield return With(line.Replace("your turn", "each turn", StringComparison.Ordinal));
+            var withoutGate = Regex.Replace(line, @"^(?:Formidable \u2014 )?(.*?)\^ if [^^]+\^ ", "$1^ ");
+            yield return node with { Parameters = TriggeredLineFamily.Step + ";" + withoutGate };
         }
         if (IsEachCombatDouble(node))
         {
@@ -415,6 +434,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.QualifiedAttackStun)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EachCombatDouble)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.CombatTotalPowerHaste)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -447,6 +467,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
             {
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.CombatTotalPowerHaste)
+            {
+                await TotalPowerCombatHasteInAGameTests.VerifyBoundary(game, table.You, table.Put(name),
+                    TotalPowerCombatHasteInAGameTests.ThresholdOf(TriggeredLineProof.Line(line.Reading)));
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)

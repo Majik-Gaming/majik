@@ -7,6 +7,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Layers;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
@@ -42,6 +43,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string CreaturesHit = "your-creatures-hit";
     internal const string Step = "your-step";
     internal const string EachCombatDouble = "each-combat-double";
+    internal const string CombatTotalPowerHaste = "combat-total-power-haste";
+    internal const string OwnCombatWording = "combat on your turn";
     internal const string UpkeepExilePlay = "upkeep-exile-play";
     internal const string Expend = "expend";
     internal const string SpellCastDraw = "spell-cast-draw";
@@ -64,7 +67,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Expend, StepIf, EntersIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny,
         OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter, QualifiedAttackStun,
-        EachCombatDouble, EntryGoldCounter,
+        EachCombatDouble, EntryGoldCounter, CombatTotalPowerHaste,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -94,7 +97,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame)
-            || IsSelfEntryDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
+            || IsSelfEntryDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame)
+            || IsCombatTotalPowerHaste(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
             return IsSpellCastPower(frame)
@@ -128,6 +132,23 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static readonly TargetSpec ControlledCreature = TargetPhraseFamily.Describe(
+        new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1, new TargetRules()));
+
+    // CR 507.2, 603.4, 702.10. The beginning of your combat and the intervening total-power condition
+    // use the existing frame. The effect gives one of that controller's creatures haste until cleanup.
+    private static bool IsCombatTotalPowerHaste(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.YourStep { Step: StepStateType.BeginningOfCombat },
+        If: ConditionDef.CreaturesYouControlTotalPower,
+        Effect: EffectDef.GrantKeywords
+        {
+            Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null },
+            Keywords: [{ Name: "Haste", Value: null }],
+        } grant,
+        Targets: [var target], Word: null or "Formidable", Optional: false, FunctionsIn: ZoneType.Battlefield,
+    } && target == ControlledCreature && grant.Duration == DurationDef.UntilEndOfTurn;
 
     private static bool IsEntryGoldCounter(TriggeredAbilityDef frame) => frame is
     {
@@ -253,7 +274,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         {
             Form = ProofForm.Scenarios, Item = "Majik-Gaming/majik#6296",
             Partitions = Proved,
-            Wordings = ["each opponent"],
+            Wordings = ["each opponent", OwnCombatWording],
         };
     }
 
@@ -363,6 +384,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
+        if (IsCombatTotalPowerHaste(frame)) return CombatTotalPowerHaste;
         if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;

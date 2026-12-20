@@ -16,6 +16,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         if (frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } }) return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
+        if (frame.If is ConditionDef.CreaturesYouControlTotalPower && !IsCombatTotalPowerHaste(frame)) return false;
         try
         {
             return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
