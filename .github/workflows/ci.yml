@@ -63,15 +63,16 @@ jobs:
   # them. In a core-tests leg they followed a 3 minute build and took 7 m 43 s,
   # and the leg was cancelled at its limit before its tests ran. They start no
   # testhost. The shepherd suite takes about 5 minutes alone and grows, so it is
-  # a leg of its own; "other" is every other suite. A new script suite goes into
-  # one of the two legs.
+  # a leg of its own. The other Linux suites share a leg, and the test-slot
+  # suite exercises Windows process and slot handling on a Windows runner.
   script-suites:
     name: script-suites (${{ matrix.leg }})
     # One output per leg, as for the test jobs below.
     outputs:
       shepherd: ${{ steps.passed.outputs.shepherd }}
       other: ${{ steps.passed.outputs.other }}
-    runs-on: ubuntu-latest
+      windows-slots: ${{ steps.passed.outputs.windows-slots }}
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     env:
       JOB_LIMIT_MIN: 12
@@ -80,11 +81,16 @@ jobs:
       matrix:
         include:
           - leg: shepherd
+            runner: ubuntu-latest
           - leg: other
+            runner: ubuntu-latest
+          - leg: windows-slots
+            runner: windows-latest
     permissions:
       contents: read
     steps:
       - name: Job start
+        shell: bash
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@v7
@@ -97,10 +103,9 @@ jobs:
         # still knows every job of this workflow.
         run: tools/pr-shepherd.tests.sh
 
-      # The codemod self-test is the one suite that builds anything: its own
-      # small project.
+      # The codemod self-test and the Windows host stand-in each build a small project.
       - name: Setup .NET
-        if: matrix.leg == 'other'
+        if: matrix.leg != 'shepherd'
         uses: actions/setup-dotnet@v6
         env:
           DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
@@ -149,11 +154,18 @@ jobs:
         if: matrix.leg == 'other'
         run: node --test tools/status-page/*.test.mjs
 
+      - name: Windows test-slot wrapper
+        if: matrix.leg == 'windows-slots'
+        shell: pwsh
+        run: ./tools/test-slot.ps1 --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
+
       - name: Job time
+        shell: bash
         if: always()
-        run: python3 scripts/ci-job-summary.py duration "script-suites (${{ matrix.leg }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
+        run: python scripts/ci-job-summary.py duration "script-suites (${{ matrix.leg }})" "$JOB_START" "$JOB_LIMIT_MIN" "${{ job.status }}" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Report the passing leg
+        shell: bash
         id: passed
         run: echo "${{ matrix.leg }}=success" >> "$GITHUB_OUTPUT"
 
@@ -660,7 +672,7 @@ jobs:
           echo "API leg results: $API_RESULTS"
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
-          all_passed "$SCRIPT_RESULTS" 2 && all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
+          all_passed "$SCRIPT_RESULTS" 3 && all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

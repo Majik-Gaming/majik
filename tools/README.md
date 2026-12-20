@@ -4,7 +4,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 
 | Script | What it is for | Tests |
 | --- | --- | --- |
-| `test-slot.sh`, `test-slot.ps1` | Runs tests with at most 3 test runs at once on the machine, each for a limited time (30 minutes; `-Timeout`). Runs that start no `testhost` take `--light`, a class of their own; a mutation loop takes a slot [for each mutant](../docs/reference/testing.md#mutation-loops). | `test-slot.tests.ps1` |
+| `test-slot.sh`, `test-slot.ps1` | Runs tests with at most three normal slots. Direct solution tests require `-m:1`. The default time limit is 30 minutes and `-Timeout` changes it. Runs that start no `testhost` take `--light`, a class of their own; a mutation loop takes a slot [for each mutant](../docs/reference/testing.md#mutation-loops). | `test-slot.tests.ps1` |
 | `pr-refresh.sh` | Brings one pull request up to date: merges `main`, regenerates drifted tables, re-runs known flaky failures, re-enqueues. | `pr-refresh.tests.sh` |
 | `pr-shepherd.sh` | Watches the open pull requests; one long-running loop that writes an event line when a session is wanted. | `pr-shepherd.tests.sh` |
 | `rules-map.sh` | Builds the rules map in `artifacts/rules-map/` and prints status totals. Use `--changes` to print changed rules and `--inventory FILE` for citation totals and unlisted numbers. | `RulesMapGuardTests`, `RulesMapTests` |
