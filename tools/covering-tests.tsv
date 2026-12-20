@@ -313,15 +313,6 @@ Majik.Core.Api.Tests/Families/LandAnimationProof.cs	Majik.Core.Api.Tests	class	F
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusLinesInAGameTests	-	#5940: named games use the attachment proof
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusProofTests	-	#5940: check the attachment proof and its mutations
 Majik.Core.Api.Tests/Families/StaticBonusProof.cs	Majik.Core.Api.Tests	class	Families.StaticBonusScenarioTests	-	#5940: the attachment proof drives the scenario cells
-Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: fixed mana self-pump games for each printed occurrence
-Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	CardText.Families.PumpUntilEndOfTurnWriterTests	-	#6112: the exact generated self-pump frame and timing
-Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Effects.OverlappingCopiesGuardTests	-	#6112: copy overlays restore printed pumps and their identities
-Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6112: typed pump bindings change permanent ability snapshots
-Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.InfectLinesInAGameTests	-	#6112: Ogre Menial pumps to deal infect damage
-Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	#6112: pump coverage completes cards with self keyword grants
-Majik.Core/CardText/Families/SelfPtTradeFamily.cs	Majik.Core.Api.Tests	class	Families.SelfPtTradeProofTests	-	#6112: power and toughness trade through the shared frame
-Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: production pump, mana payment and strict admission
-Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DamageByThisSourceInAGameTests	-	#5774: the X sweep uses combat damage history
 Majik.Core/CardText/**	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	0.476	#6141: definition makers and records
 Majik.Core/CardText/Families/**	Majik.Core.Api.Tests	class	Families.ReaderGuardTests	21.948	#5920: a family's reader against its proofs (21.9 s)
 Majik.Core/Definitions/Effects/ShufflePermanentAndReveal.cs	Majik.Core.Api.Tests	class	Families.ShufflePermanentAndRevealLinesInAGameTests	-	#6617: shuffle and public reveal in live Commander games
@@ -632,6 +623,9 @@ Majik.Core.Api.Tests/Families/CombatRestrictionProof*.cs	Majik.Core.Api.Tests	cl
 Majik.Core.Tests/CardData/SpellTemplates/NotCastableSpells.txt	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6236: check the generated spell refusals
 Majik.Core/CardData/SpellTemplates/PartialTemplateBinds.List.cs	Majik.Core.Tests	class	CardData.SpellTemplates.PartialTemplateBindsTests	-	#6670: track cards that leave the partial spell list
 Majik.Core.Api.Tests/Families/DrawSpellGame.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	#6670: the draw inventory includes newly driven companion paragraphs
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Tests	class	CardText.Families.ControlledSubtypePresenceReductionWriterTests	-	Exact owned cost paragraph and canonical generated cost frame
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Api.Tests	class	Families.ControlledSubtypePresenceReductionInAGameTests	-	Live subtype and control, fixed prices, draw, and replay
+Majik.Core/CardText/Families/ControlledSubtypePresenceReductionFamily.cs	Majik.Core.Api.Tests	class	Families.DrawCardsProofTests	-	Reuse the independent draw proof with the cast-cost paragraph
 Majik.Core.Tests/CardData/SpellTemplates/TemplateTargetFilterAllowList.cs	Majik.Core.Tests	class	CardData.SpellTemplates.TemplateTargetFilterScannerTests	-	#6236: check the generated scanner allowances
 Majik.Core.Tests/Targeting/target-pool-sites.tsv	Majik.Core.Tests	class	TargetingGuards.TargetSpecInFactoriesGuardTests	-	#6236: check the generated target pool sites
 Majik.Core/CardText/Families/CombatDamageByToughnessFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageByToughnessWriterTests	-	#6374: whole-line reading and source writing
@@ -643,6 +637,15 @@ Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	Families.CombatDamageBy
 Majik.Bot/Combat/CombatSearch.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
 Majik.Bot/Search/SearchAgent.cs	Majik.Core.Tests	class	Combat.CombatDamageAmountGuardTests	-	#6374: search candidate amount
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessReplayTests	-	#6374: saved division and replay budget
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: fixed mana self-pump games for each printed occurrence
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	CardText.Families.PumpUntilEndOfTurnWriterTests	-	#6112: the exact generated self-pump frame and timing
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Effects.OverlappingCopiesGuardTests	-	#6112: copy overlays restore printed pumps and their identities
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6112: typed pump bindings change permanent ability snapshots
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.InfectLinesInAGameTests	-	#6112: Ogre Menial pumps to deal infect damage
+Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	#6112: pump coverage completes cards with self keyword grants
+Majik.Core/CardText/Families/SelfPtTradeFamily.cs	Majik.Core.Api.Tests	class	Families.SelfPtTradeProofTests	-	#6112: power and toughness trade through the shared frame
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	#6112: production pump, mana payment and strict admission
+Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DamageByThisSourceInAGameTests	-	#5774: the X sweep uses combat damage history
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Api.Tests	class	Families.CombatDamageByToughnessSourceLossTests	-	#6374: the source dies, leaves or is face down
 Majik.Core.Api.Tests/xunit.runner.json	Majik.Core.Api.Tests	class	TheoriesAreEnumeratedAsTheyRunGuardTests	-	#6414: the runner setting the guard reads
