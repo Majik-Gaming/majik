@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nightwind Glider	hash	c00d2e1b3e20b90e	
+Nightwind Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Rebel 2/1
+Nightwind Glider	1	family:intrinsic-color-protection(flying;black)	Flying, protection from black

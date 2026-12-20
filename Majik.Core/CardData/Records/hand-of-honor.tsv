@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hand of Honor	hash	8e54662e61215a84	
+Hand of Honor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Samurai 2/2
+Hand of Honor	1	family:intrinsic-color-protection(black)	Protection from black
+Hand of Honor	2	family:bushido(1)	Bushido 1

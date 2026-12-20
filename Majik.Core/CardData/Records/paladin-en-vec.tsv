@@ -1,0 +1,4 @@
+card	line	proved by	text
+Paladin en-Vec	hash	5f842283bc7219ca	
+Paladin en-Vec	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Knight 2/2
+Paladin en-Vec	1	family:intrinsic-color-protection(first strike;black;red)	First strike, protection from black and from red

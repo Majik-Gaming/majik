@@ -165,6 +165,8 @@ public sealed class ProtectionQualityGuardTests
         ["Rules/PlayerStaticAbilities.cs"] = "a player's protection grants, read by the predicate",
         ["Rules/Targetability.cs"] = "the targetability predicate (#5299): parses \"hexproof from\" qualities in the same vocabulary; protection itself it asks of Protection.IsProtectedFrom",
         ["CardData/KeywordBinder.cs"] = "binds printed protection from the card data, skipping qualities already bound",
+        ["CardText/Families/IntrinsicColorProtectionFamily.cs"] = "reads printed color qualities into typed frames; it makes no game decisions",
+        ["CardData/Parsing/PrintedKeywordLines.cs"] = "keeps a comma-separated protection quality list inside its printed keyword",
         ["Abilities/KeywordNames.cs"] = "keyword-name parsing ('Protection from X' is the Protection keyword)",
         ["CardData/Parsing/KeywordRegistry.cs"] = "the keyword's reminder text",
         ["Abilities/KeywordEnforcement.cs"] = "the keyword classifier (#3963): whether the card's protection abilities hold every printed quality, for display and deck coverage only",

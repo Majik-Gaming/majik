@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frozen Shade	hash	bcd1b53acedb0741	
+Frozen Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Shade 0/1
+Frozen Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

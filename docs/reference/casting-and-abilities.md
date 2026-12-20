@@ -50,6 +50,7 @@ A permission is not an alternative cost, though the engine carries some as one, 
 
 Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/CastCosts.cs` and nowhere else (CR 118.8, 118.9, #5147): the alternative cost is one the card has or a permission names, at that price; a proposed additional cost is an optional one the card has; and a cost the way of casting requires (a flashback's sacrifice) is added there, never by the offer. A cost kind it does not name is refused, so a new way to pay is added there, read from the card or the game and never from the proposed cost object.
 
+Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
 ### Spell programs in simulations
 
@@ -168,7 +169,9 @@ Payment commands echo the option number from the prompt. A distinct number ident
 
 An unrestricted fixed-mana self pump uses the same activation pipeline each time its controller has priority
 (CR 602.2). The resolving instruction applies to the exact battlefield object referenced by the activation
-(CR 400.7, 611.2c). Its power modifier is applied in layer 7c and ends at cleanup (CR 613.4c, 514.2).
+(CR 400.7, 611.2c). Its fixed power and toughness modifiers apply in layer 7c and end at cleanup (CR 613.4c, 514.2).
+
+An intrinsic printed color protection line builds one typed protection ability per color, in printed order (CR 702.16g). A leading flying or first strike keeps its own combat marker. Targeting, attachment legality, blocking and damage prevention use the same current protection and source-quality checks (CR 702.16b–f).
 
 ### Damage sweeps by flying status
 
@@ -443,6 +446,8 @@ A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, E
 The shared `Triggers` builders declare when a zone-change condition reads the game. After replacements and entry choices determine the actual moves, `TriggerManager` matches battlefield departures, graveyard departures, sacrifices and visible objects moving to a hand or library on the intact board (CR 603.10a). It checks the effective printed, copied and granted abilities in their functional zones and retains each matching occurrence, its captured values, source object and controller (CR 113.6, 603.3a, 613.1f, 707.2). Ordinary abilities and graveyard-from-anywhere abilities match after every object moves (CR 603.6a, 603.6c). A token retains its intrinsic text until state-based actions remove it (CR 111.7). A one-shot delayed ability's controller chooses among simultaneous matching occurrences (CR 603.7b). A move contributed by a replacement belongs to the same event on both move paths (CR 614.6). A “one or more” ability fires once for simultaneous qualifying moves and again for a separate event, even before anyone receives priority (CR 603.2c). Each move retains the players who could see the departing object, including public library reveals, private looks and hand reveals (CR 603.10a). Firings are published with the move and go on the stack at the usual priority boundary. An intervening condition is checked at trigger time using the new occurrence's source and controller. The resolution check uses those same captured values (CR 603.3a, 603.4).
 
 `TriggeredAbilityDef.FunctionsIn` gives a typed trigger its active zone (CR 113.6m). A graveyard ability that offers mana to return its own card asks through `ResolutionPayment` as the ability resolves (CR 118.12, 605.3a). On payment it moves that exact source object from the payer's graveyard to hand through `ZoneService` (CR 109.5, 400.3, 400.7). The payment instruction still resolves after the source moves (CR 113.7a, 608.2c).
+
+Path of Discovery pairs `TriggerDef.ObjectEnters` with `EffectDef.ExploreTriggeringPermanent`. Each firing names one entrant's battlefield incarnation (CR 603.2c, 400.7). `ExploreAction` publishes the public library reveal before moving a land or putting a counter on the explorer. It uses the explorer's current controller or its last battlefield controller if it left (CR 701.44), and `CreatureExploredEvent.ExploredObject` names that exact incarnation.
 
 Explicitly enqueueing a typed modal trigger while its earlier firing is unresolved gives the new firing its own identity and source stamp. APNAP groups it by its captured controller, and the chosen order carries the same firing objects onto the stack (CR 400.7, 603.3a–c). Replay identifies a modal order option by its stamped source, incarnation, controller and the firing's own creation slot. The occurrence counts offers with that same binding.
 

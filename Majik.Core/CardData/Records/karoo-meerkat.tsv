@@ -1,0 +1,4 @@
+card	line	proved by	text
+Karoo Meerkat	hash	c50ca9cdfa3529c7	
+Karoo Meerkat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Mongoose 2/1
+Karoo Meerkat	1	family:intrinsic-color-protection(blue)	Protection from blue

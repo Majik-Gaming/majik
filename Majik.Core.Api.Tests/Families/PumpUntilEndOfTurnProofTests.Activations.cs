@@ -32,7 +32,9 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     private const string Team = PumpUntilEndOfTurnFamily.Team;
     private const string LimitedSelf = PumpUntilEndOfTurnFamily.LimitedSelf;
     private const string FixedSelfPower = PumpUntilEndOfTurnFamily.FixedSelfPower;
+    private const string FixedSelfToughness = PumpUntilEndOfTurnFamily.FixedSelfToughness;
     private const string Hellkite = "Steel Hellkite";
+    private const string Parapet = "Parapet Watchers";
     private const string Standard = "Leonin Sun Standard";
     private const string Rootwalla = "Rootwalla";
     private const string Blazing = "Blazing Rootwalla";
@@ -54,24 +56,27 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = LimitedSelf)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = FixedSelfPower)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = FixedSelfToughness)]
     public Task StolenSourcesStillUseTheRightObjectAndController() => SweepActivations(Variant.ControlChange);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = LimitedSelf)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = FixedSelfPower)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = FixedSelfToughness)]
     public Task ThirdSeatCanActivateItsOwnAbilities() => SweepActivations(Variant.ThreeSeats);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = LimitedSelf)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = FixedSelfPower)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = FixedSelfToughness)]
     public Task TokenCopiesHaveTheirOwnActivations() => SweepActivations(Variant.Copy);
 
     private async Task SweepActivations(Variant variant)
     {
         var proof = new PumpUntilEndOfTurnProof();
-        foreach (var partition in new[] { Team, LimitedSelf, FixedSelfPower })
+        foreach (var partition in new[] { Team, LimitedSelf, FixedSelfPower, FixedSelfToughness })
             await proof.Sweep(partition, variant, (name, v) => PlayActivation(name, v, partition), output,
                 (name, v) => PlayActivation(name, v, partition, omitLine: true));
     }
@@ -97,6 +102,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         var source = table.Put(name);
         var limited = partition == LimitedSelf;
         var self = partition != Team;
+        var repeated = PumpUntilEndOfTurnFamily.IsUnrestrictedSelf(partition);
         var ally = game.Place(table.You, "Hill Giant");
         var opponent = game.Place(table.Foe, "Grizzly Bears");
         var affected = self ? source : (Permanent)ally;
@@ -113,20 +119,20 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         game.Services.Stack.Count.Should().Be(1);
         // CR 602.5b: spent as it is activated, so also in response to itself, and still after it resolves.
         if (limited) await RefusesAnotherUse(game, table.You, ability, reading);
-        if (partition == FixedSelfPower)
+        if (repeated)
         {
             await PayAndActivate(game, table.You, ability, reading);
             game.Services.Stack.Count.Should().Be(2);
         }
         await game.ResolveAsync();
-        var uses = partition == FixedSelfPower ? 2 : 1;
+        var uses = repeated ? 2 : 1;
         Stats(affected).Should().Be((p + uses * power, t + uses * toughness));
         if (limited) await RefusesAnotherUse(game, table.You, ability, reading);
         Stats((Permanent)opponent).Should().Be((2, 2));
         if (self) Stats((Permanent)ally).Should().Be((3, 3));
         if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
         // CR 514.2: the fixed self pump also expires on an opponent's turn.
-        await game.RunTurnAsync(partition == FixedSelfPower ? table.Foe : table.Active);
+        await game.RunTurnAsync(repeated ? table.Foe : table.Active);
         Stats(affected).Should().Be((p, t));
     }
 
@@ -189,10 +195,14 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     [InlineData(Blazing, true)]
     [InlineData(Hellkite, false)]
     [InlineData(Hellkite, true)]
+    [InlineData(Parapet, false)]
+    [InlineData(Parapet, true)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = LimitedSelf)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = LimitedSelf)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = FixedSelfPower)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = FixedSelfPower)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = FixedSelfToughness)]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = FixedSelfToughness)]
     public async Task TheReturningCreatureIsANewObject(string name, bool redirect)
     {
         using var game = Table.New();
@@ -289,6 +299,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     [InlineData(Standard)]
     [InlineData(Rootwalla)]
     [InlineData(Hellkite)]
+    [InlineData(Parapet)]
     public async Task CopyingTheActivationNeverPaysOrUsesAnActivation(string name)
     {
         using var game = Table.New(Variant.ThreeSeats);
@@ -472,6 +483,39 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         Stats(rebuilt).Should().Be((2, 2));
         PumpAbility(rebuilt, reading).IsUsedUpOnTurn(2).Should().BeFalse();
         StateFingerprint.Of(restored.Seats, restored.LiveStack, restored.Triggers.PendingCount).Should().Be(afterCleanup);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RepeatedHybridToughnessPumpsCanSaveTheCreatureFromLethalDamage(bool repeat)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        game.SetTurn(game.Bob);
+        var card = (Permanent)game.Place(game.Alice, Parapet);
+        var ability = PumpAbility(card, Reading(Parapet));
+        Stats(card).Should().Be((2, 2));
+        await ScenarioKit.Cast(game, game.Carol, "Lightning Bolt", "R", card);
+
+        game.AddMana(game.Alice, "{W}");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        if (repeat)
+        {
+            game.AddMana(game.Alice, "{U}");
+            (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+            game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        }
+        await game.ResolveAsync();
+
+        card.Zone.Should().Be(repeat ? ZoneType.Battlefield : ZoneType.Graveyard);
+        if (repeat)
+        {
+            Stats(card).Should().Be((2, 4));
+            await game.RunTurnAsync(game.Bob);
+            card.Zone.Should().Be(ZoneType.Battlefield);
+            Stats(card).Should().Be((2, 2));
+        }
     }
 
     private static LineReading Reading(string name)

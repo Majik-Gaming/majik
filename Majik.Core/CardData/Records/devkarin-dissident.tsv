@@ -1,0 +1,4 @@
+card	line	proved by	text
+Devkarin Dissident	hash	49cea0bdf8243578	
+Devkarin Dissident	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Warrior 2/2
+Devkarin Dissident	1	family:pump-until-end-of-turn(fixed-self-toughness;2;2;{4}{G})	{4}{G}: This creature gets +2/+2 until end of turn.

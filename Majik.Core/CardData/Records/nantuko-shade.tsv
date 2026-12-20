@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nantuko Shade	hash	ea6e5aaf41838620	
+Nantuko Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Insect Shade 2/1
+Nantuko Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;1;1;{B})	{B}: This creature gets +1/+1 until end of turn.

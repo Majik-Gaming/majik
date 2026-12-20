@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakshasa Deathdealer	hash	fc9ee10892a95646	
+Rakshasa Deathdealer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Demon 2/2
+Rakshasa Deathdealer	1	family:pump-until-end-of-turn(fixed-self-toughness;2;2;{B}{G})	{B}{G}: This creature gets +2/+2 until end of turn.
+Rakshasa Deathdealer	2	family:regenerate-self({B}{G})	{B}{G}: Regenerate this creature.

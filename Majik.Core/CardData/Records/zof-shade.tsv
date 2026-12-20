@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zof Shade	hash	fd04c18ee16898b5	
+Zof Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Shade 2/2
+Zof Shade	1	family:pump-until-end-of-turn(fixed-self-toughness;2;2;{2}{B})	{2}{B}: This creature gets +2/+2 until end of turn.
