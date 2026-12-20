@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spore Swarm	hash	36c029dc707835cf	
+Spore Swarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Instant
+Spore Swarm	1	family:fixed-creature-token-spell(Create three 1/1 green Saproling creature tokens.)	Create three 1/1 green Saproling creature tokens.

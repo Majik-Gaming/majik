@@ -1225,7 +1225,8 @@ public sealed class TurnDriver
                         ? Majik.Core.Game.CastPayment.InFlow(PaysFrom(actor))
                         : Majik.Core.Game.CastPayment.Asked(PaysFrom(actor)),
                     preChosenX: free && spoken is { HasVariableX: true } ? 0 : null,
-                    byEffect: byEffect);
+                    byEffect: byEffect,
+                    libraryHaste: cast.LibraryHaste);
             }
             catch (Majik.Core.Players.Agents.CastCancelledException)
             {

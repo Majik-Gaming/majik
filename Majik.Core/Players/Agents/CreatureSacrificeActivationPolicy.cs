@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 
 namespace Majik.Core.Players.Agents;
 
@@ -23,7 +24,7 @@ namespace Majik.Core.Players.Agents;
 ///   CR 702.93a, 702.79a) gives up nothing and comes back with a counter;</item>
 ///   <item>the life paid (1 point a life), never paid below
 ///   <see cref="LifeFloor"/>;</item>
-///   <item>what the effect gains, read from its description: a card drawn
+///   <item>what the effect gains, read from its definition or description: a card drawn
 ///   (<see cref="PointsPerCard"/>), a -1/-1 counter or damage that kills an
 ///   opposing creature (that creature's <see cref="SacrificeTradePolicy.Value"/>),
 ///   scry, life gained or an opponent's life lost, a +1/+1 counter.</item>
@@ -87,14 +88,15 @@ public static class CreatureSacrificeActivationPolicy
 
     /// <summary>The trade's net worth in <see cref="SacrificeTradePolicy.Value"/>
     /// points (see the class summary), or null when it is not judged here.
-    /// Below the life floor it is <see cref="int.MinValue"/>.</summary>
+    /// A payment below the life floor or a draw beyond the library is valued at <see cref="int.MinValue"/>.</summary>
     public static int? Net(IActivatedAbility ability, Player self, IReadOnlyList<Player> players)
     {
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(players);
         if (Fodder(ability, self) is not { } fodder) return null;
-        if (Gain(ability, self, players) is not { } gain) return null;
+        if (Gain(ability, self, players, fodder) is not { } gain) return null;
+        if (gain == int.MinValue) return gain;
         var life = ability.Costs.OfType<AdditionalCost>()
             .Where(c => c.CostType == AdditionalCostType.PayLife)
             .Sum(c => LifeOf(c.Description));
@@ -105,9 +107,23 @@ public static class CreatureSacrificeActivationPolicy
 
     /// <summary>What the ability's effects gain, in points; null when one of
     /// them is not read.</summary>
-    private static int? Gain(IActivatedAbility ability, Player self, IReadOnlyList<Player> players)
+    private static int? Gain(IActivatedAbility ability, Player self, IReadOnlyList<Player> players, Permanent fodder)
     {
         if (ability is not ActivatedAbility concrete || concrete.Effects.Count == 0) return null;
+        if (concrete.Definition is ActivatedAbilityDef
+            {
+                Effect: EffectDef.Sequence
+                {
+                    Steps: [EffectDef.Draw { Count: QuantityDef.SacrificedPower }, EffectDef.Discard discard]
+                }
+            })
+        {
+            var draws = Math.Max(0, fodder.GetEffectivePower());
+            if (draws > self.Zones.Library.Count) return int.MinValue;
+            var discards = Math.Min(discard.Count, self.Zones.Hand.Count + draws);
+            return PointsPerCard * (draws - discards);
+        }
+
         var opposing = players.Where(p => !ReferenceEquals(p, self))
             .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             // CR 613.1d: what is a creature now (an animated land too), at its current toughness.

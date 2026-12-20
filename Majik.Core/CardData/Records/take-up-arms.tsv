@@ -1,0 +1,4 @@
+card	line	proved by	text
+Take Up Arms	hash	a8805710224dd959	
+Take Up Arms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Take Up Arms	1	family:fixed-creature-token-spell(Create three 1/1 white Warrior creature tokens.)	Create three 1/1 white Warrior creature tokens.
