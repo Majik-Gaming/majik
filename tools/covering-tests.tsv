@@ -543,6 +543,11 @@ Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPo
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: the explicitly named damage source through targeting and replay
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: distinct source and recipient target slots
+Majik.Core/Definitions/Affected/Target.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: a legal target can deal damage
+Majik.Core/Definitions/Quantities/TargetPower.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#3846: live power and illegal target checks
+Majik.Core/CardText/Families/CreaturePowerDamageFamily.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: complete one-way damage in a real spell
+Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: the controller restriction scopes over both target types
 Majik.Core/Domain/DomainEvents/DamageDealtEvent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: damage event and history identify the object named by the instruction
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: departure characteristics reuse unchanged sets
 Majik.Core/Game/Casting/ChooseTargets.cs	Majik.Core.Tests	class	Multiplayer.TargetingBeforePaymentTests	-	CR 601.2c: targets are matched before spell costs

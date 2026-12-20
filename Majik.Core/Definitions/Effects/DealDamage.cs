@@ -28,8 +28,9 @@ public abstract partial record EffectDef
                 : throw new ArgumentException("Damage requires an unjoined target, a group, or a player named by the firing.",
                     nameof(Recipient));
             this.Amount = Amount;
-            this.Dealer = Dealer is null or Affected.TriggeringPermanent ? Dealer
-                : throw new ArgumentException("The explicit dealer must be the triggering permanent.", nameof(Dealer));
+            this.Dealer = Dealer is null or Affected.TriggeringPermanent or Affected.Target { Distributive: false, JoinedSource: null }
+                ? Dealer
+                : throw new ArgumentException("The explicit dealer must be the triggering permanent or a single target.", nameof(Dealer));
         }
 
         public DealDamage(DamagedPlayers players, QuantityDef amount)
@@ -48,7 +49,8 @@ public abstract partial record EffectDef
         /// <summary>The damage to each, evaluated once as the instruction resolves (CR 120.8, 608.2h).</summary>
         public QuantityDef Amount { get; }
 
-        /// <summary>The triggering permanent, or null for the resolving object's usual source (CR 608.2h).</summary>
+        /// <summary>The triggering permanent or the legal target that deals the damage. Null uses the resolving object's
+        /// usual source (CR 608.2b, 608.2h).</summary>
         public Affected? Dealer { get; }
 
         /// <summary>The seats that are dealt damage in the same event.</summary>
@@ -89,19 +91,19 @@ public abstract partial record EffectDef
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return;
-            var dealer = Dealer is null ? null : context.Resolution.TriggeringObject;
-            if (Dealer is not null && dealer is null) return;
+            var dealer = Dealer?.DamageSource(context) ?? default;
+            if (Dealer is not null && dealer.Card is null) return;
             // CR 120.4 — every recipient is dealt its damage at once, in one call.
             var damage = new List<DamageToDeal>();
             if (Recipient is not null)
-                foreach (var recipient in Recipient.Resolve(context)) damage.Add(new(recipient, amount, dealer?.Card, dealer?.Object));
+                foreach (var recipient in Recipient.Resolve(context)) damage.Add(new(recipient, amount, dealer.Card, dealer.Object));
             if (Players != DamagedPlayers.None)
             {
                 var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
                 var players = Players == DamagedPlayers.Opponents
                     ? ContextOpponents.Of(seats, context.Controller)
                     : seats.Where(player => !player.HasLost);
-                foreach (var player in players) damage.Add(new(player, amount, dealer?.Card, dealer?.Object));
+                foreach (var player in players) damage.Add(new(player, amount, dealer.Card, dealer.Object));
             }
             if (damage.Count == 0) return;
             await DamageFunnel.DealTogetherAsync(damage, context.Resolution).ConfigureAwait(false);
