@@ -1053,7 +1053,10 @@ public partial class ZoneService
         var underlying = move.Intent.ToZone == ZoneType.Battlefield ? ManifestingCard(move) : null;
         var physical = underlying ?? move.Card as Card;
         var reservation = ActiveFaceDownReservation(move.Card);
-        var notifyAfterPlacement = !deferNotification && move.From != move.Intent.ToZone && reservation is not null;
+        // Entry callbacks may move the new object again. Commit its location and receipt first.
+        var recordsEntry = move.Intent.ToZone == ZoneType.Battlefield && move.OnCommittedEntry is not null;
+        var notifyAfterPlacement = !deferNotification && move.From != move.Intent.ToZone
+            && (reservation is not null || recordsEntry);
         (Card, ZoneType)? revealed = notifyAfterPlacement && occurrence.Moved.RevealedCard is Card standInSource
             ? (standInSource, standInSource.Zone) : null;
         var commit = new CommitScope(move.Card);

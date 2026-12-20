@@ -144,4 +144,44 @@ public sealed class CountedTokenEntryTests
         built[1].Zone.Should().Be(ZoneType.Exile);
         receipts[1].Object.Should().Be(siblingEntry).And.NotBe(built[1].Ref);
     }
+
+    [Theory]
+    [InlineData(1, false, false)]
+    [InlineData(2, true, false)]
+    [InlineData(2, false, true)]
+    public async Task SingleCommittedEntryIsInTheBattlefieldBeforeItsCallback(
+        int requested, bool reduceCount, bool cancelSibling)
+    {
+        using var game = new TestGame();
+        var built = new List<Permanent>();
+        ObjectRef entry = default;
+        var spec = new TokenFactory.TokenSpec("Receipt Beast Token", 4, 4, Abilities: (token, _) =>
+        {
+            built.Add(token);
+            if (built.Count == 1)
+                token.ZoneChanged += (from, to) =>
+                {
+                    if (from != ZoneType.None || to != ZoneType.Battlefield) return;
+                    entry = token.Ref;
+                    game.Services.Zones.MoveCard(token, ZoneType.Battlefield, ZoneType.Exile);
+                };
+            return [];
+        });
+        if (reduceCount)
+            game.Services.Replacements.Register(new LambdaReplacement<TokenCreationIntent>(
+                (_, _) => true, (intent, _) => intent with { Count = 1 }));
+        if (cancelSibling)
+            game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                (intent, _) => built.Count == 2 && ReferenceEquals(intent.Card, built[1]), (_, _) => null));
+
+        var receipts = await TokenFactory.CreateEntrantsAsync(spec, game.Alice, requested,
+            new(game.Alice, null, null, []));
+
+        var receipt = receipts.Should().ContainSingle().Subject;
+        receipt.Card.Should().BeSameAs(built[0]);
+        receipt.Object.Should().Be(entry).And.NotBe(receipt.Card.Ref);
+        receipt.Card.Zone.Should().Be(ZoneType.Exile);
+        game.Alice.Zones.Battlefield.ContainsCard(receipt.Card).Should().BeFalse();
+        game.Alice.Zones.Exile.ContainsCard(receipt.Card).Should().BeTrue();
+    }
 }
