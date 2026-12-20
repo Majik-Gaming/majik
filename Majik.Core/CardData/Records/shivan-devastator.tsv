@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shivan Devastator	hash	e71a67a06586ee05	
+Shivan Devastator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Creature — Dragon Hydra 0/0
+Shivan Devastator	1	ShivanDevastatorInAGameTests.ItAttacksTheTurnItWasCastAndOnlyFlyingOrReachCanBlock, family:combat-keyword(flying;haste)	Flying, haste
+Shivan Devastator	2	ShivanDevastatorInAGameTests.ASpellCopyKeepsItsXAndNoncastReentryUsesZero, ShivanDevastatorInAGameTests.TheAnnouncedXIsUsedForEntryBeforeStateBasedActions	This creature enters with X +1/+1 counters on it.

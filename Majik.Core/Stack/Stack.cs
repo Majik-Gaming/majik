@@ -134,6 +134,8 @@ public class Stack
         }
         if (stackObject is TriggeredAbility { HasTypedMode: true, ChosenModes: null })
             throw new InvalidOperationException("A typed modal trigger must announce a mode before using the stack (CR 603.3c).");
+        if (stackObject is TriggeredAbility { HasStackedMode: true })
+            throw new InvalidOperationException("A typed modal firing can enter the stack only once (CR 603.3).");
 
         var entryId = NextEntryId(stackObject);
         _objects.Push(stackObject);
