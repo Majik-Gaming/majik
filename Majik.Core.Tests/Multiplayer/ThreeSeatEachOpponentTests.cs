@@ -1000,7 +1000,7 @@ public class ThreeSeatEachOpponentTests
 
     /// <summary>Alice attacks Bob with an exerted Resolute Survivors and Bob's
     /// Wall of Omens blocks it, so no combat damage reaches a player: the only
-    /// damage to a player is the trigger's 1 to each opponent (CR 102.3, 603.2,
+    /// damage to a player is the trigger's 1 to each opponent (CR 806.1, 603.2,
     /// 701.43a), once to Bob and once to Carol, and Alice gains 1 once.</summary>
     [Fact]
     [ThreeSeatProof("Resolute Survivors", 2, Each)]

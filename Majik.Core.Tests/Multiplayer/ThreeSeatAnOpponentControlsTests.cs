@@ -204,7 +204,7 @@ public class ThreeSeatAnOpponentControlsTests
 
     /// <summary>Alice attacks Bob and exerts Vizier of the True, and chooses
     /// Carol's Grizzly Bears: both opponents' Bears were the legal choices and
-    /// her own were not (CR 102.2, 603.2, 701.43a). Only Carol's is tapped.</summary>
+    /// her own were not (CR 806.1, 603.2, 701.43a). Only Carol's is tapped.</summary>
     [Fact]
     [ThreeSeatProof("Vizier of the True", 2, An)]
     public async Task VizierOfTheTrue_WheneverYouExertACreature_TapsACreatureOfEitherOpponent()
