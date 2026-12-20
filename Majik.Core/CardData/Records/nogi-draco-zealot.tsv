@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nogi, Draco-Zealot	hash	1f79a4fe1d3fdf1a	
+Nogi, Draco-Zealot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Legendary Creature — Kobold Shaman 3/3
+Nogi, Draco-Zealot	1	family:spell-cost-reduction(1;Dragon)	Dragon spells you cast cost {1} less to cast.
+Nogi, Draco-Zealot	2	family:triggered(intervening-attack-creature-form;Whenever ~ attacks^ if you control three or more Dragons^ until end of turn^ ~ becomes a Dragon with base power and toughness 5/5 and gains flying.)	Whenever Nogi attacks, if you control three or more Dragons, until end of turn, Nogi becomes a Dragon with base power and toughness 5/5 and gains flying.

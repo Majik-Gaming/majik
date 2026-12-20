@@ -177,6 +177,10 @@ Majik.Core.Api.Tests/DeckCardBehaviour/PrintedTargetPhrase.cs	Majik.Core.Api.Tes
 Majik.Core.Api.Tests/DeckCardBehaviour/TargetTypesMatchPrintedTextGuardTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests	-	designated commanders and ordinary permanents
 Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderLifelinkWriterTests	-	exact owner, target syntax and generated source
 Majik.Core/CardData/Defined/Generated/WitchsClinic.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	generated land under strict deck admission
+Majik.Core/CardText/Families/AnnouncedPowerDamageDivisionFamily.cs	Majik.Core.Tests	class	CardText.Families.AnnouncedPowerDamageDivisionWriterTests	-	ordinary scoped reading and declaration-time quantity
+Majik.Core/Definitions/Effects/DivideDamage.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionInAGameTests	-	CR 601.2d and 608.2b: mana costs, surviving shares, copies and a real bot
+Majik.Core/Game/Casting/DivideAmongTargets.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionReplayTests	-	CR 601.2d: departure, target refresh and replay at the division prompt
+Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionReplayTests	-	CR 601.2c: a variable division caps the target count
 Majik.Core/Combat/BlockLegality.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Live color and artifact restrictions on block offers and declarations
 Majik.Core/CardText/Families/ColorEvasionFamily.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Standalone Fear and Intimidate readings and gameplay proofs
 @always	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	5.53	source/inventory
@@ -445,8 +449,13 @@ Majik.Core/Definitions/Effects/DoublePowerAndToughness.cs	Majik.Core.Api.Tests	c
 Majik.Core/CardText/Families/Triggers/EachCombatTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: beginning of combat on every player's turn
 Majik.Core/CardText/Families/DoublePowerAndToughnessEffectFamily.cs	Majik.Core.Api.Tests	class	Families.EachCombatDoubleInAGameTests	-	Project 348725366: exact printed effect and strict play
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	#6300: a declared attack qualifies at the event before any response
+Majik.Core/CardText/Families/CreatureFormEffect.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	owned attack wording and matching self-reference
+Majik.Core/Definitions/Effects/BecomeCreatureForm.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	intervening checks, temporary form layers, control, and replay
+Majik.Core/Effects/TypeEffects.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	creature subtype replacement preserves the other type line and expires at cleanup
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	#6300: exact printed attack qualification and source ownership
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: strict printed attacks and stun placement
+Majik.Core/CardText/Families/Triggers/AttacksOrBlocksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Project 348998861: modal declarations, copied choices and a creature entering attacking
+Majik.Core/CardText/Families/ModalTriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Project 348754113 and 348998861: owned self-death and combat modes
 Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: untap and counter replacements for a printed stun placement
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
@@ -581,6 +590,12 @@ Majik.Core/Rules/ActionValidator.cs	Majik.Core.Api.Tests	class	CastOptionsInAGam
 Majik.Core/Rules/TimingRules.cs	Majik.Core.Api.Tests	class	Families.FlashLinesInAGameTests	-	intrinsic flash remains available through the same judge
 Majik.Core/Rules/FlashGrantRegistry.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	flash permissions follow the corresponding game copy
 Majik.Core/CardText/Families/GreenCreatureFlashPermissionFamily.cs	Majik.Core.Api.Tests	class	Families.YevaInAGameTests	-	the own printed permission is scoped and proved
+Majik.Core/CardText/Families/PermanentGiftFamily.cs	Majik.Core.Api.Tests	class	Families.PermanentGiftInAGameTests	-	Gift and the printed entry trigger are independent
+Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Api.Tests	class	Families.PermanentGiftInAGameTests	-	commitment, recipient, entry, source and replay
+Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Gift materializes its marker and its own trigger
+Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	a copy has its own printed Gift abilities
+Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Multiplayer.PermanentGiftThreeSeatTests	-	Gift recipient and target controller are independent
+Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Tests	class	Spells.GiftMechanicTests	-	legacy spell-only Gift path
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed permission is rebuilt on the copy
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed permission materializes its ability
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
@@ -713,6 +728,10 @@ Majik.Core/CardText/Families/StaticCombatDrawAnimationFamily.cs	Majik.Core.Tests
 Majik.Core.Tests/CardText/Families/StaticCombatDrawAnimationWriterTests.cs	Majik.Core.Tests	class	CardText.Families.StaticCombatDrawAnimationWriterTests	-	Turn-limited animation grammar and generated source
 Majik.Core.Api.Tests/DeckCardBehaviour/BelloCombatDrawInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.BelloCombatDrawInAGameTests	-	Combat draw, grant lifetime, replay and Commander admission
 Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.BelloCombatDrawInAGameTests	-	Materialize a quoted combat-damage draw on its recipient
+Majik.Core/CardText/Families/AttachedLayerTransformationFamily.cs	Majik.Core.Tests	class	CardText.Families.AttachedLayerTransformationWriterTests	-	Read and generate the complete ordered Aura transformation with verified printed scope
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.AttachedLayerTransformationInAGameTests	-	Continue the registered Aura transformation across layers, copies, and attachments
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.AttachedLayerTransformationInAGameTests	-	Keep layer-four recipients and order color, ability and power changes by layer
+Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.AttachedLayerTransformationReplayTests	-	Restore the same target and transformation through stack and pending-draw replays
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh cast-count readers after recording the cast

@@ -463,9 +463,8 @@ public sealed record ResolutionContext(
     /// triggered/activated-dispatch analogue of the spell path's
     /// <see cref="ChosenSpellParams.DamageDivision"/>.
     /// <para>
-    /// Null on the spell path (use <see cref="ChosenSpellParams.DamageDivision"/>),
-    /// the legacy sync path, a non-divided trigger, or the no-agent dispatcher
-    /// path; effect bodies fall back to an even split in that case.
+    /// Typed spells carry this from <see cref="ChosenSpellParams.DamageDivision"/>.
+    /// Legacy fixed-damage abilities can use an even split if no agent announced one.
     /// </para>
     /// </summary>
     public IReadOnlyList<Game.DamageAllocation>? DamageDivision { get; init; }

@@ -145,7 +145,7 @@ internal static class DefinedEffects
         layer != Layer.Abilities && def.Parts.Any(static p => p is LayerPart.Abilities);
 
     /// <summary>The parts of <paramref name="layer"/>, or all of them. A type-layer
-    /// carrier can continue in layers 6 and 7b (CR 613.6).</summary>
+    /// carrier can continue in layers 5, 6, and 7b (CR 613.6).</summary>
     public static void Apply(
         IDefinedEffect effect, ContinuousEffectsService effects, PermanentCharacteristics row, Layer? layer = null)
     {
@@ -155,6 +155,7 @@ internal static class DefinedEffects
         {
             var partLayer = part switch
             {
+                LayerPart.Color => Layer.Color,
                 LayerPart.Abilities => Layer.Abilities,
                 LayerPart.PtSet => Layer.PT_SetBase,
                 _ => own,
@@ -434,6 +435,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         _layer = layer;
         _bearer = bearer ?? throw new ArgumentNullException(nameof(bearer));
         _namesSource = namesSource;
+        HasLaterColor = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.Color);
         HasLaterBasePowerAndToughness = layer == Layer.Type && def.Parts.Any(part => part is LayerPart.PtSet);
     }
 
@@ -476,6 +478,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     public override Layer Layer => _layer;
 
     internal bool HasLaterBasePowerAndToughness { get; }
+    internal bool HasLaterColor { get; }
 
     /// <summary>Null for an attached boost and for an effect on the rules,
     /// which are logged without a card's name.</summary>
