@@ -18,14 +18,14 @@ public sealed class PaidGraveyardReturnTriggerFamily()
     private const string Return = ". If you do, return this card from your graveyard to your hand.";
     private static readonly ObjectEntersTriggerFamily Entries = new();
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (!text.StartsWith("Whenever ", StringComparison.Ordinal) || !text.EndsWith(Return, StringComparison.Ordinal)
             || card is not { Faces.Count: 0 } || !LineText.HasOneFace(card) || !LineText.IsA(card, "Instant")
             || text.IndexOf(Offer, StringComparison.Ordinal) is not (> 0 and var payment)) return null;
 
         var price = text[(payment + Offer.Length)..^Return.Length];
-        if (!IsOneColoredMana(price) || LineText.UnconditionalParagraph(card, text) is not { Face: null }
+        if (!IsOneColoredMana(price) || printed.Face is not null
             || Entries.Read(new Phrase(text[..payment], card), Grammar.Engine.Start()) is not { } trigger) return null;
 
         var frame = new TriggeredAbilityDef(trigger, new EffectDef.PayToReturnSelfFromGraveyard(new CostDef.Mana(price)))
