@@ -78,6 +78,35 @@ public sealed class SpellFaceGeneratorTests
     }
 
     [Fact]
+    public void ATemporaryLandPlayAndTrailingDrawComposeInPrintedOrder()
+    {
+        var row = Sorcery("You may play an additional land this turn.\nDraw a card.");
+
+        var generated = DefinitionGenerator.Generate(row);
+        generated.Refusals.Should().BeEmpty();
+        var card = generated.Card!;
+        card.Lines.Select(line => line.Line).Should().Equal(1, 2);
+        var assembled = card.Definition.Faces[0].Spell!;
+        assembled.Targets.Should().BeEmpty();
+        assembled.Effect.Should().BeOfType<EffectDef.Sequence>().Which.Steps
+            .Should().Equal(card.Lines.Select(line => line.Spell!.Effect));
+        card.Lines[1].Spell.Should().Be(Draws);
+    }
+
+    [Theory]
+    [InlineData("Draw a card.\nYou may play an additional land this turn.")]
+    [InlineData("You may play an additional land this turn.\nDraw two cards.")]
+    [InlineData("You may play an additional land this turn.\nDraw a card.\nDraw a card.")]
+    [InlineData("You may play an additional land this turn.\nTarget creature gets +3/+3 until end of turn.")]
+    [InlineData("Choose one —\n• You may play an additional land this turn.\n• Draw a card.")]
+    public void OtherSpellParagraphCombinationsRemainUnread(string text)
+    {
+        var result = DefinitionGenerator.Generate(Sorcery(text));
+        result.Card.Should().BeNull();
+        result.Refusals.Should().NotBeEmpty();
+    }
+
+    [Fact]
     public void ASecondSpell_OnTheFace_IsRefused_WithItsLineNumber_AndTheFirstIsNeverOverwritten()
     {
         var other = new SpellDef(Seq<TargetSpec>.Empty, new EffectDef.Draw(new QuantityDef.Fixed(2)));

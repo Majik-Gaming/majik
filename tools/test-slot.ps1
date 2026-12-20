@@ -11,13 +11,13 @@ never leaves fewer slots for "dotnet test".
 
   tools/test-slot.sh  --light -- tools/pr-shepherd.tests.sh
   tools/test-slot.ps1 -- dotnet test Majik.Core.Tests --no-build
-  tools/test-slot.ps1 -Slots 1 -- dotnet test Majik.sln --no-build
+  tools/test-slot.ps1 -Slots 1 -- dotnet test Majik.sln --no-build -m:1
   tools/test-slot.sh  -- dotnet test Majik.Core.Tests --no-build    (Git Bash)
   tools/test-slot.sh  -Timeout 3h -- dotnet test ...
 
-Slot count: -Slots, else $env:MAJIK_TEST_SLOTS, else 3; with --light it is
--Slots, else $env:MAJIK_TEST_SLOTS_LIGHT, else 4. Everyone on the machine should
-use the same counts. The command is a program, a .ps1 file, or a .sh file run
+Normal slots: at most 3. $env:MAJIK_TEST_SLOTS can set a lower ceiling;
+-Slots can lower the count for one call. Light slots use -Slots, else
+$env:MAJIK_TEST_SLOTS_LIGHT, else 4. The command is a program, a .ps1 file, or a .sh file run
 with Git Bash. The wrapper waits for a free slot, runs the command, and passes
 its output and exit code through (130 if Ctrl+C stopped it).
 
@@ -47,8 +47,10 @@ default) and a mini dump, unless the caller gives its own --blame-hang options:
 when no test finishes for that long, the project's TestResults folder keeps the
 tests that were running and the dump.
 
-A slot limits runs, not testhosts: "dotnet test" on a solution starts one per
-test project at once, so give a solution-wide run -m:1.
+One solution can start several testhosts. Direct "dotnet test" solution
+runs require -m:1 or its MSBuild equivalent before the run settings separator.
+This applies to explicit solutions and to directories where dotnet selects a solution.
+Name one test project to run it on its own.
 
 A slot is a file the wrapper holds open for writing. Windows closes the handle
 when the process ends, however it ends, so a killed or crashed wrapper cannot
@@ -585,8 +587,11 @@ $script:clock = [DateTime]::UtcNow
 function Get-Now {
     if (-not $env:MAJIK_TEST_SLOT_CLOCK) { return [DateTime]::UtcNow }
     try {
-        $ticks = [long](Get-Content -LiteralPath $env:MAJIK_TEST_SLOT_CLOCK -Raw)
-        $script:clock = New-Object DateTime($ticks, [DateTimeKind]::Utc)
+        $text = Get-Content -LiteralPath $env:MAJIK_TEST_SLOT_CLOCK -Raw
+        $ticks = 0L
+        if ([long]::TryParse($text, [ref]$ticks) -and $ticks -gt 0 -and $ticks -le [DateTime]::MaxValue.Ticks) {
+            $script:clock = [DateTime]::new($ticks, [DateTimeKind]::Utc)
+        }
     } catch { }   # being written: the last reading stands
     return $script:clock
 }
@@ -631,9 +636,9 @@ function Format-Seconds([int] $Seconds) {
 
 # " [held ...]" for a holder past its limit, else nothing. A record without a
 # limit is from a wrapper that enforces none: the default says when to look.
-function Format-Overdue($Record) {
+function Format-Overdue($Record, [DateTime] $Now) {
     if (-not $Record) { return }
-    $held = [int]((Get-Now) - (New-Object DateTime([long]$Record.since, [DateTimeKind]::Utc))).TotalSeconds
+    $held = [int]($Now - (New-Object DateTime([long]$Record.since, [DateTimeKind]::Utc))).TotalSeconds
     $limit = [int]$Record.limit
     $which = "its $(Format-Seconds $limit) limit"
     if (-not $limit) {
@@ -645,20 +650,21 @@ function Format-Overdue($Record) {
     " [held $(Format-Seconds $held), over $which]"
 }
 
-function Format-Holder([int] $Number, $Record) {
+function Format-Holder([int] $Number, $Record, [DateTime] $Now) {
     if (-not $Record) { return "slot ${Number}: holder unknown" }
     $since = New-Object DateTime([long]$Record.since, [DateTimeKind]::Utc)
-    $age = [Math]::Max(0, [int][Math]::Floor(((Get-Now) - $since).TotalSeconds))
+    $age = [Math]::Max(0, [int][Math]::Floor(($Now - $since).TotalSeconds))
     $age = if ($age -lt 60) { "$age s" } else { "$([Math]::Floor($age / 60)) min" }
     $words = Format-OldCommand ([string]$Record.command)
-    "slot ${Number}: pid $($Record.pid) since $($since.ToLocalTime().ToString('HH:mm:ss')), $age ago ($words)$(Format-Overdue $Record)"
+    "slot ${Number}: pid $($Record.pid) since $($since.ToLocalTime().ToString('HH:mm:ss')), $age ago ($words)$(Format-Overdue $Record $Now)"
 }
 
 function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string] $Kind) {
     $said = $false
     $overdue = @{}   # holders already named as over their limit
     $every = 300     # seconds between reports to a run that goes on waiting
-    $from = Get-Now
+    $now = Get-Now
+    $from = $now
     $report = $every
     while ($true) {
         $holders = @()
@@ -668,8 +674,8 @@ function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string]
             $stream = Open-Slot $path
             if (-not $stream) {
                 $record = Read-HeldRecord $path
-                $holders += Format-Holder $number $record
-                if ((Format-Overdue $record) -and -not $overdue["$($record.pid) $($record.since)"]) {
+                $holders += Format-Holder $number $record $now
+                if ((Format-Overdue $record $now) -and -not $overdue["$($record.pid) $($record.since)"]) {
                     $overdue["$($record.pid) $($record.since)"] = $news = $true
                 }
                 continue
@@ -679,10 +685,10 @@ function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string]
             $orphan = if ($record) { Get-OrphanedCommand $record }
             if (-not $orphan) { return $stream }
             $stream.Dispose()
-            $holders += (Format-Holder $number $record) + " [wrapper gone, pid $($orphan.ProcessId) still running]"
+            $holders += (Format-Holder $number $record $now) + " [wrapper gone, pid $($orphan.ProcessId) still running]"
         }
         # At once, every five minutes, and when a holder goes over its limit.
-        $waited = ((Get-Now) - $from).TotalSeconds
+        $waited = ($now - $from).TotalSeconds
         if (-not $said -or $news -or $waited -ge $report) {
             $so = ''
             if ($waited -ge $report) {
@@ -693,6 +699,7 @@ function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string]
             $said = $true
         }
         Start-Sleep -Seconds 1
+        $now = Get-Now
     }
 }
 
@@ -721,13 +728,89 @@ if ($next -ge $typed.Count) { Stop-Usage 'usage: test-slot.ps1 [--light] [-Slots
 $name = $typed[$next]
 $rest = @($typed | Select-Object -Skip ($next + 1))
 
+function Get-DotnetVerbIndex([string[]] $Arguments) {
+    for ($i = 0; $i -lt $Arguments.Count; $i++) {
+        if ($Arguments[$i] -notmatch '^-') { return $i }
+    }
+    return -1
+}
+
+function Test-SolutionDirectory([string] $Directory) {
+    $solutions = @(Get-ChildItem -LiteralPath $Directory -Filter '*.sln*' -File -Force -ErrorAction SilentlyContinue)
+    if ('.sln' -in $solutions.Extension -or '.slnx' -in $solutions.Extension) { return $true }
+    if ('.slnf' -notin $solutions.Extension) { return $false }
+
+    # The SDK selects a single local project ahead of an implicit solution filter.
+    $projects = @(Get-ChildItem -LiteralPath $Directory -Filter '*.*proj' -File -Force -ErrorAction SilentlyContinue |
+        Select-Object -First 2)
+    return $projects.Count -ne 1
+}
+
+function Assert-SerializedTest([string[]] $Arguments) {
+    # VSTest CLI options with a separate value: a filter, logger or output name
+    # can look like a project path or an MSBuild switch.
+    $valueOptions = @(
+        '-a', '--arch', '--artifacts-path', '--blame-crash-dump-type', '--blame-hang-dump-type', '--blame-hang-timeout',
+        '-c', '--configuration', '--collect', '-d', '--diag', '-e', '--environment', '-f', '--framework', '--filter',
+        '-l', '--logger', '-o', '--output', '--os', '-p', '--p', '/p', '-property', '--property', '/property',
+        '-r', '--runtime', '--results-directory', '-s', '--settings',
+        '--test-adapter-path', '-v', '--verbosity'
+    )
+    $explicit = $false
+    $solution = $false
+    $serial = $false
+    $parallel = $false
+    $end = [Array]::IndexOf([object[]]$Arguments, '--')
+    if ($end -lt 0) { $end = $Arguments.Count }
+    # MSBuild expands these before interpreting an option's value or node count.
+    if (@($Arguments | Select-Object -First $end) -match '^@') {
+        Stop-Usage 'dotnet test response files can hide the input and parallelism; pass the arguments directly' 2
+    }
+    for ($i = 0; $i -lt $end; $i++) {
+        $argument = $Arguments[$i]
+        if ($argument -in '-?', '-h', '--help', '/?') { return }
+        if ($argument -in $valueOptions) { $i++; continue }
+        if ($argument -match '^(?:--?|/)(?:m|maxcpucount)(?::(.*))?$') {
+            $nodes = 0
+            if ([int]::TryParse($Matches[1], [ref]$nodes) -and $nodes -eq 1) { $serial = $true } else { $parallel = $true }
+            continue
+        }
+        if ($argument -match '^--solution(?:[:=].*)?$') {
+            $solution = $true
+            if ($argument -eq '--solution') { $i++ }
+            continue
+        }
+        if ($argument -eq '--project') {
+            $i++
+            if ($i -ge $end) { break }
+            $argument = $Arguments[$i]
+        } elseif ($argument -match '^--project[:=](.*)$') {
+            $argument = $Matches[1]
+        } elseif ($argument -match '^(?:-|/[a-z][a-z0-9-]*(?::|$))') {
+            continue
+        }
+        if ($argument -match '\.sln[fx]?$') {
+            $solution = $true
+        } elseif (Test-Path -LiteralPath $argument -PathType Container -ErrorAction SilentlyContinue) {
+            $explicit = $true
+            if (Test-SolutionDirectory $argument) { $solution = $true }
+        } elseif ($argument -match '\.(?:[a-z]*proj|dll|exe)$') {
+            $explicit = $true
+        }
+    }
+
+    if (($solution -or (-not $explicit -and (Test-SolutionDirectory '.'))) -and (-not $serial -or $parallel)) {
+        Stop-Usage 'dotnet test on a solution requires -m:1 before -- and no conflicting MSBuild parallelism; or name one test project' 2
+    }
+}
+
 # A light slot is for runs that start no testhost: refuse one that plainly would.
 function Test-TestRun([string] $Program, [string[]] $Arguments) {
     $stem = [IO.Path]::GetFileNameWithoutExtension($Program)
     if ($stem -match '^(testhost(\..+)?|vstest\.console|xunit\.console.*)$') { return $true }
     if ($stem -eq 'dotnet') {
-        $verb = $Arguments | Where-Object { $_ -notmatch '^-' } | Select-Object -First 1
-        return $verb -in 'test', 'vstest' -or
+        $verbAt = Get-DotnetVerbIndex $Arguments
+        return ($verbAt -ge 0 -and $Arguments[$verbAt] -in 'test', 'vstest') -or
             [bool](@($Arguments) -match '(vstest\.console|testhost[\w.]*)\.dll$') -or
             [bool](@($Arguments) -match '^(-|--|/)(t|target):(.*[;,])?(Test|VSTest)([;,]|$)')
     }
@@ -739,9 +822,26 @@ if ($light -and (Test-TestRun $name $rest)) {
     Stop-Usage '--light is for runs that start no testhost; this one does, so run it without --light' 2
 }
 
-if (-not $slots) { $slots = if ($light) { $env:MAJIK_TEST_SLOTS_LIGHT } else { $env:MAJIK_TEST_SLOTS } }
-if (-not $slots) { $slots = if ($light) { '4' } else { '3' } }
-if ($slots -notmatch '^[1-9][0-9]{0,2}$') { Stop-Usage "the slot count must be a number from 1 to 999, not '$slots'" 2 }
+if ($light) {
+    if (-not $slots) { $slots = $env:MAJIK_TEST_SLOTS_LIGHT }
+    if (-not $slots) { $slots = '4' }
+    if ($slots -notmatch '^[1-9][0-9]{0,2}$') { Stop-Usage "the light slot count must be a number from 1 to 999, not '$slots'" 2 }
+} else {
+    $ceiling = $env:MAJIK_TEST_SLOTS
+    if (-not $ceiling) { $ceiling = '3' }
+    if ($ceiling -notmatch '^[1-3]$') { Stop-Usage 'MAJIK_TEST_SLOTS must be a number from 1 to 3' 2 }
+    if (-not $slots) { $slots = $ceiling }
+    if ($slots -notmatch '^[1-3]$' -or [int]$slots -gt [int]$ceiling) {
+        Stop-Usage "the normal slot count must be a number from 1 to $ceiling, not '$slots'" 2
+    }
+}
+
+$dotnetTest = $false
+if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
+    $verbAt = Get-DotnetVerbIndex $rest
+    $dotnetTest = $verbAt -ge 0 -and $rest[$verbAt] -eq 'test'
+    if ($dotnetTest) { Assert-SerializedTest @($rest | Select-Object -Skip ($verbAt + 1)) }
+}
 
 $DefaultLimit = 1800   # seconds
 $limit = $DefaultLimit
@@ -790,8 +890,7 @@ if ([IO.Path]::GetExtension($command.Source) -eq '.sh') {
 
 # A hang in "dotnet test" leaves evidence, before the limit stops the run.
 $passed = $rest
-if (-not $gitBash -and [IO.Path]::GetFileNameWithoutExtension($command.Name) -eq 'dotnet' -and $rest.Count -and $rest[0] -eq 'test' -and
-    -not @($rest -like '--blame-hang*')) {
+if (-not $gitBash -and $dotnetTest -and -not @($rest -like '--blame-hang*')) {
     $hang = [Math]::Max(1, [int][Math]::Floor($limit / 3))
     # Before "--": what follows it is run settings.
     $at = [Array]::IndexOf([object[]]$rest, '--')

@@ -236,8 +236,6 @@ Enduring Tenacity	ContinuousEffectsService	Factory:owner/name/args	-	-
 Enduring Tenacity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
 Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
-Esika's Chariot	TriggerManager	Factory:owner/name/args	-	-
-Esika's Chariot	ZoneService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
 Etali, Primal Storm	TriggerManager	Factory:owner/name/args	-	-
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
@@ -640,7 +638,6 @@ Prompto Argentum	ZoneService	Factory:owner/name/args	-	-
 Psychic Frog	ContinuousEffectsService	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
 Psychic Frog	ReplacementBus	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
 Psychic Frog	TriggerManager	Factory:owner/name/args	DimirMidrange | GoryoVengeance | GrixisReanimator	-
-Pugnacious Hammerskull	TriggerManager	Factory:owner/name/args	-	-
 Puresteel Paladin	TriggerManager	Factory:owner/name/args	-	-
 Pyromancer Ascension	Stack	Factory:owner/name/args	RubyStorm	-
 Pyromancer Ascension	TriggerManager	Factory:owner/name/args	RubyStorm	-

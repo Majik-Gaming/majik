@@ -52,6 +52,45 @@ Add one class in its own file under `Majik.Core.Api.Tests/DoneRecords/` implemen
 
 The comparisons run by ascending `Order`, with ties sorted by fully qualified type name using ordinal comparison. The existing activation, tapped-entry, trigger and definition comparisons run in that order (0, 10, 20, 50), followed by the default order for new comparisons. A comparison that cannot compare a line yet calls `build.NotCompared(line, kind)`: only a line still unclaimed when the build is done is counted. Use `build.Consumed` to share the installed abilities each comparison uses up. For a line that an existing comparison already owns, extend that comparison or move the whole line's check together.
 
+### Stock Commander admission audit
+
+`Majik.Console commander-audit` checks the four stock Commander decks tracked in [the first-four milestone](https://github.com/Majik-Gaming/majik.project/issues/183). The audit and full-game gate share the stock manifests and the production `DeckCheck`. The fixture is a local JSON array of deck objects with `Name` and `List`. List entries use `Name`, `Count`, and `IsCommander`. Each property may appear only once per object. The manifests verify the cards, counts, and commander flags for all four decks.
+
+The launcher rebuilds a clean checkout at the requested commit, verifies the checkout again, and publishes the reports after checking that it stayed clean and at that commit. The checks include untracked files regardless of how Git is configured to display them. Provide fixture and output paths outside the checkout.
+
+```powershell
+pwsh -File tools/commander-audit.ps1 -ExpectedRevision $revision -Fixture $fixture -Out $aggregate -DetailsOut $localDetails
+```
+
+For an existing build from that revision, the equivalent audit checks the loaded Console, Probes, Bot, API, and Core assembly revisions.
+
+```powershell
+dotnet run --project Majik.Console --no-build -- commander-audit --fixture $fixture --expect-revision $revision --out $aggregate
+```
+
+The aggregate has eight rows in deck and seat-count order, a manifest-set identifier, and problem and refusal counts. Format problems contribute to the admission verdict even when they have no card name. The optional detail report lists problem kinds and card names for local use. Exit code 0 means all eight rows passed, 1 means the completed audit found refusals, and 2 means the audit could not produce current evidence. The report records `gamesVerified: false` because completed games have their own evidence in the full-game gate.
+
+Compare two audits by supplying both reports and the expected full commit SHA for each revision. The command checks the stock manifest and all eight deck and seat rows against their private diagnostics before emitting aggregate changes.
+
+```powershell
+dotnet run --project Majik.Console --no-build -- commander-audit-compare `
+  --base-report $baseAggregate --base-details $baseDetails --expect-base-revision $baseRevision `
+  --candidate-report $candidateAggregate --candidate-details $candidateDetails --expect-candidate-revision $candidateRevision `
+  --out $comparison --expect-removals $expected
+```
+
+The optional local expectation is a JSON array of objects with `deck` and `cards` fields. List each affected deck once with the exact canonical names expected to leave its refusal set at both seat counts. An omitted deck expects no removals, and an empty array expects no removals from any deck. This mode requires zero new refusals and zero format problems in either audit. Use `--details-out` only for a local comparison with names. Exit code 0 means the comparison ran and the expectation, if supplied, matched. Exit code 1 publishes a comparison with an expectation mismatch. Exit code 2 leaves outputs untouched when an input fails validation or the comparison cannot be published. Two audit pairs with the same revision must agree on all findings.
+
+For local stock game acceptance, run the Windows launcher with the same revision and fixture.
+
+```powershell
+pwsh -File tools/commander-acceptance.ps1 -ExpectedRevision $revision -Fixture $fixture -Out $report
+```
+
+The launcher builds one isolated snapshot of the requested revision and runs the admission audit on it first. An admitted run requires evidence from all nine stock cases and eighteen distinct games. Each case plays seeds 0 and 1 at its exact ordered table. A game counts only with complete standings, its expected starter, and a terminal winner or rules draw. Safety-net draws and a turn cap with players still in the game fail acceptance. The launcher publishes only the aggregate and its checksum. The fixture, TRX, and detailed test logs stay local.
+
+Exit 0 means all eighteen games passed. Exit 1 means a completed admission or gameplay failure produced a current report. Exit 2 means the launcher could not verify or publish current evidence. Ordinary developer test runs can still omit the stock fixture.
+
 ### Whole-line family proofs (L10, #5380)
 
 1. Define a public concrete `WholeLineFamily` with a public parameterless constructor. In its source file declare the rules, issue, and any partitions and exclusions. It reads and renders the full printed line. The reader defaults to `ProofForm.PerCardGames`.

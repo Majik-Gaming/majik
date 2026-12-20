@@ -8,6 +8,8 @@ The portal is deprecated; this contract is kept only while `Majik.Server` builds
 
 When this gate fails (or you intentionally change the contract), regenerate the folder with `MAJIK_REGEN_OPENAPI=1` and filter `OpenApiContractDriftTests`.
 
+Legacy match report intake is retired. `GET /matches/{id}/can-report` returns `{"canReport":false}` to an authenticated player. `POST /matches/{id}/report` returns HTTP 503 with `reporting-unavailable` in the `MatchError.error` field for a valid submission. The legacy routes and DTOs stay in OpenAPI. Existing reports still advance through inbound GitHub webhooks and delivery notifications.
+
 Card snapshots and visible move observations carry `isToken` for tokens (CR 111.1). A move keeps the flag for the object identified by `cardId`, including the departure of a token that will cease to exist (CR 111.7, 704.5d). Standalone sources and participants have corresponding fields such as `sourceIsToken` and `attackerIsToken`. These booleans default to false when absent. Masked payloads omit them, and sacrifice events keep their existing `wasToken`.
 
 Battlefield card snapshots carry optional `goaderIds` in turn order beginning at the game's starting seat (CR 701.15). The list is public on face-down permanents and can include a departed seat until its goad expires (CR 708.2, 800.4m). The desktop uses the existing attack prompt and its per-defender requirement scores.

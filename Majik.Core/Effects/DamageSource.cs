@@ -8,7 +8,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
-/// <summary>CR 608.2h, 702.16e. The value-only qualities of a departed damage source used by prevention.</summary>
+/// <summary>CR 608.2b, 608.2h, 702.16. The effective qualities saved when a source leaves the battlefield.</summary>
 internal readonly record struct DamageSourceCharacteristics(
     ImmutableHashSet<CardType> Types,
     ImmutableHashSet<CardSubtype> Subtypes,
@@ -93,7 +93,7 @@ public sealed record DamageSourceInfo(
     bool PoisonToPlayers,
     int Toxic)
 {
-    /// <summary>The object explicitly named by the damage instruction (CR 400.7).</summary>
+    /// <summary>The exact object named by the instruction or remembered for the departed resolving source (CR 400.7).</summary>
     internal ObjectRef? Object { get; init; }
     internal ObjectSnapshot? LastKnown { get; init; }
 
@@ -123,7 +123,8 @@ public sealed record DamageSourceInfo(
     {
         var resolving = DamageSourceScope.Current;
         var departed = Departed(source, resolving);
-        return From(source, ControllerOf(source, resolving, departed), departed?.DamageKeywords ?? DamageKeywords.Of(source as Permanent));
+        return From(source, ControllerOf(source, resolving, departed),
+            departed?.DamageKeywords ?? DamageKeywords.Of(source as Permanent), departed?.Ref, departed);
     }
 
     /// <summary>CR 608.2h. An instruction naming the triggering permanent reads that object,

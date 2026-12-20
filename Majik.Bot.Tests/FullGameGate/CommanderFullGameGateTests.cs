@@ -1,15 +1,12 @@
 using System.Globalization;
 using System.Reflection;
-using System.Security.Cryptography;
-using System.Text;
-using System.Text.Json;
 using FluentAssertions;
 using Majik.Bot.Decks.Commander;
+using Majik.Bot.Probes;
 using Majik.Bot.Tests.Invariants;
 using Majik.Core.Api;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
-using Majik.Core.Rules;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -26,20 +23,8 @@ namespace Majik.Bot.Tests.FullGameGate;
 [Trait("NotAGuard", "Commander acceptance plays whole games")]
 public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
 {
-    private const int MaxTurns = 200;
-    private static readonly CommanderGateDeck Aurelia = BuiltIn("AureliaAggro");
-    private static readonly CommanderGateDeck Tasigur = BuiltIn("TasigurValue");
-    // MTGJSON deck exports TramplesaurusRex_FDC, ReignOfDragons_FDC, TemurRoar_TDC and AnimatedArmy_BLC.
-    // Each row of the UTF-8 manifest is card name, count, and commander flag (1 or 0), separated by tabs.
-    // Sort by ordinal name, then flag, and end every row with LF.
-    private static readonly IReadOnlyDictionary<string, string> StockManifests = new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        ["Tramplesaurus Rex"] = "CBB5201CC9EB7E828F13B9426BB6A3BB94527E2966203FEFDE7304F97940B5AB",
-        ["Reign of Dragons"] = "0AC9FD4DEC5D311EA18FC34B245EA35F10963D87528AEADF6B0DA0576749561E",
-        ["Temur Roar"] = "7A34B7EF6B2B6308ABE0ECD52B271430BBA2FB3A1392812ABD0C07EC25FE8CFC",
-        ["Animated Army"] = "6A6F3CA355CF5207DFEDC95FBB1199E26D51F0C0E45AC4F3BD9B02E940A85016",
-    };
-
+    private static readonly CommanderGateDeck Aurelia = BuiltIn(CommanderAcceptanceEvidence.Aurelia);
+    private static readonly CommanderGateDeck Tasigur = BuiltIn(CommanderAcceptanceEvidence.Tasigur);
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
@@ -87,13 +72,6 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
         monitor.LastPrompt.Should().Be((game.Alice.Name, nameof(IPlayerAgent.ChooseMulliganAsync)));
     }
 
-    [Fact]
-    public void AnAdmittedControlCannotStandInForAStockDeck()
-    {
-        var mislabeled = Aurelia with { Name = "Tramplesaurus Rex" };
-        Assert.Throws<InvalidDataException>(() => ConfirmStockList(mislabeled));
-    }
-
     [Theory]
     [InlineData("Tramplesaurus Rex", 2)]
     [InlineData("Tramplesaurus Rex", 4)]
@@ -105,20 +83,57 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
     [InlineData("Animated Army", 4)]
     public async Task AStockDeckFinishesAgainstBots(string deck, int seats)
     {
-        if (Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_FILE") is not { Length: > 0 } path) return;
-        var precons = await ReadPreconsAsync(path);
-        var table = Table(precons.Single(precon => precon.Name == deck), seats);
-        using var faults = FullGameGateRunner.CaptureHandlerFaults();
-        foreach (var seed in PreconSeeds()) await CheckGameAsync(table, seed);
+        if (await ReadStockAsync() is not { } stock) return;
+        await CheckStockAsync(Table(stock.Lists.Decks.Single(precon => precon.Name == deck), seats), stock.Identity);
     }
 
     [Fact]
     public async Task AllFourStockDecksFinishAtOneTable()
     {
-        if (Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_FILE") is not { Length: > 0 } path) return;
-        var precons = await ReadPreconsAsync(path);
+        if (await ReadStockAsync() is not { } stock) return;
+        await CheckStockAsync(stock.Lists.Decks, stock.Identity);
+    }
+
+    private static async Task<(StockCommanderLists Lists, CommanderEvidenceIdentity? Identity)?> ReadStockAsync()
+    {
+        var revision = Environment.GetEnvironmentVariable(CommanderAcceptanceEvidence.RevisionVariable);
+        var run = Environment.GetEnvironmentVariable(CommanderAcceptanceEvidence.RunVariable);
+        var required = revision is not null || run is not null;
+        if (Environment.GetEnvironmentVariable(CommanderAcceptanceEvidence.FixtureVariable) is not { Length: > 0 } path)
+        {
+            if (required) throw new InvalidDataException("Required stock game evidence needs the explicit fixture.");
+            return null;
+        }
+
+        if (required && (string.IsNullOrWhiteSpace(revision) || string.IsNullOrWhiteSpace(run)))
+            throw new InvalidDataException("Required stock game evidence needs the expected revision and run identifier.");
+        var lists = await StockCommanderLists.ReadAsync(path);
+        if (!required) return (lists, null);
+
+        var identity = new CommanderEvidenceIdentity(
+            CommanderAuditRevision.Require(revision!, typeof(CommanderFullGameGateTests).Assembly), lists.ManifestSetId, run!);
+        identity.RequireValid(lists);
+        return (lists, identity);
+    }
+
+    private async Task CheckStockAsync(IReadOnlyList<CommanderGateDeck> table, CommanderEvidenceIdentity? identity)
+    {
         using var faults = FullGameGateRunner.CaptureHandlerFaults();
-        foreach (var seed in PreconSeeds()) await CheckGameAsync(precons, seed);
+        if (identity is null)
+        {
+            foreach (var seed in PreconSeeds()) await CheckGameAsync(table, seed);
+            return;
+        }
+
+        var failures = new List<CommanderGameFailure>();
+        foreach (var seed in CommanderAcceptanceEvidence.Seeds)
+        {
+            var result = await PlayAsync(table, seed);
+            var observation = Observe(identity, result);
+            output.WriteLine(CommanderAcceptanceEvidence.ObservationLine(observation));
+            failures.AddRange(CommanderAcceptanceEvidence.Failures(observation));
+        }
+        failures.Should().BeEmpty("both required stock games must finish without faults or fallbacks");
     }
 
     private static int[] PreconSeeds() => Environment.GetEnvironmentVariable("MAJIK_COMMANDER_PRECON_SEEDS")
@@ -126,48 +141,9 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
             ? text.Split(',', StringSplitOptions.TrimEntries).Select(seed => int.Parse(seed, CultureInfo.InvariantCulture)).ToArray()
             : [0, 1];
 
-    private static async Task<CommanderGateDeck[]> ReadPreconsAsync(string path)
-    {
-        await using var stream = File.OpenRead(path);
-        var decks = await JsonSerializer.DeserializeAsync<CommanderGateDeck[]>(stream)
-            ?? throw new InvalidDataException("The Commander precon file contained no decks.");
-        decks.Select(deck => deck.Name).Should().BeEquivalentTo(StockManifests.Keys);
-        return decks.Select(ConfirmStockList).OrderBy(deck => deck.Name, StringComparer.Ordinal).ToArray();
-    }
-
-    private static CommanderGateDeck ConfirmStockList(CommanderGateDeck deck)
-    {
-        if (deck.List.Any(entry => entry.Count < 1 || string.IsNullOrWhiteSpace(entry.Name)
-                || entry.Name.IndexOfAny(['\t', '\r', '\n']) >= 0))
-            throw new InvalidDataException($"{deck.Name} has an invalid deck list entry.");
-
-        var canonical = deck.List.GroupBy(entry => (entry.Name, entry.IsCommander))
-            .Select(group => new DeckListEntry(group.Key.Name, group.Sum(entry => entry.Count), group.Key.IsCommander))
-            .OrderBy(entry => entry.Name, StringComparer.Ordinal).ThenBy(entry => entry.IsCommander).ToArray();
-        var manifest = new StringBuilder();
-        foreach (var entry in canonical)
-            manifest.Append(entry.Name).Append('\t').Append(entry.Count.ToString(CultureInfo.InvariantCulture))
-                .Append('\t').Append(entry.IsCommander ? '1' : '0').Append('\n');
-
-        var hash = Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(manifest.ToString())));
-        if (!StockManifests.TryGetValue(deck.Name, out var expected) || hash != expected)
-            throw new InvalidDataException($"{deck.Name} does not match the stock cards, counts and commander designations.");
-
-        return deck with { List = canonical };
-    }
-
     private async Task CheckGameAsync(IReadOnlyList<CommanderGateDeck> table, int seed)
     {
-        var result = await FullGameGateRunner.RunCommanderAsync(table, seed, MaxTurns, HangGuard.Bound);
-        var revision = typeof(GameFacade).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
-        output.WriteLine($"{revision} | {result.Game} | starter {result.Starter} | winner {result.Winner} | " +
-            $"{result.Turns} turns | {result.Events} events | {result.Elapsed.TotalSeconds:F1}s");
-        if (result.LastPrompt is { } prompt) output.WriteLine($"  Last prompt: {prompt.Seat} {prompt.Method}");
-        foreach (var row in result.CommanderStanding)
-            output.WriteLine($"  {row.Seat}: place {row.Place}, {row.Left?.ToString() ?? "still in"} {row.LeftOnTurn}");
-        foreach (var (signature, detail) in result.Signatures)
-            output.WriteLine($"  {signature}: {detail}");
-
+        var result = await PlayAsync(table, seed);
         result.Signatures.Should().BeEmpty($"{result.Game} must finish without faults, refusals, fallbacks or timeouts");
         result.Starter.Should().Be(FullGameGateRunner.SeatLetter(GameFacade.FirstPlayerSlot(seed, table.Count)).ToString());
         result.LastPrompt.Should().NotBeNull();
@@ -179,18 +155,57 @@ public sealed class CommanderFullGameGateTests(ITestOutputHelper output)
         IsTerminal(result).Should().BeTrue($"{result.Game} must end with a winner or a rules draw");
     }
 
-    private static bool IsTerminal(GateGameResult result)
+    private async Task<GateGameResult> PlayAsync(IReadOnlyList<CommanderGateDeck> table, int seed)
     {
-        if (result.CommanderStanding.Count == 0 || result.CommanderStanding.Any(row => row.Left is not null && row.LeftOnTurn is null))
-            return false;
-        var remaining = result.CommanderStanding.Where(row => row.Left is null).ToArray();
-        return remaining switch
-        {
-            [] => result.Winner == "draw",
-            [{ Place: 1 } winner] => result.Winner == winner.Seat,
-            _ => false,
-        };
+        var result = await FullGameGateRunner.RunCommanderAsync(table, seed, CommanderAcceptanceEvidence.MaxTurns, HangGuard.Bound);
+        var revision = typeof(GameFacade).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion;
+        output.WriteLine($"{revision} | {result.Game} | starter {result.Starter} | winner {result.Winner} | " +
+            $"{result.Turns} turns | {result.Events} events | {result.Elapsed.TotalSeconds:F1}s");
+        if (result.LastPrompt is { } prompt) output.WriteLine($"  Last prompt: {prompt.Seat} {prompt.Method}");
+        foreach (var row in result.CommanderStanding)
+            output.WriteLine($"  {row.Seat}: place {row.Place}, {row.Left?.ToString() ?? "still in"} {row.LeftOnTurn}");
+        foreach (var (signature, detail) in result.Signatures)
+            output.WriteLine($"  {signature}: {detail}");
+
+        return result;
     }
+
+    internal static CommanderGameObservation Observe(CommanderEvidenceIdentity identity, GateGameResult result)
+    {
+        string[] order = [result.Game.DeckA, result.Game.DeckB, .. result.Game.AdditionalDecks];
+        CommanderGamePrompt? prompt = null;
+        if (result.LastPrompt is { } last)
+        {
+            for (var i = 0; i < order.Length; i++)
+            {
+                var seat = CommanderAcceptanceEvidence.Seat(i);
+                if (last.Seat != $"{order[i]}-{seat}") continue;
+                prompt = new(seat, last.Method);
+                break;
+            }
+        }
+        return new(identity, order, result.Game.Seed, result.Starter, result.Winner, result.Turns, result.Events, prompt,
+            Standings(result), result.Signatures.Keys.Select(Fault).Distinct().Order().ToArray());
+    }
+
+    private static CommanderGameFailure Fault(string key) => key.Split('|', 2)[0] switch
+    {
+        "Draw" when key.StartsWith("Draw|LoopSafetyNet|", StringComparison.Ordinal) => CommanderGameFailure.SafetyNet,
+        "Timeout" => CommanderGameFailure.Timeout,
+        "Fallback" => CommanderGameFailure.Fallback,
+        "IllegalAnswer" => CommanderGameFailure.RejectedAnswer,
+        "HandlerFault" => CommanderGameFailure.HandlerFault,
+        "ContainedFault" => CommanderGameFailure.ContainedFault,
+        "SetupFault" => CommanderGameFailure.SetupFault,
+        "GameFault" => CommanderGameFailure.GameFault,
+        _ => CommanderGameFailure.OtherFault,
+    };
+
+    private static CommanderGameStanding[] Standings(GateGameResult result) =>
+        result.CommanderStanding.Select(row => new CommanderGameStanding(row.Seat, row.Place, row.Left, row.LeftOnTurn)).ToArray();
+
+    private static bool IsTerminal(GateGameResult result) =>
+        CommanderAcceptanceEvidence.IsTerminal(result.Winner, result.Turns, Standings(result));
 
     private static CommanderGateDeck[] Table(CommanderGateDeck first, int seats) => seats == 2
         ? [first, Tasigur]

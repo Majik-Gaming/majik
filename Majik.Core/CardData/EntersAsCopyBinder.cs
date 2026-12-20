@@ -1,4 +1,6 @@
+using System.Globalization;
 using System.Text.RegularExpressions;
+using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
@@ -8,8 +10,8 @@ namespace Majik.Core.CardData;
 
 /// <summary>
 /// CR 707.5 — the one reader of "You may have [this] enter as a copy of …,
-/// except …" (<see cref="EntersAsCopy"/>), and the one place its
-/// <see cref="EntersAsCopyReplacement"/> is registered.
+/// except …" (<see cref="EntersAsCopy"/>), and the binder for the replacement
+/// on legacy card builds.
 ///
 /// <para>A line whose "of …" is not read whole is not bound: the permanents
 /// offered are always the ones the line names. An exception or a later sentence
@@ -36,7 +38,7 @@ public static class EntersAsCopyBinder
         Options);
 
     private static readonly Regex What = new(
-        @"^(?:any|a|an|another) (?<kinds>[A-Za-z ]+?)(?<card> card)? (?<where>on the battlefield|you control|an opponent controls|in a graveyard|in your graveyard)$",
+        @"^(?:any|a|an|another) (?<kinds>[A-Za-z ]+?)(?<card> card)? (?<where>on the battlefield|you control|an opponent controls|in a graveyard|in your graveyard)(?: with power (?<power>0|[1-9][0-9]*) or greater)?\z",
         Options);
 
     // The exceptions of one line are joined with commas and "and".
@@ -80,7 +82,13 @@ public static class EntersAsCopyBinder
         var text = string.IsNullOrWhiteSpace(entity.OracleText)
             ? entity.Faces.FirstOrDefault(f => f.Name == card.Name)?.OracleText
             : entity.OracleText;
-        if (Read(text, card.Name)?.Line is not { } line) return false;
+        var printed = PrintedCopyLine(text);
+        if (printed is null) return false;
+        var reading = ReadPrinted(printed, card.Name);
+        if (reading.Line is not { } line) return false;
+        if (line.Sources.MinimumPower is not null && (reading.Unread.Count != 0
+            || LineText.UnconditionalParagraph(entity, LineText.Bare(printed)) is not { Face: null }))
+            return false;
 
         replacements.Register(new EntersAsCopyReplacement(card, line, effects, replacements, card.Name));
         if (card is Permanent permanent) permanent.ActiveEffects = effects;
@@ -91,11 +99,14 @@ public static class EntersAsCopyBinder
     /// Reads <paramref name="oracleText"/>; null when no line of it makes
     /// anything enter as a copy.
     /// </summary>
-    public static Reading? Read(string? oracleText, string name)
-    {
-        var printed = (oracleText ?? string.Empty).Split('\n').FirstOrDefault(l => Mentions.IsMatch(l));
-        if (printed is null) return null;
+    public static Reading? Read(string? oracleText, string name) =>
+        PrintedCopyLine(oracleText) is { } printed ? ReadPrinted(printed, name) : null;
 
+    private static string? PrintedCopyLine(string? oracleText) =>
+        (oracleText ?? string.Empty).Split('\n').FirstOrDefault(l => Mentions.IsMatch(l));
+
+    private static Reading ReadPrinted(string printed, string name)
+    {
         // Reminder text is no part of the line (CR 207.2a); a quoted ability and
         // the card's own name hold full stops and commas of their own.
         var text = Regex.Replace(printed, @"\s*\([^)]*\)", "");
@@ -140,7 +151,18 @@ public static class EntersAsCopyBinder
             "an opponent controls" => CopyFrom.Opponent,
             _ => CopyFrom.Anyone,
         };
-        return new CopySources(graveyard ? ZoneType.Graveyard : ZoneType.Battlefield, from, kinds);
+        int? minimumPower = null;
+        if (m.Groups["power"] is { Success: true } power)
+        {
+            // This qualifier compares a creature's current power on the battlefield.
+            if (graveyard || from != CopyFrom.You || kinds is not [{ Type: CardType.Creature, Subtype: null, Nonland: false }]
+                || !int.TryParse(power.ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var threshold))
+                return null;
+            minimumPower = threshold;
+        }
+
+        return new CopySources(graveyard ? ZoneType.Graveyard : ZoneType.Battlefield, from, kinds)
+            { MinimumPower = minimumPower };
     }
 
     private static CopyKind? Kind(string phrase)

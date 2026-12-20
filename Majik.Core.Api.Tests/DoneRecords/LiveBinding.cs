@@ -25,7 +25,8 @@ internal static class LiveBinding
 
     /// <summary>#6319 — the objects a definition's frames make, opened field by field (#6318 opened conditions and
     /// effects): every ability (a mana, activated or cost-modifying ability, the static marker), the costs they pay
-    /// the riders on mana, Ward bindings, and the replacement effects the frames register.</summary>
+    /// the riders on mana, Ward bindings, and the replacement effects the frames register. A typed spending
+    /// restriction is also opened so its predicate and captured filter are checked together.</summary>
     private static readonly Type[] OpenedInstalled =
         [typeof(IAbility), typeof(ICost), typeof(ManaRider), typeof(WardEffect), typeof(IReplacementEffect)];
 
@@ -108,6 +109,7 @@ internal static class LiveBinding
                 .All(i => Same(list[i], other[i], built, installed, depth + 1));
         }
         if (!(isRecord || type.IsNestedPrivate || expected is ITriggerCondition or IEffect || IsInstalledObject(type)
+                || expected is SpendRestriction { SpellFilter: not null }
                 || type.IsDefined(typeof(CompilerGeneratedAttribute), inherit: false)))
             return false;
         return FieldsOf(type).All(field => _unread is { } unread && field.DeclaringType == typeof(ManaAbility)

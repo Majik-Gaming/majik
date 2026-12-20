@@ -1,7 +1,10 @@
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Mana;
 
 namespace Majik.Core.CardText;
 
@@ -9,8 +12,8 @@ namespace Majik.Core.CardText;
 /// A printed line that is wholly "{T}: Add [mana]." (CR 605.1a): one colour, a choice of two to five colours, more than
 /// one mana of fixed colours, one mana of any color, or two to nine mana of any one color. The parameters are the mana as
 /// the citation names it: "G", "B or G or U", "CC", "any color", "3 of any one color". A line with another cost
-/// ("{1}, {T}: Add {U}{B}."), a rider ("… This land deals 1 damage to you.", "Spend this mana only …", "Activate only
-/// if …") or a counted amount ("X mana of any one color", "for each") is not this family's.
+/// ("{1}, {T}: Add {U}{B}."), a damage rider, an activation condition or a counted amount is another shape.
+/// One mana of any color may carry a restriction to casting a creature spell of a fixed named type (CR 106.4).
 /// </summary>
 public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 {
@@ -27,16 +30,20 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// activation (CR 106.4). The colour is chosen once for all of it, never one by one.</summary>
     public const string AnyOneColorMana = "any one color";
 
+    /// <summary>One mana of any color restricted to casting a creature spell of a named creature type.</summary>
+    public const string CreatureSpellMana = "any color for a named creature type";
+
+    private const string RestrictedParameters = "any color;";
+    private const string RestrictedHead = "{T}: Add one mana of any color. Spend this mana only to cast ";
+
     public TapForManaFamily() : base("tap-for-mana", "CR 605.1a", "CR 106.4") => Info = Info with
     {
         Item = "Majik-Gaming/majik#6516",
         Form = ProofForm.Scenarios,
-        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana],
-        Exclusions =
-        [
-            new ScenarioExclusion(Scenario.LastKnownInformation,
-                "CR 605.3b: a mana ability resolves immediately after it is activated, so its source cannot leave or change before it resolves"),
-        ],
+        Partitions = [FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana, CreatureSpellMana],
+        Exclusions = [.. new[] { FixedMana, ChoiceOfColours, AnyColorMana, AnyOneColorMana }
+            .Select(partition => new ScenarioExclusion(Scenario.LastKnownInformation,
+                "CR 605.3b: unrestricted mana is made immediately and does not read its source when spent", partition))],
     };
 
     private const string Symbol = @"\{[WUBRGC]\}";
@@ -65,6 +72,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// parameters the family does not read.</summary>
     public static string PartitionOf(LineReading reading) =>
         reading.Parameters == "any color" ? AnyColorMana
+        : RestrictedSubtype(reading.Parameters) is not null ? CreatureSpellMana
         : AnyOne.IsMatch(reading.Parameters) ? AnyOneColorMana
         : Choice.IsMatch(reading.Parameters) ? ChoiceOfColours
         : Fixed.IsMatch(reading.Parameters) ? FixedMana
@@ -74,7 +82,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// colours for "any color"; the five colours, each as many times over, for "3 of any one color". Empty for
     /// parameters the family does not read.</summary>
     public static IReadOnlyList<string> OptionsOf(string parameters) =>
-        parameters == "any color" ? AnyColor
+        parameters == "any color" || RestrictedSubtype(parameters) is not null ? AnyColor
         : AnyOne.Match(parameters) is { Success: true } any ? [.. AnyColor.Select(c => new string(c[0], int.Parse(any.Groups["n"].Value)))]
         : Choice.IsMatch(parameters) ? parameters.Split(" or ")
         : Fixed.IsMatch(parameters) ? [parameters]
@@ -82,6 +90,12 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
+        if (text.StartsWith(RestrictedHead, StringComparison.Ordinal))
+        {
+            return text.EndsWith('.') && PrintedSpendRestriction.ReadFixedCreatureSpell(text[RestrictedHead.Length..^1]) is { } subtype
+                && (card is null || LineText.UnconditionalParagraph(card, text) is { Face: null })
+                ? new LineReading(Name, RestrictedParameters + subtype) : null;
+        }
         if (Shape.Match(text) is not { Success: true } m) return null;
         if (m.Groups["any"].Success) return new LineReading(Name, "any color");
         if (m.Groups["amount"].Success) return new LineReading(Name, $"{Array.IndexOf(AmountWords, m.Groups["amount"].Value) + 2} of any one color");
@@ -95,6 +109,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     {
         var p = reading.Parameters;
         if (p == "any color") return "{T}: Add one mana of any color.";
+        if (RestrictedSubtype(p) is { } subtype)
+            return $"{RestrictedHead}{LineText.Article(subtype.ToString())} {subtype} creature spell.";
         if (AnyOne.Match(p) is { Success: true } any) return $"{{T}}: Add {AmountWords[int.Parse(any.Groups["n"].Value) - 2]} mana of any one color.";
         if (Fixed.IsMatch(p)) return $"{{T}}: Add {LineText.Symbols(p)}.";
         if (!Choice.IsMatch(p)) return null;
@@ -108,7 +124,16 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// activation makes.</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Self is not null || reading.Rest is not null || TryRender(reading) is null ? null : Seq.Of<AbilityDef>(
-            new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols))));
+            new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols)),
+                SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype ? CostSpellFilter.CreatureOfSubtype(subtype) : null));
+
+    private static CardSubtype? RestrictedSubtype(string parameters)
+    {
+        if (!parameters.StartsWith(RestrictedParameters, StringComparison.Ordinal)) return null;
+        var name = parameters.AsSpan(RestrictedParameters.Length);
+        return Enum.TryParse<CardSubtype>(name, out var subtype) && name.SequenceEqual(subtype.ToString())
+            && CreatureTypes.IsCreatureType(subtype) ? subtype : null;
+    }
 
     /// <summary>The record <see cref="Define"/> makes of its own outputs, and nothing else: a record with any other list
     /// of outputs, or with more to it than the outputs, is another shape.</summary>
@@ -116,13 +141,18 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (ability is not TapManaDef { Price: null, DamageToController: 0 } tap) return null;
         var options = tap.Outputs.Select(LineText.Letters).ToList();
-        var parameters = options.SequenceEqual(AnyColor) ? "any color"
+        var creatureSubtype = tap.SpendOnly?.CreatureSubtype;
+        var parameters = options.SequenceEqual(AnyColor) ? creatureSubtype is { } subtype
+                ? RestrictedParameters + subtype : "any color"
             : AmountOfAnyOneColor(options) is { } amount ? $"{amount} of any one color"
             : string.Join(" or ", options);
-        return Define(new LineReading(Name, parameters)) is { } defined && tap.Equals(defined[0])
-            ? new AbilitySourceCall(
-                $"WithAbility(new TapManaDef(Seq.Of({string.Join(", ", tap.Outputs.Select(DefinitionLiterals.Literal))})))")
-            : null;
+        if (Define(new LineReading(Name, parameters)) is not { } defined || !tap.Equals(defined[0])) return null;
+        var outputs = string.Join(", ", tap.Outputs.Select(DefinitionLiterals.Literal));
+        return creatureSubtype is { } creature
+            ? AbilitySourceCall.Needing($"WithAbility(new TapManaDef(Seq.Of({outputs}), SpendOnly: new CostSpellFilter.Both("
+                + $"new CostSpellFilter.Subtype(CardSubtype.{creature}), new CostSpellFilter.Type(CardType.Creature))))",
+                "Majik.Core.Cards.Types")
+            : new AbilitySourceCall($"WithAbility(new TapManaDef(Seq.Of({outputs})))");
     }
 
     /// <summary>The amount of "N mana of any one color" when <paramref name="options"/> are the five colours each made N

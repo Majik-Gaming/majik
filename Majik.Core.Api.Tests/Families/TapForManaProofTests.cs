@@ -17,7 +17,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// majik.project#124, Majik-Gaming/majik#6516 — the proof of the tap-for-mana line family (CR 605.1a, 106.4) in the scenarios
 /// of line-shape proof design 4.6. Every reading the pool prints is played on a built permanent
 /// (<see cref="TapForManaProof"/>) and every mutation of it is refused. The cells hold for each partition: one fixed mana,
-/// a choice of colours, any colour and an amount of any one colour. The named cards of the family are played by <see cref="TapForManaLinesInAGameTests"/>,
+/// a choice of colours, any colour, an amount of any one colour and mana restricted to a named creature type.
+/// The named cards of the family are played by <see cref="TapForManaLinesInAGameTests"/>,
 /// whose games the control-change, three-seat and copy cells repeat for each card of the partition; the mana ability of
 /// the permanent beyond the card is <see cref="TapForManaFamilyInAGameTests"/>.
 /// </summary>
@@ -30,6 +31,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     private const string Choice = TapForManaFamily.ChoiceOfColours;
     private const string Any = TapForManaFamily.AnyColorMana;
     private const string AnyOne = TapForManaFamily.AnyOneColorMana;
+    private const string Restricted = TapForManaFamily.CreatureSpellMana;
 
     public static TheoryData<LineReading> Readings()
     {
@@ -44,6 +46,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Any)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = AnyOne)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Restricted)]
     public Task Baseline_EveryReadingMakesExactlyItsOptions_OneActivationEach(LineReading reading) =>
         ProofRunner.For(new TapForManaProof()).Baseline(reading);
 
@@ -54,6 +57,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
         foreach (var reading in proof.PoolReadings)
         {
             var expected = reading.Parameters == "any color" ? Any
+                : reading.Parameters.StartsWith("any color;", StringComparison.Ordinal) ? Restricted
                 : reading.Parameters.EndsWith(" of any one color", StringComparison.Ordinal) ? AnyOne
                 : reading.Parameters.Contains(" or ", StringComparison.Ordinal) ? Choice
                 : Fixed;
@@ -61,7 +65,7 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
         }
 
         var byPartition = proof.PoolReadings.GroupBy(proof.PartitionOf).ToDictionary(g => g.Key, g => g.Count());
-        byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any, AnyOne]);
+        byPartition.Keys.Should().BeEquivalentTo([Fixed, Choice, Any, AnyOne, Restricted]);
         output.WriteLine($"{proof.PoolReadings.Count()} readings: " + string.Join(", ", byPartition.Select(p => $"{p.Key} {p.Value}")));
         proof.PoolReadings.Should().OnlyContain(r => TapForManaFamily.OptionsOf(r.Parameters).Count > 0);
         // Any colour is one reading: the five colours, a choice of one for each activation.
@@ -90,6 +94,8 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData("2 of any one color", "any color")]
     [InlineData("W or U or B or R", "W or U or B")]
     [InlineData("W or U or B or R", "W or U or B or R or G")]
+    [InlineData("any color;Dragon", "any color;Goblin")]
+    [InlineData("any color;Dragon", "any color")]
     public async Task AMutantThatChangesTheOptions_FailsTheCheckOfTheOriginal(string original, string mutant)
     {
         var runner = ProofRunner.For(new TapForManaProof());
@@ -103,10 +109,12 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(Choice)]
     [InlineData(Any)]
     [InlineData(AnyOne)]
+    [InlineData(Restricted)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Any)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = AnyOne)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Restricted)]
     public Task ControlChange_TheControllerAndNotTheOwnerGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ControlChange, TapForManaLinesInAGameTests.Plays, output);
 
@@ -115,10 +123,12 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(Choice)]
     [InlineData(Any)]
     [InlineData(AnyOne)]
+    [InlineData(Restricted)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Any)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = AnyOne)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Restricted)]
     public Task ThreeSeats_OnlyTheThirdSeatGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.ThreeSeats, TapForManaLinesInAGameTests.Plays, output);
 
@@ -127,10 +137,12 @@ public sealed class TapForManaProofTests(ITestOutputHelper output)
     [InlineData(Choice)]
     [InlineData(Any)]
     [InlineData(AnyOne)]
+    [InlineData(Restricted)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Fixed)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Choice)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Any)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = AnyOne)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Restricted)]
     public Task Copy_ATokenCopysControllerGetsTheMana(string partition) =>
         new TapForManaProof().Sweep(partition, Variant.Copy, TapForManaLinesInAGameTests.Plays, output);
 

@@ -62,7 +62,7 @@ namespace Majik.Core.CardData.Factories;
 ///   deterministic policy puts the <b>top</b> card into the caster's
 ///   <see cref="Player.Zones"/>.Hand and the <b>second</b> card into the
 ///   caster's graveyard. Both moves are raw zone manipulation (same
-///   posture as <see cref="ExploreFactory"/> / <see cref="PreordainFactory"/>'s
+///   posture as Explore / <see cref="PreordainFactory"/>'s
 ///   shape-only path); a future "agent picks which goes where" prompt
 ///   gates on a Brainstorm-shape pick-one-of-two gesture.
 ///
