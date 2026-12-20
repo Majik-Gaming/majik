@@ -4,6 +4,8 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.StateMachine;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -994,5 +996,33 @@ public class ThreeSeatEachOpponentTests
         Alice.Zones.Graveyard.Count.Should().Be(0);
         Bob.Zones.Graveyard.Count.Should().Be(2);
         Carol.Zones.Graveyard.Count.Should().Be(2);
+    }
+
+    /// <summary>Alice attacks Bob with an exerted Resolute Survivors and Bob's
+    /// Wall of Omens blocks it, so no combat damage reaches a player: the only
+    /// damage to a player is the trigger's 1 to each opponent (CR 102.3, 603.2,
+    /// 701.43a), once to Bob and once to Carol, and Alice gains 1 once.</summary>
+    [Fact]
+    [ThreeSeatProof("Resolute Survivors", 2, Each)]
+    public async Task ResoluteSurvivors_WheneverYouExertACreature_DealsOneToBothOpponents_AndYouGainOne()
+    {
+        var survivors = (Creature)_game.Place(Alice, "Resolute Survivors");
+        var wall = (Creature)_game.Place(Bob, "Wall of Omens");
+        foreach (var player in _game.Players) GiveLibrary(player, 2);
+        var damage = _game.Record<DamageDealtEvent>();
+        var life = _game.Record<LifeChangedEvent>();
+        _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(survivors, Bob)]));
+        _game.Script(Alice).QueueYesNo(true);
+        _game.Script(Bob).QueueBlockers(new BlockPlan([new BlockerDeclaration(wall, survivors)]));
+
+        await _game.RunTurnAsync(Alice);
+
+        damage.Where(e => e.TargetPlayer is not null).Select(e => (e.DamageType, e.SourceCard, e.TargetPlayer, e.Amount)).Should().BeEquivalentTo(
+                [(DamageType.Ability, (ICard?)survivors, (Player?)Bob, 1), (DamageType.Ability, (ICard?)survivors, (Player?)Carol, 1)],
+                "the only damage to a player: 1 from the creature to each opponent, none in combat");
+        BothOpponentsAreAt(19, "1 damage from the trigger, none from combat: Bob's Wall of Omens blocked (3 unblocked would leave him at 16)");
+        Alice.LifeTotal.Should().Be(21, "she gains 1 life, once");
+        life.Where(e => e.Player == Alice).Select(e => e.NewLife - e.PreviousLife).Should().Equal([1]);
+        survivors.Zone.Should().Be(ZoneType.Battlefield);
     }
 }

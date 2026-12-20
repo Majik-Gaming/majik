@@ -202,6 +202,27 @@ public class ThreeSeatAnOpponentControlsTests
         each[Alice].Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    /// <summary>Alice attacks Bob and exerts Vizier of the True, and chooses
+    /// Carol's Grizzly Bears: both opponents' Bears were the legal choices and
+    /// her own were not (CR 102.2, 603.2, 701.43a). Only Carol's is tapped.</summary>
+    [Fact]
+    [ThreeSeatProof("Vizier of the True", 2, An)]
+    public async Task VizierOfTheTrue_WheneverYouExertACreature_TapsACreatureOfEitherOpponent()
+    {
+        var vizier = (Creature)_game.Place(Alice, "Vizier of the True");
+        var each = GiveEach("Grizzly Bears");
+        foreach (var player in Everyone) for (var i = 0; i < 2; i++) _game.Place(player, "Island", ZoneType.Library);
+        _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(vizier, Bob)]));
+        _game.Script(Alice).QueueYesNo(true);
+        _game.Script(Alice).QueueTargets([each[Carol]]);
+
+        await _game.RunTurnAsync(Alice);
+
+        var asked = _game.Script(Alice).TargetRequestsSeen.Should().ContainSingle("one exert, one trigger target").Subject;
+        asked.LegalCandidates.Should().BeEquivalentTo([each[Bob], each[Carol]], "exactly the Bears an opponent controls");
+        OnlyCarolsWasHit(each, Hit.Tapped, tapped: false);
+    }
+
     // ── Activated abilities: target … an opponent controls ──────────────
 
     [Fact]
