@@ -176,6 +176,8 @@ Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicMana
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected sources and layer quantities share the rules view
+Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected control duration follows the keeper
+Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GrantedAbilitiesFollowControlInAGameTests	-	Basic land payment still works while a control effect holds
 @always	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	5.53	source/inventory
 Majik.Bot.Tests.Integration/**	Majik.Bot.Tests.Integration	class	GuardTraitTests	-	every guard class of the project carries the trait
 Majik.Bot.Tests.Integration/**/*.cs	Majik.Bot.Tests.Integration	touched	-	-	the classes of a changed test file run

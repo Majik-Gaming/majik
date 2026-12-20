@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Layers;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 
@@ -60,6 +61,34 @@ internal sealed class BoundDuration(
                 var other = term.Object == DurationObject.Source ? _affected : _source;
                 if (card is not Permanent left || OnBattlefield(other) is not Permanent right
                     || !powerReader.PowerAtMost(left, right)) return false;
+            }
+        }
+        return true;
+    }
+
+    /// <summary>CR 611.2b. Read duration terms whose facts the mana prefix projects.
+    /// A controller or power comparison would also need the projected layers.</summary>
+    internal bool? HoldsDuringManaPayment(ManaPaymentState payment)
+    {
+        if (Ended) return false;
+        foreach (var term in definition.Conditions)
+        {
+            var tracked = term.Object == DurationObject.Source ? _source : _affected;
+            if (OnBattlefield(tracked) is not { } card || payment.Unavailable.Contains(card)) return false;
+            switch (term.State)
+            {
+                case DurationState.OnBattlefield:
+                    break;
+                case DurationState.Tapped:
+                    if (card is not Permanent permanent || !permanent.IsTapped && !payment.Tapped.Contains(card)) return false;
+                    break;
+                case DurationState.HasCounter:
+                    if (term.Counter is not { } counter || card is not Permanent counted
+                        || counted.Counters.Count(counter) + payment.CounterChanges.GetValueOrDefault((counted, counter)) <= 0)
+                        return false;
+                    break;
+                default:
+                    return null;
             }
         }
         return true;

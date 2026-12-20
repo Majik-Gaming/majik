@@ -294,8 +294,13 @@ internal static class LegacyBoard
                 if (effect.StaticAbilityOf is { } staticSource
                     && (payment.Unavailable.Contains(staticSource) || staticSource.Zone != ZoneType.Battlefield && !effect.IsLive())
                     || !payment.Unavailable.IsEmpty && effect.TrackedCards.Any(payment.Unavailable.Contains)) continue;
-                if (effect is DefinedEffect { Condition: not null }
-                    or DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null })
+                if (effect is DefinedEffect { Condition: { } duration })
+                {
+                    var holds = duration.HoldsDuringManaPayment(payment);
+                    if (holds is null && effect.IsLive()) opaque++;
+                    if (holds != true) continue;
+                }
+                if (effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null })
                 {
                     opaque++;
                     continue;

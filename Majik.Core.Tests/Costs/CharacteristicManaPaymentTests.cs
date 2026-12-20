@@ -85,6 +85,51 @@ public sealed class CharacteristicManaPaymentTests
         gate.IsTapped.Should().Be(!altarFirst);
     }
 
+    [Fact]
+    public async Task AControlDurationDoesNotBlockUnrelatedBasicLandMana()
+    {
+        using var game = new TestGame();
+        var keeper = game.Place(game.Bob, "Sower of Temptation");
+        var stolen = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(stolen, game.Bob, keeper));
+        stolen.Controller.Should().BeSameAs(game.Bob);
+        var first = (Permanent)game.Place(game.Alice, "Forest");
+        var second = (Permanent)game.Place(game.Alice, "Forest");
+
+        var total = TotalCost.OfMana(ManaCost.Parse("GG"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var plan = Payment.PlanWith(total, context, [ManaAbilityUse.Of(first, 0), ManaAbilityUse.Of(second, 0)]);
+
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().BeTrue();
+        first.IsTapped.Should().BeTrue();
+        second.IsTapped.Should().BeTrue();
+        stolen.Controller.Should().BeSameAs(game.Bob);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SacrificingAControlDurationSourceReturnsThePowerWitnessBeforeTheNextActivation(bool altarFirst)
+    {
+        using var game = new TestGame();
+        var keeper = game.Place(game.Alice, "Sower of Temptation");
+        var stolen = (Permanent)game.Place(game.Bob, "Shivan Dragon");
+        game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(stolen, game.Alice, keeper));
+        stolen.Controller.Should().BeSameAs(game.Alice);
+        var altar = game.Place(game.Alice, "Phyrexian Altar");
+        var gate = PowerGate(game);
+
+        var total = TotalCost.OfMana(ManaCost.Parse("WB"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var sacrifice = ManaAbilityUse.Of(altar, 0) with { CostObjects = [keeper] };
+        var black = ManaAbilityUse.Of(gate, 0);
+        var plan = Payment.PlanWith(total, context, altarFirst ? [sacrifice, black] : [black, sacrifice]);
+
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().Be(!altarFirst);
+        stolen.Controller.Should().BeSameAs(altarFirst ? game.Alice : game.Bob);
+        keeper.Zone.Should().Be(altarFirst ? ZoneType.Battlefield : ZoneType.Graveyard);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
