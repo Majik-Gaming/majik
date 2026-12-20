@@ -70,6 +70,7 @@ public sealed class SacrificeSourceFixedDrawProof : WholeLineProof<SacrificeSour
     }
 }
 
+[Trait("Category", "Guard")]
 [PlaysFamily(SacrificeSourceFixedDrawFamily.FamilyName)]
 public sealed class SacrificeSourceFixedDrawInAGameTests(ITestOutputHelper output)
 {
