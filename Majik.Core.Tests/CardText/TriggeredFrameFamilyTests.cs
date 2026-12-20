@@ -56,11 +56,11 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Theory]
-    [InlineData("Haste")]
-    [InlineData("Station\\n8+ | Flying\\n" + Enrage)]
-    [InlineData("Equipped creature has \u201cFlying\\n" + Enrage + "\\nTrample.\u201d")]
-    [InlineData("Choose one \u2014\\n\u2022 " + Enrage)]
-    public void RecipientDamageProofRequiresItsOwnCompleteParagraph(string oracle)
+    [InlineData("Haste", false)]
+    [InlineData("Station\n8+ | Flying\n" + Enrage, true)]
+    [InlineData("Equipped creature has \u201cFlying\n" + Enrage + "\nTrample.\u201d", true)]
+    [InlineData("Choose one \u2014\n\u2022 " + Enrage, true)]
+    public void RecipientDamageProofRequiresItsOwnCompleteParagraph(string oracle, bool hasScopedMatch)
     {
         var own = Creature();
         own.OracleText = Enrage;
@@ -68,6 +68,10 @@ public sealed class TriggeredFrameFamilyTests
         row.OracleText = oracle;
         var family = new TriggeredLineFamily();
 
+        var occurrences = PrintedLines.Of(row)
+            .Where(line => line.Parts.Any(part => part.Text.EndsWith(Enrage, StringComparison.Ordinal))).ToArray();
+        occurrences.Should().HaveCount(hasScopedMatch ? 1 : 0);
+        foreach (var occurrence in occurrences) family.Read(row, occurrence).Should().BeNull();
         family.Read(row, Enrage).Should().BeNull();
         family.Uncite(family.Cite(family.Read(own, Enrage)!), row).Should().BeNull();
         OracleTriggeredAbilityBinder.InstallsFrame(row, Enrage).Should().BeFalse();
