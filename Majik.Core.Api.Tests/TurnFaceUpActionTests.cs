@@ -31,7 +31,7 @@ public sealed class TurnFaceUpActionTests
         return (table, faceDown);
     }
 
-    private static ManifestedCreature Manifest(LiveTable table, string card)
+    internal static ManifestedCreature Manifest(LiveTable table, string card)
     {
         var game = table.Facade;
         using var scope = game.Game.EnterScope();
