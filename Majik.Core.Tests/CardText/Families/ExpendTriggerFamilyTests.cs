@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -90,5 +91,53 @@ public sealed class ExpendTriggerFamilyTests
         frame!.When.Should().Be(new TriggerDef.Expend(4));
         frame.If.Should().Be(new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature)));
         Render(frame).Should().Be(line);
+    }
+
+    private const string OpponentDamage = "Whenever you expend 4, this creature deals 2 damage to each opponent.";
+
+    [Theory]
+    [InlineData(4, 2, "this creature")]
+    [InlineData(7, 3, "Zz Fixture Raccoon")]
+    public void TheFixedEachOpponentShapeRoundTripsAsUntargetedSourceDamage(int threshold, int amount, string self)
+    {
+        var line = $"Whenever you expend {threshold}, {self} deals {amount} damage to each opponent.";
+        var frame = Assert.IsType<TriggeredAbilityDef>(Read(line));
+        frame.When.Should().Be(new TriggerDef.Expend(threshold));
+        frame.Targets.Should().BeEmpty();
+        frame.Effect.Should().Be(new EffectDef.DealDamage(DamagedPlayers.Opponents, QuantityDef.Of(amount))
+        {
+            PrintedSource = self,
+        });
+        Render(frame).Should().Be(line);
+    }
+
+    [Theory]
+    [InlineData("this creature", "target creature")]
+    [InlineData("this creature", "Unrelated Raccoon")]
+    [InlineData("each opponent", "each player")]
+    [InlineData("each opponent", "target opponent")]
+    [InlineData("each opponent", "each opponent and each creature")]
+    [InlineData("deals 2 damage", "deals 02 damage")]
+    [InlineData("deals 2 damage", "deals 0 damage")]
+    [InlineData("deals 2 damage", "deals X damage")]
+    [InlineData("deals 2 damage", "may deal 2 damage")]
+    [InlineData("this creature deals", "if you control a creature, this creature deals")]
+    [InlineData("Whenever you expend 4", "Whenever you cast a creature spell")]
+    public void DifferentDealersRecipientsOrTriggerShapesStayUnread(string printed, string alternative) =>
+        Read(OpponentDamage.Replace(printed, alternative, StringComparison.Ordinal)).Should().BeNull();
+
+    [Theory]
+    [InlineData("Station\n8+| Flying\n" + OpponentDamage)]
+    [InlineData("Target creature gains “Flying\n" + OpponentDamage + "”")]
+    [InlineData("Equipped creature has “{T}: Create a Dragon token with “Flying\n" + OpponentDamage + "””")]
+    [InlineData("Choose one —\n• " + OpponentDamage + "\n• Draw a card.")]
+    public void AScopedDamageParagraphIsNotAnOwnedLine(string oracle)
+    {
+        var row = Row("Zz Fixture Raccoon", text: oracle);
+        var family = new TriggeredLineFamily();
+        family.Read(row, OpponentDamage).Should().BeNull();
+        Grammar.Engine.ReadLine<LineReading>(OpponentDamage, row, out _).Should().BeNull();
+        foreach (var occurrence in PrintedLines.Of(row))
+            family.Read(row, occurrence).Should().BeNull();
     }
 }

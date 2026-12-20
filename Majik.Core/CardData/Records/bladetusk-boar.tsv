@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bladetusk Boar	hash	523c97ed1c426682	
+Bladetusk Boar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Boar 3/2
+Bladetusk Boar	1	family:color-evasion(intimidate)	Intimidate

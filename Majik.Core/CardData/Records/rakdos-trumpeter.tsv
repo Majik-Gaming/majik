@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rakdos Trumpeter	hash	5db9fbd5d4face18	
+Rakdos Trumpeter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Shaman 1/3
+Rakdos Trumpeter	1	family:combat-keyword(menace)	Menace
+Rakdos Trumpeter	2	family:pump-until-end-of-turn(fixed-self-power;2;0;{3}{R})	{3}{R}: This creature gets +2/+0 until end of turn.

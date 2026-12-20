@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foxfire Oak	hash	e2545701d84bee19	
+Foxfire Oak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G} Creature — Treefolk Shaman 3/6
+Foxfire Oak	1	family:pump-until-end-of-turn(fixed-self-power;3;0;{R/G}{R/G}{R/G})	{R/G}{R/G}{R/G}: This creature gets +3/+0 until end of turn.
