@@ -2653,6 +2653,75 @@
    "run": 50551209432
   },
   {
+   "name": "6669-qualified-entry-copy",
+   "pr": 6669,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "fbaff19d94873d479f2e199d50c475f92d9f9b46",
+   "digest": "cbfab213b0954caf961aa32da07280570bcbb5831050d6af5911d3287649ddfc",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.QualifiedCreatureEntryCopyInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.EntersAsCopyPoolGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.EntersAsCopyTerminationGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.QualifiedEntryCopyReaderTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.CopiedDefinitionCardsGuardTests",
+     "methods": [
+      "EveryFrameOfEveryDefinitionCard_IsOnItsTokenCopy_AndOnAPermanentThatBecomesItsCopy"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.DefinitionCaseRegistryTests",
+     "methods": [
+      "EveryRecordOfADefinition_HasExactlyOneExample"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.DefinitionFrameBuildGuardTests",
+     "methods": [
+      "EveryDefinitionCardTheGameKnows_IsBuiltByNameThroughTheOneRoute_AndHoldsWhatItsFramesSay"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/QualifiedCreatureEntryCopyInAGameTests.cs",
+    "Majik.Core.Tests/CardData/EntersAsCopyPoolGuardTests.cs",
+    "Majik.Core.Tests/CardData/EntersAsCopyTerminationGuardTests.cs",
+    "Majik.Core.Tests/CardData/QualifiedEntryCopyReaderTests.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-qualified-creature-entry-copy.tsv",
+    "Majik.Core/CardData/Defined/Generated/DeceptiveFrostkite.cs",
+    "Majik.Core/CardData/EntersAsCopyBinder.cs",
+    "Majik.Core/CardData/Records/deceptive-frostkite.tsv",
+    "Majik.Core/CardText/Families/QualifiedCreatureEntryCopyFamily.cs",
+    "Majik.Core/Definitions/Frames/QualifiedCreatureEntryCopyDef.cs",
+    "Majik.Core/Effects/CopyEffects.cs",
+    "Majik.Core/Effects/EntersAsCopy.cs",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50558765003,
+   "candidate": true
+  },
+  {
    "name": "haven-full-admission-6673",
    "pr": 6673,
    "base": "761c510db576d3d31e7a185651c93a8428ac6327",

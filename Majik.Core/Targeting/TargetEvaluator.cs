@@ -129,13 +129,28 @@ public static class TargetEvaluator
               && o is Majik.Core.Spells.ISpell self && ReferenceEquals(self.Card, chooser.Source)) return false;
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
             ? card.Ref == origin : ReferenceEquals(o, chooser.Source))) return false;
-        if (!TargetCandidateService.IsTargetableBy(o, chooser.Controller, chooser.Source)) return false;
+        if (!CanTarget(o, chooser)) return false;
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the
         // filter itself (a card's own pool may hold what the phrase reader does
         // not model), so the phrase is read only when it is the filter.
         return spec.Filter is ZoneSelector { Zone: ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
             or CustomSelector or ObjectsSelector or DefendingPlayerSelector
             || TargetCandidateService.IsLegalChoice(o, spec.Description, chooser.Controller);
+    }
+
+    internal static bool CanTarget(object target, TargetChooser chooser) =>
+        TargetCandidateService.IsTargetableBy(target, chooser.Controller, SourceForTargetability(chooser));
+
+    private static object? SourceForTargetability(TargetChooser chooser)
+    {
+        if (chooser.SourceIsSpell || chooser.Source is not Card card || chooser.SourceObject is not { } source
+            || card.Ref == source) return chooser.Source;
+
+        // CR 608.2b, 702.16b: check qualities of the exact departed source of the ability.
+        if (card.Memory?.Of(source) is { Zone: Zones.ZoneType.Battlefield } departed) return departed;
+
+        // CR 708.8: an object turned face up may have a different card representing it.
+        return chooser.Controller.Game?.TryGet(source) ?? card;
     }
 
     /// <summary>Whether <paramref name="target"/> is a candidate for

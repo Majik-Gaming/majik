@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deceptive Frostkite	hash	e4dd591d2b5c456e	
+Deceptive Frostkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Creature — Dragon 1/1
+Deceptive Frostkite	1	family:combat-keyword(flying)	Flying
+Deceptive Frostkite	2	family:qualified-creature-entry-copy(4)	You may have this creature enter as a copy of a creature you control with power 4 or greater, except it's a Dragon in addition to its other types and it has flying.
