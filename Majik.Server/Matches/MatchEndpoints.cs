@@ -88,17 +88,12 @@ public static class MatchEndpoints
             // match-in-progress: the full-information replay is for finished matches.
             .Produces<MatchError>(StatusCodes.Status409Conflict);
 
-        // In-app issue report (Slice 1). Allowlisted match participants snapshot
-        // replay + full-reveal state + client telemetry into a labelled GitHub
-        // issue. Returns 201 with the created issue ref. Annotate the response
-        // so ng-openapi-gen emits a typed ReportIssueResponse on the client.
+        // Report intake is retired. Keep the legacy operation and DTOs in OpenAPI.
         group.MapPost("/{id:guid}/report", Report)
             .WithName("ReportMatch")
             .Produces<ReportIssueResponse>(StatusCodes.Status201Created);
 
-        // Whether the caller may file a report on this match (allowlisted tester
-        // seated in the match). Drives the portal's Report-button visibility, so
-        // the button only renders for someone who is actually allowed to report.
+        // Existing clients use this to hide the report button.
         group.MapGet("/{id:guid}/can-report", CanReport)
             .WithName("CanReportMatch")
             .Produces<CanReportResponse>(StatusCodes.Status200OK);
@@ -181,38 +176,10 @@ public static class MatchEndpoints
             : ErrorToResult(r.Error!);
     }
 
-    private static async Task<IResult> CanReport(
-        Guid id, ClaimsPrincipal user,
-        [FromServices] IssueReportService? svc, CancellationToken ct)
-    {
-        // Reporting unavailable (no Mongo / DI) → simply not allowed; the portal
-        // hides the button. Never an error — this only gates UI visibility.
-        if (svc == null) return Results.Ok(new CanReportResponse(false));
-        var sub = SubOf(user); if (sub == null) return Results.Unauthorized();
-        return Results.Ok(new CanReportResponse(await svc.CanReportAsync(sub, id, ct)));
-    }
+    private static IResult CanReport(Guid id) => Results.Ok(new CanReportResponse(false));
 
-    private static async Task<IResult> Report(
-        Guid id, ReportIssueRequest body, ClaimsPrincipal user,
-        [FromServices] IssueReportService? svc, CancellationToken ct)
-    {
-        if (svc == null) return MongoUnavailable();
-        var sub = SubOf(user); if (sub == null) return Results.Unauthorized();
-
-        var r = await svc.CreateAsync(sub, id, body, ct);
-        if (r.IsSuccess)
-            return Results.Created($"/matches/{id}/report/{r.Value!.ReportId}", r.Value);
-
-        return r.Failure switch
-        {
-            ReportFailure.NotAllowlisted => Results.Json(new { error = "not-allowlisted" }, statusCode: StatusCodes.Status403Forbidden),
-            ReportFailure.NotParticipant => Results.Json(new { error = "forbidden" }, statusCode: StatusCodes.Status403Forbidden),
-            ReportFailure.RateLimited    => Results.Json(new { error = "rate-limited" }, statusCode: StatusCodes.Status429TooManyRequests),
-            ReportFailure.MatchNotFound  => Results.Json(new { error = "match-not-found" }, statusCode: StatusCodes.Status404NotFound),
-            ReportFailure.GitHubFailed   => Results.Json(new { error = "issue-create-failed" }, statusCode: StatusCodes.Status502BadGateway),
-            _ => Results.Problem("unknown"),
-        };
-    }
+    private static IResult Report(Guid id, ReportIssueRequest body) =>
+        Results.Json(new MatchError("reporting-unavailable"), statusCode: StatusCodes.Status503ServiceUnavailable);
 
     private static async Task<IResult> List(
         [FromQuery] string? visibility,
