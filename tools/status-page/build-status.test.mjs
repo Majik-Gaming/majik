@@ -64,6 +64,16 @@ test('builds a page showing the commit, with catalog text escaped in the embedde
   assert.equal(embedded(html).shared[0].text, 'Draw a card. </script><img src=x>');
 });
 
+test('preserves literal template markers in catalog text', () => {
+  const catalog = tables();
+  const text = 'Keep {{client}} {{commander}} {{data}} {{styles}} {{tiles}} {{date}} {{short}} {{commit}} as printed.';
+  catalog['rows.tsv'][1][0] = text;
+  const { status, stderr, html } = build(catalog);
+  assert.equal(status, 0, stderr);
+  assert.equal(embedded(html).shared[0].text, text);
+  assert.doesNotThrow(() => new Function(html.split('<script>')[1].split('</script>')[0]));
+});
+
 test('outside CI the page shows the HEAD of this checkout', () => {
   const { status, stderr, html } = build(tables(), '');
   assert.equal(status, 0, stderr);

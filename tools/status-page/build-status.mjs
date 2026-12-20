@@ -134,12 +134,16 @@ try {
   fail(`commander-progress.json: ${error.message}`);
 }
 const source = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
-const html = source('status.html')
-  .replaceAll('{{commit}}', commit).replace('{{short}}', commit.slice(0, 9)).replace('{{date}}', date)
-  .replace('{{tiles}}', tiles).replace('{{data}}', () => JSON.stringify(data).replace(/</g, '\\u003c'))
-  .replace('{{commander}}', () => commander)
-  .replace('{{styles}}', () => source('status.css'))
-  .replace('{{client}}', () => source('status-client.js'));
+const slots = {
+  commit, short: commit.slice(0, 9), date, tiles, commander,
+  data: JSON.stringify(data).replace(/</g, '\\u003c'),
+  styles: source('status.css'),
+  client: source('status-client.js'),
+};
+const html = source('status.html').replace(/\{\{(\w+)\}\}/g, (_, name) => {
+  if (!Object.hasOwn(slots, name)) fail(`Unknown status page template slot: ${name}`);
+  return slots[name];
+});
 fs.mkdirSync(path.dirname(path.resolve(out)), { recursive: true });
 fs.writeFileSync(out, html);
 console.log(`wrote ${path.basename(out)}: ${Math.round(Buffer.byteLength(html) / 1024)} KB, ${rows.length} rows, ${shared.length} shared, ${families.length} families, commit ${commit.slice(0, 9)}`);
