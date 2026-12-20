@@ -1638,6 +1638,7 @@ public sealed class TurnDriver
         // 4. "Until end of turn" continuous effects expire (CR 514.2).
         _game?.ExpireMonarchRestrictions();
         _continuousEffects?.ExpireEndOfTurn();
+        _landDropTracker.ExpireTurnCaps();
         foreach (var player in _players) player.ExpireManaPaymentPermissions();
         // #4415 — and "this turn" casting restrictions (Orim's Chant).
         Majik.Core.Rules.CastingRestrictions.EndTurn();

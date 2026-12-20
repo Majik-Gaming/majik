@@ -67,15 +67,11 @@ public static class CloakEffect
         var top = Fx.LookAtTopN(controller, 1);
         if (top.Count == 0) return null;
 
-        var toCloak = top[0];
-        controller.Zones.Library.RemoveCard(toCloak);
-
-        return CloakCard(controller, toCloak, zones);
+        return CloakCard(controller, top[0], zones);
     }
 
     /// <summary>
-    /// CR 702.168 — cloak <paramref name="card"/> (already removed from its
-    /// previous zone) under <paramref name="controller"/>: build the shared
+    /// CR 702.168 — cloak <paramref name="card"/> under <paramref name="controller"/>: build the shared
     /// face-down 2/2 wrapper (which its controller may turn face up for its mana
     /// cost if it's a creature card, as a special action, CR 116.2b, 701.40b) and layer the
     /// cloak ward {2} (CR 702.168a) onto it. Exposed for callers (e.g.

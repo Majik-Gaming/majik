@@ -66,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 ///        controller may play an additional land this turn. v1 again
 ///        auto-accepts (Ramp). The cap bump uses the same
 ///        <see cref="LandDropTracker.SetMaxLandDropsThisTurn"/> additive
-///        pattern as <see cref="ExploreFactory"/>:
+///        pattern as Explore:
 ///        <c>current + 1</c>. <see cref="LandDropTracker.ResetTurn"/>
 ///        clears the bump on turn change so multi-turn carry-over isn't
 ///        possible.
@@ -94,7 +94,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Players.Agents.IPlayerAgent.ChooseYesNoAsync"/>.
 /// - <b>Agent-driven "may play extra land" prompt</b> — v1 auto-accepts.
 ///   Same "Ramp is always good" simplification carried by
-///   <see cref="ExploreFactory"/>.
+///   Explore.
 /// </summary>
 [CardName("Sword of Forge and Frontier")]
 public static class SwordOfForgeAndFrontierFactory

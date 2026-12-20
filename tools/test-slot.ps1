@@ -636,9 +636,9 @@ function Format-Seconds([int] $Seconds) {
 
 # " [held ...]" for a holder past its limit, else nothing. A record without a
 # limit is from a wrapper that enforces none: the default says when to look.
-function Format-Overdue($Record) {
+function Format-Overdue($Record, [DateTime] $Now) {
     if (-not $Record) { return }
-    $held = [int]((Get-Now) - (New-Object DateTime([long]$Record.since, [DateTimeKind]::Utc))).TotalSeconds
+    $held = [int]($Now - (New-Object DateTime([long]$Record.since, [DateTimeKind]::Utc))).TotalSeconds
     $limit = [int]$Record.limit
     $which = "its $(Format-Seconds $limit) limit"
     if (-not $limit) {
@@ -650,20 +650,21 @@ function Format-Overdue($Record) {
     " [held $(Format-Seconds $held), over $which]"
 }
 
-function Format-Holder([int] $Number, $Record) {
+function Format-Holder([int] $Number, $Record, [DateTime] $Now) {
     if (-not $Record) { return "slot ${Number}: holder unknown" }
     $since = New-Object DateTime([long]$Record.since, [DateTimeKind]::Utc)
-    $age = [Math]::Max(0, [int][Math]::Floor(((Get-Now) - $since).TotalSeconds))
+    $age = [Math]::Max(0, [int][Math]::Floor(($Now - $since).TotalSeconds))
     $age = if ($age -lt 60) { "$age s" } else { "$([Math]::Floor($age / 60)) min" }
     $words = Format-OldCommand ([string]$Record.command)
-    "slot ${Number}: pid $($Record.pid) since $($since.ToLocalTime().ToString('HH:mm:ss')), $age ago ($words)$(Format-Overdue $Record)"
+    "slot ${Number}: pid $($Record.pid) since $($since.ToLocalTime().ToString('HH:mm:ss')), $age ago ($words)$(Format-Overdue $Record $Now)"
 }
 
 function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string] $Kind) {
     $said = $false
     $overdue = @{}   # holders already named as over their limit
     $every = 300     # seconds between reports to a run that goes on waiting
-    $from = Get-Now
+    $now = Get-Now
+    $from = $now
     $report = $every
     while ($true) {
         $holders = @()
@@ -673,8 +674,8 @@ function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string]
             $stream = Open-Slot $path
             if (-not $stream) {
                 $record = Read-HeldRecord $path
-                $holders += Format-Holder $number $record
-                if ((Format-Overdue $record) -and -not $overdue["$($record.pid) $($record.since)"]) {
+                $holders += Format-Holder $number $record $now
+                if ((Format-Overdue $record $now) -and -not $overdue["$($record.pid) $($record.since)"]) {
                     $overdue["$($record.pid) $($record.since)"] = $news = $true
                 }
                 continue
@@ -684,10 +685,10 @@ function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string]
             $orphan = if ($record) { Get-OrphanedCommand $record }
             if (-not $orphan) { return $stream }
             $stream.Dispose()
-            $holders += (Format-Holder $number $record) + " [wrapper gone, pid $($orphan.ProcessId) still running]"
+            $holders += (Format-Holder $number $record $now) + " [wrapper gone, pid $($orphan.ProcessId) still running]"
         }
         # At once, every five minutes, and when a holder goes over its limit.
-        $waited = ((Get-Now) - $from).TotalSeconds
+        $waited = ($now - $from).TotalSeconds
         if (-not $said -or $news -or $waited -ge $report) {
             $so = ''
             if ($waited -ge $report) {
@@ -698,6 +699,7 @@ function Wait-Slot([string] $Directory, [int] $Count, [string] $Prefix, [string]
             $said = $true
         }
         Start-Sleep -Seconds 1
+        $now = Get-Now
     }
 }
 
