@@ -2,10 +2,14 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
 
@@ -14,9 +18,10 @@ namespace Majik.Core.Abilities;
 /// ignores tapping and costs: during a payment only a permanent leaving changes it.</remarks>
 internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce }
 
-internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate)
+internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null)
 {
     internal ManaReadFrom From => from;
+    internal Sublayer? Through => through;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
@@ -76,8 +81,45 @@ internal static class ManaRead
                 && !ManaCouldProduce.Has(Reader(), set.Lands, any, state?.Unavailable)).Live;
     }
 
-    internal static Func<bool> ControlsSubtype(Permanent source, params CardSubtype[] types) =>
-        Battlefield(source, cards => cards.Any(card => types.Any(type => CurrentTypes.HasSubtype(card, type))));
+    internal static Func<bool> ControlsSubtype(Permanent source, params CardSubtype[] types)
+    {
+        if (types.Length == 0) return FixedChoice(() => false);
+        var filter = ObjectFilter.Is(types[0]);
+        for (var i = 1; i < types.Length; i++) filter |= ObjectFilter.Is(types[i]);
+        return Controls(source, filter, Sublayer.Type, needsBoardFacts: false);
+    }
+
+    internal static Func<bool> Controls(Permanent source, ObjectFilter filter) =>
+        Controls(source, filter, Sublayer.PtSwitch, needsBoardFacts: true);
+
+    private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts) =>
+        new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
+        {
+            var controller = source.Controller ?? (source.Zone == ZoneType.Battlefield ? null : source.Owner);
+            if (controller is null) return false;
+            if (state is not null)
+            {
+                if (!state.TryCharacteristicView(through, needsBoardFacts, out var projected)) return false;
+                if (projected is not null)
+                {
+                    if (!projected.TryGet(source.Ref, out var bearer) || bearer.Controller != state.Payer.Ref) return false;
+                    var scope = new EffectScope(projected, source.Ref, bearer.Controller);
+                    foreach (var index in projected.Board.IndexesIn(ZoneType.Battlefield))
+                    {
+                        var candidate = projected.Row(index);
+                        if (candidate.Controller == scope.You && filter.Matches(scope, projected.Board.Objects[index], candidate))
+                            return true;
+                    }
+                    return false;
+                }
+            }
+
+            var live = new LiveScope(source, controller, source.ActiveEffects);
+            foreach (var card in controller.Zones.Battlefield.CardsView)
+                if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
+                    return true;
+            return false;
+        }, through).Live;
 
     internal static Func<T> Counters<T>(Permanent source, CounterType kind, Func<int, T> evaluate) =>
         new ManaRead<T>(ManaReadFrom.SourceCounters, state => evaluate(source.Counters.Count(kind)

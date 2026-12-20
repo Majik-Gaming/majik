@@ -1,9 +1,12 @@
 using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -52,6 +55,23 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
+
+    /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.
+    /// False means the requested projected layers depend on opaque rules.</summary>
+    internal bool TryCharacteristicView(Sublayer through, bool needsBoardFacts, out CharacteristicsView? view)
+    {
+        view = null;
+        if (Payer.Game is not { } game || Tapped.IsEmpty && Unavailable.IsEmpty && CounterChanges.IsEmpty
+            && Damage == 0 && Life == Payer.LifeTotal && Pool.Equals(Payer.ManaPool)) return true;
+        if (!needsBoardFacts && !HasTypeEffects(Payer)) return true;
+
+        view = LegacyBoard.DuringManaPayment(game, this, through);
+        return view is not null;
+    }
+
+    internal static bool HasTypeEffects(Player payer) => payer.Game is { } game
+        && game.Services.Effects.RegisteredEffects.Any(effect => effect.Layer <= Layer.Type && effect.ChangesCharacteristics
+            && (effect.StaticAbilityOf is { Zone: Zones.ZoneType.Battlefield } || effect.IsLive()));
 
     public static IManaAbility BaseAbility(IManaAbility ability) =>
         ability switch
@@ -215,6 +235,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
+        if (original?.GivenBy is { } basic && source is Permanent land
+            && (!TryCharacteristicView(Sublayer.Type, needsBoardFacts: false, out var types)
+                || types is not null && (!types.TryGet(land.Ref, out var row) || row.Controller != Payer.Ref
+                    || !row.Types.Contains(CardType.Land) || !row.Subtypes.Contains(basic)))) yield break;
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;

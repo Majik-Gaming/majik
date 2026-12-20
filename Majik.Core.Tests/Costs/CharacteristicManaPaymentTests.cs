@@ -1,0 +1,198 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData.Factories;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
+using Majik.Core.Counters;
+using Majik.Core.Effects;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.Services;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.Costs;
+
+public sealed class CharacteristicManaPaymentTests
+{
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task TheWhiteVergeAbilityNeedsDryadWhenItIsActivated(bool vergeFirst, bool intrinsic)
+    {
+        using var game = new TestGame();
+        var altar = game.Place(game.Alice, "Phyrexian Altar");
+        var verge = (Permanent)game.Place(game.Alice, "Hushwood Verge");
+        var dryad = game.Enter(game.Alice,
+            DryadOfTheIlysianGroveFactory.Create(game.Alice, game.Services.Effects, game.Services.EventBus));
+        using var scope = game.Game.EnterScope();
+        CurrentTypes.HasSubtype(verge, CardSubtype.Plains).Should().BeTrue();
+
+        var mana = ManaCost.Parse("{W}{W}");
+        var total = TotalCost.OfMana(mana, ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var white = Payment.AbilitiesOf(verge, game.Services.Effects).OfType<ManaAbility>()
+            .Single(ability => ability.ManaGenerated == ManaCost.Parse("W") && (ability.GivenBy is not null) == intrinsic);
+        var vergeUse = Use(game, verge, white);
+        var sacrifice = ManaAbilityUse.Of(altar, 0) with { CostObjects = [dryad] };
+        var plan = Payment.PlanWith(total, context, vergeFirst ? [vergeUse, sacrifice] : [sacrifice, vergeUse]);
+
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        var named = resolver.PlanFor(game.Alice, mana, new SourceChoice([altar, verge]), ManaSpendContext.None,
+            spendAsAnyColor: false, out _, out _);
+        named.Should().NotBeNull().And.HaveCount(2);
+        named![0].Source.Should().BeSameAs(verge);
+        named[1].Source.Should().BeSameAs(altar);
+        Payment.Offers(total, context).Should().Contain(offer => offer.Source == verge && offer.Use.Ability == vergeUse.Ability);
+
+        Payment.Validate(total, plan, context).IsValid.Should().Be(vergeFirst);
+        var paid = await Payment.ExecuteAsync(total, plan, context, game.Context());
+        paid.Paid.Should().Be(vergeFirst);
+        dryad.Zone.Should().Be(vergeFirst ? ZoneType.Graveyard : ZoneType.Battlefield);
+        verge.IsTapped.Should().Be(vergeFirst);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADepartedLordCannotRaiseASurvivingCreatureToTheManaThreshold(bool altarFirst)
+    {
+        using var game = new TestGame();
+        var altar = game.Place(game.Alice, "Phyrexian Altar");
+        var lord = game.Place(game.Alice, new Creature("Elf lord", "", 1, 1));
+        var elf = game.Place(game.Alice, new Creature("Elf witness", "", 2, 2, subtypes: [CardSubtype.Elf]));
+        var gate = PowerGate(game);
+        game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, power: 2));
+        elf.GetEffectivePower().Should().Be(4);
+
+        var total = TotalCost.OfMana(ManaCost.Parse("{W}{B}"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var sacrifice = ManaAbilityUse.Of(altar, 0) with { CostObjects = [lord] };
+        var black = ManaAbilityUse.Of(gate, 0);
+        var plan = Payment.PlanWith(total, context, altarFirst ? [sacrifice, black] : [black, sacrifice]);
+
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().Be(!altarFirst);
+        elf.GetEffectivePower().Should().Be(altarFirst ? 4 : 2);
+        elf.Zone.Should().Be(ZoneType.Battlefield);
+        lord.Zone.Should().Be(altarFirst ? ZoneType.Battlefield : ZoneType.Graveyard);
+        gate.IsTapped.Should().Be(!altarFirst);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AProjectedTapCanEnableOrDisableTheNextPowerRead(bool whileTapped)
+    {
+        using var game = new TestGame();
+        var lord = game.Place(game.Alice, new Creature("Elf lord", "", 1, 1));
+        var elf = game.Place(game.Alice, new Creature("Elf witness", "", 3, 3, subtypes: [CardSubtype.Elf]));
+        elf.ClearSummoningSickness();
+        elf.AddAbility(new ManaAbility(elf, game.Alice, ManaCost.Parse("W")));
+        var gate = PowerGate(game);
+        if (whileTapped)
+            game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, tappedOnly: true));
+        else
+        {
+            game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf));
+            game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, power: -1, toughness: -1, tappedOnly: true));
+        }
+
+        var mana = ManaCost.Parse("{W}{B}");
+        var total = TotalCost.OfMana(mana, ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        var named = resolver.PlanFor(game.Alice, mana, new SourceChoice([elf, gate]), ManaSpendContext.None,
+            spendAsAnyColor: false, out _, out _);
+        named.Should().NotBeNull().And.HaveCount(2);
+        named![0].Source.Should().BeSameAs(whileTapped ? (Permanent)elf : gate);
+
+        var white = ManaAbilityUse.Of(elf, 0);
+        var black = ManaAbilityUse.Of(gate, 0);
+        var plan = Payment.PlanWith(total, context, whileTapped ? [white, black] : [black, white]);
+        var reversed = Payment.PlanWith(total, context, whileTapped ? [black, white] : [white, black]);
+        Payment.Validate(total, reversed, context).IsValid.Should().BeFalse();
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().BeTrue();
+        elf.GetEffectivePower().Should().Be(whileTapped ? 4 : 3);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheNextPowerReadSeesTheCounterThatWasPaid(bool counterFirst)
+    {
+        using var game = new TestGame();
+        var elf = game.Place(game.Alice, new Creature("Elf witness", "", 3, 3));
+        CountersService.Add(elf, CounterType.PlusOnePlusOne);
+        elf.AddAbility(new ManaAbility(elf, game.Alice, ManaCost.Parse("W"),
+            ManaRead.Cost(() => elf.Counters.Count(CounterType.PlusOnePlusOne) > 0),
+            ManaAbilityCosts.RemovesCounter(CounterType.PlusOnePlusOne, "remove a +1/+1 counter",
+                _ => CountersService.Remove(elf, CounterType.PlusOnePlusOne)), tapsAsCost: false));
+        var gate = PowerGate(game);
+
+        var total = TotalCost.OfMana(ManaCost.Parse("{W}{B}"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var white = ManaAbilityUse.Of(elf, 0);
+        var black = ManaAbilityUse.Of(gate, 0);
+        var plan = Payment.PlanWith(total, context, counterFirst ? [white, black] : [black, white]);
+
+        (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid.Should().Be(!counterFirst);
+        elf.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(counterFirst ? 1 : 0);
+        gate.IsTapped.Should().Be(!counterFirst);
+    }
+
+    [Fact]
+    public void AnOpaqueReservationStillLeavesItsPermanentAsACharacteristicWitness()
+    {
+        using var game = new TestGame();
+        var arena = (Permanent)game.Place(game.Alice, "Arena of Glory");
+        var verge = (Permanent)game.Place(game.Alice, "Hushwood Verge");
+        game.Services.Effects.Register(TypeEffects.AddSubtype(arena, CardSubtype.Plains));
+        game.AddMana(game.Alice, "R");
+
+        var exert = arena.Abilities.OfType<ManaAbility>().Single(ability => ability.ExtraCost?.Mana != null);
+        var state = ManaPaymentState.Start(game.Alice).Advance(exert, ManaSpendContext.None).Single().After;
+        state.IsUnavailable(arena).Should().BeTrue();
+        var controlsPlains = ManaRead.ControlsSubtype(verge, CardSubtype.Plains);
+        ((ManaRead<bool>)controlsPlains.Target!).In(state).Should().BeTrue();
+        arena.IsTapped.Should().BeFalse();
+    }
+
+    [Fact]
+    public void AProjectedPowerConditionCannotConsultAnOpaqueLiveQuantity()
+    {
+        using var game = new TestGame();
+        var elf = game.Place(game.Alice, new Creature("Elf witness", "", 0, 0));
+        elf.DefinePowerToughness(CharacteristicPowerToughness.Each(_ => 4));
+        var feeder = (Permanent)game.Place(game.Alice, "Forest");
+        var gate = PowerGate(game);
+        var ability = gate.Abilities.OfType<ManaAbility>().Single();
+
+        ability.CanActivate().Should().BeTrue();
+        var state = ManaPaymentState.Start(game.Alice)
+            .Advance(feeder.Abilities.OfType<ManaAbility>().Single(), ManaSpendContext.None).Single().After;
+        state.Advance(ability, ManaSpendContext.None).Should().BeEmpty();
+    }
+
+    private static Permanent PowerGate(TestGame game)
+    {
+        var artifact = game.Place(game.Alice, new Artifact("Power gate", ""));
+        artifact.AddAbility(new ManaAbility(artifact, game.Alice, ManaCost.Parse("B"),
+            ManaRead.Controls(artifact, ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))));
+        return artifact;
+    }
+
+    private static ManaAbilityUse Use(TestGame game, Permanent source, IManaAbility ability)
+    {
+        var options = Payment.AbilitiesOf(source, game.Services.Effects);
+        var index = Array.FindIndex(options.ToArray(), candidate => EffectiveManaAbilities.SameAbility(candidate, ability));
+        index.Should().BeGreaterThanOrEqualTo(0);
+        return ManaAbilityUse.Of(source, index);
+    }
+}

@@ -3,6 +3,7 @@ using Majik.Core.Payments;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 
@@ -206,6 +207,12 @@ public sealed partial class ManaPaymentResolver
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))));
+        var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer);
+        // A tap or its mana can change a later characteristic condition (CR 605.3a, 613).
+        // Keep the activations in order and keep the identity of equally named sources.
+        var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
+            ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.Through: { } last }
+            && (last > Sublayer.Type || typeEffects)));
         var equivalent = new Dictionary<ICard, object>();
 
         // #5808, #5862, CR 601.2g — plain and order-free sources are decided
@@ -217,13 +224,13 @@ public sealed partial class ManaPaymentResolver
             .ToHashSet(ReferenceEqualityComparer.Instance);
         var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
-        var plainGroups = PlainPhaseOff.Value || unknownVictims ? [] : DecidedFirst(
+        var plainGroups = PlainPhaseOff.Value || unknownVictims || characteristicOrder ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
                 && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)).ToArray(),
             groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
-        var alike = GroupAlike(ordered, opening, chosenFromElsewhere);
+        var alike = characteristicOrder ? [] : GroupAlike(ordered, opening, chosenFromElsewhere);
         // What each ability shows stands through the search: the board does not
         // change while it looks. Reading it asks the layers, so ask once.
         var shown = ordered.SelectMany(group => group.Abilities.Select((ability, at) =>

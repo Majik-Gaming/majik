@@ -47,6 +47,9 @@ public static class LayerEngine
     public static CharacteristicsView Compute(BoardState board, IReadOnlyList<ActiveEffect> effects) =>
         Compute(board, effects, out _);
 
+    internal static CharacteristicsView ComputeThrough(BoardState board, IReadOnlyList<ActiveEffect> effects, Sublayer last) =>
+        new Pass(board, effects).Run(last);
+
     /// <summary><see cref="Compute(BoardState, IReadOnlyList{ActiveEffect})"/>, with what finding
     /// the order cost (CR 613.8).</summary>
     internal static CharacteristicsView Compute(BoardState board, IReadOnlyList<ActiveEffect> effects, out Work work)

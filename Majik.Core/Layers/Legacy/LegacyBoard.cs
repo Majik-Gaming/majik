@@ -3,8 +3,10 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -92,6 +94,15 @@ internal static class LegacyBoard
 
     /// <summary>Reads <paramref name="game"/> as it is now. Call inside the game's scope.</summary>
     public static LegacyCapture Capture(LiveGame game) => Capture(game, null);
+
+    /// <summary>Read the battlefield during an ordered mana payment (CR 601.2g, 605.3a, 613).
+    /// The projection changes board values only. A legacy effect that needs the live game makes the read unavailable.</summary>
+    internal static CharacteristicsView? DuringManaPayment(LiveGame game, ManaPaymentState payment, Sublayer through)
+    {
+        using var scope = game.EnterScope();
+        var captured = Capture(game, null, payment: payment, through: through);
+        return captured.OpaqueParts == 0 ? LayerEngine.ComputeThrough(captured.Board, captured.Effects, through) : null;
+    }
 
     private sealed class TypeOrigins
     {
@@ -211,7 +222,7 @@ internal static class LegacyBoard
     };
 
     private static LegacyCapture Capture(LiveGame game, ZoneMoveIntent? entry, ReplacementBus? replacements = null,
-        TypeOrigins? typeOrigins = null)
+        TypeOrigins? typeOrigins = null, ManaPaymentState? payment = null, Sublayer through = Sublayer.PtSwitch)
     {
         ArgumentNullException.ThrowIfNull(game);
         var layers = game.Services.Effects;
@@ -221,6 +232,11 @@ internal static class LegacyBoard
         // CR 112.2 — a spell is controlled by who put it on the stack, which a
         // card another player casts does not say (#5127).
         var casters = new Dictionary<ObjectRef, PlayerRef>();
+        Dictionary<ObjectRef, PlayerRef>? controlBases = null;
+        if (payment is not null)
+            foreach (var effect in layers.RegisteredEffects)
+                if (effect is DefinedEffect { Control.WithoutThisLayer: { } original, Anchor: { } target } && effect.IsLive())
+                    (controlBases ??= []).TryAdd(target.Ref, original.Ref);
         if (typeOrigins is null)
         {
             foreach (var cast in game.Services.Stack.BeingCast)
@@ -240,8 +256,10 @@ internal static class LegacyBoard
                 {
                     if (cards[i] is not Card card || byRef.ContainsKey(card.Ref)) continue;
                     if (ReferenceEquals(card, entry?.Card)) continue;
+                    if (payment?.Unavailable.Contains(card) == true) continue;
                     var captured = Captured.Of(card, zone, player, layers,
-                        zone == ZoneType.Stack && casters.TryGetValue(card.Ref, out var caster) ? caster : null);
+                        zone == ZoneType.Stack && casters.TryGetValue(card.Ref, out var caster) ? caster
+                        : zone == ZoneType.Battlefield && controlBases?.TryGetValue(card.Ref, out var initial) == true ? initial : null);
                     objects.Add(captured);
                     byRef.Add(card.Ref, captured);
                 }
@@ -270,6 +288,19 @@ internal static class LegacyBoard
         foreach (var effect in layers.RegisteredEffects)
         {
             if (typeOrigins is not null && effect.Layer > Layer.Type) continue;
+            if (payment is not null)
+            {
+                if (!effect.ChangesCharacteristics || SublayerOf(effect.Layer) > through) continue;
+                if (effect.StaticAbilityOf is { } staticSource
+                    && (payment.Unavailable.Contains(staticSource) || staticSource.Zone != ZoneType.Battlefield && !effect.IsLive())
+                    || !payment.Unavailable.IsEmpty && effect.TrackedCards.Any(payment.Unavailable.Contains)) continue;
+                if (effect is DefinedEffect { Condition: not null }
+                    or DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null })
+                {
+                    opaque++;
+                    continue;
+                }
+            }
             var appliesToEntry = ReferenceEquals(effect.StaticAbilityOf, entry?.Card)
                     && effect.StaticAbilityOf is Permanent { IsFaceDown: false };
             if (effect is DefinedEffect { Anchor: { } target } defined && ReferenceEquals(target, entry?.Card))
@@ -338,7 +369,12 @@ internal static class LegacyBoard
                         copy.Timestamp, [source], ExpiresAt.Never), copy);
             }
 
-        return new LegacyCapture(BoardOf(game, objects), created, opaque);
+        var board = BoardOf(game, objects, payment);
+        if (payment is not null && through >= Sublayer.PtCda &&
+            (board.Objects.Any(obj => ReadsLegacyPower(obj.Printed.Abilities))
+                || created.Any(effect => ReadsLegacyPower(effect.Def.Parts)))) opaque++;
+
+        return new LegacyCapture(board, created, opaque);
 
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {
@@ -353,9 +389,22 @@ internal static class LegacyBoard
         }
     }
 
-    private static BoardState BoardOf(LiveGame game, List<Captured> objects) =>
-        new(objects.Select(o => o.ToBoardObject()),
-            game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts, p.HasMaxSpeed,
+    private static bool ReadsLegacyPower(IEnumerable<AbilityInstance> abilities) =>
+        abilities.Any(ability => ability.Def is AbilityDef.Static effect && ReadsLegacyPower(effect.Effect.Parts));
+
+    private static bool ReadsLegacyPower(IEnumerable<LayerPart> parts) => parts.Any(part => part switch
+    {
+        LayerPart.PtCda { Formula: { Power: LegacyQuantity } or { Toughness: LegacyQuantity } } => true,
+        LayerPart.PtSet { Formula: { Power: LegacyQuantity } or { Toughness: LegacyQuantity } } => true,
+        LayerPart.PtModify { Delta: { Power: LegacyQuantity } or { Toughness: LegacyQuantity } } => true,
+        LayerPart.Copy copy => ReadsLegacyPower(copy.Spec.Values.Abilities),
+        _ => false,
+    });
+
+    private static BoardState BoardOf(LiveGame game, List<Captured> objects, ManaPaymentState? payment = null) =>
+        new(objects.Select(o => o.ToBoardObject(payment)),
+            game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
+                p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
                 p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p))))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
@@ -611,7 +660,7 @@ internal static class LegacyBoard
                 .. bloodthirst.Select(n => AbilityInstance.Printed(new AbilityDef.Keyword(BloodthirstReplacement.Keyword) { Value = n }))];
         }
 
-        public BoardObject ToBoardObject()
+        public BoardObject ToBoardObject(ManaPaymentState? payment)
         {
             var permanent = Permanent;
             var onBattlefield = permanent is not null && Zone == ZoneType.Battlefield;
@@ -629,12 +678,11 @@ internal static class LegacyBoard
                 Counters = Entry is not null
                     ? Services.EntryCounters.Requested(Entry)
                         .Select(c => new CounterOnObject(c.Type, c.Amount, TimestampAuthority.ProspectiveEntry)).ToImmutableArray()
-                    : permanent is null ? ImmutableArray<CounterOnObject>.Empty
-                    : permanent.Counters.All.Where(c => c.Value > 0)
-                        .Select(c => new CounterOnObject(c.Key, c.Value, permanent.Counters.Since(c.Key))).ToImmutableArray(),
-                AttachedTo = onBattlefield && Entry is null ? permanent!.AttachedTo?.Ref : null,
+                    : LivingCounters(permanent, payment),
+                AttachedTo = onBattlefield && Entry is null && permanent!.AttachedTo is { } host
+                    && payment?.Unavailable.Contains(host) != true ? host.Ref : null,
                 ChosenCreatureType = CreatureTypes.ChosenSubtypeFor(Card),
-                Tapped = Entry?.EntersTapped ?? (onBattlefield && permanent!.IsTapped),
+                Tapped = Entry?.EntersTapped ?? (onBattlefield && (permanent!.IsTapped || payment?.Tapped.Contains(Card) == true)),
                 Monstrous = onBattlefield && Entry is null && permanent!.IsMonstrous,
                 IsToken = permanent is { IsToken: true },
                 Attacking = attacking,
@@ -645,6 +693,28 @@ internal static class LegacyBoard
                 Blocked = onBattlefield && Entry is null && permanent!.IsBlocked(),
                 FaceDown = onBattlefield && permanent!.IsFaceDown,
             };
+        }
+
+        private static ImmutableArray<CounterOnObject> LivingCounters(Permanent? permanent, ManaPaymentState? payment)
+        {
+            if (permanent is null) return [];
+            var counters = permanent.Counters.All;
+            if (payment is null || payment.CounterChanges.IsEmpty)
+                return counters.Where(c => c.Value > 0)
+                    .Select(c => new CounterOnObject(c.Key, c.Value, permanent.Counters.Since(c.Key))).ToImmutableArray();
+
+            var result = ImmutableArray.CreateBuilder<CounterOnObject>();
+            foreach (var (kind, count) in counters)
+            {
+                var delta = payment.CounterChanges.GetValueOrDefault((permanent, kind));
+                if (count + delta > 0)
+                    result.Add(new CounterOnObject(kind, count + delta,
+                        delta > 0 ? TimestampAuthority.ProspectiveEntry : permanent.Counters.Since(kind)));
+            }
+            foreach (var ((source, kind), delta) in payment.CounterChanges)
+                if (ReferenceEquals(source, permanent) && delta > 0 && !counters.ContainsKey(kind))
+                    result.Add(new CounterOnObject(kind, delta, TimestampAuthority.ProspectiveEntry));
+            return result.ToImmutable();
         }
     }
 
