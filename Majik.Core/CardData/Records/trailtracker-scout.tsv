@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trailtracker Scout	hash	fd2293ea30cd3df9	
+Trailtracker Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Raccoon Scout 1/3
+Trailtracker Scout	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Trailtracker Scout	2	family:expend-graveyard-return(8)	Whenever you expend 8, return up to one target permanent card from your graveyard to your hand.

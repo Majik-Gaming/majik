@@ -116,6 +116,7 @@ public static class RowNormaliser
     public static string WithSection(string text, LineSection section) => section.Kind switch
     {
         SectionKind.Mode => "[mode] " + text.TrimStart('•', ' '),
+        SectionKind.Anchor => "[anchor] " + text.TrimStart('•', ' '),
         SectionKind.LevelBand => $"[level {Normalise(section.Label, [])}] " + text,
         SectionKind.ClassLevel => $"[class level {Normalise(section.Label, [])}] " + text,
         _ => text,
