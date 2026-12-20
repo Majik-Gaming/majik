@@ -87,6 +87,18 @@ public abstract record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => ThisLeavesTheBattlefield.Leaves;
     }
 
+    /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
+    public sealed record BecomesMonstrousSelf : TriggerDef
+    {
+        internal override string Words => "becomes monstrous";
+
+        internal override Referent Referent => Referent.Source;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<BecameMonstrousEvent>((transition, _) =>
+                ReferenceEquals(transition.Permanent, source) && transition.Object == transition.Permanent.Ref);
+    }
+
     /// <summary>"Whenever this creature attacks" (CR 508.3a): declared as an attacker, not one put
     /// onto the battlefield attacking.</summary>
     public sealed record AttacksSelf(string? PrintedReference = null) : TriggerDef
