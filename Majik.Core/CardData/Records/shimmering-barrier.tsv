@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shimmering Barrier	hash	4dc2b2d15bc5cb82	
+Shimmering Barrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Wall 1/3
+Shimmering Barrier	1	family:combat-keyword(defender)	Defender
+Shimmering Barrier	2	family:combat-keyword(first strike)	First strike
+Shimmering Barrier	3	family:cycling({2})	Cycling {2}
