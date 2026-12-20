@@ -16,6 +16,7 @@ import hashlib
 import importlib.util
 import io
 import json
+import math
 import os
 import pathlib
 import re
@@ -298,8 +299,15 @@ def read_fixture_file(path):
             members[key] = value
         return members
 
+    def finite_number(token):
+        value = float(token)
+        if not math.isfinite(value):
+            raise ValueError(f"nonfinite JSON number: {token}")
+        return value
+
     try:
-        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_members)
+        return json.loads(path.read_text(encoding="utf-8"), object_pairs_hook=unique_members,
+                          parse_constant=finite_number, parse_float=finite_number)
     except (OSError, ValueError) as error:
         raise ValueError(f"{path.name}: {error}") from error
 
@@ -309,7 +317,7 @@ def load_fixtures(folder):
     if not isinstance(history, dict) or not isinstance(history.get("fixtures"), list):
         raise ValueError("fixtures.json must contain a fixtures array")
     fixtures = list(history["fixtures"])
-    for path in sorted(folder.iterdir()):
+    for path in sorted(folder.iterdir(), key=lambda entry: entry.name):
         if path.name == "fixtures.json" or path.suffix.lower() != ".json":
             continue
         fixture = read_fixture_file(path)
@@ -338,8 +346,9 @@ def fixture_file_cases():
         history.write_text(json.dumps({"fixtures": [{"name": "history"}]}), encoding="utf-8")
         (root / "second.json").write_text(json.dumps({**first, "name": "second"}), encoding="utf-8")
         (root / "first.json").write_text(json.dumps(first), encoding="utf-8")
+        (root / "Third.json").write_text(json.dumps({**first, "name": "Third"}), encoding="utf-8")
         fixtures = load_fixtures(root)
-        check([fx["name"] for fx in fixtures] == ["history", "first", "second"],
+        check([fx["name"] for fx in fixtures] == ["history", "Third", "first", "second"],
               "fixture files replay in stable order without changing history")
         check(not replay(fixtures[1], rows, False)[0] and replay(fixtures[1], [], False)[0],
               "a standalone fixture detects a missing selection row")
@@ -348,6 +357,8 @@ def fixture_file_cases():
             ("incorrect.json", '{"name":"different"}', "name must match its filename"),
             ("malformed.json", "{", "malformed.json:"),
             ("duplicated.json", '{"name":"duplicated","expect":[1],"expect":[]}', "duplicate JSON member"),
+            ("nonfinite.json", '{"name":"nonfinite","budget":Infinity}', "nonfinite JSON number"),
+            ("overflow.json", '{"name":"overflow","budget":1e999}', "nonfinite JSON number"),
         ):
             file = root / name
             file.write_text(source, encoding="utf-8")
