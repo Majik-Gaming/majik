@@ -50,6 +50,7 @@ A permission is not an alternative cost, though the engine carries some as one, 
 
 Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/CastCosts.cs` and nowhere else (CR 118.8, 118.9, #5147): the alternative cost is one the card has or a permission names, at that price; a proposed additional cost is an optional one the card has; and a cost the way of casting requires (a flashback's sacrifice) is added there, never by the offer. A cost kind it does not name is refused, so a new way to pay is added there, read from the card or the game and never from the proposed cost object.
 
+Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
 ### Spell programs in simulations
 
