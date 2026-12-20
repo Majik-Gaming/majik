@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using FluentAssertions;
 using Xunit;
 
@@ -121,17 +122,51 @@ public sealed class GateAllowListPolicyTests
     private sealed class FakeGitHub(Func<string, int, HttpResponseMessage> answer) : HttpMessageHandler
     {
         public List<string> Asked { get; } = [];
+        public List<(HttpMethod Method, string Body, string? AuthorizationScheme)> RequestsWithBody { get; } = [];
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
             Asked.Add(request.RequestUri!.PathAndQuery);
-            return Task.FromResult(answer(request.RequestUri.PathAndQuery, Asked.Count));
+            if (request.Content is { } content)
+                RequestsWithBody.Add((request.Method, await content.ReadAsStringAsync(cancellationToken),
+                    request.Headers.Authorization?.Scheme));
+            return answer(request.RequestUri.PathAndQuery, Asked.Count);
         }
     }
 
     private static HttpResponseMessage Json(string body) => new(HttpStatusCode.OK) { Content = new StringContent(body) };
 
     private static GitHubIssueState Reader(FakeGitHub github) => new(github, "owner/repo", token: null, attempts: 3, wait: _ => { });
+
+    private static GitHubIssueState LegacyReader(FakeGitHub github, string? token = "fixture-token") =>
+        new(github, LegacyGateIssues.Repository, token, attempts: 3, wait: _ => { });
+
+    private static HttpResponseMessage GraphIssue(int issue, string state, string? id = null,
+        string type = "Issue", string repository = LegacyGateIssues.Repository, bool errors = false)
+    {
+        var data = new
+        {
+            node = new
+            {
+                __typename = type,
+                id = id ?? LegacyGateIssues.NodeIds[issue],
+                number = issue,
+                state,
+                repository = new { nameWithOwner = repository },
+            },
+        };
+        return errors ? Json(JsonSerializer.Serialize(new { data, errors = new[] { new { message = "private fixture detail" } } }))
+            : Json(JsonSerializer.Serialize(new { data }));
+    }
+
+    private static void AssertAskedForNode((HttpMethod Method, string Body, string? AuthorizationScheme) request, int issue)
+    {
+        request.Method.Should().Be(HttpMethod.Post);
+        request.AuthorizationScheme.Should().Be("Bearer");
+        using var payload = JsonDocument.Parse(request.Body);
+        payload.RootElement.GetProperty("query").GetString().Should().Contain("node(id: $id)");
+        payload.RootElement.GetProperty("variables").GetProperty("id").GetString().Should().Be(LegacyGateIssues.NodeIds[issue]);
+    }
 
     [Fact]
     public void AnItem_IsAskedForOnce()
@@ -202,6 +237,128 @@ public sealed class GateAllowListPolicyTests
         states.IsOpen(101).Should().BeTrue();
         states.IsOpen(200).Should().BeFalse();
         github.Asked.Should().HaveCount(3, "two pages, then the one item not listed");
+    }
+
+
+    [Fact]
+    public void DisabledIssues_UseLiveLegacyStateForTheDailyGate()
+    {
+        var github = new FakeGitHub((_, call) => call switch
+        {
+            1 => new HttpResponseMessage(HttpStatusCode.Gone),
+            2 => GraphIssue(3899, "OPEN"),
+            3 => GraphIssue(3902, "CLOSED"),
+            _ => Json("""{"data":{"node":null}}"""),
+        });
+        var states = LegacyReader(github);
+        GoneEntry closed = new("nochange", "example", 3902);
+        GoneEntry deleted = new("nochange", "other example", 4292);
+
+        var verdict = GateAllowListPolicy.Judge([], [GoneNoChange, closed, deleted], states.IsOpen,
+            unreadableFails: true, whyUnread: states.ProblemWith);
+
+        verdict.Warnings.Should().ContainSingle().Which.Should().Contain("#3899 is open");
+        verdict.Failures.Should().HaveCount(2).And.Contain(f => f.StartsWith("STALE ") && f.Contains("#3902"))
+            .And.Contain(f => f.StartsWith("UNREADABLE ") && f.Contains("#4292"));
+        states.IsOpen(3899).Should().BeTrue();
+        states.IsOpen(4292).Should().BeNull();
+        github.Asked.Should().Equal("/repos/Majik-Gaming/majik/issues/3899", "/graphql", "/graphql", "/graphql");
+        AssertAskedForNode(github.RequestsWithBody[0], 3899);
+        AssertAskedForNode(github.RequestsWithBody[1], 3902);
+        AssertAskedForNode(github.RequestsWithBody[2], 4292);
+    }
+
+    [Fact]
+    public void DisabledListing_OnlyReadsCitedKnownIssuesAndCachesTheirStates()
+    {
+        var github = new FakeGitHub((_, call) => call == 1 ? new HttpResponseMessage(HttpStatusCode.Gone)
+            : GraphIssue(3941, "CLOSED", repository: "majik-gaming/Majik"));
+        var states = LegacyReader(github);
+
+        states.ReadOpenItems();
+        states.IsOpen(3941).Should().BeFalse();
+        states.IsOpen(3941).Should().BeFalse();
+        states.IsOpen(7).Should().BeNull();
+        states.ReadOpenItems();
+
+        states.ProblemWith(7).Should().Contain("no legacy issue ID");
+        github.Asked.Should().Equal("/repos/Majik-Gaming/majik/issues?state=open&per_page=100&page=1", "/graphql");
+        AssertAskedForNode(github.RequestsWithBody.Should().ContainSingle().Which, 3941);
+    }
+
+    [Theory]
+    [InlineData("wrong ID")]
+    [InlineData("wrong number")]
+    [InlineData("wrong type")]
+    [InlineData("wrong repository")]
+    [InlineData("wrong state")]
+    [InlineData("partial data")]
+    [InlineData("malformed data")]
+    public void LegacyState_MustBeForTheExactIssueInACompleteResponse(string invalid)
+    {
+        const int issue = 3899;
+        var github = new FakeGitHub((_, call) => call == 1 ? new HttpResponseMessage(HttpStatusCode.Gone) : invalid switch
+        {
+            "wrong ID" => GraphIssue(issue, "CLOSED", id: "I_wrong"),
+            "wrong number" => GraphIssue(3902, "CLOSED", id: LegacyGateIssues.NodeIds[issue]),
+            "wrong type" => GraphIssue(issue, "CLOSED", type: "PullRequest"),
+            "wrong repository" => GraphIssue(issue, "CLOSED", repository: "other/repo"),
+            "wrong state" => GraphIssue(issue, "MERGED"),
+            "partial data" => GraphIssue(issue, "CLOSED", errors: true),
+            _ => Json("""{"data":{"node":[]}}"""),
+        });
+        var states = LegacyReader(github);
+
+        states.IsOpen(issue).Should().BeNull();
+        states.ProblemWith(issue).Should().NotBeNull().And.NotContain("private fixture detail");
+        github.Asked.Should().HaveCount(2);
+    }
+
+    [Fact]
+    public void LegacyLookup_RequiresTheCanonicalRepositoryAndExistingAuthentication()
+    {
+        var github = new FakeGitHub((_, _) => new HttpResponseMessage(HttpStatusCode.Gone));
+
+        new GitHubIssueState(github, "owner/repo", "fixture-token", 3, _ => { }).IsOpen(3899).Should().BeNull();
+        LegacyReader(github, token: null).IsOpen(3899).Should().BeNull();
+
+        github.Asked.Should().Equal("/repos/owner/repo/issues/3899", "/repos/Majik-Gaming/majik/issues/3899");
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.NotFound)]
+    [InlineData(HttpStatusCode.Unauthorized)]
+    public void OtherRestFailures_DoNotFallBackEvenForKnownIssues(HttpStatusCode failure)
+    {
+        var github = new FakeGitHub((_, _) => new HttpResponseMessage(failure));
+        var states = LegacyReader(github);
+
+        states.IsOpen(3899).Should().BeNull();
+        states.ProblemWith(3899).Should().Contain($"HTTP {(int)failure}");
+        github.Asked.Should().Equal("/repos/Majik-Gaming/majik/issues/3899");
+    }
+
+    [Fact]
+    public void ATransientLegacyLookupFailure_RetriesTheSameAuthenticatedQuery()
+    {
+        var github = new FakeGitHub((_, call) => call switch
+        {
+            1 => new HttpResponseMessage(HttpStatusCode.Gone),
+            2 => new HttpResponseMessage(HttpStatusCode.BadGateway),
+            _ => GraphIssue(3899, "OPEN"),
+        });
+
+        LegacyReader(github).IsOpen(3899).Should().BeTrue();
+        github.Asked.Should().Equal("/repos/Majik-Gaming/majik/issues/3899", "/graphql", "/graphql");
+        AssertAskedForNode(github.RequestsWithBody[1], 3899);
+        github.RequestsWithBody[0].Should().Be(github.RequestsWithBody[1]);
+    }
+
+    [Fact]
+    public void AnAnswerWithAnUnrecognizedRestState_IsUnknown()
+    {
+        var github = new FakeGitHub((_, _) => Json("""{"state":"other"}"""));
+        Reader(github).IsOpen(7).Should().BeNull();
     }
 
     [Fact]
