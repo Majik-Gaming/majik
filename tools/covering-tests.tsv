@@ -684,3 +684,8 @@ Majik.Core/Cards/ManifestedCreature.cs	Majik.Core.Api.Tests	class	LibraryTopSnap
 Majik.Core/Game/RoomDoors.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Room payment and completion use the same visibility scope
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Suspend payment keeps a new library top hidden until finished
 Majik.Core/Game/SpellCastFlow.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Companion payment keeps a new library top hidden until finished
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Milling during a library cast skips the proposed spell and waits to reveal
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	FaceRecoveryGameTests	-	A cancelled library cast keeps its mill through restoration, retry and replay
+Majik.Core/Game/Casting/ProposeTheSpell.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	The proposed library spell is unavailable to costs when its proposal begins
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library spell commits one move when it becomes cast
+Majik.Core/Services/ZoneService.LibraryCast.cs	Majik.Core.Api.Tests	class	CastOptionsInAGameTests	-	A library spell keeps the exact permission and alternative price used to propose it

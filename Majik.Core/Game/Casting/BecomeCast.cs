@@ -32,7 +32,11 @@ internal sealed class BecomeCast : ICastStage
         var targets = proposal.Targets;
 
         // The zone change of a card cast from elsewhere than the hand (ProposeTheSpell).
-        if (proposal.From != ZoneType.Hand)
+        if (proposal.From == ZoneType.Library)
+        {
+            context.Zones.CommitLibraryCast(card, caster);
+        }
+        else if (proposal.From != ZoneType.Hand)
         {
             context.Zones.MoveCard(card, card.Zone, ZoneType.Stack, controller: caster);
         }

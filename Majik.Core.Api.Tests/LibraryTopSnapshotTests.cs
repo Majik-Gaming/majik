@@ -207,6 +207,132 @@ public sealed class LibraryTopSnapshotTests
         Known(Library(afterProposal, table.Alice)[0], cancel ? first : second, publicly: false);
     }
 
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task ALibrarySpellIsOutsideTheLibraryDuringPayment(int seats, bool publicly)
+    {
+        var actor = new Seat(Battlefield: publicly ? ["Mystic Forge", "Courser of Kruphix", "Wastes"] : ["Mystic Forge", "Wastes"],
+            Library: Enumerable.Repeat("Mind Stone", 12).ToArray(), Wastes: 0);
+        var table = seats == 4 ? LiveTable.Create(actor, new Seat(), new Seat(), new Seat()) : LiveTable.Create(actor, new Seat());
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        var millSource = AddMillManaSource(table);
+        var wastes = table.In(table.Alice, ZoneType.Battlefield, "Wastes");
+        Card[]? original = null;
+        ObjectRef originalSpell = default;
+        ObjectRef spellAtCommit = default;
+        ICard[]? atPrompt = null;
+        GameStateDto[]? atMana = null;
+        GameStateDto[]? committed = null;
+        ICard[]? afterMana = null;
+        ICard[]? milled = null;
+        var moves = new List<(ZoneType From, ZoneType To)>();
+        var announcementsWhilePaying = -1;
+
+        table.ManaAnswer = _ =>
+        {
+            atPrompt = table.Alice.Zones.Library.CardsView.ToArray();
+            return new ChooseManaCommand([millSource.InstanceId, wastes.InstanceId]);
+        };
+        facade.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == original?[0]) moves.Add((move.FromZone, move.ToZone));
+        });
+        facade.EventBus.Subscribe<ManaAbilityActivatedEvent>(mana =>
+        {
+            if (!ReferenceEquals(mana.Source, millSource)) return;
+            var proposed = original![0];
+            // Neither an old library operand nor a raw zone add can move the proposed spell.
+            facade.Zones.MoveCard(proposed, ZoneType.Library, ZoneType.Exile);
+            table.Alice.Zones.Library.AddCard(proposed);
+            afterMana = table.Alice.Zones.Library.CardsView.ToArray();
+            milled = table.Alice.Zones.Graveyard.CardsView.ToArray();
+            atMana = Views();
+            announcementsWhilePaying = moves.Count;
+        });
+        facade.EventBus.Subscribe<SpellCastEvent>(cast =>
+        {
+            if (cast.Spell.Card != original?[0]) return;
+            spellAtCommit = original[0].Ref;
+            committed = Views();
+        });
+        await table.RunAsync(table.InMain(() =>
+        {
+            original = table.Alice.Zones.Library.CardsView.Cast<Card>().ToArray();
+            originalSpell = original[0].Ref;
+            return LiveTable.Cast(original[0]);
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(original);
+        Assert.NotNull(atPrompt);
+        Assert.NotNull(afterMana);
+        Assert.NotNull(atMana);
+        Assert.NotNull(committed);
+        Assert.NotNull(milled);
+        Assert.Equal(original.Skip(1), atPrompt);
+        Assert.Same(original[1], Assert.Single(milled));
+        Assert.Equal(original.Skip(2), afterMana);
+        Assert.Equal(0, announcementsWhilePaying);
+        Assert.Equal([(ZoneType.Library, ZoneType.Stack), (ZoneType.Stack, ZoneType.Battlefield)], moves);
+        Assert.Equal(originalSpell.CardId, spellAtCommit.CardId);
+        Assert.Equal(originalSpell.Incarnation + 1, spellAtCommit.Incarnation);
+        for (var index = 0; index < atMana.Length; index++)
+        {
+            var paying = atMana[index];
+            var cast = committed[index];
+            Assert.Equal(Assert.Single(paying.Stack).Id, Assert.Single(cast.Stack).Id);
+            Assert.Equal(original[0].InstanceId, Assert.Single(paying.Stack).Card!.InstanceId);
+            var library = Library(paying, table.Alice);
+            Assert.Equal(original.Length - 2, library.Count);
+            Assert.All(library, Hidden);
+            var newTop = Library(cast, table.Alice)[0];
+            if (publicly || index == 0) Known(newTop, original[2], publicly);
+            else Hidden(newTop);
+        }
+
+        GameStateDto[] Views() => facade.Seats.Select(seat => facade.GetStateFor(seat.Id)!).Append(facade.GetState()).ToArray();
+    }
+
+    [Fact]
+    public async Task AnUnfinishedLibrarySpellLeavesWithItsOwner()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Mystic Forge", "Wastes", "Wastes"],
+            Library: Enumerable.Repeat("Mind Stone", 12).ToArray(), Wastes: 0), new Seat(), new Seat(), new Seat());
+        using var facade = table.Facade;
+        table.KeepOpeningHands = true;
+        Card? spell = null;
+        Task? departure = null;
+        var spellEvents = 0;
+        facade.EventBus.Subscribe<SpellCastEvent>(_ => spellEvents++);
+        table.CancelPrompt = prompt =>
+        {
+            if (spell is null || prompt.PlayerId != table.Alice.Id || prompt.ManaPayment is null || departure is not null)
+                return false;
+            departure = facade.ConcedeAsync(table.Alice.Id);
+            return true;
+        };
+
+        await table.RunAsync(table.InMain(() =>
+        {
+            spell = (Card)table.Alice.Zones.Library.CardsView[0];
+            return LiveTable.Cast(spell);
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(departure);
+        await departure.WaitAsync(HangGuard.Bound);
+        Assert.NotNull(spell);
+        Assert.True(spell.HasLeftTheGame);
+        Assert.Equal(ZoneType.None, spell.Zone);
+        Assert.Empty(table.Alice.Zones.Library.CardsView);
+        Assert.Empty(facade.GetState().Stack);
+        Assert.Equal(0, spellEvents);
+    }
+
     [Fact]
     public async Task AStandaloneManaActivationReleasesItsNewTopWhenManaIsProduced()
     {
@@ -439,7 +565,7 @@ public sealed class LibraryTopSnapshotTests
         Assert.True(player.CompanionUsedThisGame);
     }
 
-    private static Permanent AddMillManaSource(LiveTable table)
+    internal static Permanent AddMillManaSource(LiveTable table)
     {
         var source = BuildMillManaSource(table.Alice);
         table.PlaceBuilt(table.Alice, source);
