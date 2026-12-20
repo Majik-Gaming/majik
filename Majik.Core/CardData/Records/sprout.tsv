@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sprout	hash	7fc9fa27d060181f	
+Sprout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Sprout	1	family:fixed-creature-token-spell(Create a 1/1 green Saproling creature token.)	Create a 1/1 green Saproling creature token.

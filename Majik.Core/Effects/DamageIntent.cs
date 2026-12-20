@@ -100,6 +100,24 @@ public sealed record DamageIntent(
         else Group.Afterwards(rest);
     }
 
+    internal int AvailablePrevention(IFiniteDamagePrevention shield) =>
+        Group is { HasValidity: true } group ? group.AvailablePrevention(shield) : shield.RemainingPool;
+
+    internal int PreventionAmount(IFiniteDamagePrevention shield) => Math.Min(Amount, AvailablePrevention(shield));
+
+    internal DamageIntent? ReduceByPrevention(int amount) =>
+        amount == Amount ? null : this with { Amount = Amount - amount };
+
+    internal DamageIntent? ApplyPrevention(IFiniteDamagePrevention shield)
+    {
+        var amount = PreventionAmount(shield);
+        // CR 701.14b, 615.7. A pair canceled while a later replacement is being
+        // chosen deals no damage. Only a hit whose instruction commits spends prevention.
+        if (Group is { HasValidity: true } group) group.ReservePrevention(shield, amount);
+        else shield.Spend(amount);
+        return ReduceByPrevention(amount);
+    }
+
     /// <summary>The life the recipient is already set to lose to other damage of the same event, which an effect that
     /// reads its life total counts (CR 120.4c).</summary>
     internal int LifeAlreadyAtStake => TargetPlayer is { } player ? Group?.LifeAtStake(player) ?? 0 : 0;
@@ -109,29 +127,186 @@ public sealed record DamageIntent(
 /// CR 120.4b — one event of simultaneous damage while its replacement and prevention effects are applied, before any
 /// of it is dealt (<see cref="DamageFunnel.DealTogetherAsync"/>): what waits for the damage to be dealt.
 /// </summary>
-internal sealed class DamageGroup
+internal sealed class DamageGroup(DamageValidity? validity)
 {
     private List<Action>? _instead;
     private List<Action>? _afterwards;
     private Dictionary<Player, int>? _lifeAtStake;
+    private readonly List<Preparation>? _preparations = validity is null ? null : [];
+    private Preparation? _current;
+    private Destination _destination;
+    private HashSet<int>? _abandoned;
+    private int _hit;
+    private int _order;
+    private int _readyCount;
 
-    public void InItsPlace(Action instead) => (_instead ??= []).Add(instead);
+    internal bool HasValidity => validity is not null;
+    internal bool CurrentHitIsValid => Includes(_hit) && _destination.IsPresent;
+    internal bool Includes(int hit) => validity?.Includes(hit) != false && _abandoned?.Contains(hit) != true;
 
-    public void Afterwards(Action rest) => (_afterwards ??= []).Add(rest);
+    internal void Begin(int hit, int order, int readyCount, object recipient)
+    {
+        _hit = hit;
+        _order = order;
+        _readyCount = readyCount;
+        _current = null;
+        _destination = default;
+        TrackRecipient(recipient);
+    }
 
-    public int LifeAtStake(Player player) => _lifeAtStake?.GetValueOrDefault(player) ?? 0;
+    internal void TrackRecipient(object? recipient)
+    {
+        if (validity is null || ReferenceEquals(recipient, _destination.Target)) return;
+        _destination = new Destination(recipient, (recipient as Card)?.Ref);
+        if (_current is { } current) current.Destination = _destination;
+    }
+
+    internal void Freeze() => validity?.Freeze();
+
+    // CR 120.4b, 616.1. A later hit can have used or been offered a different
+    // replacement because of an earlier hit. If that reservation goes away,
+    // judge the affected suffix again in its original APNAP order.
+    internal bool PreparationInvalidated => FirstInvalidated() is not null;
+
+    internal (int Order, int ReadyCount)? Rewind()
+    {
+        if (FirstInvalidated() is not { } invalid) return null;
+        // CR 800.4a. A redirected destination can leave even when both original fighters stay.
+        foreach (var entry in _preparations!)
+            if (!entry.Destination.IsPresent) (_abandoned ??= []).Add(entry.Hit);
+        _preparations!.RemoveAll(entry => entry.Order >= invalid.Order);
+        _current = null;
+        return (invalid.Order, invalid.ReadyCount);
+    }
+
+    private Preparation? FirstInvalidated()
+    {
+        if (_preparations is { } preparations)
+            foreach (var entry in preparations)
+                if (entry.CanAffectLaterHits && !IsLive(entry)) return entry;
+        return null;
+    }
+
+    private bool IsLive(Preparation entry) => Includes(entry.Hit) && entry.Destination.IsPresent;
+
+    public int AvailablePrevention(IFiniteDamagePrevention shield)
+    {
+        var remaining = shield.RemainingPool;
+        if (_preparations is { } preparations)
+            foreach (var entry in preparations)
+                if (entry.Prevention is { } uses && IsLive(entry))
+                    foreach (var (reserved, amount) in uses)
+                        if (ReferenceEquals(shield, reserved)) remaining -= amount;
+        return remaining;
+    }
+
+    public void ReservePrevention(IFiniteDamagePrevention shield, int amount)
+    {
+        if (amount > 0) (Current().Prevention ??= []).Add((shield, amount));
+    }
+
+    internal bool IsReserved(object effect)
+    {
+        if (_preparations is { } preparations)
+            foreach (var entry in preparations)
+                if (entry.OneShots is { } uses && IsLive(entry))
+                    foreach (var (candidate, _) in uses)
+                        if (ReferenceEquals(candidate, effect)) return true;
+        return false;
+    }
+
+    internal void ReserveUse(object effect, Action consume) => (Current().OneShots ??= []).Add((effect, consume));
+
+    public void InItsPlace(Action instead)
+    {
+        if (validity is null) (_instead ??= []).Add(instead);
+        else (Current().Instead ??= []).Add(instead);
+    }
+
+    public void Afterwards(Action rest)
+    {
+        if (validity is null) (_afterwards ??= []).Add(rest);
+        else (Current().Afterwards ??= []).Add(rest);
+    }
+
+    private Preparation Current()
+    {
+        if (_current is not null) return _current;
+        _current = new Preparation(_hit, _order, _readyCount) { Destination = _destination };
+        _preparations!.Add(_current);
+        return _current;
+    }
+
+    public int LifeAtStake(Player player)
+    {
+        if (validity is null) return _lifeAtStake?.GetValueOrDefault(player) ?? 0;
+        var total = 0;
+        if (_preparations is { } preparations)
+            foreach (var entry in preparations)
+                if (entry.Life is { } loss && loss.Player == player && IsLive(entry)) total += loss.Amount;
+        return total;
+    }
 
     /// <summary>This damage will be dealt as it stands: its replacements have been applied.</summary>
     public void Expect(object recipient, int amount, DamageSourceInfo? source)
     {
         // CR 120.3a-b — damage from an infect source takes no life.
         if (recipient is not Player player || source?.PoisonToPlayers == true) return;
-        (_lifeAtStake ??= [])[player] = LifeAtStake(player) + amount;
+        if (validity is null) (_lifeAtStake ??= [])[player] = LifeAtStake(player) + amount;
+        else Current().Life = (player, amount);
     }
 
-    public void DealInstead() => Run(_instead);
+    public void DealInstead()
+    {
+        Run(_instead);
+        if (_preparations is not { } preparations) return;
+        // CR 615.5. Spend committed shields before side effects or riders
+        // can start a new damage event. Fully prevented hits commit too.
+        foreach (var entry in preparations)
+        {
+            if (!entry.Destination.IsPresent) (_abandoned ??= []).Add(entry.Hit);
+            if (!IsLive(entry)) continue;
+            if (entry.Prevention is { } points)
+                foreach (var (shield, amount) in points) shield.Spend(amount);
+            if (entry.OneShots is { } uses)
+                foreach (var (_, consume) in uses) consume();
+        }
+        foreach (var entry in preparations)
+            if (Includes(entry.Hit)) Run(entry.Instead);
+    }
 
-    public void DealWhatFollows() => Run(_afterwards);
+    public void DealWhatFollows()
+    {
+        Run(_afterwards);
+        if (_preparations is { } preparations)
+            foreach (var entry in preparations)
+                if (Includes(entry.Hit)) Run(entry.Afterwards);
+    }
+
+    private sealed class Preparation(int hit, int order, int readyCount)
+    {
+        public int Hit { get; } = hit;
+        public int Order { get; } = order;
+        public int ReadyCount { get; } = readyCount;
+        public Destination Destination { get; set; }
+        public List<(IFiniteDamagePrevention Shield, int Amount)>? Prevention { get; set; }
+        public List<(object Effect, Action Consume)>? OneShots { get; set; }
+        public (Player Player, int Amount)? Life { get; set; }
+        public List<Action>? Instead { get; set; }
+        public List<Action>? Afterwards { get; set; }
+        public bool CanAffectLaterHits => Prevention is not null || OneShots is not null || Life is not null;
+    }
+
+    private readonly record struct Destination(object? Target, ObjectRef? Object)
+    {
+        public bool IsPresent => Target switch
+        {
+            Player player => player.IsInGame,
+            Permanent permanent when Object is { } exact =>
+                permanent.Zone == ZoneType.Battlefield && TrackedObject.StillNames(permanent, exact),
+            _ => true,
+        };
+    }
 
     private static void Run(List<Action>? actions)
     {

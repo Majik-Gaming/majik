@@ -1,0 +1,6 @@
+card	line	proved by	text
+Twinblade Blessing	hash	56a0161886826111	
+Twinblade Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment — Aura
+Twinblade Blessing	1	family:flash(this)	Flash
+Twinblade Blessing	2	family:enchant-creature(creature)	Enchant creature
+Twinblade Blessing	3	family:static-bonus(enchanted double strike)	Enchanted creature has double strike.
