@@ -22,7 +22,7 @@ namespace Majik.Core.Effects;
 /// soak passes through a reduced-amount copy.
 /// </summary>
 public sealed class PreventNextNDamageToCreatureShield
-    : IDamagePrevention, IEndOfTurnExpirable, IReplacementSource
+    : IFiniteDamagePrevention, IEndOfTurnExpirable, IReplacementSource
 {
     /// <inheritdoc />
     public ICard? Source { get; }
@@ -31,14 +31,11 @@ public sealed class PreventNextNDamageToCreatureShield
     /// differently by each order, so an order says how much of this one it
     /// uses.</summary>
     public string? Instead(DamageIntent intent) =>
-        $"{Source?.Name ?? "a shield"} prevents {Math.Min(RemainingPool, intent.Amount)}";
+        $"{Source?.Name ?? "a shield"} prevents {intent.PreventionAmount(this)}";
 
     /// <summary>What the shield would let through; none of it is used up.</summary>
-    public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history)
-    {
-        var remaining = intent.Amount - Math.Min(RemainingPool, intent.Amount);
-        return remaining == 0 ? null : intent with { Amount = remaining };
-    }
+    public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) =>
+        intent.ReduceByPrevention(intent.PreventionAmount(this));
 
     private readonly Permanent _protected;
 
@@ -61,17 +58,11 @@ public sealed class PreventNextNDamageToCreatureShield
     public bool ExpiresAtEndOfTurn => true;
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
-        RemainingPool > 0
+        intent.AvailablePrevention(this) > 0
         && intent.Amount > 0
         && ReferenceEquals(intent.TargetCreature, _protected);
 
-    public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
-    {
-        var absorbed = Math.Min(RemainingPool, intent.Amount);
-        RemainingPool -= absorbed;
-        var remaining = intent.Amount - absorbed;
-        // CR 615.1 — fully-soaked intent is cancelled (null); a partial soak
-        // passes through a reduced-Amount copy.
-        return remaining == 0 ? null : intent with { Amount = remaining };
-    }
+    public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history) => intent.ApplyPrevention(this);
+
+    void IFiniteDamagePrevention.Spend(int amount) => RemainingPool -= amount;
 }

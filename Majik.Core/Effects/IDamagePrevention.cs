@@ -10,3 +10,10 @@ namespace Majik.Core.Effects;
 public interface IDamagePrevention : IReplacementEffect<DamageIntent>
 {
 }
+
+/// <summary>CR 615.7. A fixed amount of prevention available across damage events.</summary>
+internal interface IFiniteDamagePrevention : IDamagePrevention
+{
+    int RemainingPool { get; }
+    void Spend(int amount);
+}

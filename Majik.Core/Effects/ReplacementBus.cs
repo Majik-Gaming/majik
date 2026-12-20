@@ -356,6 +356,7 @@ public sealed class ReplacementBus
         var completed = batch?.Resume(intent);
         if (completed is { Prohibited: true }) return (TIntent?)completed.Event;
         var application = new Application<TIntent>(this, intent, completed);
+        var group = (intent as DamageIntent)?.Group;
         Services.EntryBatch.ReplacementChain? chain = null;
         try
         {
@@ -367,18 +368,36 @@ public sealed class ReplacementBus
                 var damage = step.Event as DamageIntent;
                 var recipient = Cards.TrackedObject.Of(damage?.TargetPermanent);
                 var asked = step.NeedsOrder ? step.Player : null;
+                if (group is { CurrentHitIsValid: false }) return null;
                 if (step.NeedsOrder)
                 {
-                    var pick = ctx.DecisionsOf(step.Player!) is { } decisions
-                        ? (await decisions.Ask(new ChooseOption(step.Player!,
-                            new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game },
-                            step.Labels), ctx.Ct).ConfigureAwait(false))[0]
-                        : OrderChooser?.Invoke(step.Player!, step.Labels) ?? 0;
-                    step.Choose(pick);
+                    if (ctx.DecisionsOf(asked!) is { } decisions)
+                    {
+                        var question = new ChooseOption(asked!,
+                            new DecisionContext(DecisionReason.ReplacementOrder) { View = ctx.Game }, step.Labels);
+                        if (group is { HasValidity: true })
+                            question = question with
+                            {
+                                Context = question.Context with { Origin = ChoiceOrigin.Rule },
+                                RebuildAfterDeparture = static _ => null,
+                            };
+                        var answer = await decisions.Ask(question, ctx.Ct).ConfigureAwait(false);
+                        if (group is { PreparationInvalidated: true }) return null;
+                        if (answer is null)
+                        {
+                            // The event's affected player and available effects may have changed.
+                            if (group is { CurrentHitIsValid: false } || Abandoned(step.Event, recipient, asked)
+                                || asked!.Game is { } game && game.PlayersInGame.Count < 2) return null;
+                            step.AskAgain();
+                            continue;
+                        }
+                        step.Choose(answer[0]);
+                    }
+                    else step.Choose(OrderChooser?.Invoke(asked!, step.Labels) ?? 0);
                 }
                 ctx.Ct.ThrowIfCancellationRequested();
                 // Stop before spending a shield on an object that has gone.
-                if (Abandoned(step.Event, recipient, asked)) return null;
+                if (group is { CurrentHitIsValid: false } || Abandoned(step.Event, recipient, asked)) return null;
                 // CR 614.5, 615.5: the effect has had its one opportunity; what it causes is a new event.
                 UsedUp? used = null;
                 chain?.BeginStep(step.Effect);
@@ -388,14 +407,25 @@ public sealed class ReplacementBus
                     Enter(step.Effect);
                     try
                     {
-                        used = step.UseUp(skipChoices: false);
+                        if (group is { HasValidity: true } && step.Effect.OneShot)
+                        {
+                            var effect = step.Effect;
+                            group.ReserveUse(effect, () => TakeOneShot(effect));
+                        }
+                        else used = step.UseUp(skipChoices: false);
                         pending = step.Effect.ReplaceAsync(step.Event, step.History, ctx);
                     }
                     finally { Exit(); }
                     application.Current = await pending.ConfigureAwait(false);
+                    if (application.Current is DamageIntent redirected) group?.TrackRecipient(redirected.Target);
                 }
                 catch { step.Restore(used); throw; }
                 finally { chain?.EndStep(); }
+                if (group is { CurrentHitIsValid: false } or { PreparationInvalidated: true })
+                {
+                    step.Restore(used);
+                    return null;
+                }
                 if (application.Current is DamageIntent result && (result.TargetPlayer?.HasLost == true
                     || (recipient?.IsGone == true && ReferenceEquals(result.Target, recipient.Card))))
                     application.Current = null;
@@ -469,6 +499,16 @@ public sealed class ReplacementBus
     // Where a used-up effect was, held on the stack of the step that runs it: no allocation.
     private readonly record struct UsedUp(int Index, bool Recorded, Cards.Card? Card);
 
+    private UsedUp? TakeOneShot(object effect)
+    {
+        var index = _effects.IndexOf(effect);
+        if (index < 0) return null;
+        _effects.RemoveAt(index);
+        var recorded = _madeFor.Remove(effect, out var card);
+        UsedSince?.Add(new Spent(effect, recorded, card));
+        return new UsedUp(index, recorded, card);
+    }
+
     // One more replacement is running on this thread. Only synchronous nesting can overflow the stack, so
     // the count wraps the synchronous part of a call alone: no AsyncLocal, no allocation.
     private void Enter(object effect)
@@ -488,6 +528,7 @@ public sealed class ReplacementBus
     {
         private List<object>? _applied = completed is null ? null : [.. completed.Applied];
         private IReadOnlyList<ReplacementChoice<TIntent>> _choices = [];
+        private bool _askAgain;
         public TIntent? Current { get; set; } = completed is null ? intent : (TIntent?)completed.Event;
         public TIntent Event => Current!;
         public IReplacementEffect<TIntent> Effect { get; private set; } = null!;
@@ -496,6 +537,7 @@ public sealed class ReplacementBus
         public IReadOnlyList<string> Labels => ReplacementBus.Labels(_choices);
         public IReadOnlyList<object> History => _applied ?? (IReadOnlyList<object>)Array.Empty<object>();
         public void Choose(int pick) => Effect = Pick(_choices, pick);
+        public void AskAgain() => _askAgain = true;
 
         /// <summary>CR 614.5, 615.5 — a "the next time" effect is used up when it is applied, before its
         /// <c>Replace</c> runs: it has had its one opportunity, and what it then does (a rider that deals damage)
@@ -505,12 +547,7 @@ public sealed class ReplacementBus
         public UsedUp? UseUp(bool skipChoices)
         {
             if (!Effect.OneShot || (skipChoices && Effect.RequiresChoice && !Effect.AsksOnEveryPath)) return null;
-            var index = bus._effects.IndexOf(Effect);
-            if (index < 0) return null;
-            bus._effects.RemoveAt(index);
-            var recorded = bus._madeFor.Remove(Effect, out var card);
-            bus.UsedSince?.Add(new Spent(Effect, recorded, card));
-            return new UsedUp(index, recorded, card);
+            return bus.TakeOneShot(Effect);
         }
 
         /// <summary>The effect did not finish (an exception, a question cancelled): it is registered again where it
@@ -544,6 +581,12 @@ public sealed class ReplacementBus
                 var before = current as ZoneMoveIntent;
                 var previousCopy = EntryCopy(before);
                 yield return this;
+                if (_askAgain)
+                {
+                    _askAgain = false;
+                    steps--;
+                    continue;
+                }
                 if (before?.ToZone == Zones.ZoneType.Battlefield && Current is ZoneMoveIntent after)
                     VerifyEntryStep(Effect, before, after, previousCopy);
                 if (prohibited) yield break;
@@ -630,7 +673,8 @@ public sealed class ReplacementBus
     private List<IReplacementEffect<TIntent>>? ApplicableNow<TIntent>(TIntent intent, IReadOnlyList<object> history,
         ref object? entryKeywords) where TIntent : class
     {
-        var unpreventable = intent is DamageIntent damage && CantBePrevented(damage);
+        var damage = intent as DamageIntent;
+        var unpreventable = damage is not null && CantBePrevented(damage);
         List<IReplacementEffect<TIntent>>? result = null;
         var earliest = ReplacementStep.Other;
         var prohibited = false;
@@ -642,6 +686,7 @@ public sealed class ReplacementBus
         void Consider(object raw, int registration = -1)
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
+                || effect.OneShot && damage?.Group?.IsReserved(effect) == true
                 || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
 
