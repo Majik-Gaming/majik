@@ -173,6 +173,8 @@ Majik.Core.Tests/CardText/GeneratedBuilderLiterals.cs	Majik.Core.Tests	class	Car
 @always	Majik.Core.Tests	class	TargetingGuards.TargetPromptSitesGuardTests	1.546	source/inventory
 @always	Majik.Core.Tests	class	TargetingGuards.TargetSpecGuardTests	1.762	source/inventory
 Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	commander-only targeting and the paid temporary grant
+Majik.Core.Api.Tests/DeckCardBehaviour/PrintedTargetPhrase.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests	-	independent commander target matching
+Majik.Core.Api.Tests/DeckCardBehaviour/TargetTypesMatchPrintedTextGuardTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests	-	designated commanders and ordinary permanents
 Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderLifelinkWriterTests	-	exact owner, target syntax and generated source
 Majik.Core/CardData/Defined/Generated/WitchsClinic.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	generated land under strict deck admission
 @always	Majik.Core.Tests	class	Zones.ZoneFunnelScanTests	5.53	source/inventory
