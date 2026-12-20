@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brindle Shoat	hash	a82d3465278867aa	
+Brindle Shoat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Boar 1/1
+Brindle Shoat	1	family:triggered(dies;When ~ dies^ create a 3/3 green Boar creature token.)	When this creature dies, create a 3/3 green Boar creature token.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathbloom Thallid	hash	1bd83ca8663f18be	
+Deathbloom Thallid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Fungus 3/2
+Deathbloom Thallid	1	family:triggered(dies;When ~ dies^ create a 1/1 green Saproling creature token.)	When this creature dies, create a 1/1 green Saproling creature token.
