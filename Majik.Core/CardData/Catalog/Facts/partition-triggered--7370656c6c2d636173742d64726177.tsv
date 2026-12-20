@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	spell-cast-draw	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	spell-cast-draw	ControlChange	passed	TriggeredLineProofTests.ControlChange_EveryCard_IsTheTakersAbility	-
+triggered	spell-cast-draw	LastKnownInformation	passed	TriggeredLineProofTests.LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting	-
+triggered	spell-cast-draw	ThreeSeats	passed	TriggeredLineProofTests.ThreeSeats_EveryCard_WorksForTheThirdSeat	-
+triggered	spell-cast-draw	Replacement	passed	TriggeredLineProofTests.Replacement_DredgeReplacesTheCastTriggerDraw	-
+triggered	spell-cast-draw	Copy	passed	TriggeredLineProofTests.Copy_EveryCard_HasTheAbilityAsAToken	-

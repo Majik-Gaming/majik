@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	enters+if-battlefield	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	enters+if-battlefield	ControlChange	passed	TriggeredLineProofTests.ControlChange_EveryCard_IsTheTakersAbility	-
+triggered	enters+if-battlefield	LastKnownInformation	passed	SelfEntryPowerDrawInAGameTests.TheSourceCanLeaveWithItsDrawOnTheStack	-
+triggered	enters+if-battlefield	ThreeSeats	passed	TriggeredLineProofTests.ThreeSeats_EveryCard_WorksForTheThirdSeat	-
+triggered	enters+if-battlefield	Replacement	passed	SelfEntryPowerDrawInAGameTests.DredgeCanReplaceTheConditionalDraw	-
+triggered	enters+if-battlefield	Copy	passed	TriggeredLineProofTests.Copy_EveryCard_HasTheAbilityAsAToken	-
