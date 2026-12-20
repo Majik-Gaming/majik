@@ -520,6 +520,41 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task IdenticalOrderedTapsKeepTheSameWitnessAndUnspentBonus()
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(payer, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        var forests = Place(game, "Forest", 2);
+        const string cost = "GW";
+        using var ordered = ManaPaymentResolver.WithoutPlainPhase();
+        var (grouped, _) = Select(game, cost);
+        grouped.Should().NotBeNull();
+        var selected = grouped!.Steps!.Select(step => (ICard)step.Source).ToArray();
+        selected.Should().HaveCount(2).And.Contain(verge);
+        var usedForest = Assert.Single(forests, forest => selected.Contains(forest));
+        using (ManaPaymentResolver.WithoutGrouping())
+        {
+            var (individual, _) = Select(game, cost);
+            individual.Should().NotBeNull();
+            individual!.Steps!.Select(step => step.Source).Should().Equal(selected);
+        }
+
+        var request = TestPayments.Request(payer, cost);
+        var named = request.PlanFrom(selected);
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        var paid = Assert.Single(receipt.Spent, unit => unit.Color == ManaColor.Green);
+        var floating = Assert.Single(payer.ManaPool.Units);
+        floating.Color.Should().Be(ManaColor.Green);
+        new[] { paid.Source, floating.Source }.Should().BeEquivalentTo([usedForest.Ref, sun.Ref]);
+        Assert.Single(forests, forest => !ReferenceEquals(forest, usedForest)).IsTapped.Should().BeFalse();
+    }
+
+    [Fact]
     public async Task PossibleDepartureDoesNotProveTheManaTriggerOrItsControllerFixed()
     {
         using var game = new TestGame();

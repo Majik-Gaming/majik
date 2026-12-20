@@ -4,6 +4,7 @@ using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
@@ -131,7 +132,10 @@ internal sealed class CopiedRegistrations(GameServices services)
 
         foreach (var replacement in copiedReplacements) gifts.RecordReplacement(replacement);
         foreach (var (give, take) in registrations) gifts.Add(give, take);
-        foreach (var entry in entries) gifts.OwnBattlefieldEntry(entry);
+        // CR 111.3 and 111.7: a token's creation text stays with it until it ceases to exist.
+        // The original off-battlefield entries are already installed on the token by its build.
+        foreach (var entry in entries)
+            if (rebinder is not null || entry.Zone == ZoneType.Battlefield) gifts.OwnBattlefieldEntry(entry);
         foreach (var effect in effects)
         {
             if (rebinder is not null) effect.RenewCreationTime(destination.Timestamps);
