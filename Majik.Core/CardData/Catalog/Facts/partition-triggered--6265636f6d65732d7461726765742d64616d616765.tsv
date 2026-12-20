@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	becomes-target-damage	Baseline	passed	TriggeredLineProofTests.Baseline_EveryReadingDoesWhatItsWordsSay	-
+triggered	becomes-target-damage	ControlChange	passed	TriggeredLineProofTests.TargetDamage_UsesTheTakersController	-
+triggered	becomes-target-damage	LastKnownInformation	passed	BecomesTargetDamageInAGameTests.TheDepartedSourceStillDealsTheDamage	-
+triggered	becomes-target-damage	ThreeSeats	passed	TriggeredLineProofTests.TargetDamage_FindsTheOpposingControllerAtThreeSeats	-
+triggered	becomes-target-damage	Replacement	passed	BecomesTargetDamageInAGameTests.PreventionAppliesToTheDamageToTheUntargetablePlayer	-
+triggered	becomes-target-damage	Copy	passed	TriggeredLineProofTests.TargetDamage_IsCopiedWithTheSource	-
