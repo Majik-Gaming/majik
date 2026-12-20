@@ -331,7 +331,6 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         var failures = new List<string>();
         foreach (var hit in examples)
         {
-            var grammar = new Grammar([hit.Family]);
             var citation = hit.Family.Cite(hit.Reading);
             foreach (var (controlOracle, matchingOracle) in new[]
             {
@@ -348,7 +347,7 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
                 var matching = Fresh(hit.Card, matchingOracle);
                 var owned = Owned(matching, hit.Text);
                 if (owned is null || hit.Family.Read(matching, owned) != hit.Reading
-                    || grammar.ReadLine<LineReading>(owned, matching, out _) != hit.Reading
+                    || Grammar.Engine.ReadLine<LineReading>(owned, matching, out _) != hit.Reading
                     || hit.Family.Uncite(citation, matching, owned) != hit.Reading)
                     failures.Add($"{hit.Family.Id} lost the owned paragraph on {hit.Card.Name} alongside '{matchingOracle}'");
             }
