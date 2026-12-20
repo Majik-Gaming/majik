@@ -358,9 +358,15 @@ public sealed class UtvaraHellkiteInAGameTests
         long Measure()
         {
             for (var i = 0; i < 128; i++) bus.Publish(attack);
-            var bytes = GC.GetAllocatedBytesForCurrentThread();
-            for (var i = 0; i < 20_000; i++) bus.Publish(attack);
-            return GC.GetAllocatedBytesForCurrentThread() - bytes;
+            // Use the steady-state floor so one-time runtime setup does not affect the comparison.
+            var least = long.MaxValue;
+            for (var sample = 0; sample < 3; sample++)
+            {
+                var bytes = GC.GetAllocatedBytesForCurrentThread();
+                for (var i = 0; i < 20_000; i++) bus.Publish(attack);
+                least = Math.Min(least, GC.GetAllocatedBytesForCurrentThread() - bytes);
+            }
+            return least;
         }
     }
 
