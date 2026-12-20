@@ -47,6 +47,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     private static bool IsExpendOpponentDamage(LineReading node) =>
         node.Parameters.StartsWith(TriggeredLineFamily.ExpendOpponentDamage + ";", StringComparison.Ordinal);
 
+    private static bool IsCreatureCastPump(LineReading node) =>
+        node.Parameters.StartsWith(TriggeredLineFamily.CreatureCastPump + ";", StringComparison.Ordinal);
+
     protected override CardEntity Host(LineReading node)
     {
         if (IsUpkeepExilePlay(node))
@@ -62,6 +65,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             || PartitionOf(node) == TriggeredLineFamily.SubtypeCombatHitDraw)
             scene.Facts[Expected] = Line(node);
         else if (IsExpendOpponentDamage(node)) scene.Facts[Expected] = ExpendOpponentDamageInAGameTests.Expected(node);
+        else if (IsCreatureCastPump(node)) scene.Facts[Expected] = CreatureCastPumpInAGameTests.Expected(node);
         else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.EntryGoldCounter
             or TriggeredLineFamily.EntryRevealFirstLand or TriggeredLineFamily.EachCombatDouble
@@ -85,6 +89,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return;
         }
         if (!IsQualifiedAttackStun(node) && !IsAttackingSubtypeToken(node) && !IsExpendOpponentDamage(node)
+            && !IsCreatureCastPump(node)
             && PartitionOf(node) != TriggeredLineFamily.SubtypeCombatHitDraw
             && scene.Facts.TryGetValue(Expected, out var words))
             ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
@@ -135,6 +140,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return FirespitterWhelpInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.OpponentSpellSpider)
             return ArastaInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
+        if (IsCreatureCastPump(node))
+            return CreatureCastPumpInAGameTests.Baseline(scene.Game, ((int, int))scene.Facts[Expected]!, omitLine ? null : frame);
         if (IsQualifiedAttackStun(node))
             return QualifiedAttackStunGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
@@ -183,6 +190,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             yield return With(line.Replace("a 1/2 green Spider creature token", "two 1/2 green Spider creature tokens", StringComparison.Ordinal));
             yield return With(line.Replace("with reach", "with flying", StringComparison.Ordinal));
             yield return With(line.Replace(" with reach", "", StringComparison.Ordinal));
+        }
+
+        if (IsCreatureCastPump(node))
+        {
+            yield return With(Regex.Replace(line, @"/\+(\d+)", m => $"/+{int.Parse(m.Groups[1].Value) + 1}"));
+            yield return With(line.Replace("you cast", "an opponent casts", StringComparison.Ordinal));
+            yield return With(line.Replace("a creature spell", "a green creature spell", StringComparison.Ordinal));
+            yield return With(line.Replace("creature you control", "creature", StringComparison.Ordinal));
         }
         if (IsAttackingSubtypeToken(node))
         {
@@ -555,6 +570,22 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             (await runner.Kills(claim.Reading, mutant)).Should().BeTrue(mutant.Parameters);
     }
 
+    [Fact]
+    public async Task TheAuditDistinguishesEachCreatureCastPumpStat()
+    {
+        var claim = Family.LinesOf(CreatureCastPumpInAGameTests.Monument)
+            .Single(line => Proof().PartitionOf(line.Reading) == TriggeredLineFamily.CreatureCastPump);
+        var original = claim.Reading;
+        var runner = ProofRunner.For(Proof());
+        var mutations = runner.Mutations(original).Cast<LineReading>().ToArray();
+        foreach (var changed in new[] { "+3/+2", "+2/+3" })
+        {
+            var mutant = Assert.Single(mutations, reading => TriggeredLineProof.Line(reading).Contains(changed, StringComparison.Ordinal));
+            await runner.Baseline(mutant);
+            (await runner.Kills(original, mutant)).Should().BeTrue(changed);
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline, Partition = Enters)]
@@ -592,6 +623,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.ExpendOpponentDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.FilteredCastOpponentDamage)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.OpponentSpellSpider)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.CreatureCastPump)]
     public async Task Baseline_EveryReadingDoesWhatItsWordsSay(string parameters, string? self) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading(TriggeredLineFamily.FamilyName, parameters, self));
 
@@ -667,6 +699,14 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.OpponentSpellSpider)
             {
                 await ArastaInAGameTests.Verify(game, table.You, table.Put(name));
+                continue;
+            }
+
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.CreatureCastPump)
+            {
+                game.SetTurn(table.You);
+                await CreatureCastPumpInAGameTests.Verify(game, table.You, table.Put(name),
+                    CreatureCastPumpInAGameTests.Expected(line.Reading));
                 continue;
             }
             var words = TriggeredLineProof.IsUpkeepExilePlay(line.Reading)
@@ -796,6 +836,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersAny)]
+    [InlineData(TriggeredLineFamily.CreatureCastPump)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
             : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
