@@ -12,6 +12,6 @@ public static partial class BiteDown
     public const string CardName = "Bite Down";
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{1}{G}")
-        .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)), 1, 1, new TargetRules()))).Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)) & ObjectFilter.OpponentControls)), 1, 1, new TargetRules()))),
+        .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)), 1, 1, new TargetRules()))).Target(TargetSpec.CreatureOrPlaneswalkerYouDontControl),
             new EffectDef.DealDamage(new Affected.Target(1), new QuantityDef.TargetPower(0), new Affected.Target(0)));
 }

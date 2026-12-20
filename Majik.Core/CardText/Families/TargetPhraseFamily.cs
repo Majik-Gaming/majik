@@ -112,7 +112,6 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" with toxic", ObjectFilter.HasKeyword("toxic")),
         (" that's attacking alone", new ObjectFilter.IsAttackingAlone()),
         (" blocking this creature", new ObjectFilter.BlocksSource()),
-        (" you don't control", ObjectFilter.OpponentControls),
         (" you control", ObjectFilter.YouControl),
     ];
 
@@ -151,8 +150,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     private static ObjectFilter? WithRider(string text, ObjectFilter rider)
     {
         var noun = ReadFilter(text);
-        if (noun is null || rider != ObjectFilter.YouControl && rider != ObjectFilter.OpponentControls && HasAlternativeNouns(noun))
-            return null;
+        if (noun is null || rider != ObjectFilter.YouControl && HasAlternativeNouns(noun)) return null;
         return noun & rider;
     }
 

@@ -19,6 +19,7 @@ using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -47,6 +48,19 @@ public sealed class CreaturePowerDamageInAGameTests
     {
         var proof = new CreaturePowerDamageProof();
         return ProofRunner.For(proof).Baseline(Assert.Single(proof.PoolReadings));
+    }
+
+    [Theory]
+    [InlineData("target creature you don't control")]
+    [InlineData("target creature or planeswalker you don't control")]
+    public void ItsTargetSpecDoesNotExpandTheSharedPrintedTargetReader(string words)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(BiteDown)!;
+        var family = new CreaturePowerDamageFamily();
+        var reading = family.Read(row, row.OracleText!);
+        Assert.NotNull(reading);
+        Assert.Equal(TargetSpec.CreatureOrPlaneswalkerYouDontControl, family.DefineSpell(reading)!.Targets[1]);
+        Assert.Null(Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(words)));
     }
 
     [Theory]

@@ -12,7 +12,6 @@ public sealed class CreaturePowerDamageFamily : WholeLineFamily, IAbilitySourceW
 {
     public const string FamilyName = "creature-power-damage";
     private const string Dealer = "target creature you control";
-    private const string Recipient = "target creature or planeswalker you don't control";
     private const string Damage = " deals damage equal to its power to ";
     private const string Prefix = "Target creature you control" + Damage;
     private const string Partition = "creature-or-planeswalker";
@@ -33,7 +32,7 @@ public sealed class CreaturePowerDamageFamily : WholeLineFamily, IAbilitySourceW
     }
 
     protected override string? PrintLine(LineReading reading) =>
-        reading == Reading ? Prefix + Recipient + "." : null;
+        reading == Reading ? Prefix + TargetSpec.CreatureOrPlaneswalkerYouDontControl.Description + "." : null;
 
     public override SpellDef? DefineSpell(LineReading reading) => reading == Reading ? Bound.Value : null;
 
@@ -41,8 +40,7 @@ public sealed class CreaturePowerDamageFamily : WholeLineFamily, IAbilitySourceW
     {
         var grammar = Grammar.Engine.Start();
         var dealer = grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(Dealer))!;
-        var recipient = grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(Recipient))!;
-        return new(Seq.Of(dealer, recipient), new EffectDef.DealDamage(new Affected.Target(1),
+        return new(Seq.Of(dealer, TargetSpec.CreatureOrPlaneswalkerYouDontControl), new EffectDef.DealDamage(new Affected.Target(1),
             new QuantityDef.TargetPower(0), new Affected.Target(0)));
     }
 
