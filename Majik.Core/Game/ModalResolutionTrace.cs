@@ -3,8 +3,16 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Game;
 
+internal interface IModalResolutionState
+{
+    ModalResolution? Trace { get; }
+}
+
 /// <summary>The CR 700.2 choices that reached resolution in a real game.</summary>
-internal sealed record ModalResolution(string Face, int Seats, int ModeCount, IReadOnlyList<int> Modes);
+internal sealed record ModalResolution(string Face, int Seats, int ModeCount, IReadOnlyList<int> Modes) : IModalResolutionState
+{
+    ModalResolution IModalResolutionState.Trace => this;
+}
 
 /// <summary>Records resolutions for the observer attached to the game.</summary>
 internal static class ModalResolutionTrace

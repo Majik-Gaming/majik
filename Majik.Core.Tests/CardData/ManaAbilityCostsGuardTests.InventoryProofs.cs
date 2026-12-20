@@ -1,8 +1,10 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Definitions;
+using Majik.Core.Mana;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
 using Xunit;
@@ -72,6 +74,25 @@ public sealed partial class ManaAbilityCostsGuardTests
 
         Assert.Equal([2, 3], CollectMissing(lines, [free]).Select(m => m.Line.Number));
         Assert.Equal([3], CollectMissing(lines, [free, paid]).Select(m => m.Line.Number));
+    }
+
+    [Fact]
+    public void InventoryRequiresEveryColoredModeToCarryThePrintedSpellFilter()
+    {
+        using var game = new TestGame();
+        var entity = Repo.GetByName("Haven of the Spirit Dragon")!;
+        var source = game.Game.CreateCard(game.Alice, entity.Name);
+        var printed = ReadPrintedModes(entity);
+        var abilities = source.Abilities.OfType<ManaAbility>().ToArray();
+        Assert.Empty(CollectMissing(printed, abilities));
+
+        var red = abilities.Single(a => a.ManaGenerated == ManaCost.Parse("R"));
+        red.RestrictSpending(SpendRestriction.ForCreatureSpell(CostSpellFilter.CreatureOfSubtype(CardSubtype.Goblin)));
+        Assert.Equal("incomplete set of bound choices", CollectMissing(printed, abilities).Single().Reason);
+
+        // The same label and the same five outputs do not verify an opaque predicate.
+        red.RestrictSpending(new SpendRestriction("Dragon creature spell", static _ => true));
+        Assert.Equal("incomplete set of bound choices", CollectMissing(printed, abilities).Single().Reason);
     }
 
     [Fact]

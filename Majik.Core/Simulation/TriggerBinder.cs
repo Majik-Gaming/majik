@@ -94,6 +94,8 @@ internal struct TriggerBinder(
         if (Seat(original.BuiltFor) is not { } builtFor) return null;
 
         var occurrence = original.ExportOccurrence(entryId, ref _remaining);
+        TriggeredAbility.AnnouncedMode? mode = null;
+        if (entryId is { } entry && original.HasTypedMode && (mode = original.ModeOfEntry(entry)) is null) return null;
         Player? controller = null;
         if (occurrence.Controller is not null && (controller = Seat(occurrence.Controller)) is null) return null;
         if (!TryMap(occurrence.Firing, out var firing)) return null;
@@ -110,7 +112,7 @@ internal struct TriggerBinder(
         // A firing the registration of its ability made, or the registered object itself: either way
         // the copy's registration is the one the copy carried. A source that has left has none.
         var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
-        shell.ImportOccurrence(occurrence, controller, firing, registered, targets);
+        shell.ImportOccurrence(occurrence, controller, firing, registered, targets, mode);
         if (program is TriggerProgram.RuleProgram { Kind: RuleTrigger.IncreaseSpeed })
             Keywords.SpeedRules.CopyUndo(original, shell);
         return shell;
