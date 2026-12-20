@@ -454,14 +454,17 @@ Start-Sleep -Seconds 1
     $solutionDir = Join-Path $work 'solutions with spaces'
     $filterDir = Join-Path $work 'solution filter directory'
     $projectDir = Join-Path $work 'single project'
-    $null = New-Item -ItemType Directory $solutionDir, $filterDir, $projectDir
+    $mixedDir = Join-Path $work 'single project with filter'
+    $null = New-Item -ItemType Directory $solutionDir, $filterDir, $projectDir, $mixedDir
     $solution = Join-Path $solutionDir 'classic.sln'
     $solutionXml = Join-Path $solutionDir 'modern.slnx'
     $solutionFilter = Join-Path $filterDir 'subset.slnf'
+    $mixedFilter = Join-Path $mixedDir 'outside.slnf'
     $responseFile = Join-Path $work 'extra.rsp'
     Set-Content -LiteralPath $solution, $solutionXml, $solutionFilter 'fixture'
     Set-Content -LiteralPath $responseFile @('Name=Fixture', '-m:4')
     Set-Content -LiteralPath (Join-Path $projectDir 'tests.csproj') 'fixture'
+    Set-Content -LiteralPath $mixedFilter, (Join-Path $mixedDir 'local.csproj') 'fixture'
     function Assert-CapacityRejected([string] $Description, [string[]] $Arguments, [string[]] $Options = @(),
         [string] $Diagnostic = 'requires -m:1') {
         $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>&1
@@ -473,6 +476,7 @@ Start-Sleep -Seconds 1
     Assert-CapacityRejected 'explicit .sln' @('test', $solution, '--no-build')
     Assert-CapacityRejected 'explicit .slnx' @('test', '--nologo', $solutionXml)
     Assert-CapacityRejected 'explicit .slnf without a sibling solution' @('test', $solutionFilter, '--no-build')
+    Assert-CapacityRejected 'explicit solution filter beside a project' @('test', $mixedFilter, '--no-build')
     Assert-CapacityRejected 'named directory containing only a solution filter' @('test', $filterDir, '--no-build')
     Assert-CapacityRejected 'explicit solution directory' @('test', $solutionDir)
     Assert-CapacityRejected 'named solution' @('test', '--solution', $solutionXml)
@@ -530,6 +534,7 @@ Start-Sleep -Seconds 1
         Assert-CapacityAccepted "one explicit project with a solution name in $property" @('test', 'P.csproj', $property, 'SomePath=Fixture.sln')
     }
     Assert-CapacityAccepted 'one named test directory' @('test', $projectDir, '--no-build')
+    Assert-CapacityAccepted 'one project selected from a named directory with a filter' @('test', $mixedDir, '--no-build')
     Assert-CapacityAccepted 'one DLL' @('test', 'P.dll')
     Assert-CapacityAccepted 'a lower per-call normal limit' @('test', 'P.csproj') @('-Slots', '1')
     Assert-CapacityAccepted 'matching aliases and separate run settings' @('test', $solution, '-m:1', '/maxcpucount:1', '--', '-m:8')
@@ -542,6 +547,13 @@ Start-Sleep -Seconds 1
     Push-Location -LiteralPath $projectDir
     try {
         Assert-CapacityAccepted 'implicit single-project directory' @('test', '--no-build')
+    } finally {
+        Pop-Location
+    }
+    Push-Location -LiteralPath $mixedDir
+    try {
+        Assert-CapacityAccepted 'implicit single project beside a solution filter' @('test', '--no-build')
+        Assert-CapacityAccepted 'current directory selects the project beside its filter' @('test', '.', '--no-build')
     } finally {
         Pop-Location
     }
@@ -787,7 +799,24 @@ exit $LASTEXITCODE
     [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
     $env:MAJIK_TEST_SLOT_CLOCK = Join-Path $work 'now.txt'
     $now = [DateTime]::UtcNow
-    function Set-Clock([int] $Seconds) { Set-Content $env:MAJIK_TEST_SLOT_CLOCK $now.AddSeconds($Seconds).Ticks }
+    function Set-Clock([int] $Seconds) {
+        $clockPath = $env:MAJIK_TEST_SLOT_CLOCK
+        $nextClock = "$clockPath.next"
+        [IO.File]::WriteAllText($nextClock, $now.AddSeconds($Seconds).Ticks.ToString([cultureinfo]::InvariantCulture))
+        for ($attempt = 0; ; $attempt++) {
+            try {
+                if ([IO.File]::Exists($clockPath)) {
+                    [IO.File]::Replace($nextClock, $clockPath, [NullString]::Value)
+                } else {
+                    [IO.File]::Move($nextClock, $clockPath)
+                }
+                break
+            } catch [IO.IOException] {
+                if ($attempt -ge 19) { throw }
+                Start-Sleep -Milliseconds 100
+            }
+        }
+    }
     Set-Clock 0
     $held = @(
         (Lock-Slot 1 @{ pid = 31; since = $now.AddMinutes(-2).Ticks; cwd = 'C:\Users\somebody\a'; limit = 7200
@@ -975,6 +1004,9 @@ exit $LASTEXITCODE
     } else {
         Assert $false "Git Bash not found at $gitBash"
     }
+} catch {
+    [Console]::Error.WriteLine($_.ToString())
+    $script:failures++
 } finally {
     foreach ($process in $started) {
         if (-not $process.HasExited) { & taskkill /T /F /PID $process.Id 2>$null | Out-Null }

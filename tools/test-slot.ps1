@@ -49,7 +49,7 @@ tests that were running and the dump.
 
 One solution can start several testhosts. Direct "dotnet test" solution
 runs require -m:1 or its MSBuild equivalent before the run settings separator.
-This applies to an explicit .sln, .slnx or .slnf, or a directory containing one.
+This applies to explicit solutions and to directories where dotnet selects a solution.
 Name one test project to run it on its own.
 
 A slot is a file the wrapper holds open for writing. Windows closes the handle
@@ -587,8 +587,11 @@ $script:clock = [DateTime]::UtcNow
 function Get-Now {
     if (-not $env:MAJIK_TEST_SLOT_CLOCK) { return [DateTime]::UtcNow }
     try {
-        $ticks = [long](Get-Content -LiteralPath $env:MAJIK_TEST_SLOT_CLOCK -Raw)
-        $script:clock = New-Object DateTime($ticks, [DateTimeKind]::Utc)
+        $text = Get-Content -LiteralPath $env:MAJIK_TEST_SLOT_CLOCK -Raw
+        $ticks = 0L
+        if ([long]::TryParse($text, [ref]$ticks) -and $ticks -gt 0 -and $ticks -le [DateTime]::MaxValue.Ticks) {
+            $script:clock = [DateTime]::new($ticks, [DateTimeKind]::Utc)
+        }
     } catch { }   # being written: the last reading stands
     return $script:clock
 }
@@ -731,8 +734,14 @@ function Get-DotnetVerbIndex([string[]] $Arguments) {
 }
 
 function Test-SolutionDirectory([string] $Directory) {
-    return [bool](Get-ChildItem -LiteralPath $Directory -Filter '*.sln*' -File -Force -ErrorAction SilentlyContinue |
-        Where-Object Extension -in '.sln', '.slnx', '.slnf' | Select-Object -First 1)
+    $solutions = @(Get-ChildItem -LiteralPath $Directory -Filter '*.sln*' -File -Force -ErrorAction SilentlyContinue)
+    if ('.sln' -in $solutions.Extension -or '.slnx' -in $solutions.Extension) { return $true }
+    if ('.slnf' -notin $solutions.Extension) { return $false }
+
+    # The SDK selects a single local project ahead of an implicit solution filter.
+    $projects = @(Get-ChildItem -LiteralPath $Directory -Filter '*.*proj' -File -Force -ErrorAction SilentlyContinue |
+        Select-Object -First 2)
+    return $projects.Count -ne 1
 }
 
 function Assert-SerializedTest([string[]] $Arguments) {
