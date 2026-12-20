@@ -789,48 +789,13 @@ public static class OracleManaBinder
     }
 
     /// <summary>
-    /// Wire the "{T}: Add one mana of the chosen color" cycle (Sunken Citadel /
-    /// Temple of the Dragon Queen — CR 614.12). Creates one shared
-    /// <see cref="ColorChoice"/> on the card (<see cref="ColorChoice.Of"/>)
-    /// and a single dynamic-output
-    /// <see cref="ManaAbility"/> whose generator reads it, so exactly the SINGLE
-    /// chosen colour is producible — the printed restriction, not the old
-    /// over-permissive five-WUBRG binding. The colour is decided "as it enters"
-    /// by the ETB <see cref="Majik.Core.Effects.ChooseColorReplacement"/>
-    /// (registered via <see cref="ChooseColorPermanentBinder"/>), which prompts the
-    /// controller's agent and stamps the pick onto the holder. When the oracle
-    /// also carries Sunken Citadel's "{T}: Add two mana of the chosen color.
-    /// Spend this mana only to activate abilities of land sources." clause, a
-    /// second dynamic double-pip ability is added, reading the same holder and
-    /// stamped with a land-ability-only
-    /// <see cref="Majik.Core.Mana.SpendRestriction"/> (CR 106.4).
+    /// Bind mana abilities to the land's entry choice (CR 614.12, 607.2d, 607.5a).
+    /// Sunken Citadel also binds its restricted double-mana ability to that choice (CR 106.4).
     /// </summary>
     private static void BindChosenColorLand(Permanent land, string text, Player controller)
     {
-        // CR 614.12 — a deterministic default (White) so a no-agent activation
-        // produces exactly ONE colour; the ETB ChooseColorReplacement
-        // (registered after this binder) writes the agent's pick as
-        // the land enters, and these dynamic abilities then produce it.
-        var choice = ColorChoice.Declare(land, ManaColor.White);
-
-        // "{T}: Add one mana of the chosen color." — a single dynamic-output
-        // ManaAbility reading the holder (CR 605.1a). The printed seed (the
-        // current chosen colour's pip) lets pre-activation inspectors — the
-        // bot's mana picker, UI mana-source hints — see a real colour instead
-        // of Zero.
-        land.AddAbility(new ManaAbility(
-            source: land,
-            controller: controller,
-            manaGenerator: ManaRead.FixedChoice(choice.SinglePip),
-            canActivateCheck: ManaRead.Cost(() => !land.IsTapped),
-            printedManaGenerated: choice.SinglePip(),
-            spendRestriction: null,
-            // CR 614.12 — the colour is stamped onto the holder AFTER this
-            // ability is bound (the ETB ChooseColorReplacement). A live preview
-            // keeps ManaGenerated reading the CURRENT chosen colour so the bot's
-            // mana picker / UI hints never see the stale bind-time default. The
-            // generator is pure (just reads the holder), so previewing is safe.
-            livePreview: () => choice.SinglePip()));
+        var choice = ColorChoice.Declare(land);
+        land.AddAbility(new ChosenColorManaAbility(land, controller, choice, doubled: false));
 
         if (ChosenColorTwoManaLandAbilityRegex.Match(text) is { Success: true } twoMana)
         {
@@ -838,21 +803,7 @@ public static class OracleManaBinder
             // restricted mana line's (CR 106.4): land sources' abilities only.
             var landAbilitiesOnly = Mana.PrintedSpendRestriction.Parse(twoMana.Value + ".", land)?.Restriction
                 ?? Mana.PrintedSpendRestriction.Unsupported(twoMana.Value);
-            // "{T}: Add two mana of the chosen color. Spend this mana only to
-            // activate abilities of land sources." — one dynamic double-pip
-            // ability, same holder, carrying the land-ability-only spend rider
-            // (CR 106.4). The live preview keeps ManaGenerated reading the
-            // current chosen colour so the resolver's spend-restriction gate
-            // (ManaPaymentResolver.CountBlocked, which inspects ManaGenerated
-            // BEFORE activation) withholds the RIGHT colour's restricted units.
-            land.AddAbility(new ManaAbility(
-                source: land,
-                controller: controller,
-                manaGenerator: ManaRead.FixedChoice(choice.DoublePip),
-                canActivateCheck: ManaRead.Cost(() => !land.IsTapped),
-                printedManaGenerated: choice.DoublePip(),
-                spendRestriction: landAbilitiesOnly,
-                livePreview: () => choice.DoublePip()));
+            land.AddAbility(new ChosenColorManaAbility(land, controller, choice, doubled: true, restriction: landAbilitiesOnly));
         }
     }
 

@@ -193,6 +193,7 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
         var t = LiveTable.Create(
             new Seat(Hand: [probe.Forbidden], Battlefield: probe.Battlefield, Library: ["Island", "Island", "Island"]),
             new Seat());
+        ManaRestrictionPaymentMatrixInAGameTests.SetStartingCitadelChoice(t, source);
         var spell = t.In(t.Alice, ZoneType.Hand, probe.Forbidden);
         var permanent = (Permanent)t.In(t.Alice, ZoneType.Battlefield, source);
         t.PreferTargets.Add(t.Bob.Id);

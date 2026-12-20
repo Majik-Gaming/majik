@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
+using Majik.Core.Layers;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardData;
 
@@ -13,8 +15,8 @@ namespace Majik.Core.CardData;
 /// object (CR 400.7) with no choice.
 ///
 /// <para>
-/// While nothing is chosen (no player was asked), <see cref="Chosen"/> is the
-/// default the card was declared with: exactly one color is producible.
+/// A declared color supplies a prompt suggestion. Linked mana reads the
+/// choice made for its own copy of the abilities (CR 106.5, 607.2d, 607.5a).
 /// </para>
 /// </summary>
 public sealed class ColorChoice
@@ -22,6 +24,7 @@ public sealed class ColorChoice
     private readonly Card _card;
 
     private readonly ManaColor _defaultColor;
+    private Timestamp _copyEffect;
 
     private ColorChoice(Card card, ManaColor defaultColor) => (_card, _defaultColor) = (card, defaultColor);
 
@@ -54,9 +57,22 @@ public sealed class ColorChoice
     /// card's default. Always one of W/U/B/R/G.</summary>
     public ManaColor Chosen => _card.ChoicesMade?.Color ?? _defaultColor;
 
+    internal ManaColor Suggested => _defaultColor;
+
+    internal void StampCopy(Timestamp copy) => _copyEffect = copy;
+
+    internal ManaColor? LinkedColor => _card.ChoicesMade is { } entry && entry.ColorCopyEffect == _copyEffect
+        ? entry.Color : null;
+
     /// <summary>Write the chosen color (CR 614.12). Throws for a non-WUBRG
     /// colour — colourless / generic are not legal "choose a color" picks.</summary>
-    public void Choose(ManaColor color) => _card.ChoicesToWrite.Color = Validate(color);
+    public void Choose(ManaColor color)
+    {
+        var validated = Validate(color);
+        var entry = _card.ChoicesToWrite;
+        entry.Color = validated;
+        entry.ColorCopyEffect = _copyEffect;
+    }
 
     /// <summary>The single-pip <see cref="ManaCost"/> of the chosen colour —
     /// what a "{T}: Add one mana of the chosen color" ability produces.</summary>
@@ -65,6 +81,11 @@ public sealed class ColorChoice
     /// <summary>The double-pip <see cref="ManaCost"/> of the chosen colour —
     /// what Sunken Citadel's "{T}: Add two mana of the chosen color" produces.</summary>
     public ManaCost DoublePip() => CostForColor(Chosen, doubled: true);
+
+    internal ManaCost LinkedMana(bool doubled) => LinkedColor is { } color ? CostForColor(color, doubled) : ManaCost.Zero;
+
+    internal ManaCost PreviewLinkedMana(bool doubled) => _card.Zone == ZoneType.Battlefield
+        ? LinkedMana(doubled) : CostForColor(_defaultColor, doubled);
 
     private static ManaColor Validate(ManaColor color) => color switch
     {
