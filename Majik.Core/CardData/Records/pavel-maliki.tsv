@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pavel Maliki	hash	ba8727e7ccc6ac7f	
+Pavel Maliki	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{R} Legendary Creature — Human 5/3
+Pavel Maliki	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{B}{R})	{B}{R}: Pavel Maliki gets +1/+0 until end of turn.

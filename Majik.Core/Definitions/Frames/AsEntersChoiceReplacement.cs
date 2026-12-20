@@ -11,9 +11,9 @@ namespace Majik.Core.Definitions;
 /// <summary>
 /// CR 614.12 — the replacement effect an <see cref="AsEntersChoiceDef"/> makes: as the card's
 /// own move onto the battlefield happens, its controller chooses one object the
-/// definition's filter picks, or one of its printed card types (CR 109.5, 614.12), and the
-/// pick is written on the entering permanent object (<c>ChoiceSlots</c>), which a link reads (CR 607.2d). The move itself
-/// is not changed. With no candidate, nothing is chosen and the link reads nothing. A
+/// definition's filter picks, a printed card type, or a printed anchor word (CR 109.5, 614.12).
+/// A link reads the entering permanent's choice (CR 607.2d, 607.2m).
+/// With no candidate, nothing is chosen and the link reads nothing. A
 /// move that cannot ask (no decision context) leaves nothing chosen and is reported like
 /// the other as-enters choices (#3929).
 /// </summary>
@@ -23,6 +23,7 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
     private readonly AsEntersChoiceDef _choice;
     private readonly ZoneService _zones;
     private readonly ReplacementBus _bus;
+    private Layers.Timestamp _copyEffect;
 
     public AsEntersChoiceReplacement(Card card, AsEntersChoiceDef choice, ZoneService zones, ReplacementBus bus)
     {
@@ -43,6 +44,8 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
     public object? Tag => this;
 
     public bool RequiresChoice => true;
+
+    internal void StampCopy(Layers.Timestamp copyEffect) => _copyEffect = copyEffect;
 
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
         ReferenceEquals(intent.Card, _card)
@@ -66,7 +69,7 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
         // A move with no context to await through: the game asks and its thread waits (CR 616.1).
         askNow(async ct =>
         {
-            Write(await decisions.Ask(Question(chooser, candidates), ct).ConfigureAwait(false));
+            intent = Record(intent, await decisions.Ask(Question(chooser, candidates), ct).ConfigureAwait(false));
             return true;
         });
         return intent;
@@ -86,8 +89,7 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
 
         var candidates = Candidates(chooser);
         if (candidates.Count == 0) return intent;
-        Write(await decisions.Ask(Question(chooser, candidates, ctx.Game), ctx.Ct).ConfigureAwait(false));
-        return intent;
+        return Record(intent, await decisions.Ask(Question(chooser, candidates, ctx.Game), ctx.Ct).ConfigureAwait(false));
     }
 
     // "Another creature you control": the permanents on the battlefield the filter matches,
@@ -96,6 +98,7 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
     private List<object> Candidates(Player chooser)
     {
         if (_choice.Slot == ChoiceSlot.CardType) return [.. _choice.CardTypes.Select(type => (object)type)];
+        if (_choice.Slot == ChoiceSlot.AnchorWord) return [.. _choice.AnchorWords.Select(word => (object)word)];
         var scope = new LiveScope(_card as Permanent, chooser, null);
         return chooser.Zones.Battlefield.GetCards().OfType<Permanent>()
             .Where(permanent => LiveDefinition.Matches(_choice.Among!, scope, permanent))
@@ -108,17 +111,25 @@ internal sealed class AsEntersChoiceReplacement : IReplacementEffect<ZoneMoveInt
             new ChoiceRequest(ChoiceKind.PickOne, _choice.Prompt, Min: 1, Max: 1, candidates,
                 Intent: _choice.Slot == ChoiceSlot.Creature ? BotIntent.Protection : BotIntent.None));
 
-    private void Write(IReadOnlyList<object> picked)
+    private ZoneMoveIntent Record(ZoneMoveIntent intent, IReadOnlyList<object> picked)
     {
-        if (_choice.Slot == ChoiceSlot.CardType) _card.ChoicesToWrite.CardType = (Cards.Types.CardType)picked[0];
-        else _card.ChoicesToWrite.Creature = ((Permanent)picked[0]).Ref;
+        switch (_choice.Slot)
+        {
+            case ChoiceSlot.CardType: _card.ChoicesToWrite.CardType = (Cards.Types.CardType)picked[0]; break;
+            case ChoiceSlot.AnchorWord: return intent with { EntryAnchorChoice = (_copyEffect, (EntryAnchor)picked[0]) };
+            case ChoiceSlot.Creature: _card.ChoicesToWrite.Creature = ((Permanent)picked[0]).Ref; break;
+        }
+        return intent;
     }
 
     // The choice belongs to one object (CR 400.7): a move that skips this replacement leaves none.
     private void Clear()
     {
         if (_card.ChoicesMade is not { } made) return;
-        if (_choice.Slot == ChoiceSlot.CardType) made.CardType = null;
-        else made.Creature = null;
+        switch (_choice.Slot)
+        {
+            case ChoiceSlot.CardType: made.CardType = null; break;
+            case ChoiceSlot.Creature: made.Creature = null; break;
+        }
     }
 }
