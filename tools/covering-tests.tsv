@@ -346,6 +346,10 @@ Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Tests	cl
 Majik.Core/CardText/Families/GreatestPowerGroupPumpFamily.cs	Majik.Core.Api.Tests	class	Families.GreatestPowerGroupPumpInAGameTests	-	#3846: the generated spell casts and resolves in Commander
 Majik.Core/Zones/LibraryShuffle.cs	Majik.Core.Tests	class	Zones.LibraryShuffleTests	-	#6617: library shuffle and event regression
 Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Tests	class	Zones.RevealAndChooseTests	-	#6617: public and private scoped reveals
+Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	the library prefix is public and the unrevealed suffix is hidden
+Majik.Core/Definitions/Effects/RevealFirstLandTapped.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	first land entry, missing land, replacements, and seeded bottom order
+Majik.Core/Definitions/Effects/RevealFirstLandTapped.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutReplayTests	-	replay restores a public reveal and the awaited land entry
+Majik.Core/CardText/Families/RevealFirstLandTappedEffectFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	exact owned reveal and tapped-entry wording
 Majik.Core/CardText/Families/**	Majik.Core.Tests	class	Multiplayer.DesignationWriterGuardTests	2.192	#6049: a family file matched a designation writer (2.2 s)
 Majik.Core/CardText/Families/*EffectFamily.cs	Majik.Core.Tests	class	Simulation.TextTriggersInAForkTests	-	#6546: an effect reader can change which trigger program the binder installs
 Majik.Core/CardText/Families/*EffectFamily.cs	Majik.Core.Tests	class	Snapshots.ScryfallCardFactorySnapshotTests	2.793	#6546: an effect reader can change the abilities installed by the factory
