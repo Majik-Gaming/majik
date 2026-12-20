@@ -50,13 +50,14 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     // CR 603.4: upkeep draws gated on a creature's power have their own proof cells (#6301).
     internal const string StepIf = Step + "+if-battlefield";
+    internal const string UpkeepLandTokens = "upkeep-land-threshold-tokens";
     internal const string OptionalEntersYours = ObjectEntersYours + "+optional";
     internal const string OptionalEntersAny = ObjectEntersAny + "+optional";
 
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
-        Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
+        Expend, StepIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter,
     ];
 
@@ -80,7 +81,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return IsEntryToughnessLife(frame);
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
-        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
+        if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame) || IsUpkeepTokenWithLandThreshold(frame);
 
         if (frame.When is TriggerDef.SpellCast cast)
             return IsSpellCastPower(frame)
@@ -166,6 +167,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Effect: EffectDef.Draw { Count: QuantityDef.Fixed },
         Targets.Count: 0,
     };
+
+    // CR 603.4: the same land threshold must hold at upkeep and when the ability resolves.
+    private static bool IsUpkeepTokenWithLandThreshold(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
+        If: ConditionDef.YouControlAtLeast { Count: >= 2, Filter: ObjectFilter.HasCardType { Type: CardType.Land } },
+        Effect: EffectDef.CreateCreatureTokens tokens,
+        Targets.Count: 0, Word: null, Optional: false,
+    } && CreatureTokenEffectFamily.IsFixedSingle(tokens);
 
     // #6546. The token game proves a nontoken creature or creature subtype entering under the controller's control.
     private static bool IsCreatureTokenEntry(TriggeredAbilityDef frame) => frame is
@@ -300,6 +310,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static string PartitionOf(TriggeredAbilityDef frame)
     {
+        if (IsUpkeepTokenWithLandThreshold(frame)) return UpkeepLandTokens;
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
         if (IsEntryToughnessLife(frame)) return EntryToughnessLife;

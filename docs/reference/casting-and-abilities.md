@@ -233,6 +233,8 @@ Dispatchers that collect targets must not swallow `CastCancelledException` as an
 
 ## Abilities + effects
 
+`DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
+
 A filtered enters trigger can create one creature token with printed power, toughness, colour and subtype, optionally with flying (#6546, CR 111.2, 111.3, 603.6a). `CreatureTokenEffectFamily` reads those characteristics into `EffectDef.CreateCreatureTokens`. The effect names the token after its subtypes followed by “Token” (CR 111.4). The proved frame watches for a nontoken creature of the printed kind under its controller. The firing keeps that controller after its source leaves. `TokenFactory.CreateOnBattlefieldAsync` processes the creation replacement and the token's entry (CR 113.7a, 603.3a, 614.16, 701.7a).
 
 A fixed draw for the resolving controller uses `Fx.ControllerDraws` in a spell
@@ -244,8 +246,8 @@ proceeding to the next draw or the next instruction (CR 109.5, 121.2, 121.6,
 608.2c, 614, 616.1). A spell cast from exile or copied on the stack uses the
 controller of that occurrence.
 
-Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121): the target slot and the amount, with the resolving
-object as the source (CR 120.1, 609.7), never named by the record. It deals through `DamageFunnel.DealWithResultAsync`, which
+Damage a typed spell or ability deals is `EffectDef.DealDamage` (#6121), with the resolving object as the default source
+(CR 120.1, 609.7). It deals through `DamageFunnel.DealTogetherAsync`, which
 asks the replacement bus once with the live resolution, so the affected seat is asked to order two replacements of the damage
 and the resolution waits for the answer with nothing dealt and no change checkpoint held (CR 616.1). What the replacements leave
 (recipient, amount) is committed once by the code the synchronous entry commits with, after checking the recipient is still
@@ -255,6 +257,11 @@ While the affected seat is asked, the question is part of the saved game: a snap
 and deals the damage once, a sandbox fork answers it on its own copy of the replacements and shields, and a seat that leaves
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
+
+A spell can name a legal target as its damage source. An instruction that deals damage equal to that target's power reads
+the creature's current power on resolution, including an animated permanent's power. Both the dealer and the recipient must
+remain legal targets. The damage uses the dealer's identity, lifelink and the source qualities checked by protection
+(CR 120.7, 208.3, 400.7, 608.2b, 608.2h).
 
 Damage one spell or ability deals to several recipients is one event, dealt by one `DamageFunnel.DealTogetherAsync` call
 (CR 120.4), never a loop of single deals. Each entry names a recipient, an amount and, when it isn't the resolving object, a
@@ -277,6 +284,8 @@ adds creature to a planeswalker's types, wither removes loyalty and puts counter
 gains life once for the damage dealt (120.3f). Spell keywords remain Majik-Gaming/majik#6159.
 
 Each occurrence of “target” creates one requirement. Its count bounds and relations to the source or another requirement live in TargetSpec. Within one requirement the picks must be distinct. Independent requirements may name the same object (CR 115.3, 601.2c). A counted effect reads all legal picks in its slot. A source joined to a targeted subject is affected as the same battlefield object and consumes no target position. An activation with zero optional picks resolves. An activation with targets resolves only if at least one remains legal (CR 400.7, 608.2b).
+
+The targetability check reads the current characteristics of an ability's source while that object remains on the battlefield. Once it leaves, protection and hexproof from a quality use the snapshot for that exact source object (CR 400.7, 608.2b, 702.11d, 702.16b).
 
 An effect that reads “the chosen creature” uses the earlier choice made by that source object. The choice is held by object identity and can be read from the source’s last-known information after it is sacrificed. A copy entering the battlefield makes its own choice (CR 607.2d, 614.12, 707.2). A stack copy keeps the original’s targets and can replace a target before announcement when the copying instruction allows it. A replacement keeps the unchanged targets’ identities (CR 115.7, 707.10c).
 

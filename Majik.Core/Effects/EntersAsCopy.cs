@@ -34,6 +34,9 @@ public sealed record CopyKind(CardType? Type = null, CardSubtype? Subtype = null
 /// <param name="AnyOf">The kinds named ("artifact or creature"): one is enough.</param>
 public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<CopyKind> AnyOf)
 {
+    /// <summary>The minimum effective power of a creature on the battlefield, when specified.</summary>
+    public int? MinimumPower { get; init; }
+
     /// <summary>
     /// What <paramref name="controller"/> may choose now (CR 614.12, 707.5): the
     /// controller's own first, then the other players' in seat order.
@@ -51,7 +54,8 @@ public sealed record CopySources(ZoneType Zone, CopyFrom From, IReadOnlyList<Cop
         return players
             .SelectMany(p => p.Zones.GetZone(Zone).GetCards())
             .OfType<Permanent>()
-            .Where(p => !ReferenceEquals(p, entering) && AnyOf.Any(kind => kind.Matches(p)))
+            .Where(p => !ReferenceEquals(p, entering) && AnyOf.Any(kind => kind.Matches(p))
+                && (MinimumPower is not { } power || p.GetEffectivePower() >= power))
             .ToList();
     }
 }

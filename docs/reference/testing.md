@@ -74,7 +74,9 @@ The target-filter scanner and built-in deck coverage also run under `--guards`. 
 
 ## The slot wrapper
 
-Every local test run goes through `tools/test-slot.sh` (Git Bash) or `tools/test-slot.ps1` (PowerShell): at most 3 run at once on the machine by default (`MAJIK_TEST_SLOTS` overrides it), because parallel testhosts have exhausted its memory; the count was measured on 2026-12-07 after #4556. The wrapper waits for a free slot, so do not poll for `testhost` processes first. Waiting can outlast a foreground tool timeout; run long or queued runs in the background. A slot limits runs, not testhosts: `dotnet test` on the solution (also with no project named) starts one testhost per test project at once, so name the project, or add `-m:1`.
+Every local test run goes through `tools/test-slot.sh` (Git Bash) or `tools/test-slot.ps1` (PowerShell). The machine can run at most three normal slots at once. `MAJIK_TEST_SLOTS` can lower that ceiling, and `-Slots` can request a lower count for one invocation. The wrapper waits for a free slot. Use the tool's background mode when a run might wait past its foreground timeout.
+
+A solution can start a testhost per test project. For a direct `dotnet test` against a `.sln`, `.slnx`, `.slnf`, or directory containing one, pass `-m:1` or its MSBuild equivalent before the `--` that introduces run settings. This includes the current directory when no input is named. The wrapper rejects conflicting parallelism or response files before taking a slot. Name one project file or its directory to run a single project.
 
 A wrapped run ends everything it started, and stops when the shell that called it exits (#5244). For a long run use your tool's background mode, which keeps that shell waiting; never detach the wrapper with `&`, `nohup` or `Start-Process`.
 
@@ -97,7 +99,7 @@ A light run has the same time limit as any other. In Linux GitHub Actions, the b
 ```bash
 for mutant in mutants/*.patch; do
     git apply "$mutant"
-    tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh   # or: -- dotnet test <project> --no-build --filter "..."
+    tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh   # for .NET, use the normal dotnet test wrapper
     echo "$mutant: exit $?"   # non-zero: the mutant was caught
     git apply -R "$mutant"
 done

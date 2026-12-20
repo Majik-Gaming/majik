@@ -55,6 +55,6 @@ public abstract class SelfTriggerFamily<TTrigger> : INodeFamily<TTrigger>
         return self != WholeLineFamily.OwnName && SelfReference.IsWholeReference(self, phrase.Card) ? _make(self) : null;
     }
 
-    public string Render(TTrigger node, IRenderer renderer) =>
+    public virtual string Render(TTrigger node, IRenderer renderer) =>
         $"{_prefix}{_self(node) ?? SelfReference.Mark}{_suffix}";
 }

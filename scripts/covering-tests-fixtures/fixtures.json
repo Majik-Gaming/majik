@@ -2,6 +2,68 @@
  "_comment": "Failed CI heads and diffs replayed by scripts/covering-tests.py --self-test (#6171). paths = git diff --no-renames --name-only -z <base> <head> -- (sorted); digest = sha256 of the sorted paths joined by NUL; touched = the classes of the changed test files at <head>. See README.md.",
  "fixtures": [
   {
+   "name": "bite-down-target-scope-cdf5f577",
+   "pr": 6672,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "cdf5f577a0556ac404200c618b4d05912f7e6b92",
+   "digest": "bbee3ce138492a873de3d46f48d9c067b8de56ac923541d2b368a2388345aee3",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.CreaturePowerDamageInAGameTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.FamilyProofGuardTests",
+     "methods": [
+      "EveryReading_IsPlayed"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.PutCountersOnTargetProofTests",
+     "methods": [
+      "PoolInventoryAndClaims"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.TriggeredLineProofTests",
+     "methods": [
+      "Baseline_EveryReadingDoesWhatItsWordsSay",
+      "LastKnownInformation_TheSourceLeavesWithTheAbilityWaiting"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DoneRecords/ConstructedLines.cs",
+    "Majik.Core.Api.Tests/Families/CreaturePowerDamageInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/CreaturePowerDamageProof.cs",
+    "Majik.Core.Tests/Definitions/Cases/EarlierRecordCases.cs",
+    "Majik.Core.Tests/Definitions/Cases/QuantityDefTargetPowerCase.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-creature-power-damage.tsv",
+    "Majik.Core/CardData/Defined/Generated/BiteDown.cs",
+    "Majik.Core/CardData/Records/bite-down.tsv",
+    "Majik.Core/CardText/Families/CreaturePowerDamageFamily.cs",
+    "Majik.Core/CardText/Families/TargetPhraseFamily.cs",
+    "Majik.Core/Definitions/Affected/Affected.cs",
+    "Majik.Core/Definitions/Affected/Target.cs",
+    "Majik.Core/Definitions/Affected/ThisObject.cs",
+    "Majik.Core/Definitions/Effects/DealDamage.cs",
+    "Majik.Core/Definitions/Quantities/TargetPower.cs",
+    "docs/reference/casting-and-abilities.md",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50560862092,
+   "candidate": true
+  },
+  {
    "name": "6661-cast-power-paragraph",
    "pr": 6661,
    "base": "337c886095a55a48dcd9ae8f42e88e92fa88eb93",
@@ -3005,6 +3067,54 @@
    "run": 50446518040
   },
   {
+   "name": "boast-declaration-6660",
+   "pr": 6660,
+   "base": "c0e68be97d7a00b6a7141f695df2ae259f8f2338",
+   "head": "b227e9c44f7a4e699f3faedaf1422344231492b2",
+   "digest": "e0fabc07687aed3dcbed6841991857f9fbdb4437857c4d37908506a3f762902e",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.AttackEventQualificationInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.TriggeredFrameFamilyTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Simulation.FrameTriggersInAForkTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckCardBehaviour.OnceEachTurnCardsInAGameTests",
+     "methods": [
+      "OnceEachTurn_PerObject"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/DeckCardBehaviour/AttackEventQualificationInAGameTests.cs",
+    "Majik.Core.Tests/CardText/TriggeredFrameFamilyTests.cs",
+    "Majik.Core.Tests/Simulation/FrameTriggersInAForkTests.cs",
+    "Majik.Core/CardText/Families/PutCountersOnTargetFamily.cs",
+    "Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs",
+    "Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs",
+    "Majik.Core/CardText/Families/Triggers/TriggerPhrases.cs",
+    "Majik.Core/Combat/CombatState.cs",
+    "Majik.Core/Combat/Declarations/AttackDeclaring.cs",
+    "Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs",
+    "Majik.Core/Game/TurnDriver.cs",
+    "Majik.Core/Game/TurnState.cs",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50548996212
+  },
+  {
    "name": "characteristics-owner-6662",
    "pr": 6662,
    "base": "a0c1fa73503ccb8ddd3192cd14add075bd50cebf",
@@ -3063,6 +3173,75 @@
     "docs/reference/casting-and-abilities.md"
    ],
    "run": 50551209432
+  },
+  {
+   "name": "6669-qualified-entry-copy",
+   "pr": 6669,
+   "base": "ccff3207fd0a9b151e9c35c13cdc6f30f1a83d33",
+   "head": "fbaff19d94873d479f2e199d50c475f92d9f9b46",
+   "digest": "cbfab213b0954caf961aa32da07280570bcbb5831050d6af5911d3287649ddfc",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.QualifiedCreatureEntryCopyInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.EntersAsCopyPoolGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.EntersAsCopyTerminationGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.QualifiedEntryCopyReaderTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.CopiedDefinitionCardsGuardTests",
+     "methods": [
+      "EveryFrameOfEveryDefinitionCard_IsOnItsTokenCopy_AndOnAPermanentThatBecomesItsCopy"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.DefinitionCaseRegistryTests",
+     "methods": [
+      "EveryRecordOfADefinition_HasExactlyOneExample"
+     ],
+     "via": "path"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "Definitions.DefinitionFrameBuildGuardTests",
+     "methods": [
+      "EveryDefinitionCardTheGameKnows_IsBuiltByNameThroughTheOneRoute_AndHoldsWhatItsFramesSay"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/QualifiedCreatureEntryCopyInAGameTests.cs",
+    "Majik.Core.Tests/CardData/EntersAsCopyPoolGuardTests.cs",
+    "Majik.Core.Tests/CardData/EntersAsCopyTerminationGuardTests.cs",
+    "Majik.Core.Tests/CardData/QualifiedEntryCopyReaderTests.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-qualified-creature-entry-copy.tsv",
+    "Majik.Core/CardData/Defined/Generated/DeceptiveFrostkite.cs",
+    "Majik.Core/CardData/EntersAsCopyBinder.cs",
+    "Majik.Core/CardData/Records/deceptive-frostkite.tsv",
+    "Majik.Core/CardText/Families/QualifiedCreatureEntryCopyFamily.cs",
+    "Majik.Core/Definitions/Frames/QualifiedCreatureEntryCopyDef.cs",
+    "Majik.Core/Effects/CopyEffects.cs",
+    "Majik.Core/Effects/EntersAsCopy.cs",
+    "tools/covering-tests.tsv"
+   ],
+   "run": 50558765003,
+   "candidate": true
   }
  ]
 }

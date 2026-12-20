@@ -32,6 +32,10 @@ public abstract partial record Affected
 
         internal override string? SourceIn(DefinitionSourceWriter writer) => "new Affected.TriggeringPermanent()";
 
+        internal override (Cards.Card? Card, Cards.ObjectRef? Object) DamageSource(EffectContext context) =>
+            context.Resolution.TriggeringObject is { } triggering
+                ? (triggering.Card, triggering.Object) : default;
+
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Resolution.TriggeringObject is { Card: Cards.Permanent { Zone: Zones.ZoneType.Battlefield } permanent } named
                 && permanent.Ref == named.Object

@@ -1,4 +1,5 @@
 using Majik.Core.CardText;
+using Majik.Core.Cards;
 
 namespace Majik.Core.Definitions;
 
@@ -14,6 +15,9 @@ public abstract partial record Affected : IDefinitionData
     /// <summary>The objects, as the effect resolves. An illegal target at
     /// resolution is not among them (CR 608.2b).</summary>
     internal abstract IReadOnlyList<object> Resolve(EffectContext context);
+
+    /// <summary>The exact damage source named by this instruction, when it names one (CR 120.7, 608.2h).</summary>
+    internal virtual (Card? Card, ObjectRef? Object) DamageSource(EffectContext context) => default;
 
     /// <summary>The links this reads (CR 607.2d).</summary>
     internal virtual IEnumerable<LinkDef> Links => [];
