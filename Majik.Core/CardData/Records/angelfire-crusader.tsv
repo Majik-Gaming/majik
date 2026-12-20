@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelfire Crusader	hash	c38d7f372d44e459	
+Angelfire Crusader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier Knight 2/3
+Angelfire Crusader	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.
