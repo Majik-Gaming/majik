@@ -83,7 +83,7 @@ public sealed class PlayExiledCardActivationFamily : WholeLineFamily, IAbilitySo
     // The citation of a frame, or null when it is not one conditioned access to the exiled card.
     private static string? ParametersOf(ActivatedAbilityDef frame)
     {
-        if (frame is not { Effect: EffectDef.PlayExiledCard { If: { } condition }, Targets.Count: 0 } || frame.Timing != TimingDef.AnyTime
+        if (frame is not { Effect: EffectDef.PlayExiledCard { If: { } condition, AtMostOne: false }, Targets.Count: 0 } || frame.Timing != TimingDef.AnyTime
             || PartitionOf(condition) is not { } partition)
             return null;
         var renderer = Grammar.Engine.Start();
@@ -119,7 +119,7 @@ public sealed class PlayExiledCardActivationFamily : WholeLineFamily, IAbilitySo
     /// <summary>The C# of the frame, or null when a cost or the condition of it has no spelling.</summary>
     internal static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
     {
-        if (frame is not { Effect: EffectDef.PlayExiledCard { If: { } condition }, Targets.Count: 0 } || frame.Timing != TimingDef.AnyTime) return null;
+        if (frame is not { Effect: EffectDef.PlayExiledCard { If: { } condition, AtMostOne: false }, Targets.Count: 0 } || frame.Timing != TimingDef.AnyTime) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Targeting" };
         if (Condition(condition, namespaces) is not { } when) return null;
         var costs = new List<string>(frame.Costs.Count);
