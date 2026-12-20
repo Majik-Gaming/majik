@@ -319,7 +319,6 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
                     family.Read(host, printed).Should().BeNull(reason);
             }
         }
-
     }
 
     [Fact]
