@@ -1,0 +1,4 @@
+card	line	proved by	text
+Talrand's Invocation	hash	db6c480b10265dcd	
+Talrand's Invocation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Sorcery
+Talrand's Invocation	1	family:fixed-creature-token-spell(Create two 2/2 blue Drake creature tokens with flying.)	Create two 2/2 blue Drake creature tokens with flying.
