@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Snowcrusher	hash	491a24f93a477945	
+Phyrexian Snowcrusher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Snow Artifact Creature — Phyrexian Juggernaut 6/5
+Phyrexian Snowcrusher	1	family:attack-each-combat(this)	This creature attacks each combat if able.
+Phyrexian Snowcrusher	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{S})	{1}{S}: This creature gets +1/+0 until end of turn.

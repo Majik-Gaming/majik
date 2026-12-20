@@ -5,7 +5,11 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Random;
+using Majik.Core.Rules;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -138,6 +142,100 @@ public sealed class FaceRecoveryGameTests
         accepted.OfferedChoice!.Ordinal.Should().Be(0);
         replay.GetStateFor(replay.Bob.Id)!.Players[0].Battlefield.Cards.Single(c => c.Name == "Bottomless Pool")
             .FaceStatus!.UnlockedDoorOrdinals.Should().Equal(0);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACancelledLibraryCastKeepsItsMillThenRetriesAndReplays(int seats)
+    {
+        const string name = "Deadly Dispute";
+        var actor = new Seat(Battlefield: ["Courser of Kruphix", "Swamp", "Grizzly Bears"],
+            Library: Enumerable.Repeat(name, 16).ToArray(), Wastes: 0);
+        GameFacade Position()
+        {
+            var table = seats == 4 ? LiveTable.Create(actor, new Seat(), new Seat(), new Seat()) : LiveTable.Create(actor, new Seat());
+            LibraryTopSnapshotTests.AddMillManaSource(table);
+            using var scope = table.Facade.Game.EnterScope();
+            LibraryTopPlayPermissions.AddGrant(new object(), table.Alice, TopPlayFilter.Any);
+            return table.Facade;
+        }
+
+        using var original = Position();
+        var alice = original.Alice;
+        var swamp = alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.Name == "Swamp");
+        var bears = alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.Name == "Grizzly Bears");
+        var mill = alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(card => card.Name == "Milling mana source");
+        Card[]? initial = null;
+        ICard[]? reversedOrder = null;
+        GameStateDto? reverseView = null;
+        CastReversedEvent? reversal = null;
+        ObjectRef initialRef = default, reversedRef = default;
+        var announcements = new List<(ZoneType From, ZoneType To)>();
+        var keptMana = 0;
+        var returnedSwamp = false;
+        var attempts = 0;
+        var cast = false;
+
+        original.EventBus.Subscribe<CardMovedEvent>(move =>
+        {
+            if (move.Card == initial?[0]) announcements.Add((move.FromZone, move.ToZone));
+        });
+        original.EventBus.Subscribe<SpellCastEvent>(spell => cast = spell.Spell.Card == initial?[0]);
+        original.EventBus.Subscribe<CastReversedEvent>(eventData =>
+        {
+            if (eventData.Card != initial?[0]) return;
+            reversal = eventData;
+            reversedRef = initial[0].Ref;
+            reversedOrder = alice.Zones.Library.CardsView.ToArray();
+            reverseView = original.GetState();
+            keptMana = alice.ManaPool.Total;
+            returnedSwamp = !swamp.IsTapped;
+        });
+
+        var saved = await Drive(original, prompt =>
+        {
+            if (prompt.PlayerId != alice.Id) return Default(prompt);
+            if (attempts < 2 && prompt.LegalActions?.CastableCardIds.Contains(alice.Zones.Library.CardsView[0].InstanceId) == true)
+            {
+                initial ??= alice.Zones.Library.CardsView.Cast<Card>().ToArray();
+                initialRef = attempts == 0 ? initial[0].Ref : initialRef;
+                attempts++;
+                return LiveTable.Cast(initial[0]);
+            }
+            if (prompt.ManaPayment is not null)
+                return new ChooseManaCommand(attempts == 1 ? [mill.InstanceId, swamp.InstanceId] : [swamp.InstanceId]);
+            if (prompt.ChoiceView is { } choice)
+                return attempts == 1 ? new CancelCastCommand() : new ChoiceCommand(choice.Kind, [bears.InstanceId]);
+            return Default(prompt);
+        }, prompt => cast && prompt.LegalActions is not null);
+
+        Assert.NotNull(initial);
+        Assert.NotNull(reversedOrder);
+        Assert.NotNull(reverseView);
+        Assert.NotNull(reversal);
+        Assert.Equal(2, attempts);
+        Assert.Equal(initialRef, reversedRef);
+        Assert.Equal(initial.Take(1).Concat(initial.Skip(2)), reversedOrder);
+        Assert.Empty(reverseView.Stack);
+        Assert.Equal(initial[0].InstanceId, reverseView.Players[0].Library.Cards[0].InstanceId);
+        Assert.Contains(reversal.Kept, item => item.Contains("moved cards of a library", StringComparison.Ordinal));
+        Assert.Equal(1, keptMana);
+        Assert.True(returnedSwamp);
+        Assert.Equal([(ZoneType.Library, ZoneType.Stack)], announcements);
+        Assert.Equal([initial[1], bears], alice.Zones.Graveyard.CardsView);
+        Assert.Equal(initial.Skip(2), alice.Zones.Library.CardsView);
+
+        using var replay = await GameFacade.FromSnapshot(saved, Position);
+        var replayed = replay.SaveSnapshot();
+        var replaySpell = Assert.Single(replay.GetState().Stack);
+        Assert.NotNull(saved.InstanceKeys);
+        Assert.NotNull(replayed.InstanceKeys);
+        Assert.Equal(saved.InstanceKeys[initial[0].InstanceId], replayed.InstanceKeys[replaySpell.SourceCardId!.Value]);
+        Assert.Equal(initial.Skip(2).Select(card => saved.InstanceKeys[card.InstanceId]),
+            replay.Alice.Zones.Library.CardsView.Select(card => replayed.InstanceKeys[card.InstanceId]));
+        Assert.Equal([saved.InstanceKeys[initial[1].InstanceId], saved.InstanceKeys[bears.InstanceId]],
+            replay.Alice.Zones.Graveyard.CardsView.Select(card => replayed.InstanceKeys[card.InstanceId]));
     }
 
     private static GameCommand Default(PromptDto p) => p.ExpectedKinds.First() switch

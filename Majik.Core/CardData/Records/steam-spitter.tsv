@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steam Spitter	hash	00802103acd1464f	
+Steam Spitter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spider 1/5
+Steam Spitter	1	family:combat-keyword(reach)	Reach
+Steam Spitter	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

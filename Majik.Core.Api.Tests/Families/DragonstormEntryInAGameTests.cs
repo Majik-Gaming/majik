@@ -125,6 +125,36 @@ public sealed partial class DragonstormEntryInAGameTests
     }
 
     [Fact]
+    public async Task ACopyWithoutThePrintedAbilityCannotReturnUntilItIsUncovered()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, Encroaching);
+        var donor = (Permanent)game.Place(game.Bob, "Glorious Anthem");
+        var cover = CopyEffects.RegisterCopy(game.Services.Effects, source, donor);
+        await game.EnterAsync(game.Alice, Dragon);
+        game.Services.Triggers.PendingCount.Should().Be(0);
+        source.Zone.Should().Be(ZoneType.Battlefield);
+
+        game.Services.Effects.Unregister(cover);
+        await VerifyReturn(game, game.Alice, source);
+    }
+
+    [Fact]
+    public async Task AnAlreadyStackedReturnSurvivesCoveringTheSource()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, Encroaching);
+        var donor = (Permanent)game.Place(game.Bob, "Glorious Anthem");
+        await game.EnterAsync(game.Alice, Dragon);
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        Assert.IsType<TriggeredAbility>(game.Services.Stack.Top).SourceObject.Should().Be(source.Ref);
+
+        CopyEffects.RegisterCopy(game.Services.Effects, source, donor);
+        await game.ResolveAsync();
+        game.Alice.Zones.Hand.CardsView.Should().Contain(source);
+    }
+
+    [Fact]
     [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Search)]
     public async Task TheSearchResolvesAfterTheEnchantmentLeaves()
     {

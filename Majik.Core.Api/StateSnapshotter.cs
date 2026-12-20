@@ -40,6 +40,7 @@ public static class StateSnapshotter
         ArgumentNullException.ThrowIfNull(players);
         ArgumentNullException.ThrowIfNull(activePlayer);
         ArgumentNullException.ThrowIfNull(stack);
+        using var actual = LibraryReadProjection.ReadActual(players);
 
         var seat = viewer;
         viewer = Recipient.ViewerFor(seat);
@@ -104,7 +105,7 @@ public static class StateSnapshotter
             Hand: SnapshotHand(p, viewer, hideHidden),
             Battlefield: SnapshotZone(p.Zones.Battlefield, viewer),
             Graveyard: SnapshotZone(p.Zones.Graveyard, viewer, NotBeingCast),
-            Library: SnapshotLibrary(p.Zones.Library, viewer, beingCast.Count == 0 ? null : NotBeingCast),
+            Library: SnapshotLibrary(p.Zones.Library, viewer),
             Exile: SnapshotZone(p.Zones.Exile, viewer, NotBeingCast),
             // CR 400.2 — the command zone is public. A commander being cast
             // from it is shown on the stack (CR 601.2a), not also here.
@@ -157,16 +158,13 @@ public static class StateSnapshotter
 
     /// <summary>The library count and, when a standing effect lets the recipient see it, the top card (CR 401.2–5).
     /// Temporary looks and searches belong to the decision that grants them.</summary>
-    private static ZoneDto SnapshotLibrary(IZone library, Player? viewer, Func<ICard, bool>? include)
+    private static ZoneDto SnapshotLibrary(IZone library, Player? viewer)
     {
         var cards = library.CardsView;
         var snapshot = new List<CardSnapshotDto>(cards.Count);
         for (var i = 0; i < cards.Count; i++)
         {
             var card = cards[i];
-            // CR 601.2a: a library spell being cast is already represented on the stack.
-            // The physically next card is concealed while the top card still occupies this position.
-            if (include?.Invoke(card) == false) continue;
             var sight = i == 0 ? SeatCardView.StandingLibrarySight(card, viewer) : LibraryTopVisibility.Hidden;
             snapshot.Add(sight == LibraryTopVisibility.Hidden ? HiddenCard(card)
                 : SnapshotCard(card, viewer) with { IsRevealed = sight == LibraryTopVisibility.Public });

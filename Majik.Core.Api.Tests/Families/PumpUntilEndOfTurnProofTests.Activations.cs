@@ -31,6 +31,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests
 {
     private const string Team = PumpUntilEndOfTurnFamily.Team;
     private const string LimitedSelf = PumpUntilEndOfTurnFamily.LimitedSelf;
+    private const string FixedSelfPower = PumpUntilEndOfTurnFamily.FixedSelfPower;
+    private const string Hellkite = "Steel Hellkite";
     private const string Standard = "Leonin Sun Standard";
     private const string Rootwalla = "Rootwalla";
     private const string Blazing = "Blazing Rootwalla";
@@ -51,54 +53,80 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = LimitedSelf)]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = FixedSelfPower)]
     public Task StolenSourcesStillUseTheRightObjectAndController() => SweepActivations(Variant.ControlChange);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = LimitedSelf)]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = FixedSelfPower)]
     public Task ThirdSeatCanActivateItsOwnAbilities() => SweepActivations(Variant.ThreeSeats);
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = Team)]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = LimitedSelf)]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = FixedSelfPower)]
     public Task TokenCopiesHaveTheirOwnActivations() => SweepActivations(Variant.Copy);
 
     private async Task SweepActivations(Variant variant)
     {
         var proof = new PumpUntilEndOfTurnProof();
-        foreach (var partition in new[] { Team, LimitedSelf })
-            await proof.Sweep(partition, variant, (name, v) => PlayActivation(name, v), output,
-                (name, v) => PlayActivation(name, v, omitLine: true));
+        foreach (var partition in new[] { Team, LimitedSelf, FixedSelfPower })
+            await proof.Sweep(partition, variant, (name, v) => PlayActivation(name, v, partition), output,
+                (name, v) => PlayActivation(name, v, partition, omitLine: true));
     }
 
-    private static async Task PlayActivation(string name, Variant variant, bool omitLine = false)
+    private static async Task PlayActivation(string name, Variant variant, string partition, bool omitLine = false)
+    {
+        var readings = Reader.LinesOf(name).Select(line => line.Reading)
+            .Where(reading => PumpUntilEndOfTurnProof.Partition(reading) == partition).GroupBy(reading => reading).ToArray();
+        readings.Should().NotBeEmpty();
+        foreach (var reading in readings)
+        {
+            var count = reading.Count();
+            for (var occurrence = 0; occurrence < count; occurrence++)
+                await PlayActivation(name, variant, partition, reading.Key, occurrence, count, omitLine);
+        }
+    }
+
+    private static async Task PlayActivation(string name, Variant variant, string partition, LineReading reading,
+        int occurrence, int count, bool omitLine)
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
         var source = table.Put(name);
-        var reading = Reading(name);
-        var limited = PumpUntilEndOfTurnProof.Partition(reading) == LimitedSelf;
+        var limited = partition == LimitedSelf;
+        var self = partition != Team;
         var ally = game.Place(table.You, "Hill Giant");
         var opponent = game.Place(table.Foe, "Grizzly Bears");
-        var affected = limited ? source : (Permanent)ally;
+        var affected = self ? source : (Permanent)ally;
         var (p, t) = Stats(affected);
         var (power, toughness) = PumpUntilEndOfTurnProof.Amounts(reading);
-        var ability = PumpAbility(source, reading);
+        var abilities = PumpAbilities(source, reading);
+        abilities.Should().HaveCount(count);
+        var ability = abilities[occurrence];
         ability.OnceEachTurn.Should().Be(limited);
         if (omitLine) source.RemoveAbility(ability);
         var before = Snapshot.Of(game);
-        await PayAndActivate(game, table.You, source, reading);
+        await PayAndActivate(game, table.You, ability, reading);
         Stats(affected).Should().Be((p, t));
         game.Services.Stack.Count.Should().Be(1);
         // CR 602.5b: spent as it is activated, so also in response to itself, and still after it resolves.
         if (limited) await RefusesAnotherUse(game, table.You, ability, reading);
+        if (partition == FixedSelfPower)
+        {
+            await PayAndActivate(game, table.You, ability, reading);
+            game.Services.Stack.Count.Should().Be(2);
+        }
         await game.ResolveAsync();
-        Stats(affected).Should().Be((p + power, t + toughness));
+        var uses = partition == FixedSelfPower ? 2 : 1;
+        Stats(affected).Should().Be((p + uses * power, t + uses * toughness));
         if (limited) await RefusesAnotherUse(game, table.You, ability, reading);
         Stats((Permanent)opponent).Should().Be((2, 2));
-        if (limited) Stats((Permanent)ally).Should().Be((3, 3));
+        if (self) Stats((Permanent)ally).Should().Be((3, 3));
         if (variant == Variant.ThreeSeats) ScenarioKit.Unchanged(before, Snapshot.Of(game), 0, 1);
-        await game.RunTurnAsync(table.Active);
+        // CR 514.2: the fixed self pump also expires on an opponent's turn.
+        await game.RunTurnAsync(partition == FixedSelfPower ? table.Foe : table.Active);
         Stats(affected).Should().Be((p, t));
     }
 
@@ -157,16 +185,22 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
+    [InlineData(Blazing, false)]
+    [InlineData(Blazing, true)]
+    [InlineData(Hellkite, false)]
+    [InlineData(Hellkite, true)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = LimitedSelf)]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = LimitedSelf)]
-    public async Task TheReturningRootwallaIsANewObject(bool redirect)
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = FixedSelfPower)]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = FixedSelfPower)]
+    public async Task TheReturningCreatureIsANewObject(string name, bool redirect)
     {
         using var game = Table.New();
-        var card = (Permanent)game.Place(game.Alice, Blazing);
-        var reading = Reading(Blazing);
+        var card = (Permanent)game.Place(game.Alice, name);
+        var reading = Reading(name);
         var original = card.Ref;
+        var (power, toughness) = Stats(card);
+        var (boostPower, boostToughness) = PumpUntilEndOfTurnProof.Amounts(reading);
         await PayAndActivate(game, game.Alice, card, reading);
         game.Leave(card, ZoneType.Exile);
         if (redirect)
@@ -177,12 +211,12 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         await game.ResolveAsync();
         card.Zone.Should().Be(redirect ? ZoneType.Graveyard : ZoneType.Battlefield);
         card.Ref.Should().NotBe(original);
-        Stats(card).Should().Be((1, 1));
+        Stats(card).Should().Be((power, toughness));
         if (redirect) game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Battlefield);
         card.Zone.Should().Be(ZoneType.Battlefield);
         await PayAndActivate(game, game.Alice, card, reading);
         await game.ResolveAsync();
-        Stats(card).Should().Be((3, 1));
+        Stats(card).Should().Be((power + boostPower, toughness + boostToughness));
     }
 
     [Fact]
@@ -252,9 +286,10 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     }
 
     [Theory]
-    [InlineData(Standard, false)]
-    [InlineData(Rootwalla, true)]
-    public async Task CopyingTheActivationNeverPaysOrUsesAnActivation(string name, bool limited)
+    [InlineData(Standard)]
+    [InlineData(Rootwalla)]
+    [InlineData(Hellkite)]
+    public async Task CopyingTheActivationNeverPaysOrUsesAnActivation(string name)
     {
         using var game = Table.New(Variant.ThreeSeats);
         game.SetTurn(game.Bob);
@@ -263,18 +298,21 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         var carolBear = (Permanent)game.Place(game.Carol, "Grizzly Bears");
         var (p, t) = Stats(source);
         var reading = Reading(name);
+        var (power, toughness) = PumpUntilEndOfTurnProof.Amounts(reading);
+        var partition = PumpUntilEndOfTurnProof.Partition(reading);
+        var self = partition != Team;
         await PayAndActivate(game, game.Alice, source, reading);
         var stack = game.Services.Stack;
         OntoTheStack.CopyActivation(stack, (StackActivation)stack.Top!, game.Carol, game.Services.EventBus);
         await game.ResolveAsync();
         game.Carol.ManaPool.Total.Should().Be(0);
-        Stats(aliceBear).Should().Be(limited ? (2, 2) : (3, 3));
-        Stats(carolBear).Should().Be(limited ? (2, 2) : (3, 3));
-        if (!limited) return;
-        Stats(source).Should().Be((p + 4, t + 4));
+        Stats(aliceBear).Should().Be(self ? (2, 2) : (3, 3));
+        Stats(carolBear).Should().Be(self ? (2, 2) : (3, 3));
+        if (!self) return;
+        Stats(source).Should().Be((p + 2 * power, t + 2 * toughness));
         var ability = PumpAbility(source, reading);
-        ability.IsUsedUpOnTurn(1).Should().BeTrue();
-        source.TimesActivatedOnTurn(ability.Label!, 1).Should().Be(1);
+        ability.IsUsedUpOnTurn(1).Should().Be(partition == LimitedSelf);
+        if (partition == LimitedSelf) source.TimesActivatedOnTurn(ability.Label!, 1).Should().Be(1);
         var token = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones).Single();
         var clone = (Permanent)await ScenarioKit.Cast(game, game.Bob, "Clone", "3U");
         game.Script(game.Bob).QueueTargets([source]);
@@ -285,8 +323,8 @@ public sealed partial class PumpUntilEndOfTurnProofTests
             await PayAndActivate(game, copy.Controller!, copy, reading);
         }
         await game.ResolveAsync();
-        Stats(token).Should().Be((p + 2, t + 2));
-        Stats(clone).Should().Be((p + 2, t + 2));
+        Stats(token).Should().Be((p + power, t + toughness));
+        Stats(clone).Should().Be((p + power, t + toughness));
     }
 
     [Theory]
@@ -445,19 +483,26 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     internal static (int, int) Stats(Permanent card) => (card.GetEffectivePower(), card.GetEffectiveToughness());
 
     internal static ActivatedAbility PumpAbility(Permanent source, LineReading reading)
+        => PumpAbilities(source, reading).Should().ContainSingle().Which;
+
+    internal static ActivatedAbility[] PumpAbilities(Permanent source, LineReading reading)
     {
         var frame = Reader.Define(reading)!.Value.Single();
-        var ability = source.Abilities.OfType<ActivatedAbility>().Should().ContainSingle(a => a.Definition == frame).Which;
         var line = Reader.TryRender(reading)!;
-        ability.Label.Should().Be(reading.Rest is { } face ? line[(face.Length + 2)..] : line);
-        ability.TargetRequests.Should().BeEmpty();
-        return ability;
+        var label = reading.Rest is { } face ? line[(face.Length + 2)..] : line;
+        var abilities = source.Abilities.OfType<ActivatedAbility>().Where(ability => ability.Definition is ActivatedAbilityDef installed
+            && (installed with { SourceParagraph = null }) == frame && ability.Label == label).ToArray();
+        abilities.Should().OnlyContain(ability => ability.TargetRequests.Count == 0);
+        return abilities;
     }
 
-    private static async Task PayAndActivate(TestGame game, Player player, Permanent source, LineReading reading)
+    private static Task PayAndActivate(TestGame game, Player player, Permanent source, LineReading reading) =>
+        PayAndActivate(game, player, PumpAbility(source, reading), reading);
+
+    private static async Task PayAndActivate(TestGame game, Player player, ActivatedAbility ability, LineReading reading)
     {
         ManaPayment.Add(game, player, ManaPayment.Pay(reading.Parameters.Split(';')[3], 0, 0).Units);
-        (await game.ActivateAsync(player, PumpAbility(source, reading))).Should().BeTrue();
+        (await game.ActivateAsync(player, ability)).Should().BeTrue();
         player.ManaPool.Total.Should().Be(0);
     }
 }

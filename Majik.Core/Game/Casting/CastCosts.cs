@@ -150,9 +150,7 @@ internal static class CastCosts
     private static bool IsGiven(IAlternativeCost proposed, CastProposal proposal, GameContext game)
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
-        if (!proposal.WhileResolving
-            && PlayPermissions.Casts(caster, game.AllPlayers, game.ActivePlayer, game.TurnNumber, asCast: true)
-            .Any(way => ReferenceEquals(way.Card, card) && way.Cost is { } price && SamePrice(price, proposed)))
+        if (proposal.LibraryPermissionGrantsPrice ?? IsPermissionPrice(proposed, proposal, game))
         {
             return true;
         }
@@ -196,6 +194,11 @@ internal static class CastCosts
             _ => false,
         };
     }
+
+    internal static bool IsPermissionPrice(IAlternativeCost proposed, CastProposal proposal, GameContext game) =>
+        !proposal.WhileResolving
+        && PlayPermissions.Casts(proposal.Caster, game.AllPlayers, game.ActivePlayer, game.TurnNumber, asCast: true)
+            .Any(way => ReferenceEquals(way.Card, proposal.Card) && way.Cost is { } price && SamePrice(price, proposed));
 
     // CR 118.8 — the optional additional costs a player may announce.
     private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card, Player caster) => cost switch

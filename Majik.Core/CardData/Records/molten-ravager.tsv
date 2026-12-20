@@ -1,0 +1,4 @@
+card	line	proved by	text
+Molten Ravager	hash	81f8d4129d0d90ad	
+Molten Ravager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Elemental 0/4
+Molten Ravager	1	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

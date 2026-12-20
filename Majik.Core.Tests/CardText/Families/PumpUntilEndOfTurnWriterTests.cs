@@ -15,6 +15,7 @@ namespace Majik.Core.Tests.CardText.Families;
 [Trait("NotAGuard", "unit tests of one family's writer")]
 public sealed class PumpUntilEndOfTurnWriterTests
 {
+    private const string FixedPump = "{R}: This creature gets +1/+0 until end of turn.";
     private static readonly TargetSpec Creature = new(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 1, 1, new())
         { Description = "target creature" };
 
@@ -125,6 +126,100 @@ public sealed class PumpUntilEndOfTurnWriterTests
 
         var write = () => DefinitionSource.Write(Hand(changed));
         write.Should().Throw<NotSupportedException>();
+    }
+
+    [Theory]
+    [InlineData("{2}", 1, "This creature")]
+    [InlineData("{1}{R}", 4, "Zz Fixture Dragon")]
+    public void AnUnrestrictedSelfPumpWritesItsExactCostAndObject(string cost, int power, string self)
+    {
+        const string name = "Zz Fixture Dragon";
+        var printed = $"{cost}: {self} gets +{power}/+0 until end of turn.";
+        var card = Written(Row(name, "Creature — Dragon", printed));
+        var reading = card.Lines.Should().ContainSingle().Which.Reading;
+        reading.Parameters.Should().Be($"fixed-self-power;{power};0;{cost}");
+        var expected = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana(cost)), default,
+            new EffectDef.ModifyPt(new Affected.ThisObject(self), new QuantityDef.Fixed(power), new QuantityDef.Fixed(0),
+                DurationDef.UntilEndOfTurn), TimingDef.AnyTime);
+        card.Definition.Faces[0].Abilities.Should().ContainSingle().Which.Should().Be(expected);
+        var text = DefinitionSource.Write(card);
+        text.Should().Contain($"static c => c.Mana(\"{cost}\")")
+            .And.Contain($"new QuantityDef.Fixed({power}), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn)")
+            .And.NotContain("TimingDef.OncePerTurn");
+    }
+
+    [Fact]
+    public void AOnceEachTurnPowerPumpCanAlsoWriteItsUnrestrictedFrame()
+    {
+        var family = (IAbilitySourceWriter)new PumpUntilEndOfTurnFamily();
+        var effect = new EffectDef.ModifyPt(Affected.ThisObject.ThisCreature,
+            new QuantityDef.Fixed(2), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn);
+        var costs = Seq.Of<CostDef>(new CostDef.Mana("{R}"));
+        family.TryPrintAbility(new ActivatedAbilityDef(costs, default, effect, TimingDef.AnyTime))
+            .Should().Be("{R}: This creature gets +2/+0 until end of turn.");
+        family.TryPrintAbility(new ActivatedAbilityDef(costs, default, effect, TimingDef.OncePerTurn))
+            .Should().Be("{R}: This creature gets +2/+0 until end of turn. Activate only once each turn.");
+    }
+
+    [Fact]
+    public void TheUnrestrictedPartitionLeavesMultiFaceAndConditionalPumpsUnclaimed()
+    {
+        var family = new PumpUntilEndOfTurnFamily();
+        var omen = Pool("Stormshriek Feral // Flush Out");
+        var pump = PrintedLines.Of(omen).Single(line => line.Text.Contains("gets +1/+0", StringComparison.Ordinal));
+        family.Read(omen, pump.RecordText).Should().BeNull();
+        family.Read(omen, pump.Text).Should().BeNull();
+        var leveler = Pool("Kargan Dragonlord");
+        PrintedLines.Of(leveler).Where(line => line.Text.Contains("gets +1/+0", StringComparison.Ordinal))
+            .Should().NotBeEmpty().And.OnlyContain(line => family.Read(leveler, line.RecordText) == null);
+    }
+
+    [Theory]
+    [InlineData("STATION 2\n{0}")]
+    [InlineData("3+ | Flying\n{0}")]
+    [InlineData("{0}\nSTATION 2\n{0}")]
+    [InlineData("{0}\n3+ | Flying\n{0}")]
+    [InlineData("Solved — {0}")]
+    [InlineData("It has \"{0}\"")]
+    [InlineData("{0} Activate only as a sorcery.")]
+    [InlineData("Flying")]
+    public void FixedPowerRequiresAnUnconditionalPrintedPump(string oracle)
+    {
+        var family = new PumpUntilEndOfTurnFamily();
+        var card = Row("Fixture", text: string.Format(oracle, FixedPump));
+        family.Read(card, FixedPump).Should().BeNull();
+        var citation = family.Cite(family.Read(Row("Fixture", text: FixedPump), FixedPump)!);
+        family.Uncite(citation, card).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("\"", "\"", false)]
+    [InlineData("\"", "\"", true)]
+    [InlineData("“", "”", false)]
+    [InlineData("“", "”", true)]
+    public void AQuotedDuplicateIsAmbiguousWithoutTheOwnedOccurrence(string open, string close, bool quotedFirst)
+    {
+        var family = new PumpUntilEndOfTurnFamily();
+        var grant = $"Other creatures you control have {open}{FixedPump}{close}";
+        var row = Row("Fixture", text: quotedFirst ? $"{grant}\n{FixedPump}" : $"{FixedPump}\n{grant}");
+        var owned = PrintedLines.Of(row).Single(line => line.Text == FixedPump);
+        var reading = family.Read(row, owned).Should().BeOfType<LineReading>().Which;
+        var citation = family.Cite(reading);
+
+        family.Read(row, FixedPump).Should().BeNull();
+        family.Uncite(citation, row).Should().BeNull();
+        family.Uncite(citation, row, owned).Should().Be(reading);
+        PumpUntilEndOfTurnFamily.ReadFrame(row, owned).Should().Be(family.Define(reading)!.Value.Single());
+        PumpUntilEndOfTurnFamily.ReadFrame(row, owned with { }).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("STATION 2")]
+    [InlineData("3+ | Flying")]
+    public void ASeparateStationAbilityDoesNotScopeAnEarlierPump(string station)
+    {
+        new PumpUntilEndOfTurnFamily().Read(Row("Fixture", text: $"{FixedPump}\n{station}\nFlying"), FixedPump)
+            .Should().NotBeNull();
     }
 
     [Theory]
