@@ -240,12 +240,12 @@ internal sealed class BecomeCast : ICastStage
             spell.CannotBeCountered = true;
         }
 
-        // CR 701.59 — stamp Gift recipient + deliver the promised gift NOW
-        // (v1 cast-time delivery — see IGiftClause xmldoc).
-        if (giftRecipient != null && card is IGiftClause giftClauseForDelivery)
+        // CR 702.174. A permanent spell's choice is consumed by its eventual entry.
+        // Keep the original spell-only delivery path (see IGiftClause).
+        if (giftRecipient is not null)
         {
             spell.GiftRecipient = giftRecipient;
-            giftClauseForDelivery.DeliverTo(giftRecipient, spell);
+            if (card is IGiftClause giftClauseForDelivery) giftClauseForDelivery.DeliverTo(giftRecipient, spell);
         }
 
         // CR 113.5 / CR 400.7 — persistent "was cast" marker (survives Stack →

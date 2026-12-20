@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scrapshooter	hash	6bbc76697c67400a	
+Scrapshooter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Raccoon Archer 4/4
+Scrapshooter	1	family:permanent-gift(card)	Gift a card
+Scrapshooter	2	family:combat-keyword(reach)	Reach
+Scrapshooter	3	family:permanent-gift(destroy-artifact-or-enchantment)	When this creature enters, if the gift was promised, destroy target artifact or enchantment an opponent controls.

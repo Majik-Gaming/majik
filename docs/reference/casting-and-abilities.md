@@ -60,6 +60,14 @@ with its own stack, players and services. Complete templates from the same
 immutable pool without additional payments bind on the first target request
 or at resolution, when the resolver rechecks the held targets (CR 608.2b).
 
+For a permanent with Gift, the caster may promise the gift to an opponent as
+an additional cost. When the spell or a copy of it becomes a permanent, the
+recipient is attached to that incarnation. The Gift and any printed
+gift-dependent enters ability trigger separately. An intervening condition
+and delivery can still read the original entry if the permanent has left.
+The chosen recipient who leaves the game receives nothing (CR 400.7d,
+603.4, 702.174, 707.10, 800.4a).
+
 A rules copy uses the same program for a new occurrence under the copying
 effect's controller. The copy retains its appearance and paid choices. Any
 new target changes only its selected slot, and retained targets keep their
@@ -179,6 +187,8 @@ At a multiplayer proposal or declaration, a departure retires the pending offer.
 The Expend line for fixed damage to each opponent reads the casting tally and uses the existing damage funnel. It deals damage from the triggering ability's source to all of the firing controller's remaining opponents in one event (CR 700.14, 120.4, 608.2h).
 
 **Expend (CR 700.14, #5665 step 2).** As a player spends mana to pay for a spell (CR 601.2h), the trigger manager matches each threshold the payment crosses. It reads the player's committed `ManaSpentOnSpellsThisTurn` and the units just spent. Each match keeps the source and its controller from the payment, so an ability from a permanent sacrificed for an additional cost after the mana was spent still triggers (CR 109.5, 113.7a, 603.2). A source that left during mana activation (CR 601.2g) misses the payment. `BecomeCast` adds the mana to the player's tally and publishes the captured firings through the pending queue (CR 601.2i, 603.3). Reversing the cast drops the captured matches and leaves the tally unchanged (CR 732.1). Activated ability costs and spell copies contribute no mana (CR 707.10). `ResetTurnTrackers` clears each tally at turn start, and a game copy carries it along with any pending or stacked firings. `ExpendTriggerFamily` reads the printed trigger into `TriggerDef.Expend`.
+
+**Attacking and changing form (CR 603.4, 205.1a, 400.7, 514.2).** Nogi's trigger checks the number of Dragons its controller controls at declaration and again on resolution. The resolving ability changes its original battlefield object. It replaces the creature subtypes, sets base power and toughness and grants flying until cleanup. Its other types, color, supertypes, counters, and abilities remain available.
 
 **Cast and draw (CR 601.2i, 603.2, 603.3a, 707.10, #6298).** When a spell finishes being cast, the trigger checks its controller and its card types on the stack, using the face and characteristics as cast. The ability goes above the spell and its controller draws one card when it resolves, subject to draw replacements. A spell copy put directly on the stack does not publish a cast event. The grammar admits this line for artifact, creature and enchantment spells.
 
