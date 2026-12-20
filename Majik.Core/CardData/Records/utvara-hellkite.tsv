@@ -1,0 +1,5 @@
+card	line	proved by	text
+Utvara Hellkite	hash	9908b68640de635d	
+Utvara Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Dragon 6/6
+Utvara Hellkite	1	family:combat-keyword(flying)	Flying
+Utvara Hellkite	2	family:triggered(attacking-subtype-tokens;Whenever a Dragon you control attacks^ create a 6/6 red Dragon creature token with flying.)	Whenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying.

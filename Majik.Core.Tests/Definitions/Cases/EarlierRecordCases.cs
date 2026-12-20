@@ -230,6 +230,11 @@ internal static class EarlierRecordCases
         ];
     }
 
+    internal sealed class TriggerDefObjectAttacksCase : RecordCase<TriggerDef.ObjectAttacks>
+    {
+        protected override TriggerDef.ObjectAttacks Make() => new(ObjectFilter.Is(CardSubtype.Dragon));
+    }
+
     internal sealed class TriggerDefAttacksSelfCase : RecordCase<TriggerDef.AttacksSelf>
     {
         protected override TriggerDef.AttacksSelf Make() => new TriggerDef.AttacksSelf();

@@ -307,6 +307,8 @@ Each printed or granted Prowess instance has a separate battlefield trigger (CR 
 
 Exalted requires exactly one declared attacker in the combat. The source's current controller must control that attacker (CR 506.5, 508.4, 702.83). Each firing records that attacker's object reference. It gives that object +1/+1 through cleanup even if the creature left combat or the trigger's source left the battlefield (CR 113.7a, 514.2, 611.2c). A game copy rebinds the firing to its own attacker. A creature that returns to the battlefield after a zone change has a new object reference (CR 400.7).
 
+`TriggerDef.ObjectAttacks` reads the attacking permanent's effective characteristics and controller at its declaration (CR 109.5, 508.3a, 613.1d). Each matching declaration retains that attacker and the firing's controller. A subsequent change to the attacker or source does not change that firing (CR 400.7, 603.3a, 113.7a). A permanent put into combat attacking does not declare an attack (CR 508.4).
+
 ### Block triggers and flanking
 
 Combat reports one internal `AttackerBlockedByCreature` occurrence per new attacker and blocker pair after recording the block (CR 509.3d). It records both battlefield object references. A creature put onto the battlefield blocking forms a pair under CR 509.4. The occurrence marks that entry separately from a declared block.

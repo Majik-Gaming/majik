@@ -35,6 +35,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
     internal static bool IsUpkeepExilePlay(LineReading node) =>
         node.Parameters.StartsWith(TriggeredLineFamily.UpkeepExilePlay + ";", StringComparison.Ordinal);
 
+    internal static bool IsAttackingSubtypeToken(LineReading node) =>
+        node.Parameters.StartsWith(TriggeredLineFamily.AttackingSubtypeTokens + ";", StringComparison.Ordinal);
+
     protected override CardEntity Host(LineReading node)
     {
         if (IsUpkeepExilePlay(node))
@@ -42,14 +45,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var host = TriggeredLineFamily.Host(node.Self);
         if (PartitionOf(node) is TriggeredLineFamily.SpellCastPower or TriggeredLineFamily.UpkeepLandTokens
             or TriggeredLineFamily.EntryToughnessLife
-            or TriggeredLineFamily.MandatoryPlayerCastCounter)
+            or TriggeredLineFamily.MandatoryPlayerCastCounter or TriggeredLineFamily.AttackingSubtypeTokens)
             host.OracleText = Family.TryRender(node);
         return host;
     }
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
+        if (IsAttackingSubtypeToken(node)) scene.Facts[Expected] = Line(node);
+        else if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
             or TriggeredLineFamily.EntryToughnessLife))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
@@ -68,7 +72,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             after[1].Life.Should().Be(before[1].Life);
             return;
         }
-        if (scene.Facts.TryGetValue(Expected, out var words))
+        if (!IsAttackingSubtypeToken(node) && scene.Facts.TryGetValue(Expected, out var words))
             ((TriggeredWords)words!).Trigger.Should().Be(TriggeredWords.Of(Line(node)).Trigger);
     }
 
@@ -79,6 +83,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             ?? throw new NotSupportedException($"{FamilyId} does not read {node.Parameters}.");
         // What the generator writes for the line is that ability and nothing beside it.
         if (Family.Define(node) is { } defined) defined.Should().Equal([frame], $"{node.Parameters} is one ability");
+        if (IsAttackingSubtypeToken(node))
+            return AttackingSubtypeTokenGame.PlayReading(scene.Game, (string)scene.Facts[Expected]!, omitLine ? null : frame);
         if (PartitionOf(node) == TriggeredLineFamily.BecomesTargetDamage)
         {
             var game = scene.Game;
@@ -125,6 +131,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         var partition = node.Parameters[..at];
         var line = node.Parameters[at..];
         LineReading With(string changed) => node with { Parameters = partition + changed };
+        if (IsAttackingSubtypeToken(node))
+        {
+            yield return With(line.Replace("a Dragon you control", "a Bird you control", StringComparison.Ordinal));
+            yield return With(line.Replace("you control", "an opponent controls", StringComparison.Ordinal));
+            yield return With(line.Replace("6/6 red", "5/5 green", StringComparison.Ordinal));
+            yield return With(line.Replace(" with flying", "", StringComparison.Ordinal));
+            yield return With(line.Replace("create a", "create two", StringComparison.Ordinal));
+        }
         if (partition == TriggeredLineFamily.UpkeepExilePlay + ";")
         {
             yield return With(line.Replace("top card", "top two cards").Replace("that card", "those cards"));
@@ -360,6 +374,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = UpkeepLandTokens)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.AttackingSubtypeTokens)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.UpkeepExilePlay)]
@@ -377,6 +392,12 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         {
             using var game = Table.New(variant, ScenarioKit.Library);
             var table = Table.Of(game);
+            if (TriggeredLineProof.IsAttackingSubtypeToken(line.Reading))
+            {
+                var (subtype, token) = AttackingSubtypeTokenGame.Expectations(TriggeredLineProof.Line(line.Reading));
+                await AttackingSubtypeTokenGame.PlayCard(game, table.You, table.Foe, table.Put(name), subtype, token);
+                continue;
+            }
             if (line.Reading.Parameters.StartsWith(BecomesTargetDamage + ";", StringComparison.Ordinal))
             {
                 await BecomesTargetDamageInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));

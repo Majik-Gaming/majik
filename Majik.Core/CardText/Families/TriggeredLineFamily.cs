@@ -27,6 +27,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string Enters = "enters";
     internal const string Dies = "dies";
     internal const string Attacks = "attacks";
+    internal const string AttackingSubtypeTokens = "attacking-subtype-tokens";
     internal const string EntersOrDies = "enters-or-dies";
     internal const string EntersOrAttacks = "enters-or-attacks";
     internal const string LandEnters = "land-enters";
@@ -56,7 +57,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     private static readonly string[] Proved =
     [
-        Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
+        Enters, Dies, Attacks, AttackingSubtypeTokens, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, UpkeepLandTokens, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
         UpkeepExilePlay, BecomesTargetDamage, EntryToughnessLife, MandatoryPlayerCastCounter,
     ];
@@ -69,6 +70,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // A new combination read by either of these nodes needs its own games before it can be claimed.
     private static bool IsProved(TriggeredAbilityDef frame)
     {
+        if (frame.When is TriggerDef.ObjectAttacks) return IsAttackingSubtypeToken(frame);
+
         if (frame.Effect is EffectDef.ExileTopForPlay)
             return frame is
             {
@@ -115,6 +118,13 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsAttackingSubtypeToken(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectAttacks attack,
+        Effect: EffectDef.CreateCreatureTokens tokens,
+        Targets.Count: 0, Word: null, Optional: false, If: null,
+    } && ObjectAttacksTriggerFamily.IsCreatureSubtype(attack.What) && CreatureTokenEffectFamily.IsFixedSingle(tokens);
 
     private static bool IsEntryToughnessLife(TriggeredAbilityDef frame) => frame is
     {
@@ -236,7 +246,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         // has no section label of its own.
         if (IsSpellCastPower(frame) && LineText.UnconditionalParagraph(card, bare) is not { Face: null }) return null;
         if ((frame.Effect is EffectDef.ExileTopForPlay || IsUpkeepTokenWithLandThreshold(frame)
-                || IsEntryToughnessLife(frame) || IsMandatoryPlayerCastCounter(frame))
+                || IsEntryToughnessLife(frame) || IsMandatoryPlayerCastCounter(frame) || IsAttackingSubtypeToken(frame))
             && LineText.UnconditionalParagraph(card, text) is not { Face: null })
             return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
@@ -339,6 +349,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.EntersSelf => Enters,
         TriggerDef.DiesSelf => Dies,
         TriggerDef.AttacksSelf => Attacks,
+        TriggerDef.ObjectAttacks => AttackingSubtypeTokens,
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
         TriggerDef.ObjectEnters { IsLandfall: true } => LandEnters,
