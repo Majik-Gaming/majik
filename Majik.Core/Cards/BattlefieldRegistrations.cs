@@ -114,7 +114,11 @@ internal sealed class BattlefieldRegistrations
 
         internal Effects.CopyGifts? FromCopy { get; set; }
 
-        public void Activate() => _undo ??= FromCopy is { } copy ? copy.RegisterOnBattlefield(Register) : Register();
+        public void Activate()
+        {
+            if (FromCopy is not { } copy) _undo ??= Register();
+            else if (Zone == ZoneType.Battlefield) _undo ??= copy.RegisterOnBattlefield(Register);
+        }
 
         public void Deactivate()
         {

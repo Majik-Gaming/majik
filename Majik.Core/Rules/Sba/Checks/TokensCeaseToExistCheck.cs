@@ -55,6 +55,7 @@ public sealed class TokensCeaseToExistCheck : IStateBasedActionCheck
                     if (!copy && card is not Permanent { IsToken: true }) continue;
 
                     zone.RemoveCard(card);
+                    if (card is Card ended) ended.EndZoneRegistrations();
                     ctx.EventBus?.Publish(new StateBasedActionExecutedEvent(
                         copy ? $"Copy of {card.Name} ceases to exist" : $"Token {card.Name} ceases to exist"));
                     anyExecuted = true;

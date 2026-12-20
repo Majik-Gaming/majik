@@ -12,6 +12,7 @@ using Majik.Core.Layers.Legacy;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -128,6 +129,39 @@ public sealed class GraveyardCreatureKeywordGrantInAGameTests
         Assert.Empty(Grants(game.Game, anger));
         AssertReady(ours, false);
         AssertReady(anger, true);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATokenCopyKeepsItsOwnGraveyardGrantUntilItCeasesToExist(bool coverToken)
+    {
+        using var game = new TestGame();
+        var owner = game.Alice;
+        await game.EnterAsync(owner, "Mountain");
+        var elf = (Permanent)await game.EnterAsync(owner, "Llanowar Elves");
+        var anger = (Permanent)await game.EnterAsync(owner, Anger);
+        var token = Assert.Single(TokenFactory.CreateCopies(anger, owner, zones: game.Services.Zones));
+        if (coverToken)
+        {
+            var bear = (Permanent)await game.EnterAsync(owner, Bears);
+            CopyEffects.RegisterCopy(game.Services.Effects, token, bear);
+            Assert.False(token.HasEffectiveKeyword("Haste"));
+        }
+
+        var mana = Assert.Single(elf.Abilities.OfType<ManaAbility>());
+        Assert.False(mana.CanActivate());
+        game.Leave(token, ZoneType.Graveyard);
+        Assert.Contains(token, owner.Zones.Graveyard.GetCards());
+        Assert.Single(Grants(game.Game, token));
+        Assert.True(LayerHaste(game.Game, elf));
+        Assert.True(mana.CanActivate());
+
+        game.CheckStateBasedActions();
+        Assert.DoesNotContain(token, owner.Zones.Graveyard.GetCards());
+        Assert.Empty(Grants(game.Game, token));
+        Assert.False(LayerHaste(game.Game, elf));
+        Assert.False(mana.CanActivate());
     }
 
     [Fact]
