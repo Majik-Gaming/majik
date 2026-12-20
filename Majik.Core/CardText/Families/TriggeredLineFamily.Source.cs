@@ -14,11 +14,12 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     // the source by no word, so its line is not one the grammar reads.
     private static bool IsOwn(TriggeredAbilityDef frame)
     {
-        if (frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } }) return false;
+        if (frame.Effect is EffectDef.Modal or EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } }) return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
         try
         {
             return (!(frame.Optional || IsSelfCounters(frame) || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget
+                        or TriggerDef.YourCreatureSubtypeHitsAPlayer
                     || frame is { When: TriggerDef.EntersSelf, If: not null }
                     || frame.Effect is EffectDef.ExileTopForPlay
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
@@ -105,6 +106,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
             + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),
+        TriggerDef.YourCreatureSubtypeHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",
+            $"new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.{t.Subtype})"),
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",

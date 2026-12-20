@@ -300,17 +300,12 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             || record.Lines is not [_, { IsProved: true } firstProof, { IsProved: true } secondProof]
             || firstProof.Line != first.Number || firstProof.Text != first.RecordText
             || secondProof.Line != second.Number || secondProof.Text != second.RecordText
-            || !LineText.IsUnconditional(first) || !LineText.IsUnconditional(second)
-            || !firstProof.ProvedBy.Any(proof => proof.StartsWith(
-                CardRecords.FamilyProofPrefix + AdditionalLandPlaySpellFamily.FamilyName + "(", StringComparison.Ordinal)))
+            || !LineText.IsUnconditional(first) || !LineText.IsUnconditional(second))
             return null;
 
         var left = ConstructedTriggers.Read(row, first, firstProof).Spell;
         var right = ConstructedTriggers.Read(row, second, secondProof).Spell;
-        return left is { Targets.Count: 0, Effect: EffectDef.AdditionalLandPlayThisTurn }
-            && right is { Targets.Count: 0, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } }
-            ? new SpellDef(left.Targets, new EffectDef.Sequence(Seq.Of(left.Effect, right.Effect)))
-            : null;
+        return DefinitionGenerator.ComposeSpellParagraphs(left, right);
     }
 
     // CR 113.3a — a spell ability is the spell's own instruction. A card built from a definition holds the record;

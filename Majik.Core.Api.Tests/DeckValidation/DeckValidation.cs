@@ -52,11 +52,19 @@ public static class DeckValidation
     /// (<see cref="LineZeroIsClaimedOnlyByTheCharacteristicsProof"/>). And the
     /// lines a family proves (<see cref="Families.FamilyRegistry"/>, #4888), each
     /// as its <c>family:</c> citation.</summary>
-    public static ILookup<(string Card, int Line), string> Proofs() =>
-        CheckClaims(Attributed()
+    public static ILookup<(string Card, int Line), string> Proofs()
+    {
+        var families = Families.FamilyRegistry.LineFamilies.SelectMany(Families.FamilyLines.ClaimsWithScope).ToArray();
+        var verified = CheckClaims(Attributed()
             .Concat(CharacteristicsInAGameTests.Claims().Select(c => ((c, 0), new LineProofClaim(CharacteristicsInAGameTests.ProofName, []))))
-            .Concat(Families.FamilyRegistry.Claims().Select(c => (c.Item1, new LineProofClaim(c.Citation, [])))),
+            .Concat(families.Where(claim => !claim.IsModal).Select(claim => (claim.Key, new LineProofClaim(claim.Citation, [])))),
             new ModalProofReplay());
+
+        // A modal family citation describes the reading. Only replay of its named mode tests proves the line.
+        return verified.SelectMany(line => line.Select(test => (line.Key, test)))
+            .Concat(families.Where(claim => claim.IsModal && verified.Contains(claim.Key)).Select(claim => (claim.Key, claim.Citation)))
+            .ToLookup(claim => claim.Key, claim => claim.Item2);
+    }
 
     internal static ILookup<(string Card, int Line), string> CheckClaims(
         IEnumerable<((string Card, int Line) Key, LineProofClaim Claim)> claims, ModalProofReplay? replay = null)
