@@ -435,6 +435,8 @@ Majik.Core/CardText/Families/DoublePowerAndToughnessEffectFamily.cs	Majik.Core.A
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackEventQualificationInAGameTests	-	#6300: a declared attack qualifies at the event before any response
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	#6300: exact printed attack qualification and source ownership
 Majik.Core/CardText/Families/Triggers/AttacksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: strict printed attacks and stun placement
+Majik.Core/CardText/Families/Triggers/AttacksOrBlocksSelfTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Project 348998861: modal declarations, copied choices and a creature entering attacking
+Majik.Core/CardText/Families/ModalTriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Project 348754113 and 348998861: owned self-death and combat modes
 Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.QualifiedAttackStunInAGameTests	-	#6300: untap and counter replacements for a printed stun placement
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)
 Majik.Core/Definitions/Frames/**	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	6.444	#6128: an effect change broke combat keyword lines in a game (three seats, control change, copy)

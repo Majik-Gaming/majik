@@ -119,6 +119,16 @@ public abstract record TriggerDef : IDefinitionData
                 && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
     }
 
+    /// <summary>One firing when this creature is declared as an attacker or blocker (CR 508.3a, 509.3a).</summary>
+    public sealed record AttacksOrBlocksSelf(string? PrintedReference = null) : TriggerDef
+    {
+        internal override string Words => "attacks or blocks";
+
+        internal override Referent Referent => Referent.Source;
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.AttacksOrBlocksSelf();
+    }
+
     /// <summary>"When this creature enters or dies": one ability that triggers once for each of the two events
     /// (CR 603.2), not two abilities. The entry is read on the board after the move (CR 603.6a); the death looks
     /// back at the creature as it left (CR 603.6c, 603.10a, 700.4).</summary>
