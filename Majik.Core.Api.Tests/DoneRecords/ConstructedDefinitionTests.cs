@@ -267,6 +267,12 @@ public sealed class ConstructedDefinitionTests
         { "mana rider scry 1 for scry 2",
             new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(1)),
             new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(2)) },
+        { "mana grants haste to Dragon versus Goblin creatures",
+            new TapManaDef(Seq.Of("{R}"), Rider: new ManaRiderDef.HasteForCreatureSubtype(CardSubtype.Dragon)),
+            new TapManaDef(Seq.Of("{R}"), Rider: new ManaRiderDef.HasteForCreatureSubtype(CardSubtype.Goblin)) },
+        { "mana grants haste versus plain mana",
+            new TapManaDef(Seq.Of("{R}"), Rider: new ManaRiderDef.HasteForCreatureSubtype(CardSubtype.Dragon)),
+            new TapManaDef(Seq.Of("{R}")) },
         { "equip {1} for {2}", new EquipDef("{1}"), new EquipDef("{2}") },
         { "cycling {2} for {3}", new CyclingDef(new CostDef.Mana("{2}")), new CyclingDef(new CostDef.Mana("{3}")) },
     };
