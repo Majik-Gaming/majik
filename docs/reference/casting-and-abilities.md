@@ -420,6 +420,10 @@ A typed "whenever this creature is dealt damage" frame sees one occurrence per r
 
 A target described as "commander" checks the game's commander designation on the permanent and uses the normal target-incarnation recheck when the ability resolves (CR 903.3, 400.7, 608.2b). Witch's Clinic pays mana and taps through the activation frame. Its lifelink grant follows the chosen battlefield object until cleanup (CR 602.2, 702.15, 514.2).
 
+### Combat haste gated by total power
+
+An own-combat trigger can read the total effective power of its controller's creatures through its intervening condition (CR 107.1b, 208.1, 507.2, 603.4). Surrak checks that sum when combat begins and again when the ability resolves. A resolving ability uses its firing's controller and the usual target recheck before granting haste until cleanup (CR 603.3a, 608.2b, 702.10, 514.2).
+
 ### Block triggers and flanking
 
 Combat reports one internal `AttackerBlockedByCreature` occurrence per new attacker and blocker pair after recording the block (CR 509.3d). It records both battlefield object references. A creature put onto the battlefield blocking forms a pair under CR 509.4. The occurrence marks that entry separately from a declared block.

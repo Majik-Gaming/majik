@@ -567,6 +567,11 @@ Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Tests	class	Simul
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	entry and death token cohorts, replacements and source identity
 Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Tests	class	CardText.Families.FixedSelfCreatureTokenWriterTests	-	whole self-trigger and fixed token writer coverage
 Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedSelfCreatureTokensInAGameTests	-	fixed token count and characteristics after resolution
+Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.TotalPowerCombatHasteInAGameTests	-	combat haste threshold, targeting, and retained firings
+Majik.Core/CardText/Families/TriggeredPartitions/CombatTotalPowerHastePartition.cs	Majik.Core.Api.Tests	class	Families.TotalPowerCombatHasteInAGameTests	-	discovered combat haste and its independent threshold and target proofs
+Majik.Core/CardText/Families/TriggeredPartitions/CombatTotalPowerHastePartition.cs	Majik.Core.Tests	class	CardText.Families.TotalPowerCombatHasteWriterTests	-	whole owned scope and precise total-power haste terms
+Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Tests	class	CardText.Families.TotalPowerCombatHasteWriterTests	-	printed ownership and typed total-power haste generation
+Majik.Core/CardData/Defined/Generated/SurrakTheHuntCaller.cs	Majik.Core.Api.Tests	class	Families.TotalPowerCombatHasteInAGameTests	-	strict Commander admission and actual haste
 Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Tests	class	CardText.Families.RemoveSourceCountersCostFamilyTests	-	fixed counter quantities and the exact source reference
 Majik.Core/CardText/Families/SourceCounterDrawFamily.cs	Majik.Core.Api.Tests	class	Families.DragonsHoardInAGameTests	-	source counter cost and all printed Dragon's Hoard abilities
 Majik.Core/CardText/Families/SacrificedPowerDrawFamily.cs	Majik.Core.Api.Tests	class	Families.SacrificedPowerDrawInAGameTests	-	Greater Good ordered resolution and saved object costs
