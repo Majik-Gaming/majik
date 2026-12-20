@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voice of Duty	hash	a8f43f6ef52c3642	
+Voice of Duty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Angel 2/2
+Voice of Duty	1	family:intrinsic-color-protection(flying;green)	Flying, protection from green

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Knight	hash	3d4e0fd9335c871d	
+Blood Knight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Human Knight 2/2
+Blood Knight	1	family:intrinsic-color-protection(first strike;white)	First strike, protection from white

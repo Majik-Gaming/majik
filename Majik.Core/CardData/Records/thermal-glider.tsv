@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thermal Glider	hash	87933afa017d3be6	
+Thermal Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Rebel 2/1
+Thermal Glider	1	family:intrinsic-color-protection(flying;red)	Flying, protection from red

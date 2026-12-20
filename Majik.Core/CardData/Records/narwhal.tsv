@@ -1,0 +1,4 @@
+card	line	proved by	text
+Narwhal	hash	740a0af5df6315ec	
+Narwhal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Whale 2/2
+Narwhal	1	family:intrinsic-color-protection(first strike;red)	First strike, protection from red

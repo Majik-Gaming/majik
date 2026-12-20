@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oraxid	hash	b80f7037c3f22de6	
+Oraxid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Crab Beast 2/3
+Oraxid	1	family:intrinsic-color-protection(red)	Protection from red

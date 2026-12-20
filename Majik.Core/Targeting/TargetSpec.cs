@@ -91,6 +91,12 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
         1, 1, TargetRules.None)
     { Description = "target creature or planeswalker you don't control" };
 
+    /// <summary>Any number of opposing creatures and planeswalkers in one target request (CR 102.2, 107.1c).</summary>
+    internal static TargetSpec AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl { get; } = new(
+        Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)) & ObjectFilter.AnOpponentControls),
+        0, int.MaxValue, TargetRules.None)
+    { Description = "any number of target creatures and/or planeswalkers your opponents control" };
+
     /// <summary>"target permanent".</summary>
     public static TargetSpec Permanent() => Target("target permanent");
     /// <summary>"target nonland permanent".</summary>

@@ -158,9 +158,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal bool CarriesOnlyItsProgram =>
         GetType() == typeof(TriggeredAbility) && Program is { } program
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
-        && _chosenDamageDivision is null
+        && DamageDivision == (program as Simulation.TriggerProgram.FrameProgram)?.Frame.DamageDivision
+        && (DamageDivision is not null || _chosenDamageDivision is null)
         && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
-        && TargetRequests.Count == program.Targets && DamageDivision is null && _targets.Count == 0
+        && TargetRequests.Count == program.Targets && _targets.Count == 0
         && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
         && ActiveWhen is null && _targetRequestsFor is null
         && (_interveningIfFor is not null) == program.HasInterveningIf
@@ -1025,7 +1026,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
         Majik.Core.Targeting.TargetEvaluator.Recheck(
             TargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
-            { ThatPlayer = TriggeringPlayer, SourceObject = SourceObject });
+            { ThatPlayer = TriggeringPlayer, SourceObject = SourceObject }, DamageDivision?.TargetSlotIndex);
 
     /// <summary>
     /// CR 700.2d / CR 603.3 — store the mode index(es) chosen by the
