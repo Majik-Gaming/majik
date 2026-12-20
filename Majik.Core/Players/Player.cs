@@ -1082,18 +1082,19 @@ public class Player
     }
 
     /// <summary>
-    /// CR 500.4, 106.4 — a boundary is reached: every unit of mana whose
+    /// CR 500.5, 106.4 — a boundary is reached: every unit of mana whose
     /// <see cref="Mana.ManaDuration"/> ends there (or earlier) empties; mana
     /// that lasts longer stays. One list holds both. The turn structure calls
-    /// this as each step and phase ends (<see cref="Game.TurnDriver"/>). A
-    /// static "you don't lose unspent mana" effect (Upwelling) would be applied
-    /// here; no implemented card has one.
+    /// this as each step and phase ends (<see cref="Game.TurnDriver"/>).
+    /// A live retention rule preserves expired units as ordinary step-duration
+    /// mana, including their source, restrictions, snow and riders.
     /// </summary>
     /// <param name="ending">The longest duration that ends at this boundary.
     /// The default empties everything.</param>
     public void EmptyManaPool(Mana.ManaDuration ending = Mana.ManaDuration.Turn)
     {
-        _manaPool = _manaPool.Where(unit => unit.Lasts > ending);
+        var retained = _manaPool.IsEmpty ? 0 : Game?.Services.Effects.RetainedManaColors(this) ?? 0;
+        _manaPool = _manaPool.ExpireAt(ending, retained);
         Game?.Services.Effects.PoolChanged();
     }
 

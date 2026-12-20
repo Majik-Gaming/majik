@@ -70,7 +70,7 @@ public sealed class FilteredCreatureAttackReaderTests
     [InlineData("Whenever one or more Dragons you control attack, create a 6/6 red Dragon creature token with flying.")]
     [InlineData("Whenever a Dragon you control attacks, if you control a Mountain, create a 6/6 red Dragon creature token with flying.")]
     [InlineData("Whenever a Dragon you control attacks, you may create a 6/6 red Dragon creature token with flying.")]
-    [InlineData("Whenever a Dragon you control attacks, it gains double strike until end of turn.")]
+    [InlineData("Whenever a Dragon you control attacks, it gains double strike and flying until end of turn.")]
     [InlineData("Whenever a Dragon you control attacks, create two 6/6 red Dragon creature tokens with flying.")]
     [InlineData("Whenever a Dragon you control attacks, create a 6/6 red Dragon creature token with flying and draw a card.")]
     public void UnsupportedConditionsAndEffectsHaveNoWholeLineClaim(string text)

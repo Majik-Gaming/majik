@@ -17,7 +17,7 @@ internal static class EntryDecisionPolicy
         object? answer = (Decision)decision switch
         {
             ChooseName name => name.Suggested.FirstOrDefault() ?? name.Default,
-            ChooseNumber number => number.Max ?? number.Min,
+            ChooseNumber number => number.Suggested ?? number.Max ?? number.Min,
             ChooseOne<ManaColor> color => ChooseColor(color),
             ChooseOne<ICard> { Context.Reason: DecisionReason.RevealFromHand } reveal =>
                 reveal.Options.OrderBy(SpellManaValue.Of).FirstOrDefault(),

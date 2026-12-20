@@ -426,11 +426,14 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     private readonly bool _namesSource;
     private ContinuousEffectsService? _service;
     internal ConditionalSelfGrant? SelfGrant { get; init; }
+    internal override ZoneType StaticSourceZone { get; }
 
     internal DefinedStaticEffect(
-        ContinuousEffectDef def, Layer layer, Permanent bearer, bool namesSource = true, AbilityGrant? grant = null)
+        ContinuousEffectDef def, Layer layer, Permanent bearer, bool namesSource = true, AbilityGrant? grant = null,
+        ZoneType zone = ZoneType.Battlefield)
     {
         Grant = grant;
+        StaticSourceZone = zone;
         _def = def;
         _layer = layer;
         _bearer = bearer ?? throw new ArgumentNullException(nameof(bearer));
@@ -473,7 +476,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     }
 
     public override void OnExpired() => Grant?.RevokeAll();
-    Player? IDefinedEffect.You => _bearer.Controller ?? _bearer.Owner;
+    Player? IDefinedEffect.You => StaticSourceZone == ZoneType.Graveyard ? _bearer.Owner : _bearer.Controller ?? _bearer.Owner;
 
     public override Layer Layer => _layer;
 
@@ -491,7 +494,8 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     public override bool IsActive() =>
         (SelfGrant is { } own
             ? own.WorksFrom(_bearer.Zone) && _bearer.HasStaticSelfGrant(own)
-            : _bearer.Zone == ZoneType.Battlefield)
+            : _bearer.Zone == StaticSourceZone
+                && (StaticSourceZone != ZoneType.Graveyard || ReferenceEquals(_bearer.HeldBy, _bearer.Owner?.Zones.Graveyard)))
         && (_def.Affects is not AttachedToSelector || _bearer.AttachedTo is { Zone: ZoneType.Battlefield })
         && Grant?.While?.Invoke(_bearer) is not false;
 
@@ -518,7 +522,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
         Permanent clonedSource, Func<IReadOnlyList<Player>>? clonedPlayers) =>
         // The cloner rebinds the grant and the required ability. RuleBinding can hold live callbacks.
         Rule is null or { UsesSelector: true }
-            ? new DefinedStaticEffect(_def, _layer, clonedSource, _namesSource, Grant)
+            ? new DefinedStaticEffect(_def, _layer, clonedSource, _namesSource, Grant, StaticSourceZone)
             {
                 SelfGrant = SelfGrant,
                 Rule = Rule,

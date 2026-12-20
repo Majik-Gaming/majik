@@ -22,7 +22,7 @@ internal interface IFrameHost
     /// <summary>A replacement effect of the card or of the copy (CR 614.12: as it enters).</summary>
     void Replace<TIntent>(IReplacementEffect<TIntent> replacement, IAbility? requirement) where TIntent : class;
 
-    void WhileOnBattlefield(Func<Action> register);
+    void WhileInZone(ZoneType zone, Func<Action> register);
 }
 
 /// <summary>What a frame is materialized onto: the card being built, or the permanent that is a
@@ -190,6 +190,7 @@ public sealed class FrameBuildContext
     internal void AddStatic(AbilityDef.Static ability)
     {
         var layer = LayerOf(ability);
+        var zone = ability.FunctionsIn is null ? ZoneType.Battlefield : ZoneType.Graveyard;
         var requirement = Add(new StaticAbility());
         var quoted = layer == Layer.Type
             ? ability.Effect.Parts.OfType<LayerPart.Abilities>()
@@ -197,8 +198,8 @@ public sealed class FrameBuildContext
                 .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
             : null;
         var granted = quoted is null ? null : GrantedAbility.Triggered(quoted);
-        WhileOnBattlefield(Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
-            grant: granted is null ? null : new AbilityGrant(granted))], requirement));
+        WhileInZone(zone, Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
+            grant: granted is null ? null : new AbilityGrant(granted), zone: zone)], requirement));
     }
 
     // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
@@ -209,10 +210,16 @@ public sealed class FrameBuildContext
         if (ability.CharacteristicDefining)
             throw new NotSupportedException(
                 $"{_card.Name}: a static ability that functions in every zone has no frame yet (CR 604.3, 113.6b).");
-        if (ability.FunctionsIn is not null || ability.Effect.Duration != DurationDef.WhileAbilityExists)
+        if (ability.Effect.Duration != DurationDef.WhileAbilityExists)
             throw new NotSupportedException(
-                $"{_card.Name}: only a static ability with the default battlefield duration has a frame (CR 611.3a).");
+                $"{_card.Name}: a static ability needs the duration while its ability exists (CR 611.3a).");
         var parts = ability.Effect.Parts;
+        if (ability.FunctionsIn is { } zones && (zones.Count != 1 || !zones.Contains(ZoneType.Graveyard)
+            || ability.Effect.Affects is not ZoneSelector { Zone: ZoneType.Battlefield }
+            || parts is not [LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: [var keyword] } }]
+            || !IsMarker(keyword)))
+            throw new NotSupportedException(
+                $"{_card.Name}: the graveyard frame grants a single keyword marker to battlefield permanents (CR 113.6b, 613.1f).");
         if (ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Stack } spells
             && Layers.Legacy.LegacyBoard.SelectsBySpellAlone(spells.Filter)
             && parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
@@ -309,12 +316,15 @@ public sealed class FrameBuildContext
         };
     }
 
-    // CR 611.3a. Static effects and permissions follow the same face as abilities on the card.
-    internal void WhileOnBattlefield(Func<Action> register, FrameDef? frame = null)
+    internal void WhileOnBattlefield(Func<Action> register, FrameDef? frame = null) =>
+        WhileInZone(ZoneType.Battlefield, register, frame);
+
+    // CR 113.6b, 611.3a. Static effects and permissions follow the same face as abilities on the card.
+    private void WhileInZone(ZoneType zone, Func<Action> register, FrameDef? frame = null)
     {
         RefuseInASection();
         if (_host is null) _card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(register, FaceOrdinal)
-        { PrintedFrame = frame });
-        else _host.WhileOnBattlefield(register);
+        { PrintedFrame = frame, Zone = zone });
+        else _host.WhileInZone(zone, register);
     }
 }

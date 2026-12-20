@@ -39,7 +39,6 @@ public sealed class DeathGainControlWriterTests
     [InlineData("When Keiga dies, gain control of target artifact.")]
     [InlineData("When Keiga dies, gain control of target creature until end of turn.")]
     [InlineData("When Keiga dies, gain control of target creature for as long as you control this creature.")]
-    [InlineData("Whenever you expend 6, gain control of up to one target artifact for as long as you control this creature.")]
     public void OtherTriggerPaymentTargetAndDurationShapesStayUnclaimed(string line)
     {
         var row = Row(line);
