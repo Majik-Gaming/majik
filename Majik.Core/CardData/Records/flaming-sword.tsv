@@ -1,0 +1,6 @@
+card	line	proved by	text
+Flaming Sword	hash	5242c69743e524a7	
+Flaming Sword	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment — Aura
+Flaming Sword	1	family:flash(this)	Flash
+Flaming Sword	2	family:enchant-creature(creature)	Enchant creature
+Flaming Sword	3	family:static-bonus(enchanted +1/+0 first strike)	Enchanted creature gets +1/+0 and has first strike.

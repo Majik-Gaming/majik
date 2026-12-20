@@ -32,7 +32,6 @@ namespace Majik.Core.CardData.Factories;
 /// - None. Midnight Haunting has no riders (kicker, flashback, etc.) beyond
 ///   the printed oracle.
 /// </summary>
-[CardName("Midnight Haunting")]
 public static class MidnightHauntingFactory
 {
     public const string CardName = "Midnight Haunting";

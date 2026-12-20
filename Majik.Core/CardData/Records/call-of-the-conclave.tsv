@@ -1,0 +1,4 @@
+card	line	proved by	text
+Call of the Conclave	hash	17dc341d50d2ca84	
+Call of the Conclave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Sorcery
+Call of the Conclave	1	family:fixed-creature-token-spell(Create a 3/3 green Centaur creature token.)	Create a 3/3 green Centaur creature token.
