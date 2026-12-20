@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seller of Songbirds	hash	6d5456489bd2743a	
+Seller of Songbirds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human 1/2
+Seller of Songbirds	1	family:triggered(enters;When ~ enters^ create a 1/1 white Bird creature token with flying.)	When this creature enters, create a 1/1 white Bird creature token with flying.

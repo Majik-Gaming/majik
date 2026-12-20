@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spectral Flight	hash	5732f6fb59010f1b	
+Spectral Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
+Spectral Flight	1	family:enchant-creature(creature)	Enchant creature
+Spectral Flight	2	family:static-bonus(enchanted +2/+2 flying)	Enchanted creature gets +2/+2 and has flying.

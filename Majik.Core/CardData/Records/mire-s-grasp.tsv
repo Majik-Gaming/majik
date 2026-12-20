@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mire's Grasp	hash	f42222edc20f1e4f	
+Mire's Grasp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Mire's Grasp	1	family:enchant-creature(creature)	Enchant creature
+Mire's Grasp	2	family:static-bonus(enchanted -3/-3)	Enchanted creature gets -3/-3.

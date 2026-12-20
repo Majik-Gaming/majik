@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dragon Trainer	hash	a0739f92607fa859	
+Dragon Trainer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Human 1/1
+Dragon Trainer	1	family:triggered(enters;When ~ enters^ create a 4/4 red Dragon creature token with flying.)	When this creature enters, create a 4/4 red Dragon creature token with flying.

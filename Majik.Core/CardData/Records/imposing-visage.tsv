@@ -1,0 +1,5 @@
+card	line	proved by	text
+Imposing Visage	hash	3db30e615490dad5	
+Imposing Visage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Imposing Visage	1	family:enchant-creature(creature)	Enchant creature
+Imposing Visage	2	family:static-bonus(enchanted menace)	Enchanted creature has menace.

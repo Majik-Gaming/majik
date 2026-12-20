@@ -68,6 +68,16 @@ public sealed class DepartureCaseTests
         DepartureCases.Resolve([]).For(Face, text).Declaration.Should().BeNull();
 
     [Theory]
+    [InlineData("When this creature dies, create a 0/1 white Goat creature token.", true)]
+    [InlineData("Whenever Planted dies, create two 1/1 white Spirit creature tokens with flying.", true)]
+    [InlineData("When another creature dies, create a 1/1 white Spirit creature token.", false)]
+    [InlineData("When this creature dies, create a 1/1 white Spirit creature tokens.", false)]
+    [InlineData("When this creature dies, create two 1/1 white Spirit creature tokens, then draw a card.", false)]
+    public void FixedCreatureTokenDeathCase_RequiresAWholePrintedSelfDeath(string line, bool matches) =>
+        new FixedCreatureTokenDiesDepartureCase().Match(Face, line).Should()
+            .Be(matches ? DepartureFirings.Dies : null);
+
+    [Theory]
     [InlineData(nameof(Departure.Graveyard), 0, 1)]
     [InlineData(nameof(Departure.Graveyard), 1, 2)]
     [InlineData(nameof(Departure.Graveyard), 2, 2)]

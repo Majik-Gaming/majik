@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wings of Aesthir	hash	80a09e01ac54ec5b	
+Wings of Aesthir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Enchantment — Aura
+Wings of Aesthir	1	family:enchant-creature(creature)	Enchant creature
+Wings of Aesthir	2	family:static-bonus(enchanted +1/+0 flying|first strike)	Enchanted creature gets +1/+0 and has flying and first strike.

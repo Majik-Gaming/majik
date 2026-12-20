@@ -1,0 +1,5 @@
+card	line	proved by	text
+Siegecraft	hash	9e0c899a15cd6bfd	
+Siegecraft	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Siegecraft	1	family:enchant-creature(creature)	Enchant creature
+Siegecraft	2	family:static-bonus(enchanted +2/+4)	Enchanted creature gets +2/+4.

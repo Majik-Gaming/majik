@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eternal Warrior	hash	1e7f7c1ed8fee21e	
+Eternal Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Eternal Warrior	1	family:enchant-creature(creature)	Enchant creature
+Eternal Warrior	2	family:static-bonus(enchanted vigilance)	Enchanted creature has vigilance.

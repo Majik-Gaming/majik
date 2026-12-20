@@ -1,0 +1,4 @@
+card	line	proved by	text
+Head of the Homestead	hash	39c875810a22fc0b	
+Head of the Homestead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G/W}{G/W} Creature — Rabbit Citizen 3/2
+Head of the Homestead	1	family:triggered(enters;When ~ enters^ create two 1/1 white Rabbit creature tokens.)	When this creature enters, create two 1/1 white Rabbit creature tokens.

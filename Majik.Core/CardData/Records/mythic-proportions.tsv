@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mythic Proportions	hash	1ffdbca4cbd06350	
+Mythic Proportions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Enchantment — Aura
+Mythic Proportions	1	family:enchant-creature(creature)	Enchant creature
+Mythic Proportions	2	family:static-bonus(enchanted +8/+8 trample)	Enchanted creature gets +8/+8 and has trample.
