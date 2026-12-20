@@ -13,9 +13,15 @@ public class SpellCastEvent : GameEvent
     /// </summary>
     public ISpell Spell { get; }
 
-    public SpellCastEvent(ISpell spell) 
-        : base()
+    internal int AnnouncedManaValue { get; }
+    internal bool FromHand { get; }
+
+    public SpellCastEvent(ISpell spell) : this(spell, null) { }
+
+    internal SpellCastEvent(ISpell spell, int? announcedManaValue)
     {
         Spell = spell ?? throw new ArgumentNullException(nameof(spell));
+        AnnouncedManaValue = announcedManaValue ?? Rules.SpellManaValue.Of(spell);
+        FromHand = spell is Spell { WasCastFromHand: true, IsCopy: false };
     }
 }

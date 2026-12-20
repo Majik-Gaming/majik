@@ -197,6 +197,7 @@ public sealed class SpellCastFlow
                     // only an effect resolving casts without priority (#5142).
                     WithPriority = payment is not null && byEffect is null,
                     WhileResolving = byEffect is not null,
+                    RevealedLibraryObject = byEffect?.RevealedLibraryObject,
                     WithoutPayingManaCost = byEffect is { WithoutPayingManaCost: true },
                     FixedX = preChosenX,
                 },

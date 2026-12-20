@@ -1081,6 +1081,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
             },
+            Amount = e is Domain.DomainEvents.SpellCastEvent mana
+                && Program is Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SpellCastFromHand }
+                    ? mana.AnnouncedManaValue : Firing.Amount,
             TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };

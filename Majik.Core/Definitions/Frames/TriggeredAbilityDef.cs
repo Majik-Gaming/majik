@@ -409,6 +409,16 @@ public abstract partial record TriggerDef : IDefinitionData
         };
     }
 
+    /// <summary>CR 601.2a, 603.2. A spell its source's controller actually cast from their hand.</summary>
+    public sealed record SpellCastFromHand : TriggerDef
+    {
+        internal override string Words => "you cast a spell from your hand";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<SpellCastEvent>((cast, ability) => cast.FromHand
+                && ReferenceEquals(cast.Spell.Controller, Triggers.You(ability, builtFor)));
+    }
+
     /// <summary>A permanent you control becomes a target of a spell or ability an opponent controls (CR 115.7, 603.2c).</summary>
     public sealed record BecomesTarget(ObjectFilter What) : TriggerDef
     {

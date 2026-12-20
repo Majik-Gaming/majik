@@ -252,6 +252,10 @@ Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Tests	class
 Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.FixedCreatureTokenSpellWriterTests	-	exact whole-spell round trip and unsupported wording
 Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	production spell cohorts, hybrid payments and multiplayer copies
 Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.FixedCreatureTokenSpellWriterTests	-	larger spell cohorts cannot become triggered frames
+Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.cs	Majik.Core.Tests	class	CardText.Families.HandCastLibraryRevealWriterTests	-	exact hand-cast reveal and bounded free spell wording
+Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	six discovered proof cells and Sunbirds printed card
+Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	public reveal and mandatory costs on the resolving free cast
+Majik.Core/Domain/DomainEvents/SpellCastEvent.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	cast origin and announced mana value provenance
 Majik.Core/CardText/Families/AttackerCountTokensAndPreventionFamily.cs	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	-	the exact ordered spell and multiplayer combat
 Majik.Core/Combat/CombatState.cs	Majik.Core.Tests	class	Combat.CombatStateTests	-	live combat records and defenders
 Majik.Core/Definitions/Quantities/CreaturesAttackingYou.cs	Majik.Core.Api.Tests	class	Families.ArachnogenesisInAGameTests	-	resolution counts direct attackers in the caster’s combat
@@ -910,6 +914,7 @@ Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Li
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	A library spell commits one move when it becomes cast
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	A selected library permission grants haste at cast publication
 Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Permission choice survives the costs of proposing a qualifying top card
+Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	A resolving reveal permits only its exact chosen library object
 Majik.Core.Api/GameFacade.Replay.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Replay distinguishes two same-price cast offers after cancellation
 Majik.Core/Definitions/Frames/LibraryTopPermissionsDef.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Private top-card sight and casting follow the source and its controller
 Majik.Core/Definitions/Frames/LibraryTopPermissionsDef.cs	Majik.Core.Tests	class	Primitives.TransformingGuardTests	-	standing permissions register through the copied or printed face

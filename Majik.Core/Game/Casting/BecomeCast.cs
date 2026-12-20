@@ -54,7 +54,8 @@ internal sealed class BecomeCast : ICastStage
         if (alternative is not SplitCardCastCost { Fused: true })
             spell.ModalPlay = ModalResolutionTrace.Capture(card, caster, definition.Modes.Count, proposal.Modes);
         // CR 601.2a — the spell keeps the id it was shown under while being cast.
-        if (context.Stack.FindCast(card) is { } inProgress) spell.Id = inProgress.Id;
+        var inProgress = context.Stack.FindCast(card);
+        if (inProgress is not null) spell.Id = inProgress.Id;
 
         if (definition.TargetRequests.Count > 0)
             spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes);
@@ -85,8 +86,8 @@ internal sealed class BecomeCast : ICastStage
         // with nothing published in between.
         context.Stack.EndCast(card);
         // CR 601.2i — commit the cast and the target announcement made at CR 601.2c.
-        Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, new SpellCastEvent(spell),
-            proposal.Targeting, context.LibraryTopSight);
+        Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events,
+            new SpellCastEvent(spell, inProgress?.AnnouncedManaValue), proposal.Targeting, context.LibraryTopSight);
 
         // CR 700.14, 603.3: a completed cast publishes the firings its mana
         // payment matched, even if the source left in the rest of the payment.
