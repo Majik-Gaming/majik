@@ -3003,6 +3003,66 @@
     "tools/covering-tests.tsv"
    ],
    "run": 50446518040
+  },
+  {
+   "name": "characteristics-owner-6662",
+   "pr": 6662,
+   "base": "a0c1fa73503ccb8ddd3192cd14add075bd50cebf",
+   "head": "513fd1959778bfed963decfd1e51af8a3fad0cd4",
+   "digest": "e4ff1c4b4cfbb0e147d266dc56f35d3628018a81ba74b5a004870ce5f681e700",
+   "logged": false,
+   "touched": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.RestrictedTapManaInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.TapForManaLinesInAGameTests"
+    },
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "Families.TapForManaProofTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardData.ManaAbilityCostsGuardTests"
+    },
+    {
+     "project": "Majik.Core.Tests",
+     "class": "CardText.Families.TapForManaWriterTests"
+    }
+   ],
+   "expect": [
+    {
+     "project": "Majik.Core.Api.Tests",
+     "class": "DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof",
+     "methods": [
+      "EveryDeckCardsLineZero_IsTheProofs_OrListedWithAnItem",
+      "NoHandWrittenLineZeroClaim_OnADeckCard"
+     ],
+     "via": "path"
+    }
+   ],
+   "paths": [
+    "Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/TapForManaLinesInAGameTests.cs",
+    "Majik.Core.Api.Tests/Families/TapForManaProof.cs",
+    "Majik.Core.Api.Tests/Families/TapForManaProofTests.cs",
+    "Majik.Core.Tests/CardData/ManaAbilityCostsGuardTests.Inventory.cs",
+    "Majik.Core.Tests/CardData/ManaAbilityCostsGuardTests.InventoryProofs.cs",
+    "Majik.Core.Tests/CardText/Families/TapForManaWriterTests.cs",
+    "Majik.Core.Tests/Definitions/Cases/Frames/TapManaDefCases.cs",
+    "Majik.Core/CardData/Catalog/Facts/family-tap-for-mana.tsv",
+    "Majik.Core/CardData/Records/haven-of-the-spirit-dragon.tsv",
+    "Majik.Core/CardText/Families/TapForManaFamily.cs",
+    "Majik.Core/Definitions/Frames/CostSpellFilter.cs",
+    "Majik.Core/Definitions/Frames/TapManaDef.cs",
+    "Majik.Core/Mana/PrintedSpendRestriction.cs",
+    "Majik.Core/Mana/SpendRestriction.cs",
+    "docs/reference/casting-and-abilities.md"
+   ],
+   "run": 50551209432
   }
  ]
 }

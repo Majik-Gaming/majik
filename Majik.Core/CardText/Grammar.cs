@@ -37,8 +37,7 @@ public sealed class Grammar
     {
         var face = line.Face is null ? card : LineText.FaceEntity(card, line.Face);
         session = Start(face);
-        return LineText.IsUnconditional(line) && face is not null
-            ? session.ReadOccurrence<TNode>(line, card) : default;
+        return face is not null ? session.ReadOccurrence<TNode>(line, card) : default;
     }
 
     /// <summary>Read ability syntax with a host for self-reference. The caller owns the enclosing rule.</summary>
@@ -49,13 +48,10 @@ public sealed class Grammar
         return session.ReadCore<TNode>(NodeKind.Ability, new Phrase(text, host));
     }
 
-    internal ActivatedAbilityDef? ReadFaceActivation(PrintedLine line, CardEntity face) =>
-        line.Face == face.Name && LineText.IsUnconditional(line)
-            ? ReadAbilitySyntax<ActivatedAbilityDef>(line.Text, face, out _) : null;
-
     internal ActivatedAbilityDef? ReadClassOrCaseActivation(PrintedLine line, CardEntity face)
     {
-        if (line.IsModal || line.Context != PrintedParagraphContext.None) return null;
+        if (!PrintedLines.Contains(face, line) || line.Face is not null
+            || line.IsModal || line.Context != PrintedParagraphContext.None) return null;
         var body = line.Section switch
         {
             { Kind: SectionKind.None } => line.Text,
@@ -134,6 +130,7 @@ public sealed class Grammar
         internal TNode? ReadOccurrence<TNode>(PrintedLine line, CardEntity card)
             where TNode : notnull, IEquatable<TNode>
         {
+            if (!PrintedLines.Contains(card, line) || !LineText.IsUnconditional(line)) return default;
             if (typeof(TNode) == typeof(LineReading))
                 return ReadCore<TNode>(NodeKind.Ability, new Phrase(line.RecordText, card) { Occurrence = line });
             var face = line.Face is null ? card : LineText.FaceEntity(card, line.Face);

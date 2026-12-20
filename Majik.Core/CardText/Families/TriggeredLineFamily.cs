@@ -36,6 +36,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string ObjectEntersAny = "object-enters-any";
     internal const string ObjectEntersOpponents = "object-enters-opponents";
     internal const string ObjectEntersOrSelf = "object-enters-or-self";
+    internal const string EntryToughnessLife = "entry-toughness-life";
     internal const string ObjectEntersBatch = "object-enters-batch";
     internal const string CountedEntryDamage = "counted-entry-damage";
     internal const string CombatDamage = "combat-damage";
@@ -59,7 +60,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     [
         Enters, Dies, Attacks, EntersOrAttacks, LandEnters, ObjectEntersYours, ObjectEntersAny, ObjectEntersOrSelf, Step, CombatDamage,
         Expend, StepIf, SpellCastDraw, SpellCastPower, OptionalEntersYours, OptionalEntersAny, OpponentCastCounter, PlayerCastCounter,
-        UpkeepExilePlay, BecomesTargetDamage, CountedEntryDamage, MandatoryPlayerCastCounter,
+        UpkeepExilePlay, BecomesTargetDamage, CountedEntryDamage, EntryToughnessLife, MandatoryPlayerCastCounter,
     ];
 
     // The partitions of ObjectEnters that no line of the pool reads yet (an effect after its comma that is a node): they have a
@@ -77,6 +78,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 Effect: EffectDef.ExileTopForPlay { Count: 1, Expiry: ExilePlayExpiry.EndOfTurn },
                 If: null, Optional: false, Word: null, Targets.Count: 0,
             };
+
+        if (frame.Effect is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness })
+            return IsEntryToughnessLife(frame);
 
         if (frame.Optional) return frame.OptionalCastCounters is not null || IsOptionalEntryDraw(frame);
         if (frame.If is not null) return IsUpkeepDrawWithPowerThreshold(frame);
@@ -130,6 +134,17 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         Targets: [var target], Word: null,
     } && entry.Another == entry.OrSelf && CreatureTypes.IsCreatureType(subtype) && target == TargetSpec.AnyTarget()
         && group.Filter == Selector.Permanents(ObjectFilter.Is(subtype) & ObjectFilter.YouControl);
+
+    private static bool IsEntryToughnessLife(TriggeredAbilityDef frame) => frame is
+    {
+        When: TriggerDef.ObjectEnters
+        {
+            Whose: TriggerPlayer.You, What: ObjectFilter.HasCardType { Type: CardType.Creature },
+            Another: true, OrSelf: true, OneOrMore: false, PrintedReference: "this creature", Under: false,
+        },
+        Effect: EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness },
+        Optional: false, If: null, Word: null, Targets.Count: 0,
+    };
 
     private static bool IsSpellCastPower(TriggeredAbilityDef frame) =>
         frame is { Optional: false, If: null, Targets.Count: 0, Word: null }
@@ -307,6 +322,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         if (frame.Effect is EffectDef.ExileTopForPlay) return UpkeepExilePlay;
         if (IsSpellCastPower(frame)) return SpellCastPower;
+        if (IsEntryToughnessLife(frame)) return EntryToughnessLife;
         if (IsMandatoryPlayerCastCounter(frame)) return MandatoryPlayerCastCounter;
         if (!frame.Optional)
             return frame.If is not null ? StepIf : IsCountedEntryDamage(frame) ? CountedEntryDamage : PartitionOf(frame.When);

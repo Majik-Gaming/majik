@@ -249,11 +249,13 @@ internal abstract record TriggerProgram
     /// The one decision, for every route a firing goes into a copy by: whether it is carried, and how.
     /// A marker can carry a legacy ability. It cannot vouch for additions to a known program.
     /// </summary>
-    internal static TriggerCarry Select(TriggeredAbility firing, TriggerSite site)
+    internal static TriggerCarry Select(TriggeredAbility firing, TriggerSite site, Guid? entryId = null)
     {
         if (firing.Program is { CanBuild: true } program)
         {
             if (!firing.CarriesOnlyItsProgram) return TriggerCarry.Unsupported;
+            if (site != TriggerSite.Waiting && firing.HasTypedMode
+                && (entryId is not { } id || firing.ModeOfEntry(id) is null)) return TriggerCarry.Unsupported;
             var slots = firing.HeldTargetsForChange.Slots;
             if (site != TriggerSite.Waiting && slots.Count != program.Targets) return TriggerCarry.Unsupported;
             // Check only the number chosen, never current legality. A target may have left since announcement.

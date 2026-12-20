@@ -22,7 +22,7 @@ public static class LineSplitter
     /// <summary>Whether a paragraph is a Saga chapter ability, "I — ..." or "II, III — ..." (CR 714.2).</summary>
     public static bool IsChapter(string paragraph) => ChapterMark.IsMatch(paragraph);
 
-    // CR 721.2: later paragraphs within the station section are conditional as well.
+    // CR 721.2a: later paragraphs within the station section are conditional as well.
     internal static bool IsStationBoundary(string paragraph) =>
         paragraph.Length > 0 && (paragraph[0] == 'S' || char.IsDigit(paragraph[0])) && StationMark.IsMatch(paragraph);
 
@@ -84,7 +84,11 @@ public static class LineSplitter
 
     /// <summary>The lines of one text, numbered from <paramref name="firstNumber"/>. <paramref name="isClass"/> is
     /// whether the card is a Class, whose level lines set the section of what follows (CR 716.2).</summary>
-    public static IReadOnlyList<PrintedLine> Lines(string? oracle, bool isClass = false, string? face = null, int firstNumber = 1)
+    public static IReadOnlyList<PrintedLine> Lines(string? oracle, bool isClass = false, string? face = null, int firstNumber = 1) =>
+        Classify(oracle, isClass, face, firstNumber, source: null);
+
+    internal static IReadOnlyList<PrintedLine> Classify(
+        string? oracle, bool isClass, string? face, int firstNumber, PrintedLines.Source? source)
     {
         var groups = Groups(oracle);
         var lines = new List<PrintedLine>(groups.Count);
@@ -105,7 +109,8 @@ public static class LineSplitter
                 var mode = new LineSection(SectionKind.Mode, i.ToString(System.Globalization.CultureInfo.InvariantCulture));
                 parts[i] = scope.Read(text, mode);
             }
-            lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, parts, face));
+            lines.Add(new PrintedLine(firstNumber + lines.Count, TextOf(group), section, Array.AsReadOnly(parts), face)
+            { Source = source });
         }
         return lines;
     }
@@ -177,7 +182,7 @@ public static class LineSplitter
                 Context = context,
                 QuotedPrefixLength = quotedPrefixLength,
                 UnquotedText = own.ToString().Trim(),
-                Quotations = quotations ?? [],
+                Quotations = quotations is null ? [] : quotations.AsReadOnly(),
             };
         }
 

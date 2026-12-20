@@ -25,6 +25,8 @@ public abstract partial record EffectDef
 
         public Seq<ModeDef> Modes { get; }
 
+        internal override bool ContainsModalChoice => true;
+
         internal override IEnumerable<LinkDef> Links => Modes.SelectMany(mode => mode.Effect.Links);
 
         internal override async ValueTask Resolve(EffectContext context)

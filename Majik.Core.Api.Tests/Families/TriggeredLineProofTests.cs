@@ -41,14 +41,15 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             return new CardEntity { Name = "Source", TypeLine = "Enchantment", OracleText = Family.TryRender(node) };
         var host = TriggeredLineFamily.Host(node.Self);
         if (PartitionOf(node) is TriggeredLineFamily.CountedEntryDamage or TriggeredLineFamily.SpellCastPower
-            or TriggeredLineFamily.MandatoryPlayerCastCounter)
+            or TriggeredLineFamily.EntryToughnessLife or TriggeredLineFamily.MandatoryPlayerCastCounter)
             host.OracleText = Family.TryRender(node);
         return host;
     }
 
     public override void Arrange(LineReading node, Scene scene)
     {
-        if (!IsUpkeepExilePlay(node) && PartitionOf(node) != TriggeredLineFamily.BecomesTargetDamage)
+        if (!IsUpkeepExilePlay(node) && PartitionOf(node) is not (TriggeredLineFamily.BecomesTargetDamage
+            or TriggeredLineFamily.EntryToughnessLife))
             scene.Facts[Expected] = TriggeredWords.Of(Line(node));
     }
 
@@ -58,6 +59,12 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         {
             after[0].Library.Should().Be(before[0].Library - 1);
             after[0].Exile.Should().Be(before[0].Exile + 1);
+            return;
+        }
+        if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
+        {
+            after[0].Life.Should().Be(before[0].Life + 11);
+            after[1].Life.Should().Be(before[1].Life);
             return;
         }
         if (scene.Facts.TryGetValue(Expected, out var words))
@@ -79,6 +86,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition.Build(), game.Alice));
             return BecomesTargetDamageInAGameTests.Verify(game, game.Alice, game.Bob, source);
         }
+        if (PartitionOf(node) == TriggeredLineFamily.EntryToughnessLife)
+            return VerdantSunsAvatarInAGameTests.Baseline(scene.Game, omitLine ? null : frame);
         if (IsUpkeepExilePlay(node))
             return CountOnLuckInAGameTests.PlayReading(scene.Game, omitLine ? null : frame);
         return Play(scene.Game, (TriggeredWords)scene.Facts[Expected]!, omitLine ? null : frame);
@@ -230,6 +239,14 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
             var changedCaster = otherCaster == "an opponent" ? "a player" : "an opponent";
             yield return With(line.Replace(otherCaster, changedCaster, StringComparison.Ordinal));
         }
+        if (partition == TriggeredLineFamily.EntryToughnessLife + ";")
+        {
+            yield return With(line.Replace("that creature's toughness", "that creature's power", StringComparison.Ordinal));
+            yield return With(line.Replace("that creature's toughness", "~'s toughness", StringComparison.Ordinal));
+            yield return With(line.Replace("another creature you control", "another creature an opponent controls", StringComparison.Ordinal));
+            yield return With(line.Replace("~ or another creature you control", "a creature you control", StringComparison.Ordinal));
+            yield return With(line.Replace("another creature", "another land", StringComparison.Ordinal));
+        }
         if (partition == TriggeredLineFamily.MandatoryPlayerCastCounter + ";")
         {
             yield return With(line.Replace("^ put", "^ you may put", StringComparison.Ordinal));
@@ -338,6 +355,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = PlayerCastCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.MandatoryPlayerCastCounter)]
     [ProvesFamily(F, Scenario.Baseline, Partition = BecomesTargetDamage)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = TriggeredLineFamily.EntryToughnessLife)]
     [ProvesFamily(F, Scenario.Baseline, Partition = StepIf)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Baseline, Partition = OptionalEntersAny)]

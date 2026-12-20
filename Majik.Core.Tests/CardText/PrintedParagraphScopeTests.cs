@@ -76,8 +76,10 @@ public sealed class PrintedParagraphScopeTests
                 var quoted = Assert.Single(lines, line => line.Text.StartsWith(EntryCounters + innerClose, StringComparison.Ordinal));
                 Assert.Equal(reading, family.Read(card, owned));
                 Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(owned, card, out _));
+                Assert.Equal(reading, family.Uncite(citation, card, owned));
                 Assert.Null(family.Read(card, quoted));
                 Assert.Null(Grammar.Engine.ReadLine<LineReading>(quoted, card, out _));
+                Assert.Null(family.Uncite(citation, card, quoted));
                 Assert.NotNull(LineText.UnconditionalParagraph(card, unrelated));
             }
         }
@@ -142,6 +144,70 @@ public sealed class PrintedParagraphScopeTests
     }
 
     [Fact]
+    public void AnExactReadingRequiresTheCurrentOccurrenceOfTheSuppliedCard()
+    {
+        var family = new AdditionalEntryCountersFamily();
+        var donor = Host(EntryCounters);
+        var own = PrintedLines.Of(donor)[1];
+        var reading = Assert.IsType<LineReading>(family.Read(donor, own));
+        var citation = family.Cite(reading);
+        Assert.Equal(reading, family.Uncite(citation, donor, own));
+        Assert.Equal(reading, Grammar.Engine.ReadLine<LineReading>(own, donor, out _));
+
+        var recipient = Host("Flying");
+        Refuses(recipient, own);
+        Refuses(Host(EntryCounters), own);
+        Refuses(recipient, PrintedLines.Of(recipient)[1] with { Text = own.Text, Parts = own.Parts });
+        Refuses(donor, own with { Number = 2 });
+        Refuses(donor, Assert.Single(LineSplitter.Lines(EntryCounters)));
+
+        donor.OracleText = "Target creature gains “Flying.\n" + EntryCounters + "\nVigilance.”";
+        Refuses(donor, own);
+        Refuses(donor, PrintedLines.Of(donor)[2] with { Parts = own.Parts });
+
+        void Refuses(CardEntity card, PrintedLine occurrence)
+        {
+            Assert.Null(family.Read(card, occurrence));
+            Assert.Null(family.Uncite(citation, card, occurrence));
+            Assert.Null(Grammar.Engine.ReadLine<LineReading>(occurrence, card, out _));
+        }
+    }
+
+    [Fact]
+    public void AFaceActivationRequiresTheCurrentFaceText()
+    {
+        var faces = new CardEntityFace[]
+        {
+            new("Front", TypeLine: "Artifact", OracleText: "Flying"),
+            new("Back", TypeLine: "Artifact", OracleText: Activation),
+        };
+        var card = new CardEntity { Name = "Front // Back", TypeLine = "Artifact // Artifact", Faces = faces };
+        var occurrence = PrintedLines.Of(card)[2];
+        Assert.Equal("Back", occurrence.Face);
+        Assert.NotNull(Grammar.Engine.ReadLine<ActivatedAbilityDef>(occurrence, card, out var session));
+        Assert.Equal("Back", session.Card?.Name);
+
+        faces[1] = faces[1] with { OracleText = "Vigilance" };
+        Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(occurrence, card, out _));
+        Assert.Null(Grammar.Engine.Start(card).ReadOccurrence<ActivatedAbilityDef>(occurrence, card));
+    }
+
+    [Fact]
+    public void TheLegacyTriggerScanLeavesModalBulletsToTheirModeChoice()
+    {
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, "Charming Prince");
+        var prince = EmbeddedCardRepository.Shared.GetByName("Charming Prince")!;
+        Assert.Empty(OracleTriggeredAbilityBinder.Bind(source, prince, game.Alice));
+
+        const string upkeep = "At the beginning of your upkeep, draw a card.";
+        var modal = "When this creature enters, choose one —\n• " + upkeep + "\n• Scry 2.";
+        Assert.Empty(OracleTriggeredAbilityBinder.Bind(source, Host(modal), game.Alice));
+        Assert.Single(OracleTriggeredAbilityBinder.Bind(source, Host(modal + "\n" + upkeep), game.Alice));
+        Assert.Single(OracleTriggeredAbilityBinder.Bind(source, Host(upkeep + "\n" + modal), game.Alice));
+    }
+
+    [Fact]
     public void IdenticalPrintedKeywordOccurrencesRetainTheirOwnReadings()
     {
         var family = new CombatKeywordFamily();
@@ -154,20 +220,26 @@ public sealed class PrintedParagraphScopeTests
         Assert.Equal(reading, family.Uncite(family.Cite(reading), card));
     }
 
-    [Fact]
-    public void AClassLevelAbilityIsReadOnlyByItsSectionMaterializer()
+    [Theory]
+    [InlineData("Enchantment — Class", "{1}: Level 2\n", 2)]
+    [InlineData("Enchantment — Case", "Solved — ", 1)]
+    public void ASectionActivationIsReadOnlyByItsMaterializer(string type, string prefix, int number)
     {
         var card = new CardEntity
         {
             Name = "Scope Fixture",
-            TypeLine = "Enchantment — Class",
-            OracleText = "{1}: Level 2\n" + Activation,
+            TypeLine = type,
+            OracleText = prefix + Activation,
         };
-        var ability = PrintedLines.Of(card)[2];
+        var ability = PrintedLines.Of(card)[number];
 
         Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(Activation, card, out _));
         Assert.Null(Grammar.Engine.ReadLine<ActivatedAbilityDef>(ability, card, out _));
         Assert.NotNull(Grammar.Engine.ReadClassOrCaseActivation(ability, card));
+        Assert.Null(Grammar.Engine.ReadClassOrCaseActivation(ability, Host("Flying")));
+        Assert.Null(Grammar.Engine.ReadClassOrCaseActivation(ability with { Text = prefix + "{T}: draw two cards." }, card));
+        card.OracleText = "Flying";
+        Assert.Null(Grammar.Engine.ReadClassOrCaseActivation(ability, card));
     }
 
     [Fact]
