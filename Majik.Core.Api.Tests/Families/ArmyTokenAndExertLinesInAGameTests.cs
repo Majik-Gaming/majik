@@ -247,7 +247,7 @@ public sealed class ArmyTokenAndExertLinesInAGameTests
         var done = seen.Where(e => e.Action == F.Populate).Should().ContainSingle($"{row.Name}'s printed {action.Citation}").Subject;
         done.Player.Should().BeSameAs(game.Alice);
         done.Objects.Should().ContainSingle();
-        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsToken && p.Name == "Soldier").Should().Be(3);
+        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsToken && p.Name == "Soldier Token").Should().Be(3);
         game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsToken).Should().Be(2);
     }
 
