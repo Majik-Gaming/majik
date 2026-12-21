@@ -1,5 +1,5 @@
-const priorityNames = ['Tramplesaurus Rex', 'Animated Army', 'Reign of Dragons', 'Temur Roar'];
-const targetGames = 18;
+export const priorityNames = ['Tramplesaurus Rex', 'Animated Army', 'Reign of Dragons', 'Temur Roar'];
+export const targetGames = 18;
 const admitted = ({ refusedCards, deckProblems }) => refusedCards === 0 && deckProblems === 0;
 const ready = deck => admitted(deck.twoSeats) && admitted(deck.fourSeats);
 const escape = value => value.replace(/[&<>"']/g, char => ({
@@ -22,6 +22,9 @@ function validateGroup(group, fields, count, label) {
   if (typeof group.revision !== 'string' || !/^[0-9a-f]{40}$/.test(group.revision)) {
     throw new Error(`Invalid ${label} revision`);
   }
+  if (typeof group.measured !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(group.measured)) {
+    throw new Error(`Invalid ${label} measurement date`);
+  }
   if (!Array.isArray(group.decks) || group.decks.length !== count) throw new Error(`Expected ${count} ${label} decks`);
   for (const deck of group.decks) {
     requireFields(deck, ['name', 'distinctCards', 'twoSeats', 'fourSeats'], `${label} deck`);
@@ -38,11 +41,11 @@ function validateGroup(group, fields, count, label) {
   }
 }
 
-function validate(progress) {
+export function validate(progress) {
   requireFields(progress, ['priority', 'other'], 'Commander progress');
   const { priority, other } = progress;
-  validateGroup(priority, ['revision', 'decks', 'games'], priorityNames.length, 'priority');
-  validateGroup(other, ['revision', 'decks'], 36, 'other');
+  validateGroup(priority, ['revision', 'measured', 'decks', 'games'], priorityNames.length, 'priority');
+  validateGroup(other, ['revision', 'measured', 'decks'], 36, 'other');
   const names = [...priority.decks, ...other.decks].map(deck => deck.name);
   if (priorityNames.some(name => !priority.decks.some(deck => deck.name === name)) ||
       new Set(names.map(name => name.toLowerCase())).size !== names.length) {
@@ -63,9 +66,11 @@ const byRefusals = (a, b) =>
   a.fourSeats.refusedCards - b.fourSeats.refusedCards || a.twoSeats.refusedCards - b.twoSeats.refusedCards ||
   a.name.localeCompare(b.name, 'en-US');
 
-function revisionLink(revision, catalogRevision) {
-  const relation = revision === catalogRevision ? '' : ' · catalog uses a different revision';
-  return `<span class="revision">Engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a>${relation}</span>`;
+// CI cannot measure this section, so it has its own date and revision: an older one is not a stopped page.
+const separately = 'Measured separately from the card catalog, so its date and revision can be older.';
+
+function measurement({ measured, revision }) {
+  return `<span class="revision">Measured <time datetime="${measured}">${measured}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a></span>`;
 }
 
 function seatIssues(deck) {
@@ -131,7 +136,8 @@ function gameMilestones(priority) {
   </aside>`;
 }
 
-function explorer(decks, revision, catalogRevision) {
+function explorer(group) {
+  const decks = [...group.decks].sort(byRefusals);
   const same = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
   const sharedIssues = decks.every(deck => deck.twoSeats.deckProblems === deck.fourSeats.deckProblems);
   const hasIssues = decks.some(deck => deck.twoSeats.deckProblems > 0 || deck.fourSeats.deckProblems > 0);
@@ -151,9 +157,9 @@ function explorer(decks, revision, catalogRevision) {
     <div class="section-heading">
       <div>
         <h2 id="other-precons-title">Other selected precons</h2>
-        <p class="section-copy">${decks.filter(ready).length} of ${decks.length} pass at both table sizes. Includes Commander format checks.</p>
+        <p class="section-copy">${decks.filter(ready).length} of ${decks.length} pass at both table sizes. Includes Commander format checks. ${separately}</p>
       </div>
-      ${revisionLink(revision, catalogRevision)}
+      ${measurement(group)}
     </div>
     <div class="panel">
       <div class="filter-bar" id="deck-controls" hidden>
@@ -184,21 +190,21 @@ function explorer(decks, revision, catalogRevision) {
   </section>`;
 }
 
-export function renderCommanderProgress(progress, catalogRevision) {
+export function renderCommanderProgress(progress) {
   validate(progress);
   const { priority, other } = progress;
   return `<section id="commander" class="section commander" aria-labelledby="priority-precons">
     <div class="section-heading">
       <div>
         <h2 id="priority-precons">Four priority precons</h2>
-        <p class="section-copy">A deck clears admission when every card is accepted and its list passes format checks.</p>
+        <p class="section-copy">A deck clears admission when every card is accepted and its list passes format checks. ${separately}</p>
       </div>
-      ${revisionLink(priority.revision, catalogRevision)}
+      ${measurement(priority)}
     </div>
     <div class="priority-grid">
       <div class="panel priority-panel">${priorityChart([...priority.decks].sort(byRefusals))}</div>
       ${gameMilestones(priority)}
     </div>
   </section>
-  ${explorer([...other.decks].sort(byRefusals), other.revision, catalogRevision)}`;
+  ${explorer(other)}`;
 }

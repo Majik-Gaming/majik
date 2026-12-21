@@ -11,6 +11,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked family facts (one file per whole-line family) and `pins.tsv`. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
 | `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the table `covering-tests.tsv`. | `scripts/covering-tests.py --self-test` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
+| `status-page/refresh-commander.mjs` | Refreshes the status page's Commander figures from the private deck fixtures and opens a draft pull request when a count changed ([how to run it](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs` |
 | `status-page/catalog-current.mjs` | Labels a publication with its source SHA and compares the hosted reports with a fresh build. | `status-page/catalog-current.test.mjs` |
 
 ## covering-tests.sh

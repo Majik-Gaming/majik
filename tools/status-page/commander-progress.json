@@ -1,6 +1,7 @@
 {
   "priority": {
     "revision": "4bf7fd6a1f48de701ae83e460ad1751fa47a4acb",
+    "measured": "2026-12-21",
     "decks": [
       {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":6,"deckProblems":0},"fourSeats":{"refusedCards":6,"deckProblems":0}},
@@ -14,6 +15,7 @@
   },
   "other": {
     "revision": "4bf7fd6a1f48de701ae83e460ad1751fa47a4acb",
+    "measured": "2026-12-21",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":42,"deckProblems":1},"fourSeats":{"refusedCards":42,"deckProblems":1}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
