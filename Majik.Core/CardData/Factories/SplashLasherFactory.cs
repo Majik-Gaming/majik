@@ -35,17 +35,17 @@ namespace Majik.Core.CardData.Factories;
 /// (same posture as <see cref="IridescentVinelasherFactory"/> /
 /// <see cref="FloodpitsDrownerFactory"/>).
 ///
-/// ## Offspring {1}{U} (CR 702.169)
+/// ## Offspring {1}{U} (CR 702.175)
 ///
 /// Wired through the generic Offspring keyword subsystem, identical to
 /// <see cref="IridescentVinelasherFactory"/> / <see cref="ManifoldMouseFactory"/>:
 /// <see cref="OffspringAbility.Attach"/> registers the ETB token-copy trigger
-/// (CR 702.169b — when this creature enters, if its Offspring cost was paid,
+/// (CR 702.175a — when this creature enters, if its Offspring cost was paid,
 /// create a 1/1 token copy of it), and a <see cref="KeywordAbility"/> marker
 /// exposes the keyword on the scan surface. The caller layers
 /// <see cref="BuildOffspringCost"/> onto the cast via
 /// <see cref="Majik.Core.Game.SpellCastFlow"/>'s <c>additionalCosts</c> when the
-/// caster chooses to pay the optional {1}{U} (CR 702.169a — drains the cost and
+/// caster chooses to pay the optional {1}{U} (CR 702.175a — drains the cost and
 /// stamps <see cref="Card.WasOffspringPaid"/>); declining simply omits it.
 ///
 /// ## ETB — tap up to one target creature + stun counter (CR 603.6a)
@@ -81,7 +81,7 @@ public static class SplashLasherFactory
     /// <summary>Stun counters placed by the ETB trigger (CR 122.1c).</summary>
     public const int StunCountersPlaced = 1;
 
-    /// <summary>CR 702.169 — the Offspring additional cost ({1}{U}). Exposed so
+    /// <summary>CR 702.175 — the Offspring additional cost ({1}{U}). Exposed so
     /// callers build the cost without hard-coding the value.</summary>
     public static ManaCost OffspringCost => ManaCost.Parse(OffspringCostText);
 
@@ -108,10 +108,10 @@ public static class SplashLasherFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // Offspring {1}{U} ETB token-copy (CR 702.169b).
-        OffspringAbility.Attach(card, triggers);
+        // Offspring {1}{U} ETB token-copy (CR 702.175a).
+        OffspringAbility.Attach(card, triggers, OffspringCost);
 
-        // CR 702.169 — keyword marker (the "{cost}" rider rides on the
+        // CR 702.175 — keyword marker (the "{cost}" rider rides on the
         // OffspringAdditionalCost the caller layers onto the cast).
         card.AddAbility(new KeywordAbility("Offspring", card, owner));
 

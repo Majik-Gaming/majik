@@ -8,6 +8,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -162,25 +163,17 @@ public class ThundertrapTrainerFactoryTests
     }
 
     [Fact]
-    public void Etb_Offspring_PutsTokenOnBattlefield_WhenPaid()
+    public async Task Etb_Offspring_PutsTokenOnBattlefield_WhenPaid()
     {
-        var triggers = new TriggerManager(
-            new Majik.Core.Stack.Stack(new EventBus()), new EventBus());
-        var bus = new EventBus();
-        var zones = new Majik.Core.Services.ZoneService(bus);
-        Majik.Core.Services.ZoneServiceRegistry.SetDefault(zones);
+        using var game = new TestGame();
+        var trainer = ThundertrapTrainerFactory.Create(game.Alice, game.Services.Triggers);
+        game.PushSpell(game.Alice, trainer);
+        game.AddMana(game.Alice, "5U");
+        TestPayments.PayCast(game.Alice, trainer, ThundertrapTrainerFactory.BuildOffspringCost(trainer)).Paid.Should().BeTrue();
+        await game.ResolveAsync();
 
-        var trainer = ThundertrapTrainerFactory.Create(_alice, triggers);
-        trainer.SetWasOffspringPaid(true);
-        _alice.Zones.Battlefield.AddCard(trainer);
-        trainer.SetZone(ZoneType.Battlefield);
-
-        var offspringEtb = trainer.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.Effects.Any(e => e.Description.Contains("Offspring")));
-        foreach (var e in offspringEtb.Effects) e.Execute();
-
-        _alice.Zones.Battlefield.GetCards().OfType<Creature>()
+        game.Alice.Zones.Battlefield.GetCards().OfType<Creature>()
             .Count(c => c.IsToken && c.Name == "Thundertrap Trainer")
-            .Should().Be(1, "CR 702.169b — Offspring paid mints a 1/1 token copy");
+            .Should().Be(1, "CR 702.175a — paying Offspring creates a 1/1 token copy");
     }
 }

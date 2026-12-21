@@ -25,13 +25,16 @@ public static class AdditionalCostChooserPrompt
     }
 
     internal static async Task ChooseNonconsumingAsync(IReadOnlyList<IAdditionalCost> costs, Player caster,
-        IDecisions decisions, GameContext game, CancellationToken ct)
+        IDecisions decisions, GameContext game, CancellationToken ct, ICard? spell = null)
     {
         foreach (var component in costs)
         {
             var cost = component is OneOfAdditionalCost { ChosenCost: { } chosen } ? chosen : component;
             if (cost is IChooseCardsCost cards && !ObjectPayment.ConsumesObjects(cost))
+            {
+                CostWithSource.Bind(cost, spell);
                 await SacrificeCostPrompt.ChooseCardsAsync(cards, caster, decisions, game, null, ct).ConfigureAwait(false);
+            }
         }
     }
 }

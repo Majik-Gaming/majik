@@ -26,12 +26,12 @@ namespace Majik.Core.CardData.Factories;
 ///    an opponent controls, put a +1/+1 counter on target creature you control
 ///    other than that creature."
 ///
-/// ## Offspring {2} (CR 702.169)
+/// ## Offspring {2} (CR 702.175)
 ///
 /// Wired through the generic Offspring keyword subsystem:
 /// <see cref="OffspringAdditionalCost"/> (the optional additional cast cost,
-/// CR 702.169a — drains {2} and stamps <see cref="Card.WasOffspringPaid"/>) +
-/// <see cref="OffspringAbility.Attach"/> (the ETB trigger, CR 702.169b — when
+/// CR 702.175a — drains {2} and stamps <see cref="Card.WasOffspringPaid"/>) +
+/// <see cref="OffspringAbility.Attach"/> (the ETB trigger, CR 702.175a — when
 /// this creature enters, if its Offspring cost was paid, create a 1/1 token
 /// copy of it). The caller layers <see cref="BuildOffspringCost"/> onto the
 /// cast via <see cref="Majik.Core.Game.SpellCastFlow"/>'s <c>additionalCosts</c>
@@ -81,7 +81,7 @@ public static class PawpatchRecruitFactory
     public const string PrintedManaCost = "{G}";
     public const string OffspringCostText = "{2}";
 
-    /// <summary>CR 702.169 — the Offspring additional cost ({2}).</summary>
+    /// <summary>CR 702.175 — the Offspring additional cost ({2}).</summary>
     public static ManaCost OffspringCost => ManaCost.Parse(OffspringCostText);
 
     /// <summary>Shape-only construction (no live trigger-manager wiring).</summary>
@@ -127,10 +127,10 @@ public static class PawpatchRecruitFactory
             Controller = owner,
         };
 
-        // Offspring {2} ETB token-copy (CR 702.169b).
-        OffspringAbility.Attach(rabbit, triggers);
+        // Offspring {2} ETB token-copy (CR 702.175a).
+        OffspringAbility.Attach(rabbit, triggers, OffspringCost);
 
-        // CR 702.169 — keyword marker (the "{cost}" rider rides on the
+        // CR 702.175 — keyword marker (the "{cost}" rider rides on the
         // OffspringAdditionalCost the caller layers onto the cast).
         rabbit.AddAbility(new KeywordAbility("Offspring", rabbit, owner, arg: 2));
 

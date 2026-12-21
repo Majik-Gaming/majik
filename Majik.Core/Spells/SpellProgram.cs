@@ -146,7 +146,8 @@ internal sealed record SpellProgram(
         return owner.IsCopy ? effects : AppendCleanupEffects(effects, owner.Card, owner.Controller, alternative, additional);
     }
 
-    internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times)
+    internal readonly record struct PaidChoice(Type Kind, int? PrintedIndex, int? Option, ManaCost? Mana, int Times,
+        OffspringPayment? Offspring = null)
     {
         internal static PaidChoice? Capture(IAdditionalCost cost, int? printedIndex)
         {
@@ -156,6 +157,7 @@ internal sealed record SpellProgram(
                 BuybackAdditionalCost or SpliceOntoArcaneCost => null,
                 KickerAdditionalCost kicker => new(cost.GetType(), null, option, kicker.KickerCost, 1),
                 MultikickerAdditionalCost multi => new(cost.GetType(), null, option, multi.PerKickCost, multi.Times),
+                OffspringAdditionalCost offspring => new(cost.GetType(), printedIndex, option, null, 0, offspring.Payment),
                 EscalateManaAdditionalCost escalate => new(cost.GetType(), null, option, escalate.EscalateCost, 0),
                 EscalateDiscardAdditionalCost => new(cost.GetType(), null, option, null, 0),
                 _ when printedIndex is not null => new(cost.GetType(), printedIndex, option, null, 0),
@@ -170,6 +172,8 @@ internal sealed record SpellProgram(
                 cost = new KickerAdditionalCost(spell.Card, Mana!);
             else if (Kind == typeof(MultikickerAdditionalCost))
                 cost = new MultikickerAdditionalCost(spell.Card, Mana!, Times);
+            else if (Offspring is { } offspring)
+                cost = new OffspringAdditionalCost(spell.Card, offspring);
             else if (Kind == typeof(EscalateManaAdditionalCost))
                 cost = new EscalateManaAdditionalCost(Mana!);
             else if (Kind == typeof(EscalateDiscardAdditionalCost))

@@ -54,6 +54,8 @@ Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/Ca
 
 Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
+**Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
+
 ### Spell programs in simulations
 
 A cast-trigger frame whose effect reads the cast spell's power keeps that spell's card incarnation and original caster. The effect reads the power of the selected spell face while it stays on the stack. When the spell leaves, its stack snapshot keeps that moment's power. Simultaneous moves capture it before any of their members move (CR 400.7, 608.2c, 608.2h). A fork needs the exact cast occurrence while its card still reads as a spell on the stack. After the card changes zones, it needs the fork’s own snapshot of that incarnation.
@@ -85,6 +87,15 @@ programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
 A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
+
+An Offspring trigger checks the paid choice for its own printed instance at
+entry and again at resolution (CR 603.4, 607.2i, 702.175). It can read that
+incarnation's last known payment and copy its last known copiable values
+after the source leaves (CR 608.2h). A spell copy becomes a token with its
+copied paid choice (CR 111.12, 400.7d, 707.10). Tokens created by the
+Offspring trigger and permanents that leave and return start with their own
+cast history. Offering and validating the optional payment in games with
+strict admission is tracked in #4164.
 
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
@@ -513,6 +524,14 @@ A mandatory choose-one typed trigger uses the existing mode prompt before the st
 Each typed modal firing has its own identity from the time it is queued (CR 603.3). `OntoTheStack.CopyTriggeredMode` takes a live entry and gives the copy a fresh identity and its own controller. The copy carries the entry's announced mode, source incarnation, triggering event data and held targets (CR 700.2g, 707.10, 707.10b). When an instruction permits new targets, `CopyTriggeredModeAsync` uses `TargetChange` for the chosen mode's existing target positions before the shared stack publisher announces the copy (CR 707.10c).
 
 A replacement can add a battlefield entry to the zone event being prepared through either token creation API. The enclosing operation prepares the contributed entrants and their choices on the same board. A nested awaited move returns after enlisting its objects. Entry callbacks and the creation result list reflect the committed entrants when the enclosing operation finishes. If a seat leaves during preparation, the retry retains completed one-shot replacements and the identity of each object a replacement contributed. A one-shot replacement applied to a contributed entrant therefore still applies to that same entrant (CR 614.5, 616.1, 800.4a). A bulk instruction across several graveyards submits all its cards together, so a look-back condition counts the event once (CR 603.2c, 603.10a).
+
+A typed choose-one trigger with `EachModeOncePerTurn` checks the source incarnation's turn ledger alongside target
+legality (CR 400.7, 603.3c, 700.2b). The ledger identifies the registered ability and the mode's printed position. Its
+waiting firings share it even if the ability is lost, the source changes controller, or the source leaves. A mode is
+recorded when the firing goes on the stack. Countering it leaves the recorded choice in place. A copy of that stack
+entry keeps the announced mode and records no additional choice (CR 707.10). A returned source or new permanent copy
+starts with its own history. A game fork maps the current incarnation to its own ledger and copies each detached
+ledger once for its waiting firings.
 
 For a typed upkeep trigger such as Colossal Majesty's or a self-entry trigger such as Garruk's Uprising's, `TriggeredAbilityDef.If` checks the firing controller's battlefield when the event matches and again when the ability resolves (CR 603.3a, 603.4). The check uses current creature types and power after continuous effects (CR 613.1d, 613.1g, 613.4). A change to the source after triggering leaves the firing's controller intact (CR 113.7a, 113.8). A game fork carries the condition as definition data and checks its own board when the restored firing resolves.
 

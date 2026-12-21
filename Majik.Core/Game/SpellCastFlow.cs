@@ -281,9 +281,9 @@ public sealed class SpellCastFlow
     /// marked.</summary>
     internal static IReadOnlyList<string?> ModeUnavailableReasons(
         int modeCount, IReadOnlyList<TargetRequest> requests, GameContext ctx,
-        Targeting.TargetChooser chooser, bool announcement = false)
+        Targeting.TargetChooser chooser, bool announcement = false, string?[]? reasons = null)
     {
-        var reasons = new string?[modeCount];
+        reasons ??= new string?[modeCount];
         if (modeCount == 0 || requests.Count == 0 || ctx is null) return reasons;
 
         IEnumerable<(int Mode, TargetRequest Request)> pairs =

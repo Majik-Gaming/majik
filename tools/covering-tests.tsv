@@ -1042,6 +1042,7 @@ Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopS
 Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library reads during a payment probe agree with the proposal and preserve public visibility
 Majik.Core/Zones/Zone.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	CR 701.20d reorders only the revealed objects that participate
 Majik.Core/Cards/HandReveals.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	A new reveal cannot renew a stale selection
+Majik.Core/Services/StackResolver.cs	Majik.Core.Api.Tests	class	BeholdInAGameTests	-	CR 701.20: cast reveals end when their spell leaves the stack
 Majik.Core/Game/Proposals/PaidCosts.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	Reversing a payment preserves shuffled objects and their loss of sight
 Majik.Core/Zones/LibraryBottom.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	A revealed spell and the remainder have independent lifetimes
 Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	Only the original reveal can supply the choice and remaining library cards
@@ -1106,6 +1107,9 @@ Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawk
 Majik.Core/Targeting/**	Majik.Core.Tests	class	TargetingGuards.TriggeringPlayerTargetTests	-	CR 603.3d and 608.2b: each firing retains the player and rechecks the current controller
 Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Tests	class	CardText.Families.TargetSpecSourceTests	-	typed targets retain the triggering player when generated
 Majik.Core/CardData/Factories/QuestingBeastFactory.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatAnOpponentTests	-	Questing Beast can target only the damaged player's planeswalker
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Simulation.TriggeredModeTurnHistoryTests	-	CR 603.3c: per-turn choices commit at announcement
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.TriggeredModeTurnHistoryTests	-	CR 400.7: waiting siblings share the fork's ledger
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Unrestricted modal trigger choices in real games
 Majik.Core.Api.Tests/Families/EtaliFreeCastsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Ordered casts from this exile event, including departure and replay
 Majik.Core.Api.Tests/Families/TriggeredPartitions/AttackExileEachFreeCastsGame.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Discovered attack trigger proof and its mutations
 Majik.Core.Tests/Definitions/Cases/EffectDefExileTopOfEachLibraryAndCastSpellsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discovery of the simultaneous exile and cast effect record
@@ -1114,3 +1118,8 @@ Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs	Majik.Core.
 Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Exact whole effect and generated trigger rule
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
 Majik.Core/Costs/SplitCardCastCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned split half
+Majik.Core/Costs/OffspringAdditionalCost.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 702.175: the linked payment survives resolution and forks
+Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 603.4: entry and resolution check the exact paid ability
+Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Api.Tests	class	Families.PrintedCopyInstructionsInAGameTests	-	CR 608.2h: copy the departed parent's copiable values
+Majik.Core/Spells/SpellProgram.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 707.10: paid choices survive copies and forks
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: a spell copy carries the paid choice to its entrant

@@ -120,7 +120,7 @@ internal static class ObjectPayment
     public static bool ConsumesObjects(object cost) => cost switch
     {
         IChooseCostOption { ChosenOption: null } => false,
-        RevealCardOrPayManaAdditionalCost or RemoveLoyaltyCounterCost => false,
+        BeholdAdditionalCost or RevealCardOrPayManaAdditionalCost or RemoveLoyaltyCounterCost => false,
         DiscardACardOrPayLifeAdditionalCost { ChosenOption: 1 } => false,
         DiscardACardOrPayManaAdditionalCost { ChosenOption: 1 } => false,
         ITapChoiceCost or IObjectSelectionCost or ISacrificeChoiceCost { SacrificeCount: > 0 }
@@ -137,6 +137,7 @@ internal static class ObjectPayment
             selected.Selection),
         ISacrificeChoiceCost { SacrificeCount: > 0 } sacrifice => new(cost,
             sacrifice.EligiblePermanents(payer), sacrifice.SacrificeCount, Description(cost), BotIntent.Sacrifice),
+        BeholdAdditionalCost => null,
         IChooseCardsCost { CardCount: > 0 } many => new(cost, many.EligibleCards(payer), many.CardCount,
             many.Description, many.ChoiceIntent),
         IChooseCardToDiscardCost discard => new(cost, discard.EligibleDiscards(payer), 1,

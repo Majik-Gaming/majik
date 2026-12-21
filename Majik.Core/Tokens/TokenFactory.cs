@@ -379,15 +379,22 @@ public static class TokenFactory
         using var entry = PrepareCopy(copy, AsTokenSpec(copy), spell.Controller, zones);
         if (copy.Spec.Faces is { IsRoom: true } doors) entry.Token.SetCastFace(doors.AsSpellFace());
         var stamp = Definitions.PermanentCardGiftDef.EntryStamp(spell);
-        if (spell.WasKicked)
+        var paid = spell.Program?.Additional ?? [];
+        if (spell.WasKicked || paid.Any(static choice => choice.Offspring is not null))
         {
             var gift = stamp;
+            var kicked = spell.WasKicked;
             var times = spell.TimesKicked;
             // CR 400.7d, 707.10. The copied spell's paid costs belong to this new permanent.
             stamp = (entrant, reference) =>
             {
-                entrant.SetTimesKicked(times);
-                entrant.SetWasKicked(true);
+                if (kicked)
+                {
+                    entrant.SetTimesKicked(times);
+                    entrant.SetWasKicked(true);
+                }
+                foreach (var choice in paid)
+                    if (choice.Offspring is { } offspring) entrant.RecordOffspringPayment(offspring);
                 gift?.Invoke(entrant, reference);
             };
         }
