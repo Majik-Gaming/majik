@@ -1114,3 +1114,8 @@ Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs	Majik.Core.
 Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Exact whole effect and generated trigger rule
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
 Majik.Core/Costs/SplitCardCastCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned split half
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageTokensReaderTests	-	the scoped combat hit is the antecedent of the counted token effect
+Majik.Core/CardText/Families/TriggeredPartitions/CombatDamageTokensPartition.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageTokensReaderTests	-	read and write both printed damage-counted Treasure lines
+Majik.Core/CardText/Families/TriggeredPartitions/CombatDamageTokensPartition.cs	Majik.Core.Api.Tests	class	Families.CombatDamageTokensInAGameTests	6.558	damage-counted Treasure partition proof games
+Majik.Core/Definitions/Quantities/TriggeringCombatDamage.cs	Majik.Core.Api.Tests	class	Families.CombatDamageTokensInAGameTests	6.558	each resolution uses its firing receipt
+Majik.Core.Tests/Definitions/Cases/QuantityDefTriggeringCombatDamageCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	captured damage quantity record value semantics
