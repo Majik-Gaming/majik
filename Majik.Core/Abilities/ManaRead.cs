@@ -29,12 +29,14 @@ internal enum PaymentReadInputs
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None)
+    bool basicLandTypesOnly = false, bool isNever = false, ObjectFilter? controlledPermanent = null,
+    PaymentReadInputs inputs = PaymentReadInputs.None)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
+    internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal PaymentReadInputs Inputs => inputs;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
@@ -155,7 +157,7 @@ internal static class ManaRead
                 if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
                     return true;
             return false;
-        }, through, basicLandTypesOnly, inputs: InputsOf(filter)).Live;
+        }, through, basicLandTypesOnly, controlledPermanent: filter, inputs: InputsOf(filter)).Live;
     }
 
     // These facts are part of the position rather than the characteristic rows.

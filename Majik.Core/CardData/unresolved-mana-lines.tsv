@@ -81,7 +81,6 @@ Evendo, Waking Haven		4	12+ | {G}, {T}: Add {G} for each creature you control.	t
 Everflowing Chalice		3	{T}: Add {C} for each charge counter on this artifact.	unverified output expression
 Fabrication Foundry		1	{T}: Add {W}. Spend this mana only to cast an artifact spell or activate an ability of an artifact source.	no exact bound mode
 Faeburrow Elder		3	{T}: For each color among permanents you control, add one mana of that color.	unverified output expression
-Fanatic of Rhonas		2	Ferocious — {T}: Add {G}{G}{G}{G}. Activate only if you control a creature with power 4 or greater.	unverified restriction, condition, or rider
 Firemind Vessel		2	{T}: Add two mana of different colors.	unverified output expression
 Flamebraider		1	{T}: Add two mana in any combination of colors. Spend this mana only to cast Elemental spells or activate abilities of Elemental sources.	unverified output expression
 Floodfarm Verge		2	{T}: Add {U}. Activate only if you control a Plains or an Island.	unverified restriction, condition, or rider
@@ -374,7 +373,6 @@ Waterveil Cavern		2	{T}: Add {U} or {B}. This land doesn't untap during your nex
 Weather Maker		3	{T}, Remove two charge counters from this artifact: Add {C}{C}.	unverified cost component
 Weaver of Blossoms // Blossom-Clad Werewolf	Blossom-Clad Werewolf	3	{T}: Add two mana of any one color.	no exact bound mode
 Westvale Abbey // Ormendahl, Profane Prince	Westvale Abbey	1	{T}: Add {C}.	no exact bound mode
-Whisperer of the Wilds		2	Ferocious — {T}: Add {G}{G}. Activate only if you control a creature with power 4 or greater.	unverified restriction, condition, or rider
 White Lotus Tile		2	{T}: Add X mana of any one color, where X is the greatest number of creatures you control that have a creature type in common.	unverified output expression
 Wild Cantor		1	Sacrifice this creature: Add one mana of any color.	no exact bound mode
 Willowrush Verge		2	{T}: Add {G}. Activate only if you control a Forest or an Island.	unverified restriction, condition, or rider

@@ -103,6 +103,11 @@ Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneR
 Majik.Core.Api.Tests/DoneRecords/LineEvents.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the two-event deliberate failures
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the frames' own objects are what the comparison reads
 Majik.Core/Abilities/ManaAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: a mana ability of another amount or colour set is not the line
+Majik.Core/CardText/Families/FerociousManaFamily.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Printed power condition, mana and ordered payment
+Majik.Core/CardText/Families/FerociousManaFamily.cs	Majik.Core.Tests	class	CardText.Families.FerociousManaFamilyWriterTests	-	Exact reader and writer shapes
+Majik.Core/CardData/GrantedActivatedAbilities.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power restriction on a rebuilt mana ability
+Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ActivationConditionControlGuardTests	-	Activation condition follows the bearer controller
+Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Tests	class	CardData.ManaAbilityCostsGuardTests	-	Exact printed mana condition and output inventory
 Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the definition comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the binding comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: two-event and mixed-activation replay

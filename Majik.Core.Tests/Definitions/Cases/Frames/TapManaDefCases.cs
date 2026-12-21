@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
@@ -17,6 +18,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
             SpendOnly: CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon)),
         new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
+        new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
+            ActivationCondition: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(default, Set: new ManaOutputSet.CouldProduce(ReflectedLands.OpponentControls, ColorsOnly: true)),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity()),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(1)),
