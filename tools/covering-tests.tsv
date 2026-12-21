@@ -934,6 +934,7 @@ Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Api.Tests	class	Families.TargetlessT
 Majik.Core/Game/ModalTargetLayout.cs	Majik.Core.Tests	class	CardData.SpellTemplates.ModalChooseOneTargetSlotTests	-	CR 700.2c: spell target slots retain their printed positions
 Majik.Core/Game/ModalTargetLayout.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	Project 349587960: independent requests and empty slots for unchosen modes
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TerritorialKavuInAGameTests	-	CR 603.3c: preserve the legacy modal trigger target slot
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Abilities.TriggerTargetLegalityGuardTests	-	CR 603.3d: discard an impossible trigger before pushing it
 Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 603.3d: fork the targets of the exact announced mode
 Majik.Core/Targeting/TargetChange.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 707.10c: permitted retarget uses the copy's chosen mode
 Majik.Core/Targeting/TargetEvaluator.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 608.2b: recheck targets in the chosen mode's slots
