@@ -5,6 +5,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Domain.DomainEvents;
@@ -151,6 +152,74 @@ public sealed class GoadReplayTests
         Assert.Equal(Fingerprint(original), Fingerprint(rebuild));
         Assert.Equal(Standing(original), Standing(replay));
         Assert.Equal(Standing(original), Standing(rebuild));
+    }
+
+    [Fact]
+    public async Task ATargetedAttackFiringReplaysItsChoiceAndCompelledAttack()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = TargetedPosition();
+        using var prompts = new Prompts(live);
+        var liveChoices = RecordTargets(live);
+        await live.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(Seed));
+
+        var attacker = Assert.Single(live.Alice.Zones.Battlefield.CardsView);
+        var target = Assert.Single(live.Bob.Zones.Battlefield.CardsView);
+        var first = await prompts.NextAttack(p => SnapshotReplayTests.NextCommand(live, p));
+        await prompts.Submit(first, new DeclareAttackersCommand([new(attacker.InstanceId, live.Seats[2].Id)]));
+        var checkpoint = await prompts.NextAttack(p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+            ? new ChooseTargetsCommand([target.InstanceId]) : SnapshotReplayTests.NextCommand(live, p));
+        var saved = Save(live);
+        var before = Fingerprint(live);
+        VerifyCompelled(live, checkpoint, target.InstanceId);
+        Assert.Equal((live.Alice.Id, target.InstanceId), Assert.Single(liveChoices));
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        Prompts? restoredPrompts = null;
+        List<(Guid Controller, Guid Target)>? replayChoices = null;
+        using var replay = await GameFacade.FromSnapshot(saved, TargetedPosition, onFacadeCreated: f =>
+        {
+            restoredPrompts = new(f);
+            replayChoices = RecordTargets(f);
+        }).WaitAsync(HangGuard.Bound);
+        using var replayPrompts = restoredPrompts!;
+        var restored = await replayPrompts.ReadAttack(p => p.PlayerId == replay.Bob.Id);
+        VerifyCompelled(replay, restored, target.InstanceId);
+        Assert.Equal(before, Fingerprint(replay));
+        Assert.Equal(liveChoices, replayChoices!);
+        Assert.Equal(JsonSerializer.Serialize(live.Log.Actions.Select(a => a with { At = DateTime.UnixEpoch })),
+            JsonSerializer.Serialize(replay.Log.Actions.Select(a => a with { At = DateTime.UnixEpoch })));
+
+        static GameFacade TargetedPosition()
+        {
+            var table = LiveTable.Create(new Seat(), new Seat(Battlefield: [CreatureName]), new Seat());
+            table.PlaceBuilt(table.Alice, TargetedGoadInAGameTests.BuildPrinted(table.Alice));
+            return table.Facade;
+        }
+
+        static List<(Guid Controller, Guid Target)> RecordTargets(GameFacade game)
+        {
+            List<(Guid, Guid)> observed = [];
+            game.EventBus.Subscribe<TargetsChosenEvent>(e =>
+                observed.Add((e.TargetingController.Id,
+                    Assert.IsAssignableFrom<ICard>(Assert.IsType<Majik.Core.Targeting.Target>(Assert.Single(e.Targets)).TargetObject).InstanceId)));
+            return observed;
+        }
+
+        static void VerifyCompelled(GameFacade game, PromptDto prompt, Guid chosen)
+        {
+            Assert.Equal(game.Bob.Id, prompt.PlayerId);
+            var offer = Assert.Single(prompt.AttackOptions!);
+            Assert.Equal(chosen, offer.AttackerId);
+            Assert.True(offer.MustAttack);
+            Assert.Equal(2, prompt.RequirementsToObey);
+            var byDefender = offer.DefenderIds.Zip(offer.RequirementsByDefender!).ToDictionary();
+            Assert.Equal(1, byDefender[game.Alice.Id]);
+            Assert.Equal(2, byDefender[game.Seats[2].Id]);
+            var creature = Assert.Single(game.GetStateFor(game.Bob.Id)!.Players
+                .Single(p => p.Id == game.Bob.Id).Battlefield.Cards);
+            Assert.Equal(new[] { game.Alice.Id }, creature.GoaderIds);
+        }
     }
 
     private static GameFacade Position()
