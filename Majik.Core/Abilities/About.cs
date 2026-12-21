@@ -49,6 +49,10 @@ public sealed class About
     /// <summary>The ability acts on the object named when the original ability triggered (CR 603.7c).</summary>
     internal static About Objects(TriggeringObject named) => new([TrackedObject.Of(named)], actsOnThem: true);
 
+    /// <summary>The ability acts on the objects from a committed entry batch (CR 603.7c).</summary>
+    internal static About Objects(IEnumerable<TriggeringObject> named) =>
+        new(named.Select(TrackedObject.Of).ToList(), actsOnThem: true);
+
     internal About CopyWith(IReadOnlyList<TrackedObject> named) => new(named, _actsOnThem);
 
     /// <summary>

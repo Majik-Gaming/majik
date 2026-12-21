@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	self-entry-or-attack-goad	Baseline	passed	TargetedGoadInAGameTests.ThePrintedLineAndItsHostileMutations	-
+triggered	self-entry-or-attack-goad	ControlChange	passed	TargetedGoadInAGameTests.AStolenBearersFiringKeepsItsControllerAndTheDesignationSurvivesTargetTheft	-
+triggered	self-entry-or-attack-goad	LastKnownInformation	passed	TargetedGoadInAGameTests.AStolenBearersFiringKeepsItsControllerAndTheDesignationSurvivesTargetTheft	-
+triggered	self-entry-or-attack-goad	ThreeSeats	passed	TargetedGoadInAGameTests.AStolenBearersFiringKeepsItsControllerAndTheDesignationSurvivesTargetTheft [goad target creature]	-
+triggered	self-entry-or-attack-goad	Replacement	passed	TargetedGoadInAGameTests.ReplacingTheEntryWithExileLeavesNoFiring	-
+triggered	self-entry-or-attack-goad	Copy	passed	TargetedGoadInAGameTests.ATokenCopyGoadsForItsOwnController	-

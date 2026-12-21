@@ -103,8 +103,26 @@ internal static partial class PrintedClassAndCaseFaces
             }
             else if (Grammar.Engine.ReadClassOrCaseActivation(line, row) is { } activation)
                 read = new PrintedTransformCreatureFaces.PrintedActivation(activation, text);
+            else if (level is null)
+                read = ReadClassTreasureEntry(line, row);
         }
         return (read ?? new UnreadSectionLineDef(line.Text)) with { SourceParagraph = Paragraph(line) };
+    }
+
+    // CR 201.5, 603.6a, 716.3: the Class's top section owns this trigger. The effect uses the
+    // predefined Treasure and its normal token-creation replacements (CR 111.10a, 614.16).
+    private static TriggeredAbilityDef? ReadClassTreasureEntry(PrintedLine line, CardEntity row)
+    {
+        const string self = "this Class";
+        const string effect = "create two tapped Treasure tokens";
+        if (line.Section is not { Kind: SectionKind.ClassLevel, Label: "1" } || line.Face is not null
+            || line.Parts.Count != 1 || !PrintedLines.Contains(row, line)
+            || line.Text != $"When {self} enters, {effect}." || !SelfReference.IsWholeReference(self, row)) return null;
+
+        var session = Grammar.Engine.Start(row);
+        return session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, new Phrase(effect, row)) is { } tokens
+            ? new TriggeredAbilityDef(new TriggerDef.EntersSelf(self), tokens)
+            : null;
     }
 
     private static ConditionDef? ReadCondition(string body, CardEntity row) =>
