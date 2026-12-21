@@ -457,11 +457,16 @@ public class TriggerManager
     /// source's current object is stamped first, so the ability can tell at
     /// resolution whether that object is still the one it triggered for.
     /// </summary>
-    private void Queue(ITriggeredAbility ability, TriggerSourceAtMove? source = null)
+    private void Queue(ITriggeredAbility ability, TriggerSourceAtMove? source = null, ObjectState? ledgerAtMatch = null)
     {
         if (ability is TriggeredManaAbility)
             throw new InvalidOperationException("A triggered mana ability cannot use the stack (CR 605.4a).");
-        (ability as TriggeredAbility)?.NoteSourceWhenTriggered(waitsForTheStack: true, source);
+        if (ability is TriggeredAbility firing)
+        {
+            firing.NoteSourceWhenTriggered(waitsForTheStack: true, source);
+            if (firing.HasModeTurnHistory)
+                firing.HoldModeTurnLedger(ledgerAtMatch ?? ((Card)firing.Source).TurnLedger);
+        }
         _pending.Add(ability);
         if (ability.Condition is IRecordsTriggerFiring record) record.Queued(ability);
     }
@@ -942,11 +947,11 @@ public class TriggerManager
             // the source now: one that looks back at its own departure is
             // matched before the move and counted after it (CR 603.10a).
             ObjectState? ledger = null;
-            if (trigger?.OnceEachTurnLine is not null)
+            if (trigger is { OnceEachTurnLine: not null } or { HasModeTurnHistory: true })
             {
                 ledger = (trigger.Source as Card ?? throw new InvalidOperationException(
-                    $"\"{trigger.OnceEachTurnLine}\" is counted on its source's object, and {trigger.Source} is no card")).TurnLedger;
-                if (UsedUp(trigger, ledger)) return null;
+                    $"{trigger} needs a card's turn history.")).TurnLedger;
+                if (trigger.OnceEachTurnLine is not null && UsedUp(trigger, ledger)) return null;
             }
             return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences);
         }
@@ -988,7 +993,8 @@ public class TriggerManager
             if (repeated) return;
         }
         // CR 603.2 — two events may both have matched before either was counted.
-        if (match.TurnLedger is { } counted && UsedUp((TriggeredAbility)ability, counted)) return;
+        if (match.TurnLedger is { } counted && ability is TriggeredAbility { OnceEachTurnLine: not null } limited
+            && UsedUp(limited, counted)) return;
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
@@ -1001,13 +1007,13 @@ public class TriggerManager
             if (ability.Condition is BatchedTriggerCondition batch) batch.CaptureFiring?.Invoke(match.Event, trigger);
             firing = trigger;
         }
-        if (match.TurnLedger is { } ledger)
+        if (match.TurnLedger is { } ledger && ability is TriggeredAbility { OnceEachTurnLine: not null } countedAbility)
         {
-            var (key, turn) = (((TriggeredAbility)ability).TurnUseKey, TurnOf(ability));
+            var (key, turn) = (countedAbility.TurnUseKey, TurnOf(ability));
             ledger.NoteUsedOnTurn(key, turn);
             _turnUses.Add((firing, ledger, key, turn));
         }
-        Queue(firing, match.Source);
+        Queue(firing, match.Source, match.TurnLedger);
         if (!zoneMatch && ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) RemoveAbility(ability);
         _eventBus?.Publish(new TriggeredAbilityTriggeredEvent(firing, match.Event));
     }
@@ -1064,7 +1070,11 @@ public class TriggerManager
         private void Mark(bool announcing)
         {
             for (var i = Start; i < End; i++)
-                if (_owner._announcing[i] is TriggeredAbility firing) firing.BeingAnnounced = announcing;
+                if (_owner._announcing[i] is TriggeredAbility firing)
+                {
+                    firing.BeingAnnounced = announcing;
+                    if (!announcing && firing.ModeTurnLedger is not null) firing.DiscardModeAnnouncement();
+                }
         }
     }
 
@@ -1319,8 +1329,11 @@ public class TriggerManager
                 // targeted now (ward, "becomes the target of"). What that
                 // triggers waits for the next pass (CR 603.3b, 117.5).
                 if (ability is TriggeredAbility announced)
+                {
+                    if (announced.HasModeTurnHistory) announced.PrepareModeTurnUse(TurnOf(announced), ct);
                     announced.ModalPlay = ModalResolutionTrace.Capture(announced.Source as ICard,
                         announced.Controller, announced.ModeRequest?.Modes.Count ?? 0, announced.ChosenModes);
+                }
                 announcements.Next++;
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
@@ -1333,7 +1346,7 @@ public class TriggerManager
         game?.PendingCheckpoint(DepartureBoundary.Trigger, answered) is { } point
             ? game.DrainDeparturesAsync(point, ct) : new(false);
 
-    private static async Task<IReadOnlyList<int>> AnnounceModesAsync(
+    private async Task<IReadOnlyList<int>> AnnounceModesAsync(
         TriggeredAbility trigger, IPlayerAgent agent, ModeRequest request, bool tagged,
         GameContext view, Game.Game? retryGame, CancellationToken ct)
     {
@@ -1357,11 +1370,17 @@ public class TriggerManager
         }
         return [];
 
-        IReadOnlyList<string?> Reasons() => tagged
-            ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
-                view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
-                { SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer }, announcement: true)
-            : new string?[request.Modes.Count];
+        IReadOnlyList<string?> Reasons()
+        {
+            var reasons = new string?[request.Modes.Count];
+            if (trigger.HasModeTurnHistory) trigger.ApplyModeTurnHistory(reasons, TurnOf(trigger));
+            return tagged
+                ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
+                    view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
+                    { SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer },
+                    announcement: true, reasons: reasons)
+                : reasons;
+        }
     }
 
     private static bool ModeTagged(TriggeredAbility modal) =>

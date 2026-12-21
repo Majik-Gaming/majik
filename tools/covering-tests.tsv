@@ -1104,6 +1104,9 @@ Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawk
 Majik.Core/Targeting/**	Majik.Core.Tests	class	TargetingGuards.TriggeringPlayerTargetTests	-	CR 603.3d and 608.2b: each firing retains the player and rechecks the current controller
 Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Tests	class	CardText.Families.TargetSpecSourceTests	-	typed targets retain the triggering player when generated
 Majik.Core/CardData/Factories/QuestingBeastFactory.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatAnOpponentTests	-	Questing Beast can target only the damaged player's planeswalker
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Simulation.TriggeredModeTurnHistoryTests	-	CR 603.3c: per-turn choices commit at announcement
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.TriggeredModeTurnHistoryTests	-	CR 400.7: waiting siblings share the fork's ledger
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Unrestricted modal trigger choices in real games
 Majik.Core.Api.Tests/Families/EtaliFreeCastsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Ordered casts from this exile event, including departure and replay
 Majik.Core.Api.Tests/Families/TriggeredPartitions/AttackExileEachFreeCastsGame.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Discovered attack trigger proof and its mutations
 Majik.Core.Tests/Definitions/Cases/EffectDefExileTopOfEachLibraryAndCastSpellsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discovery of the simultaneous exile and cast effect record
