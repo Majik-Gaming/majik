@@ -68,6 +68,13 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         frames.Add(reflexive.Frame.When.GetType().Name, 1);
         await CheckProgram(game, source, firing, reflexive, "paid resolution-created trigger");
 
+        // This linked trigger has a synthetic definition until its first printed caller is proved.
+        var copier = await ChosenSubtypeSpellCopyTests.EnterCopier(game, "Bear");
+        var copyTrigger = Assert.Single(Triggers(copier));
+        var linked = Assert.IsType<TriggerProgram.FrameProgram>(copyTrigger.Program);
+        frames.TryAdd(linked.Frame.When.GetType().Name, 1);
+        await CheckProgram(game, copier, copyTrigger, linked, "linked as-enters subtype choice");
+
         foreach (var (shape, count) in frames) output.WriteLine($"[FRAMES] {shape}: {count}");
         output.WriteLine($"[FRAMES] {seen} definition cards, {frames.Values.Sum()} frames");
         framesOnNonpermanentCards.Should().BePositive("a graveyard ability on an instant uses the same waiting and stacked frame routes");
