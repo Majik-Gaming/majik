@@ -94,6 +94,7 @@ public static class KeywordActionFamilies
     public const string Adapt = "adapt";
     public const string Populate = "populate";
     public const string Exert = "exert";
+    public const string Discover = "discover";
 
     /// <summary>The actions the engine implements. The numbers a proved
     /// family's proof covers run from 1 to <see cref="KeywordActionFamily.MaxAmount"/>:

@@ -68,6 +68,10 @@ public sealed class CharacteristicContext
             : source.Owner ?? source.Controller;
         if (you is null) return null;
         layers ??= source.ActiveEffects;
+        // A cardless spell copy has no zone registration. Its controller still
+        // supplies the game's roster for characteristic-defining abilities (CR 604.3).
+        if (layers is null && source.Zone == ZoneType.Stack)
+            layers = you.Game?.Services.Effects;
         var players = layers?.PlayersProvider?.Invoke()?.ToList();
         return new CharacteristicContext(source, you, players ?? [you], layers);
     }

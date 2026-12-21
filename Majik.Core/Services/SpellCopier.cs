@@ -101,20 +101,35 @@ public static class SpellCopier
     private static Majik.Core.Events.IEventBus? EventsOf(Spell copy) => copy.Controller?.Game?.Services.EventBus;
 
     /// <summary>
-    /// Build the distinct copy spell (CR 707.10). It shares the original's
-    /// physical card, retains the copied face's mana-value basis, rebuilds the
-    /// cast effects for its targets, is controlled by the copying effect's controller (CR 707.10 —
-    /// defaults to the original's controller), is flagged <see cref="Spell.IsCopy"/>
-    /// so it ceases to exist on resolution instead of moving the shared card to
-    /// a zone (CR 707.10a), and reuses the original's chosen targets.
+    /// CR 400.7, 608.2h, 707.10. A matched effect that can outlast this cast asks
+    /// the exact spell to keep its copiable values while its stack face is available.
+    /// Ordinary casts and copy effects need no such capture.
+    /// </summary>
+    internal static void RetainCast(Spell spell)
+    {
+        if (IsCurrentCast(spell))
+            spell.CopyObservation ??= SpellCopyValues.Capture(spell);
+    }
+
+    private static bool IsCurrentCast(Spell spell) => spell is
+        { IsCopy: false, Card: Card { Zone: Zones.ZoneType.Stack, HasLeftTheGame: false } card, SourceObject: { } source }
+        && card.Ref == source;
+
+    /// <summary>
+    /// Build the distinct cardless spell (CR 707.10), using the retained face
+    /// when a copying effect can outlive the cast. Rebuild its effects for
+    /// the copy's controller and targets.
     /// </summary>
     private static Spell BuildCopy(Spell spell, Player? copyController)
     {
         var controller = copyController ?? spell.Controller;
         // CR 707.2, 707.10. A rules copy of a face-down spell has the
         // anonymous copiable values. It has no private print or looker.
-        var copiesHiddenSpell = spell.Card is Permanent { IsFaceDown: true };
-        var card = copiesHiddenSpell ? AnonymousSpell(controller) : spell.Card;
+        var retained = spell.RetainedCopyValues;
+        if (retained is not null && IsCurrentCast(spell))
+            retained = SpellCopyValues.Capture(spell, retained.Appearance);
+        var copiesHiddenSpell = retained?.FaceDown ?? spell.Card is Permanent { IsFaceDown: true };
+        var card = copiesHiddenSpell ? AnonymousSpell(controller) : retained?.BuildCard(spell, controller) ?? spell.Card;
         var copy = new Spell(card, controller)
         {
             IsCopy = true,
@@ -126,18 +141,14 @@ public static class SpellCopier
             GiftRecipient = spell.GiftRecipient,
             // CR 202.3b — a copy of a spell cast transformed has no mana cost: mana value 0,
             // while the spell itself counts its front face's.
-            CopiedManaValueBasis = !spell.IsCopy && IsTransformed(spell.Card)
-                ? ValueObjects.ManaCost.Zero
-                : Rules.SpellManaValue.BasisOf(spell),
-            CopiedSnowSource = !copiesHiddenSpell && (spell.IsCopy
-                ? spell.CopiedSnowSource : Mana.ManaUnit.IsSnowSource(spell.Card)),
-            CopiedAppearance = copiesHiddenSpell ? null
-                : spell.CopiedAppearance ?? spell.Controller.Game?.ObserveCard?.Invoke(spell.Card, Zones.ZoneType.Stack),
-            PermanentCopy = spell.IsCopy ? spell.PermanentCopy : (spell.Card is Cards.Permanent permanent
-                && !Cards.CurrentTypes.HasType(permanent, Cards.Types.CardType.Instant)
-                && !Cards.CurrentTypes.HasType(permanent, Cards.Types.CardType.Sorcery)
-                ? Effects.CopyEffects.CopiableValuesOf(permanent) : null),
-            SourceObject = copiesHiddenSpell ? null : spell.SourceObject,
+            CopiedManaValueBasis = retained?.ManaValueBasis ?? ManaValueBasisOfCopy(spell),
+            CopiedSnowSource = !copiesHiddenSpell && (retained?.Snow ?? (spell.IsCopy
+                ? spell.CopiedSnowSource : Mana.ManaUnit.IsSnowSource(spell.Card))),
+            CopyObservation = (Events.ICardObservation?)retained ?? (copiesHiddenSpell ? null
+                : spell.CopiedAppearance ?? spell.Controller.Game?.ObserveCard?.Invoke(spell.Card, Zones.ZoneType.Stack)),
+            PermanentCopy = retained is { } captured ? captured.Permanent
+                : spell.IsCopy ? spell.PermanentCopy : SpellCopyValues.PermanentOf(spell.Card),
+            SourceObject = copiesHiddenSpell || retained is not null ? null : spell.SourceObject,
             PaidObjects = spell.PaidObjects,
         };
         copy.CopyTargetsFrom(spell);
@@ -154,8 +165,11 @@ public static class SpellCopier
         return card;
     }
 
-    private static bool IsTransformed(Cards.ICard card) => card is Cards.Card
-        { PrintedDefinition.Layout: Definitions.Layout.Transform, CastFace.Selection: Definitions.FaceSelection.Back };
+    internal static ValueObjects.ManaCost ManaValueBasisOfCopy(Spell spell) =>
+        !spell.IsCopy && spell.Card is Card
+            { PrintedDefinition.Layout: Definitions.Layout.Transform, CastFace.Selection: Definitions.FaceSelection.Back }
+            ? ValueObjects.ManaCost.Zero
+            : Rules.SpellManaValue.BasisOf(spell);
 
     /// <summary>
     /// CR 707.10 / 707.10c — the one entry point for an effect that copies a

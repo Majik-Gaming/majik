@@ -3209,6 +3209,17 @@ public partial class Card : ICard
     /// <summary>CR 604.3 — toughness companion to <see cref="OffBattlefieldPower"/>.</summary>
     public int? OffBattlefieldToughness { get; private set; }
 
+    internal readonly record struct OffBattlefieldCharacteristics(
+        ImmutableArray<CardType> Types, ImmutableArray<CardSubtype> Subtypes, int? Power, int? Toughness);
+
+    /// <summary>CR 604.3, 707.2. Keep the zone-conditional part of an object's copiable values separate from its battlefield face.</summary>
+    internal OffBattlefieldCharacteristics? CaptureOffBattlefieldCharacteristics() =>
+        _offBattlefieldTypes is null && _offBattlefieldSubtypes is null
+            && OffBattlefieldPower is null && OffBattlefieldToughness is null
+            ? null
+            : new([.. _offBattlefieldTypes ?? []], [.. _offBattlefieldSubtypes ?? []],
+                OffBattlefieldPower, OffBattlefieldToughness);
+
     /// <summary>
     /// CR 604.3 — declare the characteristics this card gains ONLY while it is
     /// not on the battlefield (a zone-conditional characteristic-defining
