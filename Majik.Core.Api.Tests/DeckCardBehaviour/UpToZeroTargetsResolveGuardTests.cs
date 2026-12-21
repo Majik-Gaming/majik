@@ -185,7 +185,8 @@ public sealed class UpToZeroTargetsResolveGuardTests(ITestOutputHelper output)
         var requests = def?.TargetRequests ?? RequestsOf(ability!);
         var modal = def is { Modes.Count: > 0 };
         var mode = modal ? requests[c.Request].ModeIndex ?? c.Request : (int?)null;
-        var chooser = new TargetChooser(t.Alice, card, SourceIsSpell: c.Kind == Kind.Spell);
+        // A cap read from the spell that fired the ability (CR 202.3) has no spell here: give it one that covers the board.
+        var chooser = new TargetChooser(t.Alice, card, SourceIsSpell: c.Kind == Kind.Spell) { TriggeringSpellManaValue = 10 };
 
         // The declined requirement gets no target; so does every other "up to"
         // one. A required one beside it gets its first legal candidates.

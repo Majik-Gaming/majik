@@ -18,7 +18,10 @@ internal sealed class AttackingSubtypeDoubleStrikePartition : TriggeredLineParti
 
     internal static bool Matches(TriggeredAbilityDef frame) => frame is
     {
-        When: TriggerDef.ObjectAttacks { What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon } },
+        When: TriggerDef.ObjectAttacks
+        {
+            What: ObjectFilter.HasCardSubtype { Subtype: CardSubtype.Dragon }, Whose: TriggerPlayer.You, Goaded: false,
+        },
         Effect: EffectDef.GrantKeywords { Who: Affected.TriggeringPermanent, Keywords: [{ Name: "Double strike", Value: null }] } grant,
         Targets.Count: 0, Word: null, Optional: false, If: null,
         FunctionsIn: ZoneType.Battlefield, RequiredAnchor: null,

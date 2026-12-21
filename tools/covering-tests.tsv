@@ -622,6 +622,13 @@ Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/Families/TriggeredLinePartition.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	discovered partitions stay paired with their own games
 Majik.Core/CardText/Families/TriggeredPartitions/**	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	reserved trigger shapes and mutations still use the shared audit
 Majik.Core/CardText/Families/TargetedGoadEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TargetedGoadReaderTests	-	Exact embedded wording and trigger source writer
+Majik.Core/CardText/Families/TriggeredPartitions/GoadedAttackerDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.GoadedAttackerDamageReaderTests	-	Exact goaded-attack wording; rejects unproved variants
+Majik.Core/CardText/Families/TriggeredPartitions/GoadedAttackerDamagePartition.cs	Majik.Core.Api.Tests	class	Families.GoadedAttackerDamageInAGameTests	-	CR 701.15, 508.3a: one firing per goaded attacker
+Majik.Core/CardText/Families/TriggeredPartitions/GoadedAttackerDamagePartition.cs	Majik.Core.Api.Tests	class	Families.VengefulAncestorInAGameTests	-	Cast card with both triggers together
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.GoadedAttackerDamageReaderTests	-	Exact goaded-attack wording; rejects unproved variants
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GoadedAttackerDamageInAGameTests	-	CR 701.15, 508.3a: one firing per goaded attacker
+Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.GoadedAttackerDamageReaderTests	-	Exact goaded-attack wording; rejects unproved variants
+Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.GoadedAttackerDamageInAGameTests	-	CR 701.15, 508.3a: one firing per goaded attacker
 Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackGoadPartition.cs	Majik.Core.Tests	class	CardText.Families.TargetedGoadReaderTests	-	Rejects unproved frame variants
 Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackGoadPartition.cs	Majik.Core.Api.Tests	class	Families.TargetedGoadInAGameTests	-	Real entry and declarations with ordinary target legality
 Majik.Core/Definitions/Effects/Goad.cs	Majik.Core.Api.Tests	class	Families.TargetedGoadInAGameTests	-	Goad only the chosen target in the firing
@@ -648,6 +655,10 @@ Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	Card
 Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	a claimed entry line has a working proof game
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBasicLandSearchPartition.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	the entry search partition proves the basic filter, tapped entry and shuffle
 Majik.Core/Definitions/Effects/ReturnSelfToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	return the source to its owner before state-based token cleanup
+Majik.Core/Definitions/Effects/ReturnTargetToOwnersHand.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 400.3 and 608.2b: return the legal target to its owner
+Majik.Core.Tests/Definitions/Cases/EffectDefReturnTargetToOwnersHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	target return record case registration
+Majik.Core.Tests/Definitions/Cases/EffectDefReturnTargetToOwnersHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	target return record equality
+Majik.Core.Tests/Targeting/TriggeringSpellManaValueTargetsTests.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	prove target bounds and resolution in game
 Majik.Core/Definitions/Effects/SearchForLands.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	entry land searches await the simultaneous moves and shuffle once
 Majik.Core.Api.Tests/Families/BreachingDragonstormInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	bounded casts and hand fallback through the named card, strict admission and replay
 Majik.Core.Api.Tests/Families/TriggeredPartitions/EntryBoundedFreeCastGame.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	discovered proof checks both sides of the printed bound
@@ -1110,6 +1121,8 @@ Majik.Core/Definitions/Quantities/TriggeringCreaturePower.cs	Majik.Core.Api.Test
 Majik.Core/Cards/ObjectViews.cs	Majik.Core.Api.Tests	class	Families.WarstormSurgeInAGameTests	-	CR 608.2h: live and last known entrant damage
 Majik.Core/Definitions/Quantities/TriggeringCreaturePower.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	CR 608.2h: damage source identities survive fork and replay
 Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedEntryDamageInAGameTests	-	#6296: production counted entry damage and Dragon Tempest admission
+Majik.Core/CardText/Families/TriggeredPartitions/CastManaValueBouncePartition.cs	Majik.Core.Api.Tests	class	Families.CastManaValueBounceInAGameTests	-	CR 603.3d and 608.2b: the proved cast-capped bounce through real games, forks and replay
+Majik.Core.Api.Tests/Families/CastManaValueBounceInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.CastManaValueBounceInAGameTests	-	Hammerhead Tyrant line proof, admission and replay
 Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Api.Tests	class	Families.CountedEntryDamagePartitionTests	-	six discovered counted entry cells and their per-card and mutation games
 Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	only the proved counted explicit-dealer frame may write
 Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	Families.BecomesTargetDamageInAGameTests	-	#6305: damage to the triggering player shares the same renderer
@@ -1328,6 +1341,18 @@ Majik.Core/Keywords/Ninjutsu.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.MyriadInAGameTests	-	CR 702.116: apply the batch's statics before assigning attacks
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: record copied spell payments before registering arrivals
+Majik.Core/Keywords/VoteAction.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Definitions/Effects/Vote.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Definitions/Quantities/VotesFor.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Definitions/EffectContext.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/VotePolicy.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/ChoiceRequest.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Keywords/VoteAction.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/VotePolicy.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769476: the public vote
+Majik.Bot/BotPlayerAgent.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769476: the public vote
+Majik.Core/Keywords/VoteAction.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/ChoiceRequest.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
+Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
 Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Mana/ManaSpent.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
