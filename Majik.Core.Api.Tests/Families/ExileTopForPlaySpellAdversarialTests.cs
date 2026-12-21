@@ -1,15 +1,24 @@
+using System.Text.Json;
+using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -182,6 +191,148 @@ public sealed class ExileTopForPlaySpellAdversarialTests(ITestOutputHelper outpu
         top.Zone.Should().Be(ZoneType.Exile);
         top.RuntimeExileCastAllowedCaster.Should().BeNull();
         top.RuntimeExileLandPlayAllowedPlayer.Should().BeNull();
+    }
+
+    // CR 116.2a, 307.1, 601.3: the permission says where from, never when, and only its holder has it.
+    [Fact]
+    public async Task ResolvedOnAnOpponentsTurn_OnlyTheInstantMayBePlayedNow_AndOnlyByItsController()
+    {
+        using var game = NewGame(deck: ["Forest", "Grizzly Bears", "Lightning Bolt", .. ScenarioKit.Library]);
+        game.SetTurn(game.Bob);
+        var top = game.Alice.Zones.Library.GetCards().OfType<Card>().Take(3).ToList();
+        var (forest, bears, bolt) = (top[0], top[1], top[2]);
+        await CastCommune(game, 3);
+        PriorityAction FromExile(Card card) => new PriorityAction.CastSpell(card, [],
+            AlternativeCost: new ExileCastAlternativeCost("from exile", card.RuntimeExileCastCost!));
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        game.Script(game.Bob).QueueTargets([game.Alice]);
+
+        (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(forest))).Should().BeFalse("it is not her turn");
+        game.AddMana(game.Alice, "1GR");
+        (await game.ActAsync(game.Alice, FromExile(bears))).Should().BeFalse("a creature spell is cast at sorcery speed");
+        game.AddMana(game.Bob, "R");
+        (await game.ActAsync(game.Bob, FromExile(bolt))).Should().BeFalse("the permission is not his");
+        (await game.ActAsync(game.Bob, new PriorityAction.PlayLand(forest))).Should().BeFalse("nor is the land");
+        (await game.ActAsync(game.Alice, FromExile(bolt))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(17);
+        bolt.Zone.Should().Be(ZoneType.Graveyard);
+        new[] { forest, bears }.Should().OnlyContain(c => c.Zone == ZoneType.Exile && Held(c, game.Alice));
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public async Task APrintedTwo_ExilesWhatAShortLibraryHas(int cards)
+    {
+        using var game = NewGame(cards);
+        game.SetTurn(game.Alice);
+        var library = game.Alice.Zones.Library.GetCards().OfType<Card>().ToList();
+        var spell = game.Place(game.Alice, "Reckless Impulse", ZoneType.Hand);
+        game.AddMana(game.Alice, "1R");
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.CheckStateBasedActions();
+
+        library.Should().HaveCount(cards).And.OnlyContain(c => c.Zone == ZoneType.Exile && Held(c, game.Alice));
+        game.Alice.Zones.Library.GetCards().Should().BeEmpty();
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.HasLost.Should().BeFalse("nothing was drawn (CR 704.5b)");
+    }
+
+    // CR 608.2h, 107.1b: any quantity is read as the spell resolves, and one below zero is zero.
+    [Theory]
+    [InlineData(false, false, 3)]
+    [InlineData(false, true, 3)]
+    [InlineData(true, false, 0)]
+    public async Task AStatedQuantity_IsReadAsTheSpellResolves(bool negative, bool whereX, int exiled)
+    {
+        using var game = NewGame();
+        game.SetTurn(game.Alice);
+        QuantityDef count = new QuantityDef.CountOf(new Affected.Each(
+            Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)));
+        if (negative) count = new QuantityDef.Negated(count);
+        EffectDef effect = whereX
+            ? new EffectDef.WhereX(count, new EffectDef.ExileTopForPlay(QuantityDef.AnnouncedX))
+            : new EffectDef.ExileTopForPlay(count);
+        var definition = CardDefinition.Instant("Fixture Impulse", "{0}").Spell(_ => { }, effect);
+        game.Place(game.Bob, "Grizzly Bears");
+        game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Grizzly Bears");
+        var spell = game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice), ZoneType.Hand);
+        var library = game.Alice.Zones.Library.GetCards().OfType<Card>().ToList();
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        game.Place(game.Alice, "Grizzly Bears");
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Exile.GetCards().Should().BeEquivalentTo(library.Take(exiled));
+        game.Alice.Zones.Library.GetCards().Should().Equal(library.Skip(exiled));
+    }
+
+    /// <summary>The game is saved once the X cards are exiled and one of them has been played; the replay is there too.</summary>
+    [Fact]
+    public async Task CastingItAndPlayingAnExiledLand_SurvivesSaveAndReplay()
+    {
+        const int seed = 6835;
+        GameFacade Position() => LiveTable.Create(
+            new Seat(Hand: ["Commune with Lava"], Battlefield: ["Mountain", "Mountain", "Mountain", "Mountain"]),
+            new Seat(), new Seat()).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Position();
+        var spell = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Commune with Lava");
+        using var stop = new CancellationTokenSource();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(maxTurns: 2, rng: new GameRandom(seed), ct: stop.Token);
+        try
+        {
+            Guid? played = null;
+            var prompt = await Read(prompts.Reader);
+            while (played is null)
+            {
+                var command = Next(prompt);
+                if (command is PlayLandCommand land) played = land.LandInstanceId;
+                await live.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+                prompt = await Read(prompts.Reader);
+            }
+
+            OneIsPlayedAndOneIsHeld(live, played.Value);
+            var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+            using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+            using var replay = await GameFacade.FromSnapshot(saved, Position, _ => { }, stop.Token).WaitAsync(HangGuard.Bound);
+
+            OneIsPlayedAndOneIsHeld(replay, played.Value);
+            StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount)
+                .Should().Be(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount));
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+
+        GameCommand Next(PromptDto prompt)
+        {
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))) return new ChooseManaCommand([]);
+            if (prompt.ExpectedKinds.Contains(nameof(ChooseXCommand))) return new ChooseXCommand(2);
+            if (prompt.PlayerId == live.Alice.Id && prompt.LegalActions is { } legal)
+            {
+                if (legal.CastableCardIds.Contains(spell.InstanceId)) return LiveTable.Cast(spell);
+                var exiled = live.Alice.Zones.Exile.GetCards().Select(c => c.InstanceId).ToList();
+                if (legal.PlayableLandIds.Where(exiled.Contains).ToList() is [var land, ..]) return new PlayLandCommand(land);
+            }
+            return SnapshotReplayTests.NextCommand(live, prompt);
+        }
+
+        static void OneIsPlayedAndOneIsHeld(GameFacade game, Guid land)
+        {
+            game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.InstanceId == land);
+            var left = game.Alice.Zones.Exile.GetCards().OfType<Card>().Should().ContainSingle("X was 2 and one was played").Which;
+            Held(left, game.Alice).Should().BeTrue();
+        }
+
+        static Task<PromptDto> Read(ChannelReader<PromptDto> reader) => reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
     }
 
     // Every pool sentence of the shape is read and printed back byte for byte, or refused.

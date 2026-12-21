@@ -58,7 +58,7 @@ namespace Majik.Core.CardData.Factories;
 ///   library (CR 701.20) and stamp a runtime exile-cast grant
 ///   (<see cref="Card.GrantRuntimeExileCast"/>) so the controller may play
 ///   it until end of turn (CR 118.9) — same impulse-draw primitive as
-///   <see cref="LightUpTheStageFactory"/> / <see cref="RecklessImpulseFactory"/>,
+///   <see cref="LightUpTheStageFactory"/>,
 ///   but the duration is "until end of turn" (a single Cleanup, CR 514.2)
 ///   rather than "until end of your next turn".
 ///
