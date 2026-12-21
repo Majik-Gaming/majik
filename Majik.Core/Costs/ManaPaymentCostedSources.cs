@@ -424,7 +424,7 @@ public sealed partial class ManaPaymentResolver
         {
             if (!readsBoard) return TapOrder.Free;
             var checkTypes = false;
-            bool? fixedLaterLayers = null;
+            var laterReads = CharacteristicSet.None;
             var activations = groups.SelectMany(g => g.Abilities);
             foreach (var group in groups)
             foreach (var ability in group.Abilities)
@@ -432,15 +432,21 @@ public sealed partial class ManaPaymentResolver
                 if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: { Through: { } last } condition })
                     continue;
                 if (condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
-                if (last > Sublayer.Type && !(fixedLaterLayers ??= ManaPaymentState.HasFixedTapCharacteristics(payer)))
-                    return TapOrder.Distinct;
+                if (last > Sublayer.Type)
+                    laterReads |= condition.ControlledPermanent?.Reads ?? CharacteristicSet.All;
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
-            if (!checkTypes && fixedLaterLayers is null) return TapOrder.Free;
+            var checksLaterLayers = laterReads != CharacteristicSet.None;
+            if (checksLaterLayers && !ManaPaymentState.HasFixedTapCharacteristics(payer,
+                    laterReads | CharacteristicSet.Controller
+                    | (laterReads.HasFlag(CharacteristicSet.Power) ? CharacteristicSet.Toughness : CharacteristicSet.None),
+                    exactAbilities: true, haste: true))
+                return TapOrder.Distinct;
+            if (!checkTypes && !checksLaterLayers) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;
             // CR 605.3a, 613. Pure taps can move together even when a later
             // cost changes power or a grant. Keep those costs in the search.
-            preserveCostOrder = fixedLaterLayers is true
+            preserveCostOrder = checksLaterLayers
                 && (departures.Count > 0 || activations.Any(a => !OnlyTapsAndPaysMana(a)));
             return ManaPaymentState.TypePaymentOrder(payer, departures, CounterSources(groups), activations, chosenFromElsewhere);
         }

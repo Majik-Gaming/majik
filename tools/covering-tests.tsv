@@ -888,6 +888,8 @@ Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicMana
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Stable threshold and Treasure reads stay compact together
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Name and pay with the exact Treasures on a board with a power requirement
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	CardData.GoldspanDragonTests	-	Treasure production follows the current static modifier
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Typed conditions read the ordered payment prefix
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Stable and changing layer dependencies preserve payability and order
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power writers that read taps or unspent mana preserve activation order
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power

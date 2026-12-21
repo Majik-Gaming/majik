@@ -26,6 +26,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -35,7 +36,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "Guard")]
 [PlaysFamily(FerociousManaFamily.FamilyName)]
-public sealed class FerociousManaInAGameTests
+public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
 {
     private const string Whisperer = "Whisperer of the Wilds";
     private const string Fanatic = "Fanatic of Rhonas";
@@ -123,14 +124,40 @@ public sealed class FerociousManaInAGameTests
             await AssertBoundedPayment(lands, ferocious, mixed: false, extra, treasures);
     }
 
-    private static async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed, string? extra = null,
-        int treasures = 0)
+    [Theory]
+    [InlineData("Paradise Druid", "Garruk's Uprising", false, 0)]
+    [InlineData("Paradise Druid", "Swiftfoot Boots", false, 0)]
+    [InlineData("Paradise Druid", "Tangleweave Armor", false, 0)]
+    [InlineData("Paradise Druid", "Regal Imperiosaur", false, 0)]
+    [InlineData("Paradise Druid", "Surrak and Goreclaw", false, 0)]
+    [InlineData("Paradise Druid", "Garruk's Uprising", true, 0)]
+    [InlineData("Paradise Druid", "Swiftfoot Boots", true, 0)]
+    [InlineData("Paradise Druid", "Tangleweave Armor", true, 0)]
+    [InlineData("Paradise Druid", "Regal Imperiosaur", true, 0)]
+    [InlineData("Paradise Druid", "Surrak and Goreclaw", true, 0)]
+    [InlineData("Dungrove Elder", "Garruk's Uprising", false, 0)]
+    [InlineData(null, "Swiftfoot Boots", false, 5)]
+    [InlineData(null, "Swiftfoot Boots", false, 7)]
+    [InlineData("Paradise Druid", "Springleaf Drum", false, 0)]
+    public async Task StableLayerEffectsKeepTheStockPowerReadCompact(string? extra, string writer, bool opponent, int treasures)
     {
-        using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
+        var ferocious = extra == "Dungrove Elder"
+            || !opponent && writer is "Tangleweave Armor" or "Regal Imperiosaur" or "Surrak and Goreclaw";
+        foreach (var lands in new[] { 8, 12, 20 })
+            await AssertBoundedPayment(lands, ferocious, mixed: false, extra, treasures, writer, opponent);
+    }
+
+    private async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed, string? extra = null,
+        int treasures = 0, string? writer = null, bool opponent = false)
+    {
+        var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"]);
+        using var game = writer == "Tangleweave Armor"
+            ? new TestGame(seat, seat, carol: seat, dave: seat, format: GameFormat.Commander, playersGame: true)
+            : new TestGame(carol: new(), dave: new(), playersGame: true);
         game.SetTurn(game.Alice, turn: 6);
         var source = (Permanent)game.Place(game.Alice, Whisperer);
         source.ClearSummoningSickness();
-        game.Place(game.Alice, ferocious ? "Shivan Dragon" : "Hill Giant");
+        var witness = (Permanent)game.Place(game.Alice, ferocious && writer is null ? "Shivan Dragon" : "Hill Giant");
         for (var i = 0; i < lands; i++)
         {
             if (mixed)
@@ -153,6 +180,13 @@ public sealed class FerociousManaInAGameTests
         if (treasures > 0 && extra == "Karplusan Forest")
             game.Place(game.Alice, "Talisman of Impulse");
 
+        if (writer is not null)
+        {
+            var permanent = (Permanent)game.Place(opponent ? game.Bob : game.Alice, writer);
+            if (permanent.GetEffectiveSubtypes().Contains(CardSubtype.Equipment))
+                permanent.AttachTo(opponent ? (Permanent)game.Place(game.Bob, "Hill Giant") : witness);
+        }
+
         var extraMana = extra switch
         {
             "Phyrexian Altar" => 2,
@@ -160,7 +194,7 @@ public sealed class FerociousManaInAGameTests
             null or "Dungrove Elder" => 0,
             _ => 1,
         };
-        var maximum = lands + (ferocious || extra == "Dungrove Elder" ? 2 : 1) + extraMana + treasures;
+        var maximum = lands + (ferocious || extra == "Dungrove Elder" ? 2 : 1) + extraMana + treasures + (writer == "Springleaf Drum" ? 1 : 0);
         var context = PaymentContext.For(game.Alice);
         foreach (var amount in new[] { maximum, maximum + 1 })
         {
@@ -168,6 +202,7 @@ public sealed class FerociousManaInAGameTests
             ManaPaymentResolver.ResetSearchStates();
             Assert.Equal(amount == maximum, Payment.IsPayable(cost, context));
             var states = ManaPaymentResolver.SearchStatesTotal;
+            if (writer is not null) output.WriteLine($"{lands} Forests, cost {amount}, {states} states");
             Assert.True(states <= 32 * lands, $"Visited {states} states on {lands} lands for {amount} mana.");
         }
 
@@ -180,7 +215,58 @@ public sealed class FerociousManaInAGameTests
         remote.Submit(new ChooseXCommand(0) { PlayerId = game.Alice.Id });
         Assert.Equal(0, await pending.WaitAsync(HangGuard.Bound));
         Assert.Equal(maximum - 1, maxX);
+        if (writer is not null) output.WriteLine($"{lands} Forests, X hint {maxX}, {hintStates} states");
         Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KeywordDependenciesAgreeWithOrderedAndLiveFunding(bool readsTheChangingGrant)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        game.SetTurn(payer, turn: 2);
+        var druid = (Permanent)game.Place(payer, "Paradise Druid");
+        var whisperer = (Permanent)game.Place(payer, Whisperer);
+        druid.ClearSummoningSickness();
+        whisperer.ClearSummoningSickness();
+        var witness = (Permanent)game.Place(payer, "Hill Giant");
+        var forest = game.Place(payer, "Forest");
+
+        // CR 613.1f-g. A tap removes the Druid's hexproof, which removes the
+        // witness's flying, which removes the power that pays for Ferocious.
+        var hasHexproofDruid = ObjectFilter.OnTheBattlefield(ObjectFilter.Named(druid.Name) & ObjectFilter.HasKeyword("Hexproof"));
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.SourceMatching(hasHexproofDruid), new LayerPart.Abilities(AbilityChange.AddKeywords("Flying"))),
+            Layer.Abilities, witness));
+        var boosted = readsTheChangingGrant ? Selector.SourceMatching(ObjectFilter.HasKeyword("Flying")) : Selector.Source;
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(boosted, new LayerPart.PtModify(PtFormula.Of(1, 0))), Layer.PT_Modify, witness));
+
+        var request = TestPayments.Request(payer, "WGGG");
+        var named = new[] { druid, whisperer, forest };
+        var plan = Assert.IsType<PaymentPlan>(request.PlanFrom(named));
+        var options = named.Select(card => (IReadOnlyList<IManaAbility>)Payment.AbilitiesOf(card, game.Services.Effects)
+            .Where(ability => ManaPaymentResolver.CouldActivateInSequence(ability, payer))
+            .SelectMany(ability => ProjectedManaAbility.For(ability, null, includeFeeders: true, demand: 4))
+            .ToArray()).ToArray();
+        using (ManaPaymentResolver.WithoutGrouping())
+        using (ManaPaymentResolver.WithoutPlainPhase())
+        {
+            List<IManaAbility>? Ordered(ManaCost cost) => ManaPaymentResolver.FindOrderedPayment(
+                payer.ManaPool, options, cost, null, everySource: true, required: -1, manual: false,
+                keepLastLife: false, reservedLife: 0);
+            var ordered = Assert.IsType<List<IManaAbility>>(Ordered(request.Mana));
+            Assert.True(ordered.Select(ability => (ICard)ability.Source).ToHashSet().SetEquals(named));
+            Assert.Null(Ordered(ManaCost.Parse("WGGGG")));
+        }
+        var activations = plan.Activations.Select(activation => activation.Source).ToList();
+        if (readsTheChangingGrant)
+            Assert.True(activations.IndexOf(whisperer.Ref) < activations.IndexOf(druid.Ref));
+        Assert.Equal(2, plan.Assignments.Count(assignment => assignment.Unit.Source == whisperer.Ref));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+        Assert.Equal(readsTheChangingGrant ? 3 : 4, witness.GetEffectivePower());
     }
 
     [Theory]
