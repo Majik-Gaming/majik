@@ -62,66 +62,6 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
 
-    /// <summary>CR 613. When the only changes are tapping and moving mana,
-    /// the surviving characteristics are fixed if no writer observes either.</summary>
-    internal static bool HasFixedTapCharacteristics(Player payer)
-    {
-        if (payer.Game is not { } game) return true;
-        foreach (var effect in game.Services.Effects.RegisteredEffects)
-        {
-            if (!effect.ChangesCharacteristics || effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library)
-                continue;
-            if (effect.StaticAbilityOf is not { Zone: ZoneType.Battlefield } && !effect.IsLive()) continue;
-            if (effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null }
-                || ((effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition) is not { } definition
-                || !IsFixed(definition)) return false;
-        }
-        // These legacy modifiers can read the current game through a callback.
-        return !game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
-            .Any(card => card.CharacteristicPowerToughness is not null || card.PowerToughnessModifier is not null);
-
-        static bool IsFixed(ContinuousEffectDef definition) =>
-            IsFixedSelector(definition.Affects)
-            && (definition.Duration is not DurationDef.Conditional conditional
-                || !conditional.Conditions.Any(term => term.State is DurationState.Tapped or DurationState.PowerAtMostOther))
-            && definition.Parts.All(IsFixedPart);
-
-        static bool IsFixedPart(LayerPart part) => part switch
-        {
-            LayerPart.Opaque or LayerPart.Text => false,
-            LayerPart.Copy copy => copy.Spec.Values.Abilities.All(ability => IsFixedAbility(ability.Def)),
-            LayerPart.Abilities { Change: AbilityChange.AddAbilities add } => add.Added.All(IsFixedAbility),
-            _ => ManaCharacteristics.FormulaOf(part) is not { } formula
-                || IsFixedQuantity(formula.Power) && IsFixedQuantity(formula.Toughness),
-        };
-
-        static bool IsFixedAbility(AbilityDef ability) => ability is not AbilityDef.Static stat || IsFixed(stat.Effect);
-
-        static bool IsFixedSelector(Selector selector) =>
-            selector switch
-            {
-                SourceSelector source => IsFixedFilter(source.Filter),
-                AttachedToSelector attached => IsFixedFilter(attached.Filter),
-                ZoneSelector zone => IsFixedFilter(zone.Filter),
-                _ => false,
-            };
-
-        static bool IsFixedFilter(ObjectFilter filter) =>
-            filter.CanProjectMana && (ManaRead.InputsOf(filter) & (PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana)) == 0;
-
-        static bool IsFixedQuantity(Quantity? quantity) => quantity switch
-        {
-            Quantity.UnspentMana or Quantity.CustomQuantity => false,
-            Quantity.CountOf count => IsFixedSelector(count.Selector),
-            Quantity.CardTypesOf types => IsFixedSelector(types.Selector),
-            Quantity.GreatestPowerOf greatest => IsFixedSelector(greatest.Selector),
-            Quantity.GreatestManaValueOf greatest => IsFixedSelector(greatest.Selector),
-            Quantity.Negated(var operand) => IsFixedQuantity(operand),
-            Quantity.Sum(var left, var right) => IsFixedQuantity(left) && IsFixedQuantity(right),
-            _ => true,
-        };
-    }
-
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
         bool intrinsicLandManaOnly = false, CardSubtype? intrinsicSubtype = null)

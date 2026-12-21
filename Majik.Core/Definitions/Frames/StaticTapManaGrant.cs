@@ -22,6 +22,6 @@ internal sealed record StaticTapManaGrant(ObjectFilter Affected, ManaColor Color
         var mana = ManaCost.Parse(definition.Outputs[0]);
         return AbilityEffects.PermanentsHave(source, Affected, new GrantedAbility(definition,
             bearer => [new ManaAbility(bearer, bearer.Controller ?? bearer.Owner!, mana,
-                ManaRead.GrantedTap(source, bearer, definition))]));
+                ManaRead.GrantedTap(source, bearer, definition, Affected))]));
     }
 }

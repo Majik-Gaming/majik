@@ -891,6 +891,8 @@ Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPa
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Fixed tap grants keep compact witnesses subject to exact projected legality
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Decide stable grants together beside land reads and filter costs
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Keep exact activation order when a tap changes the grant
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Follow relevant layer dependencies and bound unrelated tap and power reads
+Majik.Core.Api.Tests/Families/CounteredCreatureManaInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Bound offers, exact named plans and live payment for counter-granted taps
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Mana-added reachability follows the payer after stable type and control reads
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Opposing mana-added triggers leave independent payments grouped

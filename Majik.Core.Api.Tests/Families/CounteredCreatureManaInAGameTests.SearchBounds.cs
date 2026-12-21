@@ -41,6 +41,7 @@ public sealed partial class CounteredCreatureManaInAGameTests
         var plan = Assert.IsType<PaymentPlan>(request.Proposal);
         Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 1, IndependentGrantStateBound);
         Assert.Equal(sources.Count - 1, plan.Activations.Length);
+        Assert.Null(request.Check(PaymentAnswer.Of(plan)));
 
         game.SetTurn(game.Alice);
         ManaPaymentResolver.ResetSearchStates();
@@ -60,14 +61,14 @@ public sealed partial class CounteredCreatureManaInAGameTests
         var treasure = TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
         sources.Add(treasure);
 
-        // Demand a color only the named Treasure can make, alongside the grant's green.
+        // The exact total needs every named source, including the Treasure.
         var named = GrantPaymentSpell(game, $"{{{sources.Count - 2}}}{{R}}{{G}}");
         await AssertBoundedNamedCast(game, sources, named);
         Assert.All(sources.Where(source => source != treasure), source => Assert.True(source.IsTapped));
         Assert.NotEqual(ZoneType.Battlefield, treasure.Zone);
     }
 
-    private static async Task AssertBoundedNamedCast(TestGame game, IReadOnlyList<ICard> sources, Card spell)
+    private static async Task AssertBoundedNamedCast(TestGame game, IReadOnlyList<Permanent> sources, Card spell)
     {
         var request = TestPayments.Request(game.Alice, spell.ManaCost, spell);
         ManaPaymentResolver.ResetSearchStates();

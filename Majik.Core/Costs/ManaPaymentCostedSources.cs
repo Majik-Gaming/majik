@@ -417,24 +417,36 @@ public sealed partial class ManaPaymentResolver
         TapOrder RequiredOrder()
         {
             if (!readsBoard) return TapOrder.Free;
+            const PaymentReadInputs tapChanges = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
             var checkTypes = false;
-            bool? fixedLaterLayers = null;
+            var laterReads = CharacteristicSet.None;
+            var checksExactGrant = false;
             var activations = groups.SelectMany(g => g.Abilities);
-            foreach (var group in groups)
-            foreach (var ability in group.Abilities)
+            foreach (var ability in activations)
             {
                 if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: { Through: { } last } condition })
                     continue;
-                if (condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
-                if (last > Sublayer.Type && !(fixedLaterLayers ??= ManaPaymentState.HasFixedTapCharacteristics(payer)))
-                    return TapOrder.Distinct;
+                var grant = condition.From == ManaReadFrom.GrantedTap;
+                // Counter changes can end a grant, but never occur in the pure tap phase.
+                var inputsToCheck = grant ? tapChanges : PaymentReadInputs.All;
+                if ((condition.Inputs & inputsToCheck) != PaymentReadInputs.None) return TapOrder.Distinct;
+                if (last > Sublayer.Type)
+                {
+                    laterReads |= condition.Characteristics;
+                    checksExactGrant |= grant;
+                }
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
-            if (!checkTypes && fixedLaterLayers is null) return TapOrder.Free;
+            var checksLaterLayers = laterReads != CharacteristicSet.None;
+            if (!checkTypes && !checksLaterLayers) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;
+            if (checksLaterLayers && !PaymentCharacteristicStability.IsFixed(payer, laterReads, tapChanges,
+                exactAbilities: checksExactGrant, haste: groups.Any(g => g.Source is Permanent { HasSummoningSickness: true } source
+                    && source.IsEffectivelyCreature() && g.Abilities.Any(a => a.TapsAsCost))))
+                return TapOrder.Distinct;
             // CR 605.3a, 613. Pure taps can move together even when a later
-            // cost changes power or a grant. Keep those costs in the search.
-            preserveCostOrder = fixedLaterLayers is true
+            // cost changes a grant. Keep counter changes, departures and other costs in the search.
+            preserveCostOrder = checksLaterLayers
                 && (departures.Count > 0 || activations.Any(a => !OnlyTapsAndPaysMana(a)));
             return ManaPaymentState.TypePaymentOrder(payer, departures, CounterSources(groups), activations, chosenFromElsewhere);
         }

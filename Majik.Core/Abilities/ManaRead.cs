@@ -31,13 +31,15 @@ internal enum PaymentReadInputs
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None)
+    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None,
+    CharacteristicSet characteristics = CharacteristicSet.None)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
     internal PaymentReadInputs Inputs => inputs;
+    internal CharacteristicSet Characteristics => characteristics;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
@@ -125,7 +127,7 @@ internal static class ManaRead
 
     /// <summary>CR 605.3a, 613.1f. A preceding mana activation can take away the source of a grant
     /// or change whether its bearer receives it. The live permission check already sees the bearer's actual ability.</summary>
-    internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted) =>
+    internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted, ObjectFilter affected) =>
         new ManaRead<bool>(ManaReadFrom.GrantedTap, state =>
         {
             if (granter.Zone != ZoneType.Battlefield) return false;
@@ -138,7 +140,8 @@ internal static class ManaRead
                 && row.Abilities.Any(instance => instance.IsGranted && ReferenceEquals(instance.Def, granted))
                 && SummoningSicknessTapGate.CanTapForAbility(bearer, row,
                     projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.Haste));
-        }, Sublayer.Abilities).Live;
+        }, Sublayer.Abilities, inputs: InputsOf(affected),
+            characteristics: affected.Reads | CharacteristicSet.Controller | CharacteristicSet.Types).Live;
 
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false)
@@ -174,7 +177,8 @@ internal static class ManaRead
                 if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
                     return true;
             return false;
-        }, through, basicLandTypesOnly, inputs: InputsOf(filter)).Live;
+        }, through, basicLandTypesOnly, inputs: InputsOf(filter),
+            characteristics: filter.Reads | CharacteristicSet.Controller).Live;
     }
 
     // These facts are part of the position rather than the characteristic rows.
