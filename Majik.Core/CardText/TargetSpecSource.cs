@@ -13,6 +13,8 @@ internal static class TargetSpecSource
     /// <param name="filters">The writer of its filter, for a family that spells more terms than the battlefield ones here.</param>
     internal static string? TryWrite(TargetSpec spec, DefinitionSourceWriter? filters)
     {
+        if (spec == TargetSpec.PlaneswalkerThatPlayerControls) return "TargetSpec.PlaneswalkerThatPlayerControls";
+        if (spec == TargetSpec.ArtifactThatOpponentControls) return "TargetSpec.ArtifactThatOpponentControls";
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
         if (spec == TargetSpec.CreaturePermanentYouDontControl) return "TargetSpec.CreaturePermanentYouDontControl";

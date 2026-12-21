@@ -130,6 +130,8 @@ public static class TargetEvaluator
         if (spec.Rules.NotItsSource && (chooser.SourceObject is { } origin && o is Card card
             ? card.Ref == origin : ReferenceEquals(o, chooser.Source))) return false;
         if (!CanTarget(o, chooser)) return false;
+        if (spec.Filter is TriggeringPlayerPermanentSelector triggered)
+            return triggered.Matches(o, chooser.ThatPlayer);
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the
         // filter itself (a card's own pool may hold what the phrase reader does
         // not model), so the phrase is read only when it is the filter.

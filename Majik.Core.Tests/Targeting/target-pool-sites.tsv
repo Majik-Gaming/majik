@@ -115,7 +115,6 @@ custom	CardData/Factories/PowerWordKillFactory.cs	1
 custom	CardData/Factories/PriestOfFellRitesFactory.cs	1
 custom	CardData/Factories/PullFactory.cs	1
 custom	CardData/Factories/PutrefyFactory.cs	1
-custom	CardData/Factories/QuestingBeastFactory.cs	1
 custom	CardData/Factories/QuicksandFactory.cs	1
 custom	CardData/Factories/RaffineSchemingSeerFactory.cs	1
 custom	CardData/Factories/ReaveSoulFactory.cs	1
@@ -268,7 +267,6 @@ own-pool	CardData/Factories/PushFactory.cs	1
 own-pool	CardData/Factories/QuirionBeastcallerFactory.cs	1
 own-pool	CardData/Factories/RavenousChupacabraFactory.cs	1
 own-pool	CardData/Factories/RazorgrassAmbushFactory.cs	1
-own-pool	CardData/Factories/RealityShiftFactory.cs	1
 own-pool	CardData/Factories/ReclamationSageFactory.cs	1
 own-pool	CardData/Factories/RedElementalBlastFactory.cs	2
 own-pool	CardData/Factories/ReflectorMageFactory.cs	1

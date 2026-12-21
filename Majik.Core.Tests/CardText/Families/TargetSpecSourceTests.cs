@@ -70,6 +70,19 @@ public sealed class TargetSpecSourceTests
             .Namespaces.Should().Contain(namespaces);
     }
 
+    [Fact]
+    public void TriggeringPlayerTargetsRoundTripWithoutCapturingAPlayer()
+    {
+        TargetSpec[] targets = [TargetSpec.ArtifactThatOpponentControls, TargetSpec.PlaneswalkerThatPlayerControls];
+        DefinitionTargets.RefuseRuntimeBound(Seq.Of(targets));
+        Compile(targets.Select(t => TargetSpecSource.TryWrite(t)!).ToArray(), []).Should().Equal(targets);
+        foreach (var target in targets)
+        {
+            TargetSpecSource.TryWrite(target.UpTo(1)).Should().BeNull();
+            TargetSpecSource.TryWrite(target with { Description = "target creature" }).Should().BeNull();
+        }
+    }
+
     private static TargetSpec[] Compile(IReadOnlyList<string> sources, IEnumerable<string> namespaces)
     {
         var tree = CSharpSyntaxTree.ParseText(string.Concat(namespaces.Select(n => $"using {n};\n")) + """
