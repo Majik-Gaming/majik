@@ -137,11 +137,11 @@ public static class TargetCollection
         Action<IReadOnlyList<IReadOnlyList<object>>>? progress = null, Func<object, bool>? payable = null,
         int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
         DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
-        IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true) =>
+        IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true, int? triggeringSpellManaValue = null) =>
         CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
             agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
             source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
-            payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision);
+            payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision, triggeringSpellManaValue);
 
     internal readonly record struct Announcement(
         List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible);
@@ -169,7 +169,8 @@ public static class TargetCollection
         DamageDivisionSpec? divisionSpec = null,
         ManaAvailability? pricing = null,
         IReadOnlyList<IReadOnlyList<object>>? prior = null,
-        bool announceDivision = true)
+        bool announceDivision = true,
+        int? triggeringSpellManaValue = null)
     {
         var count = requests?.Count ?? 0;
         var collected = prior as List<IReadOnlyList<object>>
@@ -190,7 +191,11 @@ public static class TargetCollection
         var proposedSource = sourceCard?.Ref;
         var who = new TargetChooser(controller, card ?? labelSource,
             SourceIsSpell: throwOnInsufficient && verb == "cast" && card != null, X: announcedX)
-            { ThatPlayer = thatPlayer, SourceObject = sourceObject ?? proposedSource };
+        {
+            ThatPlayer = thatPlayer,
+            SourceObject = sourceObject ?? proposedSource,
+            TriggeringSpellManaValue = triggeringSpellManaValue,
+        };
 
         IReadOnlyList<DamageAllocation>? division = null;
         LiveTargets? current = null;

@@ -162,6 +162,11 @@ public partial class ZoneService
         Player? controller = null, bool entersTapped = false, (CounterType Type, int Amount)? entersWith = null, AuraEntry? auraEntry = null, bool entersFlipped = false) =>
         MoveCardAsync(card, fromZone, toZone, ctx, controller, entersTapped, entersWith, auraEntry, entersFlipped, castX: null);
 
+    internal ValueTask MoveWithCommittedEntryAsync(Permanent card, ZoneType fromZone, ObjectRef origin, ResolutionContext ctx,
+        Player controller, bool tapped, Action<Permanent, ObjectRef>? onSettledEntry) =>
+        MoveCardAsync(card, fromZone, ZoneType.Battlefield, ctx, controller, tapped, entersWith: null,
+            auraEntry: null, entersFlipped: false, castX: null, origin: origin, onSettledEntry: onSettledEntry);
+
     internal ValueTask MoveResolvedSpellAsync(Spells.ISpell spell, ZoneType destination, ResolutionContext ctx, AuraEntry? attachment) =>
         MoveCardAsync(spell.Card, spell.Card.Zone, destination, ctx,
             destination == ZoneType.Battlefield ? spell.Controller : null, false, null, attachment, false,
@@ -171,7 +176,8 @@ public partial class ZoneService
     private ValueTask MoveCardAsync(
         ICard card, ZoneType fromZone, ZoneType toZone, ResolutionContext ctx,
         Player? controller, bool entersTapped, (CounterType Type, int Amount)? entersWith, AuraEntry? auraEntry, bool entersFlipped,
-        int? castX, Action<Permanent, ObjectRef>? onCommittedEntry = null)
+        int? castX, Action<Permanent, ObjectRef>? onCommittedEntry = null, ObjectRef? origin = null,
+        Action<Permanent, ObjectRef>? onSettledEntry = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         card = Revealed(card);
@@ -182,7 +188,8 @@ public partial class ZoneService
             EntersFlipped = entersFlipped,
             CastX = castX,
         }, fromZone);
-        return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync([new(intent) { OnCommittedEntry = onCommittedEntry }], ctx);
+        return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync(
+            [new(intent) { OnCommittedEntry = onCommittedEntry, OnSettledEntry = onSettledEntry }], ctx, singleOrigin: origin);
     }
 
     private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from, bool completingLibraryCast = false)
@@ -278,8 +285,11 @@ public partial class ZoneService
                 ReleaseReplacedEntry(original, null);
                 return null;
             }
-            var move = new PendingMove(card, original.FromZone, intent,
-                null, direct, onEntered, null, expected) { OnCommittedEntry = planned.OnCommittedEntry };
+            var move = new PendingMove(card, original.FromZone, intent, null, direct, onEntered, null, expected)
+            {
+                OnCommittedEntry = planned.OnCommittedEntry,
+                OnSettledEntry = planned.OnSettledEntry,
+            };
             var ready = await PrepareAsync(move, ctx).ConfigureAwait(false);
             ctx.Ct.ThrowIfCancellationRequested();
             if (move.IsCurrent && !RefusedForALeaver(card, intent.ToZone, intent.Controller)) return ready;
@@ -808,7 +818,8 @@ public partial class ZoneService
 
     /// <summary>Rule 111.1. New objects created by one instruction enter as one event.</summary>
     internal ValueTask PutNewObjectsOntoBattlefieldAsync(IReadOnlyList<NewEntry> entries, ResolutionContext ctx, bool entersTapped,
-        AuraEntry? auraEntry, Action<Permanent>? onEntered = null, Action<Permanent, ObjectRef>? onCommittedEntry = null)
+        AuraEntry? auraEntry, Action<Permanent>? onEntered = null, Action<Permanent, ObjectRef>? onCommittedEntry = null,
+        Action<Permanent, ObjectRef>? onSettledEntry = null)
     {
         var planned = new List<PlannedMove>(entries.Count);
         foreach (var (obj, controller) in entries)
@@ -816,6 +827,7 @@ public partial class ZoneService
                 planned.Add(new(intent, ((Zone)controller.Zones.Battlefield, null), onEntered)
                 {
                     OnCommittedEntry = onCommittedEntry,
+                    OnSettledEntry = onSettledEntry,
                 });
         return MoveTogetherAsync(planned, ctx);
     }
@@ -1072,7 +1084,8 @@ public partial class ZoneService
         var physical = underlying ?? move.Card as Card;
         var reservation = ActiveFaceDownReservation(move.Card);
         // Entry callbacks may move the new object again. Commit its location and receipt first.
-        var recordsEntry = move.Intent.ToZone == ZoneType.Battlefield && move.OnCommittedEntry is not null;
+        var recordsEntry = move.Intent.ToZone == ZoneType.Battlefield
+            && (move.OnCommittedEntry is not null || move.OnSettledEntry is not null);
         var notifyAfterPlacement = !deferNotification && move.From != move.Intent.ToZone
             && (reservation is not null || recordsEntry);
         (Card, ZoneType)? revealed = notifyAfterPlacement && occurrence.Moved.RevealedCard is Card standInSource
@@ -1083,7 +1096,7 @@ public partial class ZoneService
             if (underlying is not null) StashUnderFaceDown(underlying, reservation is not null);
             var made = CommitMoveCore(move.Card, move.From, move.Intent, move.FaceDownLookers,
                 move.Direct, commit, occurrence, prepared.Host?.Current, deferNotification || notifyAfterPlacement,
-                move.OnCommittedEntry);
+                move.OnCommittedEntry, move.OnSettledEntry);
             // CR 400.7. Hold the just-placed incarnation through its internal
             // notification. The scope releases it before CardMoved is published.
             if (reservation is { } held && physical is not null) RenewCommittedReservation(physical, held, underlying is not null
@@ -1135,7 +1148,8 @@ public partial class ZoneService
 
     private Announcement CommitMoveCore(ICard card, ZoneType fromZone, ZoneMoveIntent intent,
         IReadOnlyCollection<Player>? faceDownLookers, (Zone Zone, int? Index)? direct, CommitScope commit, Announcement occurrence,
-        object? enchant, bool deferEntryNotification, Action<Permanent, ObjectRef>? onCommittedEntry)
+        object? enchant, bool deferEntryNotification, Action<Permanent, ObjectRef>? onCommittedEntry,
+        Action<Permanent, ObjectRef>? onSettledEntry)
     {
         if (occurrence.Moved.RevealedCard is Card revealed)
             return CommitStandInLeave((Card)card, revealed, fromZone, intent, direct, commit, occurrence, deferEntryNotification);
@@ -1208,8 +1222,12 @@ public partial class ZoneService
 
         // CR 400.7. Awaited new entries defer zone notifications until placement
         // is complete. A notification can move an entrant again before the call returns.
-        if (onCommittedEntry is not null && finalToZone == ZoneType.Battlefield && card is Permanent entrant)
-            onCommittedEntry(entrant, entrant.Ref);
+        SettledEntry? settle = null;
+        if (finalToZone == ZoneType.Battlefield && card is Permanent entrant)
+        {
+            if (onSettledEntry is not null) settle = new(entrant, entrant.Ref, onSettledEntry);
+            onCommittedEntry?.Invoke(entrant, entrant.Ref);
+        }
 
         intent.CompleteExile(card);
         commit.End();
@@ -1217,7 +1235,7 @@ public partial class ZoneService
             occurrence.Moved.EnteredFaceDown = FaceDownBeforeTheMove(card);
         occurrence.Moved.Arrival = card.Owner?.Game?.ObserveCard?.Invoke(card, finalToZone);
         occurrence.Moved.CompleteDeparture();
-        return occurrence with { EntryCounters = entryCounters, UnlockedDoor = enteringDoor };
+        return occurrence with { EntryCounters = entryCounters, UnlockedDoor = enteringDoor, Entry = settle };
     }
 
     // Physical placement after the move and all entry choices have been committed.

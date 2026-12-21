@@ -1357,7 +1357,7 @@ public class TriggerManager
                         var targets = await TargetCollection.AnnounceAsync(requests, ta.Source as ICard,
                             ctx, agent, ta.Controller, ct, incarnation: ta.SourceObject,
                             thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, requirementTotal: requirementTotal,
-                            division: ta.DamageDivision)
+                            division: ta.DamageDivision, triggeringSpellManaValue: ta.TriggeringSpellManaValue)
                             .ConfigureAwait(false);
                         // Apply the old checkpoint for routes whose target
                         // collection does not own a retry.
@@ -1438,7 +1438,10 @@ public class TriggerManager
             return tagged
                 ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
                     view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
-                    { SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer },
+                    {
+                        SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer,
+                        TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
+                    },
                     announcement: true, reasons: reasons)
                 : reasons;
         }

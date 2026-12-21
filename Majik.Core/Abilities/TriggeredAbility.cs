@@ -590,6 +590,13 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     public int? TriggeringAmount => Firing.Amount;
 
+    // CR 202.3, 601.2i. This value belongs to the matching cast. Other amounts in
+    // the firing record can describe damage or life changes, and zero is a cast value.
+    internal int? TriggeringSpellManaValue => CapturesSpellManaValue ? Firing.Amount : null;
+
+    private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.FrameProgram
+        { Frame.When: Definitions.TriggerDef.SpellCast or Definitions.TriggerDef.SpellCastFromHand };
+
     /// <summary>Stamp the amount of the trigger event
     /// (<see cref="TriggeringAmount"/>).</summary>
     public void SetTriggeringAmount(int? amount) => Firing = Firing with { Amount = amount };
@@ -1131,7 +1138,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
         Majik.Core.Targeting.TargetEvaluator.Recheck(
             EffectiveTargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
-            { ThatPlayer = TriggeringPlayer, SourceObject = SourceObject }, DamageDivision?.TargetSlotIndex);
+            {
+                ThatPlayer = TriggeringPlayer, SourceObject = SourceObject, TriggeringSpellManaValue = TriggeringSpellManaValue,
+            }, DamageDivision?.TargetSlotIndex);
 
     /// <summary>
     /// CR 700.2d / CR 603.3 — store the mode index(es) chosen by the
@@ -1208,8 +1217,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 CardMovedEvent { ToZone: ZoneType.Battlefield } entry when ReferenceEquals(entry.Card, Source) => entry.CastX,
                 _ => null,
             },
-            Amount = e is Domain.DomainEvents.SpellCastEvent mana
-                && Program is Simulation.TriggerProgram.FrameProgram { Frame.When: Definitions.TriggerDef.SpellCastFromHand }
+            Amount = e is Domain.DomainEvents.SpellCastEvent mana && CapturesSpellManaValue
                     ? mana.AnnouncedManaValue : Firing.Amount,
             TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,

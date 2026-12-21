@@ -93,6 +93,11 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
         new(new TriggeringPlayerPermanentSelector(CardType.Artifact), 1, 1, TargetRules.None)
             { Description = "target artifact that opponent controls" };
 
+    internal static TargetSpec OpposingNonlandPermanentWithinCastManaValue { get; } = new(
+        new CastManaValuePermanentSelector(!ObjectFilter.Is(CardType.Land) & ObjectFilter.AnOpponentControls),
+        0, 1, TargetRules.None)
+    { Description = "target nonland permanent an opponent controls with mana value no greater than the triggering spell's mana value" };
+
     /// <summary>One creature or planeswalker the spell or ability's controller doesn't control.</summary>
     internal static TargetSpec CreatureOrPlaneswalkerYouDontControl { get; } = new(
         Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)) & ObjectFilter.OpponentControls),

@@ -1273,5 +1273,21 @@ Majik.Core/CardData/Defined/Generated/ReflectionsOfLittjara.cs	Majik.Core.Api.Te
 Majik.Core/Definitions/Frames/SpellCastOfChosenCreatureType.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	-	Qualify linked casts using the installed choice and current controller
 Majik.Core/Definitions/Effects/CopyTriggeringSpell.cs	Majik.Core.Api.Tests	class	ChosenSubtypeSpellCopyReplayTests	-	Replay both sides of the original spell leaving the stack
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.ChosenSubtypeSpellCopyTests	-	Restore the exact cast occurrence and its paid choices in nested forks
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.SpellCastTriggerFamilyTests	-	CR 601.2i: unfiltered and filtered cast heads round trip
+Majik.Core/Abilities/Triggers.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	CR 109.5: unfiltered casts qualify for the ability's controller
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	CR 202.3: announced mana value survives recasts and nested forks
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 603.3d: offer targets using each firing's announced mana value
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 608.2b: recheck the held target against the firing's limit
+Majik.Core/Targeting/Selector.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 202.3: compare the permanent's live mana value with the captured limit
+Majik.Core/Targeting/Selector.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	Include a new selector's operands in the mana pool reader traversal
+Majik.Core/Targeting/Target*.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 115.7: use the same target limit when announcing or retargeting
+Majik.Core/Definitions/DefinitionTargets.cs	Majik.Core.Tests	class	CardText.Families.TargetSpecSourceTests	-	Keep the cast mana value target a structured definition
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Payment paths carry life, prevention and effective creatures together
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	Rebind explicit payment after sequential damage
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.DefendingPlayerGuardTests	-	CR 802.2: a destination choice belongs to one entrant
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	-	CR 508.4: entry observers see the new attack
+Majik.Core/Keywords/Ninjutsu.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	-	CR 702.49c: ninjutsu enters attacking the named defender
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.MyriadInAGameTests	-	CR 702.116: apply the batch's statics before assigning attacks
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: record copied spell payments before registering arrivals
