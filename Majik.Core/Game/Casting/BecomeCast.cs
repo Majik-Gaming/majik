@@ -55,7 +55,11 @@ internal sealed class BecomeCast : ICastStage
             spell.ModalPlay = ModalResolutionTrace.Capture(card, caster, definition.Modes.Count, proposal.Modes);
         // CR 601.2a — the spell keeps the id it was shown under while being cast.
         var inProgress = context.Stack.FindCast(card);
-        if (inProgress is not null) spell.Id = inProgress.Id;
+        if (inProgress is not null)
+        {
+            spell.Id = inProgress.Id;
+            spell.CastReveal = inProgress.Reveal;
+        }
 
         if (definition.TargetRequests.Count > 0)
             spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes);

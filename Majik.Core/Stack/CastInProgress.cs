@@ -27,6 +27,10 @@ public sealed class CastInProgress
     public Player Caster { get; }
     public Guid Id { get; }
 
+    internal CastReveal? Reveal { get; private set; }
+
+    internal CastReveal RevealIdentity() => Reveal ??= new();
+
     /// <summary>The alternative cost or permission the spell is cast with (CR 601.2b), if any.</summary>
     public IAlternativeCost? Alternative { get; }
 
@@ -36,3 +40,6 @@ public sealed class CastInProgress
     /// <summary>Target slots chosen so far (CR 601.2c), in announcement order.</summary>
     public IReadOnlyList<IReadOnlyList<object>> Targets { get; internal set; } = Array.Empty<IReadOnlyList<object>>();
 }
+
+// An immutable identity for this cast occurrence, including retries that reuse a stack ID.
+internal sealed class CastReveal;
