@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Immutable;
 using System.Reflection;
 using System.Runtime.CompilerServices;
 using FluentAssertions;
@@ -364,6 +365,8 @@ public class ObjectStateClassificationTests
                 : type == typeof(CastPermissions) ? new CastPermissions { RuntimeExileCastCost = ManaCost.Parse("{1}") }
                 : type == typeof(IReadOnlyList<ManaColor>) ? new[] { ManaColor.Red }
                 : type == typeof(IReadOnlyDictionary<ManaColor, int>) ? new Dictionary<ManaColor, int> { [ManaColor.Red] = 1 }
+                : type == typeof(ImmutableArray<OffspringPayment>)
+                    ? ImmutableArray.Create(new OffspringPayment("Goblin", 0, ManaCost.Parse("{2}")))
                 : type == typeof(IReadOnlyList<IReadOnlyList<object>>) ? new IReadOnlyList<object>[] { [] }
                 : throw new InvalidOperationException($"teach this test to set {record.Name}.{field.Name} ({type.Name})");
             field.SetValue(filled, value);

@@ -34,12 +34,12 @@ namespace Majik.Core.CardData.Factories;
 /// <c>AbilityDefinition</c> schema (same posture as
 /// <see cref="ManifoldMouseFactory"/> + <see cref="AdelineResplendentCatharFactory"/>).
 ///
-/// ## Offspring {2} (CR 702.169)
+/// ## Offspring {2} (CR 702.175)
 ///
 /// Wired through the generic Offspring keyword subsystem:
 /// <see cref="OffspringAdditionalCost"/> (the optional additional cast cost,
-/// CR 702.169a — drains {2} and stamps <see cref="Card.WasOffspringPaid"/>) +
-/// <see cref="OffspringAbility.Attach"/> (the ETB trigger, CR 702.169b — when
+/// CR 702.175a — drains {2} and stamps <see cref="Card.WasOffspringPaid"/>) +
+/// <see cref="OffspringAbility.Attach"/> (the ETB trigger, CR 702.175a — when
 /// this creature enters, if its Offspring cost was paid, create a 1/1 token copy
 /// of it). The caller layers <see cref="BuildOffspringCost"/> onto the cast via
 /// <see cref="Majik.Core.Game.SpellCastFlow"/>'s <c>additionalCosts</c> when the
@@ -91,7 +91,7 @@ public static class WarrenWarleaderFactory
     public const int PumpPower = 1;
     public const int PumpToughness = 1;
 
-    /// <summary>CR 702.169 — the Offspring additional cost ({2}). Exposed so
+    /// <summary>CR 702.175 — the Offspring additional cost ({2}). Exposed so
     /// callers build the cost without hard-coding the value.</summary>
     public static ManaCost OffspringCost => ManaCost.Parse(OffspringCostText);
 
@@ -125,10 +125,10 @@ public static class WarrenWarleaderFactory
         var definition = CardDefinitionLoader.FromEmbeddedResource(Slug);
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
 
-        // Offspring {2} ETB token-copy (CR 702.169b).
-        OffspringAbility.Attach(card, triggers);
+        // Offspring {2} ETB token-copy (CR 702.175a).
+        OffspringAbility.Attach(card, triggers, OffspringCost);
 
-        // CR 702.169 — expose the keyword marker so the keyword scan surface is
+        // CR 702.175 — expose the keyword marker so the keyword scan surface is
         // uniform. The "{cost}" rider is carried by the OffspringAdditionalCost
         // the caller layers onto the cast.
         card.AddAbility(new KeywordAbility("Offspring", card, owner, arg: 2));

@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Adventures;
@@ -301,6 +302,12 @@ internal sealed class PermanentStateValue : FieldValue<PermanentState>
 internal sealed class CastStampsValue : FieldValue<CastStamps>
 {
     protected override CastStamps Make(FieldPosition p) => new() { WasKicked = true };
+}
+
+internal sealed class OffspringPaymentsValue : FieldValue<ImmutableArray<OffspringPayment>>
+{
+    protected override ImmutableArray<OffspringPayment> Make(FieldPosition p) =>
+        [new(p.Card.PrintedName, 0, ManaCost.Parse("{2}")), new(p.Card.PrintedName, 1, ManaCost.Parse("{1}{U}"))];
 }
 
 internal sealed class ManaSpentValue : FieldValue<Majik.Core.Mana.ManaSpent>
