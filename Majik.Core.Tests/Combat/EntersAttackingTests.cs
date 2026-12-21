@@ -233,6 +233,58 @@ public sealed class EntersAttackingTests
         }
     }
 
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task EntryObserversSeeAnAttackerOnlyWhenTheEntrantHasDevotion(bool devoted, bool copy)
+    {
+        const string name = "Heliod, Sun-Crowned";
+        if (devoted)
+            _game.Place(_alice, new Creature("Devotion witness", "{W}{W}{W}{W}", 1, 1));
+        var original = (Permanent)_game.Place(_alice, name, copy ? ZoneType.Battlefield : ZoneType.Hand);
+        AliceAttacks();
+        var arrivals = new List<(Permanent Entrant, Attack? Attack)>();
+        _game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (e.Card is Permanent entrant && entrant.Name == name && e.ToZone == ZoneType.Battlefield)
+                arrivals.Add((entrant, Combat?.AttackOf(entrant)));
+        });
+
+        if (copy)
+            await EntersAttacking.CreateMyriadCopiesAsync(Resolving(), Combat!, original, _alice, new HashSet<Player> { _carol });
+        else
+            await EntersAttacking.PutAsync(Resolving(), original, ZoneType.Hand, _alice, defender: _carol);
+
+        var (arrived, attack) = Assert.Single(arrivals);
+        arrived.IsTapped.Should().BeTrue();
+        arrived.IsEffectivelyCreature().Should().Be(devoted);
+        attack.Should().Be(devoted ? new Attack(arrived.Ref, AttackTarget.Player(_carol), Declared: false) : null);
+    }
+
+    [Fact]
+    public async Task AnEntryNotificationCannotAssignAnAttackToTheReturnedObject()
+    {
+        var entrant = (Permanent)_game.Place(_alice, "Grizzly Bears", ZoneType.Hand);
+        AliceAttacks();
+        ObjectRef? committed = null;
+        entrant.ZoneChanged += (from, to) =>
+        {
+            if (from != ZoneType.Hand || to != ZoneType.Battlefield || committed is not null) return;
+            committed = entrant.Ref;
+            _game.Services.Zones.MoveCard(entrant, ZoneType.Battlefield, ZoneType.Hand);
+            _game.Services.Zones.MoveCard(entrant, ZoneType.Hand, ZoneType.Battlefield);
+        };
+
+        await EntersAttacking.PutAsync(Resolving(), entrant, ZoneType.Hand, _alice, defender: _carol);
+
+        committed.Should().NotBeNull();
+        entrant.Zone.Should().Be(ZoneType.Battlefield);
+        entrant.Ref.Should().NotBe(committed);
+        PutAttacking().Should().BeEmpty();
+    }
+
     [Fact]
     public void Block_NeedsACreatureThatIsStillAttacking()
     {

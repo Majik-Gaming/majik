@@ -95,10 +95,11 @@ public static class EntersAttacking
 
             var remaining = entries.Where(e => !e.Opponent.HasLost).Select(e => e.Entry).ToArray();
             await zones.PutNewObjectsOntoBattlefieldAsync(remaining, ctx, entersTapped: true, auraEntry: null,
-                onCommittedEntry: (entrant, reference) =>
+                onSettledEntry: (entrant, reference) =>
                 {
                     committed.Add(new(entrant, reference));
-                    if (defenders.TryGetValue(entrant, out var defender) && defender.IsStillLegal(validator, controller)
+                    if (TrackedObject.StillNames(entrant, reference) && defenders.TryGetValue(entrant, out var defender)
+                        && defender.IsStillLegal(validator, controller)
                         && ReferenceEquals(CombatStatus.Of(entrant), combat) && CanJoin(entrant, combat))
                         combat.PutAttacking(entrant, defender.Target);
                 }).ConfigureAwait(false);
@@ -127,9 +128,10 @@ public static class EntersAttacking
             var validator = new CombatValidator();
             var chosen = defender is null ? await ChooseAsync().ConfigureAwait(false) : DestinationOf(defender);
             if (chosen is { } destination)
-                onEntry = (entrant, _) =>
+                onEntry = (entrant, reference) =>
                 {
-                    if (ReferenceEquals(CombatStatus.Of(entrant), combat) && CanJoin(entrant, combat)
+                    if (TrackedObject.StillNames(entrant, reference)
+                        && ReferenceEquals(CombatStatus.Of(entrant), combat) && CanJoin(entrant, combat)
                         && DestinationOf(destination.Choice) == destination)
                         combat.PutAttacking(entrant, destination.Target);
                 };

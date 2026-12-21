@@ -80,7 +80,10 @@ public partial class ZoneService
     private readonly record struct Announcement(
         CardMovedEvent Moved,
         IReadOnlyList<(CounterType Type, int Amount)> EntryCounters,
-        PermanentSacrificedEvent? Sacrifice = null, int? UnlockedDoor = null, Card.StackPowerSnapshot? StackPower = null);
+        PermanentSacrificedEvent? Sacrifice = null, int? UnlockedDoor = null, Card.StackPowerSnapshot? StackPower = null,
+        SettledEntry? Entry = null);
+
+    private readonly record struct SettledEntry(Permanent Entrant, ObjectRef Reference, Action<Permanent, ObjectRef> Notify);
 
     private readonly record struct PendingMove(
         ICard Card,
@@ -95,6 +98,7 @@ public partial class ZoneService
         public bool IsReversal { get; init; }
         public bool IsPrepared { get; init; }
         public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
+        public Action<Permanent, ObjectRef>? OnSettledEntry { get; init; }
         public bool IsCurrent => IsCurrentMove(Card, From, Expected);
     }
 
@@ -219,6 +223,7 @@ public partial class ZoneService
         ZoneMoveIntent Intent, (Zone Zone, int? Index)? Direct = null, Action<Permanent>? OnEntered = null)
     {
         public Action<Permanent, ObjectRef>? OnCommittedEntry { get; init; }
+        public Action<Permanent, ObjectRef>? OnSettledEntry { get; init; }
     }
 
     private readonly record struct MoveReports(ObjectRef?[] Originals, List<CommittedZoneMove> Committed);
@@ -540,6 +545,16 @@ public partial class ZoneService
         }
         effects?.SyncAbilityGrants();
         if (enteredGame is not null) Keywords.DayboundNightbound.Reconcile(enteredGame);
+
+        // CR 506.3a, 613. The entrants' own statics and other entries in this
+        // event now apply. Keep the identity captured before any notifications.
+        foreach (var occurrence in announcements)
+        {
+            if (occurrence.Entry is not { } entry) continue;
+            entry.Notify(entry.Entrant, entry.Reference);
+            if (entry.Entrant.Zone == ZoneType.Battlefield && TrackedObject.StillNames(entry.Entrant, entry.Reference))
+                occurrence.Moved.Arrival = entry.Entrant.Owner?.Game?.ObserveCard?.Invoke(entry.Entrant, ZoneType.Battlefield);
+        }
 
         // CR 603.6a/c. Every arrival and its grants exist before the first
         // ordinary predicate runs. Publish each retained match with its actual move.
