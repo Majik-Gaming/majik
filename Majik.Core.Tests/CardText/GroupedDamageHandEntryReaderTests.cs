@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.TestSupport;
 using Xunit;
@@ -13,6 +14,39 @@ public sealed class GroupedDamageHandEntryReaderTests
     private const string Trigger = "Whenever one or more Dragons you control deal combat damage to a player";
     private const string Effect = "you may put a permanent card with mana value less than or equal to that damage from your hand onto the battlefield";
     private const string Line = Trigger + ", " + Effect + ".";
+
+    [Theory]
+    [InlineData("a player", TriggerPlayer.APlayer, "CardSubtype.Dragon")]
+    [InlineData("an opponent", TriggerPlayer.AnOpponent, "CardSubtype.Dragon, TriggerPlayer.AnOpponent")]
+    public void TheGroupedHeaderRoundTrips(string recipient, TriggerPlayer to, string arguments)
+    {
+        var header = "Whenever one or more Dragons you control deal combat damage to " + recipient;
+        var session = Grammar.Engine.Start();
+        var node = Assert.IsType<TriggerDef.YourCreatureSubtypeGroupHitsAPlayer>(
+            session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(header)));
+        Assert.Equal(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon, to), node);
+        Assert.Equal(header, session.Render(NodeKind.Trigger, node));
+
+        var frame = new TriggeredAbilityDef(node, new EffectDef.GainLife(QuantityDef.Of(1)));
+        var source = TriggeredLineFamily.SourceOf(frame, new DefinitionSourceWriter("Fixture Dragon"));
+        Assert.Contains($"new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer({arguments})", source);
+    }
+
+    [Theory]
+    [InlineData(TriggerPlayer.You)]
+    [InlineData((TriggerPlayer)int.MaxValue)]
+    public void UnsupportedRecipientsCannotBeConstructed(TriggerPlayer to) =>
+        Assert.Throws<ArgumentOutOfRangeException>("To",
+            () => new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon, to));
+
+    [Fact]
+    public void TheHandEntryPartitionRejectsAnOpponentFrame()
+    {
+        var frame = new TriggeredAbilityDef(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon, TriggerPlayer.AnOpponent),
+            new EffectDef.MayPutPermanentFromHandWithinDamage());
+        Assert.False(new GroupedDamageHandEntryPartition().Accepts(frame));
+        Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Fixture Dragon"));
+    }
 
     [Fact]
     public void ThePrintedFrameReadsRendersWritesAndInstalls()
