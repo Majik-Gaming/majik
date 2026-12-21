@@ -1,0 +1,4 @@
+card	line	proved by	text
+Neverwinter Dryad	hash	56e239956dab5737	
+Neverwinter Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Dryad 1/1
+Neverwinter Dryad	1	family:land-search-activation(tapped;{2}+Sacrifice this creature;basic Forest;it)	{2}, Sacrifice this creature: Search your library for a basic Forest card, put it onto the battlefield tapped, then shuffle.
