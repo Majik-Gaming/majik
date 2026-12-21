@@ -1,6 +1,7 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Effects;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
@@ -47,6 +48,13 @@ public abstract partial record EffectDef
         public bool SaysCard { get; init; }
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Ramp;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (LandSearchSource.Effect(this) is not { } source) return null;
+            writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Targeting"]);
+            return source;
+        }
 
         internal override async ValueTask Resolve(EffectContext context)
         {

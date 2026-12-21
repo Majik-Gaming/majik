@@ -81,6 +81,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
             if (ability is ActivatedAbility activated) activated.CopyEffect = since;
             if (ability is ConditionalSelfGrant grant) grant.GainedAt = since;
             if (ability is ChosenColorManaAbility mana) mana.StampCopy(since);
+            if (ability is Costs.CostModifierAbility modifier) modifier.CopyEffect = since;
         }
         if (_replacements is not null)
             foreach (var registered in _replacements)
@@ -88,6 +89,7 @@ internal sealed class CopyGifts(Permanent target, ObjectTracking tracking)
                 if (registered is ChooseColorReplacement choice) choice.StampCopy(since);
                 var replacement = registered is Definitions.FaceReplacement<ZoneMoveIntent> face ? face.Inner : registered;
                 if (replacement is Definitions.AsEntersChoiceReplacement linked) linked.StampCopy(since);
+                if (replacement is ChooseCreatureTypeReplacement type) type.StampCopy(since);
             }
         foreach (var effect in _effects) StampStaticAbility(effect);
     }

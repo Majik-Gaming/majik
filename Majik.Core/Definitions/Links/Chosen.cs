@@ -24,7 +24,8 @@ public abstract partial record LinkDef
                         ? game.TryGet(reference) as Permanent
                         : context.Controller.Zones.Battlefield.GetCards()
                             .OfType<Permanent>().FirstOrDefault(c => c.Ref == reference);
-                case ChoiceSlot.CreatureType: return choices.CreatureType;
+                case ChoiceSlot.CreatureType:
+                    return choices.CreatureTypeCopyEffect == context.Resolution.CopyEffect ? choices.CreatureType : null;
                 case ChoiceSlot.CardName: return choices.CardName;
                 case ChoiceSlot.Color: return choices.Color;
                 case ChoiceSlot.CardType: return choices.CardType;

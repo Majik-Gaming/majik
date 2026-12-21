@@ -137,7 +137,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return IsFixedSelfCreatureToken(frame)
                 || CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
 
-        // A trigger that searches for a land has no games yet (#6517 step 4), nor has one that creates predefined tokens (#6569):
+        // Unclaimed land searches and predefined tokens have no game in this fallback:
         // the games compare the power, toughness, keywords and counters of the board, and see no token made.
         return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
             (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)

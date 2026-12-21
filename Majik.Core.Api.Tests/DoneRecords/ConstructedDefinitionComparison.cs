@@ -17,7 +17,7 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 /// <item><b>Declared</b>: a card built from a definition holds each ability record of the line, by value, once for
 /// each printed occurrence (CR 113.2c).</item>
 /// <item><b>Installed</b>: the engine builds what the line should have made, with
-/// <see cref="DefinitionBuild.MaterializeFace"/> over the same live card and a host that keeps what it is handed and
+/// <see cref="DefinitionBuild.MaterializeAbilities"/> over the same live card and a host that keeps what it is handed and
 /// installs nothing, so a new frame needs no list here. Each object it recorded must be one of the card's, not
 /// used for another line (CR 113.7: its own, not granted).</item>
 /// <item><b>Nothing left over</b>: when every mana line of the card matched, a mana ability of its own that no line
@@ -226,12 +226,11 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         var before = (card.AbilitiesOfEveryFace.Count, services.Replacements.Count, card.BattlefieldRegistrationCount);
         var printed = card.Definition?.Faces[side].Printed
             ?? SeedFaces.Printed(side < row.Faces.Count ? row.Faces[side] : SeedFaces.RowFace(row));
-        var face = new FaceDef(printed, new Seq<AbilityDef>(abilities));
         try
         {
             var context = new FrameBuildContext(card, new CardBuildContext(build.Seat, row, services), side, recording);
-            DefinitionBuild.MaterializeFace(card.Definition ?? CardDefinition.Land(row.Name).Build(), face, context,
-                build.Seat, markers: true);
+            DefinitionBuild.MaterializeAbilities(card.Definition ?? CardDefinition.Land(row.Name).Build(), printed,
+                new Seq<AbilityDef>(abilities), context, build.Seat, markers: true);
         }
         catch (Exception e) when (e is NotSupportedException or ArgumentException or InvalidOperationException)
         {
