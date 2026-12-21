@@ -186,6 +186,12 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Deceptive Frostkite", "new AbilityDef.Keyword(\"Flying\")", "new AbilityDef.Keyword(Name: \"{U}\")")]
     [InlineData("Frontier Siege", "new EffectDef.AddFixedMana(\"{G}{G}\")", "new EffectDef.AddFixedMana(Mana: \"{2/G}\")")]
     [InlineData("Frontier Siege", "new EffectDef.AddFixedMana(\"{G}{G}\")", "new EffectDef.AddFixedMana(Cost: \"{G}{G}\")")]
+    [InlineData("Verix Bladewing", "CreateNamedLegendaryFlyingToken(\"Karox Bladewing\",",
+        "CreateNamedLegendaryFlyingToken(\"Draw a card.\",")]
+    [InlineData("Verix Bladewing", "CreateNamedLegendaryFlyingToken(\"Karox Bladewing\",",
+        "CreateNamedLegendaryFlyingToken(\"Verix Bladewing\",")]
+    [InlineData("Verix Bladewing", "CreateNamedLegendaryFlyingToken(\"Karox Bladewing\",",
+        "CreateNamedLegendaryFlyingToken(Other: \"Karox Bladewing\",")]
     [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",
         "new CostDef.RemoveCounters(CounterType.Gold, 1, PrintedReference: \"this creature\")")]
     [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",

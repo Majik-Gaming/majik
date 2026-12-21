@@ -51,6 +51,31 @@ public abstract partial record ConditionDef : IDefinitionData
         };
     }
 
+    /// <summary>CR 400.7d, 603.4, 702.33e. The spell that became this permanent paid its printed kicker.</summary>
+    public sealed record SourceWasKicked(string LinkedCardName) : ConditionDef
+    {
+        internal override bool AsksTheSource => true;
+
+        internal override ObjectFilter AsFilter() =>
+            throw new NotSupportedException("Kicker is checked for the exact source of the ability.");
+
+        internal override bool Holds(EffectContext context) => context.Source is Card source
+            && WasKicked(source, context.Resolution.SourceObject);
+
+        internal override bool Holds(Permanent source, Player you) => WasKicked(source, source.Ref);
+
+        internal override Func<TriggeredAbility, bool> BindTriggerCheck() =>
+            firing => firing.Source is Card source && WasKicked(source, firing.SourceObject);
+
+        private bool WasKicked(Card source, ObjectRef? reference)
+        {
+            if (source.PrintedName != LinkedCardName || reference is not { } named || named.CardId != source.Ref.CardId)
+                return false;
+            return named == source.Ref ? source.Zone == Zones.ZoneType.Battlefield && source.WasKicked
+                : source.Memory?.Of(named) is { Zone: Zones.ZoneType.Battlefield } departed && ((IObjectView)departed).Cast.WasKicked;
+        }
+    }
+
     /// <summary>CR 702.174b, 400.7d. The spell that became this permanent had a promised recipient.</summary>
     public sealed record GiftWasPromised : ConditionDef
     {

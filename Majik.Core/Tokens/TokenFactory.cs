@@ -378,9 +378,21 @@ public static class TokenFactory
             ? AuraEntry.AttachedTo(spell.ChosenTargets.FirstOrDefault()) : null;
         using var entry = PrepareCopy(copy, AsTokenSpec(copy), spell.Controller, zones);
         if (copy.Spec.Faces is { IsRoom: true } doors) entry.Token.SetCastFace(doors.AsSpellFace());
+        var stamp = Definitions.PermanentCardGiftDef.EntryStamp(spell);
+        if (spell.WasKicked)
+        {
+            var gift = stamp;
+            var times = spell.TimesKicked;
+            // CR 400.7d, 707.10. The copied spell's paid costs belong to this new permanent.
+            stamp = (entrant, reference) =>
+            {
+                entrant.SetTimesKicked(times);
+                entrant.SetWasKicked(true);
+                gift?.Invoke(entrant, reference);
+            };
+        }
         await entry.Zones.PutNewObjectOntoBattlefieldAsync(entry.Token, spell.Controller, ctx, ZoneType.Stack, false,
-            attachment, static _ => { }, castX: spell.ChosenX,
-            onCommittedEntry: Definitions.PermanentCardGiftDef.EntryStamp(spell)).ConfigureAwait(false);
+            attachment, static _ => { }, castX: spell.ChosenX, onCommittedEntry: stamp).ConfigureAwait(false);
     }
 
     private sealed record PreparedCopy(Permanent Token, Player Controller, ZoneService Zones, Action Abandon) : IDisposable
