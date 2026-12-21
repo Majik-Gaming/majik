@@ -15,9 +15,12 @@ namespace Majik.Core.Payments;
 internal static class PaymentCharacteristicStability
 {
     internal const CharacteristicSet PowerAndToughness = CharacteristicSet.Power | CharacteristicSet.Toughness;
+    internal const CharacteristicSet EarlyCharacteristics = CharacteristicSet.Controller | CharacteristicSet.Types
+        | CharacteristicSet.Subtypes | CharacteristicSet.Supertypes | CharacteristicSet.Name | CharacteristicSet.ManaCost;
+    internal const PaymentReadInputs TapChanges = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
 
     internal static bool IsFixed(Player payer, CharacteristicSet reads, PaymentReadInputs changes,
-        bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null)
+        bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null, bool manaTriggers = false)
     {
         if (payer.Game is not { } game) return true;
         var hasDepartures = departures is { Count: > 0 };
@@ -41,7 +44,7 @@ internal static class PaymentCharacteristicStability
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs);
             AddDefinition(definition, anchor, opaque || leaves || LegacyReadVaries(legacyRead, anchor),
-                legacyRead?.Reads ?? CharacteristicSet.None);
+                legacyRead?.Reads ?? CharacteristicSet.None, (effect as DefinedEffect)?.Condition);
         }
 
         // Legacy callbacks have a known write even when their inputs are opaque.
@@ -68,12 +71,13 @@ internal static class PaymentCharacteristicStability
             {
                 if (!writer.Varies && (writer.Reads & varying) == 0) continue;
                 if ((writer.Writes & reads) != 0 || exactAbilities && writer.ChangesExactAbilities
-                    || haste && writer.ChangesHaste || writer.ChangesManaRestriction)
+                    || haste && writer.ChangesHaste || manaTriggers && writer.ChangesManaTriggers
+                    || writer.ChangesManaRestriction)
                     return false;
                 varying |= writer.Writes;
                 // These writes can change whether any static ability, including
                 // one with a P/T callback, exists on a source (CR 613.6).
-                if (writer.ChangesExactAbilities) varying = CharacteristicSet.All;
+                if (writer.ChangesStaticAbilities) varying = CharacteristicSet.All;
             }
         } while (before != varying);
         return (reads & varying) == 0;
@@ -88,15 +92,17 @@ internal static class PaymentCharacteristicStability
             && ((read.Inputs & changes) != 0 || read.Objects is { } objects && SelectorVaries(objects, anchor));
 
         void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, bool varies,
-            CharacteristicSet legacyReads = CharacteristicSet.None)
+            CharacteristicSet legacyReads = CharacteristicSet.None, BoundDuration? bound = null)
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
                 | CharacteristicSet.Controller | legacyReads;
             varies |= SelectorVaries(definition.Affects, anchor);
             if (definition.Duration is DurationDef.Conditional conditional)
+            {
+                varies |= hasDepartures && (bound?.DependsOnDepartureOf(departures!) ?? true);
                 foreach (var term in conditional.Conditions)
                 {
-                    varies |= hasDepartures || term.State switch
+                    varies |= term.State switch
                     {
                         DurationState.Tapped => changes.HasFlag(PaymentReadInputs.Tapped),
                         DurationState.HasCounter => changes.HasFlag(PaymentReadInputs.Counters),
@@ -109,18 +115,19 @@ internal static class PaymentCharacteristicStability
                         _ => CharacteristicSet.None,
                     };
                 }
+            }
 
             foreach (var part in definition.Parts)
             {
                 var writes = part.Changes;
-                var (exact, writesHaste) = AbilityWrites(part);
+                var (exact, writesHaste, triggers, statics) = AbilityWrites(part);
                 var restrictsMana = part is LayerPart.Rule { Change: RuleChange.CantActivate { ExcludesManaAbilities: false } };
                 if (writes == CharacteristicSet.None && !restrictsMana) continue;
                 var formula = ManaCharacteristics.FormulaOf(part);
                 writers.Add(new(writes, selectionReads | part.Reads,
                     varies || part is LayerPart.Opaque or LayerPart.Text
                         || QuantityVaries(formula?.Power, anchor) || QuantityVaries(formula?.Toughness, anchor),
-                    exact, writesHaste, restrictsMana));
+                    exact, writesHaste, triggers, statics, restrictsMana));
 
                 foreach (var ability in StaticAbilitiesOf(part))
                     AddDefinition(ability.Effect, null, varies || hasDepartures);
@@ -225,17 +232,20 @@ internal static class PaymentCharacteristicStability
     private static CharacteristicSet PossibleWrites(LayerPart part) => part.Changes | StaticAbilitiesOf(part)
         .SelectMany(ability => ability.Effect.Parts).Aggregate(CharacteristicSet.None, (fields, child) => fields | PossibleWrites(child));
 
-    private static (bool Exact, bool Haste) AbilityWrites(LayerPart part) => part switch
+    private static (bool Exact, bool Haste, bool ManaTriggers, bool StaticAbilities) AbilityWrites(LayerPart part) => part switch
     {
         LayerPart.Abilities { Change: AbilityChange.AddAbilities add } =>
             (add.Added.Any(ability => ability is not AbilityDef.Keyword),
-                add.Added.OfType<AbilityDef.Keyword>().Any(keyword => IsHaste(keyword.Name))),
-        LayerPart.Abilities { Change: AbilityChange.RemoveKeywordAbility remove } => (false, IsHaste(remove.Keyword)),
-        _ => ((part.Changes & CharacteristicSet.Abilities) != 0, (part.Changes & CharacteristicSet.Abilities) != 0),
+                add.Added.OfType<AbilityDef.Keyword>().Any(keyword => IsHaste(keyword.Name)),
+                add.Added.Any(ability => ability is not (AbilityDef.Keyword or AbilityDef.Activated or AbilityDef.BasicLandMana)),
+                add.Added.Any(ability => ability is AbilityDef.Static or AbilityDef.Other)),
+        LayerPart.Abilities { Change: AbilityChange.RemoveKeywordAbility remove } => (false, IsHaste(remove.Keyword), false, false),
+        _ => (part.Changes & CharacteristicSet.Abilities) != 0 ? (true, true, true, true) : default,
     };
 
     private static bool IsHaste(string keyword) => string.Equals(keyword, "Haste", StringComparison.OrdinalIgnoreCase);
 
     private readonly record struct Writer(CharacteristicSet Writes, CharacteristicSet Reads, bool Varies,
-        bool ChangesExactAbilities = false, bool ChangesHaste = false, bool ChangesManaRestriction = false);
+        bool ChangesExactAbilities = false, bool ChangesHaste = false, bool ChangesManaTriggers = false,
+        bool ChangesStaticAbilities = false, bool ChangesManaRestriction = false);
 }
