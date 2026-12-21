@@ -9,11 +9,13 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Casting;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -23,10 +25,10 @@ using Majik.Core.Payments;
 namespace Majik.Core.Tests.Keywords;
 
 /// <summary>
-/// Tests for the Offspring keyword subsystem (CR 702.169) — the optional
-/// additional cast cost (<see cref="OffspringAdditionalCost"/>, CR 702.169a)
+/// Tests for the Offspring keyword subsystem (CR 702.175) — the optional
+/// additional cast cost (<see cref="OffspringAdditionalCost"/>, CR 702.175a)
 /// plus the resolving permanent's ETB token-copy trigger
-/// (<see cref="OffspringAbility"/>, CR 702.169b — "create a 1/1 token copy of
+/// (<see cref="OffspringAbility"/>, CR 702.175a — "create a 1/1 token copy of
 /// it"). Driven through Manifold Mouse + Pawpatch Recruit (Bloomburrow).
 /// </summary>
 public class OffspringTests
@@ -45,7 +47,7 @@ public class OffspringTests
     }
 
     // -----------------------------------------------------------------------
-    // OffspringAdditionalCost (CR 702.169a) — the optional cast-time payment
+    // OffspringAdditionalCost (CR 702.175a) — the optional cast-time payment
     // -----------------------------------------------------------------------
 
     [Fact]
@@ -58,7 +60,7 @@ public class OffspringTests
         var cost = ManifoldMouseFactory.BuildOffspringCost(mouse);
         TestPayments.PayCast(_alice, mouse, cost).Paid.Should().BeTrue();
 
-        mouse.WasOffspringPaid.Should().BeTrue("CR 702.169a — paying stamps the sentinel");
+        mouse.WasOffspringPaid.Should().BeTrue("CR 702.175a — paying stamps the sentinel");
         _alice.ManaPool.IsEmpty.Should().BeTrue("CR 601.2f: the printed cost and the {2} additional cost, one total");
     }
 
@@ -79,42 +81,41 @@ public class OffspringTests
     }
 
     [Fact]
-    public void OffspringSentinel_DefaultsFalse_AndClears()
+    public void OffspringPaymentBelongsToTheSpellObject()
     {
-        var mouse = ManifoldMouseFactory.Create(_alice);
-        mouse.WasOffspringPaid.Should().BeFalse("declined Offspring is the default posture");
-
-        mouse.SetWasOffspringPaid(true);
+        var mouse = _game.Place(_alice, ManifoldMouseFactory.Create(_alice), ZoneType.Stack);
+        mouse.WasOffspringPaid.Should().BeFalse();
+        _game.AddMana(_alice, "3R");
+        TestPayments.PayCast(_alice, mouse, ManifoldMouseFactory.BuildOffspringCost(mouse)).Paid.Should().BeTrue();
         mouse.WasOffspringPaid.Should().BeTrue();
-        mouse.ClearWasOffspringPaid();
+        _zones.MoveCard(mouse, ZoneType.Stack, ZoneType.Graveyard);
         mouse.WasOffspringPaid.Should().BeFalse("CR 400.7 — the next object starts with its own cast information");
     }
 
     // -----------------------------------------------------------------------
-    // OffspringAbility ETB (CR 702.169b) — create a 1/1 token copy
+    // OffspringAbility ETB (CR 702.175a) — create a 1/1 token copy
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Etb_OffspringPaid_CreatesOneOneTokenCopy()
+    public async Task Etb_OffspringPaid_CreatesOneOneTokenCopy()
     {
         var triggers = _game.Services.Triggers;
         var mouse = ManifoldMouseFactory.Create(_alice, triggers);
-        _game.Place(_alice, mouse, ZoneType.Stack); // the payment is the spell's (CR 400.7d)
-        mouse.SetWasOffspringPaid(true);
-
-        EnterBattlefield(mouse);
-        FireOffspringEtb(mouse);
+        _game.PushSpell(_alice, mouse);
+        _game.AddMana(_alice, "3R");
+        TestPayments.PayCast(_alice, mouse, ManifoldMouseFactory.BuildOffspringCost(mouse)).Paid.Should().BeTrue();
+        await _game.ResolveAsync();
 
         var tokens = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>()
             .Where(c => c.IsToken)
             .ToList();
 
-        tokens.Should().HaveCount(1, "CR 702.169b — Offspring paid mints one token copy");
+        tokens.Should().HaveCount(1, "CR 702.175a — Offspring paid mints one token copy");
         var token = tokens[0];
         token.Name.Should().Be("Manifold Mouse", "the token is a copy — same name");
-        token.BasePower.Should().Be(1, "CR 702.169b — except it's 1/1");
-        token.BaseToughness.Should().Be(1, "CR 702.169b — except it's 1/1");
+        token.BasePower.Should().Be(1, "CR 702.175a — except it's 1/1");
+        token.BaseToughness.Should().Be(1, "CR 702.175a — except it's 1/1");
         token.GetEffectiveSubtypes().Should().Contain(CardSubtype.Mouse, "copies subtypes");
         token.Controller.Should().BeSameAs(_alice);
 
@@ -126,26 +127,23 @@ public class OffspringTests
     {
         var triggers = _game.Services.Triggers;
         var mouse = ManifoldMouseFactory.Create(_alice, triggers);
-        // Offspring declined — sentinel stays false.
-
         EnterBattlefield(mouse);
-        FireOffspringEtb(mouse);
+        triggers.PendingCount.Should().Be(0, "CR 603.4: a permanent entering from hand has no Offspring payment");
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
             .Count(c => c.IsToken)
-            .Should().Be(0, "CR 702.169b — no token when Offspring wasn't paid");
+            .Should().Be(0, "CR 702.175a — no token when Offspring wasn't paid");
     }
 
     [Fact]
-    public void Etb_TokenCopy_CopiesKeywords_AndForcesOneOne_OnPawpatch()
+    public async Task Etb_TokenCopy_CopiesKeywords_AndForcesOneOne_OnPawpatch()
     {
         var triggers = _game.Services.Triggers;
         var rabbit = PawpatchRecruitFactory.Create(_alice, triggers);
-        _game.Place(_alice, rabbit, ZoneType.Stack); // the payment is the spell's (CR 400.7d)
-        rabbit.SetWasOffspringPaid(true);
-
-        EnterBattlefield(rabbit);
-        FireOffspringEtb(rabbit);
+        _game.PushSpell(_alice, rabbit);
+        _game.AddMana(_alice, "2G");
+        TestPayments.PayCast(_alice, rabbit, PawpatchRecruitFactory.BuildOffspringCost(rabbit)).Paid.Should().BeTrue();
+        await _game.ResolveAsync();
 
         var token = _alice.Zones.Battlefield.GetCards()
             .OfType<Creature>().Single(c => c.IsToken);
@@ -160,32 +158,19 @@ public class OffspringTests
     }
 
     // -----------------------------------------------------------------------
-    // Full cast pipeline through SpellCastFlow (CR 601.2 → 702.169)
+    // Full cast pipeline through SpellCastFlow (CR 601.2 → 702.175)
     // -----------------------------------------------------------------------
 
     [Fact]
-    public async System.Threading.Tasks.Task Cast_WithOffspring_SurvivesResolution_ThenEtbMintsCopy()
+    public async Task Cast_WithOffspring_SurvivesResolution_ThenEtbMintsCopy()
     {
         var triggers = _game.Services.Triggers;
         var mouse = ManifoldMouseFactory.Create(_alice, triggers);
         _game.Place(_alice, mouse, ZoneType.Hand);
-        _alice.AddManaToPool(ManaCost.Parse("{2}")); // Offspring {2}
-
-        var (agent, ctx) = ScriptedCast();
-
-        var spell = await _flow.CastAsync(
-            _alice, mouse, CreatureSpellDef(), agent, ctx,
-            additionalCosts: new[] { ManifoldMouseFactory.BuildOffspringCost(mouse) });
-
-        // The Offspring sentinel must SURVIVE cast (it is read after the
-        // creature enters, not during spell resolution).
+        await CastPermanent(mouse, ManifoldMouseFactory.BuildOffspringCost(mouse));
         mouse.WasOffspringPaid.Should().BeTrue();
 
-        // Resolve the spell's printed body (none) then move to battlefield +
-        // fire the ETB — the sentinel is still set when the ETB reads it.
-        foreach (var e in spell.Effects) e.Execute();
-        EnterBattlefield(mouse);
-        FireOffspringEtb(mouse);
+        await _game.ResolveAsync();
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
             .Count(c => c.IsToken)
@@ -194,26 +179,131 @@ public class OffspringTests
     }
 
     [Fact]
-    public async System.Threading.Tasks.Task Cast_WithoutOffspring_NoToken()
+    public async Task Cast_WithoutOffspring_NoToken()
     {
         var triggers = _game.Services.Triggers;
         var mouse = ManifoldMouseFactory.Create(_alice, triggers);
         _game.Place(_alice, mouse, ZoneType.Hand);
 
-        var (agent, ctx) = ScriptedCast();
-
-        // No Offspring additional cost layered onto the cast.
-        var spell = await _flow.CastAsync(_alice, mouse, CreatureSpellDef(), agent, ctx);
+        await CastPermanent(mouse, chosen: null);
 
         mouse.WasOffspringPaid.Should().BeFalse();
 
-        foreach (var e in spell.Effects) e.Execute();
-        EnterBattlefield(mouse);
-        FireOffspringEtb(mouse);
+        await _game.Services.Resolver.ResolveTopAsync(_stack);
+        triggers.PendingCount.Should().Be(0);
 
         _alice.Zones.Battlefield.GetCards().OfType<Creature>()
             .Count(c => c.IsToken)
             .Should().Be(0);
+    }
+
+    [Theory]
+    [InlineData("{1}", 0, false, 0)]
+    [InlineData("{2}", 1, false, 0)]
+    [InlineData("{2}", 1, true, 1)]
+    public async Task EntryChecksTheExactPaidInstance(string mana, int instance, bool secondInstance, int expected)
+    {
+        var mouse = (Creature)_game.Place(_alice, "Manifold Mouse", ZoneType.Hand);
+        if (secondInstance) OffspringAbility.Attach(mouse, _game.Services.Triggers, ManifoldMouseFactory.OffspringCost, instance: 1);
+        var choice = new OffspringAdditionalCost(mouse, ManaCost.Parse(mana), instance);
+        await CastPermanent(mouse, choice);
+        await _game.Services.Resolver.ResolveTopAsync(_stack);
+
+        _game.Services.Triggers.PendingCount.Should().Be(expected);
+        await _game.ResolveAsync();
+        _alice.Zones.Battlefield.GetCards().OfType<Creature>().Count(c => c.IsToken).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData("5U", 0)]
+    [InlineData("4UU", 1)]
+    public async Task ColoredOffspringPaymentRequiresAndUsesThePrintedPip(string mana, int expected)
+    {
+        var lasher = (Creature)_game.Place(_alice, "Splash Lasher", ZoneType.Hand);
+        _game.PushSpell(_alice, lasher);
+        _game.AddMana(_alice, mana);
+        var cost = SplashLasherFactory.BuildOffspringCost(lasher);
+        TestPayments.PayCast(_alice, lasher, cost).Paid.Should().Be(expected == 1);
+        _game.Script(_alice).QueueTargets([]);
+        if (expected == 1) _game.Script(_alice).QueueTargets([]);
+        await _game.ResolveAsync();
+        _alice.Zones.Battlefield.GetCards().OfType<Creature>().Count(c => c.IsToken).Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(false, false, 0)]
+    [InlineData(false, true, 0)]
+    [InlineData(true, false, 2)]
+    [InlineData(true, true, 4)]
+    public async Task SpellCopiesInheritTheDecisionAndOrdinaryTokensDoNot(bool paid, bool doubler, int expectedOffspring)
+    {
+        if (doubler) _game.Place(_bob, "Doubling Season");
+        var mouse = (Creature)_game.Place(_alice, "Manifold Mouse", ZoneType.Hand);
+        var original = await CastPermanent(mouse, paid ? ManifoldMouseFactory.BuildOffspringCost(mouse) : null);
+        SpellCopier.PushCopyOfTopSpell(_stack, original, _bob);
+        var first = _stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single(s => s.IsCopy);
+        SpellCopier.PushCopyOfTopSpell(_stack, first, _bob);
+
+        using (var fork = new GameCopy(_game))
+        {
+            fork.Sandbox.State.IsComplete.Should().BeTrue();
+            fork.Services.Stack.Count.Should().Be(3);
+            await fork.ResolveAsync();
+            AssertCopiedTokens(fork.Of(_bob));
+        }
+        _bob.Zones.Battlefield.GetCards().OfType<Creature>().Should().BeEmpty();
+
+        var counter = _game.Place(_bob, "Counterspell", ZoneType.Hand);
+        _game.AddMana(_bob, "UU");
+        (await _game.CastAsync(_bob, counter, original)).Should().BeTrue();
+        await _game.ResolveAsync();
+        mouse.Zone.Should().Be(ZoneType.Graveyard);
+        AssertCopiedTokens(_bob);
+
+        void AssertCopiedTokens(Player controller)
+        {
+            var tokens = controller.Zones.Battlefield.GetCards().OfType<Creature>().ToArray();
+            tokens.Should().HaveCount(2 + expectedOffspring).And.OnlyContain(c => c.IsToken);
+            tokens.Count(c => c.WasOffspringPaid).Should().Be(paid ? 2 : 0);
+            tokens.Count(c => c.GetEffectiveToughness() == 1).Should().Be(expectedOffspring);
+        }
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AWaitingOrStackedFiringInAForkRetainsItsDepartedSource(bool stacked)
+    {
+        var mouse = (Creature)_game.Place(_alice, "Manifold Mouse", ZoneType.Hand);
+        await CastPermanent(mouse, ManifoldMouseFactory.BuildOffspringCost(mouse));
+        await _game.Services.Resolver.ResolveTopAsync(_stack);
+        var original = mouse.Ref;
+        _zones.MoveCard(mouse, ZoneType.Battlefield, ZoneType.Exile);
+        _zones.MoveCard(mouse, ZoneType.Exile, ZoneType.Battlefield, controller: _bob);
+        _game.Services.Triggers.PendingCount.Should().Be(1);
+        if (stacked) _game.Services.Triggers.PutPendingTriggersOnStack(_alice);
+
+        using var copy = new GameCopy(_game);
+        copy.Sandbox.State.IsComplete.Should().BeTrue();
+        copy.Of(mouse).Ref.Should().NotBe(original);
+        copy.Of(mouse).WasOffspringPaid.Should().BeFalse();
+        await copy.ResolveAsync();
+        copy.Of(_alice).Zones.Battlefield.GetCards().OfType<Creature>()
+            .Should().ContainSingle().Which.Controller.Should().BeSameAs(copy.Of(_alice));
+        copy.Of(_bob).Zones.Battlefield.GetCards().Should().ContainSingle().Which.Should().BeSameAs(copy.Of(mouse));
+        _alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+    }
+
+    private async Task<Majik.Core.Spells.Spell> CastPermanent(Creature card, IAdditionalCost? chosen)
+    {
+        var definition = CastDefinitions.PlainPermanent;
+        if (chosen is not null)
+            definition = definition with { AdditionalCosts = [chosen] };
+        // Supply the paid choice to the ordinary cast pipeline while offer and validation are tracked separately.
+        _game.AddMana(_alice, "4R");
+        var context = new GameContext(_alice, _game.Players, _alice, 1, StepStateType.PreCombatMain, _stack);
+        return await _flow.CastAsync(_alice, card, definition, _game.Script(_alice), context,
+            payment: CastPayment.InFlow(PaymentContext.For(_alice)));
     }
 
     // -----------------------------------------------------------------------
@@ -298,49 +388,9 @@ public class OffspringTests
     // Helpers
     // -----------------------------------------------------------------------
 
-    private (ScriptedAgent, GameContext) ScriptedCast()
-    {
-        var agent = new ScriptedAgent();
-        agent.QueueMana(PaymentAnswer.Proposed);
-        var ctx = new GameContext(_alice, new[] { _alice, _bob },
-            _alice, 1, StepStateType.PreCombatMain, _stack);
-        return (agent, ctx);
-    }
-
-    /// <summary>Minimal permanent SpellDefinition — a vanilla creature's
-    /// printed body is empty; its behaviour is the ETB + abilities on the
-    /// permanent.</summary>
-    private static SpellDefinition CreatureSpellDef() =>
-        new SpellDefinition(
-            Modes: System.Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: System.Array.Empty<TargetRequest>(),
-            EffectFactory: _ => System.Array.Empty<IEffect>());
-
     private void EnterBattlefield(Creature c)
     {
-        if (c.Zone == ZoneType.Battlefield) return;
-
-        // Ensure the card is tracked in a from-zone the ZoneService can move it
-        // out of (a freshly-built test creature defaults to Library but isn't
-        // in the library collection). Use Hand as the staging zone unless the
-        // card already lives somewhere tracked (e.g. on the stack post-cast).
-        if (c.Zone == ZoneType.Stack)
-        {
-            _zones.MoveCard(c, ZoneType.Stack, ZoneType.Battlefield, controller: _alice);
-            return;
-        }
-
         _game.Place(_alice, c, ZoneType.Hand);
         _zones.MoveCard(c, ZoneType.Hand, ZoneType.Battlefield, controller: _alice);
-    }
-
-    private static void FireOffspringEtb(Creature c)
-    {
-        var etb = c.Abilities.OfType<TriggeredAbility>()
-            .First(t => t.IsTriggered(
-                new CardMovedEvent(c, ZoneType.Stack, ZoneType.Battlefield))
-                && t.TargetRequests.Count == 0); // the Offspring ETB takes no targets
-        foreach (var e in etb.Effects) e.Execute();
     }
 }

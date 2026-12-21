@@ -161,6 +161,16 @@ internal abstract record TriggerProgram
         }
     }
 
+    internal sealed record OffspringProgram(Costs.OffspringPayment Payment) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+        internal override bool HasInterveningIf => true;
+        internal override int Targets => 0;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            OffspringAbility.Build((Permanent)bearer, builtFor, Payment, identity);
+    }
+
     internal sealed record WardProgram(WardTriggerWiring.WardTriggerKind Kind, WardTriggerWiring.WardPayment Payment,
         ValueObjects.ManaCost? Mana = null, int Amount = 0) : TriggerProgram
     {

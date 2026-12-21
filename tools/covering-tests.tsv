@@ -1115,3 +1115,8 @@ Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs	Majik.Core.
 Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Exact whole effect and generated trigger rule
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
 Majik.Core/Costs/SplitCardCastCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned split half
+Majik.Core/Costs/OffspringAdditionalCost.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 702.175: the linked payment survives resolution and forks
+Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 603.4: entry and resolution check the exact paid ability
+Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Api.Tests	class	Families.PrintedCopyInstructionsInAGameTests	-	CR 608.2h: copy the departed parent's copiable values
+Majik.Core/Spells/SpellProgram.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 707.10: paid choices survive copies and forks
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: a spell copy carries the paid choice to its entrant
