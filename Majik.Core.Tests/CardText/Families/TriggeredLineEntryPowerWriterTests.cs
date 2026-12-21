@@ -85,8 +85,16 @@ public sealed class TriggeredLineEntryPowerWriterTests
         TriggeredAbilityDef Made(TriggerDef? when = null, EffectDef? effect = null) =>
             new(when ?? frame.When, effect ?? frame.Effect, frame.Targets);
 
+        var grouped = Made(when: new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon));
+        var owner = Assert.IsType<GroupedDamageHandEntryPartition>(TriggeredLinePartition.OwnerOf(grouped));
+        Assert.False(owner.Accepts(grouped));
+        Assert.Null(writer.TryWriteAbility(grouped, row.Name));
+
         var changed = new Dictionary<string, TriggeredAbilityDef>
         {
+            ["Dragons"] = frame with { RequiredAnchor = EntryAnchor.Dragons },
+            ["Khans"] = frame with { RequiredAnchor = EntryAnchor.Khans },
+            ["when"] = Made(when: entry with { SaysWhen = true }),
             ["another"] = Made(when: entry with { Another = true }),
             ["or self"] = Made(when: entry with { OrSelf = true }),
             ["opponent"] = Made(when: entry with { Whose = TriggerPlayer.AnOpponent }),
@@ -111,7 +119,7 @@ public sealed class TriggeredLineEntryPowerWriterTests
         };
         foreach (var (name, variant) in changed)
         {
-            EntryPowerDamagePartition.Matches(variant).Should().BeFalse(name);
+            new EntryPowerDamagePartition().Accepts(variant).Should().BeFalse(name);
             if (variant.Effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower })
                 Assert.IsType<EntryPowerDamagePartition>(TriggeredLinePartition.OwnerOf(variant));
             writer.TryWriteAbility(variant, row.Name).Should().BeNull(name);

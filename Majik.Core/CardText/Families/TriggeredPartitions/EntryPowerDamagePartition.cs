@@ -14,10 +14,11 @@ internal sealed class EntryPowerDamagePartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
-    // Any damage that reads an entrant's power belongs here, so a frame that changes the trigger, the dealer, the target,
+    // Grouped combat damage owns its trigger even on invalid frames. For other triggers, a change to the dealer, target,
     // the zone or the condition is refused instead of passing for a broader proof.
     internal override bool Owns(TriggeredAbilityDef frame) =>
-        frame.Effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower };
+        frame.When is not TriggerDef.YourCreatureSubtypeGroupHitsAPlayer
+        && frame.Effect is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
@@ -26,7 +27,7 @@ internal sealed class EntryPowerDamagePartition : TriggeredLinePartition
         When: TriggerDef.ObjectEnters
         {
             Whose: TriggerPlayer.You, What: ObjectFilter.HasCardType { Type: CardType.Creature },
-            Another: false, OrSelf: false, IsLandfall: false, OneOrMore: false, PrintedReference: null, Under: false,
+            Another: false, OrSelf: false, IsLandfall: false, OneOrMore: false, PrintedReference: null, Under: false, SaysWhen: false,
         },
         Effect: EffectDef.DealDamage
         {
@@ -34,6 +35,6 @@ internal sealed class EntryPowerDamagePartition : TriggeredLinePartition
             Amount: QuantityDef.TriggeringCreaturePower, Players: DamagedPlayers.None, PrintedSource: null,
             TrampleExcessToController: false,
         },
-        Targets: [var target], Word: null, If: null, Optional: false, FunctionsIn: ZoneType.Battlefield,
+        Targets: [var target], Word: null, If: null, Optional: false, FunctionsIn: ZoneType.Battlefield, RequiredAnchor: null,
     } && target == TargetSpec.AnyTarget();
 }
