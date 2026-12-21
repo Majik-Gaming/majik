@@ -14,7 +14,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     // the source by no word, so its line is not one the grammar reads.
     private static bool IsOwn(TriggeredAbilityDef frame)
     {
-        if (frame.Effect is EffectDef.Modal || SelfTokenActionsFamily.OwnsEntry(frame)
+        if (SelfTokenActionsFamily.OwnsEntry(frame)
             || frame.Effect is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 2 } } && !IsFixedSelfCreatureToken(frame))
             return false;
         if (frame.When is TriggerDef.AttacksSelf { While: not null } && !IsQualifiedAttackStun(frame)) return false;
@@ -22,6 +22,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         try
         {
             var registered = TriggeredLinePartition.OwnerOf(frame);
+            if (registered is null && frame.Effect is EffectDef.Modal) return false;
             var canWrite = registered is not null ? registered.Accepts(frame)
                 : !(frame.Optional || IsSelfCounters(frame) || frame.If is ConditionDef.CreaturesYouControlTotalPower
                     || frame.When is TriggerDef.SpellCast or TriggerDef.BecomesTarget or TriggerDef.ObjectAttacks
@@ -62,7 +63,10 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
 
     internal static string? SourceOf(TriggeredAbilityDef frame, DefinitionSourceWriter writer)
     {
-        if (Trigger(frame.When, writer) is not { } when || frame.Effect.SourceIn(writer) is not { } effect) return null;
+        if (Trigger(frame.When, writer) is not { } when) return null;
+        var effect = frame is { EachModeOncePerTurn: true, Effect: EffectDef.Modal modal }
+            ? modal.TargetedSourceIn(writer) : frame.Effect.SourceIn(writer);
+        if (effect is null) return null;
 
         var targets = new List<string>(frame.Targets.Count);
         foreach (var target in frame.Targets)
@@ -82,6 +86,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             slots.Add($"If = {condition}");
         }
         if (frame.Optional) slots.Add("Optional = true");
+        if (frame.EachModeOncePerTurn) slots.Add("EachModeOncePerTurn = true");
         if (frame.FunctionsIn != ZoneType.Battlefield)
             slots.Add(writer.Using("Majik.Core.Zones", $"FunctionsIn = ZoneType.{frame.FunctionsIn}"));
         var word = slots.Count == 0 ? "" : $"\n        {{ {string.Join(", ", slots)} }}";

@@ -1110,6 +1110,10 @@ Majik.Core/CardData/Factories/QuestingBeastFactory.cs	Majik.Core.Tests	class	Mul
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Simulation.TriggeredModeTurnHistoryTests	-	CR 603.3c: per-turn choices commit at announcement
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.TriggeredModeTurnHistoryTests	-	CR 400.7: waiting siblings share the fork's ledger
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.ModalTriggeredInAGameTests	-	Unrestricted modal trigger choices in real games
+Majik.Core/CardText/Families/TriggeredPartitions/GroupedOpponentModalPartition.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherInAGameTests	-	Project 349587960: all three modes on the installed grouped trigger
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherInAGameTests	-	Fixed simultaneous damage excludes the captured combat recipient
+Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherInAGameTests	-	One exiled card with ordinary play timing and costs
+Majik.Core/Definitions/Effects/Modal.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherReplayTests	-	Replay preserves used modes, target positions and the captured recipient
 Majik.Core.Api.Tests/Families/EtaliFreeCastsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Ordered casts from this exile event, including departure and replay
 Majik.Core.Api.Tests/Families/TriggeredPartitions/AttackExileEachFreeCastsGame.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Discovered attack trigger proof and its mutations
 Majik.Core.Tests/Definitions/Cases/EffectDefExileTopOfEachLibraryAndCastSpellsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discovery of the simultaneous exile and cast effect record

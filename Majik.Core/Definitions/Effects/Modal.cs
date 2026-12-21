@@ -1,6 +1,7 @@
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Game;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -44,6 +45,33 @@ public abstract partial record EffectDef
                 sources.Add(source);
             }
             return $"EffectDef.Modal.ChooseOne({string.Join(", ", sources)})";
+        }
+
+        internal string? TargetedSourceIn(DefinitionSourceWriter writer)
+        {
+            if (Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0)) return null;
+            var sources = new List<string>(Modes.Count);
+            foreach (var mode in Modes)
+            {
+                if (mode.Effect.SourceIn(writer) is not { } source
+                    || ModeTargetsSource(mode.Targets, writer) is not { } targets) return null;
+                sources.Add($"new ModeDef({DefinitionLiterals.Literal(mode.Text)}, {targets}, {source})");
+            }
+            return $"new EffectDef.Modal(1, 1, Seq.Of(\n                {string.Join(",\n                ", sources)}))";
+        }
+
+        private static string? ModeTargetsSource(Seq<TargetSpec> targets, DefinitionSourceWriter writer)
+        {
+            if (targets.Count == 0) return "default";
+            var sources = new List<string>(targets.Count);
+            foreach (var target in targets)
+            {
+                if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+                writer.Namespaces.UnionWith(TargetSpecSource.NamespacesOf(source));
+                sources.Add(source);
+            }
+            writer.Namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", "Majik.Core.CardText.Families"]);
+            return $"Seq.Of({string.Join(", ", sources)})";
         }
 
         internal override bool ContainsModalChoice => true;

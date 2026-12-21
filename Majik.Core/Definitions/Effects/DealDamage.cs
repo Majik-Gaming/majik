@@ -38,7 +38,7 @@ public abstract partial record EffectDef
 
         public DealDamage(DamagedPlayers players, QuantityDef amount)
         {
-            if (players is not (DamagedPlayers.Each or DamagedPlayers.Opponents))
+            if (players is not (DamagedPlayers.Each or DamagedPlayers.Opponents or DamagedPlayers.OpponentsExceptTriggeringPlayer))
                 throw new ArgumentOutOfRangeException(nameof(players));
             Players = players;
             Amount = amount;
@@ -135,13 +135,20 @@ public abstract partial record EffectDef
                         damage.Add(new(recipient, amount, dealer.Card, dealer.Object));
                 }
             }
-            if (Players != DamagedPlayers.None)
+            var excludedPlayer = context.Resolution.TriggeringPlayer;
+            if (Players != DamagedPlayers.None
+                && (Players != DamagedPlayers.OpponentsExceptTriggeringPlayer || excludedPlayer is not null))
             {
                 var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
-                var players = Players == DamagedPlayers.Opponents
-                    ? ContextOpponents.Of(seats, context.Controller)
-                    : seats.Where(player => !player.HasLost);
-                foreach (var player in players) damage.Add(new(player, amount, dealer.Card, dealer.Object));
+                var players = Players == DamagedPlayers.Each
+                    ? seats.Where(player => !player.HasLost)
+                    : ContextOpponents.Of(seats, context.Controller);
+                foreach (var player in players)
+                {
+                    if (Players == DamagedPlayers.OpponentsExceptTriggeringPlayer
+                        && player == excludedPlayer) continue;
+                    damage.Add(new(player, amount, dealer.Card, dealer.Object));
+                }
             }
             if (damage.Count == 0) return;
             await DamageFunnel.DealTogetherAsync(damage, context.Resolution).ConfigureAwait(false);

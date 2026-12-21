@@ -108,6 +108,12 @@ and returns them in printed order (CR 608.2c, 700.2d). The spell program retains
 announced mode indices, and each occurrence keeps the corresponding target positions
 (CR 700.2c, 700.2g).
 
+A grouped combat firing carries its damaged opponent into each mode that refers to
+that player. Targeting checks that player's current control at announcement and
+resolution (CR 603.3d, 608.2b). Damage to each other opponent excludes the captured
+player from the controller's live opponents and sends the remaining hits through
+one simultaneous damage event (CR 102.2, 120.4, 800.4a).
+
 The spell template composer resolves whole instructions in printed order (CR 608.2c).
 Alongside a fixed draw it reads a standalone Proliferate instruction through the Proliferate
 family and uses the shared action (CR 701.34a). A fixed draw can also appear alongside a
