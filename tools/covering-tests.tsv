@@ -573,6 +573,12 @@ Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeMonarchPartition.cs	
 Majik.Core/CardText/Families/TriggeredPartitions/MonarchUpkeepDragonPartition.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	the upkeep firing requires the crown at both times
 Majik.Core/Definitions/Effects/BecomeMonarch.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	crown transfer through entry, copies and replay
 Majik.Core/CardText/Families/BecomeMonarchEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.SkylineDespotReaderTests	-	the printed entry is scoped, typed and rendered back
+Majik.Core/CardText/Families/TriggeredPartitions/DragonEntryReturnPartition.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	the Dragon entry partition proves the return of the exact source
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.DragonstormEntryReaderTests	-	the completed When frame agrees across reader, writer, binder and generator
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	a claimed entry line has a working proof game
+Majik.Core/CardText/Families/TriggeredPartitions/EntryBasicLandSearchPartition.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	the entry search partition proves the basic filter, tapped entry and shuffle
+Majik.Core/Definitions/Effects/ReturnSelfToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	return the source to its owner before state-based token cleanup
+Majik.Core/Definitions/Effects/SearchForLands.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	entry land searches await the simultaneous moves and shuffle once
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent

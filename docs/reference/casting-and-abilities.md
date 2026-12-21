@@ -290,6 +290,8 @@ Fixed spells that create one to four identical creature tokens use the same type
 
 Clifftop Lookout's enter effect reveals the library through the first land to all seats (CR 701.20a). The awaited move keeps that land tapped and applies its entry replacements. The other revealed cards go to the bottom in seeded random order without changing zones. If there is no land, every revealed card goes to the bottom (CR 110.5b, 401.4, 608.2c, 609.3, 614.12).
 
+An owned self-entry trigger can use `SearchForLands` to find up to two basic lands. The search moves the chosen lands onto the battlefield tapped as one event and shuffles once even if none are found (CR 701.23b, 701.23h, 701.24a). A Dragon entry can return the resolving ability's source to its owner's hand. This move requires the original source object to still be on the battlefield (CR 400.3, 400.7). The whole-line reader reserves the non-self entry form spelled “When” for this exact Dragon-return frame (CR 603.1, 603.6a).
+
 A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one eligible creature onto the battlefield through the awaited move. The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
 
 `DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).

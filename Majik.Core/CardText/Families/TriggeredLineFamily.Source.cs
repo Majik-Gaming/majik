@@ -97,7 +97,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         if (t.OneOrMore) flags.Add("OneOrMore: true");
         if (t.PrintedReference is not null) flags.Add($"PrintedReference: {writer.Self(t.PrintedReference)}");
         if (t.Under) flags.Add("Under: true");
-        return $"new TriggerDef.ObjectEnters(TriggerPlayer.{t.Whose}, {what}{string.Concat(flags.Select(flag => ", " + flag))})";
+        var wording = t.SaysWhen ? " { SaysWhen = true }" : "";
+        return $"new TriggerDef.ObjectEnters(TriggerPlayer.{t.Whose}, {what}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
     }
 
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
@@ -112,7 +113,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",
-        TriggerDef.ObjectEnters { IsLandfall: true, Under: false } => "TriggerDef.ObjectEnters.Landfall",
+        TriggerDef.ObjectEnters { IsLandfall: true, Under: false, SaysWhen: false } => "TriggerDef.ObjectEnters.Landfall",
         TriggerDef.ObjectEnters t => ObjectEnters(t, writer),
         TriggerDef.CombatDamageSelf t => $"new TriggerDef.CombatDamageSelf(TriggerPlayer.{t.To}"
             + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),

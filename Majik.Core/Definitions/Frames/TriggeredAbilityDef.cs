@@ -244,6 +244,9 @@ public abstract partial record TriggerDef : IDefinitionData
     public sealed record ObjectEnters(TriggerPlayer Whose, ObjectFilter What, bool Another = false, bool OrSelf = false,
         bool OneOrMore = false, string? PrintedReference = null, bool Under = false) : TriggerDef
     {
+        /// <summary>Whether a single entry is introduced with "When" in the printed line.</summary>
+        public bool SaysWhen { get; init; }
+
         /// <summary>"Whenever a land you control enters": landfall, the record of the pool's thirty landfall lines.</summary>
         public static ObjectEnters Landfall { get; } = new(TriggerPlayer.You, ObjectFilter.Is(CardType.Land));
 
