@@ -5,7 +5,10 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Costs;
 
 /// <summary>CR 702.175b and 607.2i. The printed ability a payment belongs to, even when two instances charge the same mana.</summary>
-internal readonly record struct OffspringPayment(string PrintedName, int Instance, ManaCost Cost);
+internal readonly record struct OffspringPayment(string PrintedName, int Instance, ManaCost Cost)
+{
+    public OffspringAdditionalCost OfferFor(ICard card) => new(card, this);
+}
 
 /// <summary>CR 702.175a and 601.2f. One optional Offspring payment in the spell's total cost.</summary>
 public sealed class OffspringAdditionalCost : IAddsManaToTotalCost

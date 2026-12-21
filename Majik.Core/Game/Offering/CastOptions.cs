@@ -211,7 +211,7 @@ internal static class CastOptions
         foreach (var payment in printed)
         {
             var count = choices.Count;
-            var cost = new OffspringAdditionalCost(option.Card, payment);
+            var cost = payment.OfferFor(option.Card);
             var label = $"Offspring {Braces(cost.Cost)}";
             if (printed.Length > 1) label += $" (instance {payment.Instance + 1})";
             for (var i = 0; i < count; i++)
