@@ -552,6 +552,10 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public Seq<TargetSpec> Targets { get; }
 
+    /// <summary>Choose one mode that this ability of this object has not already chosen this turn
+    /// (CR 400.7, 603.3c, 700.2b).</summary>
+    public bool EachModeOncePerTurn { get; init; }
+
     internal int TargetRequestCount => Effect is EffectDef.Modal modal
         ? modal.Modes.Sum(mode => mode.Targets.Count) : Targets.Count;
 
@@ -612,14 +616,17 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// id sequence, replay slots or clock. The frame is the whole of the ability, so the one built over the
     /// copy's bearer is the one the live game built (CR 113.7a, 603.3a); its program is this frame.
     /// </summary>
-    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, OptionalTriggerPrompt? restoredPrompt = null)
+    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, TriggerProgram.FrameProgram? carriedProgram = null)
     {
         var effect = Effect;
+        if (EachModeOncePerTurn && (effect is not EffectDef.Modal || card is not Card))
+            throw new InvalidOperationException("Per-turn mode choices require a typed choose-one ability of a card.");
         var targetRequests = Targets.Select(spec => TargetRequest.For(spec, effect)).ToList();
         var modeRequest = effect is EffectDef.Modal modal ? BindModes(modal, targetRequests) : null;
         OptionalTriggerPrompt? prompt = null;
         if (Optional)
         {
+            var restoredPrompt = carriedProgram?.Optional;
             if (OptionalCastCounters is { } put)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
             else if (CanOfferOptionalDraw)
@@ -644,7 +651,7 @@ public sealed record TriggeredAbilityDef : FrameDef
 
         var condition = When.Bind(card, builtFor);
         if (RequiredAnchor is { } anchor) condition = new LinkedAnchorCondition(anchor, condition);
-        return new TriggeredAbility(
+        var trigger = new TriggeredAbility(
             source: card, controller: builtFor, condition: condition,
             targets: null,
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
@@ -655,12 +662,15 @@ public sealed record TriggeredAbilityDef : FrameDef
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
         {
-            Program = TriggerProgram.OfFrame(this, prompt),
             IsReflexive = When is TriggerDef.Reflexive,
             ReadsCastSpellPower = When is TriggerDef.SpellCast && effect.ReadsCastSpellPower,
             // CR 702.1. The keyword supplied the ability.
             KeywordName = effect.TriggerKeyword,
         };
+        trigger.Program = carriedProgram ?? (EachModeOncePerTurn
+            ? new TriggerProgram.ModeHistoryFrameProgram(this, trigger.Id, modeRequest!.Modes.Count)
+            : TriggerProgram.OfFrame(this, prompt));
+        return trigger;
     }
 
     // CR 603.3c, 700.2b: the existing announcement asks for the selected mode before the trigger is stacked.
