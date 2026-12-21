@@ -1112,3 +1112,6 @@ Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs	Majik.Core.
 Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Exact whole effect and generated trigger rule
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
 Majik.Core/Costs/SplitCardCastCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned split half
+Majik.Core/Simulation/StandingRegistrations.cs	Majik.Core.Tests	class	Simulation.StackForkKnownGapsTests	-	Report unsupported delayed registrations before running a fork
+Majik.Core/Simulation/StandingRegistrations.cs	Majik.Core.Tests	class	Simulation.TriggeredAbilitiesInACopyInAGameTests	-	Verify delayed registrations and turn expiry alongside standing triggers
+Majik.Core/Simulation/StandingRegistrations.cs	Majik.Core.Api.Tests	class	BlockTriggersInAGameTests	-	Report the omitted end-of-combat destroy while preserving live resolution
