@@ -21,7 +21,10 @@ public static class MindDrillAssailantFactory
         card.SetController(owner);
         card.DefinePowerToughnessModifier(new PowerToughnessModifier(
             static ctx => IsThresholdActive(ctx.You) ? 3 : 0,
-            static _ => 0));
+            static _ => 0)
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
         return card;
     }
 

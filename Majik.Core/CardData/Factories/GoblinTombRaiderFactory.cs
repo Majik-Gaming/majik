@@ -25,11 +25,17 @@ public static class GoblinTombRaiderFactory
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         card.DefinePowerToughnessModifier(new PowerToughnessModifier(
             static ctx => ControlsArtifact(ctx.You) ? ArtifactBonusPower : 0,
-            static _ => 0));
+            static _ => 0)
+        {
+            PaymentRead = PaymentCharacteristicRead.Artifacts,
+        });
 
         card.AddAbility(new ConditionalSelfGrant(
             new KeywordAbility("Haste", card, owner), static source => source.Controller is { } controller && ControlsArtifact(controller),
-            keyword: null, "As long as you control an artifact, this creature gets +1/+0 and has haste.", "Haste"));
+            keyword: null, "As long as you control an artifact, this creature gets +1/+0 and has haste.", "Haste")
+        {
+            PaymentRead = PaymentCharacteristicRead.Artifacts,
+        });
         return card;
     }
 

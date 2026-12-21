@@ -20,7 +20,10 @@ public static class CourtHomunculusFactory
         card.AddCardType(CardType.Artifact);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => ControlsAnotherArtifact(ctx.You, ctx.Self) ? Bonus : 0));
+        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => ControlsAnotherArtifact(ctx.You, ctx.Self) ? Bonus : 0) with
+        {
+            PaymentRead = PaymentCharacteristicRead.OtherArtifacts,
+        });
         return card;
     }
 

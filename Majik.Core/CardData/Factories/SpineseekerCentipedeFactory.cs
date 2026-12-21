@@ -24,7 +24,10 @@ public static class SpineseekerCentipedeFactory
         card.SetController(owner);
         card.DefinePowerToughnessModifier(new PowerToughnessModifier(
             static ctx => IsDeliriumActive(ctx.You) ? 1 : 0,
-            static ctx => IsDeliriumActive(ctx.You) ? 2 : 0));
+            static ctx => IsDeliriumActive(ctx.You) ? 2 : 0)
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
 
         Permanent source = card;
         var search = new Effect("Search for a basic land", async ctx =>

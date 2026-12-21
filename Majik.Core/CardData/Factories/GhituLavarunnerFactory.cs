@@ -25,11 +25,17 @@ public static class GhituLavarunnerFactory
         card.SetController(owner);
         card.DefinePowerToughnessModifier(new PowerToughnessModifier(
             static ctx => SpellThreshold(ctx.You) ? BonusPower : 0,
-            static _ => 0));
+            static _ => 0)
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
 
         card.AddAbility(new ConditionalSelfGrant(
             new KeywordAbility("Haste", card, owner), static source => source.Controller is { } controller && SpellThreshold(controller),
-            keyword: null, "As long as there are two or more instant and/or sorcery cards in your graveyard, this creature gets +1/+0 and has haste.", "Haste"));
+            keyword: null, "As long as there are two or more instant and/or sorcery cards in your graveyard, this creature gets +1/+0 and has haste.", "Haste")
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
         return card;
     }
 

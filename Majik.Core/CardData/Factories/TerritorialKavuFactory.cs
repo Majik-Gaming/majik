@@ -65,7 +65,10 @@ public static class TerritorialKavuFactory
         card.SetController(owner);
 
         // CR 604.3 — characteristic-defining ability: the card's own, in every zone.
-        card.DefinePowerToughness(CharacteristicPowerToughness.Each(static ctx => ctx.Domain));
+        card.DefinePowerToughness(CharacteristicPowerToughness.Each(static ctx => ctx.Domain) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Domain,
+        });
 
         var attackTrigger = new TriggeredAbility(
             source: card,

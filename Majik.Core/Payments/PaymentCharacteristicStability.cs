@@ -32,13 +32,16 @@ internal static class PaymentCharacteristicStability
             if (definition is null) return false;
             var anchor = (effect as IDefinedEffect)?.Anchor ?? effect.Source;
             var source = (effect as StaticAbilityEffect)?.StaticSource ?? anchor;
-            var opaque = effect is not IDefinedEffect && effect.PaymentDefinition is null
-                || effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null }
-                || effect is DefinedEffect { Grant.While: not null };
+            var legacyRead = effect.PaymentRead;
+            var opaque = legacyRead is null && (effect is not IDefinedEffect && effect.PaymentDefinition is null
+                || effect is DefinedStaticEffect { SelfGrant: not null }
+                || DefinedEffects.GrantOf(effect)?.While is not null)
+                || DefinedEffects.GrantOf(effect) is { BuiltFrom: not null } or { Candidates: not null };
             var leaves = Departs(source) || Departs(effect.PaymentRecipient)
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs);
-            AddDefinition(definition, anchor, opaque || leaves);
+            AddDefinition(definition, anchor, opaque || leaves || LegacyReadVaries(legacyRead, anchor),
+                legacyRead?.Reads ?? CharacteristicSet.None);
         }
 
         // Legacy callbacks have a known write even when their inputs are opaque.
@@ -47,11 +50,11 @@ internal static class PaymentCharacteristicStability
             writers.Add(new(PowerAndToughness, CharacteristicSet.None, Varies: true));
         foreach (var card in game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>())
         {
-            if (card.PowerToughnessModifier is not null) writers.Add(new(PowerAndToughness, CharacteristicSet.None, Varies: true));
+            if (card.PowerToughnessModifier is { } modifier) AddLegacyPower(modifier.PaymentRead, card);
             if (card.CharacteristicPowerToughness is not { } cda) continue;
-            var count = cda.SourceIndependentCount;
-            writers.Add(new(PowerAndToughness, count?.Reads ?? CharacteristicSet.None,
-                count is null || QuantityVaries(count, card)));
+            if (cda.SourceIndependentCount is { } count)
+                writers.Add(new(PowerAndToughness, count.Reads, QuantityVaries(count, card)));
+            else AddLegacyPower(cda.PaymentRead, card);
         }
 
         // Follow selector and formula reads transitively. Keep this independent
@@ -77,10 +80,18 @@ internal static class PaymentCharacteristicStability
 
         bool Departs(ICard? card) => card is not null && departures?.Contains(card) == true;
 
-        void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, bool varies)
+        void AddLegacyPower(PaymentCharacteristicRead? read, Permanent card) =>
+            writers.Add(new(PowerAndToughness, read?.Reads ?? CharacteristicSet.None,
+                read is null || LegacyReadVaries(read, card)));
+
+        bool LegacyReadVaries(PaymentCharacteristicRead? read, Permanent? anchor) => read is not null
+            && ((read.Inputs & changes) != 0 || read.Objects is { } objects && SelectorVaries(objects, anchor));
+
+        void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, bool varies,
+            CharacteristicSet legacyReads = CharacteristicSet.None)
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
-                | CharacteristicSet.Controller;
+                | CharacteristicSet.Controller | legacyReads;
             varies |= SelectorVaries(definition.Affects, anchor);
             if (definition.Duration is DurationDef.Conditional conditional)
                 foreach (var term in conditional.Conditions)

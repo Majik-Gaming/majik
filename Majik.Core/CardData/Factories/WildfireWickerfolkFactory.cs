@@ -21,7 +21,10 @@ public static class WildfireWickerfolkFactory
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => IsDeliriumActive(ctx.You) ? 1 : 0));
+        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => IsDeliriumActive(ctx.You) ? 1 : 0) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
 
         card.AddAbility(new ConditionalSelfGrant(
             new KeywordAbility("Trample", card, owner), static source => source.Controller is { } controller && IsDeliriumActive(controller),

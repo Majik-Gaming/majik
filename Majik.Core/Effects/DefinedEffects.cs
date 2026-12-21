@@ -428,6 +428,7 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     private readonly bool _namesSource;
     private ContinuousEffectsService? _service;
     internal ConditionalSelfGrant? SelfGrant { get; init; }
+    internal override PaymentCharacteristicRead? PaymentRead => SelfGrant?.PaymentRead;
     internal override ZoneType StaticSourceZone { get; }
 
     internal DefinedStaticEffect(
