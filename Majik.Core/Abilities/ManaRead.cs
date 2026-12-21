@@ -31,16 +31,19 @@ internal enum PaymentReadInputs
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None,
-    bool readsStaticAbilityPresence = false, CharacteristicSet characteristics = CharacteristicSet.None)
+    bool basicLandTypesOnly = false, bool isNever = false, ObjectFilter? controlledPermanent = null,
+    PaymentReadInputs inputs = PaymentReadInputs.None, bool readsStaticAbilityPresence = false,
+    ViewSelector? boardSelection = null, CharacteristicSet characteristics = CharacteristicSet.None)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
+    internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal PaymentReadInputs Inputs => inputs;
-    internal CharacteristicSet Characteristics => characteristics;
     internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
+    internal ViewSelector? BoardSelection => boardSelection;
+    internal CharacteristicSet Characteristics => characteristics;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
@@ -65,9 +68,11 @@ internal static class ManaRead
     /// units of each type as cards are removed, so the opening output bounds it
     /// (CR 601.2g, 605.3a). Set <paramref name="readsStaticAbilityPresence"/>
     /// only when the read uses which static abilities are present, independently
-    /// of taps, counters and the controller's resources.</summary>
+    /// of taps, counters and the controller's resources. A <paramref name="readOnly"/>
+    /// filter describes every object and characteristic that the callback uses;
+    /// the callback's result must stay fixed when that selected set stays fixed.</summary>
     internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate,
-        bool readsStaticAbilityPresence = false) =>
+        bool readsStaticAbilityPresence = false, ObjectFilter? readOnly = null) =>
         new ManaRead<T>(ManaReadFrom.Battlefield, state =>
         {
             // A preview of a card outside the battlefield uses its owner. In
@@ -75,7 +80,8 @@ internal static class ManaRead
             var controller = source.Controller ?? (source.Zone == Zones.ZoneType.Battlefield ? null : source.Owner);
             var cards = controller?.Zones.Battlefield.GetCards() ?? [];
             return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
-        }, readsStaticAbilityPresence: readsStaticAbilityPresence).Live;
+        }, readsStaticAbilityPresence: readsStaticAbilityPresence,
+            boardSelection: readOnly is null ? null : ControlledSelection(readOnly)).Live;
 
     /// <summary>CR 109.5 — a read of "your graveyard": its controller's.
     /// <paramref name="evaluate"/> must not give more for fewer cards: the
@@ -158,36 +164,40 @@ internal static class ManaRead
             return controller is not null
                 && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
                     beforeActivation: true, basicLandTypesOnly) == true;
-        }, through, basicLandTypesOnly, inputs: InputsOf(filter),
-            characteristics: filter.Reads | CharacteristicSet.Controller).Live;
+        }, through, basicLandTypesOnly, controlledPermanent: filter, inputs: InputsOf(filter),
+            boardSelection: ControlledSelection(filter), characteristics: filter.Reads | CharacteristicSet.Controller).Live;
     }
 
-    // A null result means the projected characteristics are unknown. A resolving
-    // output can't treat that as a false condition and promise the lower amount.
     internal static bool? ReadControlledPermanents(Permanent source, ObjectFilter filter, Player controller,
         Sublayer through, bool needsBoardFacts, ManaPaymentState? state, bool beforeActivation, bool basicLandTypesOnly = false)
     {
         if (state?.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
         {
             var view = projected.View;
-            if (beforeActivation)
+            var bearerKnown = !beforeActivation || projected.IsKnown(source.Ref, CharacteristicSet.Controller);
+            if (beforeActivation && (!view.TryGet(source.Ref, out var bearer)
+                || bearerKnown && bearer.Controller != state.Payer.Ref))
+                return false;
+
+            var uncertain = !bearerKnown;
+            if (bearerKnown)
             {
-                if (!projected.IsKnown(source.Ref, CharacteristicSet.Controller)) return null;
-                if (!view.TryGet(source.Ref, out var bearer) || bearer.Controller != state.Payer.Ref)
-                    return false;
+                var scope = new EffectScope(view, source.Ref, state.Payer.Ref);
+                foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
+                {
+                    var known = projected.IsKnown(index, CharacteristicSet.Controller);
+                    if (known && view.Row(index).Controller != scope.You) continue;
+                    var matches = projected.Matches(filter, scope, index);
+                    if (known && matches == true) return true;
+                    uncertain |= matches is null || !known && matches == true;
+                }
             }
-            var scope = new EffectScope(view, source.Ref, state.Payer.Ref);
-            var uncertain = false;
-            foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
-            {
-                var knownController = projected.IsKnown(index, CharacteristicSet.Controller);
-                if (knownController && view.Row(index).Controller != scope.You) continue;
-                var matches = projected.Matches(filter, scope, index);
-                if (matches is false) continue;
-                if (knownController && matches == true) return true;
-                uncertain = true;
-            }
-            return uncertain ? null : false;
+
+            if (!uncertain) return false;
+            // CR 613. A pre-cost condition can keep its live value through a
+            // proved prefix. Unknown post-cost amounts retain their guarantee.
+            if (!beforeActivation || controller.Ref != state.Payer.Ref || !state.KeepsControlledRead(source, filter))
+                return null;
         }
 
         var live = new LiveScope(source, controller, source.ActiveEffects);
@@ -196,6 +206,9 @@ internal static class ManaRead
                 return true;
         return false;
     }
+
+    internal static ViewSelector ControlledSelection(ObjectFilter filter) =>
+        (ViewSelector)Selector.Permanents(filter & ObjectFilter.YouControl);
 
     // These facts are part of the position rather than the characteristic rows.
     internal static PaymentReadInputs InputsOf(ObjectFilter filter) => filter switch

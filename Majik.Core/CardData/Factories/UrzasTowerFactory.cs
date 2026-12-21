@@ -36,7 +36,8 @@ public static class UrzasTowerFactory
         land.AddAbility(new ManaAbility(
             source: land,
             controller: owner,
-            manaGenerator: ManaRead.Battlefield(abilitySource, cards => TronLandHelper.ComputeManaAddition(cards, CardSubtype.Tower))));
+            manaGenerator: TronLandHelper.Read(abilitySource, CardSubtype.Tower,
+                static cards => TronLandHelper.ComputeManaAddition(cards, CardSubtype.Tower))));
 
         return land;
     }

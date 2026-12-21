@@ -130,7 +130,7 @@ public sealed class ConditionalColorManaInAGameTests(ITestOutputHelper output)
     [Theory]
     [InlineData("Serra Ascendant", true, false, false)]
     [InlineData("Court Homunculus", false, true, false)]
-    [InlineData("Elvish Reclaimer", false, true, true)]
+    [InlineData("Elvish Reclaimer", false, false, true)] // CR 111.7: a departing Treasure cannot add a land card.
     [InlineData("Territorial Kavu", false, false, true)]
     public void LegacyPowerReadsStayFixedOnlyWhenTheirInputsDo(string writer, bool readsLife,
         bool readsTreasureDeparture, bool readsLandDeparture)

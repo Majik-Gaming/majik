@@ -15,7 +15,7 @@ internal sealed record PaymentCharacteristicRead(CharacteristicSet Fields = Char
 
     internal static PaymentCharacteristicRead Life { get; } = new(Inputs: PaymentReadInputs.Life);
     internal static PaymentCharacteristicRead Graveyard { get; } = new(CharacteristicSet.Types,
-        Objects: (ViewSelector)Selector.CardsIn(ZoneType.Graveyard));
+        Objects: (ViewSelector)Selector.CardsIn(ZoneType.Graveyard, !ObjectFilter.Token));
     internal static PaymentCharacteristicRead Artifacts { get; } = Battlefield(ObjectFilter.Is(CardType.Artifact));
     internal static PaymentCharacteristicRead OtherArtifacts { get; } = Battlefield(ObjectFilter.Is(CardType.Artifact) & ObjectFilter.Other);
     internal static PaymentCharacteristicRead Domain { get; } = Battlefield(ObjectFilter.Is(CardType.Land),

@@ -103,14 +103,16 @@ public sealed partial class ManaPaymentResolver
     /// produce is the same through the payment (CR 106.7). When
     /// <paramref name="tapGrantsStay"/>, the search has proved that no
     /// activation changes the characteristics granting a tap (CR 613.1f).</summary>
-    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay, bool tapGrantsStay = false) =>
+    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay,
+        bool tapGrantsStay = false, OpeningReads? openingReads = null) =>
         abilities.All(ability =>
         {
-            var fixedRead = landsStay && ReadsReflected(ability) || tapGrantsStay && ChecksTapGrant(ability);
+            var fixedRead = landsStay && ReadsReflected(ability) || tapGrantsStay && ChecksTapGrant(ability)
+                || openingReads?.Varies(ability) == false;
             return ability.TapsAsCost
                 && (IsFree(ability) && (fixedRead || ManaPaymentState.ReasonFor(ability) == OrderedReason.None)
                     || ManaPaymentState.IsOrderFree(ability) || ManaPaymentState.ReadsTheBoardFirst(ability))
-                && !ManaPaymentState.HasVariableOutput(ability)
+                && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)
                 // An opaque read must be a tap that can go first.
                 && (ManaPaymentState.ReadsTheBoardFirst(ability)
                     || !ManaPaymentState.HasOpaqueRead(ability)
@@ -397,11 +399,12 @@ public sealed partial class ManaPaymentResolver
     /// when one of them cannot be activated (the life reserved for a Phyrexian
     /// symbol cannot be paid).</summary>
     private static ManaPaymentState? After(ManaPaymentState state, IReadOnlyList<IManaAbility> steps,
-        ManaSpendContext? spend, bool keepLastLife, int reservedLife)
+        ManaSpendContext? spend, bool keepLastLife, int reservedLife, OpeningReads? openingReads = null)
     {
         foreach (var step in steps)
         {
-            var next = state.Advance(step, spend, keepLastLife: keepLastLife, reservedLife: reservedLife)
+            var next = state.Advance(step, spend, keepLastLife: keepLastLife, reservedLife: reservedLife,
+                    openingReads: openingReads)
                 .Select(advanced => advanced.After).FirstOrDefault();
             if (next is null) return null;
             state = next;

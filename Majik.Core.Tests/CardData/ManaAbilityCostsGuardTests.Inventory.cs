@@ -60,7 +60,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     private sealed record PrintedMode(PrintedLine Printed, bool Tap, ManaCost? Mana, int Life, int Energy,
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
-        ObjectFilter? DoubledAfterCosts = null);
+        ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null);
 
     [Fact]
     public void PrintedManaLineInventory_IsExactAndOnlyShrinks()
@@ -223,12 +223,19 @@ public sealed partial class ManaAbilityCostsGuardTests
             doubled = ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4);
             tail = "";
         }
+        ObjectFilter? controlled = null;
+        if (printed.Text.StartsWith("Ferocious — {T}: Add ", StringComparison.Ordinal)
+            && tail == "Activate only if you control a creature with power 4 or greater.")
+        {
+            controlled = ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4);
+            tail = "";
+        }
         var unknown = outputs.Length == 0 ? "unverified output expression"
             : unknownCost ? "unverified cost component"
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
-            reads, spellFilter, doubled);
+            reads, spellFilter, controlled, doubled);
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -356,9 +363,11 @@ public sealed partial class ManaAbilityCostsGuardTests
 
     private static bool MatchesCostsAndConditions(PrintedMode mode, IManaAbility bound, bool provedSelfSacrifice)
     {
-        // A read set is bound only by an ability that reads that very set; any other line only by one whose
-        // condition reads nothing of the game.
+        // An explicit set or activation restriction needs an installed read of that exact declaration.
+        // A line without either does not have an activation restriction that reads the game.
         if (mode.Reads is { } reads ? (bound as ManaAbility)?.Reads != reads
+                : mode.ControlledPermanent is { } controlled ? bound is not ManaAbility { ConditionIsOutput: false } restricted
+                    || restricted.ConditionRead?.ControlledPermanent != controlled
                 : bound is ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }) return false;
         if (bound is ManaAbility { HasOpaqueCondition: true }) return false;
         var cost = bound.ExtraCost;

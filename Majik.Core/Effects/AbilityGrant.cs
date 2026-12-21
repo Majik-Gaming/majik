@@ -144,7 +144,7 @@ internal sealed class AbilityGrant
     // permanents receive the grant, including counter and control changes.
     internal bool ZoneMembershipInputs { get; set; }
 
-    internal bool HasOpaquePaymentInputs(bool hasTypedCondition) => !hasTypedCondition && While is not null
+    internal bool HasOpaquePaymentInputs => !DefinedStaticEffect.FixedGrantCondition(While)
         || !ZoneMembershipInputs && (BuiltFrom is not null || Candidates is not null);
 
     /// <summary>The ability is one a copy effect gives (CR 707.2): a copiable

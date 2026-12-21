@@ -19,10 +19,11 @@ namespace Majik.Core.Definitions;
 /// carries it. <paramref name="SpendOnly"/> restricts the fixed outputs to casting a creature spell of a named
 /// creature type (CR 106.4).
 /// <paramref name="DoubleOutputIf"/> doubles a single selected color after paying the tap cost (CR 605.3b, 608.2h).
+/// <paramref name="ActivationCondition"/> is read immediately before paying the tap cost (CR 602.5b, 605.3a).
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, CostSpellFilter? SpendOnly = null,
-    ConditionDef.YouControl? DoubleOutputIf = null) : FrameDef
+    ConditionDef.YouControl? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null) : FrameDef
 {
     internal override void Materialize(FrameBuildContext context)
     {
@@ -33,8 +34,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         if (Set is not null)
         {
             if (Outputs.Count > 0 || Price is not null || DamageToController != 0 || SpendOnly is not null
-                || DoubleOutputIf is not null)
-                throw new InvalidOperationException("A tap mana frame of a set cannot carry a printed output, price, damage rider, spending restriction or conditional output.");
+                || ActivationCondition is not null || DoubleOutputIf is not null)
+                throw new InvalidOperationException("A tap mana frame of a set cannot carry a printed output, price, damage rider, spending restriction, activation condition or conditional output.");
             foreach (var ability in OutputSetMana.Abilities((Permanent)context.Card, context.Owner, Set, Rider)) context.Add(ability);
             return;
         }
@@ -46,7 +47,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
     {
         if (DoubleOutputIf is { } doubleOutput)
         {
-            if (Price is not null || DamageToController != 0 || Rider is not null || SpendOnly is not null
+            if (ActivationCondition is not null || Price is not null || DamageToController != 0 || Rider is not null || SpendOnly is not null
                 || source is not Permanent permanent || Outputs.Count == 0 || Outputs.Distinct().Count() != Outputs.Count
                 || Outputs.Any(output => output is not ("{W}" or "{U}" or "{B}" or "{R}" or "{G}")))
                 throw new InvalidOperationException("Conditional doubled output requires distinct choices of a single colored mana and only a tap cost.");
@@ -57,14 +58,15 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         }
         var price = Price is null ? null : ManaCost.Parse(Price.Cost);
         var damage = DamageToController > 0 ? ManaAbilityCosts.DealsDamage(DamageToController) : null;
+        var canActivate = ActivationCondition is { } condition ? ManaRead.Controls((Permanent)source, condition.Filter) : null;
         var rider = Rider?.Build((Permanent)source);
         var restriction = SpendOnly is { } filter ? SpendRestriction.ForCreatureSpell(filter) : null;
         foreach (var output in Outputs)
         {
             var mana = ManaCost.Parse(output);
-            var ability = price is not null ? ManaAbility.ForManaAndTap((Permanent)source, controller, mana, price)
-                : damage is not null ? new ManaAbility(source, controller, mana, null, damage)
-                : new ManaAbility(source, controller, mana);
+            var ability = price is not null ? ManaAbility.ForManaAndTap((Permanent)source, controller, mana, price, canActivate)
+                : damage is not null ? new ManaAbility(source, controller, mana, canActivate, damage)
+                : new ManaAbility(source, controller, mana, canActivate);
             ability.Rider = rider;
             if (restriction is not null) ability.RestrictSpending(restriction);
             yield return ability;
