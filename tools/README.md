@@ -141,8 +141,8 @@ this, check the agent on the pull request and replace it only if it has stopped.
 on, is in the merge queue, or has the label `shepherd` (the way a pull request with
 auto-merge off opts in); also one the queue dropped in the last 6 hours. Pull request
 numbers on the command line limit the pass to them. The holder handles refreshes and
-triage on a pull request labelled `hold`, even when it is named on the command line (on a draft the
-label changes nothing).
+triage on a pull request labelled `hold`, even when it is named on the command line (a held draft is
+not refreshed either).
 The shepherd reports `HELD <number> conflicts with main; the holder refreshes (head <sha7>, notify its reviewer now)` once per head
 commit. It reports `WAKE ... held head changed` when the head moves, unless a review is live or the approval already
 names the new head. A review is live here from a trusted, unedited `review:start` (the held quiet timer's rules) until
@@ -200,7 +200,8 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `OK <what>` | It reads again |
 | `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates refusals that went on after the waits, or a startup error. Read the preceding error before restarting |
 
-**Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never refreshed, labelled or commented on.
+**Drafts** (`Majik-Gaming/majik.project#203`) are their builder's: never labelled or commented on, and refreshed only when they
+conflict with `main` (above).
 Every open draft is read. A draft with successful `build-test` and `dco`, all other checks successful, neutral or
 skipped, and GitHub reporting `MERGEABLE` with no conflict gets `READY` once per head. The `needs-agent` label
 or a review-start comment (beginning `<!-- review:start -->`) suppresses the event.

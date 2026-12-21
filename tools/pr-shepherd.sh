@@ -53,7 +53,7 @@
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
 # "needs-agent" (an agent has it) or a review is live; the label "hold" does
-# not hide a draft (a draft is never refreshed, so "hold" changes nothing on it).
+# not hide a draft (it still gets READY, though "hold" stops its conflict refresh).
 # Returning a pull request to draft ends its earlier review (#6214). The next
 # green head is READY like any other draft, including after a hold or an approval
 # for an older head. The poll reads the newest conversion to draft with the open
