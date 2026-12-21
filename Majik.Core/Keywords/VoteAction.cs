@@ -26,7 +26,7 @@ internal sealed class VoteTally(IReadOnlyList<object> options, IReadOnlyList<Bal
 }
 
 /// <summary>
-/// CR 701.38a-d, 101.4b. The vote: each player, starting with the one the instruction names and going in turn order, chooses one of the
+/// CR 701.38a-b, 101.4b. The vote: each player, starting with the one the instruction names and going in turn order, chooses one of the
 /// choices, knowing the votes already cast. The only code that asks for a vote.
 /// </summary>
 internal static class VoteAction

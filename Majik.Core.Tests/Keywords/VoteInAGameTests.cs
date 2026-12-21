@@ -16,7 +16,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Tests.Keywords;
 
 /// <summary>
-/// CR 701.38a-d, 101.4b, 608.2c, 707.10, 800.4a and 800.4i: the public vote, proved in real games through a spell on the stack.
+/// CR 701.38a-b, 101.4b, 608.2c, 707.10, 800.4a and 800.4i: the public vote, proved in real games through a spell on the stack.
 /// The cards that vote are built on it in later slices.
 /// </summary>
 public sealed class VoteInAGameTests

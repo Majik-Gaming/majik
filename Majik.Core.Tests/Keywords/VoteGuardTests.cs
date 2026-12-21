@@ -9,7 +9,7 @@ using Xunit;
 namespace Majik.Core.Tests.Keywords;
 
 /// <summary>
-/// CR 701.38 — a vote has one procedure, <c>VoteAction</c>: nothing else marks a question as a ballot. And every pool card that
+/// CR 701.38c — a vote has one procedure, <c>VoteAction</c>: nothing else marks a question as a ballot. And every pool card that
 /// uses voting is listed with the slice of the voting item (Project item 348769476) that owns it, so a card added by a data
 /// refresh is not missed.
 /// </summary>
