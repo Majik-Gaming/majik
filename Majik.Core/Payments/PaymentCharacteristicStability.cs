@@ -6,6 +6,7 @@ using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Payments;
@@ -20,7 +21,8 @@ internal static class PaymentCharacteristicStability
     internal const PaymentReadInputs TapChanges = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
 
     internal static bool IsFixed(Player payer, CharacteristicSet reads, PaymentReadInputs changes,
-        bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null, bool manaTriggers = false)
+        bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null,
+        bool manaTriggers = false, bool payerPowerOnly = false)
     {
         if (payer.Game is not { } game) return true;
         var hasDepartures = departures is { Count: > 0 };
@@ -29,7 +31,9 @@ internal static class PaymentCharacteristicStability
             .Select(effect => (Effect: effect, Definition: (effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint))
             .ToArray();
         Dictionary<ICard, CharacteristicSet>? writesByDeparture = null;
+        Dictionary<ICard, CharacteristicSet>? unfilteredWritesByCard = null;
         var writers = new List<Writer>();
+        var hasCopy = false;
         foreach (var (effect, definition) in effects)
         {
             if (definition is null) return false;
@@ -43,7 +47,8 @@ internal static class PaymentCharacteristicStability
             var leaves = Departs(source) || Departs(effect.PaymentRecipient)
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs);
-            AddDefinition(definition, anchor, opaque || leaves || LegacyReadVaries(legacyRead, anchor),
+            var you = hasDepartures ? EffectController(effect, anchor) : null;
+            AddDefinition(definition, anchor, you, opaque || leaves || LegacyReadVaries(legacyRead, anchor, you),
                 legacyRead?.Reads ?? CharacteristicSet.None, (effect as DefinedEffect)?.Condition);
         }
 
@@ -51,14 +56,28 @@ internal static class PaymentCharacteristicStability
         // A creature's typed characteristic-defining count is the same read as a layer 7a formula.
         if ((changes & PaymentReadInputs.Counters) != 0)
             writers.Add(new(PowerAndToughness, CharacteristicSet.None, Varies: true));
+        // A legacy P/T modifier writes only on its bearer. Even an opposing
+        // bearer's power matters if another effect can read it (CR 613.8).
+        var otherPowerModifiers = new List<Writer>();
         foreach (var card in game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>())
         {
-            if (card.PowerToughnessModifier is { } modifier) AddLegacyPower(modifier.PaymentRead, card);
+            var you = hasDepartures ? FixedController(card) : null;
+            if (card.PowerToughnessModifier is { } modifier)
+            {
+                var writer = LegacyPower(modifier.PaymentRead, card, you);
+                if (payerPowerOnly && HasOtherController(card, payer, UnfilteredWritesOn(card)))
+                    otherPowerModifiers.Add(writer);
+                else
+                    writers.Add(writer);
+            }
             if (card.CharacteristicPowerToughness is not { } cda) continue;
             if (cda.SourceIndependentCount is { } count)
-                writers.Add(new(PowerAndToughness, count.Reads, QuantityVaries(count, card)));
-            else AddLegacyPower(cda.PaymentRead, card);
+                writers.Add(new(PowerAndToughness, count.Reads, QuantityVaries(count, card, you)));
+            else
+                writers.Add(LegacyPower(cda.PaymentRead, card, you));
         }
+        if (hasCopy || writers.Any(writer => (writer.Reads & PowerAndToughness) != 0))
+            writers.AddRange(otherPowerModifiers);
 
         // Follow selector and formula reads transitively. Keep this independent
         // of layer order: allowing an extra edge only keeps the ordered search.
@@ -84,19 +103,31 @@ internal static class PaymentCharacteristicStability
 
         bool Departs(ICard? card) => card is not null && departures?.Contains(card) == true;
 
-        void AddLegacyPower(PaymentCharacteristicRead? read, Permanent card) =>
-            writers.Add(new(PowerAndToughness, read?.Reads ?? CharacteristicSet.None,
-                read is null || LegacyReadVaries(read, card)));
+        Writer LegacyPower(PaymentCharacteristicRead? read, Permanent card, Player? you) =>
+            new(PowerAndToughness, read?.Reads ?? CharacteristicSet.None,
+                read is null || LegacyReadVaries(read, card, you));
 
-        bool LegacyReadVaries(PaymentCharacteristicRead? read, Permanent? anchor) => read is not null
-            && ((read.Inputs & changes) != 0 || read.Objects is { } objects && SelectorVaries(objects, anchor));
+        bool LegacyReadVaries(PaymentCharacteristicRead? read, Permanent? anchor, Player? you) => read is not null
+            && ((read.Inputs & changes) != 0 || read.Objects is { } objects && SelectorVaries(objects, anchor, you));
 
-        void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, bool varies,
+        Player? FixedController(ICard card) => (UnfilteredWritesOn(card) & CharacteristicSet.Controller) == 0
+            ? card.Controller ?? card.Owner
+            : null;
+
+        Player? EffectController(ContinuousEffect effect, Permanent? anchor) => effect switch
+        {
+            DefinedStaticEffect { StaticSourceZone: ZoneType.Graveyard } => anchor?.Owner,
+            DefinedStaticEffect when anchor is not null => FixedController(anchor),
+            DefinedEffect data => data.NamedPlayer ?? (anchor is null ? null : FixedController(anchor)),
+            _ => null,
+        };
+
+        void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, Player? you, bool varies,
             CharacteristicSet legacyReads = CharacteristicSet.None, BoundDuration? bound = null)
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
                 | CharacteristicSet.Controller | legacyReads;
-            varies |= SelectorVaries(definition.Affects, anchor);
+            varies |= SelectorVaries(definition.Affects, anchor, you);
             if (definition.Duration is DurationDef.Conditional conditional)
             {
                 varies |= hasDepartures && (bound?.DependsOnDepartureOf(departures!) ?? true);
@@ -119,6 +150,7 @@ internal static class PaymentCharacteristicStability
 
             foreach (var part in definition.Parts)
             {
+                hasCopy |= part is LayerPart.Copy;
                 var writes = part.Changes;
                 var (exact, writesHaste, triggers, statics) = AbilityWrites(part);
                 var restrictsMana = part is LayerPart.Rule { Change: RuleChange.CantActivate { ExcludesManaAbilities: false } };
@@ -126,53 +158,71 @@ internal static class PaymentCharacteristicStability
                 var formula = ManaCharacteristics.FormulaOf(part);
                 writers.Add(new(writes, selectionReads | part.Reads,
                     varies || part is LayerPart.Opaque or LayerPart.Text
-                        || QuantityVaries(formula?.Power, anchor) || QuantityVaries(formula?.Toughness, anchor),
+                        || QuantityVaries(formula?.Power, anchor, you) || QuantityVaries(formula?.Toughness, anchor, you),
                     exact, writesHaste, triggers, statics, restrictsMana));
 
                 foreach (var ability in StaticAbilitiesOf(part))
-                    AddDefinition(ability.Effect, null, varies || hasDepartures);
+                    AddDefinition(ability.Effect, null, null, varies || hasDepartures);
             }
         }
 
-        bool SelectorVaries(Selector selector, Permanent? anchor) => selector switch
+        bool SelectorVaries(Selector selector, Permanent? anchor, Player? you) => selector switch
         {
-            SourceSelector source => Departs(anchor) || FilterVaries(source.Filter),
-            AttachedToSelector attached => Departs(anchor?.AttachedTo) || FilterVaries(attached.Filter),
-            ZoneSelector zone => FilterVaries(zone.Filter) || hasDepartures
-                && (zone.Zone != ZoneType.Battlefield || DepartureCanMatch(zone.Filter)),
+            SourceSelector source => Departs(anchor) || FilterVaries(source.Filter, you),
+            AttachedToSelector attached => Departs(anchor?.AttachedTo) || FilterVaries(attached.Filter, you),
+            ZoneSelector zone => FilterVaries(zone.Filter, you) || hasDepartures
+                && (zone.Zone != ZoneType.Battlefield || DepartureCanMatch(zone.Filter, you)),
             _ => true,
         };
 
-        bool FilterVaries(ObjectFilter filter) =>
+        bool FilterVaries(ObjectFilter filter, Player? you) =>
             !filter.CanProjectMana || (ManaRead.InputsOf(filter) & changes) != 0
-            || hasDepartures && ReadsDepartingObjects(filter);
+            || hasDepartures && ReadsDepartingObjects(filter, you);
 
-        bool ReadsDepartingObjects(ObjectFilter filter) => filter switch
+        bool ReadsDepartingObjects(ObjectFilter filter, Player? you) => filter switch
         {
-            ObjectFilter.And(var first, var second) => ReadsDepartingObjects(first) || ReadsDepartingObjects(second),
-            ObjectFilter.Or(var first, var second) => ReadsDepartingObjects(first) || ReadsDepartingObjects(second),
-            ObjectFilter.Not(var inner) => ReadsDepartingObjects(inner),
-            ObjectFilter.ReadAs(_, var inner) => ReadsDepartingObjects(inner),
-            ObjectFilter.YouControlOne(var inner) => DepartureCanMatch(inner) || ReadsDepartingObjects(inner),
-            ObjectFilter.YouControlSeveral(_, var inner) => DepartureCanMatch(inner) || ReadsDepartingObjects(inner),
-            ObjectFilter.AnyOnTheBattlefield(var inner) => DepartureCanMatch(inner) || ReadsDepartingObjects(inner),
-            ObjectFilter.YouControlTotalPowerAtLeast => DepartureCanMatch(ObjectFilter.Is(CardType.Creature)),
-            ObjectFilter.WithAttached or ObjectFilter.DevotionBelow or ObjectFilter.IsTheAttachedHost
+            ObjectFilter.And(var first, var second) => ReadsDepartingObjects(first, you) || ReadsDepartingObjects(second, you),
+            ObjectFilter.Or(var first, var second) => ReadsDepartingObjects(first, you) || ReadsDepartingObjects(second, you),
+            ObjectFilter.Not(var inner) => ReadsDepartingObjects(inner, you),
+            ObjectFilter.ReadAs(var who, var inner) => ReadsDepartingObjects(inner, game.Players.FirstOrDefault(player => player.Ref == who)),
+            ObjectFilter.YouControlOne(var inner) => DepartureCanMatch(inner, you, onlyYours: true) || ReadsDepartingObjects(inner, you),
+            ObjectFilter.YouControlSeveral(_, var inner) => DepartureCanMatch(inner, you, onlyYours: true) || ReadsDepartingObjects(inner, you),
+            ObjectFilter.AnyOnTheBattlefield(var inner) => DepartureCanMatch(inner, you) || ReadsDepartingObjects(inner, you),
+            ObjectFilter.YouControlTotalPowerAtLeast => DepartureCanMatch(ObjectFilter.Is(CardType.Creature), you, onlyYours: true),
+            ObjectFilter.DevotionBelow devotion => departures!.Any(card => ContributesDevotion(card, you, devotion)),
+            ObjectFilter.WithAttached or ObjectFilter.IsTheAttachedHost
                 or ObjectFilter.SourceIsAttached or ObjectFilter.SharesTypeWithHost => true,
             _ => false,
         };
 
-        bool DepartureCanMatch(ObjectFilter filter) => departures!.Any(card => CouldMatch(filter, card));
-
-        bool CouldMatch(ObjectFilter filter, ICard card) => filter switch
+        bool ContributesDevotion(ICard card, Player? you, ObjectFilter.DevotionBelow devotion)
         {
-            ObjectFilter.And(var first, var second) => CouldMatch(first, card) && CouldMatch(second, card),
-            ObjectFilter.Or(var first, var second) => CouldMatch(first, card) || CouldMatch(second, card),
-            // An opening type can exclude a candidate only if no layer writes
-            // that field, including at an intermediate layer (CR 613.6).
-            ObjectFilter.HasCardType type when (PossibleWritesOn(card) & type.Reads) == 0 =>
+            var writes = UnfilteredWritesOn(card);
+            if (HasOtherController(card, you, writes)) return false;
+            // CR 700.5. A departing permanent contributes only symbols of
+            // the specified colors, unless a copy or other writer can give it those symbols.
+            return (writes & CharacteristicSet.ManaCost) != 0 || card is not Permanent permanent
+                || Game.Devotion.Symbols(ManaCost.Parse(permanent.GetEffectiveManaCost()), devotion.Colors.AsSpan()) != 0;
+        }
+
+        bool DepartureCanMatch(ObjectFilter filter, Player? you, bool onlyYours = false) => departures!.Any(card =>
+        {
+            var writes = PossibleWritesOn(card);
+            return !(onlyYours && HasOtherController(card, you, writes)) && CouldMatch(filter, card, you, writes);
+        });
+
+        bool CouldMatch(ObjectFilter filter, ICard card, Player? you, CharacteristicSet writes) => filter switch
+        {
+            ObjectFilter.And(var first, var second) => CouldMatch(first, card, you, writes) && CouldMatch(second, card, you, writes),
+            ObjectFilter.Or(var first, var second) => CouldMatch(first, card, you, writes) || CouldMatch(second, card, you, writes),
+            // An opening characteristic can exclude a candidate only if no
+            // layer can write it, including at an intermediate layer (CR 613.6).
+            ObjectFilter.ControlledByYou => !HasOtherController(card, you, writes),
+            ObjectFilter.PermanentManaValue value when (writes & value.Reads) == 0 && card is Permanent permanent =>
+                permanent.GetEffectiveManaValue() >= value.Minimum,
+            ObjectFilter.HasCardType type when (writes & type.Reads) == 0 =>
                 CurrentTypes.HasType(card, type.Type),
-            ObjectFilter.HasCardSubtype subtype when (PossibleWritesOn(card)
+            ObjectFilter.HasCardSubtype subtype when (writes
                 & (subtype.Reads | CharacteristicSet.Types | CharacteristicSet.Abilities)) == 0 =>
                 CurrentTypes.HasSubtype(card, subtype.Subtype),
             _ => true,
@@ -181,31 +231,53 @@ internal static class PaymentCharacteristicStability
         CharacteristicSet PossibleWritesOn(ICard card)
         {
             if (writesByDeparture?.TryGetValue(card, out var prior) == true) return prior;
-            var fields = CharacteristicSet.None;
-            foreach (var (effect, definition) in effects)
-            {
-                if (definition is null) return CharacteristicSet.All;
-                // An attachment's direct static effect applies only to its host
-                // (CR 611.3a). A static ability it grants may write elsewhere.
-                var affectsAnotherHost = effect is DefinedStaticEffect { Anchor.AttachedTo: { } host }
-                    && definition.Affects is AttachedToSelector && !ReferenceEquals(host, card);
-                foreach (var part in definition.Parts)
-                    if (!affectsAnotherHost || StaticAbilitiesOf(part).Any())
-                        fields |= PossibleWrites(part);
-            }
+            var fields = WritesOn(card, useFilters: true);
             (writesByDeparture ??= new(ReferenceEqualityComparer.Instance)).Add(card, fields);
             return fields;
         }
 
-        bool QuantityVaries(Quantity? quantity, Permanent? anchor) => quantity switch
+        CharacteristicSet UnfilteredWritesOn(ICard card)
+        {
+            if (unfilteredWritesByCard?.TryGetValue(card, out var prior) == true) return prior;
+            var fields = WritesOn(card, useFilters: false);
+            (unfilteredWritesByCard ??= new(ReferenceEqualityComparer.Instance)).Add(card, fields);
+            return fields;
+        }
+
+        CharacteristicSet WritesOn(ICard card, bool useFilters)
+        {
+            var writes = CharacteristicSet.None;
+            foreach (var (effect, definition) in effects)
+            {
+                if (definition is null) return CharacteristicSet.All;
+                var affectsCard = effect is not IDefinedEffect data || definition.Affects switch
+                {
+                    SourceSelector when data.Anchor is { } source => ReferenceEquals(source, card),
+                    AttachedToSelector when effect is DefinedStaticEffect { Anchor.AttachedTo: { } host } =>
+                        ReferenceEquals(host, card),
+                    // Prove filter exclusions against the wider set of writes.
+                    // Writers cannot exclude each other by assuming each other absent.
+                    ZoneSelector { Zone: ZoneType.Battlefield } zone when useFilters
+                        && (effect is DefinedStaticEffect || data.Anchor is null) =>
+                        CouldMatch(zone.Filter, card, EffectController(effect, data.Anchor), UnfilteredWritesOn(card)),
+                    _ => true,
+                };
+                // A granted static ability may write on a different object (CR 611.3a).
+                foreach (var part in definition.Parts)
+                    writes |= (affectsCard ? part.Changes : CharacteristicSet.None) | GrantedWrites(part);
+            }
+            return writes;
+        }
+
+        bool QuantityVaries(Quantity? quantity, Permanent? anchor, Player? you) => quantity switch
         {
             null or Quantity.Constant => false,
-            Quantity.CountOf count => SelectorVaries(count.Selector, anchor),
-            Quantity.CardTypesOf types => SelectorVaries(types.Selector, anchor),
-            Quantity.GreatestPowerOf greatest => SelectorVaries(greatest.Selector, anchor),
-            Quantity.GreatestManaValueOf greatest => SelectorVaries(greatest.Selector, anchor),
-            Quantity.Negated(var operand) => QuantityVaries(operand, anchor),
-            Quantity.Sum(var left, var right) => QuantityVaries(left, anchor) || QuantityVaries(right, anchor),
+            Quantity.CountOf count => SelectorVaries(count.Selector, anchor, you),
+            Quantity.CardTypesOf types => SelectorVaries(types.Selector, anchor, you),
+            Quantity.GreatestPowerOf greatest => SelectorVaries(greatest.Selector, anchor, you),
+            Quantity.GreatestManaValueOf greatest => SelectorVaries(greatest.Selector, anchor, you),
+            Quantity.Negated(var operand) => QuantityVaries(operand, anchor, you),
+            Quantity.Sum(var left, var right) => QuantityVaries(left, anchor, you) || QuantityVaries(right, anchor, you),
             Quantity.UnspentMana => changes.HasFlag(PaymentReadInputs.UnspentMana),
             Quantity.LifeOfYou => changes.HasFlag(PaymentReadInputs.Life),
             Quantity.SourceCounterCount or Quantity.BandedByCounters => changes.HasFlag(PaymentReadInputs.Counters),
@@ -213,6 +285,10 @@ internal static class PaymentCharacteristicStability
             _ => true,
         };
     }
+
+    private static bool HasOtherController(ICard card, Player? you, CharacteristicSet writes) =>
+        you is not null && (writes & CharacteristicSet.Controller) == 0
+        && (card.Controller ?? card.Owner) is { } controller && controller.Ref != you.Ref;
 
     private static bool CouldApply(ContinuousEffect effect, IReadOnlySet<ICard>? departures)
     {
@@ -229,8 +305,9 @@ internal static class PaymentCharacteristicStability
         _ => [],
     };
 
-    private static CharacteristicSet PossibleWrites(LayerPart part) => part.Changes | StaticAbilitiesOf(part)
-        .SelectMany(ability => ability.Effect.Parts).Aggregate(CharacteristicSet.None, (fields, child) => fields | PossibleWrites(child));
+    private static CharacteristicSet GrantedWrites(LayerPart part) => StaticAbilitiesOf(part)
+        .SelectMany(ability => ability.Effect.Parts)
+        .Aggregate(CharacteristicSet.None, (fields, child) => fields | child.Changes | GrantedWrites(child));
 
     private static (bool Exact, bool Haste, bool ManaTriggers, bool StaticAbilities) AbilityWrites(LayerPart part) => part switch
     {

@@ -135,9 +135,9 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     /// <summary>CR 613. Check the facts a later activation reads while the
     /// independently grouped activations can only tap and move mana.</summary>
-    internal static bool HasFixedTapCharacteristics(Player payer, CharacteristicSet reads) =>
-        PaymentCharacteristicStability.IsFixed(payer, reads, PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana,
-            exactAbilities: true, haste: true);
+    internal static bool HasFixedTapCharacteristics(Player payer, CharacteristicSet reads, bool payerPowerOnly = false) =>
+        PaymentCharacteristicStability.IsFixed(payer, reads, PaymentCharacteristicStability.TapChanges,
+            exactAbilities: true, haste: true, payerPowerOnly: payerPowerOnly);
 
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
