@@ -130,7 +130,7 @@ public static class EntersAttacking
                 onEntry = (entrant, _) =>
                 {
                     if (ReferenceEquals(CombatStatus.Of(entrant), combat) && CanJoin(entrant, combat)
-                        && DestinationOf(destination.Defender) == destination)
+                        && DestinationOf(destination.Choice) == destination)
                         combat.PutAttacking(entrant, destination.Target);
                 };
 
@@ -167,7 +167,8 @@ public static class EntersAttacking
         bool CanMove() => !controller.HasLost && card.Zone == from && TrackedObject.StillNames(card, origin);
     }
 
-    private readonly record struct EntryDestination(object Defender, AttackTarget Target);
+    // The answer for one pending entrant, with its target identity held through commitment.
+    private readonly record struct EntryDestination(object Choice, AttackTarget Target);
 
     private readonly record struct ChosenDefender(Player Opponent, object Choice, AttackTarget Target)
     {

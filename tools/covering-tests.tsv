@@ -1225,6 +1225,7 @@ Majik.Core/Definitions/Frames/SpellCastOfChosenCreatureType.cs	Majik.Core.Api.Te
 Majik.Core/Definitions/Effects/CopyTriggeringSpell.cs	Majik.Core.Api.Tests	class	ChosenSubtypeSpellCopyReplayTests	-	Replay both sides of the original spell leaving the stack
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.ChosenSubtypeSpellCopyTests	-	Restore the exact cast occurrence and its paid choices in nested forks
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.DefendingPlayerGuardTests	-	CR 802.2: a destination choice belongs to one entrant
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	-	CR 508.4: entry observers see the new attack
 Majik.Core/Keywords/Ninjutsu.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	-	CR 702.49c: ninjutsu enters attacking the named defender
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
