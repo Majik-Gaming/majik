@@ -1,0 +1,93 @@
+{
+ "name": "parapet-thrasher-guards",
+ "pr": 6810,
+ "base": "1fd1c88bc26e1e7ddf1c293d12cdcef61c3bd439",
+ "head": "a0efd36e66a6c04b65a5a8d1da7a4900ed696d4a",
+ "digest": "5fb7f79689f41634e4d1ef5573df2b189195e7bbb7e69a29811fe91933fac565",
+ "logged": false,
+ "touched": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.ParapetThrasherInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.ParapetThrasherReplayTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.TriggeredLineProof"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.TriggeredLineProofTests"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Multiplayer.ParapetThrasherThreeSeatTests"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Simulation.TriggeredModeTurnHistoryTests"
+  }
+ ],
+ "expect": [
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Simulation.FrameProgramPoolGuardTests",
+   "methods": [
+    "EveryFrameOfADefinitionCard_IsBuiltAgainAsTheSameAbility_AndSelectedOnEveryRoute"
+   ],
+   "via": "path"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "DeckCardBehaviour.TargetTypesMatchPrintedTextGuardTests",
+   "methods": [
+    "EveryTargetRequirementOfAPlayableCard_IsOfferedTheTypesItsCardPrints"
+   ],
+   "via": "path"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.CombatKeywordCells",
+   "methods": [
+    "ThreeSeats"
+   ],
+   "via": "path"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof",
+   "methods": [
+    "EveryDeckCardsLineZero_IsTheProofs_OrListedWithAnItem",
+    "NoHandWrittenLineZeroClaim_OnADeckCard"
+   ],
+   "via": "path"
+  }
+ ],
+ "paths": [
+  "Majik.Core.Api.Tests/Families/TriggeredLineProofTests.cs",
+  "Majik.Core.Api.Tests/Families/TriggeredPartitions/ParapetThrasherInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/TriggeredPartitions/ParapetThrasherReplayTests.cs",
+  "Majik.Core.Tests/Multiplayer/ParapetThrasherThreeSeatTests.cs",
+  "Majik.Core.Tests/Simulation/TriggeredModeTurnHistoryTests.cs",
+  "Majik.Core/CardData/Catalog/Facts/partition-triggered--67726f757065642d6f70706f6e656e742d6d6f64616c.tsv",
+  "Majik.Core/CardData/Defined/Generated/ParapetThrasher.cs",
+  "Majik.Core/CardData/Records/parapet-thrasher.tsv",
+  "Majik.Core/CardData/three-seat-proofs.tsv",
+  "Majik.Core/CardText/Families/ExileTopForPlayFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredFrameFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs",
+  "Majik.Core/CardText/Families/TriggeredLineFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredPartitions/GroupedOpponentModalPartition.cs",
+  "Majik.Core/Definitions/DamagedPlayers.cs",
+  "Majik.Core/Definitions/Effects/DealDamage.cs",
+  "Majik.Core/Definitions/Effects/ExileTopForPlay.cs",
+  "Majik.Core/Definitions/Effects/Modal.cs",
+  "docs/reference/casting-and-abilities.md",
+  "tools/covering-tests.tsv"
+ ],
+ "run": 50741590791
+}

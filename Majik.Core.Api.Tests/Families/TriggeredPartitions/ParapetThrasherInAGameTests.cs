@@ -46,7 +46,6 @@ public sealed class ParapetThrasherInAGameTests
     [Theory]
     [InlineData(3)]
     [InlineData(4)]
-    [Validates(Name, 0)]
     [Validates(Name, 1)]
     [Validates(Name, 2, 1)]
     public async Task ADeckBuiltThrasherFliesAndGroupsItsDragonsByDamagedOpponent(int seats)
