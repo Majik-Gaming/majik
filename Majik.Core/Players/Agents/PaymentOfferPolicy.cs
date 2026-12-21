@@ -79,7 +79,10 @@ public static class PaymentOfferPolicy
 
             case UnpaidConsequence.ForgoBenefit:
             default:
-                if (hasOther) return false;
+                // An optional behold keeps the object but may disclose a hand card.
+                // Ask for a benefit the bot understands.
+                if (hasOther && !(mana == 0 && offer.OtherCosts is [Majik.Core.Costs.BeholdAdditionalCost]))
+                    return false;
                 return offer.Intent.HasAny(BotIntent.Burn | BotIntent.Buff | BotIntent.Reanimate
                     | BotIntent.Token | BotIntent.Draw | BotIntent.CardAdvantage | BotIntent.Tutor
                     | BotIntent.Removal | BotIntent.Ramp | BotIntent.Heal);

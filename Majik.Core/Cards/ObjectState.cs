@@ -1,4 +1,6 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
@@ -174,7 +176,7 @@ internal sealed class CastStamps
     public bool WasKicked;
     public int TimesKicked;
     public bool WasBargained;
-    public bool WasOffspringPaid;
+    public ImmutableArray<OffspringPayment> OffspringPaid = [];
     public bool WasCastForSurge;
     public bool HasGiftPromised;
     public Guid? PermanentGiftRecipientId;

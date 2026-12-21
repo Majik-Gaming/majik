@@ -46,6 +46,19 @@ public class Stack
         return null;
     }
 
+    // CR 701.20a — a reveal paid with a spell follows the cast through announcement,
+    // priority, and the part of resolution for which the card is still on the stack.
+    internal bool HoldsCast(CastReveal reveal) =>
+        _beingCast.Any(cast => ReferenceEquals(cast.Reveal, reveal))
+        || _objects.OfType<Spell>().Any(spell => HoldsCast(reveal, spell))
+        || HoldsCast(reveal, CurrentlyResolving as Spell)
+        || HoldsCast(reveal, FinishingSpell as Spell);
+
+    private static bool HoldsCast(CastReveal reveal, Spell? spell) =>
+        spell is { Card.Zone: Zones.ZoneType.Stack } && ReferenceEquals(spell.CastReveal, reveal);
+
+    internal ISpell? FinishingSpell { get; set; }
+
     internal void EndCast(ICard card) => _beingCast.RemoveAll(c => ReferenceEquals(c.Card, card));
     private readonly IEventBus? _eventBus;
 
@@ -447,6 +460,7 @@ public class Stack
         new(card, controller, original.Id, original.Timestamp)
         {
             SourceObject = original.SourceObject,
+            CastReveal = original.CastReveal,
             // CR 601.2i: the announcement is immutable. Bind only its game-local operands anew.
             Program = original.Program,
             ExileWhenLeavesStack = original.ExileWhenLeavesStack,

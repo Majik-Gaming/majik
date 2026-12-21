@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Mana;
@@ -2435,39 +2436,23 @@ public partial class Card : ICard
         WasBargained = false;
     }
 
-    /// <summary>
-    /// CR 702.169 — "Offspring {cost}" runtime sentinel. Stamped <c>true</c> by
-    /// <see cref="Majik.Core.Costs.OffspringAdditionalCost.Pay"/> when the caster
-    /// pays the optional additional Offspring cost as a creature spell is cast
-    /// (CR 702.169a — "You may pay an additional {cost} as you cast this
-    /// spell."). Read by the resolving permanent's <em>enters-the-battlefield</em>
-    /// trigger to decide whether to create the 1/1 token copy (CR 702.169b — "If
-    /// you do, when this creature enters, create a 1/1 token copy of it.").
-    ///
-    /// <para>Part of how the spell was cast: the permanent it becomes keeps it
-    /// (CR 400.7d) and every other zone change ends it (CR 400.7).</para>
-    ///
-    /// <para>Defaults to <c>false</c> so hand-built test cards without an
-    /// explicit stamp are treated as casts where Offspring was declined.</para>
-    /// </summary>
-    public bool WasOffspringPaid
+    /// <summary>CR 400.7d and 702.175a. This object carries at least one Offspring payment.</summary>
+    public bool WasOffspringPaid => _object?.Cast is { OffspringPaid.IsEmpty: false };
+
+    internal void RecordOffspringPayment(OffspringPayment payment)
     {
-        get => _object?.Cast?.WasOffspringPaid ?? false;
-        private set => CastWrite.WasOffspringPaid = value;
+        var cast = CastWrite;
+        if (!cast.OffspringPaid.Contains(payment)) cast.OffspringPaid = cast.OffspringPaid.Add(payment);
     }
 
-    /// <summary>Stamp the Offspring sentinel. Called by
-    /// <see cref="Majik.Core.Costs.OffspringAdditionalCost.Pay"/> after the
-    /// optional additional cost is paid (CR 702.169a).</summary>
-    public void SetWasOffspringPaid(bool value)
+    /// <summary>CR 400.7d, 603.4, 608.2h and 702.175b. The exact entrant paid this ability's linked cost.</summary>
+    internal bool PaidOffspringOn(ObjectRef? reference, OffspringPayment payment)
     {
-        WasOffspringPaid = value;
-    }
-
-    /// <summary>Clear the Offspring payment on the current object.</summary>
-    public void ClearWasOffspringPaid()
-    {
-        WasOffspringPaid = false;
+        if (reference is not { } named || named.CardId != Ref.CardId) return false;
+        if (named == Ref) return Zone == ZoneType.Battlefield
+            && _object?.Cast is { } current && current.OffspringPaid.Contains(payment);
+        return Memory?.Of(named) is { Zone: ZoneType.Battlefield } departed
+            && ((IObjectView)departed).Cast.OffspringPaid.Contains(payment);
     }
 
     /// <summary>

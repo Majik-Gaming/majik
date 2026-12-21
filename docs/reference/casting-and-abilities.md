@@ -54,6 +54,8 @@ Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/Ca
 
 Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
+**Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
+
 ### Spell programs in simulations
 
 A cast-trigger frame whose effect reads the cast spell's power keeps that spell's card incarnation and original caster. The effect reads the power of the selected spell face while it stays on the stack. When the spell leaves, its stack snapshot keeps that moment's power. Simultaneous moves capture it before any of their members move (CR 400.7, 608.2c, 608.2h). A fork needs the exact cast occurrence while its card still reads as a spell on the stack. After the card changes zones, it needs the fork’s own snapshot of that incarnation.
@@ -85,6 +87,15 @@ programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
 A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
+
+An Offspring trigger checks the paid choice for its own printed instance at
+entry and again at resolution (CR 603.4, 607.2i, 702.175). It can read that
+incarnation's last known payment and copy its last known copiable values
+after the source leaves (CR 608.2h). A spell copy becomes a token with its
+copied paid choice (CR 111.12, 400.7d, 707.10). Tokens created by the
+Offspring trigger and permanents that leave and return start with their own
+cast history. Offering and validating the optional payment in games with
+strict admission is tracked in #4164.
 
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
@@ -139,6 +150,10 @@ controller. An opposing spell or ability can produce one firing for each
 matching permanent. Each firing remembers that opponent for the untargeted
 damage, with the ability's source dealing it through the damage funnel
 (CR 113.7a, 120, 608.2h). Ward still uses the entry that chose the targets.
+
+### Copying a spell
+
+An effect that copies a spell calls `SpellCopier.PushCopyAsync`. The default policy lets the copy's controller choose new targets from the live pool. An effect that just copies a spell specifies `SpellCopyTargetPolicy.Keep` and retains the original target slots and object incarnations without prompting (CR 400.7, 707.10, 707.10c). Both policies build a distinct spell through the same copier and put it on the stack through `OntoTheStack.PutSpellCopy`. A retained target must still be legal at resolution (CR 608.2b).
 
 ## Activating an ability (CR 602.2, 606; #4605)
 

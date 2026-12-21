@@ -36,15 +36,15 @@ namespace Majik.Core.CardData.Factories;
 ///   enters-with-counters shape, here on an activated ability (CR 602.2).</item>
 /// </list>
 ///
-/// ## Offspring {2} (CR 702.169)
+/// ## Offspring {2} (CR 702.175)
 ///
 /// Layered on after the DSL build because neither the Offspring additional
 /// cost nor its ETB token-copy trigger is expressible in the CardDef DSL yet
 /// (same posture as Manifold Mouse / Pawpatch Recruit). Wired through the
 /// generic Offspring subsystem: <see cref="OffspringAdditionalCost"/> (the
-/// optional additional cast cost, CR 702.169a — drains {2} and stamps
+/// optional additional cast cost, CR 702.175a — drains {2} and stamps
 /// <see cref="Card.WasOffspringPaid"/>) + <see cref="OffspringAbility.Attach"/>
-/// (the ETB trigger, CR 702.169b — when this creature enters, if its Offspring
+/// (the ETB trigger, CR 702.175a — when this creature enters, if its Offspring
 /// cost was paid, create a 1/1 token copy of it). The caller layers
 /// <see cref="BuildOffspringCost"/> onto the cast via
 /// <see cref="Majik.Core.Game.SpellCastFlow"/>'s <c>additionalCosts</c> when
@@ -59,7 +59,7 @@ public static class TenderWildguideFactory
     public const string PrintedManaCost = "{1}{G}";
     public const string OffspringCostText = "{2}";
 
-    /// <summary>CR 702.169 — the Offspring additional cost ({2}). Exposed so
+    /// <summary>CR 702.175 — the Offspring additional cost ({2}). Exposed so
     /// callers build the cost without hard-coding the value.</summary>
     public static Majik.Core.ValueObjects.ManaCost OffspringCost =>
         Majik.Core.ValueObjects.ManaCost.Parse(OffspringCostText);
@@ -95,7 +95,7 @@ public static class TenderWildguideFactory
             .ManaAbility("R")
             .ManaAbility("G")
             .WithAbility(counterAbility.ToCardDefAbility())
-            // CR 702.169 — keyword marker (the "{cost}" rider rides on the
+            // CR 702.175 — keyword marker (the "{cost}" rider rides on the
             // OffspringAdditionalCost the caller layers onto the cast).
             .WithKeyword("Offspring");
 
@@ -117,12 +117,12 @@ public static class TenderWildguideFactory
 
         var possum = (Creature)CardDefRuntime.Build(Define(), owner);
 
-        // Offspring {2} ETB token-copy (CR 702.169b). Layered on after the DSL
+        // Offspring {2} ETB token-copy (CR 702.175a). Layered on after the DSL
         // build — the DSL keyword marker carries only the "Offspring" string;
         // the ETB token trigger is wired through the generic subsystem.
-        OffspringAbility.Attach(possum, triggers);
+        OffspringAbility.Attach(possum, triggers, OffspringCost);
 
-        // CR 702.169 — keep the keyword marker's Offspring {cost} arg uniform
+        // CR 702.175 — keep the keyword marker's Offspring {cost} arg uniform
         // with the other Offspring creatures (the DSL marker carries no arg).
         // Replace the bare DSL marker with the arg-bearing one so the keyword
         // scan surface matches Manifold Mouse / Pawpatch Recruit.
