@@ -124,6 +124,7 @@ public sealed class ControllerCreatureAnthemEffect : StaticAbilityEffect
     private readonly Majik.Core.ValueObjects.ManaColor? _requiredColor;
     private readonly System.Func<Majik.Core.ValueObjects.ManaColor?>? _colorProvider;
     private readonly ContinuousEffectDef _paymentFootprint;
+    private static readonly PaymentCharacteristicRead PrintedColor = new(CharacteristicSet.Colors | CharacteristicSet.ManaCost);
 
     /// <summary>
     /// Construct an anthem.
@@ -171,14 +172,16 @@ public sealed class ControllerCreatureAnthemEffect : StaticAbilityEffect
         _colorProvider = colorProvider;
         var affected = ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl;
         if (!includeSelf) affected &= ObjectFilter.Other;
-        // CR 613.7c. The printed/linked color gate is evaluated live; its
-        // only possible writes are power and toughness on these creatures.
         _paymentFootprint = ContinuousEffectDef.Of(Selector.Permanents(affected),
             new LayerPart.PtModify(PtFormula.Of(power, toughness)));
     }
 
     public override Layer Layer => Layer.PT_Modify;
     internal override ContinuousEffectDef PaymentFootprint => _paymentFootprint;
+
+    // CR 607.2d, 613.7c. The linked or printed color gate is fixed for the object.
+    internal override PaymentCharacteristicRead? PaymentRead =>
+        UsesChosenColor || _colorProvider is null ? PrintedColor : null;
 
     /// <summary>CR 613.1g — the permanent generating this effect.</summary>
     public override Permanent? Source => _source;

@@ -58,6 +58,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// (<see cref="DecidedAhead"/>).</summary>
     private int Owed { get; init; }
     public bool HasPaidResource { get; private init; }
+    internal bool HasUnprojectedMana { get; private init; }
 
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
@@ -68,7 +69,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         var changes = PaymentReadInputs.None;
         if (!Tapped.IsEmpty) changes |= PaymentReadInputs.Tapped;
         if (!CounterChanges.IsEmpty) changes |= PaymentReadInputs.Counters;
-        if (!Pool.Equals(Payer.ManaPool)) changes |= PaymentReadInputs.UnspentMana;
+        if (HasUnprojectedMana || !Pool.Equals(Payer.ManaPool)) changes |= PaymentReadInputs.UnspentMana;
         if (Life - Damage != Payer.LifeTotal || UncertainDamage || DamagePaths.Any(path => path.LifeLost != RiderDamage))
             changes |= PaymentReadInputs.Life;
         var counterWrites = CounterChanges.Keys.Aggregate(CharacteristicSet.None, (writes, entry) =>
@@ -85,6 +86,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             ConditionRead: { ControlledPermanent: ObjectFilter.And(
                 ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared) } condition,
         } && ability.TapsAsCost && ManaPaymentResolver.IsFree(ability) ? condition : null;
+
+    internal ManaPaymentState WithTap(ICard card) => this with { Tapped = Tapped.Add(card) };
 
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
@@ -325,7 +328,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     }
 
     internal static bool HasVariableOutput(IManaAbility ability) =>
-        BaseAbility(ability) is ManaAbility { OutputRead.From: not ManaReadFrom.FixedChoice };
+        BaseAbility(ability) is ManaAbility { OutputRead.From: not ManaReadFrom.FixedChoice } or ManaAbility { PostCostOutput: not null };
 
     /// <summary>#5903 — whether the search in order can find a source making
     /// more than it shows now, so that what each shows is no upper bound. A
@@ -458,8 +461,17 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
+        var postCost = original?.PostCostOutput;
         if (original?.GivenBy is { } basic && source is Permanent land && !KeepsIntrinsicMana(land, basic)) yield break;
-        if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
+        if (postCost is not null
+            && (!ReservedByOpaqueCost.IsEmpty || CharacteristicView(Sublayer.Control, needsBoardFacts: false) is { } controlled
+                && (!controlled.IsKnown(postCost.Source.Ref, CharacteristicSet.Controller)
+                    || !controlled.View.TryGet(postCost.Source.Ref, out var bearer) || bearer.Controller != Payer.Ref)))
+            yield break;
+        if ((HasPaidResource || HasUnprojectedMana) && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
+            yield break;
+        if (HasUnprojectedMana && (((original?.ConditionRead?.Inputs ?? PaymentReadInputs.None)
+            | (original?.OutputRead?.Inputs ?? PaymentReadInputs.None)) & PaymentReadInputs.UnspentMana) != 0)
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;
         if (original?.ConditionRead is { } condition && !(openingReads?.Condition(ability) ?? condition.In(this))) yield break;
@@ -508,18 +520,38 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 : next with { ReservedByOpaqueCost = next.ReservedByOpaqueCost.Add(source) };
         }
 
-        var production = (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
+        var production = postCost is not null ? null
+            : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             && openingReads?.FixedOutput(ability) != true
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
                 .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
             : Payment.ActivateFrom(Pool, ability, mana, anySource);
         foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix))
         {
-            foreach (var (step, pool) in production)
+            var paid = selected.Count == 0 ? next
+                : tap ? next with { Tapped = next.Tapped.Union(selected) }
+                : next with { Unavailable = next.Unavailable.Union(selected), HasPaidResource = true };
+            var outcomes = production;
+            if (postCost is not null)
             {
-                var after = tap
-                    ? next with { Pool = pool, Tapped = next.Tapped.Union(selected) }
-                    : next with { Pool = pool, Unavailable = next.Unavailable.Union(selected), HasPaidResource = next.HasPaidResource || selected.Count > 0 };
+                if ((openingReads?.PostCostAmount(ability) ?? postCost.In(paid)) is { } amount)
+                    outcomes = ProjectedManaAbility.WithProduction(ability, amount, spend, demand)
+                        .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource));
+                else
+                {
+                    // The live activation deposits its full output. A surplus
+                    // must not change the characteristics used by a later cost.
+                    if (Payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
+                            ((effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint)?.ManaRead.ReadsPool == true) == true)
+                        continue;
+                    outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, postCost.Single, postCost.Double, spend, demand)
+                        .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource));
+                    paid = paid with { HasUnprojectedMana = true };
+                }
+            }
+            foreach (var (step, pool) in outcomes!)
+            {
+                var after = paid with { Pool = pool };
                 // CR 605.4a. The land's mana trigger resolves before the next activation's life cost.
                 if (step is ProjectedManaAbility { Bundle.DamageSources: { Count: > 0 } damageSources })
                 {

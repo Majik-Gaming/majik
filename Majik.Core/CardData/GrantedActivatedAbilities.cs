@@ -71,7 +71,7 @@ public static class GrantedActivatedAbilities
             {
                 granted.Add(new ManaAbility(bearer, controller, manaCost));
             }
-            granted.AddRange(OracleManaBinder.FerociousAbilitiesOf(entity, bearer, controller));
+            granted.AddRange(OracleManaBinder.WholeLineTapManaAbilitiesOf(entity, bearer, controller));
 
             // CR 106.7 — read for the bearer's controller, as the bearer's own line.
             if (OracleManaBinder.CouldProduceSetOf(oracleText) is { } reflected)

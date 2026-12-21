@@ -60,7 +60,7 @@ public sealed partial class ManaAbilityCostsGuardTests
     private sealed record PrintedMode(PrintedLine Printed, bool Tap, ManaCost? Mana, int Life, int Energy,
         bool Sacrifice, ManaCost[] Outputs, bool Once, string? SpellOrAbilityScope, bool AbilitySpend, string? Rider,
         int Damage, string? Unknown, ManaOutputSet? Reads = null, CostSpellFilter? SpellFilter = null,
-        ObjectFilter? ControlledPermanent = null);
+        ObjectFilter? ControlledPermanent = null, ObjectFilter? DoubledAfterCosts = null);
 
     [Fact]
     public void PrintedManaLineInventory_IsExactAndOnlyShrinks()
@@ -217,6 +217,12 @@ public sealed partial class ManaAbilityCostsGuardTests
         if (pain.Success && RowNormaliser.Parameters(tail, names) is [var amount]
             && int.TryParse(amount, CultureInfo.InvariantCulture, out damage)) tail = "";
 
+        ObjectFilter? doubled = null;
+        if (printed.Text == "{T}: Add one mana of any color. If you control a creature with power 4 or greater, add two mana of any one color instead.")
+        {
+            doubled = ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4);
+            tail = "";
+        }
         ObjectFilter? controlled = null;
         if (printed.Text.StartsWith("Ferocious — {T}: Add ", StringComparison.Ordinal)
             && tail == "Activate only if you control a creature with power 4 or greater.")
@@ -229,7 +235,7 @@ public sealed partial class ManaAbilityCostsGuardTests
             : tail.Length != 0 || printed.Section.Kind != SectionKind.None ? "unverified restriction, condition, or rider"
             : null;
         return new(printed, tap, mana, life, energy, sacrifice, outputs, once, scope, abilitySpend, rider, damage, unknown,
-            reads, spellFilter, controlled);
+            reads, spellFilter, controlled, doubled);
     }
 
     // CR 106.7, 903.4 — the sets the engine reads from the game, by the words that print them, read here on their own.
@@ -338,13 +344,20 @@ public sealed partial class ManaAbilityCostsGuardTests
         var matched = new List<int>();
         foreach (var expected in mode.Outputs)
         {
-            var index = group.FirstOrDefault(i => !matched.Contains(i) && remaining[i] is not ManaAbility { IsDynamic: true }
+            var index = group.FirstOrDefault(i => !matched.Contains(i)
                 && MatchesCostsAndConditions(mode, remaining[i], provedSelfSacrifice)
-                && remaining[i].ManaGenerated.Equals(expected), -1);
+                && MatchesOutput(mode, remaining[i], expected), -1);
             if (index >= 0) matched.Add(index);
         }
         return matched;
     }
+
+    private static bool MatchesOutput(PrintedMode mode, IManaAbility ability, ManaCost expected) =>
+        mode.DoubledAfterCosts is { } filter
+            ? ability is ManaAbility { PostCostOutput: { } doubled }
+                && ReferenceEquals(doubled.Source, ability.Source) && doubled.Filter == filter
+                && doubled.Single == expected && doubled.Double == ManaCost.Parse(expected.ToBraceString() + expected.ToBraceString())
+            : ability is not ManaAbility { IsDynamic: true } && ability.ManaGenerated.Equals(expected);
 
     private static string? TurnLimit(IManaAbility ability) => (ability as ManaAbility)?.OnceEachTurnLine;
 
