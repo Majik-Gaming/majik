@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bladestitched Skaab	hash	8ff7ae43c19e5395	
+Bladestitched Skaab	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Creature — Zombie Soldier 2/3
+Bladestitched Skaab	1	family:static-bonus(group-pt-other Zombie +1/+0)	Other Zombies you control get +1/+0.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scarwood Treefolk	hash	250a4435d5af029b	
+Scarwood Treefolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Treefolk 3/5
+Scarwood Treefolk	1	family:enters-tapped(this)	This creature enters tapped.

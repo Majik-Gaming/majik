@@ -2172,6 +2172,17 @@ public sealed partial class ContinuousEffectsService
         return additional;
     }
 
+    /// <summary>CR 106.4, 500.4. The unspent colors that an active rule lets this player keep.</summary>
+    internal int RetainedManaColors(Player player)
+    {
+        var colors = 0;
+        foreach (var effect in _effects)
+            if (effect is DefinedStaticEffect { Anchor.Controller: { } controller } && controller == player
+                && DefinedEffects.RuleOf(effect) is RuleChange.RetainMana retain && effect.IsLive())
+                colors |= 1 << (int)retain.Color;
+        return colors;
+    }
+
     /// <summary>CR 702.122a — true while a live <see cref="RuleEffects.StaticCantCrew"/> effect reaches
     /// <paramref name="permanent"/>, which then can't be tapped to pay a crew cost.</summary>
     internal bool CantCrew(Permanent permanent)

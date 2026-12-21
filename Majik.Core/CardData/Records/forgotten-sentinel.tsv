@@ -1,0 +1,4 @@
+card	line	proved by	text
+Forgotten Sentinel	hash	9fe68a8b0138618a	
+Forgotten Sentinel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Golem 4/3
+Forgotten Sentinel	1	family:enters-tapped(this)	This creature enters tapped.

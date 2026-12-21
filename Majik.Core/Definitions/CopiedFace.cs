@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
 
@@ -54,11 +55,15 @@ internal static class CopiedFace
             gifts.Add(() => bus.RegisterFor(target, replacement), () => bus.Unregister(replacement));
         }
 
-        public void WhileOnBattlefield(Func<Action> register) =>
+        public void WhileInZone(ZoneType zone, Func<Action> register)
+        {
+            // A battlefield copy ends before the new graveyard object exists (CR 400.7).
+            if (zone != ZoneType.Battlefield) return;
             gifts.OwnBattlefieldEntry(new Cards.BattlefieldRegistrations.Entry(register,
                 faceOrdinal: flipFace)
             {
                 CopiedFlipSource = flipFace.HasValue ? target : null,
             });
+        }
     }
 }

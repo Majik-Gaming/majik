@@ -26,6 +26,8 @@ The ordinary trigger binder (`OracleTriggeredAbilityBinder`) scans the card's ow
 
 `PrintedLines.Of` keeps the source card and its text inputs with the numbered occurrences it classifies. Exact readers check that the supplied occurrence belongs to that classification and that the card's text inputs are current (CR 113.2c). Repeated wording retains a separate occurrence at each printed position.
 
+The vanilla-shell classifier ignores reminder text when it checks whether an abilityless permanent has rules text (CR 207.2a). A snow mana cost still requires a unit from a snow source (CR 107.4h). An unconditional tapped-entry paragraph can use `EntersTappedDef` to install the permanent's own replacement during deck build (CR 614.1c, 614.12).
+
 Surrak and Goreclaw uses the filtered entry frame to name the exact nontoken creature that entered. The counter placement and temporary haste resolve in printed order on that incarnation. The haste instruction still applies if counter placement is prevented (CR 400.7, 603.6a, 608.2c, 609.3). Its static keyword grant uses the live creature group with the source excluded (CR 109.5, 611.3a, 613.1f).
 
 ## Legality is per format

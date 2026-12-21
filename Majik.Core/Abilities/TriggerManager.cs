@@ -429,7 +429,9 @@ public class TriggerManager
     /// like an event-matched trigger, so an opponent receives a priority
     /// window before it resolves.
     /// </summary>
-    public void EnqueuePending(ITriggeredAbility ability)
+    public void EnqueuePending(ITriggeredAbility ability) => EnqueuePending(ability, null);
+
+    internal void EnqueuePending(ITriggeredAbility ability, TriggerSourceAtMove? source)
     {
         if (ability == null)
         {
@@ -445,9 +447,9 @@ public class TriggerManager
             if (firing.HasTypedMode && (ReferenceEquals(firing, firing.RegisteredOriginal)
                 || firing.HasStackedMode || firing.IsResolving || IsUnresolved(firing)))
                 ability = firing = firing.NewFiring();
-            firing.NameSourceObject(null);
+            firing.NameSourceObject(null, source);
         }
-        Queue(ability);
+        Queue(ability, source);
     }
 
     /// <summary>

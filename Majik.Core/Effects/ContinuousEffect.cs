@@ -166,14 +166,14 @@ public abstract class ContinuousEffect : IHoldsObjects
     internal Majik.Core.Layers.Timestamp CreatedAt { get; private set; } = TimestampAuthority.Current.ForAnEffect();
 
     /// <summary>
-    /// CR 611.3 — the permanent whose own static ability generates this effect,
-    /// while it is on the battlefield; null for an effect a resolving spell or
+    /// CR 611.3 — the object whose own static ability generates this effect,
+    /// while in its functioning zone; null for an effect a resolving spell or
     /// ability created (CR 611.2). The one answer for the layer order here and
     /// for the layer engine's view of the game.
     /// </summary>
     internal Permanent? StaticAbilityOf =>
-        this is StaticAbilityEffect { StaticSource: { Zone: Majik.Core.Zones.ZoneType.Battlefield } bearer }
-        && !ExpiresAtEndOfTurn && !ExpiresAtControllersNextTurn
+        this is StaticAbilityEffect { StaticSource: { } bearer } ability
+        && bearer.Zone == ability.StaticSourceZone && !ExpiresAtEndOfTurn && !ExpiresAtControllersNextTurn
             ? bearer
             : null;
 

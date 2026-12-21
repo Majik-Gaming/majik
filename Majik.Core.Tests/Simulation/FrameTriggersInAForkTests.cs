@@ -131,6 +131,19 @@ public sealed class FrameTriggersInAForkTests
         // CR 510.2, 603.2c
         ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => Evaluate(game, new CreaturesHitPlayer(game.Alice, game.Bob, [bearer]))),
+        // CR 510.2, 603.2c: the same player's group keeps the exact qualifying damage and recipient.
+        ["YourCreatureSubtypeGroupHitsAPlayer"] = new(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon),
+            new EffectDef.Draw(QuantityDef.Of(1)), (game, _) =>
+            {
+                var dealer = game.Place(game.Alice, "Universal Automaton");
+                var other = game.Place(game.Alice, "Grizzly Bears");
+                using (DamageFunnel.Simultaneously())
+                {
+                    DamageFunnel.Deal(game.Bob, 1, dealer, combat: true, events: game.Services.EventBus);
+                    DamageFunnel.Deal(game.Bob, 2, other, combat: true, events: game.Services.EventBus);
+                }
+                return Task.CompletedTask;
+            }),
         // CR 510.2: keep the exact creature that dealt this hit while the ability waits or resolves.
         ["YourCreatureSubtypeHitsAPlayer"] = new(new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.Dinosaur),
             new EffectDef.Draw(QuantityDef.Of(1)), (game, _) =>
@@ -525,6 +538,11 @@ public sealed class FrameTriggersInAForkTests
                 carried.Firing.Player.Should().BeSameAs(copy.Game.Players[2]);
                 carried.Firing.TargetingEntry.Should().BeNull();
             }
+            if (shape.When is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+            {
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1]);
+                carried.TriggeringAmount.Should().Be(1);
+            }
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
@@ -623,12 +641,63 @@ public sealed class FrameTriggersInAForkTests
         Outcome(live.Game).Should().Be(Outcome(fork.Game));
     }
 
+    // CR 603.12: the fired program is a real paid resolution, never an ability installed on the bearer.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task AResolutionCreatedFrameCarriesItsPaidAmountAndExactDepartedSource(bool stacked, bool supplied)
+    {
+        using var live = Game();
+        var (source, firing) = await ReflexiveFrameGame.PayAndCreateAsync(live);
+        if (stacked)
+        {
+            live.Script(live.Alice).QueueTargets([live.Carol]);
+            await StackAsync(live);
+        }
+        var before = Fingerprint(live.Game);
+        var ids = live.Services.Stack.GetEntryIds();
+        var first = Copy(live.Game, supplied);
+        var answers = new Agents();
+        var child = Copy(first.Game, supplied, answers);
+        var original = child.Game.Players[0];
+        var target = child.Game.Players[2];
+
+        child.State.IsComplete.Should().BeTrue();
+        child.Game.Services.Stack.GetEntryIds().Should().Equal(ids);
+        var restored = (TriggeredAbility)(stacked
+            ? child.Game.Services.Stack.Top! : child.Game.Services.Triggers.WaitingOrDelayed.Single());
+        restored.IsReflexive.Should().BeTrue();
+        (restored.Id, restored.SourceObject, restored.ReplayTriggerSlot)
+            .Should().Be((firing.Id, firing.SourceObject, firing.ReplayTriggerSlot));
+        restored.Source.Should().BeSameAs(child.State.CardMap[source.InstanceId]);
+        restored.ControllerWhenTriggered.Should().BeSameAs(original);
+        if (stacked) restored.ChosenTargets.SelectMany(slot => slot).Should().Equal(target);
+        else answers.BySeat[original.Id].QueueTargets([target]);
+
+        await DriveAsync(child);
+        target.LifeTotal.Should().Be(18);
+        original.ManaPool.IsEmpty.Should().BeTrue();
+        answers.BySeat[original.Id].YesNoAsked.Should().BeEmpty("the creator already paid");
+        first.Game.Players[2].LifeTotal.Should().Be(20);
+        Fingerprint(live.Game).Should().Be(before);
+    }
+
+    [Fact]
+    public void APrintedFrameCannotInstallAResolutionCreatedTrigger()
+    {
+        using var game = Game();
+        var build = () => Bearer(game.Alice, new TriggerDef.Reflexive(), new EffectDef.Draw(QuantityDef.Of(1)));
+        build.Should().Throw<InvalidOperationException>().WithMessage("*resolving instruction creates a reflexive firing*");
+    }
+
     [Fact] // A new shape of frame gets a fork case here before it is carried by anything else.
     public void EveryShapeOfTrigger_HasAForkCaseHere()
     {
         var shapes = typeof(TriggerDef).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && typeof(TriggerDef).IsAssignableFrom(type)).Select(type => type.Name);
-        shapes.Should().BeEquivalentTo(Shapes.Keys);
+        shapes.Should().BeEquivalentTo(Shapes.Keys.Append(nameof(TriggerDef.Reflexive)));
     }
 
     /// <summary>The seats put what waits on the stack as the game does, choosing the targets (CR 603.3d).</summary>

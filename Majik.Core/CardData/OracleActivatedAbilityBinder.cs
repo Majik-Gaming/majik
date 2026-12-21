@@ -1547,6 +1547,7 @@ public static class OracleActivatedAbilityBinder
                 ?? CardText.Families.CombatRestrictionThisTurnFamily.ReadFrame(entity, line)
                 ?? CardText.Families.TapCostEffectFamily.ReadFrame(entity, line)
                 ?? CardText.Families.SourceCounterDrawFamily.ReadFrame(entity, printed)
+                ?? CardText.Families.SacrificeForCreatureHasteFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.CommanderLifelinkFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.AttackPermissionThisTurnFamily.ReadFrame(entity, line)
                 ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)

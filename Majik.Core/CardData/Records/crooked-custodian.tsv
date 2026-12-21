@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crooked Custodian	hash	48de27ac27aeb047	
+Crooked Custodian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Ogre Rogue 3/2
+Crooked Custodian	1	family:enters-tapped(this)	This creature enters tapped.

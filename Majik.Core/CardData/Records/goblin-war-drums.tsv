@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin War Drums	hash	24d62ec958740c21	
+Goblin War Drums	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Goblin War Drums	1	family:static-bonus(creatures-you-control menace)	Creatures you control have menace.

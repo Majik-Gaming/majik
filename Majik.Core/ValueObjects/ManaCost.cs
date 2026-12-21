@@ -444,6 +444,20 @@ public class ManaCost : IEquatable<ManaCost>
     /// </summary>
     public static ManaCost Zero { get; } = new(0, 0, 0, 0, 0, 0, 0, colorless: 0, snow: 0);
 
+    internal static ManaCost OfColor(ManaColor color, int amount)
+    {
+        ArgumentOutOfRangeException.ThrowIfNegative(amount);
+        if (color is < ManaColor.White or > ManaColor.Green)
+            throw new ArgumentOutOfRangeException(nameof(color));
+        return amount == 0 ? Zero : new ManaCost(0,
+            color == ManaColor.White ? amount : 0,
+            color == ManaColor.Blue ? amount : 0,
+            color == ManaColor.Black ? amount : 0,
+            color == ManaColor.Red ? amount : 0,
+            color == ManaColor.Green ? amount : 0,
+            xSymbols: 0, colorless: 0, snow: 0);
+    }
+
     /// <summary>
     /// Add N generic mana to this cost (e.g. paying X as part of a spell cost).
     /// </summary>
