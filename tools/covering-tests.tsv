@@ -1328,3 +1328,6 @@ Majik.Core/Keywords/Ninjutsu.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.MyriadInAGameTests	-	CR 702.116: apply the batch's statics before assigning attacks
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: record copied spell payments before registering arrivals
+Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/Mana/ManaSpent.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend

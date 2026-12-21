@@ -283,7 +283,8 @@ internal static class TriggeredMana
     private static IReadOnlyList<ManaFiring> Apply(ManaFiring firing, ManaCost output, Action? retain)
     {
         firing.Recipient.DepositMana(output, firing.Source, firing.Duration, firing.Restriction,
-            snow: ManaUnit.IsSnowSource(firing.Card));
+            snow: ManaUnit.IsSnowSource(firing.Card),
+            treasure: ManaUnit.IsTreasureSource(firing.Card, firing.Source));
         var added = AfterAddition(firing, output);
         if (firing.Rider?.Invoke() == false) retain?.Invoke();
         return added;

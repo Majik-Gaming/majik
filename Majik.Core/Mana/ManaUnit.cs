@@ -38,6 +38,11 @@ public sealed record ManaUnit(
     /// pays {S}. Recorded when the mana is produced.</summary>
     public bool Snow { get; init; }
 
+    /// <summary>CR 106.3, 205.3 — the source was a Treasure when it produced
+    /// this mana (CR 608.2h: a source that sacrificed itself is read as it last
+    /// existed). Recorded when the mana is produced.</summary>
+    public bool Treasure { get; init; }
+
     /// <summary>CR 106.6 — whether this unit may be spent on
     /// <paramref name="spend"/>.</summary>
     public bool CanSpendOn(ManaSpendContext spend) => spend.Permits(Restriction);
@@ -60,13 +65,42 @@ public sealed record ManaUnit(
         _ => false,
     };
 
+    /// <summary>CR 106.3, 205.3, 613.1d — whether <paramref name="producer"/>
+    /// is a Treasure as it makes mana now.</summary>
+    public static bool IsTreasureSource(object? producer) => IsTreasureSource(producer, SourceOf(producer));
+
+    /// <summary>CR 400.7, 608.2h — whether the object <paramref name="source"/>,
+    /// which <paramref name="producer"/> belongs to, is a Treasure: read from it
+    /// while it is that object on the battlefield, else from the last known
+    /// information of that object (a Treasure sacrificed for its own mana).
+    /// A later object of the same card is never read.</summary>
+    internal static bool IsTreasureSource(object? producer, ObjectRef source) => producer switch
+    {
+        Permanent { Zone: Zones.ZoneType.Battlefield } permanent when permanent.Ref == source =>
+            CurrentTypes.HasSubtype(permanent, CardSubtype.Treasure),
+        Card card => WasTreasure(card.Memory?.Of(source)),
+        Abilities.IManaAbility ability => IsTreasureSource(ability.Source, source),
+        _ => false,
+    };
+
+    /// <summary>As <see cref="IsTreasureSource(object?, ObjectRef)"/>, where
+    /// <paramref name="producer"/> is null once the object <paramref name="source"/>
+    /// names is gone: its last known information answers.</summary>
+    internal static bool IsTreasureSource(object? producer, Majik.Core.Game.Game? game, ObjectRef source) =>
+        producer is not null ? IsTreasureSource(producer, source) : WasTreasure(game?.LastKnown(source));
+
+    private static bool WasTreasure(ObjectSnapshot? last) =>
+        last is { Zone: Zones.ZoneType.Battlefield, DamageCharacteristics: { } was }
+        && was.Subtypes.Contains(CardSubtype.Treasure);
+
     /// <summary>CR 106.1b, 106.3 — the units an amount of produced mana is:
     /// one per coloured or colorless mana, each with the same source,
-    /// restriction, rider, duration and snow. A producer that writes its mana as a
+    /// restriction, rider, duration, snow and Treasure. A producer that writes its mana as a
     /// number (<c>{2}</c>) makes colorless mana: mana has no "generic" type.</summary>
     public static IReadOnlyList<ManaUnit> Of(
         ManaCost produced, ObjectRef source, ManaDuration lasts,
-        SpendRestriction? restriction = null, ManaRider? rider = null, bool snow = false)
+        SpendRestriction? restriction = null, ManaRider? rider = null, bool snow = false,
+        bool treasure = false)
     {
         ArgumentNullException.ThrowIfNull(produced);
         var units = new List<ManaUnit>(produced.White + produced.Blue + produced.Black + produced.Red + produced.Green + produced.Generic);
@@ -81,7 +115,7 @@ public sealed record ManaUnit(
         void Add(ManaColor color, int count)
         {
             if (count <= 0) return;
-            var unit = new ManaUnit(color, source, restriction, rider, lasts) { Snow = snow };
+            var unit = new ManaUnit(color, source, restriction, rider, lasts) { Snow = snow, Treasure = treasure };
             for (var i = 0; i < count; i++) units.Add(unit);
         }
     }

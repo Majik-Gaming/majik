@@ -929,6 +929,7 @@ public static class Payment
     internal static ManaPool? PoolAfter(Player payer, IEnumerable<IManaAbility> abilities)
     {
         var pool = payer.ManaPool;
+        var state = ManaPaymentState.Start(payer);
         foreach (var ability in abilities)
         {
             if (ability.ExtraCost?.Mana is { IsZero: false } own)
@@ -937,7 +938,10 @@ public static class Payment
                 if (paid is null || pool.Remove(paid).Total != pool.Total - paid.Count) return null;
                 pool = pool.Remove(paid);
             }
-            pool = pool.Add(ProjectedManaAbility.UnitsOf(ability));
+            var (units, after) = state.Produce(ability);
+            if (units is null) return null;
+            pool = pool.Add(units);
+            state = after;
         }
         return pool;
     }

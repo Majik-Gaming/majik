@@ -520,12 +520,18 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 : next with { ReservedByOpaqueCost = next.ReservedByOpaqueCost.Add(source) };
         }
 
+        // CR 605.3a, 608.2h. Earlier taps and departures may have ended or begun the
+        // effect that makes a source a Treasure: its units are marked as it will be.
+        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false);
+        if (types is not null && MarkedAs(ability, types) is null) yield break;
+        IManaAbility Marked(IManaAbility projected) => types is null ? projected : MarkedAs(projected, types) ?? projected;
+
         var production = postCost is not null ? null
             : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             && openingReads?.FixedOutput(ability) != true
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
-                .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
-            : Payment.ActivateFrom(Pool, ability, mana, anySource);
+                .SelectMany(projected => Payment.ActivateFrom(Pool, Marked(projected), mana, anySource))
+            : Payment.ActivateFrom(Pool, Marked(ability), mana, anySource);
         foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix))
         {
             var paid = selected.Count == 0 ? next
@@ -536,7 +542,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             {
                 if ((openingReads?.PostCostAmount(ability) ?? postCost.In(paid)) is { } amount)
                     outcomes = ProjectedManaAbility.WithProduction(ability, amount, spend, demand)
-                        .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource));
+                        .SelectMany(projected => Payment.ActivateFrom(Pool, Marked(projected), mana, anySource));
                 else
                 {
                     // The live activation deposits its full output. A surplus
@@ -545,7 +551,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                             ((effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint)?.ManaRead.ReadsPool == true) == true)
                         continue;
                     outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, postCost.Single, postCost.Double, spend, demand)
-                        .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource));
+                        .SelectMany(projected => Payment.ActivateFrom(Pool, Marked(projected), mana, anySource));
                     paid = paid with { HasUnprojectedMana = true };
                 }
             }
@@ -561,6 +567,43 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 yield return (selected.Count == 0 ? step : ProjectedManaAbility.WithCostObjects(step, selected), after);
             }
         }
+    }
+
+    // The ability with each unit's Treasure mark read from its source's row, or null when
+    // a source on the battlefield has no known subtypes there: that order is refused.
+    private IManaAbility? MarkedAs(IManaAbility ability, ManaCharacteristics types)
+    {
+        var units = ProjectedManaAbility.UnitsOf(ability);
+        ManaUnit[]? marked = null;
+        for (var i = 0; i < units.Count; i++)
+        {
+            var unit = units[i];
+            if (!types.IsKnown(unit.Source, CharacteristicSet.Subtypes)) return null;
+            if (!types.View.TryGet(unit.Source, out var row)) continue;
+            var treasure = row.Subtypes.Contains(CardSubtype.Treasure);
+            if (treasure == unit.Treasure) continue;
+            marked ??= [.. units];
+            marked[i] = unit with { Treasure = treasure };
+        }
+        return marked is null ? ability : ProjectedManaAbility.WithUnits(ability, marked);
+    }
+
+    /// <summary>The units <paramref name="ability"/> adds when activated after what this
+    /// state has tapped and lost, and the state after it; null units when that order is
+    /// refused (<see cref="Advance"/>).</summary>
+    internal (IReadOnlyList<ManaUnit>? Units, ManaPaymentState After) Produce(IManaAbility ability)
+    {
+        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false);
+        var marked = types is null ? ability : MarkedAs(ability, types);
+        var after = this;
+        if (ability.Source is ICard source)
+        {
+            if (ability.TapsAsCost) after = after.WithTap(source);
+            if (ability.CostSacrificesOnlyItsSource) after = after with { Unavailable = after.Unavailable.Add(source) };
+        }
+        if ((ability as ProjectedManaAbility)?.CostObjects is { Count: > 0 } objects)
+            after = after with { Unavailable = after.Unavailable.Union(objects) };
+        return (marked is null ? null : ProjectedManaAbility.UnitsOf(marked), after);
     }
 
     private ManaPaymentState AfterTriggeredDamage(IReadOnlyList<Card> sources)
