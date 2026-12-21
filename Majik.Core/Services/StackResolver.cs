@@ -132,19 +132,22 @@ public class StackResolver
                 stack.CurrentlyResolvingEntryId = previousResolvingEntryId;
             }
 
-            // Handle spell resolution (Rule 608.2)
+            // CR 608.2: the spell can still be on the stack during an entry replacement question.
             if (top is ISpell spell)
             {
-                // PLAN 08 — thread the resolving controller's agent + live game
-                // into the post-resolution ETB move so prompting battlefield-
-                // entry replacements (shock land, Mox Diamond) await the agent
-                // off the resolution context instead of bridging sync-over-async.
-                var spellAgent = agentLookup?.Invoke(spell.Controller);
-                var spellCtx = ResolutionContext.For(
-                    spell.Controller, spellAgent, game, chosenTargets: null, ct);
-                await HandleSpellResolutionAsync(spell, spellCtx).ConfigureAwait(false);
+                var previous = stack.FinishingSpell;
+                stack.FinishingSpell = spell;
+                try
+                {
+                    var spellAgent = agentLookup?.Invoke(spell.Controller);
+                    var spellCtx = ResolutionContext.For(spell.Controller, spellAgent, game, chosenTargets: null, ct);
+                    await HandleSpellResolutionAsync(spell, spellCtx).ConfigureAwait(false);
+                }
+                finally
+                {
+                    stack.FinishingSpell = previous;
+                }
             }
-            // Handle ability resolution (Rule 608.2)
             else if (top is IActivatedAbility ability)
             {
                 HandleAbilityResolution(ability);

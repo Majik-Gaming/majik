@@ -10,58 +10,25 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Services;
 
+/// <summary>Whether the copying effect permits choosing new targets (CR 707.10, 707.10c).</summary>
+internal enum SpellCopyTargetPolicy
+{
+    Keep,
+    MayChooseNew,
+}
+
 /// <summary>
-/// Primitive for "copy a spell" effects (CR 707.10).
-///
-/// CR 706.10a — A copy of a spell is itself a spell, placed on the stack
-/// above the original. CR 707.10 — mana isn't paid for a copy. The
-/// controller of the copy may choose new targets (CR 707.10a "you may
-/// choose new targets for the copy").
-///
-/// ## What this does (distinct copy stack object)
-///
-/// <see cref="PushCopyOfTopSpell"/> constructs a distinct, independent copy
-/// <see cref="Spell"/> from an existing spell and <see cref="Majik.Core.Stack.Stack.Push">
-/// pushes</see> it onto the stack as a new <see cref="IStackObject"/>
-/// (CR 706.10a — placed above the original). The copy:
-///   - is its own <see cref="IStackObject"/> with its own <see cref="Spell.Id"/>
-///     (observable via <see cref="Majik.Core.Domain.DomainEvents.StackObjectAddedEvent"/>
-///     and <see cref="Majik.Core.Stack.Stack.Count"/>);
-///   - snapshots the original's copiable characteristics — it shares the
-///     original's <see cref="ICard"/> when face up and uses an anonymous
-///     card when face down (CR 707.2). It copies choices and targets
-///     (CR 707.10), and is controlled by the copying effect's controller;
-///   - has its OWN effects, built by the original cast's effect pipeline for
-///     the copy's targets and controller (#4435): new targets are acted on
-///     (CR 707.10c) and a target illegal as the copy resolves is skipped
-///     (CR 608.2b);
-///   - resolves FIRST (LIFO, on top), then CEASES TO EXIST without moving any
-///     card to a zone (CR 707.10c / CR 110.5g — a copy on the stack ceases to
-///     exist as a state-based action). <see cref="Majik.Core.Services.StackResolver"/>
-///     reads <see cref="Spell.IsCopy"/> to skip the post-resolution zone move,
-///     so the original card is left exactly where it was.
-///
-/// Binds the Galvanic Iteration / Doublecast / Howl of the Horde / Storm /
-/// Pyromancer Ascension family. Snapcaster Mage / Bloodthirsty Adversary use
-/// the separate cast-from-graveyard path (CR 702.34 flashback grant), not this
-/// copier — they cast the real card, they don't copy a spell.
-///
-/// ## Choosing new targets for the copy (CR 707.10c)
-/// Every copy source goes through <see cref="PushCopyAsync"/> (guarded by
-/// <c>SpellCopyEffectsTests</c>): the copy's controller is asked, per target
-/// position, for new targets from the live pool a cast would offer
-/// (<see cref="TargetCollection"/>, including requests read from their
-/// description); choosing none keeps that position when possible.
-/// <see cref="PushCopyOfTopSpell"/> (no agent) keeps the targets and is for
-/// tests only.
+/// CR 707.10. Puts a distinct spell on the stack with the original's cast
+/// choices and a body bound for the copy's controller and targets.
+/// CR 707.10c. The copying effect can permit new targets from the live pool.
+/// Effects that just copy a spell use <see cref="SpellCopyTargetPolicy.Keep"/>.
 /// </summary>
 public static class SpellCopier
 {
     /// <summary>
     /// Construct a distinct copy of <paramref name="originalSpell"/> and push
     /// it onto <paramref name="stack"/> as a new <see cref="IStackObject"/>
-    /// above the original (CR 706.10a / 707.10). The copy resolves first and
-    /// then ceases to exist (CR 707.10c) — see class-level remarks.
+    /// with the original's targets (CR 707.10).
     /// </summary>
     /// <param name="stack">The stack to push the copy onto (above the original).</param>
     /// <param name="originalSpell">
@@ -90,14 +57,11 @@ public static class SpellCopier
 
         var copy = BuildCopy(spell, copyController);
 
-        // Push as a new, distinct stack object above the original (CR 706.10a).
-        // It is now the top of the stack and resolves first; what it targets
-        // becomes the target of the copy (CR 707.10, 601.2c).
         OntoTheStack.PutSpellCopy(stack, copy, EventsOf(copy));
     }
 
     /// <summary>
-    /// CR 707.10 / 706.10a + CR 707.10a — like <see cref="PushCopyOfTopSpell"/>,
+    /// CR 707.10, 707.10c — like <see cref="PushCopyOfTopSpell"/>,
     /// but the copier's controller MAY choose new targets for the copy. If the
     /// original spell carries retained per-slot <see cref="Players.Agents.TargetRequest"/>s
     /// (<see cref="Spell.RetargetRequests"/>) and
@@ -121,7 +85,7 @@ public static class SpellCopier
 
         var copy = BuildCopy(spell, copyController);
 
-        // CR 707.10a — "you may choose new targets for the copy". Only when the
+        // CR 707.10c — "you may choose new targets for the copy". Only when the
         // original retained its per-slot requests and we have a live decision
         // surface; otherwise the copy keeps the original's targets verbatim.
         if (decisions is not null && game is not null && copy.RetargetRequests is { Count: > 0 })
@@ -137,13 +101,12 @@ public static class SpellCopier
     private static Majik.Core.Events.IEventBus? EventsOf(Spell copy) => copy.Controller?.Game?.Services.EventBus;
 
     /// <summary>
-    /// Build the distinct copy spell (CR 706.10a). It shares the original's
+    /// Build the distinct copy spell (CR 707.10). It shares the original's
     /// physical card, retains the copied face's mana-value basis, rebuilds the
     /// cast effects for its targets, is controlled by the copying effect's controller (CR 707.10 —
     /// defaults to the original's controller), is flagged <see cref="Spell.IsCopy"/>
     /// so it ceases to exist on resolution instead of moving the shared card to
-    /// a zone (CR 707.10c / 110.5g), and reuses the original's chosen targets
-    /// (CR 707.10a — the caller may override them on the retarget path).
+    /// a zone (CR 707.10a), and reuses the original's chosen targets.
     /// </summary>
     private static Spell BuildCopy(Spell spell, Player? copyController)
     {
@@ -207,11 +170,22 @@ public static class SpellCopier
         ResolutionContext rc,
         Majik.Core.Stack.Stack stack,
         IStackObject originalSpell,
+        Player? copyController = null) =>
+        PushCopyAsync(rc, stack, originalSpell, SpellCopyTargetPolicy.MayChooseNew, copyController);
+
+    /// <summary>CR 707.10, 707.10c. Put the copy on the stack with the target policy of the copying effect.</summary>
+    internal static ValueTask PushCopyAsync(
+        ResolutionContext rc,
+        Majik.Core.Stack.Stack stack,
+        IStackObject originalSpell,
+        SpellCopyTargetPolicy targetPolicy,
         Player? copyController = null)
     {
         ArgumentNullException.ThrowIfNull(rc);
         var controller = copyController ?? (originalSpell as Spell)?.Controller;
-        var decisions = controller is null ? null : rc.DecisionsOf(controller);
+        var decisions = targetPolicy == SpellCopyTargetPolicy.MayChooseNew && controller is not null
+            ? rc.DecisionsOf(controller)
+            : null;
         return PushCopyOfTopSpellAsync(stack, originalSpell, decisions, rc.Game, copyController, rc.Ct);
     }
 

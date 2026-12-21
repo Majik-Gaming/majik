@@ -32,6 +32,7 @@ internal struct TriggerBinder(
     // Only a repeated reference in the waiting list needs a cursor. The usual case, including
     // an empty copy, allocates no binder or index.
     private Dictionary<TriggeredAbility, Queue<TriggerOccurrence>>? _remaining;
+    private Dictionary<ObjectState, ObjectState>? _detachedModeLedgers;
 
     internal Player? Seat(Player? original) => original is not null && players.TryGetValue(original, out var seat) ? seat : null;
 
@@ -120,10 +121,22 @@ internal struct TriggerBinder(
         // the copy's registration is the one the copy carried. A source that has left has none.
         var registered = rebinder.Held(original.RegisteredOriginal) as TriggeredAbility;
         shell.ImportOccurrence(occurrence, controller, firing, registered, targets, mode);
+        if (entryId is null && original.ModeTurnLedger is { } ledger && bearer is Card copy)
+            shell.HoldModeTurnLedger(original.Source is Card source && occurrence.SourceObject == source.Ref
+                ? copy.TurnLedger : CopyDetachedModeLedger(ledger));
         if (division is not null) shell.SetChosenDamageDivision(division);
         if (program is TriggerProgram.RuleProgram { Kind: RuleTrigger.IncreaseSpeed })
             Keywords.SpeedRules.CopyUndo(original, shell);
         return shell;
+    }
+
+    // CR 400.7: all waiting firings of an old source incarnation share one ledger inside this fork.
+    private ObjectState CopyDetachedModeLedger(ObjectState original)
+    {
+        var ledgers = _detachedModeLedgers ??= new(ReferenceEqualityComparer.Instance);
+        if (!ledgers.TryGetValue(original, out var copy))
+            ledgers.Add(original, copy = original.CopyTurnLedger());
+        return copy;
     }
 
     // CR 601.2d, 603.3d: remap the chosen object at each announced position.
