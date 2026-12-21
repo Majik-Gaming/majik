@@ -125,9 +125,18 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// <summary>CR 605.3a, 613. Surviving type and control effects stay fixed when their
     /// sources, recipients and relevant inputs survive the declared activation costs.</summary>
     internal static TapOrder TypePaymentOrder(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters,
-        IEnumerable<IManaAbility>? possibleActivations = null, ISet<object?>? distinguished = null) =>
-        !StableTypeEffects(payer, departures, counters) ? TapOrder.Distinct
-            : payer.Game?.Services.Triggers.PaymentTapOrder(payer, departures, possibleActivations, distinguished) ?? TapOrder.Free;
+        IEnumerable<IManaAbility>? possibleActivations = null, ISet<object?>? distinguished = null)
+    {
+        var changes = PaymentCharacteristicStability.TapChanges | PaymentReadInputs.Life;
+        if (counters is { Count: > 0 }) changes |= PaymentReadInputs.Counters;
+        // CR 613. A known departure can leave the early layers fixed even
+        // when the selectors are more than simple type and control tests.
+        if (!StableTypeEffects(payer, departures, counters)
+            && !PaymentCharacteristicStability.IsFixed(payer, PaymentCharacteristicStability.EarlyCharacteristics,
+                changes, departures: departures)) return TapOrder.Distinct;
+        return payer.Game?.Services.Triggers.PaymentTapOrder(payer, departures, changes, possibleActivations, distinguished)
+            ?? TapOrder.Free;
+    }
 
     private static bool StableTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
     {

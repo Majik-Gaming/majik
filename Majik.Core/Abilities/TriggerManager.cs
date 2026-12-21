@@ -900,7 +900,7 @@ public class TriggerManager
     // added-mana listener only deposits a fixed bonus for its controller (CR
     // 605.4a). Keep order if the prefix could change the chain itself.
     internal TapOrder PaymentTapOrder(Player payer, IReadOnlySet<ICard> departures,
-        IEnumerable<IManaAbility>? possibleActivations, ISet<object?>? distinguished = null)
+        PaymentReadInputs changes, IEnumerable<IManaAbility>? possibleActivations, ISet<object?>? distinguished = null)
     {
         AbilitiesSnapshot();
         if (_addedMana.Length == 0) return TapOrder.Free;
@@ -926,7 +926,7 @@ public class TriggerManager
         if ((reachesPayer || order != TapOrder.Free) && (_sourceSuppressions.Count != 0
             // A fixed color substitution sees only the controller and output already projected.
             || payer.Game?.Services.Replacements.Registered<ManaAddition>().Any(r => r is not ReplaceColoredMana) == true
-            || Layers?.ManaTriggerRegistrationMayChange(departures) == true)) return TapOrder.Distinct;
+            || Layers?.ManaTriggerRegistrationMayChange(payer, departures, changes) == true)) return TapOrder.Distinct;
         return order;
     }
 

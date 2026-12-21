@@ -201,10 +201,12 @@ public sealed partial class ManaPaymentResolver
 
         var damageSources = abilities.OfType<ProjectedManaAbility>().SelectMany(ability => ability.Bundle.DamageSources ?? [])
             .Distinct().ToArray();
+        var changes = PaymentCharacteristicStability.TapChanges | PaymentReadInputs.Life;
+        if (counters.Count > 0) changes |= PaymentReadInputs.Counters;
         if (damageSources.Any(departures.Contains)
             || (departures.Count > 0 || counters.Count > 0)
                 && (ManaPaymentState.TypePaymentOrder(payer, departures, counters, abilities) != TapOrder.Free
-                    || payer.Game?.Services.Effects.ManaTriggerRegistrationMayChange(departures) == true))
+                    || payer.Game?.Services.Effects.ManaTriggerRegistrationMayChange(payer, departures, changes) == true))
             return null;
         if (!damageSources.All(source => DamageSourceInfo.Of(source) is { Lifelink: false, PoisonToPlayers: false }))
             return null;
@@ -417,7 +419,7 @@ public sealed partial class ManaPaymentResolver
         TapOrder RequiredOrder()
         {
             if (!readsBoard) return TapOrder.Free;
-            const PaymentReadInputs tapChanges = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
+            const PaymentReadInputs tapChanges = PaymentCharacteristicStability.TapChanges;
             var checkTypes = false;
             var laterReads = CharacteristicSet.None;
             var checksExactGrant = false;
