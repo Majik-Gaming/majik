@@ -8,6 +8,8 @@ The cast pipeline, activation, the priority offer, land plays, cancelling, and t
 
 The casting journal shares the dispatcher's checkpoint for the physical card. Reversal restores that card and any live reveal before it publishes `CastReversedEvent`, including when a modal back face stood in for the card (CR 712.8a, 732.1). A shuffle after reversal ends the reveal and leaves the new object in its shuffled position (CR 701.20d).
 
+Discover binds its resolving cast permission to the face-up exile incarnation (CR 400.7, 608.2g, 701.57a). The cast checkpoint checks it after the choice of ways, after announcement, and before committing the spell. Reversal leaves a later incarnation in its current zone.
+
 A printed battlefield cost adjustment is a `CostModifierDef`. Each occurrence materializes a `CostModifierAbility` through the frame host. At each quote `CostReduction.GetEffectiveCost` reads current abilities and the active player in the calling game (CR 601.2f, 118.7). Direct callers use the caster's attached game. An off-turn condition compares the caster with that active player, regardless of who controls the source. The locked payment survives a change of source.
 
 For Monstrous Onslaught, the caster's greatest effective creature power caps the optional target request. `DamageDivisionSpec` reads the amount again when the caster announces the division, before mana abilities and payment (CR 107.1b, 601.2c–d). Resolution uses the assigned shares together, skipping illegal targets. Copies and redirects retain the shares in their original target positions (CR 115.7f, 120.4, 608.2b, 707.10).
@@ -104,6 +106,12 @@ adjustments and rollback. The cast option ID retains the underlying way and
 the selected instances through replay, even when the totals are equal.
 Strict admission still requires a complete card record.
 
+A standalone printed Offspring line in a generated creature definition uses
+one frame for the full mana marker, the cast choice and its linked trigger
+(CR 702.175). A permanent copying the definition gets the trigger bound to
+the copied name for the life of the copy effect (CR 707.2). Its physical
+card keeps its own casting costs.
+
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
 for the resolution instructions separately. A rules copy retains the
@@ -167,6 +175,8 @@ damage, with the ability's source dealing it through the damage funnel
 ### Copying a spell
 
 An effect that copies a spell calls `SpellCopier.PushCopyAsync`. The default policy lets the copy's controller choose new targets from the live pool. An effect that just copies a spell specifies `SpellCopyTargetPolicy.Keep` and retains the original target slots and object incarnations without prompting (CR 400.7, 707.10, 707.10c). Both policies build a distinct spell through the same copier and put it on the stack through `OntoTheStack.PutSpellCopy`. A retained target must still be legal at resolution (CR 608.2b).
+
+`SpellCastOfChosenCreatureType` links to the creature type chosen as its source entered. It checks the source's controller and the announced spell's current subtype at the cast event (CR 601.2i, 603.2, 607.2d, 614.12). A kindred spell can qualify, and changeling contributes creature types on the stack (CR 308.2, 702.73a). With `CopyTriggeringSpell`, a match retains that exact stack occurrence for the firing, including its last-known face if the card leaves and is cast again. The same typed firing and spell programs restore that occurrence in a fork. The copy keeps the cast's targets and belongs to the firing's controller (CR 603.3a, 608.2h, 707.10).
 
 ## Activating an ability (CR 602.2, 606; #4605)
 

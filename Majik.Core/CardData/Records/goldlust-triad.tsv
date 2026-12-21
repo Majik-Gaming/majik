@@ -1,0 +1,6 @@
+card	line	proved by	text
+Goldlust Triad	hash	8ba6ebf37d31fdfa	
+Goldlust Triad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dragon 4/3
+Goldlust Triad	1	GoldlustTriadInAGameTests.MyriadCopiesHitTheirOwnDefendersAndMakeTreasureForPlayerDamage, family:combat-keyword(flying)	Flying
+Goldlust Triad	2	GoldlustTriadInAGameTests.MyriadCopiesHitTheirOwnDefendersAndMakeTreasureForPlayerDamage, family:myriad(1)	Myriad
+Goldlust Triad	3	GoldlustTriadInAGameTests.MyriadCopiesHitTheirOwnDefendersAndMakeTreasureForPlayerDamage, family:treasure(you;1;this deals combat damage to a player)	Whenever this creature deals combat damage to a player, create a Treasure token.

@@ -15,3 +15,8 @@ internal sealed class TriggeringPlayerCase : RecordCase<Affected.TriggeringPlaye
 {
     protected override Affected.TriggeringPlayer Make() => new();
 }
+
+internal sealed class TriggeringPermanentControllerCase : RecordCase<Affected.TriggeringPermanentController>
+{
+    protected override Affected.TriggeringPermanentController Make() => new();
+}

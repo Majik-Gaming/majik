@@ -1,0 +1,5 @@
+card	line	proved by	text
+Intrepid Rabbit	hash	e8ccac80059c550a	
+Intrepid Rabbit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Rabbit Soldier 3/2
+Intrepid Rabbit	1	family:printed-offspring({1})	Offspring {1}
+Intrepid Rabbit	2	family:triggered(enters;When ~ enters^ target creature you control gets +1/+1 until end of turn.)	When this creature enters, target creature you control gets +1/+1 until end of turn.

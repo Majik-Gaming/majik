@@ -32,6 +32,9 @@ Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagr
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
 # Discover effect and resolving action (Project 349775503).
+Majik.Core.Api.Tests/Families/DiscoverInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
+Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
+Majik.Core/Game/CastCheckpoint.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Discover cast permission and reversal use the offered exile object
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	CR 701.57: committed exile, bounded cast, hand fallback and random bottom
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	Compare resolving cast and hand fallback at the printed bound
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Compare casting from committed exile objects
@@ -1008,6 +1011,11 @@ Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPo
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	#3991: the explicitly named damage source through targeting and replay
+Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Tests	class	Combat.TriggeringPermanentControllerTests	-	CR 608.2h: damage to the named permanent's controller
+Majik.Core/Definitions/Affected/TriggeringPlayer.cs	Majik.Core.Tests	class	Combat.TriggeringPermanentControllerTests	-	CR 400.7: the recipient follows only the recorded object
+Majik.Core/Abilities/TriggeringObject.cs	Majik.Core.Tests	class	Combat.TriggeringPermanentControllerTests	-	CR 608.2h: read live or last known controller
+Majik.Core/Abilities/TriggeringObject.cs	Majik.Core.Tests	class	Multiplayer.MonarchCombatTests	-	CR 724.2: the controller at resolution receives the designation
+Majik.Core/Game/MonarchTriggers.cs	Majik.Core.Tests	class	Multiplayer.MonarchCombatTests	-	CR 724.2: the recorded damage source controls the transfer
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: distinct source and recipient target slots
 Majik.Core/Definitions/Affected/Target.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#6403: a legal target can deal damage
 Majik.Core/Definitions/Quantities/TargetPower.cs	Majik.Core.Api.Tests	class	Families.CreaturePowerDamageInAGameTests	-	#3846: live power and illegal target checks
@@ -1165,6 +1173,14 @@ Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	M
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
 Majik.Core/Costs/SplitCardCastCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned split half
 Majik.Core/Costs/OffspringAdditionalCost.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 702.175: the linked payment survives resolution and forks
+Majik.Core/CardText/Families/PrintedOffspringFamily.cs	Majik.Core.Tests	class	CardText.Families.PrintedOffspringReaderTests	-	CR 702.175: read and render every standalone printed cost
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	Families.PrintedOffspringInAGameTests	-	CR 607.2i: play each typed price and bind the copied source
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	Families.GeneratedOffspringCardsInAGameTests	-	Play the complete generated creatures through offers, combat and forks
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedOffspringTests	-	Compare the exact marker, payment and bound trigger of each occurrence
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Tests	class	Primitives.TransformingGuardTests	-	Printed costs register through their face context
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	The shared characteristics proof owns line zero for admitted cards
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	-	CR 113.7a: generated entry triggers preserve their behavior after source departure
+Majik.Core/Definitions/CopiedFace.cs	Majik.Core.Api.Tests	class	Families.PrintedOffspringInAGameTests	-	CR 707.2: a hosted frame keeps the copied definition's identity
 Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 603.4: entry and resolution check the exact paid ability
 Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Api.Tests	class	Families.PrintedCopyInstructionsInAGameTests	-	CR 608.2h: copy the departed parent's copiable values
 Majik.Core/Spells/SpellProgram.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 707.10: paid choices survive copies and forks
@@ -1179,6 +1195,13 @@ Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBeh
 Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	An admitted card's optional triggers join the observed inventory
 Majik.Core/Abilities/Myriad.cs	Majik.Core.Tests	class	Services.ApnapOrderGuardTests	-	CR 101.4: order the Myriad offers using the game's player order
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Services.ApnapOrderGuardTests	-	CR 101.4: order the replacement and destination choices for accepted opponents
+Majik.Core/Abilities/Myriad.cs	Majik.Core.Api.Tests	class	Families.GoldlustTriadInAGameTests	-	CR 702.116: attacking copies deal independent combat damage
+Majik.Core/CardText/Families/MyriadKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.GoldlustTriadInAGameTests	-	Prove the standalone printed keyword
+Majik.Core/CardText/Families/PredefinedTokenFamily.cs	Majik.Core.Api.Tests	class	Families.PredefinedTokenLinesInAGameTests	-	CR 510.2: prove the generated combat trigger's recipient and tokens
+Majik.Core/CardData/Defined/Generated/GoldlustTriad.cs	Majik.Core.Api.Tests	class	Families.GoldlustTriadInAGameTests	-	Verify the complete generated Dragon and printed lines
+Majik.Core/CardData/Defined/Generated/GoldlustTriad.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	#6820: an admitted Myriad bearer must have a real attacking-entry game proof
+Majik.Core/CardData/Defined/Generated/GoldlustTriad.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	24.979	#6820: verify flying with an optional Myriad copy against the bystander
+Majik.Core.Api.Tests/Families/GoldlustTriadInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	#6820: verify the attacking-entry inventory can find the Myriad proof
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	CR 513.2 and 603.7c: return the tracked object at the next actual end step
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	NextEndStepCommandReturnVisibilityTests	-	Use the existing stack and public command-zone views
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	Restore exact delayed returns at each fork boundary

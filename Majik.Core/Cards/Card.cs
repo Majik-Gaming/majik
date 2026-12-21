@@ -902,8 +902,7 @@ public partial class Card : ICard
 
         Memory?.RestoreLatestCast(InstanceId, before.LatestCast);
         if (_object is null && before.Permissions is null && before.Exile is null) return;
-        CurrentObject.Cast = null;
-        CurrentObject.Spell = null;
+        ForgetCastAttempt();
         CurrentObject.Permissions = before.Permissions?.Copy();
         CurrentObject.Exile = before.Exile?.Copy();
         if (CurrentObject.Permanent is { } permanent)
@@ -911,6 +910,13 @@ public partial class Card : ICard
             permanent.IsFaceDown = before.IsFaceDown;
             permanent.FaceDownId = before.PermanentAlias;
         }
+    }
+
+    internal void ForgetCastAttempt()
+    {
+        if (_object is not { } current) return;
+        current.Cast = null;
+        current.Spell = null;
     }
 
     /// <summary>CR 732.1 — this object as it is now, to become again when what is done next

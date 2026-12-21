@@ -61,6 +61,9 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <summary>What "it" in the effect of an ability that triggers on this event is.</summary>
     internal virtual Referent Referent => Referent.None;
 
+    /// <summary>Choices this trigger reads from the object it belongs to (CR 607.2d).</summary>
+    internal virtual IEnumerable<LinkDef> Links => [];
+
     /// <summary>CR 603.12. The resolving creator supplies this trigger's occurrence.</summary>
     internal sealed record Reflexive : TriggerDef
     {
@@ -536,6 +539,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     {
         ArgumentNullException.ThrowIfNull(when);
         ArgumentNullException.ThrowIfNull(effect);
+        if (effect is EffectDef.CopyTriggeringSpell && when is not TriggerDef.SpellCastOfChosenCreatureType)
+            throw new ArgumentException("Copying the triggering spell requires a trigger that names the cast.", nameof(when));
         DefinitionTargets.RefuseRuntimeBound(targets);
         When = when;
         Effect = effect;
@@ -590,7 +595,9 @@ public sealed record TriggeredAbilityDef : FrameDef
             Targets: [var target],
         } && target == TargetSpec.CreaturePermanentYouDontControl ? fight : null;
 
-    internal override IEnumerable<LinkDef> Reads => Effect.Links;
+    internal override IEnumerable<LinkDef> Reads => When.Links.Concat(Effect.Links);
+
+    internal bool CopiesTriggeringCast => Effect is EffectDef.CopyTriggeringSpell;
 
     /// <summary>"[When], this creature gets +P/+T until end of turn": fixed amounts, no targets, and
     /// only the object the ability triggered from (CR 400.7, 611.2c, 613.4c, 514.2).</summary>

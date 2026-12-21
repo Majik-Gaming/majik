@@ -28,10 +28,12 @@ internal sealed class CheckLegality : ICastStage
     public DryStep<CastProposal> DryRun(CastProposal proposal, CastDryContext context) =>
         new(proposal, WhyCantCast(proposal));
 
-    public Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct) =>
-        WhyCantCast(proposal) is { } why
-            ? throw new InvalidOperationException(why)
-            : Task.FromResult(proposal);
+    public Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)
+    {
+        context.Checkpoint.RequireOfferedExile();
+        if (WhyCantCast(proposal) is { } why) throw new InvalidOperationException(why);
+        return Task.FromResult(proposal);
+    }
 
     internal static string? WhyCantCast(CastProposal proposal) =>
         Majik.Core.Rules.ActionValidator.WhyCantCast(

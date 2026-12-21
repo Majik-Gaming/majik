@@ -281,7 +281,8 @@ internal struct TriggerBinder(
         ISpell? cast = null;
         if (firing.CastSpell is { } spell)
         {
-            if (original.Program is not TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword }) return false;
+            if (original.Program is not (TriggerProgram.KeywordProgram { Keyword: Keywords.StormHelper.Keyword }
+                or TriggerProgram.FrameProgram { Frame.CopiesTriggeringCast: true })) return false;
             var present = false;
             cast = entries?.Find(spell, out present) as Spell;
             if (cast is Spell { Program: null }) return false;

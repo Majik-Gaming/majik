@@ -31,6 +31,10 @@ public sealed record EffectCast
     internal static EffectCast WithoutPayingFromRevealedLibrary(ObjectRef card, int? manaValueBelow) =>
         new() { WithoutPayingManaCost = true, ManaValueBelow = manaValueBelow, RevealedLibraryObject = card };
 
+    /// <summary>CR 400.7, 608.2g. Restrict this permission to the offered exile incarnation.</summary>
+    internal EffectCast ForExiledObject(ObjectRef card) => this with { ExiledObject = card };
+
+    internal ObjectRef? ExiledObject { get; private init; }
     internal ObjectRef? RevealedLibraryObject { get; private init; }
     public bool WithoutPayingManaCost { get; private init; }
 

@@ -131,7 +131,7 @@ public sealed class PredefinedTokenFamily()
         return kind is "creature" or "artifact" or "enchantment" ? $"When this {kind} {trigger}, {created}" : null;
     }
 
-    // CR 603.6a and 111.10: the existing citation keeps its claim. Its generated card
+    // CR 603.6a, 510.2 and 111.10: the existing citation keeps its claim. Its generated card
     // uses the same triggered frame and predefined token effect as the other readers.
     public override Seq<AbilityDef>? Define(LineReading reading)
     {
@@ -139,7 +139,8 @@ public sealed class PredefinedTokenFamily()
 
         var host = TriggeredLineFamily.Host($"this {kind}");
         return Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(printed, host, out _) is
-            { When: TriggerDef.EntersSelf, Effect: EffectDef.CreatePredefinedTokens } frame
+            { When: TriggerDef.EntersSelf or TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer },
+                Effect: EffectDef.CreatePredefinedTokens } frame
             ? Seq.Of<AbilityDef>(frame)
             : null;
     }
