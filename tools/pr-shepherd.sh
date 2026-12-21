@@ -129,7 +129,8 @@
 # (a trusted review:start newer than the newest conversion to draft), whose labels
 # or older comments were not all read, or whose branch name is odd; its builder is
 # told once (WAKE). A real source conflict, or a regeneration it cannot finish,
-# wakes the builder once for each head. Nothing is labelled, commented or marked
+# wakes the builder once for each head, naming the files; after that, or after a
+# refresh, nothing more is said of that head. Nothing is labelled, commented or marked
 # ready. A stop waits for the preparation that runs; the next loop finishes it.
 #
 # An agent may stop without a word (#5851), so either label is timed for every open
@@ -2068,6 +2069,27 @@ draft_say() {
     if [[ $MODE == loop ]]; then emit REFRESH "$1" "$2"; else echo "REFRESH $1 $2"; fi
 }
 
+# draft_spent <PR> <head> — the head was woken for or refreshed: it is not prepared
+# again, whatever main does, so nothing is pending for it.
+draft_spent() {
+    grep -qF "draft-wake:$1:$2:main-tip " "$STATE" 2>/dev/null ||
+        grep -qF "draft-published:$1:$2 " "$STATE" 2>/dev/null
+}
+
+# name_files <list> — the conflicting files of a WAKE: whole names only, about 1000
+# characters of them, then how many more there are.
+name_files() {
+    local files=() file text='' named=0
+    read -r -a files <<<"$(clip "$1" 100000)"
+    for file in "${files[@]}"; do
+        ((named == 0 || ${#text} + ${#file} < 1000)) || break
+        text+="${text:+ }$file"
+        named=$((named + 1))
+    done
+    ((named == ${#files[@]})) || text+=" and $((${#files[@]} - named)) more"
+    printf '%s' "$text"
+}
+
 # draft_wake <PR> <head> <text> — the builder is woken once for each head (state:
 # draft-wake:<PR>:<head>:main-tip, which survives a restart); never a label or a comment.
 # Reassess heads woken by older versions, which could have checked a stale base.
@@ -2316,11 +2338,12 @@ draft_finish() {
         conflict)
             drop_job "$job"
             rm -f "$marker"
-            what=$(clip "$JR_what")
             if [[ $JR_reason == source || $JR_reason == rows || $JR_reason == unresolved ]]; then
+                what=$(name_files "$JR_what")
                 IFS=$'\x1f' read -r _ _ _ _ builder _ <<<"${DRAFTS[$pr]}"
                 draft_wake "$pr" "$sha" "draft conflicts with main in $what: its builder resolves (head ${sha:0:7}, built by $builder)"
             else
+                what=$(clip "$JR_what")
                 draft_wake "$pr" "$sha" "draft regeneration failed or cannot be done by the watcher ($JR_reason: $what), its builder investigates (head ${sha:0:7})"
             fi
             ;;
@@ -2370,6 +2393,7 @@ drafts_step() {
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
         IFS=$'\x1f' read -r sha branch base status _ first <<<"${DRAFTS[$number]}"
         [[ $status == go || $status == wait ]] || continue
+        ! draft_spent "$number" "$sha" || continue
         pair="dpend:$number:$sha:$base"
         if ! grep -qF "$pair " "$STATE" 2>/dev/null; then
             [[ $DRY_RUN == 1 ]] || state_put "$pair"
@@ -2412,9 +2436,8 @@ drafts_step() {
     for number in $(printf '%s\n' "${!DRAFTS[@]}" | sort -n); do
         IFS=$'\x1f' read -r sha branch base status _ first <<<"${DRAFTS[$number]}"
         [[ $status == go ]] || continue
-        grep -qF "draft-wake:$number:$sha:main-tip " "$STATE" 2>/dev/null && continue
         # A head that was refreshed is not refreshed again: the new head is judged on its own.
-        grep -qF "draft-published:$number:$sha " "$STATE" 2>/dev/null && continue
+        draft_spent "$number" "$sha" && continue
         read -r tries last <<<"$(draft_tries "$number" "$sha" "$base")"
         ((tries == 0 || $(now) - last >= RETRY_AFTER)) || continue
         last_start=$(state_last "dstart:$number:$sha")

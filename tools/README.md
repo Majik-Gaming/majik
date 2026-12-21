@@ -159,7 +159,9 @@ refreshes a draft that is from a fork, not based on `main`, has auto-merge set o
 comments were not all read; the builder is told once. The main it merges is the tip of `main`, read by the open-list query (never the pull
 request's `baseRefOid`, which stays at its last update). Before it publishes, the head, that tip and those conditions are
 read again from the newest poll; `--publish` checks a candidate whose `main` has moved since. Prepare and publish verify that Git's effective destination matches the watched repository. A preparation
-that is out of date is discarded. A real source conflict wakes the builder (once per head),
+that is out of date is discarded. A real source conflict wakes the builder (once per head), naming the files (whole names,
+about 1000 characters of them, then `and <n> more`); a head that was woken for or refreshed is neither prepared again nor
+called `pending` when `main` moves,
 a refresh the watcher cannot do (a regeneration that gets worse) wakes it too, a failed one is tried three times, five minutes
 apart. A stopped loop waits for its preparation, which has a 45-minute wall-clock limit including builds and slot waits.
 It cleans up a timed-out preparation. The next loop revalidates any completed result before publishing.
@@ -184,7 +186,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | --- | --- |
 | `WAKE <number> <reason>` | Labelled `needs-agent` now: start an agent. With `..., no activity for <m> min`: check its agent has stopped before replacing it. `draft conflicts with main in <files>: its builder resolves (head <sha7>, built by <provider>)`: a real conflict or a refresh the watcher cannot do; tell the builder, once for each head. `draft conflicts with main and the watcher does not refresh it (<why>)`: a draft the watcher leaves alone (fork, auto-merge, queue entry, live review, ...); its builder refreshes it. `held head changed <old> -> <new>, notify reviewer and review again`: a push to a held pull request, tell its reviewer. `draft is green but client-contract is red`: read that log |
 | `RED <number> <failed jobs> (<sha7>); built by <provider>` | A [required check failed](#red-drafts). Tell the builder or, for a held pull request out of draft, its reviewer. Start a fix agent if needed. Once per head |
-| `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
+| `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main, until that head is woken for or refreshed), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
 | `ENQUEUED <number> approved head <sha> is green: enqueued[, hold removed]` | The queue command succeeded. Check the line for a failed label removal. Tracked PRs get a separate merge or closure event |
 | `NOT-ENQUEUED <number> <reason>` | Check the reason. Send changed heads or incomplete records to a reviewer, failed checks to the builder and conflicts to the holder. Investigate drops and exhausted retries. Once per head and reason |
 | `READY <number> <why>; route <who>; built by <provider>` | Start the reviewer the route names, on the other provider. When `<why>` is `draft is green`, `gh pr ready <number>` first |
