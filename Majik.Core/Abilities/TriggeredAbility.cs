@@ -162,7 +162,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         && (DamageDivision is not null || _chosenDamageDivision is null)
         && OptionalPrompt == program.Optional && OnceEachTurnLine is null && RoomDoorOrdinal is null && IsReflexive == program.IsReflexive
         && TargetRequests.Count == program.Targets && _targets.Count == 0
-        && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets)
+        && (_held.Slots.Count == 0 || _held.Slots.Count == program.Targets || HasTypedMode)
         && ActiveWhen is null && _targetRequestsFor is null
         && (_interveningIfFor is not null) == program.HasInterveningIf
         && (InterveningIf is not null) == program.HasInterveningIf;
@@ -351,20 +351,52 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps) return ModalEntryOf(entryId)?.Mode;
     }
 
+    // CR 700.2c. Outside the stack, the firing is announcing, copying or resolving its mode.
+    internal IReadOnlyList<TargetRequest?> EffectiveTargetRequests
+    {
+        get
+        {
+            if (TargetRequests.Count == 0 || !HasTypedMode) return TargetRequests;
+            var choice = _modalState is ModalStackState { Entry: { } entry } ? entry.Mode.Choice : _chosenModes;
+            return choice is null ? TargetRequests : RequestsForMode(choice).Requests;
+        }
+    }
+
+    internal (IReadOnlyList<TargetRequest?> Requests, int? Count) RequestsForMode(IReadOnlyList<int> modes) =>
+        ModalTargetLayout.ChosenRequirements(ModeRequest!.Modes.Count, TargetRequests, modes);
+
+    // Check announcement shape without consulting current target legality (CR 400.7, 608.2b).
+    internal bool TargetCountsFit(IReadOnlyList<TargetRequest?> requests, bool waiting = false)
+    {
+        var slots = _held.Slots;
+        if (slots.Count > requests.Count || !waiting && slots.Count != requests.Count) return false;
+        for (var index = 0; index < slots.Count; index++)
+        {
+            var count = slots[index].Count;
+            if (requests[index] is { } request ? count < request.MinTargets || count > request.MaxTargets : count != 0)
+                return false;
+        }
+        return true;
+    }
+
     /// <summary>CR 700.2g, 707.10b: copy an announced typed mode, using the exact source of that entry.</summary>
     internal TriggeredAbility CopyModeOnStack(Guid entryId, Player controller)
     {
         if (!HasTypedMode || !CarriesOnlyItsProgram || Program is not Simulation.TriggerProgram.FrameProgram program
             || Source is not Permanent source)
-            throw new InvalidOperationException("Only an announced targetless typed modal trigger can be copied here.");
+            throw new InvalidOperationException("Only an announced typed modal trigger can be copied here.");
 
         (ObjectRef? Object, Player? Controller, int? Transforms, Layers.DurationHistory? History) stamp;
         ModalEntry entry;
+        HeldTargets targets;
         lock (_firingStamps)
         {
             if (!_entryStamps.TryGetValue(entryId, out stamp) || ModalEntryOf(entryId) is not { } announced)
                 throw new InvalidOperationException("The trigger entry has no announced mode to copy.");
+            if (!TargetCountsFit(RequestsForMode(announced.Mode.Choice).Requests))
+                throw new InvalidOperationException("The trigger entry does not hold its announced mode's targets.");
             entry = announced;
+            targets = _held;
         }
         if (controller.HasLost || ((stamp.Controller ?? _builtFor).Game is { } game && !ReferenceEquals(controller.Game, game)))
             throw new InvalidOperationException("The copy needs a controller still in this game.");
@@ -375,6 +407,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         copy.ControllerWhenTriggered = controller;
         copy._sourceHistory = stamp.History;
         copy.Firing = entry.Firing;
+        copy._held = targets;
         copy.CopyEffect = entry.CopyEffect;
         copy.CopiedFlipFace = entry.CopiedFlipFace;
         var mode = entry.Mode;
@@ -1025,7 +1058,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// slot, as the objects they are now, and whether it resolves at all.</summary>
     private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
         Majik.Core.Targeting.TargetEvaluator.Recheck(
-            TargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
+            EffectiveTargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
             { ThatPlayer = TriggeringPlayer, SourceObject = SourceObject }, DamageDivision?.TargetSlotIndex);
 
     /// <summary>

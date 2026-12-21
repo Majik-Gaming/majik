@@ -552,6 +552,9 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     public Seq<TargetSpec> Targets { get; }
 
+    internal int TargetRequestCount => Effect is EffectDef.Modal modal
+        ? modal.Modes.Sum(mode => mode.Targets.Count) : Targets.Count;
+
     internal Game.DamageDivisionSpec? DamageDivision => (Effect as EffectDef.DivideDamage)?.Division;
 
     /// <summary>The zone in which the source's triggered ability functions (CR 113.6, 113.6m).</summary>
@@ -612,7 +615,8 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, OptionalTriggerPrompt? restoredPrompt = null)
     {
         var effect = Effect;
-        var modeRequest = effect is EffectDef.Modal modal ? BindModes(modal) : null;
+        var targetRequests = Targets.Select(spec => TargetRequest.For(spec, effect)).ToList();
+        var modeRequest = effect is EffectDef.Modal modal ? BindModes(modal, targetRequests) : null;
         OptionalTriggerPrompt? prompt = null;
         if (Optional)
         {
@@ -646,7 +650,7 @@ public sealed record TriggeredAbilityDef : FrameDef
             effects: [new Effect(description, resolution => effect.Resolve(new EffectContext(resolution, card)))],
             interveningIf: null,
             activeZones: [FunctionsIn],
-            targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
+            targetRequests: targetRequests,
             activeWhen: null, modeRequest: modeRequest, damageDivision: DamageDivision, optionalPrompt: prompt,
             interveningIfFor: If?.BindTriggerCheck(),
             targetRequestsFor: null, restored: restored)
@@ -660,11 +664,21 @@ public sealed record TriggeredAbilityDef : FrameDef
     }
 
     // CR 603.3c, 700.2b: the existing announcement asks for the selected mode before the trigger is stacked.
-    private ModeRequest BindModes(EffectDef.Modal modal)
+    private ModeRequest BindModes(EffectDef.Modal modal, List<TargetRequest> requests)
     {
         if (modal.Min != 1 || modal.Max != 1 || Targets.Count != 0 || Optional || If is not null
-            || modal.Modes.Any(mode => mode.Targets.Count != 0 || mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower))
-            throw new InvalidOperationException("A typed modal trigger requires one targetless choice and self-contained modes.");
+            || modal.Modes.Any(mode => mode.Effect.ContainsModalChoice || mode.Effect.ReadsCastSpellPower
+                || mode.Effect is EffectDef.DivideDamage
+                || mode.Targets.Any(target => target.Rules is { DistinctFromRequest: not null } or { ControlledByRequest: not null })))
+            throw new InvalidOperationException("A typed modal trigger requires one choice with independent mode-local targets.");
+
+        for (var index = 0; index < modal.Modes.Count; index++)
+        {
+            var mode = modal.Modes[index];
+            foreach (var target in mode.Targets)
+                requests.Add(TargetRequest.For(target, mode.Effect.Intent, printedMinTargets: target.Min, modeIndex: index)
+                    with { Effect = mode.Effect });
+        }
 
         return new ModeRequest([.. modal.Modes.Select(mode => mode.Text)],
             ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)]);

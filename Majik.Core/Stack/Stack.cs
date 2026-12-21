@@ -128,7 +128,7 @@ public class Stack
     /// </summary>
     public void Push(IStackObject stackObject) => Push(stackObject, default);
 
-    internal void Push(IStackObject stackObject, Rules.LibraryTopProposalVisibility.Scope libraryTopSight)
+    internal Guid Push(IStackObject stackObject, Rules.LibraryTopProposalVisibility.Scope libraryTopSight)
     {
         if (stackObject == null)
         {
@@ -153,6 +153,7 @@ public class Stack
         // CR 401.5 / 601.2i / 602.2b: the proposed spell or ability has been committed when observers see this addition.
         libraryTopSight.Dispose();
         _eventBus?.Publish(new StackObjectAddedEvent(stackObject) { EntryId = entryId });
+        return entryId;
     }
 
     // CR 112.1 / 113.7a — the object a spell is, and the permanent an ability

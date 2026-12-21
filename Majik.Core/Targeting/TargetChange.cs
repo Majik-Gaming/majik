@@ -42,7 +42,7 @@ internal sealed partial class TargetChange
             ActivatedAbility ability => (ability.HeldTargetsForChange, ability.TargetRequests,
                 new TargetChooser(ability.Controller, ability.Source, X: (ability as StackActivation)?.ChosenX ?? 0)
                     { Self = ability, SourceObject = ability.SourceObject }),
-            TriggeredAbility trigger => (trigger.HeldTargetsForChange, trigger.TargetRequests,
+            TriggeredAbility trigger => (trigger.HeldTargetsForChange, trigger.EffectiveTargetRequests,
                 new TargetChooser(trigger.Controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
                     { Self = trigger, SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer }),
             _ => throw new ArgumentException("The stack object must hold changeable targets.", nameof(item)),

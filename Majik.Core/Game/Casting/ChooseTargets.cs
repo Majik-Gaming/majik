@@ -2,7 +2,6 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game.Proposals;
 using Majik.Core.Payments;
-using Majik.Core.Players.Agents;
 using Majik.Core.Spells;
 using Majik.Core.Targeting;
 
@@ -22,7 +21,8 @@ internal sealed class ChooseTargets : ICastStage
         var inProgress = context.Stack.FindCast(proposal.Card);
         Action<IReadOnlyList<IReadOnlyList<object>>>? progress =
             inProgress is null ? null : slots => inProgress.Targets = slots;
-        var (requests, count) = ChosenRequirements(proposal.Definition, proposal.Modes);
+        var (requests, count) = ModalTargetLayout.ChosenRequirements(
+            proposal.Definition.Modes.Count, proposal.Definition.TargetRequests, proposal.Modes);
         var (payable, pricing) = PayableTargets(proposal, context);
         var earlier = divide ? proposal.Targets.ToArray() : null;
         var announced = await TargetCollection.AnnounceAsync(requests, proposal.Card, context.Game,
@@ -80,35 +80,5 @@ internal sealed class ChooseTargets : ICastStage
             CostReduction.TotalCost(card, proposal.Caster, context.Game.AllPlayers, proposal.Alternative,
                 proposal.Additional, xValue: proposal.X, activePlayer: context.Game.ActivePlayer),
             spend, card)), mana);
-    }
-
-    // CR 700.2d. Keep the effect layout, including empty slots for unchosen modes.
-    private static (IReadOnlyList<TargetRequest?> Requests, int? Count) ChosenRequirements(
-        SpellDefinition definition, IReadOnlyList<int> chosenModes)
-    {
-        var requests = definition.TargetRequests;
-        var modeCount = definition.Modes.Count;
-        if (modeCount == 0 || chosenModes.Count == 0) return (requests, null);
-        TargetRequest?[] chosen;
-        if (requests.Count > 0 && requests.All(r => r.ModeIndex.HasValue))
-        {
-            var offsets = ModalTargetLayout.Offsets(modeCount, requests, out var slotCount);
-            chosen = new TargetRequest?[slotCount];
-            foreach (var request in requests)
-            {
-                var mode = request.ModeIndex!.Value;
-                if (mode < 0 || mode >= modeCount) continue;
-                var slot = offsets[mode]++;
-                if (chosenModes.Contains(mode)) chosen[slot] = request.AsChosenMode();
-            }
-        }
-        else if (requests.Count == modeCount)
-        {
-            chosen = new TargetRequest?[modeCount];
-            foreach (var mode in chosenModes)
-                if (mode >= 0 && mode < modeCount) chosen[mode] = requests[mode].AsChosenMode();
-        }
-        else return (requests, null);
-        return (chosen, chosen.Count(r => r is { MaxTargets: > 0 }));
     }
 }
