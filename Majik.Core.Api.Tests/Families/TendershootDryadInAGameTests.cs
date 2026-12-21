@@ -64,6 +64,31 @@ public sealed partial class TendershootDryadInAGameTests
         Assert.True(game.Services.Stack.IsEmpty);
     }
 
+    // CR 611.3a, 613.1f, 702.131d. The gain sees the complete battlefield.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void StartingPlacementChecksAscendAfterJoiningLayers(bool suppressed)
+    {
+        using var game = new TestGame();
+        var dress = suppressed ? game.Place(game.Bob, "Dress Down") : null;
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(TypeEffects.AddSubtype(bear, CardSubtype.Saproling));
+        Fill(game, game.Alice, 8);
+        var gains = new List<(int, int)>();
+        game.Services.EventBus.Subscribe<GainedCitysBlessingEvent>(_ => gains.Add(Stats(bear)));
+        game.Place(game.Alice, Dryad);
+        if (dress is not null)
+        {
+            Assert.False(game.Alice.HasCitysBlessing);
+            Assert.Empty(gains);
+            game.Leave(dress, ZoneType.Graveyard);
+        }
+        Assert.True(game.Alice.HasCitysBlessing);
+        Assert.Equal((4, 4), Assert.Single(gains));
+    }
+
+    // CR 702.131b, 702.131c. Players gain and retain the designation independently.
     [Theory]
     [MemberData(nameof(BlessedBonuses))]
     public void EachBonusUsesTheCurrentControllerAndEffectiveSubtype(string card)
