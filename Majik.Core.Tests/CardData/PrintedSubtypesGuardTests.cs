@@ -18,6 +18,30 @@ namespace Majik.Core.Tests.CardData;
 [Trait("Category", "Guard")]
 public class PrintedSubtypesGuardTests
 {
+    [Theory]
+    [InlineData("0")]
+    [InlineData("999999")]
+    [InlineData("-1")]
+    [InlineData("Elf,Goblin")]
+    [InlineData("Elf, Goblin")]
+    public void OnlyOneNamedSubtypeCanBeChosen(string input)
+    {
+        Assert.False(SubtypeNames.TryParse(input, out _));
+        Assert.Null(CreatureTypes.ToSubtype(input));
+        Assert.False(new CreatureTypeOption(input).CarriedByCards);
+    }
+
+    [Fact]
+    public void PrintedLabelsAndEnumNamesIdentifyTheSameSubtype()
+    {
+        foreach (var subtype in Enum.GetValues<CardSubtype>())
+        {
+            Assert.Equal(subtype, CreatureTypes.ToSubtype(subtype.ToString()));
+            Assert.Equal(subtype, CreatureTypes.ToSubtype(SubtypeNames.Printed(subtype)));
+        }
+        Assert.Equal(CardSubtype.Urzas, CreatureTypes.ToSubtype("URZA’S"));
+    }
+
     private static IEnumerable<string> TypeLines()
     {
         var asm = typeof(EmbeddedCardRepository).Assembly;
