@@ -100,23 +100,25 @@ public sealed partial class ManaPaymentResolver
     /// the board before anything is paid, #5903), and makes mana anything may
     /// be paid with. A snow unit is not plain while an {S} symbol is to be paid
     /// (CR 107.4h). When <paramref name="landsStay"/>, what lands could
-    /// produce is the same through the payment (CR 106.7).</summary>
-    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay) =>
-        abilities.All(ability => ability.TapsAsCost
-            && (IsFree(ability) && (ManaPaymentState.ReasonFor(ability) == OrderedReason.None
-                    || landsStay && ReadsReflected(ability)) || ManaPaymentState.IsOrderFree(ability)
-                || ManaPaymentState.ReadsTheBoardFirst(ability))
-            && !ManaPaymentState.HasVariableOutput(ability)
-            // Of the abilities with a read, only an opaque one that just taps
-            // (activated first); an order-free one with an opaque read could
-            // see the life it pays.
-            && (ManaPaymentState.ReadsTheBoardFirst(ability)
-                || !ManaPaymentState.HasOpaqueRead(ability)
-                    && (landsStay && ReadsReflected(ability)
-                        || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }))
-            && ability is not ProjectedManaAbility { ActivationPayment: not null }
-            && ProjectedManaAbility.UnitsOf(ability).All(unit =>
-                unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow)));
+    /// produce is the same through the payment (CR 106.7). When
+    /// <paramref name="tapGrantsStay"/>, the search has proved that no
+    /// activation changes the characteristics granting a tap (CR 613.1f).</summary>
+    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay, bool tapGrantsStay = false) =>
+        abilities.All(ability =>
+        {
+            var fixedRead = landsStay && ReadsReflected(ability) || tapGrantsStay && ChecksTapGrant(ability);
+            return ability.TapsAsCost
+                && (IsFree(ability) && (fixedRead || ManaPaymentState.ReasonFor(ability) == OrderedReason.None)
+                    || ManaPaymentState.IsOrderFree(ability) || ManaPaymentState.ReadsTheBoardFirst(ability))
+                && !ManaPaymentState.HasVariableOutput(ability)
+                // An opaque read must be a tap that can go first.
+                && (ManaPaymentState.ReadsTheBoardFirst(ability)
+                    || !ManaPaymentState.HasOpaqueRead(ability)
+                        && (fixedRead || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }))
+                && ability is not ProjectedManaAbility { ActivationPayment: not null }
+                && ProjectedManaAbility.UnitsOf(ability).All(unit =>
+                    unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow));
+        });
 
     private static bool ReadsReflected(IManaAbility ability) =>
         ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.CouldProduce, OutputRead: null };
@@ -137,15 +139,20 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>Known departures whose effects and recipients must be checked (CR 601.2g, 611.3).
     /// Null means an unspecified object could leave, so its order must be kept.</summary>
-    private static IReadOnlySet<ICard>? PossibleDepartures(SourceGroup[] groups)
+    private static IReadOnlySet<ICard>? PossibleDepartures(SourceGroup[] groups, IReadOnlyList<HashSet<Permanent>> sacrificeVictims)
     {
-        HashSet<ICard>? departing = null;
+        // The payment projects a declared sacrifice by selecting from its
+        // opening candidates and removing any that have already left.
+        HashSet<ICard>? departing = sacrificeVictims.Count == 0 ? null
+            : sacrificeVictims.SelectMany(set => set).ToHashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var group in groups)
         {
             var leaves = false;
             foreach (var ability in group.Abilities)
             {
-                if (MayRemoveUnspecifiedObject(ability)) return null;
+                if (MayRemoveUnspecifiedObject(ability)
+                    && (ManaPaymentState.IsOpaque(ability) || ManaPaymentState.SacrificeOf(ability) is null))
+                    return null;
                 leaves |= group.Source is Permanent { Zone: ZoneType.Battlefield } source
                     && (ability.CostSacrificesOnlyItsSource || CanRunOutOfCounters(group, source, ability));
             }

@@ -139,6 +139,14 @@ internal sealed class AbilityGrant
     /// static ability, that is no fact of the board (a Class's level, CR 716).</summary>
     public Func<Permanent, bool>? While { get; init; }
 
+    // The candidate provider enumerates battlefield membership and the builder
+    // input reads linked zone membership. The selector still decides which
+    // permanents receive the grant, including counter and control changes.
+    internal bool ZoneMembershipInputs { get; set; }
+
+    internal bool HasOpaquePaymentInputs => While is not null
+        || !ZoneMembershipInputs && (BuiltFrom is not null || Candidates is not null);
+
     /// <summary>The ability is one a copy effect gives (CR 707.2): a copiable
     /// value, which every "loses all abilities" removes, whenever it began.</summary>
     public bool IsCopiedValue { get; init; }
