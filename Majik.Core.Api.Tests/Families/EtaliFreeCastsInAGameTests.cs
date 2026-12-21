@@ -70,6 +70,30 @@ public sealed partial class EtaliFreeCastsInAGameTests
         carolTop.Controller.Should().BeSameAs(game.Alice);
     }
 
+    [Fact]
+    public async Task CastingAnOpponentsBackFacePreservesThePhysicalCardsOwner()
+    {
+        using var game = new TestGame();
+        var attacker = (Permanent)game.Place(game.Alice, Etali);
+        var birgi = PutOnTop(game, game.Bob, "Birgi, God of Storytelling");
+        SetupAttack(game, game.Alice, game.Bob, attacker);
+        var script = game.Script(game.Alice);
+        script.QueueChoice(cards => [Assert.Single(cards)]);
+        script.QueueMode(1);
+        var casts = game.Record<SpellCastEvent>();
+
+        await game.RunTurnAsync(game.Alice);
+
+        var harnfel = Assert.Single(game.Alice.Zones.Battlefield.CardsView, c => c.Name == "Harnfel, Horn of Bounty");
+        Assert.Same(harnfel, Assert.Single(casts).Spell.Card);
+        harnfel.Owner.Should().BeSameAs(game.Bob);
+        harnfel.Controller.Should().BeSameAs(game.Alice);
+        game.Bob.Zones.Exile.CardsView.Should().NotContain(harnfel);
+        game.Leave(harnfel, ZoneType.Graveyard);
+        game.Bob.Zones.Graveyard.CardsView.Should().Contain(birgi);
+        game.Alice.Zones.Graveyard.CardsView.Should().NotContain(birgi);
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
