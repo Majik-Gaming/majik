@@ -322,7 +322,7 @@ public sealed partial class ManaPaymentResolver
             || ManaPaymentState.CanUseMoreThanOnce(group))
         || (spend is { ObjectCosts: not null } && options.Any(group => group.Any(a => a.CostSacrificesOnlyItsSource)));
 
-    private static bool ChecksTapGrant(IManaAbility ability) => ability.TapsAsCost && ability.ExtraCost is null
+    private static bool ChecksTapGrant(IManaAbility ability) => ability.TapsAsCost && IsFree(ability)
         && ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.GrantedTap, OutputRead: null };
 
     /// <summary>Whether <see cref="FindPayment"/> never enters the ordered
@@ -416,26 +416,40 @@ public sealed partial class ManaPaymentResolver
         {
             if (!readsBoard) return TapOrder.Free;
             var checkTypes = false;
+            bool? fixedLaterLayers = null;
+            var activations = groups.SelectMany(g => g.Abilities);
             foreach (var group in groups)
             foreach (var ability in group.Abilities)
             {
                 if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: { Through: { } last } condition })
                     continue;
-                if (last > Sublayer.Type || condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
+                if (condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
+                if (last > Sublayer.Type && !(fixedLaterLayers ??= departures is { Count: 0 }
+                    && activations.All(OnlyTapsAndPaysMana) && ManaPaymentState.HasFixedTapCharacteristics(payer)))
+                    return TapOrder.Distinct;
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
-            if (!checkTypes) return TapOrder.Free;
+            if (!checkTypes && fixedLaterLayers is null) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;
-            return ManaPaymentState.TypePaymentOrder(payer, departures, CounterSources(groups),
-                groups.SelectMany(g => g.Abilities), chosenFromElsewhere);
+            return ManaPaymentState.TypePaymentOrder(payer, departures, CounterSources(groups), activations, chosenFromElsewhere);
         }
+
+        static bool OnlyTapsAndPaysMana(IManaAbility ability) => ability.TapsAsCost
+            && !ManaPaymentState.HasOpaqueRead(ability) && !ManaPaymentState.HasTriggeredDamage(ability)
+            && !ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource
+            && ability.ExtraCost is null or
+                { Component: null, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false,
+                    Opaque: false, Life: 0, DamageToController: 0, Energy: 0 };
+
         var tapOrder = RequiredOrder();
         var orderedPayment = tapOrder != TapOrder.Free;
         var orderedDamage = fixedDamage is null
             && InterleavesLifeAndTriggeredDamage(groups.SelectMany(g => g.Abilities), keepLastLife || lifeKeptBack > 0);
+        // RequiredOrder proves the grant's characteristic read is fixed before this phase can run.
         var plainGroups = PlainPhaseOff.Value || unknownVictims || orderedPayment ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
-                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)
+                && !chosenFromElsewhere.Contains(g.Source)
+                && IsPlain(g.Abilities, snowMatters, landsStay, tapGrantsStay: true)
                 && !(orderedDamage && g.Abilities.Any(ManaPaymentState.HasTriggeredDamage))).ToArray(),
             groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();

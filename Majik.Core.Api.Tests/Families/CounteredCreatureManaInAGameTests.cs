@@ -7,6 +7,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -270,14 +271,18 @@ public sealed partial class CounteredCreatureManaInAGameTests
     }
 
     [Theory]
-    [InlineData(8, "8GGG")]
-    [InlineData(10, "9GG")]
-    public async Task IndependentManaGrantsKeepThePaymentSearchBounded(int lands, string cost)
+    [InlineData(8, 8, "8GGG", null)]
+    [InlineData(8, 10, "9GG", null)]
+    [InlineData(5, 5, "5GGG", "Reflecting Pool")]
+    [InlineData(8, 10, "9GG", "Reflecting Pool")]
+    [InlineData(8, 10, "9GG", "Exotic Orchard")]
+    [InlineData(8, 8, "8RRRR", "Fire-Lit Thicket")]
+    public async Task IndependentManaGrantsKeepThePaymentSearchBounded(int creatures, int lands, string cost, string? extraLand)
     {
         using var game = new TestGame();
         await EnterWithNoCounterTargets(game, game.Alice);
         foreach (var name in new[] { "Grizzly Bears", "Hill Giant", "Wind Drake", "Air Elemental",
-                     "Runeclaw Bear", "Craw Wurm", "Trained Armodon", "Serra Angel" })
+                     "Runeclaw Bear", "Craw Wurm", "Trained Armodon", "Serra Angel" }.Take(creatures))
         {
             var creature = (Permanent)game.Place(game.Alice, name);
             creature.ClearSummoningSickness();
@@ -285,11 +290,42 @@ public sealed partial class CounteredCreatureManaInAGameTests
         }
         var landNames = new[] { "Forest", "Island", "Mountain" };
         for (var i = 0; i < lands; i++) game.Place(game.Alice, landNames[i % landNames.Length]);
+        var extra = extraLand is null ? null : game.Place(game.Alice, extraLand);
+        if (extraLand == "Exotic Orchard") game.Place(game.Bob, "Island");
 
         var request = TestPayments.Request(game.Alice, cost);
         ManaPaymentResolver.ResetSearchStates();
         var plan = Assert.IsType<PaymentPlan>(request.Proposal);
         Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 0, 1_024);
+        if (extraLand == "Fire-Lit Thicket") Assert.Contains(plan.Activations, step => step.Source == extra!.Ref);
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+    }
+
+    [Fact]
+    public async Task APlanCannotRelyOnHasteAfterTheGrantBecomesUncertain()
+    {
+        using var game = new TestGame();
+        var land = (Permanent)game.Place(game.Alice, "Island");
+        await EnterWithNoCounterTargets(game, game.Alice);
+        var fervor = (Permanent)game.Place(game.Alice, "Fervor");
+        var bear = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+        CountersService.Add(bear, CounterType.Charge);
+        Assert.True(bear.HasSummoningSickness);
+        Assert.True(AssertGreen(game, bear, game.Alice).CanActivate());
+
+        var attached = (Permanent)game.Place(game.Bob, "Sol Ring");
+        attached.AttachTo(fervor);
+        var condition = ObjectFilter.OnTheBattlefield(ObjectFilter.Named(land.Name) & ObjectFilter.Tapped)
+            & (new ObjectFilter.ALibraryIsAtMost(9999) | ObjectFilter.Any);
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(new AttachedToSelector(condition), new LayerPart.Abilities(AbilityChange.RemoveAll)),
+            Layer.Abilities, attached));
+
+        var request = TestPayments.Request(game.Alice, "UG");
+        var invalid = request.PlanWith([new ManaAbilityUse(land.Ref, 0), new ManaAbilityUse(bear.Ref, 0)]);
+        Assert.NotNull(request.Check(PaymentAnswer.Of(invalid)));
+        var plan = Assert.IsType<PaymentPlan>(request.Proposal);
+        Assert.Equal([bear.Ref, land.Ref], plan.Activations.Select(step => step.Source));
         Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
     }
 

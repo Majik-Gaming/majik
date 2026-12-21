@@ -22,7 +22,9 @@ internal sealed class ManaCharacteristics
             : AbilityEdit switch
             {
                 AbilityChange.AddAbilities add when add.Added.All(ability => ability is AbilityDef.Keyword) =>
-                    AbilityUncertainty.None,
+                    add.Added.Any(ability => ability is AbilityDef.Keyword keyword
+                        && string.Equals(keyword.Name, "Haste", StringComparison.OrdinalIgnoreCase))
+                        ? AbilityUncertainty.Haste : AbilityUncertainty.None,
                 AbilityChange.RemoveKeywordAbility { Keyword: var keyword } =>
                     string.Equals(keyword, "Haste", StringComparison.OrdinalIgnoreCase)
                         ? AbilityUncertainty.Haste : AbilityUncertainty.None,
