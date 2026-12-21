@@ -134,6 +134,17 @@ internal abstract record TriggerProgram
     /// holds beyond them was chosen for the firing, and is not the program's.</summary>
     internal abstract int Targets { get; }
 
+    // CR 603.7b-c, 511.2: the condition has a creation fence. The delayed ability holds the
+    // objects it names, which the binder supplies for the game where it builds this program.
+    internal sealed record EndOfCombatExileProgram(DateTime Created, string Text) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+        internal override int Targets => 0;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            Primitives.EndOfCombat.BuildExile(this, (Primitives.EndOfCombat.ExileOperands)bearer, builtFor, identity);
+    }
+
     /// <summary>A keyword whose builder in <see cref="KeywordTriggers"/> made the ability.</summary>
     /// <param name="Keyword">The keyword.</param>
     /// <param name="Value">The number of a keyword that takes one, else null.</param>

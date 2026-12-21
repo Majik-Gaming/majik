@@ -735,10 +735,10 @@ public sealed class BlockTriggersInAGameTests
         attacker.IsTapped.Should().BeTrue("the live game is untouched");
     }
 
-    /// <summary>A delayed ability that has not triggered yet is not carried into a
-    /// copy, and nothing reports it: #5533 step 5b carries delayed abilities.</summary>
+    /// <summary>An unsupported delayed destroy is reported before the copy can run
+    /// with the checked driver (#5533 step 5b).</summary>
     [Fact]
-    public async Task ACopyMadeWhileTheDestroyWaitsForEndOfCombatDoesNotCarryIt()
+    public async Task ACopyMadeWhileTheDestroyWaitsForEndOfCombatReportsTheOmission()
     {
         using var game = NewGame();
         var gorgon = Real(game, game.Alice, "Gorgon Recluse");
@@ -749,19 +749,22 @@ public sealed class BlockTriggersInAGameTests
         AtPriority(game, game.Alice, Damage, () =>
         {
             observed = true;
-            game.Services.Triggers.WaitingOrDelayed.Should().ContainSingle(t => ReferenceEquals(t.Source, gorgon));
+            var waiting = Assert.Single(game.Services.Triggers.WaitingOrDelayed, t => ReferenceEquals(t.Source, gorgon));
             var copy = SandboxGame.From(game.Players, new GameRandom(1),
                 _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack);
 
-            copy.State.IsComplete.Should().BeTrue();
+            copy.State.OccurrenceIssues.Should().Equal(
+                new TriggerOccurrenceIssue(TriggerOccurrenceLocation.DelayedRegistration, 0, waiting.Id,
+                    null, StackCopyReason.UnsupportedTrigger));
+            Assert.Throws<IncompleteStackCopyException>(() => _ = copy.Driver);
             copy.Game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty();
             var local = (Permanent)copy.State.CopyOf(blocker);
             Task.Run(async () =>
             {
-                using (copy.Driver.Open())
+                using (copy.UncheckedDriver.Open())
                 {
-                    copy.Driver.BeginStep(EndOfCombat);
-                    await copy.Driver.PriorityRoundAsync();
+                    copy.UncheckedDriver.BeginStep(EndOfCombat);
+                    await copy.UncheckedDriver.PriorityRoundAsync();
                 }
             }).GetAwaiter().GetResult();
             local.Zone.Should().Be(ZoneType.Battlefield);
