@@ -4,12 +4,14 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -127,8 +129,9 @@ public sealed class FrameTriggersInAForkTests
                     DamageFunnel.Deal(bearer, 1, first);
                     DamageFunnel.Deal(bearer, 1, second);
                 }
-                game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().Should().ContainSingle()
-                    .Which.TriggeringAmount.Should().Be(2);
+                var firing = game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().Should().ContainSingle().Which;
+                firing.TriggeringAmount.Should().Be(2);
+                firing.TriggeringSpellManaValue.Should().BeNull();
                 Kill(game, bearer);
                 return Task.CompletedTask;
             }),
@@ -497,6 +500,98 @@ public sealed class FrameTriggersInAForkTests
         childAgent.YesNoAsked.Should().Equal(forkAgent.YesNoAsked);
         forkAgent.YesNoAsked.Should().ContainSingle();
         Fingerprint(live.Game).Should().Be(before);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task UnfilteredCastKeepsEachAnnouncedValueAcrossCounterRecastAndNestedForks(bool stacked)
+    {
+        using var live = Game();
+        var source = Bearer(live.Alice, new TriggerDef.SpellCast(TriggerPlayer.You, null), new EffectDef.Draw(QuantityDef.Of(1)));
+        live.Place(live.Alice, source);
+        source.ChangeController(live.Bob);
+
+        live.SetTurn(live.Alice);
+        var other = live.Place(live.Alice, "Ornithopter", ZoneType.Hand);
+        (await live.CastAsync(live.Alice, other)).Should().BeTrue();
+        live.Services.Triggers.WaitingOrDelayed.Should().BeEmpty();
+        await live.ResolveAsync();
+
+        live.SetTurn(live.Bob);
+        var spell = DefinitionBuild.Build(CardDefinition.Instant("Double X Fixture", "{X}{X}")
+            .Spell(static _ => { }, new EffectDef.GainLife(QuantityDef.Of(1))).Build(), live.Bob);
+        live.Place(live.Bob, spell, ZoneType.Hand);
+        var stack = live.Services.Stack;
+        live.AddMana(live.Bob, "4");
+        live.Script(live.Bob).QueueX(2);
+        (await live.CastAsync(live.Bob, spell)).Should().BeTrue();
+        var original = (Spell)stack.Top!;
+        using (live.Game.EnterScope())
+        {
+            SpellCopier.PushCopyOfTopSpell(stack, original, live.Bob);
+            live.Services.Triggers.WaitingOrDelayed.Should().ContainSingle();
+            Fx.Counter(stack, (Spell)stack.Top!);
+            Fx.Counter(stack, original);
+            live.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand);
+        }
+
+        live.AddMana(live.Bob, "2");
+        live.Script(live.Bob).QueueX(1);
+        (await live.CastAsync(live.Bob, spell)).Should().BeTrue();
+        using (live.Game.EnterScope()) Fx.Counter(stack, (Spell)stack.Top!);
+        using (live.Game.EnterScope()) live.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand);
+        live.Script(live.Bob).QueueX(0);
+        (await live.CastAsync(live.Bob, spell)).Should().BeTrue();
+        using (live.Game.EnterScope()) Fx.Counter(stack, (Spell)stack.Top!);
+        Kill(live, source);
+        if (stacked) await StackAsync(live);
+
+        Verify(live.Game);
+        var fork = Copy(live.Game, supplied: true);
+        var child = Copy(fork.Game, supplied: true);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            Verify(copy.Game);
+        }
+
+        void Verify(Majik.Core.Game.Game game)
+        {
+            var waiting = game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().ToArray();
+            waiting.Should().HaveCount(stacked ? 0 : 1);
+            var firings = game.Services.Stack.GetAll().OfType<TriggeredAbility>().Concat(waiting).ToArray();
+            firings.Select(firing => (firing.TriggeringSpellManaValue, firing.Firing.CastX))
+                .Should().BeEquivalentTo(new (int?, int?)[] { (4, 2), (2, 1), (0, 0) });
+            firings.Should().OnlyContain(firing => firing.ControllerWhenTriggered == game.Players[1]
+                && firing.Firing.CastSpell == null && !firing.NamesStackObject);
+        }
+    }
+
+    [Fact]
+    public async Task AnAdventureUsesItsAnnouncedFaceThroughATaxAndTheCreatureCastFromExile()
+    {
+        using var game = Game();
+        var you = game.Alice;
+        game.Place(you, Bearer(you, new TriggerDef.SpellCast(TriggerPlayer.You, null), new EffectDef.Draw(QuantityDef.Of(1))));
+        game.Place(game.Bob, "Thalia, Guardian of Thraben");
+        game.SetTurn(you);
+        var giant = game.Place(you, "Bonecrusher Giant", ZoneType.Hand);
+        game.AddMana(you, "2R");
+        game.Script(you).QueueTargets([game.Bob]);
+        (await game.ActAsync(you, new PriorityAction.CastSpell(giant, [],
+            AlternativeCost: new AdventureAlternativeCost(giant.AdventureSpec!)))).Should().BeTrue();
+        game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Should().ContainSingle()
+            .Which.TriggeringSpellManaValue.Should().Be(2);
+        you.ManaPool.Counts.Total.Should().Be(0);
+        await game.ResolveAsync();
+
+        giant.Zone.Should().Be(ZoneType.Exile);
+        game.AddMana(you, "2R");
+        var way = CastOptions.Candidates(you, game.Context()).Single(option => ReferenceEquals(option.Card, giant));
+        (await game.ActAsync(you, new PriorityAction.CastSpell(giant, [], AlternativeCost: way.Alternative))).Should().BeTrue();
+        game.Services.Triggers.WaitingOrDelayed.OfType<TriggeredAbility>().Should().ContainSingle()
+            .Which.TriggeringSpellManaValue.Should().Be(3);
     }
 
     [Theory]
