@@ -307,6 +307,7 @@ public sealed partial class GameFacade
                 .Where(o => o.CardInstanceId == c.CardInstanceId && o.Kind == choice.Kind && o.Zone == choice.Zone
                     && o.ManaCost == choice.Cost && (o.FaceSelection is [var ordinal] ? (int?)ordinal : null) == choice.Ordinal)
                 .Where(o => GrantsLibraryHaste(o.Id) == GrantsLibraryHaste(c.CastOptionId))
+                .Where(o => choice.Kind != CastOptions.OffspringKind || o.Id == c.CastOptionId)
                 .Where(o => c.CastOptionId?.StartsWith(CastOptions.PitchIdPrefix, StringComparison.Ordinal) != true &&
                             c.CastOptionId?.StartsWith(CastOptions.EvokeIdPrefix, StringComparison.Ordinal) != true || o.Id == c.CastOptionId).Select(o => o.Id).ToArray(),
             _ => [],
@@ -344,8 +345,12 @@ public sealed partial class GameFacade
         foreach (var prefix in new[] { CastOptions.PitchIdPrefix, CastOptions.EvokeIdPrefix })
         {
             if (option?.StartsWith(prefix, StringComparison.Ordinal) != true) continue;
-            var suffix = GrantsLibraryHaste(option) ? PlayPermissions.TopHasteWaySuffix : "";
-            if (Guid.TryParse(option.AsSpan(prefix.Length, option.Length - prefix.Length - suffix.Length), out var card))
+            var suffixAt = prefix.Length + 36; // CastOptions uses the default hyphenated Guid format.
+            if (option.Length < suffixAt || !Guid.TryParse(option.AsSpan(prefix.Length, 36), out var card))
+                continue;
+            var suffix = option[suffixAt..];
+            if (suffix.Length == 0 || suffix == PlayPermissions.TopHasteWaySuffix
+                || suffix.StartsWith(CastOptions.OffspringIdSuffix, StringComparison.Ordinal))
                 return (prefix, card, suffix);
         }
         return null;

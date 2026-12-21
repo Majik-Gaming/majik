@@ -44,6 +44,7 @@ public abstract record PriorityAction
         bool? MdfcBackFace = null) : PriorityAction
     {
         internal bool? LibraryHaste { get; init; }
+        internal string? OffspringOfferId { get; init; }
     }
 
     /// <summary>Activate an ability of a permanent the player controls.</summary>

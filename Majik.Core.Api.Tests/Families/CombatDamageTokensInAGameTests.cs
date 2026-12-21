@@ -56,8 +56,10 @@ public sealed partial class CombatDamageTokensInAGameTests
         using var game = NewGame();
         var attacker = (Permanent)game.Place(game.Alice, name);
         var reading = PrintedTokenTrigger(name);
+        var combatTrigger = Assert.Single(attacker.Abilities.OfType<TriggeredAbility>(), ability =>
+            ability.Program is TriggerProgram.FrameProgram { Frame.When: TriggerDef.CombatDamageSelf });
         Assert.Equal(new TriggerProgram.FrameProgram(TriggeredLineFamily.Frame(reading)!),
-            Assert.Single(attacker.Abilities.OfType<TriggeredAbility>()).Program);
+            combatTrigger.Program);
 
         var hits = game.Record<CombatDamageDealtEvent>();
         await Attack(game, attacker, game.Bob);

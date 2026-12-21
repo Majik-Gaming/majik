@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -13,6 +14,9 @@ namespace Majik.Core.Costs;
 /// </summary>
 public static class PrintedCastCosts
 {
+    /// <summary>CR 702.175b. Each offer names the cost of a particular built entry trigger.</summary>
+    internal static ImmutableArray<OffspringPayment> Offspring(ICard card) =>
+        card is Card concrete ? concrete.PrintedOffspring : [];
     /// <summary>
     /// CR 702.33a — the kicker of <paramref name="card"/>, paid with the
     /// spell's mana cost, or null when it has no (plain mana) kicker.

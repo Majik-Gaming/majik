@@ -109,7 +109,7 @@ public static class DeckCardBuilder
             services, game.Options.LandsBuiltFromText);
         // A definition card's casting options are data: nothing is recorded from its text.
         if (built is not Majik.Core.Cards.Card { Definition: not null })
-            PrintedCastOptions.Record(built, BuildName(shell), services.Cards);
+            PrintedCastOptions.Record(built, BuildName(shell), services.Cards, services.Triggers);
         ConstructionAudit.Current?.BuiltForGame?.Invoke(built);
         return built;
     }
@@ -198,7 +198,7 @@ public static class DeckCardBuilder
         {
             var built = Materialize(null, owner, services.Replacements, services.Effects,
                 services.Triggers, services.Zones, services.EventBus, services);
-            PrintedCastOptions.Record(built, Entity);
+            PrintedCastOptions.Record(built, Entity, services.Triggers);
             return built;
         }
 

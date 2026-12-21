@@ -51,9 +51,12 @@ internal static class CastCostRemap
         if (alternative is PrintedAlternativeCost printed) alternative = printed.ForNewCast();
 
         var additional = action.AdditionalCosts?
-            .Select(c => c is KickerAdditionalCost k
-                ? new KickerAdditionalCost(card, k.KickerCost)
-                : c)
+            .Select(c => c switch
+            {
+                KickerAdditionalCost kicker => new KickerAdditionalCost(card, kicker.KickerCost),
+                OffspringAdditionalCost offspring => offspring.ForCard(card),
+                _ => c,
+            })
             .ToList();
 
         return action with { Card = card, Targets = targets, AlternativeCost = alternative, AdditionalCosts = additional };

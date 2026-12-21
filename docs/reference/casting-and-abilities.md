@@ -94,8 +94,15 @@ incarnation's last known payment and copy its last known copiable values
 after the source leaves (CR 608.2h). A spell copy becomes a token with its
 copied paid choice (CR 111.12, 400.7d, 707.10). Tokens created by the
 Offspring trigger and permanents that leave and return start with their own
-cast history. Offering and validating the optional payment in games with
-strict admission is tracked in #4164.
+cast history. Each fixed printed Offspring cost is attached with its
+trigger. Priority and resolving casts offer the linked costs alongside
+the underlying way to cast, including a cast without paying its mana cost
+(CR 118.9d, 601.2b). The caster picks a way before payment. Announcement
+checks the exact source, instance and cost, and each instance can be paid
+once. The optional mana joins the spell's total and uses the normal cost
+adjustments and rollback. The cast option ID retains the underlying way and
+the selected instances through replay, even when the totals are equal.
+Strict admission still requires a complete card record.
 
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account

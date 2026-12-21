@@ -67,11 +67,11 @@ public static partial class BotDecisionCodec
             cs.Card.InstanceId,
             EncodeRefs(cs.Targets),
             cs.HoldPriority,
-            cs.AlternativeCost is IFaceCastCost ? null : EncodeAltCost(cs.AlternativeCost),
-            EncodeAdditionalCosts(cs.AdditionalCosts),
+            cs.OffspringOfferId is not null || cs.AlternativeCost is IFaceCastCost ? null : EncodeAltCost(cs.AlternativeCost),
+            cs.OffspringOfferId is null ? EncodeAdditionalCosts(cs.AdditionalCosts) : null,
             FaceSelectionOf(cs),
             (cs.AlternativeCost as FaceDownCastCost)?.OptionId,
-            cs.LibraryHaste),
+            cs.LibraryHaste) { OffspringOfferId = cs.OffspringOfferId },
 
         PriorityAction.UnlockDoor door => new UnlockDoorPayload(door.Room.InstanceId, door.DoorOrdinal),
 
@@ -165,6 +165,10 @@ public static partial class BotDecisionCodec
                 .Single(a => a.Room.InstanceId == door.PermanentId && a.DoorOrdinal == door.DoorOrdinal),
             TurnFaceUpPayload turnUp => OfferedPriorityActions.For(ctx).OfType<PriorityAction.TurnFaceUp>()
                 .Single(a => a.Permanent.InstanceId == turnUp.PermanentId && (turnUp.Cost is null || a.Cost == turnUp.Cost)),
+            CastSpellPayload { OffspringOfferId: { } offspring } cs => OfferedPriorityActions.For(ctx)
+                .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
+                    && c.OffspringOfferId == offspring)
+                with { HoldPriority = cs.HoldPriority, Targets = DecodeRefs(cs.Targets, ctx) },
             CastSpellPayload { FaceDownCastOptionId: { } option } cs => OfferedPriorityActions.For(ctx)
                 .OfType<PriorityAction.CastSpell>().Single(c => c.Card.InstanceId == cs.CardId
                     && c.AlternativeCost is FaceDownCastCost morph && morph.OptionId == option)

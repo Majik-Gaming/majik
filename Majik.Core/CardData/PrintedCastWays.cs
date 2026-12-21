@@ -56,10 +56,15 @@ internal static class PrintedCastWays
         // #4986 — a hand or graveyard keyword ability with a cost that is not built.
         if (Majik.Core.Keywords.ZoneKeywords.UnbuiltLine(oracleText) is { } unbuilt)
             return new UnimplementedCards.Gap(UnimplementedCards.ZoneKeywordCostNotBuilt, unbuilt);
-        if (!MentionsAKeyword(oracleText)) return null;
+        var hasOffspring = oracleText.Contains(Keywords.OffspringAbility.Keyword, StringComparison.OrdinalIgnoreCase);
+        if (!hasOffspring && !MentionsAKeyword(oracleText)) return null;
         foreach (var keyword in PrintedKeywordLines.Parse(oracleText))
+        {
+            if (keyword.Name == Keywords.OffspringAbility.Keyword && PrintedCastCostParser.Offspring(keyword.Parameter) is null)
+                return new UnimplementedCards.Gap(4164, keyword.Printed);
             if (UnimplementedCards.TryGetKeywordItem(keyword.Name, out var issue))
                 return new UnimplementedCards.Gap(issue, keyword.Name);
+        }
         if (LineOpeningWithACost.Value.Match(Reminder.Replace(oracleText, "")) is { Success: true } line)
         {
             var (name, item) = UnimplementedCards.NeverOfferedKeywords.First(k =>

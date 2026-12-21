@@ -1147,3 +1147,8 @@ Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Keywords.OffspringTests
 Majik.Core/Simulation/StandingRegistrations.cs	Majik.Core.Tests	class	Simulation.StackForkKnownGapsTests	-	Report unsupported delayed registrations before running a fork
 Majik.Core/Simulation/StandingRegistrations.cs	Majik.Core.Tests	class	Simulation.TriggeredAbilitiesInACopyInAGameTests	-	Verify delayed registrations and turn expiry alongside standing triggers
 Majik.Core/Simulation/StandingRegistrations.cs	Majik.Core.Api.Tests	class	BlockTriggersInAGameTests	-	Report the omitted end-of-combat destroy while preserving live resolution
+Majik.Core/CardData/PrintedCastOptions.cs	Majik.Core.Api.Tests	class	PrintedOffspringGuardTests	-	CR 702.175: the printed pool builds, charges and resolves Offspring
+Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Cast offers leave required costs to the casting pipeline
+Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	Removing a refusal can expose cards that enter attacking
+Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	An admitted card's entry abilities join the observed inventory
+Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	An admitted card's optional triggers join the observed inventory

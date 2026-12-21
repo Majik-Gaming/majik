@@ -58,7 +58,8 @@ internal static class ResolvingCasts
     public static async Task<CastOption?> ChooseAsync(
         IReadOnlyList<CastOption> ways, Player caster, GameContext ctx, IPlayerAgent agent, CancellationToken ct)
     {
-        var plain = ways.Any(w => w.Alternative is null or CastFromExileAlternativeCost or (IFaceCastCost and not FaceDownCastCost));
+        var plain = ways.Any(w => w.Kind != CastOptions.OffspringKind
+            && (w.Alternative is null or CastFromExileAlternativeCost or (IFaceCastCost and not FaceDownCastCost)));
         if (plain && ways.Count == 1) return ways[0];
         var labels = ways.Select(w => w.Label).ToList();
         if (!plain) labels.Add(Decline);
