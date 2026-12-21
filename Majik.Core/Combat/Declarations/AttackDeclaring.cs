@@ -82,11 +82,19 @@ internal static class AttackDeclaring
         }
 
         combat.DeclareAttackers(attacking);
+        // CR 508.1k-m, 107.1b, 613 — read once, with every attacker in place and before any attack trigger: a creature put in
+        // attacking later was never declared (CR 508.4), and nothing that happens afterwards changes what was attacked with.
+        var power = 0L;
+        foreach (var attack in attacking)
+            power += attack.Attacker.GetEffectivePower();
         using var change = Majik.Core.Primitives.Fx.ChangeTogether(context.Effects);
 
         // CR 508.1m — every attack is in place before matching any attack trigger.
         foreach (var attack in attacking)
-            context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker));
+            context.Events.Publish(new CreatureAttacksEvent(attack.Attacker, attack.DefendingPlayerOrPlaneswalker)
+            {
+                DeclaredPowerTotal = power,
+            });
         // CR 508.1m, 508.3 — the declaration as a whole, once: "whenever you
         // attack" and "whenever you attack with ..." trigger on it.
         if (attacking.Count > 0) context.Events.Publish(new AttackersDeclaredEvent(combat));
