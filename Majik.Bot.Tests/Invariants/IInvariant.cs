@@ -68,8 +68,9 @@ public sealed class TakenAction
     public required PriorityAction Action { get; init; }
     public required bool ByChaos { get; init; }
 
-    /// <summary>The card cast or played, or the ability's source.</summary>
+    /// <summary>The card cast, played or turned face up, or the ability's source.</summary>
     public required ICard? Card { get; init; }
+    public Guid? FaceDownId { get; init; }
 
     public required ZoneType? ZoneBefore { get; init; }
     public required int Turn { get; init; }
@@ -95,7 +96,7 @@ public sealed class TakenAction
     /// <summary>What the engine said it could not take back (CR 732.1).</summary>
     public List<string> Kept { get; } = new();
 
-    /// <summary>The engine announced the cast or activation.</summary>
+    /// <summary>The engine announced the cast, activation or turn face up.</summary>
     public bool Announced { get; set; }
 
     /// <summary>The card (or a face standing for it) moved to the battlefield.</summary>

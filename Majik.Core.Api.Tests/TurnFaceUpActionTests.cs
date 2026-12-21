@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -159,6 +160,71 @@ public sealed class TurnFaceUpActionTests
         t.Problems.Should().HaveCount(2).And.OnlyContain(m => m.StartsWith("TurnFaceUpCommand rejected"),
             "the two refusals are the only things that went wrong");
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsTapped).Should().Be(2, "only the one payment was made");
+    }
+
+    [Fact]
+    public async Task ADirectAgentIsToldWhyItsUnavailableAndStaleChoicesAreRefused()
+    {
+        var (t, faceDown) = TableWithAManifest("Grizzly Bears", "Forest", "Forest", "Forest", "Forest");
+        var agent = new ScriptedAgent { PlainAnswers = true };
+        t.Facade.ReplaceAgent(t.Alice.Id, agent);
+        PriorityAction.TurnFaceUp? offer = null;
+        var turned = 0;
+        t.Facade.EventBus.Subscribe<Events.PermanentTurnedFaceUp>(_ => turned++);
+
+        agent.QueuePriorityAt(StepStateType.Upkeep, _ => new PriorityAction.TurnFaceUp(faceDown, "{0}"));
+        agent.QueuePriorityAt(StepStateType.PreCombatMain, ctx =>
+        {
+            faceDown.IsFaceDown.Should().BeTrue();
+            t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().OnlyContain(c => !c.IsTapped);
+            return offer = OfferedPriorityActions.For(ctx).OfType<PriorityAction.TurnFaceUp>().Single();
+        });
+        agent.QueuePriorityAt(StepStateType.PreCombatMain, _ => offer!);
+
+        await t.RunAsync(_ => null);
+
+        t.Problems.Should().BeEmpty();
+        turned.Should().Be(1);
+        agent.ActionsReversed.Should().HaveCount(2)
+            .And.OnlyContain(reason => reason.Contains("turn face up") && reason.Contains("no longer available"));
+        agent.PaymentsAsked.Should().ContainSingle();
+        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsTapped).Should().Be(2);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ManaPaymentMustLeaveThePermanentOnTheBattlefield(bool hasAnotherCreature)
+    {
+        var (t, faceDown) = TableWithAManifest("Gifted Aetherborn",
+            hasAnotherCreature ? ["Phyrexian Tower", "Savannah Lions"] : ["Phyrexian Tower"]);
+        var tower = t.In(t.Alice, ZoneType.Battlefield, "Phyrexian Tower");
+        t.ManaAnswer = _ => new ChooseManaCommand([tower.InstanceId]);
+        t.PreferTargets.Add(faceDown.InstanceId);
+        var checkedOffer = false;
+        await t.RunAsync(p =>
+        {
+            if (checkedOffer || !AlicesFirstMain(t, p)) return null;
+            checkedOffer = true;
+            var options = p.LegalActions!.TurnFaceUpOptions ?? [];
+            options.Should().HaveCount(hasAnotherCreature ? 1 : 0);
+            return hasAnotherCreature ? t.TurnFaceUp(faceDown) : null;
+        });
+
+        t.Problems.Should().BeEmpty();
+        checkedOffer.Should().BeTrue();
+        if (hasAnotherCreature)
+        {
+            faceDown.UnderlyingCard.Zone.Should().Be(ZoneType.Battlefield);
+            faceDown.UnderlyingCard.As<Permanent>().IsFaceDown.Should().BeFalse();
+            t.Alice.Zones.Graveyard.GetCards().Should().ContainSingle(c => c.Name == "Savannah Lions");
+        }
+        else
+        {
+            faceDown.Zone.Should().Be(ZoneType.Battlefield);
+            faceDown.IsFaceDown.Should().BeTrue();
+            tower.As<Permanent>().IsTapped.Should().BeFalse();
+        }
     }
 
     [Fact]

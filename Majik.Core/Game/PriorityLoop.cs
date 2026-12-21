@@ -524,10 +524,7 @@ public sealed class PriorityLoop
                 return RoomDoor.Current(unlock.Room, unlock.DoorOrdinal, ctx) is { } door
                     && await door.PayAndUnlock(ctx, _agents[actor], ct).ConfigureAwait(false);
             case PriorityAction.TurnFaceUp turnUp:
-                // CR 116.2b — a special action: judged as it is taken, paid, and done at once. A stale or
-                // refused one spends nothing and is an action that did not happen (false).
-                return TurnFaceUp.Current(turnUp.Permanent, turnUp.Cost, ctx) is { } faceUp
-                    && await faceUp.PayAndTurnUp(ctx, _agents[actor], ct).ConfigureAwait(false);
+                return await TurnFaceUp.TakeAsync(turnUp, ctx, _agents[actor], ct).ConfigureAwait(false);
             case PriorityAction.PlayLand land:
                 {
                     // CR 116.2a / 305 — judged before anything moves, whoever
