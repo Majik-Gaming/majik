@@ -417,24 +417,33 @@ public sealed partial class ManaPaymentResolver
         {
             if (!readsBoard) return TapOrder.Free;
             var checkTypes = false;
-            bool? fixedLaterLayers = null;
+            var laterReads = CharacteristicSet.None;
             var activations = groups.SelectMany(g => g.Abilities);
             foreach (var group in groups)
             foreach (var ability in group.Abilities)
             {
                 if (ManaPaymentState.BaseAbility(ability) is not ManaAbility mana) continue;
-                if (mana.PostCostOutput is { } output && (!output.HasFixedInputs
-                    || !(fixedLaterLayers ??= ManaPaymentState.HasFixedTapCharacteristics(payer))))
-                    return TapOrder.Distinct;
+                if (mana.PostCostOutput is { } output)
+                {
+                    if (!output.HasFixedInputs) return TapOrder.Distinct;
+                    laterReads |= output.Filter.Reads;
+                }
                 if (mana.ConditionRead is not { Through: { } last } condition) continue;
-                if (last > Sublayer.Type || condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
+                if (condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
+                if (last > Sublayer.Type)
+                    laterReads |= condition.ControlledPermanent?.Reads ?? CharacteristicSet.All;
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
-            if (!checkTypes && fixedLaterLayers is null) return TapOrder.Free;
+            var checksLaterLayers = laterReads != CharacteristicSet.None;
+            if (checksLaterLayers && !ManaPaymentState.HasFixedTapCharacteristics(payer,
+                    laterReads | CharacteristicSet.Controller
+                    | (laterReads.HasFlag(CharacteristicSet.Power) ? CharacteristicSet.Toughness : CharacteristicSet.None)))
+                return TapOrder.Distinct;
+            if (!checkTypes && !checksLaterLayers) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;
             // CR 605.3a, 613. Pure taps can move together even when a later
             // cost changes power or a grant. Keep those costs in the search.
-            preserveCostOrder = fixedLaterLayers is true
+            preserveCostOrder = checksLaterLayers
                 && (departures.Count > 0 || activations.Any(a => !OnlyTapsAndPaysMana(a)));
             return ManaPaymentState.TypePaymentOrder(payer, departures, CounterSources(groups), activations, chosenFromElsewhere);
         }
@@ -723,7 +732,8 @@ public sealed partial class ManaPaymentResolver
         string ResourceKey(ManaPaymentState state)
         {
             var key = new StringBuilder();
-            key.Append(state.HasPaidResource).Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy)
+            key.Append(state.HasPaidResource).Append('/').Append(state.HasUnprojectedMana)
+                .Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy)
                 .Append('/').Append(state.UncertainDamage).Append(':');
             foreach (var path in state.DamagePaths) key.Append(path.Key).Append(';');
             key.Append(':');

@@ -25,16 +25,19 @@ internal enum PaymentReadInputs
     Tapped = 1,
     UnspentMana = 2,
     Counters = 4,
-    All = Tapped | UnspentMana | Counters,
+    Life = 8,
+    All = Tapped | UnspentMana | Counters | Life,
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None, bool readsStaticAbilityPresence = false)
+    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None,
+    bool readsStaticAbilityPresence = false, ObjectFilter? controlledPermanent = null)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
+    internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal PaymentReadInputs Inputs => inputs;
     internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
     internal T Live() => evaluate(null);
@@ -136,7 +139,7 @@ internal static class ManaRead
             return controller is not null
                 && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
                     beforeActivation: true, basicLandTypesOnly) == true;
-        }, through, basicLandTypesOnly, inputs: InputsOf(filter)).Live;
+        }, through, basicLandTypesOnly, inputs: InputsOf(filter), controlledPermanent: filter).Live;
     }
 
     // A null result means the projected characteristics are unknown. A resolving
@@ -213,8 +216,8 @@ internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter,
 
     internal ManaCost? In(ManaPaymentState after) => Read(after.Payer, after);
 
-    // The printed single is enough to name a color at priority when its exact
-    // amount is unknown. Advance still requires a projected resolution amount.
+    // The printed single lets the player name a color when the preview cannot
+    // settle the amount. Payment checks the units guaranteed by both amounts.
     internal ManaCost Preview(Player controller) => Source.Zone == ZoneType.Battlefield
         ? In(ManaPaymentState.Start(controller).WithTap(Source)) ?? Single
         : Single;

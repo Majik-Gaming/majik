@@ -916,6 +916,8 @@ Majik.Core.Tests/Definitions/Cases/Frames/TapManaDefCases.cs	Majik.Core.Tests	cl
 Majik.Core/CardData/Records/ilysian-caryatid.tsv	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	the complete record is generated and admits the card
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	post-tap controller, power and ordered payments
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	executable conditional mana offers
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	typed layer dependencies across taps and departures
+Majik.Core/Mana/ProjectedManaAbility.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	single-mana guarantee and exact filter funding through replay
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RiderManaClassTests	-	keep the preferred mana rider inventory current
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay

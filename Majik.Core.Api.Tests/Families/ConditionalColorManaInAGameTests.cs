@@ -1,6 +1,7 @@
 using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.BotReplay;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -63,25 +64,38 @@ public sealed class ConditionalColorManaInAGameTests
     }
 
     [Theory]
-    [InlineData("Paradise Druid", 0)]
-    [InlineData("Dungrove Elder", 0)]
-    [InlineData(null, 7)]
-    [InlineData("Karplusan Forest", 5)]
-    public async Task PowerReadsStayCompactBesideStockCreaturesAndSeveralTreasures(string? extra, int treasures)
+    [InlineData("Paradise Druid", 0, "Garruk's Uprising", false)]
+    [InlineData("Paradise Druid", 0, "Garruk's Uprising", true)]
+    [InlineData("Dungrove Elder", 0, "Garruk's Uprising", false)]
+    [InlineData("Dungrove Elder", 0, "Garruk's Uprising", true)]
+    [InlineData("Paradise Druid", 0, "Regal Imperiosaur", false)]
+    [InlineData("Paradise Druid", 0, "Surrak and Goreclaw", false)]
+    [InlineData("Paradise Druid", 4, "Swiftfoot Boots", false)]
+    [InlineData("Paradise Druid", 4, "Tangleweave Armor", false)]
+    [InlineData(null, 7, "Garruk's Uprising", false)]
+    [InlineData("Karplusan Forest", 5, "Garruk's Uprising", false)]
+    [InlineData(null, 0, "Innkeeper's Talent", false)]
+    public async Task PowerReadsStayCompactBesideStockContinuousEffects(string? extra, int treasures, string writer,
+        bool opponent)
     {
         foreach (var lands in new[] { 8, 12, 20 })
         foreach (var hasPower in new[] { false, true })
-            await AssertBoundedPayment(lands, hasPower, mixed: false, extra, treasures);
+            await AssertBoundedPayment(lands, hasPower, mixed: false, extra, treasures, writer, opponent);
     }
 
     private static async Task AssertBoundedPayment(int lands, bool hasPower, bool mixed, string? extra = null,
-        int treasures = 0)
+        int treasures = 0, string? writer = null, bool opponent = false)
     {
         using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
         game.SetTurn(game.Alice, turn: 6);
         var source = (Permanent)game.Place(game.Alice, Caryatid);
         source.ClearSummoningSickness();
-        game.Place(game.Alice, hasPower ? "Shivan Dragon" : "Hill Giant");
+        var witness = (Permanent)game.Place(game.Alice, hasPower ? "Shivan Dragon" : "Hill Giant");
+        if (writer is not null)
+        {
+            var continuous = (Permanent)game.Place(opponent ? game.Bob : game.Alice, writer);
+            if (writer is "Swiftfoot Boots" or "Tangleweave Armor") continuous.AttachTo(witness);
+        }
         for (var i = 0; i < lands; i++)
         {
             if (mixed)
@@ -111,7 +125,8 @@ public sealed class ConditionalColorManaInAGameTests
             null or "Dungrove Elder" => 0,
             _ => 1,
         };
-        var maximum = lands + (hasPower || extra == "Dungrove Elder" ? 2 : 1) + extraMana + treasures;
+        var doubleOutput = hasPower || extra == "Dungrove Elder" || writer is "Surrak and Goreclaw" or "Regal Imperiosaur";
+        var maximum = lands + (doubleOutput ? 2 : 1) + extraMana + treasures;
         var context = PaymentContext.For(game.Alice);
         foreach (var amount in new[] { maximum, maximum + 1 })
         {
@@ -199,9 +214,11 @@ public sealed class ConditionalColorManaInAGameTests
     }
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task EarlierTapChangesWhichPlanCanPay(bool witnessFirst)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task EarlierTapChangesWhichPlanCanPay(bool witnessFirst, bool throughKeyword)
     {
         using var game = Position(4);
         var source = PutSource(game, game.Alice);
@@ -209,7 +226,13 @@ public sealed class ConditionalColorManaInAGameTests
         witness.ClearSummoningSickness();
         witness.AddAbility(new ManaAbility(witness, game.Alice, ManaCost.Parse("W")));
         var lord = (Permanent)game.Place(game.Alice, "Grizzly Bears");
-        game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, tappedOnly: true));
+        if (throughKeyword)
+        {
+            game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, power: 0, toughness: 0,
+                grantedKeywords: ["Trample"], tappedOnly: true));
+            game.Services.Effects.Register(PtEffects.Lord(lord, "Trample"));
+        }
+        else game.Services.Effects.Register(PtEffects.Lord(lord, CardSubtype.Elf, tappedOnly: true));
         var mana = ManaCost.Parse("WBB");
         var total = TotalCost.OfMana(mana, ManaSpendContext.None);
         var context = PaymentContext.For(game.Alice);
@@ -245,6 +268,57 @@ public sealed class ConditionalColorManaInAGameTests
         source.IsTapped.Should().Be(!sacrificeFirst);
         witness.Zone.Should().Be(sacrificeFirst ? ZoneType.Battlefield : ZoneType.Graveyard);
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Serra Ascendant", false)]
+    [InlineData("Dungrove Elder", true)]
+    public async Task ASpellCanSpendTheGuaranteedSingleBesideUnprojectablePower(string creature, bool talent)
+    {
+        using var game = Position(2);
+        var source = PutSource(game, game.Alice);
+        var forest = game.Place(game.Alice, "Forest");
+        game.Place(game.Alice, creature);
+        if (talent) game.Place(game.Alice, "Innkeeper's Talent");
+        var bear = game.Place(game.Alice, "Runeclaw Bear", ZoneType.Hand);
+
+        (await game.CastAsync(game.Alice, bear)).Should().BeTrue();
+        source.IsTapped.Should().BeTrue();
+        ((Permanent)forest).IsTapped.Should().BeTrue();
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(20)]
+    [InlineData(30)]
+    public async Task ARecordedFilterSpendsTheGuaranteedUnitAndLeavesAnySurplus(int life)
+    {
+        using var game = Position(2);
+        var payer = game.Alice;
+        payer.SetLifeTotal(life);
+        var source = PutSource(game, payer);
+        game.Place(payer, "Serra Ascendant");
+        var forest = game.Place(payer, "Forest");
+        var signet = game.Place(payer, "Izzet Signet");
+        var request = TestPayments.Request(payer, "URG");
+        var plan = Payment.PlanWith(request.Cost, request.Context,
+            [ManaAbilityUse.Of(source, 3), ManaAbilityUse.Of(forest, 0), ManaAbilityUse.Of(signet, 0)]);
+        var funding = Assert.Single(plan.Activations[2].ActivationPayment!);
+        funding.Source.Should().Be(source.Ref);
+        funding.Color.Should().Be(ManaColor.Red);
+
+        var payload = BotDecisionCodec.EncodePayment(PaymentAnswer.Of(plan), request);
+        var json = JsonSerializer.Serialize<BotDecisionPayload>(payload);
+        var replay = BotDecisionCodec.DecodePayment(JsonSerializer.Deserialize<BotDecisionPayload>(json)!,
+            game.Context(), request);
+        replay.Plan!.Assignments.Should().Equal(plan.Assignments);
+        replay.Plan.Activations[2].ActivationPayment.Should().Equal(funding);
+        var context = request.Context with { Decisions = game.Services.Decisions };
+        var receipt = await Payment.ExecuteAsync(request.Cost, replay.Plan, context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo([signet.Ref, signet.Ref, forest.Ref]);
+        if (life == 30) payer.ManaPool.Units.Should().Equal(funding);
+        else payer.ManaPool.IsEmpty.Should().BeTrue();
     }
 
     [Theory]
