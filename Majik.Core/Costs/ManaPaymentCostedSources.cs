@@ -32,22 +32,22 @@ public sealed partial class ManaPaymentResolver
         var life = reservedLife + (spend?.ReservedLife ?? 0);
         var countsDamage = keepLastLife || life > 0;
         var interleavesDamage = InterleavesLifeAndTriggeredDamage(options.SelectMany(group => group), countsDamage);
-        var budgetTriggeredDamage = interleavesDamage && CanBudgetTriggeredDamage(options, spend, countsDamage);
-        // When the damage can change with the prefix, each activation has to see
-        // the life and replacement state left by the previous activation.
-        if (HasRepeatedSources(options) || spend?.HasTapChoices == true
-            || interleavesDamage && !budgetTriggeredDamage)
+        if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
-        var ordered = HasOrderDependentCosts(options, spend);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
+        var fixedDamage = interleavesDamage ? FixedTriggeredDamage(options, spend, countsDamage) : null;
+        var ordered = HasOrderDependentCosts(options, spend);
+        var dynamicDamage = interleavesDamage && fixedDamage is null;
+        if (dynamicDamage) return SearchOrdered();
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
         var free = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a =>
             a.ExtraCost?.Mana is null && a is not ProjectedManaAbility { ManaGenerated.IsZero: true } && Direct(a)
             && CanPayItsLife(a)
-            && (!ordered || a.TapsAsCost && !a.CostSacrificesOnlyItsSource && !ManaPaymentState.NeedsTracking(a)))
+            && (!ordered || a.TapsAsCost && !a.CostSacrificesOnlyItsSource && (!ManaPaymentState.NeedsTracking(a)
+                || fixedDamage is not null && ManaPaymentState.IsOrderFree(a))))
             .ToArray()).ToArray();
         var outputs = Outputs(free);
-        var (prices, budget) = Resources(free, opening, life, keepLastLife, budgetTriggeredDamage && countsDamage);
+        var (prices, budget) = Resources(free, opening, life, keepLastLife, fixedDamage);
         List<IManaAbility>? best = null;
         foreach (var plain in cost.HybridResolutions())
         {
@@ -81,25 +81,32 @@ public sealed partial class ManaPaymentResolver
                 || !ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true)
                 || After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife) is not null)
                 return steps;
-            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
+            return SearchOrdered();
         }
-        var filters = options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
-        if (!ordered && !filters) return null;
-        if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.CanShowMoreLater)))
-        {
-            // #6467 — a price is mana the payment does not get back.
-            if (filters && !GroupingOff.Value && opening.Units.Length + MostNet(options) < cost.CheapestTotal) return null;
-            // Ignoring activation prices and resource conflicts is an upper
-            // bound. If even that cannot pay, ordering cannot help.
-            var affordable = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(CanPayItsLife).ToArray()).ToArray();
-            var optimistic = Outputs(affordable);
-            var (spends, funds) = Resources(affordable, opening, life, keepLastLife);
-            if (!cost.HybridResolutions().Any(plain =>
-                    SearchPayment(optimistic, counts, plain, everySource, required, spends, funds) != null))
-                return null;
-        }
+        if (!ordered && !HasFilters()) return null;
+        return SearchOrdered();
 
-        return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
+        bool HasFilters() => options.Any(group => group.Any(a => a.ExtraCost?.Mana is not null));
+
+        List<IManaAbility>? SearchOrdered()
+        {
+            if (!options.Any(g => ManaPaymentState.CanUseMoreThanOnce(g) || g.Any(ManaPaymentState.CanShowMoreLater)))
+            {
+                // CR 601.2g. Ignore filter prices and conflicts. Even when
+                // replacements change life along the way, gross mana is an
+                // upper bound for single-use sources whose output cannot grow.
+                if (HasFilters() && !GroupingOff.Value && opening.Units.Length + MostNet(options) < cost.CheapestTotal) return null;
+                var affordable = dynamicDamage ? options : options.Select(group =>
+                    (IReadOnlyList<IManaAbility>)group.Where(CanPayItsLife).ToArray()).ToArray();
+                var optimistic = Outputs(affordable);
+                var (spends, funds) = dynamicDamage ? default : Resources(affordable, opening, life, keepLastLife, fixedDamage);
+                if (!cost.HybridResolutions().Any(plain =>
+                        SearchPayment(optimistic, counts, plain, everySource, required, spends, funds) != null))
+                    return null;
+            }
+            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
+                anyWitness, fixedDamage);
+        }
     }
 
     private static bool InterleavesLifeAndTriggeredDamage(IEnumerable<IManaAbility> abilities, bool checkLife)
@@ -114,30 +121,34 @@ public sealed partial class ManaPaymentResolver
         return false;
     }
 
-    // CR 119.4, 605.4a. With only independent taps and fixed nonnegative
-    // life loss, keeping enough life for the final payment also covers every
-    // earlier life payment, even when the same tap pays life and deals damage.
-    // Otherwise only the prefix up to the last life payment matters.
-    private static bool CanBudgetTriggeredDamage(IReadOnlyList<IReadOnlyList<IManaAbility>> options,
+    // CR 605.4a, 702.16e. Only charge hits that reach the player.
+    // The price of a filter still has to be paid in activation order.
+    internal sealed record DamageBudget(HashSet<Card> Prevented, int LastHit)
+    {
+        internal int Loss(IManaAbility ability) => ability is ProjectedManaAbility projected
+            ? projected.Bundle.DamageSources?.Count(source => !Prevented.Contains(source)) ?? 0 : 0;
+    }
+
+    private static DamageBudget? FixedTriggeredDamage(IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         ManaSpendContext? spend, bool countsDamage)
     {
         var payer = options.First(group => group.Count > 0)[0].Controller;
         if (spend?.ObjectCosts is not null || payer.Replacements?.Has<LifeLossIntent>() == true
-            || payer.Game?.Services.Effects.ManaReaderRevision is not null
-            || !EveryTierIsCompact(options, spend))
-            return false;
+            || payer.Game?.Services.Effects.ManaReaderRevision is not null)
+            return null;
 
         var abilities = options.SelectMany(group => group).ToArray();
         if (!abilities.All(ability => ability.TapsAsCost && !ability.CostSacrificesOrDiscards
-                && !ManaPaymentState.HasOpaqueRead(ability)
+                && !ManaPaymentState.IsOpaque(ability) && !ManaPaymentState.HasOpaqueRead(ability)
+                && !ManaPaymentState.HasVariableOutput(ability)
                 && ability.ExtraCost is null or
                     { Component: null, Opaque: false, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false }))
-            return false;
+            return null;
 
         var damageSources = abilities.OfType<ProjectedManaAbility>().SelectMany(ability => ability.Bundle.DamageSources ?? [])
             .Distinct().ToArray();
         if (!damageSources.All(source => DamageSourceInfo.Of(source) is { Lifelink: false, PoisonToPlayers: false }))
-            return false;
+            return null;
 
         if (payer.Replacements is { } replacements && replacements.Has<DamageIntent>())
         {
@@ -152,29 +163,31 @@ public sealed partial class ManaPaymentResolver
                     && !damageSources.Any(IsCreatureDamageSource)
                     && !abilities.Any(a => a.ExtraCost is { DamageToController: > 0 } && IsCreatureDamageSource(a.Source)))
                     continue;
-                return false;
+                return null;
             }
         }
 
-        if (countsDamage) return true;
+        var prevented = damageSources.Where(source => ProtectionDamagePrevention.Instance.Applies(
+            DamageFunnel.IntentFor(payer, 1, source, combat: false)!, [])).ToHashSet();
+        // CR 615.12. A suppressor can depend on the current prefix, but
+        // without a relevant prevention effect it cannot change these hits.
+        if (prevented.Count > 0 && payer.Replacements?.Suppressors.Count > 0) return null;
+        var budget = new DamageBudget(prevented, 0);
+        if (countsDamage) return budget;
 
-        // PaymentOrder puts life payments first, in group order. Only one
-        // option per source can be chosen. Its own trigger resolves after
-        // its cost, so only earlier life-paying taps can reduce available life.
-        long spent = 0;
-        foreach (var group in options)
+        // CR 119.4. With no life reserved, pay life first. The trigger of
+        // the last such tap follows its payment. For equal hits this gives
+        // exactly one hit of slack, regardless of which subset is selected.
+        int? hit = null;
+        foreach (var ability in abilities)
         {
-            long most = 0;
-            foreach (var ability in group)
-            {
-                if (ability.ExtraCost is not { Life: > 0, DamageToController: 0 }) continue;
-                var price = ResourcePrice(ability, budgetTriggeredDamage: true);
-                if (spent + price.Life > payer.LifeTotal) return false;
-                most = Math.Max(most, (long)price.Life + price.Damage);
-            }
-            spent += most;
+            if (ability.ExtraCost is not { Life: > 0, DamageToController: 0 }) continue;
+            if (!ManaPaymentState.PaysLifeAhead(ability)) return null;
+            var loss = budget.Loss(ability);
+            if (hit is not null && hit != loss) return null;
+            hit = loss;
         }
-        return true;
+        return budget with { LastHit = hit ?? 0 };
 
         bool MayChangeThrough(Layer layer) => payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
             effect.ChangesCharacteristics && effect.Layer <= layer) == true;
@@ -203,11 +216,11 @@ public sealed partial class ManaPaymentResolver
     /// </summary>
     private static (ResourceCost[][]? Costs, ResourceBudget Budget) Resources(
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaPool opening, int reservedLife, bool keepLastLife,
-        bool budgetTriggeredDamage = false)
+        DamageBudget? damage = null)
     {
-        if (!budgetTriggeredDamage && !options.Any(group => group.Any(a => a.ExtraCost is { Life: > 0 } or { Energy: > 0 })))
+        if (damage is null && !options.Any(group => group.Any(a => a.ExtraCost is { Life: > 0 } or { Energy: > 0 })))
             return (null, default);
-        var costs = options.Select(group => group.Select(a => ResourcePrice(a, budgetTriggeredDamage)).ToArray()).ToArray();
+        var costs = options.Select(group => group.Select(a => ResourcePrice(a, damage)).ToArray()).ToArray();
         if (options.All(group => group.Count == 0)) return (null, default);
         var countsDamage = keepLastLife || reservedLife > 0;
         var most = costs.Sum(group => group.Length == 0 ? 0 : group.Max(c => c.Life + (countsDamage ? c.Damage : 0)));
@@ -218,14 +231,17 @@ public sealed partial class ManaPaymentResolver
                    ? start.HasLife(room + 1 + reservedLife, keepLastLife)
                    : start.CanPayLife(room + 1, keepLastLife: false)))
             room++;
-        return (costs, new ResourceBudget(room, start.Energy, countsDamage));
+        return (costs, new ResourceBudget(room + (damage?.LastHit ?? 0), start.Energy, countsDamage));
     }
 
-    private static ResourceCost ResourcePrice(IManaAbility ability, bool budgetTriggeredDamage) => new(
-        ability.ExtraCost is { DamageToController: 0 } price ? price.Life : 0,
-        (ability.ExtraCost?.DamageToController ?? 0) + (budgetTriggeredDamage && ability is ProjectedManaAbility projected
-            ? projected.Bundle.DamageSources?.Count ?? 0 : 0),
-        ability.ExtraCost?.Energy ?? 0);
+    private static ResourceCost ResourcePrice(IManaAbility ability, DamageBudget? damage)
+    {
+        var price = ability.ExtraCost;
+        var life = price is { DamageToController: 0 } ? price.Life : 0;
+        var hit = damage?.Loss(ability) ?? 0;
+        var prefix = life > 0 ? damage?.LastHit ?? 0 : 0;
+        return new(life + prefix, (price?.DamageToController ?? 0) + hit - prefix, price?.Energy ?? 0);
+    }
 
     internal static bool NeedsOrderedSearch(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend = null) =>
         spend?.HasTapChoices == true || HasSharedResources(options, spend) || HasRepeatedSources(options);
@@ -259,7 +275,8 @@ public sealed partial class ManaPaymentResolver
 
     internal static List<IManaAbility>? FindOrderedPayment(ManaPool opening,
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, ManaSpendContext? spend,
-        bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, bool anyWitness = false)
+        bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, bool anyWitness = false,
+        DamageBudget? fixedDamage = null)
     {
         LastSearchStates = 0;
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
@@ -349,7 +366,8 @@ public sealed partial class ManaPaymentResolver
         }
         var tapOrder = RequiredOrder();
         var orderedPayment = tapOrder != TapOrder.Free;
-        var orderedDamage = InterleavesLifeAndTriggeredDamage(groups.SelectMany(g => g.Abilities), keepLastLife || lifeKeptBack > 0);
+        var orderedDamage = fixedDamage is null
+            && InterleavesLifeAndTriggeredDamage(groups.SelectMany(g => g.Abilities), keepLastLife || lifeKeptBack > 0);
         var plainGroups = PlainPhaseOff.Value || unknownVictims || orderedPayment ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
                 && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)
@@ -391,7 +409,8 @@ public sealed partial class ManaPaymentResolver
                 NamedTypes(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller))), most, everySource,
                 usable: a => everySource && !manual || filters.Length > 0 || Needed(a),
                 idle: a => manual && !Needed(a),
-                funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife).Budget,
+                funds: Resources(plainSources, opening, lifeKeptBack, keepLastLife, fixedDamage).Budget,
+                damage: fixedDamage,
                 searchPaysLife: ordered.Any(g => g.Abilities.Any(a => a.ExtraCost is { Life: > 0, DamageToController: 0 })));
         }
 
@@ -416,7 +435,11 @@ public sealed partial class ManaPaymentResolver
             if (After(initial, steps, spend, keepLastLife, reservedLife) is not { } taken) continue;
             // #5903 — the steps decided ahead may be ordered around the search's
             // own (Ahead).
-            var start = taken.DecidedAhead(damageLast: !keepLastLife && lifeKeptBack == 0);
+            // CR 605.4a. Moving later life payments ahead of ordinary taps
+            // cannot move them ahead of the earlier life payments' triggers.
+            var alreadyDealt = fixedDamage is { LastHit: > 0 }
+                ? steps.Count(ManaPaymentState.PaysLifeAhead) * fixedDamage.LastHit : 0;
+            var start = taken.DecidedAhead(!keepLastLife && lifeKeptBack == 0 ? taken.Damage - alreadyDealt : 0);
             path.Clear();
             path.AddRange(steps);
             failed.Clear();

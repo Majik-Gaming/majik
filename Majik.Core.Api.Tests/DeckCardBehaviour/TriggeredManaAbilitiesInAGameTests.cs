@@ -420,6 +420,85 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         table.Alice.LifeTotal.Should().Be(18);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FilterChainRetainsFundingAndTriggerProvenanceThroughReplay(bool botPays)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        game.SetTurn(payer);
+        payer.AutoPayKeepsLastLife = true;
+        payer.NeverPaysLastLifeForMana = botPays;
+        var trigger = await game.EnterAsync(game.Bob, "Overabundance");
+        var gate = game.Place(payer, "Mystic Gate");
+        var signet = game.Place(payer, "Dimir Signet");
+        var forest = game.Place(payer, "Forest");
+        Card[] named = [gate, signet, forest];
+        var request = TestPayments.Request(payer, "WWW");
+        var view = game.Context();
+        Payment.IsPayable(request.Cost, request.Context).Should().BeTrue();
+        request.Options.Sources.Select(o => o.Source).Should().BeEquivalentTo(named);
+        request.Check(request.AnswerFrom(named)).Should().BeNull();
+        PaymentAnswer answer;
+        if (botPays)
+        {
+            var bot = new BotPlayerAgent(payer, new BotConfig("generic", PrioritySearchEnabled: false));
+            answer = await bot.ChoosePaymentAsync(view, request);
+        }
+        else
+        {
+            var remote = new RemoteAgent(payer, id => named.SingleOrDefault(c => c.InstanceId == id));
+            var pending = remote.ChoosePaymentAsync(view, request);
+            remote.Submit(new ChooseManaCommand(named.Select(c => c.InstanceId).ToArray()) { PlayerId = payer.Id });
+            answer = await pending;
+        }
+        answer.IsCancelled.Should().BeFalse();
+        var plan = answer.Plan ?? request.Proposal!;
+        plan.Activations.Select(a => a.Source).Should().Equal(forest.Ref, signet.Ref, gate.Ref);
+        var reversed = plan with { Activations = [.. plan.Activations.Reverse()] };
+        Payment.Validate(request.Cost, reversed, request.Context).IsValid.Should().BeFalse();
+
+        var payload = BotDecisionCodec.EncodePayment(PaymentAnswer.Of(plan), request);
+        var json = JsonSerializer.Serialize<BotDecisionPayload>(payload);
+        var rebound = TestPayments.Request(payer, "WWW");
+        var replay = BotDecisionCodec.DecodePayment(JsonSerializer.Deserialize<BotDecisionPayload>(json)!, view, rebound);
+        rebound.Check(replay).Should().BeNull();
+        var activations = replay.Plan!.Activations;
+        var green = Assert.Single(activations[1].ActivationPayment!);
+        green.Color.Should().Be(ManaColor.Green);
+        green.Should().Be(Assert.Single(plan.Activations[1].ActivationPayment!));
+        Assert.Single(activations[2].ActivationPayment!).Source.Should().Be(signet.Ref);
+        replay.Plan.Assignments.Should().Equal(plan.Assignments);
+        payer.LifeTotal.Should().Be(20);
+        named.Cast<Permanent>().Should().OnlyContain(p => !p.IsTapped);
+        var receipt = await Payment.ExecuteAsync(rebound.Cost, replay.Plan, rebound.Context, view);
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo([gate.Ref, gate.Ref, trigger.Ref]);
+        payer.ManaPool.Units.Select(u => u.Source).Append(green.Source).Should()
+            .BeEquivalentTo([forest.Ref, trigger.Ref, signet.Ref]);
+        payer.LifeTotal.Should().Be(18);
+    }
+
+    [Fact]
+    public async Task UnpayableSpellsWithTenLandsAndAFilterArePrunedBeforeABotDecision()
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        await game.EnterAsync(game.Bob, "Overabundance");
+        string[] board = ["Mana Confluence", "Forest", "Plains", "Island", "Wastes", "Snow-Covered Forest",
+            "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Wastes", "Temple Garden", "Azorius Signet"];
+        foreach (var name in board) game.Place(payer, name);
+        game.Place(payer, "Phyrexian Obliterator", ZoneType.Hand);
+        game.Place(payer, "Ball Lightning", ZoneType.Hand);
+        game.SetTurn(payer);
+        var bot = new BotPlayerAgent(payer, new BotConfig("generic", PrioritySearchEnabled: false));
+        ManaPaymentResolver.ResetSearchStates();
+        var action = await bot.ChoosePriorityActionAsync(game.Context());
+        action.Should().NotBeOfType<PriorityAction.CastSpell>();
+        ManaPaymentResolver.SearchStatesTotal.Should().Be(0);
+    }
+
     [Fact]
     public async Task HybridFilterFeedsSignetButCreatureOnlySeedCannotStartIt()
     {

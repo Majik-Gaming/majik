@@ -732,12 +732,15 @@ public sealed class CharacteristicManaPaymentTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    public async Task CounterCostsCanEnableOrDisableAProjectedLandTypeRead(bool placesCounter)
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task CounterCostsCanEnableOrDisableAProjectedLandTypeRead(bool placesCounter, bool damage = false)
     {
         using var game = new TestGame();
         var you = game.Alice;
         var source = game.Place(you, new Land("Charged land"));
-        source.Tap();
+        if (damage) game.Enter(game.Bob, OverabundanceFactory.Create(game.Bob));
+        else source.Tap();
         var verge = (Permanent)game.Place(you, "Hushwood Verge");
         game.Enter(game.Bob, DryadOfTheIlysianGroveFactory.Create(game.Bob, game.Services.Effects, game.Services.EventBus));
         var lord = game.Place(you, new Artifact("Counter-sensitive land grant", ""));
@@ -748,12 +751,12 @@ public sealed class CharacteristicManaPaymentTests
             ? ManaAbilityCosts.PlacesCounter(CounterType.Charge, "place a charge counter", _ => CountersService.Add(source, CounterType.Charge))
             : ManaAbilityCosts.RemovesCounter(CounterType.Charge, "remove a charge counter", _ => CountersService.Remove(source, CounterType.Charge));
         source.AddAbility(new ManaAbility(source, you, ManaCost.Parse("C"),
-            ManaRead.Cost(() => source.Counters.Count(CounterType.Charge) == (placesCounter ? 0 : 1)), price, tapsAsCost: false)
+            ManaRead.Cost(() => source.Counters.Count(CounterType.Charge) == (placesCounter ? 0 : 1)), price, tapsAsCost: damage)
         {
             OnceEachTurnLine = "Pay one charge cost for mana",
         });
 
-        var total = TotalCost.OfMana(ManaCost.Parse("CW"), ManaSpendContext.None);
+        var total = TotalCost.OfMana(ManaCost.Parse(damage ? "CCWW" : "CW"), ManaSpendContext.None);
         var context = PaymentContext.For(you);
         var change = ManaAbilityUse.Of(source, 0);
         var white = ManaAbilityUse.Of(verge, 1);
@@ -768,6 +771,7 @@ public sealed class CharacteristicManaPaymentTests
         source.Counters.Count(CounterType.Charge).Should().Be(placesCounter ? 1 : 0);
         CurrentTypes.HasSubtype(source, CardSubtype.Plains).Should().Be(placesCounter);
         you.ManaPool.IsEmpty.Should().BeTrue();
+        you.LifeTotal.Should().Be(damage ? 18 : 20);
     }
 
     [Fact]

@@ -898,7 +898,9 @@ public sealed class ReplacementBus
             yield return null;
             yield break;
         }
-        if (!Has<DamageIntent>())
+        // CR 702.16e. Protection is a standing rule, absent from _effects.
+        // Use ApplicableNow for it as well, including CR 615.12 suppression.
+        if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, []))
         {
             var loss = PreviewDamageLife(hit, view.Payer);
             yield return loss is { } amount ? prefix with { LifeLost = prefix.LifeLost + amount } : null;

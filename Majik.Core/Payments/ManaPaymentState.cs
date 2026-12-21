@@ -366,12 +366,11 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// <summary>
     /// #5903 — this state after activations decided ahead of a search: they
     /// may be ordered after any opaque read the search activates, so no
-    /// resource counts as paid before it, and when
-    /// <paramref name="damageLast"/> their damage is dealt after the search's
-    /// <see cref="PaysLifeAhead"/> payments.
+    /// resource counts as paid before it. Only <paramref name="deferredDamage"/>
+    /// is dealt after the search's <see cref="PaysLifeAhead"/> payments.
     /// </summary>
-    internal ManaPaymentState DecidedAhead(bool damageLast) =>
-        this with { HasPaidResource = false, Owed = damageLast ? Damage : 0 };
+    internal ManaPaymentState DecidedAhead(int deferredDamage) =>
+        this with { HasPaidResource = false, Owed = deferredDamage };
 
     public bool CanPayLife(int amount, bool keepLastLife) =>
         (amount == 0 || HasLife(amount, keepLastLife: false) && Rules.LifePayment.CanPay(Payer, amount))

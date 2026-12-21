@@ -275,7 +275,7 @@ public sealed partial class ManaPaymentResolver
     private static List<IManaAbility[]> PlainFrontier(
         IReadOnlyList<IReadOnlyList<IManaAbility>> sources, ManaCost cost, bool[] named, int most,
         bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle, ResourceBudget funds,
-        bool searchPaysLife)
+        DamageBudget? damage, bool searchPaysLife)
     {
         var start = new PlainClass(
             new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless), ManaCounts.None, 0, 0);
@@ -283,7 +283,7 @@ public sealed partial class ManaPaymentResolver
         // Life paid is told apart from damage only where it can run out: among
         // these sources, or in the search over the others.
         var paidRunsOut = !funds.CountsDamage && (searchPaysLife || funds.Life < sources.Sum(abilities =>
-            abilities.Max(a => a.ExtraCost is { DamageToController: 0 } price ? price.Life : 0)));
+            abilities.Max(a => ResourcePrice(a, damage).Life)));
         foreach (var abilities in sources)
         {
             // A source that need not be used: every state so far stands.
@@ -301,9 +301,7 @@ public sealed partial class ManaPaymentResolver
                 .Where(a => a.ExtraCost is not { Life: > 0 and var life, DamageToController: 0 }
                     || Rules.LifePayment.CanPay(a.Controller, life))
                 .Select(ability => (Step: ability, Made: ProjectedManaAbility.CountsOf(ability), Idle: idle(ability),
-                    Paid: ability.ExtraCost is { DamageToController: 0 } price ? price.Life : 0,
-                    Damage: ability.ExtraCost?.DamageToController ?? 0,
-                    Energy: ability.ExtraCost?.Energy ?? 0,
+                    Price: ResourcePrice(ability, damage),
                     Spent: IsFree(ability) ? 0 : 1))
                 .ToArray();
             var dropped = false;
@@ -311,9 +309,9 @@ public sealed partial class ManaPaymentResolver
             {
                 foreach (var option in options)
                 {
-                    var paid = state.Paid + option.Paid;
-                    var taken = state.Taken + option.Paid + option.Damage;
-                    var energy = state.Energy + option.Energy;
+                    var paid = state.Paid + option.Price.Life;
+                    var taken = state.Taken + option.Price.Life + option.Price.Damage;
+                    var energy = state.Energy + option.Price.Energy;
                     if ((funds.CountsDamage ? taken : paid) > funds.Life || energy > funds.Energy) continue;
                     var reached = new PlainState(state.Class.After(option.Made, named, most, option.Idle),
                         state.Used + 1, paidRunsOut ? paid : 0, taken, energy, state.Spent + option.Spent, new(option.Step, state.Picks));
