@@ -1,7 +1,9 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 
 namespace Majik.Core.CardData;
 
@@ -9,13 +11,14 @@ namespace Majik.Core.CardData;
 /// #4141 — CR 603.5: "When/Whenever/At …, you may …" is an optional triggered
 /// ability; its controller chooses as it resolves whether to do it. A card's
 /// trigger asks through <see cref="TriggeredAbility.OptionalPrompt"/>, the one
-/// asking site in <see cref="TriggeredAbility"/>; on a no, nothing happens.
+/// outer asking site in <see cref="TriggeredAbility"/>; on a no, nothing happens.
 ///
 /// This binder gives that prompt to a card whose Oracle text has exactly one
 /// triggered ability and whose instruction starts with "you may" (not "you may
-/// pay", which is asked as a payment, CR 118.3). Every triggered ability the
-/// card's factory built for that line gets the prompt: one line can be several
-/// trigger objects ("enters or attacks"). A card that asks in its own body is
+/// pay", which is asked as a payment, CR 118.3). Each legacy trigger built
+/// for that line gets the prompt: one line can be several trigger objects
+/// ("enters or attacks"). Typed instructions can supply their own choice or payment.
+/// A card that asks in its own body is
 /// listed in <see cref="AsksInItsBody"/> so it is not asked twice. Cards with
 /// more triggers, or "you may pay", are covered by hand and listed by
 /// <c>OptionalTriggerGuardTests</c>.
@@ -69,12 +72,22 @@ public static class OptionalTriggerBinder
         var n = 0;
         foreach (var t in card.Abilities.OfType<TriggeredAbility>())
         {
-            if (!IsForAPrintedLine(t) || t.OptionalPrompt is not null) continue;
+            if (!UsesOuterPrompt(t) || t.OptionalPrompt is not null) continue;
             t.MakeOptional(prompt);
             n++;
         }
         return n;
     }
+
+    // CR 603.5, 608.2d: these typed instructions offer the controller a choice during resolution.
+    internal static bool UsesOuterPrompt(TriggeredAbility trigger) =>
+        IsForAPrintedLine(trigger) && !OffersItsOwnResolutionChoice(trigger);
+
+    internal static bool OffersItsOwnResolutionChoice(TriggeredAbility trigger) =>
+        trigger.Program is TriggerProgram.FrameProgram
+        {
+            Frame.Effect: EffectDef.OptionalDiscardDraw or EffectDef.MayPutPermanentFromHandWithinDamage,
+        };
 
     /// <summary>True for a trigger built for a printed trigger line: not a
     /// delayed trigger, and not one a keyword's builder made (evoke's

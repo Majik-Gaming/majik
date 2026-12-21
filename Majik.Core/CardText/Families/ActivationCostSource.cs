@@ -35,6 +35,7 @@ internal static class ActivationCostSource
     private static string? WriteSacrificeSelf(CostDef.SacrificeSelf self, string cardName)
     {
         if (self == CostDef.SacrificeSelf.ThisArtifact) return "CostDef.SacrificeSelf.ThisArtifact";
+        if (self == CostDef.SacrificeSelf.ThisEnchantment) return "CostDef.SacrificeSelf.ThisEnchantment";
         if (self == CostDef.SacrificeSelf.ThisCreature) return "CostDef.SacrificeSelf.ThisCreature";
         if (self == CostDef.SacrificeSelf.ThisLand) return "CostDef.SacrificeSelf.ThisLand";
         return self.PrintedReference is { } reference && cardName.StartsWith(reference, StringComparison.Ordinal)

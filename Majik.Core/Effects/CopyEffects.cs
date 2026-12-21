@@ -55,6 +55,9 @@ public sealed record CopyExceptions(
             subtypes = subtypes.Union(types.CanHaveCreatureTypes()
                 ? additions : additions.Where(subtype => !CreatureTypes.IsCreatureType(subtype)));
         }
+        // CR 707.9a, 702.136b. Each instance of Riot gives a separate entry choice.
+        ImmutableArray<string> addedKeywords = [.. (AddKeywords ?? []).Where(k =>
+            RiotReplacement.IsKeyword(k) || !values.Abilities.Any(a => a.Def is AbilityDef.Keyword has && has.Name == k))];
         return copied with
         {
             Values = values with
@@ -67,13 +70,11 @@ public sealed record CopyExceptions(
                 Types = types,
                 Subtypes = subtypes,
                 Supertypes = values.Supertypes.Except(RemoveSupertypes ?? []),
-                Abilities = values.Abilities.AddRange((AddKeywords ?? [])
-                    .Where(k => !values.Abilities.Any(a => a.Def is AbilityDef.Keyword has && has.Name == k))
+                Abilities = values.Abilities.AddRange(addedKeywords
                     .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k)))),
             },
             DefinedPowerToughness = PowerToughness is null ? copied.DefinedPowerToughness : null,
-            // CR 707.9a — the ones the copied object does not have already.
-            ExceptionKeywords = [.. (AddKeywords ?? []).Where(k => !values.Abilities.Any(a => a.Def is AbilityDef.Keyword has && has.Name == k))],
+            ExceptionKeywords = addedKeywords,
         };
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Squirrel Sovereign	hash	7f4de7b7af87ee83	
+Squirrel Sovereign	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Squirrel Noble 2/2
+Squirrel Sovereign	1	family:static-bonus(group-pt-other Squirrel +1/+1)	Other Squirrels you control get +1/+1.

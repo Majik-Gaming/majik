@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, ManaOutput,
+        CardMana, ManaCost, ManaOutput, PrintedTokenName,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -38,6 +38,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(CostDef.RemoveCounters), nameof(CostDef.RemoveCounters.PrintedReference), Rule.Source),
         Constructor(typeof(ActivatedAbilityDef), "flavorWord", Rule.FlavorWord),
         Constructor(typeof(Affected.ThisObject), nameof(Affected.ThisObject.PrintedReference), Rule.ThisObject),
+        Constructor(typeof(EffectDef.ReturnSelfToOwnersHand), nameof(EffectDef.ReturnSelfToOwnersHand.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.EntersSelf), nameof(TriggerDef.EntersSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DiesSelf), nameof(TriggerDef.DiesSelf.PrintedReference), Rule.Source),
         Constructor(typeof(TriggerDef.DamageReceivedSelf), nameof(TriggerDef.DamageReceivedSelf.PrintedReference), Rule.Source),
@@ -51,6 +52,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(AbilityDef.Keyword), nameof(AbilityDef.Keyword.Name), Rule.Keyword),
         Constructor(typeof(GraveyardCreatureKeywordGrantDef), nameof(GraveyardCreatureKeywordGrantDef.KeywordName), Rule.PlainKeyword),
         Constructor(typeof(EffectDef.CreateCreatureTokens), nameof(EffectDef.CreateCreatureTokens.Keywords), Rule.KeywordSequence),
+        Constructor(typeof(EffectDef.CreateNamedLegendaryFlyingToken),
+            nameof(EffectDef.CreateNamedLegendaryFlyingToken.Name), Rule.PrintedTokenName),
         Constructor(typeof(EffectDef.AnimateSelf), nameof(EffectDef.AnimateSelf.Keywords), Rule.KeywordSequence),
         Constructor(typeof(EffectDef.BecomeCreatureForm),
             (nameof(EffectDef.BecomeCreatureForm.PrintedReference), Rule.Source),
@@ -119,6 +122,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.CardMana => value.Length == 0 || IsManaCost(value),
             Rule.ManaCost => IsManaCost(value),
             Rule.ManaOutput => ProducedMana().IsMatch(value),
+            Rule.PrintedTokenName => IsPrintedTokenName(literal, value),
             _ => false,
         };
     }
@@ -244,6 +248,15 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             _isLastReference = SelfReference.IsWholeReference(value, row);
         }
         return _isLastReference;
+    }
+
+    private bool IsPrintedTokenName(SyntaxNode location, string value)
+    {
+        if (CardAt(location) is not { } card) return false;
+        var reader = new KickedEntryTokenFamily();
+        return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
+            && reader.Define(reading) is { } abilities && abilities.OfType<TriggeredAbilityDef>()
+                .Any(trigger => trigger.Effect is EffectDef.CreateNamedLegendaryFlyingToken { Name: var name } && name == value));
     }
 
     private bool PrintedLabel(SyntaxNode location, string value) => CardAt(location) is { } card

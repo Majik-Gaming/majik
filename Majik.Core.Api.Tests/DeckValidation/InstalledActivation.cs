@@ -48,8 +48,9 @@ internal static class InstalledActivation
             if (!MatchesCost(expected.Costs[i], costs[i], source, tapsSource))
                 return $"cost {i + 1} expected {expected.Costs[i]}, installed {costs[i].GetType().Name} ({costs[i].Description})";
 
-        if (live.TargetRequests.Count != expected.Targets.Count || live.DamageDivision is not null)
-            return "the target request count or damage allocation differs";
+        if (live.TargetRequests.Count != expected.Targets.Count) return "the target request count differs";
+        if (live.DamageDivision != (expected.Effect as EffectDef.DivideDamage)?.Division)
+            return "the damage allocation differs";
         for (var i = 0; i < live.TargetRequests.Count; i++)
         {
             // The whole request, so no field of it can narrow the choice unseen. The

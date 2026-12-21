@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gadrak, the Crown-Scourge	hash	8c5c5f770f78f786	
+Gadrak, the Crown-Scourge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Dragon 5/4
+Gadrak, the Crown-Scourge	1	GadrakInAGameTests.FourArtifactsAllowTheDeclarationAndLosingOneDoesNotEndTheAttack, family:combat-keyword(flying)	Flying
+Gadrak, the Crown-Scourge	2	GadrakInAGameTests.FourArtifactsAllowTheDeclarationAndLosingOneDoesNotEndTheAttack, family:conditional-combat-restriction(attack-unless;you control four or more artifacts)	Gadrak can't attack unless you control four or more artifacts.
+Gadrak, the Crown-Scourge	3	GadrakInAGameTests.TheEndStepCountsDeathsBeforeEntryAndInResponseForItsOriginalController, family:end-step-nontoken-death-treasure(treasure)	At the beginning of your end step, create a Treasure token for each nontoken creature that died this turn.

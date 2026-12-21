@@ -306,6 +306,20 @@ internal sealed record ObjectsSelector(IReadOnlyList<object> Fixed) : Selector
     public override IReadOnlyList<object> Select(SelectorView view) => Fixed;
 }
 
+// CR 603.3d, 608.2b. The firing identifies the player. Control and type are
+// checked afresh for each target, including after a change of control.
+internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Type) : Selector
+{
+    internal bool Matches(object candidate, Player? player) =>
+        player is { HasLost: false } && candidate is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false } permanent
+        && ReferenceEquals(permanent.Controller, player)
+        && CurrentTypes.HasType(permanent, Type);
+
+    public override IReadOnlyList<object> Select(SelectorView view) =>
+        view.ThatPlayer is not { HasLost: false } player ? []
+            : [.. player.Zones.Battlefield.GetCards().Where(card => Matches(card, player))];
+}
+
 internal sealed record DefendingPlayerSelector(Majik.Core.Abilities.TriggeredAbility Firing, ZoneType Zone) : Selector
 {
     public override IReadOnlyList<object> Select(SelectorView view) => Firing.DefendingPlayer is not { } defender

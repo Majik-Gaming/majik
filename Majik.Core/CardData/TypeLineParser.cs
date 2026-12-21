@@ -55,11 +55,7 @@ public static class TypeLineParser
         var subtypes = new List<CardSubtype>();
         foreach (var rightToken in rightTokens)
         {
-            // CR 205.3 — printed subtypes may carry an apostrophe, a hyphen or,
-            // in "Time Lord", a space ("Urza's", "Power-Plant"); the enum names
-            // drop them.
-            var token = rightToken.Replace("'", "").Replace("’", "").Replace("-", "").Replace(" ", "");
-            if (Enum.TryParse<CardSubtype>(token, ignoreCase: true, out var sub))
+            if (SubtypeNames.TryParse(rightToken, out var sub))
             {
                 subtypes.Add(sub);
             }

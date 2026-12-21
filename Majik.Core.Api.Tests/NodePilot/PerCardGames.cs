@@ -71,6 +71,7 @@ public sealed class PerCardGames(ITestOutputHelper output)
     private static async Task<Attempt> Play(Game game, Variant variant, bool byName, int index)
     {
         using var scene = new Scene(variant == Variant.ThreeSeats ? 3 : 2);
+        if (variant == Variant.Copy) scene.Game.UseRiotCounterForUnscriptedEntry();
         AbilityRun? run = null;
         try
         {

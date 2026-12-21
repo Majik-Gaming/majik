@@ -11,7 +11,7 @@ internal static class ConstructedKeywordMarkers
     {
         "Flying", "First strike", "Double strike", "Deathtouch", "Haste", "Hexproof", "Indestructible", "Lifelink",
         "Menace", "Reach", "Trample", "Vigilance", "Defender", "Flash", "Infect", "Wither", "Toxic", "Unleash",
-        "Fear", "Intimidate",
+        "Fear", "Intimidate", "Riot",
     };
 
     // CR 702.14: a concrete landwalk marker is itself the installed static restriction.

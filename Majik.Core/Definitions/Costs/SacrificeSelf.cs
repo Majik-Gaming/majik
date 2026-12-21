@@ -11,6 +11,8 @@ public abstract partial record CostDef
         /// generated definition names it and holds no rules text (#5996).</summary>
         internal static SacrificeSelf ThisArtifact { get; } = new("this artifact");
 
+        internal static SacrificeSelf ThisEnchantment { get; } = new("this enchantment");
+
         /// <summary>"Sacrifice this creature", named for the same reason (#6234).</summary>
         internal static SacrificeSelf ThisCreature { get; } = new("this creature");
 

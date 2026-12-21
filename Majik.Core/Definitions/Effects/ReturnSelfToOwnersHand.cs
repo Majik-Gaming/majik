@@ -1,0 +1,23 @@
+using Majik.Core.Abilities;
+using Majik.Core.CardText;
+using Majik.Core.Primitives;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record EffectDef
+{
+    /// <summary>Return the resolving ability's source from the battlefield to its owner's hand (CR 400.3, 400.7).</summary>
+    public sealed record ReturnSelfToOwnersHand(string PrintedReference) : EffectDef
+    {
+        internal override string SelfWords => PrintedReference;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            $"new EffectDef.ReturnSelfToOwnersHand({writer.Self(PrintedReference)})";
+
+        internal override ValueTask Resolve(EffectContext context) =>
+            context.CurrentSource is { Zone: ZoneType.Battlefield, Owner: not null } source
+                ? Fx.BounceToHandAsync(source, context.Resolution, ResolvingGame.Zones(context.Resolution, null))
+                : ValueTask.CompletedTask;
+    }
+}

@@ -13,5 +13,6 @@ internal sealed class QuantityDefInViewCase : RecordCase<QuantityDef.InView>
         new(Quantity.GreatestPower(Selector.Permanents(Creature & ObjectFilter.YouControl)));
 
     internal override IEnumerable<object> Different() =>
-        [new QuantityDef.InView(Quantity.GreatestPower(Selector.Permanents(Creature)))];
+        [new QuantityDef.InView(Quantity.GreatestPower(Selector.Permanents(Creature))),
+         new QuantityDef.InView(Quantity.GreatestManaValue(Selector.Permanents(Creature & ObjectFilter.YouControl)))];
 }

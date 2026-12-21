@@ -262,7 +262,7 @@ internal sealed class DivideActivationAmongTargets : IActivationStage
         var slot = spec.TargetSlotIndex;
         var among = slot >= 0 && slot < proposal.Targets.Count ? proposal.Targets[slot] : Array.Empty<object>();
         var division = await DamageDivisionDefaults
-            .PromptAsync(context.Agent, context.Game, source, spec.TotalDamage, among, ct).ConfigureAwait(false);
+            .PromptAsync(context.Agent, context.Game, source, spec.TotalFor(proposal.Activator), among, ct).ConfigureAwait(false);
         if (division is not null) proposal.What.Divided(division);
         return proposal with { Division = division };
     }

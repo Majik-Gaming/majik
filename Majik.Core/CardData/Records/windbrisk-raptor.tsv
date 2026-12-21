@@ -1,0 +1,5 @@
+card	line	proved by	text
+Windbrisk Raptor	hash	4384cb9989fbe802	
+Windbrisk Raptor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Creature — Bird 5/7
+Windbrisk Raptor	1	family:combat-keyword(flying)	Flying
+Windbrisk Raptor	2	family:static-bonus(attacking-creatures-you-control lifelink)	Attacking creatures you control have lifelink.

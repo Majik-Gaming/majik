@@ -66,7 +66,8 @@ public static class DamageFunnel
     {
         public static readonly IDisposable Nested = new NestedScope();
         private readonly List<(Player Controller, object Source, ObjectRef? Object, int Amount)> _gains = new();
-        private readonly List<(IEventBus Bus, Player Controller, Player Damaged, List<Permanent> Creatures)> _combatHits = [];
+        private readonly List<(IEventBus Bus, Player Controller, Player Damaged, List<Permanent> Creatures,
+            List<CreatureCombatHit> Hits)> _combatHits = [];
         private List<Receipt>? _receipts;
         private bool _closed;
         private ContinuousEffectsService.SimultaneousChange? _change;
@@ -76,15 +77,16 @@ public static class DamageFunnel
         public void Receive(object target, RecipientKinds kinds, int amount, IEventBus? events) =>
             RecordReceipt(ref _receipts, target, kinds, amount, events);
 
-        public void RecordHit(IEventBus bus, Player controller, Player damaged, Permanent creature)
+        public void RecordHit(IEventBus bus, Player controller, Player damaged, Permanent creature, CreatureCombatHit hit)
         {
-            foreach (var (b, c, d, creatures) in _combatHits)
+            foreach (var (b, c, d, creatures, hits) in _combatHits)
                 if (ReferenceEquals(b, bus) && ReferenceEquals(c, controller) && ReferenceEquals(d, damaged))
                 {
                     if (!creatures.Contains(creature)) creatures.Add(creature);
+                    hits.Add(hit);
                     return;
                 }
-            _combatHits.Add((bus, controller, damaged, [creature]));
+            _combatHits.Add((bus, controller, damaged, [creature], [hit]));
         }
 
         public void Add(Player controller, object source, ObjectRef? named, int amount)
@@ -108,7 +110,7 @@ public static class DamageFunnel
             Open.Value = null;
             using var change = _change;
             foreach (var hit in _combatHits)
-                hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged, hit.Creatures));
+                hit.Bus.Publish(new CreaturesHitPlayer(hit.Controller, hit.Damaged, hit.Creatures) { Hits = hit.Hits });
             PublishReceipts(_receipts);
             foreach (var (controller, _, _, amount) in _gains)
                 controller.AnnounceLifeChange(controller.ApplyLifeGain(amount));
@@ -513,8 +515,9 @@ public static class DamageFunnel
                 : new CombatDamageDealtEvent(attacker, targetCard, dealt, firstStrike));
             if (targetPlayer is not null && attacker.IsEffectivelyCreature() && attacker.Controller is { } controller)
             {
-                if (Open.Value is { } group) group.RecordHit(events, controller, targetPlayer, attacker);
-                else events.Publish(new CreaturesHitPlayer(controller, targetPlayer, [attacker]));
+                var hit = new CreatureCombatHit(attacker.Ref, attacker.GetEffectiveSubtypes(), dealt);
+                if (Open.Value is { } group) group.RecordHit(events, controller, targetPlayer, attacker, hit);
+                else events.Publish(new CreaturesHitPlayer(controller, targetPlayer, [attacker]) { Hits = [hit] });
             }
         }
         else

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cyclops of Eternal Fury	hash	b56154e99ad3f69e	
+Cyclops of Eternal Fury	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Enchantment Creature — Cyclops 5/3
+Cyclops of Eternal Fury	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.

@@ -131,6 +131,19 @@ public sealed class FrameTriggersInAForkTests
         // CR 510.2, 603.2c
         ["YourCreaturesHitAPlayer"] = new(new TriggerDef.YourCreaturesHitAPlayer(ObjectFilter.Any), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => Evaluate(game, new CreaturesHitPlayer(game.Alice, game.Bob, [bearer]))),
+        // CR 510.2, 603.2c: the same player's group keeps the exact qualifying damage and recipient.
+        ["YourCreatureSubtypeGroupHitsAPlayer"] = new(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon),
+            new EffectDef.Draw(QuantityDef.Of(1)), (game, _) =>
+            {
+                var dealer = game.Place(game.Alice, "Universal Automaton");
+                var other = game.Place(game.Alice, "Grizzly Bears");
+                using (DamageFunnel.Simultaneously())
+                {
+                    DamageFunnel.Deal(game.Bob, 1, dealer, combat: true, events: game.Services.EventBus);
+                    DamageFunnel.Deal(game.Bob, 2, other, combat: true, events: game.Services.EventBus);
+                }
+                return Task.CompletedTask;
+            }),
         // CR 510.2: keep the exact creature that dealt this hit while the ability waits or resolves.
         ["YourCreatureSubtypeHitsAPlayer"] = new(new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.Dinosaur),
             new EffectDef.Draw(QuantityDef.Of(1)), (game, _) =>
@@ -524,6 +537,11 @@ public sealed class FrameTriggersInAForkTests
             {
                 carried.Firing.Player.Should().BeSameAs(copy.Game.Players[2]);
                 carried.Firing.TargetingEntry.Should().BeNull();
+            }
+            if (shape.When is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+            {
+                carried.TriggeringPlayer.Should().BeSameAs(copy.Game.Players[1]);
+                carried.TriggeringAmount.Should().Be(1);
             }
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);

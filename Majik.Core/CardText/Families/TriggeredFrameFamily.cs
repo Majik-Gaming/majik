@@ -17,7 +17,7 @@ namespace Majik.Core.CardText.Families;
 /// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
 /// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
-/// A counted entry damage instruction or a token-creating attack can bind X to its printed resolution quantity
+/// A counted entry damage instruction or an attack partition can bind X to its printed resolution quantity
 /// (CR 107.3m, 608.2h). A line with an unbound X or words no record carries stays unread.
 /// An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
@@ -56,14 +56,20 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (hasX)
         {
             if (word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
-            if (!TriggeredDamageEffectFamily.MayBindX(body)) return null;
+            if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
+                && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
-            if (hasX && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
+            // A non-self entry spelled "When" is proved with the Dragon return only. Check
+            // the complete frame so optional and ordered effects use the same boundary.
+            if ((read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
+                    || read.Node.Effect is EffectDef.ReturnSelfToOwnersHand)
+                && !DragonEntryReturnPartition.Matches(read.Node)) continue;
+            if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf }) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [Id, Id]);
@@ -80,6 +86,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     private const string IfWord = "if ";
     private const string MayWords = "you may ";
+    private const string OptionalDiscard = "you may discard a card. If you do, ";
 
     // Each cut is read in a session of its own, so a cut that does not read leaves no target behind.
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadCut(Phrase phrase, string head, string effect,
@@ -115,8 +122,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (effect == ArtifactManaValueAttackPartition.EffectText)
+            return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
         if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
-            return DeathGainControlPartition.Read(trigger, effect, word, condition);
+            return ExpendArtifactControlPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition)
+                ?? DeathGainControlPartition.Read(trigger, effect, word, condition);
         if (trigger is TriggerDef.SpellCast { IsNoncreatureOrDragon: true })
         {
             if (word is not null || condition is not null
@@ -125,6 +135,21 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
             var frame = new TriggeredAbilityDef(trigger, opponentDamage);
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
+        }
+        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+        {
+            if (word is not null || condition is not null || effect != GroupedDamageHandEntryPartition.Instruction) return null;
+            return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
+        }
+        if (effect.StartsWith(OptionalDiscard, StringComparison.Ordinal))
+        {
+            if (word is not null || condition is not null
+                || session.Read<EffectDef.Draw>(NodeKind.Effect, new Phrase(effect[OptionalDiscard.Length..], phrase.Card))
+                    is not { Count: QuantityDef.Fixed { Value: 1 or 2 } } draw)
+                return null;
+
+            var frame = new TriggeredAbilityDef(trigger, new EffectDef.OptionalDiscardDraw(draw));
+            return OptionalDiscardDrawPartition.Matches(frame) ? (frame, []) : null;
         }
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
@@ -173,6 +198,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        if (read is EffectDef.BecomeMonarch && !EntryBecomeMonarchPartition.Matches(mandatory)) return null;
+        if (read is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower }
+            && !EntryPowerDamagePartition.Matches(mandatory)) return null;
         if (trigger is TriggerDef.SpellCast { IsNoncreature: true }
             && !CastTokenOrCountersLineFamily.IsNoncreatureCounters(mandatory)) return null;
         if (trigger is TriggerDef.DamageReceivedSelf && !TriggeredLineFamily.IsDamageReceivedDraw(mandatory)) return null;
@@ -189,9 +217,16 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         renderer.UseTargets([.. node.Targets]);
         var effect = AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
-            ?? (node.Effect is EffectDef.GainControl ? DeathGainControlPartition.Render(node, renderer) : null)
+            ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
+            ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
+            ?? (node.Effect is EffectDef.GainControl control
+                ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
+                    : ExpendArtifactControlPartition.Render(node, renderer)
+                : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
+            ?? (node.Effect is EffectDef.OptionalDiscardDraw discard
+                ? OptionalDiscard + renderer.Render(NodeKind.Effect, discard.Then) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)
             ?? (EntryCounterHasteSequence.AppliesTo(node.When) ? EntryCounterHasteSequence.Render(node.Effect, renderer) : null)
             ?? renderer.Render(NodeKind.Effect, node.Effect);

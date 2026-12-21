@@ -4,6 +4,7 @@ using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -27,6 +28,7 @@ public sealed class ConstructedDefinitionTests
     private const string Generated = "Ancient Den";
     private const string Tower = "Command Tower";
     private const string LibraryPermissions = "Thundermane Dragon";
+    private const string LinkedCreatureType = "Herald's Horn";
 
     [Theory]
     [InlineData(TextBinder)]
@@ -42,6 +44,7 @@ public sealed class ConstructedDefinitionTests
     [InlineData("Explore")]
     [InlineData("Anger")]
     [InlineData(LibraryPermissions)]
+    [InlineData(LinkedCreatureType)]
     public void TheBuiltCardHasWhatItsLinesDefine(string name) => Problems(name).Should().BeEmpty();
 
     // CR 605.1a. The three guards that ran before this one passed a card built with no abilities at all.
@@ -223,6 +226,19 @@ public sealed class ConstructedDefinitionTests
         Problems("Alpine Meadow", (card, owner) => RemoveReplacements(card, owner)).Should().NotBeEmpty();
         Problems("Alpine Meadow", (card, owner) => OnAnotherFace(card, owner)).Should().NotBeEmpty();
     }
+
+    [Fact]
+    public void ALinkedEntryChoiceIsComparedIndependentlyOfItsReaders() =>
+        Problems(LinkedCreatureType, RemoveReplacements).Should().ContainSingle().Which.Should()
+            .Contain("line 1").And.Contain("not installed: the replacement");
+
+    [Fact]
+    public void ALinkedDiscountWithAnotherAmountFailsItsPrintedLine() => Problems(LinkedCreatureType, (card, _) =>
+    {
+        var modifier = Assert.Single(card.AbilitiesOfEveryFace.OfType<CostModifierAbility>());
+        card.RemoveAbility(modifier);
+        card.AddAbility(new CostModifierAbility(modifier.Definition with { Generic = 2 }));
+    }).Should().ContainSingle().Which.Should().Contain("line 2").And.Contain("not installed: CostModifierAbility");
 
     // CR 113.2c: a card that prints a line twice needs it installed twice. The pool has no such mana line, so the
     // printed text is doubled over a real build.

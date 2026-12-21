@@ -1177,6 +1177,8 @@ public partial class Card : ICard
     /// </summary>
     public ValueObjects.ManaCost? PrintedKickerCost { get; private set; }
 
+    internal void SetPrintedKickerCost(ValueObjects.ManaCost kicker) => PrintedKickerCost = kicker;
+
     /// <summary>
     /// CR 702.74a — the card's printed evoke cost, read from its oracle text
     /// when a deck card is built. Null for a card without evoke.

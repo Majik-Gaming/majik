@@ -235,6 +235,13 @@ public sealed class TestGame : IDisposable
     /// </summary>
     public ScriptedAgent Script(Player player) => _scripts[player];
 
+    /// <summary>For a catalog sweep testing other mechanics, choose the counter for an unscripted Riot entry.</summary>
+    public void UseRiotCounterForUnscriptedEntry()
+    {
+        foreach (var script in _scripts.Values)
+            script.OtherDeclarativeYesNoAnswer = static prompt => prompt.StartsWith("Riot:", StringComparison.Ordinal) ? true : null;
+    }
+
     /// <summary>Answer for <paramref name="player"/> with another agent (a bot,
     /// a recording agent) instead of the script.</summary>
     public void SetAgent(Player player, IPlayerAgent agent)

@@ -219,24 +219,11 @@ public static class QuestingBeastFactory
             // (SelectorView.ThatPlayer).
             targetRequests: new[]
             {
-                TargetRequest.For(
-                    TargetSpec.Matching(
-                        "target planeswalker that player controls",
-                        static view => PlaneswalkersOf(view.ThatPlayer)),
-                    BotIntent.Burn),
+                TargetRequest.For(TargetSpec.PlaneswalkerThatPlayerControls, BotIntent.Burn),
             });
 
         triggers?.RegisterTriggeredAbility(trigger);
 
         return trigger;
     }
-
-    private static IReadOnlyList<object> PlaneswalkersOf(Player? player) =>
-        player is null
-            ? Array.Empty<object>()
-            : player.Zones.Battlefield.GetCards()
-                .OfType<Permanent>()
-                .Where(p => p.IsEffectivePlaneswalker())
-                .Cast<object>()
-                .ToList();
 }

@@ -244,6 +244,9 @@ public abstract partial record TriggerDef : IDefinitionData
     public sealed record ObjectEnters(TriggerPlayer Whose, ObjectFilter What, bool Another = false, bool OrSelf = false,
         bool OneOrMore = false, string? PrintedReference = null, bool Under = false) : TriggerDef
     {
+        /// <summary>Whether a single entry is introduced with "When" in the printed line.</summary>
+        public bool SaysWhen { get; init; }
+
         /// <summary>"Whenever a land you control enters": landfall, the record of the pool's thirty landfall lines.</summary>
         public static ObjectEnters Landfall { get; } = new(TriggerPlayer.You, ObjectFilter.Is(CardType.Land));
 
@@ -357,6 +360,33 @@ public abstract partial record TriggerDef : IDefinitionData
                     || !hit.Source.IsEffectivelyCreature() || !CurrentTypes.HasSubtype(hit.Source, Subtype))
                     return false;
                 if (ability is TriggeredAbility firing) firing.SetTriggeringObject(hit.Source);
+                return true;
+            });
+    }
+
+    /// <summary>CR 510.2, 603.2c. One firing per damaged player, saving the damage dealt by your creatures
+    /// of the printed subtype in that simultaneous occurrence.</summary>
+    public sealed record YourCreatureSubtypeGroupHitsAPlayer(CardSubtype Subtype) : TriggerDef
+    {
+        public CardSubtype Subtype { get; } = CreatureTypes.IsCreatureType(Subtype)
+            ? Subtype : throw new ArgumentOutOfRangeException(nameof(Subtype));
+
+        internal override string Words => YourCreatureSubtypeGroupHitsAPlayerTriggerFamily.Subject(Subtype)
+            + " deal combat damage to a player";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<CreaturesHitPlayer>((hit, ability) =>
+            {
+                if (ability is not TriggeredAbility firing
+                    || !ReferenceEquals(hit.Controller, Triggers.You(ability, builtFor))) return false;
+
+                var damage = 0;
+                foreach (var dealt in hit.Hits)
+                    if (dealt.Subtypes.Contains(Subtype)) damage += dealt.Amount;
+                if (damage == 0) return false;
+
+                firing.SetTriggeringPlayer(hit.Damaged);
+                firing.SetTriggeringAmount(damage);
                 return true;
             });
     }

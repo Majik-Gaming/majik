@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tuktuk Rubblefort	hash	7ccbcbe440ec6b0f	
+Tuktuk Rubblefort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wall 0/3
+Tuktuk Rubblefort	1	family:combat-keyword(defender;reach)	Defender, reach
+Tuktuk Rubblefort	2	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.

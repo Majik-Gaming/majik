@@ -1,0 +1,4 @@
+card	line	proved by	text
+Samut, Hazoret's Champion	hash	68f1e99207a359e5	
+Samut, Hazoret's Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Human Warrior Cleric 2/2
+Samut, Hazoret's Champion	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.
