@@ -65,7 +65,6 @@ public sealed class LinkedCreatureTypeLibraryFamily : WholeLineFamily, IAbilityS
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability == Setter) return new AbilitySourceCall("WithAbility(new AsEntersChoiceDef())");
         if (ability == Reduction)
             return new AbilitySourceCall(
                 "WithAbility(new CostModifierDef(ModifierLifetime.Battlefield, AffectedCaster.Controller, CostCondition.Always, "
