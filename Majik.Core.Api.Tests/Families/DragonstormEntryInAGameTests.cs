@@ -24,7 +24,6 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class DragonstormEntryInAGameTests
 {
     internal const string Encroaching = "Encroaching Dragonstorm";
-    private const string Breaching = "Breaching Dragonstorm";
     private const string Roiling = "Roiling Dragonstorm";
     private const string Dragon = "Universal Automaton";
     private const string Search = EntryBasicLandSearchPartition.Name;
@@ -82,10 +81,7 @@ public sealed partial class DragonstormEntryInAGameTests
     public async Task TheDeckBuiltCardCastsSearchesAndReturnsInPlayersGames(int seats)
     {
         var repository = EmbeddedCardRepository.Shared;
-        CardPlayability.RefusedIn([Encroaching, Breaching, Roiling], repository, seats).Select(card => card.Name)
-            .Should().BeEquivalentTo([Breaching, Roiling]);
-        DefinitionGenerator.Generate(repository.GetByName(Breaching)!).Card.Should().BeNull();
-        CardRecords.All.Should().NotContainKey(Breaching);
+        CardPlayability.RefusedIn([Encroaching, Roiling], repository, seats).Select(card => card.Name).Should().Equal(Roiling);
         CardRecords.All[Roiling].Lines.Single(line => line.Line == 2).IsProved.Should().BeFalse();
         var seat = new TestSeat(Deck: ScenarioKit.Library);
         using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null, playersGame: true);

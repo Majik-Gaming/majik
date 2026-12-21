@@ -28,13 +28,15 @@ public sealed class CastPermissionGuardTests
     /// priority, so <c>CastFrom</c> leaves it to the effect that makes it
     /// (CR 608.2g). The effect says so explicitly (<c>EffectCast</c>); it is
     /// never inferred from how the cast is paid, and only cascade, suspend, the
-    /// cast of a copy (CR 707.12), a free cast from hand or from revealed cards, and a play from a linked exile ability (CR 607.2a) make one. The player's own proposed cast
+    /// cast of a copy (CR 707.12), a free cast from hand or from revealed or exiled cards,
+    /// and a play from a linked exile ability (CR 607.2a) make one. The player's own proposed cast
     /// never can. Every cast, by whoever, is the driver's one call.</summary>
     [Fact]
     public void OnlyTheListedEffects_CastWithoutPriority()
     {
         Uses(@"\bEffectCast\.(WithoutPaying|PayingItsCosts|FromSuspend)\b").Should().Equal(
-            "Majik.Core/Definitions/Effects/CastFromHandForFree.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
+            "Majik.Core/Definitions/Effects/CastFromHandForFree.cs",
+            "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs", "Majik.Core/Definitions/Effects/PlayExiledCard.cs",
             "Majik.Core/Game/TurnDriver.cs",
             "Majik.Core/Keywords/CascadeAction.cs", "Majik.Core/Primitives/CardCopies.cs",
             "Majik.Core/Primitives/FreeCast.cs");
