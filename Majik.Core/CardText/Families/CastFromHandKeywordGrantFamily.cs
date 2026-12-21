@@ -32,7 +32,6 @@ public sealed class CastFromHandKeywordGrantFamily : WholeLineFamily, IAbilitySo
         {
             Item = "Majik-Gaming/majik.project#349503720",
             Form = ProofForm.Scenarios,
-            Partitions = [EnchantmentCascade],
             Exclusions =
             [
                 new(Scenario.Replacement,
@@ -40,8 +39,6 @@ public sealed class CastFromHandKeywordGrantFamily : WholeLineFamily, IAbilitySo
                     + "a replacement effect to change; the cascade it gives is the keyword's own, proved by its games"),
             ],
         };
-
-    public static string PartitionOf(LineReading reading) => reading.Parameters;
 
     protected override LineReading? ReadPrintedLine(PrintedLine line, CardEntity card, string text) =>
         text == Printed && line.Face is null && card.Faces.Count == 0 && LineText.HasOneFace(card)

@@ -40,7 +40,7 @@ public sealed partial class WildsearInAGameTests
     [InlineData(true)]
     public async Task AFiringWaitingOrOnTheStackResolvesInACopyWithTheManaValueItWasCastFor(bool onTheStack)
     {
-        using var game = Table("Forest", Courser, Lions, "Plains");
+        using var game = NewTable("Forest", Courser, Lions, "Plains");
         var you = game.Alice;
         game.Place(you, Wildsear);
         var spell = (Card)game.Place(you, Massacre, ZoneType.Hand);
@@ -69,7 +69,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task ACopyAndItsNestedCopyReadTheirOwnBattlefieldForTheGrant()
     {
-        using var game = Table("Forest", Lions, "Plains");
+        using var game = NewTable("Forest", Lions, "Plains");
         var you = game.Alice;
         var wildsear = game.Place(you, Wildsear);
         var first = game.Place(you, Anthem, ZoneType.Hand);

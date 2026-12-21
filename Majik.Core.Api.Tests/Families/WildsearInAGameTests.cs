@@ -1,6 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -26,8 +30,16 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[PlaysFamily(CastFromHandKeywordGrantFamily.FamilyName)]
 public sealed partial class WildsearInAGameTests
 {
+    internal const string Family = "line." + CastFromHandKeywordGrantFamily.FamilyName;
+    private static readonly CastFromHandKeywordGrantFamily Reader = new();
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static TheoryData<string> Cards() => Reader.Cards();
+
     internal const string Wildsear = "Wildsear, Scouring Maw";
     internal const string Courser = "Nyxborn Courser";         // enchantment creature, {1}{W}{W}
     internal const string Anthem = "Anthem of Champions";      // enchantment, {G}{W}
@@ -38,13 +50,13 @@ public sealed partial class WildsearInAGameTests
     internal const string Lions = "Savannah Lions";            // creature, {W}
 
     // The first seat's library is the cards given, top first; the others hold Islands.
-    internal static TestGame Table(int seats, params string[] library)
+    internal static TestGame NewTable(int seats, params string[] library)
     {
         var islands = new TestSeat(Deck: [.. Enumerable.Repeat("Island", 10)]);
         return new TestGame(new TestSeat(Deck: library), islands, seats > 2 ? islands : null);
     }
 
-    internal static TestGame Table(params string[] library) => Table(2, library);
+    internal static TestGame NewTable(params string[] library) => NewTable(2, library);
 
     internal static string[] Names(IEnumerable<ICard> cards) => [.. cards.Select(card => card.Name)];
 
@@ -76,13 +88,14 @@ public sealed partial class WildsearInAGameTests
         await game.ResolveAsync();
     }
 
-    [Fact]
-    public async Task AnEnchantmentSpellCastFromHandCascadesOnceAndTheHitIsCastFree()
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task AnEnchantmentSpellCastFromHandCascadesOnceAndTheHitIsCastFree(string name)
     {
-        using var game = Table("Forest", Bear, "Plains", "Swamp");
+        using var game = NewTable("Forest", Bear, "Plains", "Swamp");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
-        game.Place(you, Wildsear);
+        game.Place(you, name);
         var spell = game.Place(you, Courser, ZoneType.Hand);
         game.AddMana(you, "1WW");
 
@@ -105,7 +118,7 @@ public sealed partial class WildsearInAGameTests
     [InlineData("Lightning Bolt", "R", true, 0)]
     public async Task OnlyAnEnchantmentSpellIsGivenCascade(string name, string mana, bool targeted, int cascades)
     {
-        using var game = Table("Forest", Lions, "Plains");
+        using var game = NewTable("Forest", Lions, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -129,7 +142,7 @@ public sealed partial class WildsearInAGameTests
     [InlineData(2, Courser)]
     public async Task TheSpellsManaValueAsCastCountsX(int x, string hit)
     {
-        using var game = Table("Forest", Courser, Lions, "Plains");
+        using var game = NewTable("Forest", Courser, Lions, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -144,7 +157,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task ACastFromExileIsNotFromYourHand()
     {
-        using var game = Table("Forest", Lions, "Plains");
+        using var game = NewTable("Forest", Lions, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -166,7 +179,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task AHitCastFromExileIsGivenNoCascadeOfItsOwn()
     {
-        using var game = Table("Forest", Anthem, Lions, "Plains");
+        using var game = NewTable("Forest", Anthem, Lions, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -184,7 +197,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task ADeclinedHitIsPutOnTheBottomAndNothingIsCast()
     {
-        using var game = Table("Forest", Anthem, Lions, "Plains");
+        using var game = NewTable("Forest", Anthem, Lions, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -205,7 +218,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task EachGivenInstanceAndThePrintedOneTriggerSeparately()
     {
-        using var game = Table("Forest", Bear, Lions, Bear, "Plains");
+        using var game = NewTable("Forest", Bear, Lions, Bear, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -228,7 +241,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task TheGivenTriggersAreOrderedWithTheOnesTheSpellHas()
     {
-        using var game = Table("Forest", Bear, Lions, Bear, "Plains");
+        using var game = NewTable("Forest", Bear, Lions, Bear, "Plains");
         var you = game.Alice;
         game.Place(you, Wildsear);
         Grantor(game, you);
@@ -251,7 +264,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task ASourceWithoutItsAbilitiesGivesNothing()
     {
-        using var game = Table("Forest", Lions, "Plains");
+        using var game = NewTable("Forest", Lions, "Plains");
         var you = game.Alice;
         var wildsear = (Permanent)game.Place(you, Wildsear);
         var first = game.Place(you, Anthem, ZoneType.Hand);
@@ -273,7 +286,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task AFaceDownSourceGivesNothing()
     {
-        using var game = Table("Forest", Lions, "Plains");
+        using var game = NewTable("Forest", Lions, "Plains");
         var you = game.Alice;
         var wildsear = (Permanent)game.Place(you, Wildsear);
         var spell = game.Place(you, Anthem, ZoneType.Hand);
@@ -287,9 +300,10 @@ public sealed partial class WildsearInAGameTests
 
     // CR 113.7a, 603.3 — what has triggered does not depend on its source: Wildsear gone after the cast leaves the cascade.
     [Fact]
+    [ProvesFamily(Family, Scenario.LastKnownInformation)]
     public async Task ASourceThatLeavesAfterTheCastLeavesTheCascade()
     {
-        using var game = Table("Forest", Lions, "Plains");
+        using var game = NewTable("Forest", Lions, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         var wildsear = game.Place(you, Wildsear);
@@ -309,7 +323,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task ASourceSacrificedToPayForTheSpellGivesNothing()
     {
-        using var game = Table("Forest", Lions, "Plains");
+        using var game = NewTable("Forest", Lions, "Plains");
         var you = game.Alice;
         var wildsear = game.Place(you, Wildsear);
         var altar = game.Place(you, "Phyrexian Altar");
@@ -329,7 +343,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task ACounteredSpellStillCascadesWithItsManaValue()
     {
-        using var game = Table("Forest", Courser, Lions, "Plains");
+        using var game = NewTable("Forest", Courser, Lions, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -348,9 +362,10 @@ public sealed partial class WildsearInAGameTests
 
     // CR 109.5 — "you" is the controller of the source now: a stolen Wildsear gives its thief's spells cascade, not its owner's.
     [Fact]
+    [ProvesFamily(Family, Scenario.ControlChange)]
     public async Task OnlyTheControllerOfTheSourceCastsWithCascade()
     {
-        using var game = Table(3, "Forest", Lions, "Plains");
+        using var game = NewTable(3, "Forest", Lions, "Plains");
         var owner = game.Alice;
         var thief = game.Carol;
         var casts = game.Record<SpellCastEvent>();
@@ -382,7 +397,7 @@ public sealed partial class WildsearInAGameTests
     [Fact]
     public async Task ACopyOfAnEnchantmentSpellIsNotGivenCascade()
     {
-        using var game = Table("Forest", Lions, Bear, "Plains");
+        using var game = NewTable("Forest", Lions, Bear, "Plains");
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
         game.Place(you, Wildsear);
@@ -403,9 +418,10 @@ public sealed partial class WildsearInAGameTests
 
     // CR 707.2 — a token that is a copy of Wildsear has the printed ability, and gives it for its own controller.
     [Fact]
+    [ProvesFamily(Family, Scenario.Copy)]
     public async Task ATokenCopyOfTheSourceGivesItToItsOwnController()
     {
-        using var game = Table(3, "Forest", Lions, "Plains");
+        using var game = NewTable(3, "Forest", Lions, "Plains");
         var original = (Permanent)game.Place(game.Alice, Wildsear);
         var copy = TokenFactory.CreateCopies(original, game.Carol, zones: game.Services.Zones).Single();
         var theirs = game.Place(game.Carol, Courser, ZoneType.Hand);
@@ -423,5 +439,137 @@ public sealed partial class WildsearInAGameTests
         game.SetTurn(game.Alice);
         (await game.CastAsync(game.Alice, ours)).Should().BeTrue();
         Cascades(game).Should().BeEmpty("both the original and its copy have left");
+    }
+
+    // CR 109.5, 102.3 — a seat that is neither first nor active controls it; the third seat's cards are not touched.
+    [Fact]
+    [ProvesFamily(Family, Scenario.ThreeSeats)]
+    public async Task OnlyTheSeatThatControlsTheSourceCascadesAndTheThirdIsUntouched()
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        var you = Table.Of(game).You;
+        you.Should().BeSameAs(game.Carol);
+        var others = new[] { game.Alice, game.Bob };
+        game.Place(you, Wildsear);
+        var theirs = game.Place(you, Courser, ZoneType.Hand);
+        var activeOpponents = game.Place(game.Alice, Courser, ZoneType.Hand);
+        game.AddMana(you, "1WW");
+        game.AddMana(game.Alice, "1WW");
+
+        (await game.CastAsync(game.Alice, activeOpponents)).Should().BeTrue();
+        Cascades(game).Should().BeEmpty("the active player's enchantment spell is not given it by another's permanent");
+        await game.ResolveAsync();
+
+        game.SetTurn(you);
+        var before = Snapshot.Of(game);
+        var casts = game.Record<SpellCastEvent>();
+        (await game.CastAsync(you, theirs)).Should().BeTrue();
+        Cascades(game).Should().ContainSingle().Which.Controller.Should().BeSameAs(you);
+        await ResolveSayingYes(game, you, 1);
+
+        CastNames(casts).Should().Equal([Courser, "Grizzly Bears"]);
+        var after = Snapshot.Of(game);
+        after[2].Library.Should().Be(before[2].Library - 1, "the cascade took the hit from its controller's library and put the five misses on the bottom");
+        ScenarioKit.Unchanged(before, after, [.. others.Select(player => game.Players.ToList().IndexOf(player))]);
+    }
+
+    [Fact]
+    [ProvesFamily(Family, Scenario.Baseline)]
+    public async Task OnlyTheExactEnchantmentCascadeGrantSurvivesTheMutations()
+    {
+        var proof = ProofRunner.For(new CastFromHandKeywordGrantProof());
+        var reading = proof.Cases.Should().ContainSingle().Which;
+        await proof.Baseline(reading);
+        (await proof.KillsLineRemoval(reading)).Should().BeTrue();
+        foreach (var mutant in proof.Mutations(reading))
+            (await proof.Kills(reading, mutant)).Should().BeTrue("the printed grant fixes each term, including {0}", mutant);
+    }
+
+    [Theory]
+    [InlineData("Enchantment spells you cast have cascade.")]
+    [InlineData("Enchantment spells you cast from your hand have cascade, if you control a creature.")]
+    [InlineData("Creature spells you cast from your hand have cascade.")]
+    [InlineData("Instant and sorcery spells you cast from your hand have cascade.")]
+    [InlineData("Enchantment spells you cast from your graveyard have cascade.")]
+    [InlineData("Enchantment spells your opponents cast from their hands have cascade.")]
+    [InlineData("Enchantment spells you cast from your hand have cascade and haste.")]
+    [InlineData("Enchantment spells you cast from your hand have storm.")]
+    [InlineData("Each enchantment spell you cast from your hand has cascade.")]
+    public void NearbyGrantsKeepTheirOwnUnprovedWording(string line)
+    {
+        var row = new CardEntity { Name = "Fixture", TypeLine = "Creature", OracleText = line };
+        Reader.Read(row, line).Should().BeNull();
+        DefinitionGenerator.Generate(row).Card.Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Instant")]
+    [InlineData("Sorcery")]
+    public void ASpellCardDoesNotHaveTheStaticAbility(string type)
+    {
+        var line = "Enchantment spells you cast from your hand have cascade.";
+        var row = new CardEntity { Name = "Fixture", TypeLine = type, OracleText = line };
+        Reader.Read(row, line).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheReaderAndWriterUseTheOneOwnedOccurrence(bool ownFirst)
+    {
+        const string text = "Enchantment spells you cast from your hand have cascade.";
+        var quoted = $"Equipped creature has “Flying\n{text}”";
+        var row = new CardEntity
+        {
+            Name = "Fixture",
+            TypeLine = "Creature",
+            OracleText = ownFirst ? $"{text}\n{quoted}" : $"{quoted}\n{text}",
+        };
+        Reader.Read(row, text).Should().BeNull();
+        var owned = PrintedLines.Of(row).Where(line => Reader.Read(row, line) is not null).Should().ContainSingle().Which;
+        owned.Number.Should().Be(ownFirst ? 1 : 3);
+        var reading = Reader.Read(row, owned)!;
+        Reader.TryRender(reading).Should().Be(text);
+        Reader.Uncite(Reader.Cite(reading), row).Should().BeNull();
+        Reader.Uncite(Reader.Cite(reading), row, owned).Should().Be(reading);
+        var definition = Reader.Define(reading)!.Value.Should().ContainSingle().Which;
+        ((IAbilitySourceWriter)Reader).TryWriteAbility(definition, row.Name).Should().NotBeNull();
+    }
+}
+
+public sealed class CastFromHandKeywordGrantProof : WholeLineProof<CastFromHandKeywordGrantFamily>
+{
+    protected override CardEntity Host(LineReading node) => EmbeddedCardRepository.Shared.GetByName(WildsearInAGameTests.Wildsear)!;
+
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        scene.Facts["spell"] = scene.Game.Place(scene.You, WildsearInAGameTests.Courser, ZoneType.Hand);
+        scene.Game.AddMana(scene.You, "1WW");
+    }
+
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        var source = (Permanent)scene.Game.Place(scene.You, WildsearInAGameTests.Wildsear);
+        if (omitLine) source.RemoveAbility(source.Abilities.OfType<StaticSpellKeywordGrantDef.Grant>().Single());
+        var spell = (ICard)scene.Facts["spell"]!;
+        scene.Facts["cast"] = await scene.Game.CastAsync(scene.You, spell);
+        scene.Facts["cascades"] = WildsearInAGameTests.Cascades(scene.Game).Count;
+    }
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        scene.Facts["cast"].Should().Be(true);
+        scene.Facts["cascades"].Should().Be(1);
+        ((ICard)scene.Facts["spell"]!).Zone.Should().Be(ZoneType.Stack);
+        scene.You.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        yield return node with { Parameters = "creature-cascade" };
+        yield return node with { Parameters = "enchantment-cascade-from-anywhere" };
+        yield return node with { Parameters = "instant-sorcery-cascade" };
+        yield return node with { Parameters = "enchantment-cascade-opponents" };
+        yield return node with { Parameters = "enchantment-storm" };
     }
 }
