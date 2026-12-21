@@ -1204,6 +1204,8 @@ Majik.Core/CardData/Defined/Generated/GoldlustTriad.cs	Majik.Core.Api.Tests	clas
 Majik.Core.Api.Tests/Families/GoldlustTriadInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	#6820: verify the attacking-entry inventory can find the Myriad proof
 Majik.Core/CardText/CreatureTypeChoiceSource.cs	Majik.Core.Tests	class	CardText.Families.LinkedCreatureTypeLibraryWriterTests	-	One source writer emits the shared choice for artifacts
 Majik.Core/CardText/CreatureTypeChoiceSource.cs	Majik.Core.Tests	class	CardText.Families.LinkedCreatureTypeCopyWriterTests	-	One source writer emits the shared choice for enchantments
+Majik.Core/CardText/AbilitySource.cs	Majik.Core.Tests	class	CardText.AbilitySourceTests	-	Keep the standalone frame writers explicit in the registry
+Majik.Core/CardText/CreatureTypeChoiceSource.cs	Majik.Core.Tests	class	CardText.AbilitySourceTests	-	Register the shared choice writer exactly once
 Majik.Core/CardText/Families/LinkedCreatureTypeCopyFamily.cs	Majik.Core.Tests	class	CardText.Families.LinkedCreatureTypeCopyWriterTests	-	Require the ordinary choice and its cast-copy trigger on the same face
 Majik.Core/CardText/Families/LinkedCreatureTypeCopyFamily.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	-	Prove both linked lines in games
 Majik.Core/CardData/Defined/Generated/ReflectionsOfLittjara.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	-	Play the generated enchantment and observe exact spell copies
