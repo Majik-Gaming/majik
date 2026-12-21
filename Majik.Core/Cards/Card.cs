@@ -428,6 +428,10 @@ public partial class Card : ICard
         {
             return;
         }
+        // CR 613.1b, 702.131d. Rebinding a static ability temporarily removes
+        // its old effect. Only the fully rebound board can grant the blessing.
+        using var change = !ReferenceEquals(previous, controller) && Zone == ZoneType.Battlefield
+            ? Primitives.Fx.ChangeTogether(this) : null;
         _controller = controller;
         if (!ReferenceEquals(previous, controller))
         {

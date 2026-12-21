@@ -88,6 +88,49 @@ public sealed partial class TendershootDryadInAGameTests
         Assert.Equal((4, 4), Assert.Single(gains));
     }
 
+    // CR 613.1b, 613.1f, 702.131d. Changing control never interrupts suppression.
+    [Theory]
+    [InlineData("effect")]
+    [InlineData("direct")]
+    [InlineData("setup")]
+    public void TransferringDressDownKeepsAscendSuppressedUntilItLeaves(string route)
+    {
+        using var game = new TestGame(carol: new());
+        var dress = (Permanent)game.Place(game.Bob, "Dress Down");
+        Fill(game, game.Alice, 9);
+        game.Place(game.Alice, Dryad);
+        var gains = game.Record<GainedCitysBlessingEvent>();
+        Assert.False(game.Alice.HasCitysBlessing);
+        switch (route)
+        {
+            case "effect": game.Services.Effects.Register(ControlEffects.Gain(dress, game.Carol)); break;
+            case "direct": dress.ChangeController(game.Carol); break;
+            case "setup": game.Place(game.Carol, dress); break;
+        }
+        Assert.Same(game.Carol, dress.Controller);
+        Assert.False(game.Alice.HasCitysBlessing);
+        Assert.Empty(gains);
+        game.Leave(dress, ZoneType.Graveyard);
+        Assert.Same(game.Alice, Assert.Single(gains).Player);
+    }
+
+    [Fact]
+    public async Task TakingDryadAsTheTenthPermanentAppliesItsBonusBeforeTheGainEvent()
+    {
+        using var game = new TestGame();
+        var dryad = game.Place(game.Bob, Dryad);
+        Fill(game, game.Alice, 8);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.Services.Effects.Register(TypeEffects.AddSubtype(bear, CardSubtype.Saproling));
+        var gains = new List<(int, int)>();
+        game.Services.EventBus.Subscribe<GainedCitysBlessingEvent>(_ => gains.Add(Stats(bear)));
+        await ScenarioKit.Cast(game, game.Alice, "Welcome to the Fold", "2UU", dryad);
+        await game.ResolveAsync();
+        Assert.Same(game.Alice, dryad.Controller);
+        Assert.Equal((4, 4), Assert.Single(gains));
+        Assert.Equal((4, 4), Stats(bear));
+    }
+
     // CR 702.131b, 702.131c. Players gain and retain the designation independently.
     [Theory]
     [MemberData(nameof(BlessedBonuses))]
