@@ -365,6 +365,28 @@ public static class TokenFactory
             intent = replaced;
         }
 
+        return PrepareCopies(copied, asSpec, intent, zones);
+    }
+
+    // CR 616.1. Resolve replacement ordering before making the resulting copies.
+    internal static async ValueTask<IReadOnlyList<PreparedCopy>> PrepareCopiesAsync(
+        CopyEffects.Snapshot copied, Player controller, int count, ZoneService zones, ResolutionContext ctx)
+    {
+        var asSpec = AsTokenSpec(copied);
+        var intent = new TokenCreationIntent(controller, asSpec, count);
+        if (controller.Replacements is { } replacements)
+        {
+            if (await replacements.ApplyAsync(intent, ctx).ConfigureAwait(false) is not { Count: > 0 } replaced)
+                return [];
+            intent = replaced;
+        }
+        if (intent.Controller.HasLost) return [];
+        return PrepareCopies(copied, asSpec, intent, zones);
+    }
+
+    private static IReadOnlyList<PreparedCopy> PrepareCopies(CopyEffects.Snapshot copied, TokenSpec asSpec,
+        TokenCreationIntent intent, ZoneService? zones)
+    {
         var copies = new PreparedCopy[intent.Count];
         for (var i = 0; i < copies.Length; i++)
             copies[i] = PrepareCopy(intent.Spec == asSpec ? copied : null, intent.Spec, intent.Controller, zones);
@@ -395,7 +417,7 @@ public static class TokenFactory
             attachment, static _ => { }, castX: spell.ChosenX, onCommittedEntry: stamp).ConfigureAwait(false);
     }
 
-    private sealed record PreparedCopy(Permanent Token, Player Controller, ZoneService Zones, Action Abandon) : IDisposable
+    internal sealed record PreparedCopy(Permanent Token, Player Controller, ZoneService Zones, Action Abandon) : IDisposable
     {
         public void Dispose()
         {

@@ -28,6 +28,8 @@ public static class KeywordTriggers
         {
             [Dethrone.Keyword] = new(Dethrone.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => Dethrone.Build(p, c, id)), // CR 702.105
+            [Myriad.Keyword] = new(Myriad.Build, OnAnyPermanent: false,
+                BuildRestoring: static (p, c, _, id) => Myriad.Build(p, c, id)), // CR 702.116
             ["Melee"] = new(Melee.Build, OnAnyPermanent: false, BuildRestoring: static (p, c, _, id) => Melee.Build(p, c, id)), // CR 702.121a
             [ProwessFactory.Keyword] = new(ProwessFactory.Build, OnAnyPermanent: false,
                 BuildRestoring: static (p, c, _, id) => ProwessFactory.Build(p, c, id)), // CR 702.108a
