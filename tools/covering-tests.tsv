@@ -604,6 +604,16 @@ Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBasicLandSearchPartition.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	the entry search partition proves the basic filter, tapped entry and shuffle
 Majik.Core/Definitions/Effects/ReturnSelfToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	return the source to its owner before state-based token cleanup
 Majik.Core/Definitions/Effects/SearchForLands.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	entry land searches await the simultaneous moves and shuffle once
+Majik.Core.Api.Tests/Families/BreachingDragonstormInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	bounded casts and hand fallback through the named card, strict admission and replay
+Majik.Core.Api.Tests/Families/TriggeredPartitions/EntryBoundedFreeCastGame.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	discovered proof checks both sides of the printed bound
+Majik.Core.Api.Tests/Families/DragonstormEntryInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	other Dragonstorm entry effects, tapped land choices and the shared return
+Majik.Core.Tests/CardText/Families/BreachingDragonstormReaderTests.cs	Majik.Core.Tests	class	CardText.Families.BreachingDragonstormReaderTests	-	exact trigger ownership and complete wording round-trip
+Majik.Core.Tests/Definitions/Cases/EffectDefExileUntilNonlandCastOrHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	discovery and validation of the bounded cast record
+Majik.Core/CardText/Families/TriggeredPartitions/EntryBoundedFreeCastPartition.cs	Majik.Core.Tests	class	CardText.Families.BreachingDragonstormReaderTests	-	only the complete owned entry frame writes a definition
+Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	ordered exile, the shared cast pipeline and exact-card fallback
+Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs	Majik.Core.Tests	class	Zones.SimultaneousMoveGuardTests	5.878	#6797: check the tracked sequential move through the first exiled nonland
+Majik.Core.Tests/Zones/one-by-one-move-sites.tsv	Majik.Core.Tests	class	Zones.SimultaneousMoveGuardTests	5.878	check the tracked one-by-one move sites
+Majik.Core/CardData/Defined/Generated/BreachingDragonstorm.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	#6797: check the inventory when Breaching Dragonstorm gains its enters ability
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent

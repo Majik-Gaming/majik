@@ -1,7 +1,6 @@
 # kind	file	count (#5293; shrink-only; MAJIK_UPDATE_ONE_BY_ONE_MOVE_SITES=1)
 loop	CardData/Factories/AmpedRaptorFactory.cs	1
 loop	CardData/Factories/AncientStirringsFactory.cs	1
-loop	CardData/Factories/ArmillarySphereFactory.cs	1
 loop	CardData/Factories/AtraxaGrandUnifierFactory.cs	1
 loop	CardData/Factories/BirgiGodOfStorytellingFactory.cs	1
 loop	CardData/Factories/BomatCourierFactory.cs	1
@@ -10,7 +9,6 @@ loop	CardData/Factories/BorborygmosEnragedFactory.cs	1
 loop	CardData/Factories/BrainstormFactory.cs	1
 loop	CardData/Factories/BuriedAliveFactory.cs	1
 loop	CardData/Factories/BurningInquiryFactory.cs	1
-loop	CardData/Factories/BurnishedHartFactory.cs	1
 loop	CardData/Factories/ChannelLandCycleFactory.cs	1
 loop	CardData/Factories/CollectedCompanyFactory.cs	1
 loop	CardData/Factories/DigThroughTimeFactory.cs	1
@@ -65,6 +63,7 @@ loop	CardData/SpellTemplates/Templates/Bespoke/RevealUntilArtifactToBattlefieldT
 loop	CardData/SpellTemplates/Templates/Bespoke/RevealUntilLandToBattlefieldTemplate.cs	1
 loop	CardData/SpellTemplates/Templates/Library/LibrarySpellFactory.cs	2
 loop	Costs/PrintedAlternativeCost.cs	1
+loop	Definitions/Effects/ExileUntilNonlandCastOrHand.cs	1
 loop	Game/Game.Leaving.cs	2
 loop	Game/MulliganController.cs	1
 loop	Game/OpeningHandLeylineAlternativeCost.cs	1
