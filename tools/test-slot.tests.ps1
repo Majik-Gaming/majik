@@ -337,6 +337,9 @@ Start-Sleep -Seconds 1
     Send-CtrlC $i
     Assert ($i.WaitForExit(30000) -and $i.ExitCode -eq 130) 'while running: 130'
     Assert (-not (Test-Alive $grandchild)) 'the grandchild is gone'
+    $records = @(Get-Content (Join-Path $work 'ctrlc-times\times.jsonl') | ConvertFrom-Json)
+    Assert ($records.Count -eq 2 -and $records[0].exit -eq 130 -and $null -eq $records[0].runMs -and
+        $records[1].exit -eq 130 -and $null -ne $records[1].runMs) 'both are recorded, the waiting one without a run'
     $k = Start-Holder 'k' @('-Slots', '1')
     Assert (Wait-Until { Test-Running 'k' } 20) 'the slot is free again'
     Release 'k'
