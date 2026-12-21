@@ -1032,7 +1032,9 @@ exit $LASTEXITCODE
         [void][IO.Directory]::CreateDirectory($solutionFolder)
         Set-Content (Join-Path $solutionFolder 'Majik.sln') ''
         Push-Location $solutionFolder
-        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test -m:1 --filter A } finally { Pop-Location }
+        # As an array: written out, PowerShell would pass "-m:1" as two arguments.
+        $command = @($testStub, 'test', '-m:1', '--filter', 'A')
+        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- @command } finally { Pop-Location }
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'solution' 'true' 0)) "${engine}: a directory that holds a solution runs the solution"
         & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- cmd /c exit 0
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'light' 'false' 0)) "${engine}: a light run"
