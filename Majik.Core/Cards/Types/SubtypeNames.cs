@@ -1,3 +1,5 @@
+using System.Collections.Frozen;
+
 namespace Majik.Core.Cards.Types;
 
 /// <summary>CR 205.3. A subtype's printed label can include punctuation or a space.</summary>
@@ -18,8 +20,8 @@ public static class SubtypeNames
         _ => subtype.ToString(),
     };
 
-    private static readonly Dictionary<string, CardSubtype> ByLabel =
-        Enum.GetValues<CardSubtype>().ToDictionary(Printed, StringComparer.OrdinalIgnoreCase);
+    private static readonly FrozenDictionary<string, CardSubtype> ByLabel =
+        Enum.GetValues<CardSubtype>().ToFrozenDictionary(Printed, StringComparer.OrdinalIgnoreCase);
 
     public static bool TryParse(string word, out CardSubtype subtype) =>
         ByLabel.TryGetValue(word.Replace('’', '\''), out subtype)
