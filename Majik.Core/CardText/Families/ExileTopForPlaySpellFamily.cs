@@ -27,7 +27,7 @@ public sealed class ExileTopForPlaySpellFamily : WholeLineFamily, IAbilitySource
     public ExileTopForPlaySpellFamily() : base(FamilyName, "CR 113.3a", "CR 406", "CR 611.2a", "CR 305.2", "CR 601.2",
         "CR 608.2h", "CR 107.3a", "CR 109.5", "CR 400.7", "CR 514.2", "CR 707.10") => Info = Info with
     {
-        Item = "Majik-Gaming/majik.project#124",
+        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350720496",
         Form = ProofForm.Scenarios,
         Partitions = [Printed, Announced],
     };
