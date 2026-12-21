@@ -500,6 +500,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             // CR 701.34 — proliferate: the policy shared with the engine's bot.
             if (ProliferatePolicy.TryChoose(req, out var proliferateAnswer))
                 return proliferateAnswer;
+            // CR 701.38a — a ballot: the policy shared by both bots.
+            if (VotePolicy.TryChoose(req, out var voteAnswer))
+                return voteAnswer;
             // What a tap cost taps: the policy shared by both bots.
             if (req.Legends is { } legends)
                 return legends.RankedAnswer();
