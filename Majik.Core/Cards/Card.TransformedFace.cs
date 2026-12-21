@@ -182,14 +182,16 @@ public partial class Card
         }
     }
 
-    internal bool HasUnleashMarker
+    internal bool HasUnleashMarker => HasUnnumberedKeywordMarker(Effects.UnleashReplacement.Keyword);
+
+    internal bool HasRiotMarker => HasUnnumberedKeywordMarker(Effects.RiotReplacement.Keyword);
+
+    private bool HasUnnumberedKeywordMarker(string keyword)
     {
-        get
-        {
-            foreach (var ability in _abilities)
-                if (ability is KeywordAbility marker && Effects.UnleashReplacement.IsMarker(marker)) return true;
-            return false;
-        }
+        foreach (var ability in _abilities)
+            if (ability is KeywordAbility { Arg: null } marker
+                && string.Equals(marker.Keyword, keyword, StringComparison.OrdinalIgnoreCase)) return true;
+        return false;
     }
 
     internal IEnumerable<IAbility> AbilitiesOnEntryFace(int ordinal)

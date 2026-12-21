@@ -37,6 +37,9 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// <summary>Fallback for an optional action with no queued answer. Null keeps the question strict.</summary>
     internal Func<bool?>? OtherOptionalAnswer { get; set; }
 
+    /// <summary>Opt-in answer for a recognized declarative yes/no prompt without a queued answer.</summary>
+    internal Func<string, bool?>? OtherDeclarativeYesNoAnswer { get; set; }
+
     private readonly Queue<PriorityAction> _priorityActions = new();
     private readonly Queue<MulliganDecision> _mulligans = new();
     private readonly Queue<IReadOnlyList<object>> _targets = new();
@@ -440,7 +443,9 @@ public sealed class ScriptedAgent : IPlayerAgent
         var candidates = req.Candidates ?? Array.Empty<object>();
         if (req.Kind == ChoiceKind.YesNo)
         {
-            var yes = Pop(_yesNoAnswers, "yes/no");
+            var yes = _yesNoAnswers.Count == 0 && OtherDeclarativeYesNoAnswer?.Invoke(req.Description) is { } fallback
+                ? fallback
+                : Pop(_yesNoAnswers, "yes/no");
             IReadOnlyList<object> r = yes
                 ? (candidates.Count > 0 ? new[] { candidates[0] } : new object[] { true })
                 : Array.Empty<object>();

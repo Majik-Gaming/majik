@@ -82,7 +82,8 @@ public sealed record ActivatedAbilityDef : FrameDef
             targetRequests: Targets.Select(spec => TargetRequest.For(spec, effect)).ToList(),
             canActivateCheckCtx: Timing.Gate,
             sorcerySpeed: Timing.SorcerySpeed,
-            rebindSafe: true)
+            rebindSafe: true,
+            damageDivision: (effect as EffectDef.DivideDamage)?.Division)
         {
             Definition = this,
             WouldChangeSourceSomething = effect.WouldChangeSource,

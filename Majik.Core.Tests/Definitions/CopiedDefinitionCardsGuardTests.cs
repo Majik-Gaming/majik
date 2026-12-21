@@ -50,6 +50,7 @@ public class CopiedDefinitionCardsGuardTests
             foreach (var except in new CopyExceptions?[] { null, new CopyExceptions(Name: "Renamed") })
             {
                 using var game = new TestGame();
+                game.UseRiotCounterForUnscriptedEntry();
                 var source = (Permanent)game.Place(game.Alice, name);
                 // CR 303.4f, 707.2: a new Aura token needs its own legal host as it enters.
                 var entry = aura ? AuraEntry.AttachedTo(game.Place(game.Alice, "Grizzly Bears")) : null;

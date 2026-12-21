@@ -591,7 +591,7 @@ public sealed class ReplacementBus
                     VerifyEntryStep(Effect, before, after, previousCopy);
                 if (prohibited) yield break;
                 (_applied ??= []).Add(HistoryKey(Effect));
-                if (Effect is BloodthirstReplacement or UnleashReplacement) appliedEntryKeywords++;
+                if (Effect is BloodthirstReplacement or UnleashReplacement or RiotReplacement) appliedEntryKeywords++;
             }
         }
     }
@@ -609,7 +609,8 @@ public sealed class ReplacementBus
         where TIntent : class =>
         ReferenceEquals(first, second)
         || first is BloodthirstReplacement && second is BloodthirstReplacement && Equals(first.Tag, second.Tag)
-        || first is UnleashReplacement && second is UnleashReplacement && Equals(first.Tag, second.Tag);
+        || first is UnleashReplacement && second is UnleashReplacement && Equals(first.Tag, second.Tag)
+        || first is RiotReplacement && second is RiotReplacement && Equals(first.Tag, second.Tag);
 
     private static ReplacementLoopException Endless<TIntent>(int cap, IReadOnlyList<object> history) =>
         new($"More than {cap} replacement steps for one {typeof(TIntent).Name} (CR 614.5). Applied: "
@@ -648,9 +649,12 @@ public sealed class ReplacementBus
     private static object HistoryKey<TIntent>(IReplacementEffect<TIntent> effect) where TIntent : class =>
         (object?)CopyEntryOf(effect) ?? effect.Tag ?? effect;
 
-    // A single reference in the iterator covers either keyword without growing unrelated replacement steps.
-    // Allocate a pair only when both keywords need to remember their offers for the same entrant.
-    private sealed record EntryKeywords(BloodthirstReplacement.Entry Bloodthirst, UnleashReplacement.Entry Unleash);
+    // A single reference covers the common case. Bundle only when more than one keyword needs an offer.
+    private sealed record EntryKeywords(BloodthirstReplacement.Entry? Bloodthirst,
+        EntryKeywordChoices<UnleashReplacement>? Unleash, EntryKeywordChoices<RiotReplacement>? Riot)
+    {
+        internal int Remaining => (Bloodthirst?.Remaining ?? 0) + (Unleash?.Remaining ?? 0) + (Riot?.Remaining ?? 0);
+    }
 
     private static BloodthirstReplacement.Entry? BloodthirstEntry(object? entryKeywords) =>
         entryKeywords as BloodthirstReplacement.Entry ?? (entryKeywords as EntryKeywords)?.Bloodthirst;
@@ -658,8 +662,9 @@ public sealed class ReplacementBus
     private static int RemainingEntryKeywords(object? entryKeywords) => entryKeywords switch
     {
         BloodthirstReplacement.Entry bloodthirst => bloodthirst.Remaining,
-        UnleashReplacement.Entry unleash => unleash.Remaining,
-        EntryKeywords both => both.Bloodthirst.Remaining + both.Unleash.Remaining,
+        EntryKeywordChoices<UnleashReplacement> unleash => unleash.Remaining,
+        EntryKeywordChoices<RiotReplacement> riot => riot.Remaining,
+        EntryKeywords combined => combined.Remaining,
         _ => 0,
     };
 
@@ -720,21 +725,30 @@ public sealed class ReplacementBus
         if (!prohibited && earliest == ReplacementStep.Other && entering is not null && intent is ZoneMoveIntent entry)
         {
             var bloodthirst = BloodthirstEntry(entryKeywords);
-            var unleash = entryKeywords as UnleashReplacement.Entry ?? (entryKeywords as EntryKeywords)?.Unleash;
+            var unleash = entryKeywords as EntryKeywordChoices<UnleashReplacement> ?? (entryKeywords as EntryKeywords)?.Unleash;
+            var riot = entryKeywords as EntryKeywordChoices<RiotReplacement> ?? (entryKeywords as EntryKeywords)?.Riot;
             if ((bloodthirst is not null || BloodthirstReplacement.MayApply(entry, entering))
                 && (bloodthirst ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
                     is IReplacementEffect<TIntent> addition)
                 (result ??= []).Add(addition);
-            // Instances of Unleash offer the same optional addition. Expose one at a time.
+            // Instances of an optional entry keyword offer the same choice. Expose one per keyword at a time.
             if ((unleash is not null || UnleashReplacement.MayApply(entry, entering))
-                && (unleash ??= new()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
+                && (unleash ??= UnleashReplacement.Choices()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
                     is IReplacementEffect<TIntent> optional)
                 (result ??= []).Add(optional);
 
-            if (entryKeywords is not EntryKeywords)
-                entryKeywords = bloodthirst is not null && unleash is not null
-                    ? new EntryKeywords(bloodthirst, unleash)
-                    : (object?)bloodthirst ?? unleash;
+            if ((riot is not null || RiotReplacement.MayApply(entry, entering))
+                && (riot ??= RiotReplacement.Choices()).Next(entry, entering, history, this, ref readEntrant, ref entrant)
+                    is IReplacementEffect<TIntent> riotChoice)
+                (result ??= []).Add(riotChoice);
+
+            if (entryKeywords is not EntryKeywords same
+                || !ReferenceEquals(same.Bloodthirst, bloodthirst) || !ReferenceEquals(same.Unleash, unleash)
+                || !ReferenceEquals(same.Riot, riot))
+                entryKeywords = (bloodthirst is not null && (unleash is not null || riot is not null))
+                    || (unleash is not null && riot is not null)
+                    ? new EntryKeywords(bloodthirst, unleash, riot)
+                    : (object?)bloodthirst ?? (object?)unleash ?? riot;
         }
         return result;
     }
@@ -767,8 +781,8 @@ public sealed class ReplacementBus
     private IReadOnlyList<ReplacementChoice<TIntent>> ChoicesAt<TIntent>(
         TIntent intent, IReadOnlyList<object> history, List<IReplacementEffect<TIntent>> eligible) where TIntent : class
     {
-        // An Unleash offer requires an answer. PreviewOrders would stop at this same step.
-        if (eligible[^1] is UnleashReplacement)
+        // PreviewOrders stops at an optional entry question.
+        if (eligible[^1] is UnleashReplacement or RiotReplacement)
             return eligible.Select(effect => new ReplacementChoice<TIntent>(SourceName(effect), [effect])).ToArray();
 
         var (orders, complete) = PreviewOrders(intent, history, maxOrders: 120);

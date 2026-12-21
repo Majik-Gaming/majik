@@ -531,6 +531,8 @@ public sealed partial class ContinuousEffectsService
     internal bool HasRegisteredBloodthirstGrant => _bloodthirstGrants > 0;
     private int _unleashGrants;
     internal bool HasRegisteredUnleashGrant => _unleashGrants > 0;
+    private int _riotGrants;
+    internal bool HasRegisteredRiotGrant => _riotGrants > 0;
 
     internal bool EntryAbilitiesReadCounters()
     {
@@ -721,6 +723,7 @@ public sealed partial class ContinuousEffectsService
         if (effect.Layer == Layer.Copy) HasRegisteredCopyEffect = true;
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (UnleashReplacement.Grants(effect)) _unleashGrants++;
+        if (RiotReplacement.Grants(effect)) _riotGrants++;
         if (effect.Layer == Layer.Text || effect.Layer == Layer.Copy && effect is not DefinedEffect { Copy: not null })
             _hasNameLayerEffect = true;
         effect.OnRegistered(this);
@@ -772,6 +775,7 @@ public sealed partial class ContinuousEffectsService
             ForgetTypeAnimation(effect);
             if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(effect)) _unleashGrants--;
+            if (RiotReplacement.Grants(effect)) _riotGrants--;
             ForgetStaticGoad(effect);
             ForgetBlockRule(effect);
             ForgetAttackRule(effect);
@@ -1556,6 +1560,7 @@ public sealed partial class ContinuousEffectsService
         if (effect is DefinedStaticEffect { HasLaterBasePowerAndToughness: true }) _typeAnimations++;
         if (BloodthirstReplacement.Grants(effect)) _bloodthirstGrants++;
         if (UnleashReplacement.Grants(effect)) _unleashGrants++;
+        if (RiotReplacement.Grants(effect)) _riotGrants++;
         NoteStaticGoad(effect);
         NoteBlockRule(effect);
         NoteAttackRule(effect);
@@ -1589,6 +1594,7 @@ public sealed partial class ContinuousEffectsService
             ForgetTypeAnimation(e);
             if (BloodthirstReplacement.Grants(e)) _bloodthirstGrants--;
             if (UnleashReplacement.Grants(e)) _unleashGrants--;
+            if (RiotReplacement.Grants(e)) _riotGrants--;
             ForgetStaticGoad(e);
             ForgetBlockRule(e);
             ForgetAttackRule(e);

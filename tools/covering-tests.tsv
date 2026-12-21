@@ -195,6 +195,9 @@ Majik.Core/CardText/Families/CommanderLifelinkFamily.cs	Majik.Core.Tests	class	C
 Majik.Core/CardData/Defined/Generated/WitchsClinic.cs	Majik.Core.Api.Tests	class	Families.WitchsClinicInAGameTests	-	generated land under strict deck admission
 Majik.Core/CardText/Families/AnnouncedPowerDamageDivisionFamily.cs	Majik.Core.Tests	class	CardText.Families.AnnouncedPowerDamageDivisionWriterTests	-	ordinary scoped reading and declaration-time quantity
 Majik.Core/Definitions/Effects/DivideDamage.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionInAGameTests	-	CR 601.2d and 608.2b: mana costs, surviving shares, copies and a real bot
+Majik.Core/Definitions/Effects/DivideDamage.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 602.2b: paid activation division, surviving shares, fork and replay
+Majik.Core/CardText/Families/CounterGatedDividedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	fixed activated division with the exact counter restriction
+Majik.Core.Api.Tests/DeckValidation/InstalledActivation.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	compare the named deck build with its typed activation
 Majik.Core/Game/Casting/DivideAmongTargets.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionReplayTests	-	CR 601.2d: departure, target refresh and replay at the division prompt
 Majik.Core/Targeting/TargetCollection.cs	Majik.Core.Api.Tests	class	Families.AnnouncedPowerDamageDivisionReplayTests	-	CR 601.2c: a variable division caps the target count
 Majik.Core/Combat/BlockLegality.cs	Majik.Core.Api.Tests	class	Families.ColorEvasionLinesInAGameTests	-	Live color and artifact restrictions on block offers and declarations
@@ -461,6 +464,22 @@ Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Famili
 Majik.Core/CardText/Families/StaticCombatRestrictionFamily.cs	Majik.Core.Api.Tests	class	Families.StaticCombatRestrictionSourceTests	-	#6246: sources that leave, return, are copied or change control
 Majik.Core/CardText/Families/AdditionalEntryCountersFamily.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryCountersInAGameTests	-	#6641: exact entry groups and the generated live replacement
 Majik.Core/Definitions/Frames/StaticAdditionalEntryCountersDef.cs	Majik.Core.Api.Tests	class	Families.AdditionalEntryCountersInAGameTests	-	#6641: matching entry counters, the copy lifecycle and nonmatching allocations
+Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.UnleashEntryInAGameTests	-	CR 614.12: independently replaced prospective keyword occurrences
+Majik.Core/Effects/EntryKeywordChoices.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 702.136: copied and granted Riot instances
+Majik.Core/Effects/AbilityEffects.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 400.7a: a Riot grant on a spell follows its entry
+Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 400.7a: a committed spell's grant follows only its battlefield entry
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 614.12: a committed mana rider is visible in prospective entry characteristics
+Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	Riot choices, counter replacement and haste on this incarnation
+Majik.Core/Services/ZoneService.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	-	Riot grants haste once when its entrant commits
+Majik.Core/Effects/RiotReplacement.cs	Majik.Core.Tests	class	Simulation.FaceDownRegistrationsGuardTests	-	Printed registrations and the Riot entry effect have distinct lifetimes
+Majik.Core/CardText/Families/CounterGatedDividedDamageFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ActivationConditionControlGuardTests	-	The restriction follows the source counter after a control change
+Majik.TestSupport/TestGame.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	Riot fixture default preserves scripted and unrelated choices
+Majik.Core.Api.Tests/NodePilot/Seating.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	-	Copied printed combat keywords with an independent Riot choice
+Majik.Core/Effects/CounterAddIntent.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 614.12: the Riot choice and counter placement share prospective types
+Majik.Core/Services/EntryCounters.cs	Majik.Core.Tests	class	Services.EntryCountersSyncPathTests	-	synchronous entry uses the same replacement and commits the result
+Majik.Core/Services/EntryCounters.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	CR 122.6: prospective counter prohibitions apply to the committed entry
+Majik.Core/CardText/Families/RiotFamily.cs	Majik.Core.Api.Tests	class	Families.SkarrganHellkiteInAGameTests	-	the owned Riot paragraph and generated live replacement
+Majik.Core.Api.Tests/DoneRecords/ConstructedKeywordMarkers.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedLineGuardTests	-	installed markers match the keyword line on the built face
 Majik.Core.Tests/Definitions/Cases/Frames/StaticAdditionalEntryCountersDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	#6641: materialize the static marker and entry replacement
 Majik.Core/Counters/CounterCollection.cs	Majik.Core.Tests	class	Counters.CounterCollectionTests	-	#6246: live counter reads through declaration filters
 Majik.Core/CardText/Families/BloodthirstKeywordFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersWithCountersGuardTests	31.454	#6149: enters-with-counters lines and saved-game replay
