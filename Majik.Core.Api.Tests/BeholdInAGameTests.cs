@@ -12,11 +12,13 @@ using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Payments;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -249,26 +251,135 @@ public sealed class BeholdInAGameTests
         using var game = new TestGame();
         var player = game.Alice;
         var permanent = game.Place(player, "Shivan Dragon");
-        game.Place(player, "Glorybringer", ZoneType.Hand);
+        var handCard = game.Place(player, "Glorybringer", ZoneType.Hand);
+        game.AddMana(player, "1");
         var bot = clientBot
             ? (IPlayerAgent)new BotPlayerAgent(player, new BotConfig("Burn", PrioritySearchEnabled: false))
             : new HeuristicBotAgent();
         game.SetAgent(player, bot);
         var events = game.Record<CardRevealedEvent>();
+        var mixedOffers = 0;
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision is Majik.Core.Decisions.YesNo { Offer: { } offer }
+                && (offer.Mana.CheapestTotal > 0 || offer.OtherCosts.Count > 1)) mixedOffers++;
+        };
         BeholdResult? accepted = null;
         BeholdResult? declined = null;
+        bool? paidWithMana = null;
+        bool? paidWithDiscard = null;
         var quality = new BeholdQuality(CardSubtype.Dragon);
         game.PushSpell(player, new Instant("Bot behold offers", "{0}"),
             new Effect("Offer behold with and without a benefit", async context =>
             {
                 accepted = await Behold.MayAsync(context, player, quality, "draw a card", BotIntent.Draw);
                 declined = await Behold.MayAsync(context, player, quality, "do nothing", BotIntent.None);
+                paidWithMana = await ResolutionPayment.TryPayAsync(PaymentOffer.MayPay(
+                    player, ManaCost.Parse("{1}"), context.SourceCard, "draw a card", BotIntent.Draw,
+                    [new BeholdAdditionalCost(quality)]), context);
+                paidWithDiscard = await ResolutionPayment.TryPayAsync(PaymentOffer.MayPay(
+                    player, ManaCost.Zero, context.SourceCard, "draw a card", BotIntent.Draw,
+                    [new BeholdAdditionalCost(quality), new DiscardACardAdditionalCost()]), context);
             }));
         await game.ResolveAsync();
 
         accepted.Should().Be(new BeholdResult(permanent.Ref, BeholdOrigin.Battlefield, quality));
         declined.Should().BeNull();
+        paidWithMana.Should().BeFalse();
+        paidWithDiscard.Should().BeFalse();
+        mixedOffers.Should().Be(2);
+        player.ManaPool.Units.Should().ContainSingle();
+        handCard.Zone.Should().Be(ZoneType.Hand);
         events.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ASourceThatReturnedToHandCanBeBeheld(bool anotherDragon)
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        var dragon = game.Place(player, "Shivan Dragon");
+        var quality = new BeholdQuality(CardSubtype.Dragon);
+        BeholdResult? result = null;
+        var ability = new ActivatedAbility(dragon, player, effects:
+        [
+            new Effect("May behold a Dragon", async context =>
+                result = await Behold.MayAsync(context, player, quality, "draw a card", BotIntent.Draw)),
+        ]);
+        dragon.AddAbility(ability);
+        game.Script(player).QueueYesNo(true);
+        if (anotherDragon)
+        {
+            var spare = game.Place(player, "Glorybringer", ZoneType.Hand);
+            game.Script(player).QueueChoice(choices =>
+            {
+                choices.Should().BeEquivalentTo([spare, dragon]);
+                return [dragon];
+            });
+        }
+        var reveals = game.Record<CardRevealedEvent>();
+
+        (await game.ActivateAsync(player, ability)).Should().BeTrue();
+        game.Leave(dragon, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        result.Should().Be(new BeholdResult(dragon.Ref, BeholdOrigin.Hand, quality));
+        reveals.Should().ContainSingle().Which.Card.Should().BeSameAs(dragon);
+        dragon.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Fact]
+    public async Task ABeheldCardStaysVisibleDuringTheSpellEntryQuestion()
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        var creature = game.Place(player, "Skarrgan Hellkite", ZoneType.Hand);
+        var chosen = game.Place(player, "Shivan Dragon", ZoneType.Hand);
+        var definition = SpellDefinition.Of() with { AdditionalCosts = [new BeholdAdditionalCost(CardSubtype.Dragon)] };
+        var flow = new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus);
+        game.AddMana(player, "3RR");
+        game.Script(player).QueueYesNo(true);
+        var sawEntryQuestion = false;
+        game.Services.Decisions.Decided += answer =>
+        {
+            if (answer.Decision is not Majik.Core.Decisions.YesNo choice
+                || !choice.Context.Prompt.StartsWith("Riot:", StringComparison.Ordinal)) return;
+            sawEntryQuestion = true;
+            HandReveals.IsVisibleTo(chosen, game.Bob).Should().BeTrue();
+        };
+
+        await flow.CastAsync(player, creature, definition, game.Script(player), game.Context(),
+            payment: CastPayment.InFlow(PaymentContext.For(player)));
+        await game.ResolveAsync();
+
+        sawEntryQuestion.Should().BeTrue();
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+        HandReveals.IsVisibleTo(chosen, game.Bob).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task CastingCanBeholdTheSameHandCardItThenDiscards()
+    {
+        using var game = new TestGame();
+        var player = game.Alice;
+        var spell = game.Place(player, new Instant("Behold and discard", "{R}"), ZoneType.Hand);
+        var dragon = game.Place(player, "Shivan Dragon", ZoneType.Hand);
+        var definition = SpellDefinition.Of() with
+        {
+            AdditionalCosts = [new DiscardACardAdditionalCost(), new BeholdAdditionalCost(CardSubtype.Dragon)],
+        };
+        var flow = new SpellCastFlow(game.Services.Stack, game.Services.Zones, game.Services.EventBus);
+        var reveals = game.Record<CardRevealedEvent>();
+        game.AddMana(player, "R");
+
+        await flow.CastAsync(player, spell, definition, game.Script(player), game.Context(),
+            payment: CastPayment.InFlow(PaymentContext.For(player)));
+
+        reveals.Should().ContainSingle().Which.Card.Should().BeSameAs(dragon);
+        dragon.Zone.Should().Be(ZoneType.Graveyard);
+        HandReveals.IsVisibleTo(dragon, game.Bob).Should().BeFalse();
     }
 
     [Fact]

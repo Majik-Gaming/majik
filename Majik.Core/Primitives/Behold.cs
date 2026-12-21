@@ -44,7 +44,7 @@ public static class Behold
         BeholdQuality quality, string benefit, BotIntent intent)
     {
         if (context.DecisionsOf(player) is null) return null;
-        var cost = new BeholdAdditionalCost(quality);
+        var cost = new BeholdAdditionalCost(quality) { IsResolutionOffer = true };
         var offer = PaymentOffer.MayPay(player, ManaCost.Zero, context.SourceCard ?? context.Source,
             benefit, intent, [cost]);
         return await ResolutionPayment.TryPayAsync(offer, context).ConfigureAwait(false) ? cost.Result : null;

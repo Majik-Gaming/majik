@@ -21,13 +21,17 @@ public sealed class BeholdAdditionalCost(BeholdQuality quality) : CostWithSource
     public ICard? Beheld { get; private set; }
     public BeholdResult? Result { get; private set; }
 
-    public bool CanPay(Player caster) => CanPayToCast(caster, CostSource);
+    // CR 701.4a, 400.7: an ability's source can be a new card in its owner's hand.
+    internal bool IsResolutionOffer { get; init; }
+    private ICard? CastSpell => IsResolutionOffer ? null : CostSource;
+
+    public bool CanPay(Player caster) => CanPayToCast(caster, null);
 
     public bool CanPayToCast(Player caster, ICard? spell) =>
-        caster != null && Behold.Eligible(caster, quality, spell ?? CostSource).Any();
+        caster != null && Behold.Eligible(caster, quality, spell ?? CastSpell).Any();
 
     // The neutral bot picker takes a battlefield object first, keeping its hand private.
-    public IReadOnlyList<ICard> EligibleCards(Player player) => Behold.Eligible(player, quality, CostSource).ToArray();
+    public IReadOnlyList<ICard> EligibleCards(Player player) => Behold.Eligible(player, quality, CastSpell).ToArray();
 
     public void ChooseCards(IReadOnlyList<ICard>? chosen)
     {
@@ -47,7 +51,7 @@ public sealed class BeholdAdditionalCost(BeholdQuality quality) : CostWithSource
         // A caller without a chooser can pay when there is exactly one possibility.
         if (ChosenCards is null && EligibleCards(caster) is [var only]) ChooseCards([only]);
         if (ChosenCards is not [Card card] || _nomination is not { } selected
-            || !Behold.Commit(caster, card, selected, CostSource))
+            || !Behold.Commit(caster, card, selected, CastSpell))
             return false;
 
         Beheld = card;
