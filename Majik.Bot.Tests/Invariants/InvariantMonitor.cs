@@ -151,6 +151,10 @@ public sealed class InvariantMonitor : IGameObserver
             case ManaAbilityActivatedEvent mana when _pending is { Action: PriorityAction.ActivateManaAbility } p:
                 if (ReferenceEquals(mana.Source, p.Card)) p.Announced = true;
                 break;
+            case PermanentTurnedFaceUp turned when _pending is
+                { Action: PriorityAction.TurnFaceUp } p && turned.FaceDownId == p.FaceDownId:
+                p.Announced = true;
+                break;
             case CardMovedEvent { ToZone: Majik.Core.Zones.ZoneType.Battlefield } moved when _pending is { } p:
                 if (Is(moved.Card, p.Card)) p.EnteredBattlefield = true;
                 break;
@@ -193,6 +197,7 @@ public sealed class InvariantMonitor : IGameObserver
             PriorityAction.ActivateAbility a => a.Ability.Source as ICard,
             PriorityAction.ActivateLoyaltyAbility l => l.Ability.Source,
             PriorityAction.ActivateManaAbility m => m.Source,
+            PriorityAction.TurnFaceUp up => up.Permanent,
             _ => null,
         };
         if (action is PriorityAction.PassAction) return;
@@ -203,6 +208,7 @@ public sealed class InvariantMonitor : IGameObserver
             Action = action,
             ByChaos = byChaos,
             Card = card,
+            FaceDownId = (action as PriorityAction.TurnFaceUp)?.Permanent.FaceDownId,
             ZoneBefore = card?.Zone,
             ActivatorBefore = card is not null && action is (PriorityAction.ActivateAbility or PriorityAction.ActivateLoyaltyAbility or PriorityAction.ActivateManaAbility)
                 ? ActivationPermission.DefaultActivator(card) : null,
