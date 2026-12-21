@@ -217,10 +217,14 @@ public static class SacrificeCostPrompt
         cost.ChooseCards(null);
         var eligible = cost.EligibleCards(actor).Where(c => taken == null || !taken.Contains(c)).ToList();
         if (eligible.Count == 0) return;
+        var offered = HeldChoiceCards.Capture(eligible);
         var count = Math.Max(1, cost.CardCount);
         var picks = await CardChoice.ChooseForCostAsync(decisions, ctx, actor, eligible, count,
                 $"Choose {count} card{(count == 1 ? "" : "s")} ({cost.Description})", cost.ChoiceIntent, ct)
             .ConfigureAwait(false);
+        var stillHere = offered.StillHere();
+        if (picks.Any(card => !stillHere.Contains(card, ReferenceEqualityComparer.Instance)))
+            throw new CastCancelledException();
         cost.ChooseCards(picks);
         if (taken != null) foreach (var c in picks) taken.Add(c);
     }

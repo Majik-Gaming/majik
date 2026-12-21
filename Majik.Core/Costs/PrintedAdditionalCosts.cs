@@ -93,37 +93,6 @@ public sealed class RevealACardAdditionalCost : IAdditionalCost
     }
 }
 
-/// <summary>"Behold a Merfolk" (CR 701.62): choose a Merfolk you control or
-/// reveal a Merfolk card from your hand. Nothing moves.</summary>
-public sealed class BeholdAdditionalCost : IAdditionalCost
-{
-    public BeholdAdditionalCost(CardSubtype subtype)
-    {
-        Subtype = subtype;
-        Description = $"behold a {subtype}";
-    }
-
-    public CardSubtype Subtype { get; }
-    public string Description { get; }
-    public ICard? Beheld { get; private set; }
-
-    private ICard? Candidate(Player caster, ICard? spell) =>
-        (ICard?)Majik.Core.Primitives.SacrificeChoice.Controlled(caster).OfType<Permanent>()
-            .FirstOrDefault(p => ReferenceEquals(p.Controller ?? caster, caster) && CurrentTypes.HasSubtype(p, Subtype))
-        ?? AdditionalCostHand.Without(caster, spell).FirstOrDefault(c => CurrentTypes.HasSubtype(c, Subtype));
-
-    public bool CanPay(Player caster) => CanPayToCast(caster, null);
-
-    public bool CanPayToCast(Player caster, ICard? spell) => caster != null && Candidate(caster, spell) != null;
-
-    public bool Pay(Player caster)
-    {
-        if (caster == null) return false;
-        Beheld = Candidate(caster, null);
-        return Beheld != null;
-    }
-}
-
 /// <summary>"Return a land you control to its owner's hand" (CR 601.2h).</summary>
 public sealed class ReturnPermanentYouControlAdditionalCost : IAdditionalCost, IRemovesPermanentCost
 {

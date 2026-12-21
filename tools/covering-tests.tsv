@@ -1042,6 +1042,7 @@ Majik.Core/Zones/LibraryReadProjection.cs	Majik.Core.Api.Tests	class	LibraryTopS
 Majik.Core/Zones/Zone.cs	Majik.Core.Api.Tests	class	LibraryTopSnapshotTests	-	Library reads during a payment probe agree with the proposal and preserve public visibility
 Majik.Core/Zones/Zone.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	CR 701.20d reorders only the revealed objects that participate
 Majik.Core/Cards/HandReveals.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	A new reveal cannot renew a stale selection
+Majik.Core/Services/StackResolver.cs	Majik.Core.Api.Tests	class	BeholdInAGameTests	-	CR 701.20: cast reveals end when their spell leaves the stack
 Majik.Core/Game/Proposals/PaidCosts.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	Reversing a payment preserves shuffled objects and their loss of sight
 Majik.Core/Zones/LibraryBottom.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	A revealed spell and the remainder have independent lifetimes
 Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Tests	class	Zones.LibraryRevealLifetimeTests	-	Only the original reveal can supply the choice and remaining library cards

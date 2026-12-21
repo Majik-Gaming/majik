@@ -31,7 +31,7 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
         var cost = await Payment.ChooseObjectPartsAsync(proposal.ToPay!, proposal.Context!, proposal.Card,
             proposal.Context!.Decisions!, context.Game, ct).ConfigureAwait(false);
         await AdditionalCostChooserPrompt.ChooseNonconsumingAsync(proposal.Additional, proposal.Caster,
-            proposal.Context.Decisions!, context.Game, ct).ConfigureAwait(false);
+            proposal.Context.Decisions!, context.Game, ct, proposal.Card).ConfigureAwait(false);
         return proposal with { ToPay = cost };
     }
 
