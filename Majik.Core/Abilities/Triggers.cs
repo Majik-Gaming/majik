@@ -372,9 +372,9 @@ public static class Triggers
             ReferenceEquals(e.Payer, You(ability, builtFor)) && e.Before < n && n <= e.After);
 
     // CR 601.2i, 707.10: a copy put directly on the stack publishes no cast event.
-    internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter filter) =>
+    internal static ITriggerCondition OnYouCastSpell(Player builtFor, CostSpellFilter? filter) =>
         new EventTriggerCondition<SpellCastEvent>((e, ability) =>
-            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && CastMatches(e.Spell.Card, filter));
+            ReferenceEquals(e.Spell.Controller, You(ability, builtFor)) && (filter is null || CastMatches(e.Spell.Card, filter)));
 
     // CR 102.2–4, 601.2i, 603.3a: an opponent of the ability's controller casts a qualifying spell.
     internal static ITriggerCondition OnOpponentCastSpell(Player builtFor, CostSpellFilter? filter) =>

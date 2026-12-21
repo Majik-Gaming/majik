@@ -47,6 +47,11 @@ public sealed class TriggeredFrameFamilyTests
 
     private const string AtarkaLine = "Whenever a Dragon you control attacks, it gains double strike until end of turn.";
 
+    [Theory]
+    [InlineData("Whenever you cast a spell, draw a card.")]
+    [InlineData("Whenever you cast a spell, you may put a +1/+1 counter on this creature.")]
+    public void UnfilteredControllerCastsNeedAWholeLinePartition(string line) => Read(line).Should().BeNull();
+
     [Fact]
     public void AtarkaReadsAndWritesOneDeclaredAttackersUntargetedGrant()
     {
