@@ -945,6 +945,8 @@ Majik.Core/CardText/Families/EndStepNontokenDeathTreasureFamily.cs	Majik.Core.Ap
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: cast power freezes before simultaneous moves
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: forks require the live cast or its exact snapshot
+Majik.Core/Spells/SpellCopyValues.cs	Majik.Core.Tests	class	Simulation.ComposedSpellForkTests	-	CR 707.2: retained copies keep the stack face and characteristic-defining abilities
+Majik.Core/Cards/CharacteristicPowerToughness.cs	Majik.Core.Tests	class	Simulation.ComposedSpellForkTests	-	CR 604.3: a copied creature spell reads its own game's zones
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d and 601.2d: waiting and stacked typed divisions in forks
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	CR 603.3d: materialize the entry trigger and its exact divided damage
 Majik.Core/CardText/Families/EntersDividedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.DragonlordAtarkaInAGameTests	-	owned entry wording, opponents, retained shares and live replay

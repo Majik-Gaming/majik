@@ -69,7 +69,23 @@ internal sealed record SpellCopyValues(
     {
         var face = Face ?? throw new InvalidOperationException("A face-down copy uses the anonymous spell.");
         var values = face.Values;
-        Card card = Permanent is null ? new CopyCard(face) : new CopyPermanent(face);
+        Card card;
+        if (Permanent is null)
+        {
+            card = new CopyCard(face);
+        }
+        else if (values.Types.Contains(CardType.Creature))
+        {
+            var creature = new Creature(face.Name, values.ManaCost, values.Power ?? 0, values.Toughness ?? 0,
+                values.Supertypes, values.Subtypes);
+            foreach (var type in values.Types)
+                if (type != CardType.Creature) creature.AddCardType(type);
+            card = creature;
+        }
+        else
+        {
+            card = new CopyPermanent(face);
+        }
         card.Zone = ZoneType.Stack;
         card.SetOwner(controller);
         card.SetController(controller);
@@ -87,8 +103,13 @@ internal sealed record SpellCopyValues(
         foreach (var ability in values.Abilities)
             if (ability.Def is AbilityDef.Keyword keyword)
                 card.AddAbility(new KeywordAbility(keyword.Name, card, controller, keyword.Value));
-        if (card is Permanent permanent && values.Power is { } power && values.Toughness is { } toughness)
-            permanent.SetPrintedPowerToughness(power, toughness);
+        if (card is Permanent permanent)
+        {
+            if (values.Power is { } power && values.Toughness is { } toughness)
+                permanent.SetPrintedPowerToughness(power, toughness);
+            if (Permanent?.Spec.DefinedPowerToughness is { } definesSize)
+                permanent.DefinePowerToughness(definesSize);
+        }
         // Legacy requests and bodies can read these paid decisions through the
         // source card. Give them the named spell's decisions (CR 707.10).
         if (original.WasKicked)

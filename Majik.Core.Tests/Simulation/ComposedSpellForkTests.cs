@@ -18,6 +18,76 @@ public sealed class ComposedSpellForkTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
+    public async Task SternScoldingCanCounterACopyOfARetainedCreatureSpell(bool departed)
+    {
+        using var game = new TestGame(carol: new());
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        Assert.True(await game.CastAsync(game.Alice, bears));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+        SpellCopier.RetainCast(original);
+        using (game.Game.EnterScope())
+        {
+            if (departed) Assert.True(OracleSpellBinder.CounterSpell(stack, original));
+            SpellCopier.PushCopyOfTopSpell(stack, original, game.Alice);
+        }
+
+        var copy = Assert.IsType<Spell>(stack.Top);
+        var scolding = game.Place(game.Bob, "Stern Scolding", ZoneType.Hand);
+        game.AddMana(game.Bob, "U");
+        Assert.True(await game.CastAsync(game.Bob, scolding, copy));
+        await game.Services.Resolver.ResolveTopAsync(stack, game.Script, game.Context());
+        Assert.DoesNotContain(copy, stack.GetAll());
+        Assert.Same(departed ? null : original, stack.Top);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RetainedTarmogoyfCopyReadsItsOwnGamesGraveyards(bool departed)
+    {
+        using var game = new TestGame(carol: new());
+        game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        game.Place(game.Bob, "Lightning Bolt", ZoneType.Graveyard);
+        game.Place(game.Bob, "Forest", ZoneType.Graveyard);
+        var stone = game.Place(game.Bob, "Mind Stone");
+        var goyf = game.Place(game.Alice, "Tarmogoyf", ZoneType.Hand);
+        game.AddMana(game.Alice, "1G");
+        Assert.True(await game.CastAsync(game.Alice, goyf));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+        SpellCopier.RetainCast(original);
+        using (game.Game.EnterScope())
+        {
+            if (departed) Assert.True(OracleSpellBinder.CounterSpell(stack, original));
+            SpellCopier.PushCopyOfTopSpell(stack, original, game.Alice);
+        }
+
+        var copy = Assert.IsType<Spell>(stack.Top);
+        var creature = Assert.IsAssignableFrom<Creature>(copy.Card);
+        Assert.Equal((3, 4), creature.CardPowerAndToughness());
+        Assert.Equal(3, creature.PowerAsSpell(game.Alice));
+
+        var fork = StackForkKnownGapsTests.Fork(game.Game);
+        Assert.True(fork.State.IsComplete);
+        var local = Assert.IsType<Spell>(fork.State.Stack!.Top);
+        var localCreature = Assert.IsAssignableFrom<Creature>(local.Card);
+        Assert.NotSame(creature, localCreature);
+        Assert.Equal((3, 4), localCreature.CardPowerAndToughness());
+
+        var localBob = fork.Game.Players[1];
+        var localStone = Assert.Single(localBob.Zones.Battlefield.GetCards(), c => c.InstanceId == stone.InstanceId);
+        using (fork.Game.EnterScope())
+            fork.Game.Services.Zones.MoveCard(localStone, ZoneType.Battlefield, ZoneType.Graveyard, localBob);
+        Assert.Equal((4, 5), localCreature.CardPowerAndToughness());
+        Assert.Equal(4, localCreature.PowerAsSpell(local.Controller));
+        Assert.Equal((3, 4), creature.CardPowerAndToughness());
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     public async Task RetainingAModalBackSpellKeepsItsFaceAndTargetLegality(bool departed)
     {
         using var game = new TestGame(carol: new());
