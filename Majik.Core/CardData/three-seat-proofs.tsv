@@ -175,6 +175,7 @@ Gutterbones	2	an opponent	ThreeSeatAnOpponentTests.Gutterbones_ReturnsOnceTheThi
 Guttersnipe	1	each opponent	ThreeSeatEachOpponentTests.WhenYouCastASpell_EachOpponentIsDealtDamage	Whenever you cast an instant or sorcery spell, this creature deals 2 damage to each opponent.
 Hagra Mauling // Hagra Broodpit	1	an opponent	ThreeSeatAnOpponentTests.HagraMauling_CostsLessWhenTheThirdSeatAloneHasNoBasicLand	This spell costs {1} less to cast if an opponent controls no basic lands.
 Hammerhead Shark	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
+Hammerhead Tyrant	2	an opponent	TriggeringSpellManaValueTargetsTests.HammerheadTyrantAtThreeSeatsOffersEitherOpponentAndReturnsToTheOwner	Whenever you cast a spell, return up to one target nonland permanent an opponent controls with mana value less than or equal to that spell's mana value to its owner's hand.
 Hampering Snare	1	an opponent	-	Creatures your opponents control get -2/-0 until end of turn.
 Harbinger of the Tides	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, you may return target tapped creature an opponent controls to its owner's hand.
 Harsh Scrutiny	1	target opponent	-	Target opponent reveals their hand. You choose a creature card from it. That player discards that card. Scry 1.

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	cast-mana-value-bounce	Baseline	passed	CastManaValueBounceInAGameTests.EachReadingReturnsAPermanentWithinTheSpellsValue	-
+triggered	cast-mana-value-bounce	ControlChange	passed	CastManaValueBounceInAGameTests.OnlyTheControllersCastFiresAndAStolenTargetReturnsToItsOwner	-
+triggered	cast-mana-value-bounce	LastKnownInformation	passed	CastManaValueBounceInAGameTests.TheStackedFiringOutlivesItsSourceButNotItsTarget	-
+triggered	cast-mana-value-bounce	ThreeSeats	passed	CastManaValueBounceInAGameTests.AThirdSeatMayPickEitherOpponentsPermanentOnAnotherPlayersTurn	-
+triggered	cast-mana-value-bounce	Replacement	passed	CastManaValueBounceInAGameTests.TheReturnAwaitsAReplacementOfItsMove	-
+triggered	cast-mana-value-bounce	Copy	passed	CastManaValueBounceInAGameTests.ATokenCopyReturnsForItsOwnControllersCast	-
