@@ -1138,7 +1138,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) RecheckTargets(GameContext? game) =>
         Majik.Core.Targeting.TargetEvaluator.Recheck(
             EffectiveTargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
-            { ThatPlayer = TriggeringPlayer, SourceObject = SourceObject }, DamageDivision?.TargetSlotIndex);
+            {
+                ThatPlayer = TriggeringPlayer, SourceObject = SourceObject, TriggeringSpellManaValue = TriggeringSpellManaValue,
+            }, DamageDivision?.TargetSlotIndex);
 
     /// <summary>
     /// CR 700.2d / CR 603.3 — store the mode index(es) chosen by the
