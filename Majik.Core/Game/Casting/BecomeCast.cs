@@ -15,7 +15,7 @@ namespace Majik.Core.Game.Casting;
 /// <summary>
 /// CR 601.2i — the spell becomes cast: what modifies it as it is cast is put on
 /// it, it is on the stack, and what triggers on casting or targeting triggers.
-/// Nothing here can fail the cast.
+/// The cast commits here after a last check of any offered exile object.
 /// </summary>
 internal sealed class BecomeCast : ICastStage
 {
@@ -26,6 +26,7 @@ internal sealed class BecomeCast : ICastStage
 
     public Task<CastProposal> RunAsync(CastProposal proposal, CastStageContext context, CancellationToken ct)
     {
+        context.Checkpoint.RequireOfferedExile();
         var (card, caster, definition, alternative) =
             (proposal.Card, proposal.Caster, proposal.Definition, proposal.Alternative);
         var additional = proposal.Additional;

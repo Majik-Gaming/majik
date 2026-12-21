@@ -32,6 +32,9 @@ Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagr
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
 # Discover effect and resolving action (Project 349775503).
+Majik.Core.Api.Tests/Families/DiscoverInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
+Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
+Majik.Core/Game/CastCheckpoint.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Discover cast permission and reversal use the offered exile object
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	CR 701.57: committed exile, bounded cast, hand fallback and random bottom
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	Compare resolving cast and hand fallback at the printed bound
 Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Compare casting from committed exile objects
