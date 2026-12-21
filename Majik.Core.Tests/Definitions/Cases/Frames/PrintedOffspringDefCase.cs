@@ -22,10 +22,10 @@ internal sealed class PrintedOffspringDefCase : FrameCase<PrintedOffspringDef>
     protected override PrintedOffspringDef Make() => new(new CostDef.Mana(Cost));
 
     protected override Shown<BuiltAbility> Built(PrintedOffspringDef frame) =>
-        Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter), (Keyword, Cost)),
+        Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter), (Keyword, frame.Price.Cost)),
             BuiltAbility.Of<TriggeredAbility>(trigger =>
-                ((TriggerProgram.OffspringProgram?)trigger.Program)?.Payment.Cost.ToBraceString(), Cost));
+                ((TriggerProgram.OffspringProgram?)trigger.Program)?.Payment.Cost.ToBraceString(), frame.Price.Cost));
 
     protected override Shown<CopySighting> OnACopy(PrintedOffspringDef frame) =>
-        Shown<CopySighting>.Of(new CopySighting(Marker, Keyword), new CopySighting(Trigger, Cost));
+        Shown<CopySighting>.Of(new CopySighting(Marker, Keyword), new CopySighting(Trigger, frame.Price.Cost));
 }
