@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -20,10 +21,8 @@ namespace Majik.Core.Combat;
 /// <list type="bullet">
 /// <item>It was never declared: no <see cref="CreatureAttacksEvent"/>, and
 /// attack restrictions, requirements and costs do not apply (CR 508.4, 508.4c).</item>
-/// <item>Its controller chooses the player or planeswalker it attacks, unless
-/// the effect says what it attacks (CR 508.4): any defending player's, in a
-/// game of more than two (CR 802.2a). The engine has no attackable battles
-/// yet.</item>
+/// <item>Its controller chooses what it attacks unless the effect names a defender
+/// (CR 508.4). The effect can also limit the legal options (CR 702.116a).</item>
 /// <item>"Tapped" is a status it enters with, not a tap (CR 110.5b). A card
 /// that says only "attacking" (Brimaz) leaves it untapped.</item>
 /// <item>With no combat, under a player who is not attacking, or against a
@@ -56,6 +55,70 @@ public static class EntersAttacking
         foreach (var token in tokens)
             await JoinAsync(ctx, token, against, defender: null).ConfigureAwait(false);
         return tokens;
+    }
+
+    /// <summary>CR 702.116a. Each accepted opponent's token creation is replaced for that
+    /// opponent, then all the resulting copies from this firing enter together.</summary>
+    internal static async ValueTask CreateMyriadCopiesAsync(ResolutionContext ctx, CombatState combat,
+        Permanent source, Player controller, IReadOnlySet<Player> opponents)
+    {
+        if (controller.HasLost) return;
+        var zones = combat.Game.Services.Zones;
+        var copied = CopyEffects.CopiableValuesOf(source, sourceObject: ctx.SourceObject);
+        var prepared = new List<TokenFactory.PreparedCopy>();
+        var entries = new List<(ZoneService.NewEntry Entry, Player Opponent)>();
+        var defenders = new Dictionary<Permanent, ChosenDefender>();
+        var committed = new List<TriggeringObject>();
+        var validator = new CombatValidator();
+        try
+        {
+            foreach (var opponent in ApnapOrdering.Players(combat.Game.Players, controller))
+            {
+                if (!opponents.Contains(opponent) || opponent.HasLost) continue;
+                var group = await TokenFactory.PrepareCopiesAsync(copied, controller, 1, zones, ctx).ConfigureAwait(false);
+                prepared.AddRange(group);
+                foreach (var copy in group)
+                {
+                    if (opponent.HasLost) break;
+                    entries.Add((new(copy.Token, copy.Controller), opponent));
+
+                    // Snapshot each offered object before awaiting the answer (CR 400.7).
+                    // CR 508.4b: an entrant under anyone else cannot join this combat.
+                    if (copy.Controller.Id != combat.AttackingPlayerId || copy.Controller.HasLost) continue;
+                    var legal = CombatDeclarationRules.LegalDefenders(copy.Controller, [opponent], includeBattles: false);
+                    if (legal.Count == 0) continue;
+                    var offered = legal.ToDictionary(candidate => candidate, candidate => AttackTarget.From(candidate)!.Value);
+                    var choice = await ChooseDefenderAsync(ctx, copy.Controller, copy.Token, legal).ConfigureAwait(false);
+                    defenders.Add(copy.Token, new(opponent, choice, offered[choice]));
+                }
+            }
+
+            var remaining = entries.Where(e => !e.Opponent.HasLost).Select(e => e.Entry).ToArray();
+            await zones.PutNewObjectsOntoBattlefieldAsync(remaining, ctx, entersTapped: true, auraEntry: null,
+                onCommittedEntry: (entrant, reference) =>
+                {
+                    committed.Add(new(entrant, reference));
+                    if (defenders.TryGetValue(entrant, out var defender) && defender.IsStillLegal(validator, controller)
+                        && ReferenceEquals(CombatStatus.Of(entrant), combat) && CanJoin(entrant, combat))
+                        combat.PutAttacking(entrant, defender.Target);
+                }).ConfigureAwait(false);
+        }
+        finally
+        {
+            foreach (var copy in prepared) copy.Dispose();
+        }
+
+        if (committed.Count > 0)
+            ExileAtEndOfCombat(ctx, source, controller, About.Objects(committed));
+    }
+
+    private readonly record struct ChosenDefender(Player Opponent, object Choice, AttackTarget Target)
+    {
+        internal bool IsStillLegal(CombatValidator validator, Player attacker) =>
+            validator.CanAttackPlayer(Opponent, attacker)
+            && (Choice is not Permanent walker || (!walker.IsBattle && walker.Controller == Opponent
+                && TrackedObject.StillNames(walker, Target.Permanent!.Value)
+                && validator.CanAttackPlaneswalker(walker, attacker)));
     }
 
     /// <summary>Put a card onto the battlefield attacking: a return from a
@@ -113,21 +176,21 @@ public static class EntersAttacking
         TriggerManager? built = null)
     {
         ArgumentNullException.ThrowIfNull(tokens);
-        if (tokens.Count > 0 && ResolvingGame.Triggers(ctx, built) is { } triggers)
-            EndOfCombat.Exile(ctx, source, controller, triggers, About.Objects(tokens));
+        if (tokens.Count > 0) ExileAtEndOfCombat(ctx, source, controller, About.Objects(tokens), built);
+    }
+
+    private static void ExileAtEndOfCombat(ResolutionContext ctx, ICard source, Player controller, About created,
+        TriggerManager? built = null)
+    {
+        if (ResolvingGame.Triggers(ctx, built) is { } triggers)
+            EndOfCombat.Exile(ctx, source, controller, triggers, created);
     }
 
     private static async ValueTask JoinAsync(
         ResolutionContext ctx, Permanent permanent, Player? against, object? defender)
     {
         // CR 506.3a-b — only a creature, and only an attacking player's.
-        if (CombatStatus.Of(permanent) is not { } combat
-            || permanent.Zone != ZoneType.Battlefield
-            || permanent.IsBattle || !permanent.IsEffectivelyCreature()
-            || permanent.Controller?.Id != combat.AttackingPlayerId)
-        {
-            return;
-        }
+        if (CombatStatus.Of(permanent) is not { } combat || !CanJoin(permanent, combat)) return;
         var attackingPlayer = combat.AttackingPlayer;
 
         // CR 508.4, 802.2a — any player the attacking player could attack, or
@@ -149,6 +212,10 @@ public static class EntersAttacking
         if (AttackTarget.From(defender) is not { } target) return;
         combat.PutAttacking(permanent, target);
     }
+
+    private static bool CanJoin(Permanent permanent, CombatState combat) =>
+        permanent.Zone == ZoneType.Battlefield && !permanent.IsBattle && permanent.IsEffectivelyCreature()
+        && permanent.Controller?.Id == combat.AttackingPlayerId;
 
     private static Player? DefendingPlayerOf(object defender) =>
         CreatureAttacksEvent.DefendingPlayerOf(defender);

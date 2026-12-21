@@ -1177,3 +1177,5 @@ Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	CastPermissio
 Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	Removing a refusal can expose cards that enter attacking
 Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	An admitted card's entry abilities join the observed inventory
 Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	An admitted card's optional triggers join the observed inventory
+Majik.Core/Abilities/Myriad.cs	Majik.Core.Tests	class	Services.ApnapOrderGuardTests	-	CR 101.4: order the Myriad offers using the game's player order
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Services.ApnapOrderGuardTests	-	CR 101.4: order the replacement and destination choices for accepted opponents
