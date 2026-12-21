@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
@@ -15,6 +16,101 @@ namespace Majik.Core.Tests.Simulation;
 
 public sealed class ComposedSpellForkTests
 {
+    [Theory]
+    [InlineData(false, "Essence Scatter", true)]
+    [InlineData(true, "Essence Scatter", true)]
+    [InlineData(false, "Negate", false)]
+    [InlineData(true, "Negate", false)]
+    public async Task RetainedGristCopyKeepsItsOffBattlefieldCharacteristics(bool departed, string counter, bool legal)
+    {
+        using var game = new TestGame(carol: new());
+        var grist = game.Place(game.Alice, "Grist, the Hunger Tide", ZoneType.Hand);
+        game.AddMana(game.Alice, "1BG");
+        Assert.True(await game.CastAsync(game.Alice, grist));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+        SpellCopier.RetainCast(original);
+        using (game.Game.EnterScope())
+        {
+            if (departed) Assert.True(OracleSpellBinder.CounterSpell(stack, original));
+            SpellCopier.PushCopyOfTopSpell(stack, original, game.Alice);
+        }
+
+        var copy = Assert.IsType<Spell>(stack.Top);
+        var fork = StackForkKnownGapsTests.Fork(game.Game);
+        var nested = StackForkKnownGapsTests.Fork(fork.Game);
+        var local = Assert.IsType<Spell>(nested.State.Stack!.Top);
+        Assert.NotSame(copy.Card, local.Card);
+
+        var counterspell = game.Place(game.Bob, counter, ZoneType.Hand);
+        game.AddMana(game.Bob, "1U");
+        Assert.Equal(legal, await game.CastAsync(game.Bob, counterspell, copy));
+        foreach (var spell in new[] { copy, local })
+        {
+            var card = Assert.IsAssignableFrom<Permanent>(spell.Card);
+            Assert.True(CurrentTypes.HasType(card, CardType.Creature));
+            Assert.True(CurrentTypes.HasType(card, CardType.Planeswalker));
+            Assert.True(CurrentTypes.HasSubtype(card, CardSubtype.Insect));
+            Assert.Equal(1, card.PowerAsSpell(spell.Controller));
+            Assert.Equal(1, card.OffBattlefieldToughness);
+        }
+        Assert.True(fork.State.IsComplete);
+        Assert.True(nested.State.IsComplete);
+
+        await game.Services.Resolver.ResolveTopAsync(stack, game.Script, game.Context());
+        if (!legal)
+        {
+            var token = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>(), p => p.IsToken);
+            Assert.True(CurrentTypes.IsPlaneswalkerOnBattlefield(token));
+            Assert.False(CurrentTypes.IsCreatureOnBattlefield(token));
+            Assert.False(CurrentTypes.HasSubtype(token, CardSubtype.Insect));
+        }
+    }
+
+    [Fact]
+    public void RetainedWholeSpellCopiesMatchPlainCopiesAcrossImplementedCards()
+    {
+        foreach (var name in ImplementedCardNames.All)
+        {
+            if (EmbeddedCardRepository.Shared.GetByName(name) is null) continue;
+            using var game = new TestGame();
+            using var scope = game.Game.EnterScope();
+            var card = (Card)game.Game.CreateCard(game.Alice, name);
+            // Lands are never spells. A split spell always has a selected half or both halves.
+            if (CurrentTypes.HasType(card, CardType.Land) || card.SplitSpec is not null) continue;
+            var original = game.PushSpell(game.Alice, card);
+            original.SourceObject ??= card.Ref;
+            var stack = game.Services.Stack;
+            SpellCopier.PushCopyOfTopSpell(stack, original);
+            var plain = Assert.IsType<Spell>(stack.Top);
+            SpellCopier.RetainCast(original);
+            SpellCopier.PushCopyOfTopSpell(stack, original);
+            var retained = Assert.IsType<Spell>(stack.Top);
+
+            Assert.NotSame(plain.Card, retained.Card);
+            Assert.Equal(Shape(plain), Shape(retained));
+        }
+
+        static string[] Shape(Spell spell)
+        {
+            var card = spell.Card;
+            var permanent = card as Permanent;
+            return
+            [
+                card.Name, card.ManaCost, $"Mana value: {SpellManaValue.Of(spell)}",
+                $"Types: {string.Join(",", CurrentTypes.Types(card).Order())}",
+                $"Subtypes: {string.Join(",", CurrentTypes.Subtypes(card).Order())}",
+                $"Supertypes: {string.Join(",", card.Supertypes.Order())}",
+                $"Colors: {string.Join(",", CardColors.GetColors(card).Order())}",
+                $"Creature: {card is Creature}", $"Permanent: {permanent is not null}",
+                $"Size: {permanent?.CardPowerAndToughness()}",
+                $"Spell power: {permanent?.PowerAsSpell(spell.Controller)}",
+                $"Off-battlefield toughness: {(card as Card)?.OffBattlefieldToughness}",
+                $"Keywords: {string.Join(",", card.Abilities.OfType<Majik.Core.Abilities.KeywordAbility>().Select(k => (k.Keyword, k.Arg)).Distinct().Order())}",
+            ];
+        }
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

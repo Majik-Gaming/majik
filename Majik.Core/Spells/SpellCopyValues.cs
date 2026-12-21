@@ -25,7 +25,8 @@ internal sealed record SpellCopyValues(
 {
     internal sealed record CardFace(
         string Name, ObjectCharacteristics Values, CardDefinition? Print, SpellFace? Announced,
-        SplitCardSpec? Split, AdventureSpec? Adventure, MdfcFace? ModalBack, bool ModalBackUp);
+        SplitCardSpec? Split, AdventureSpec? Adventure, MdfcFace? ModalBack, bool ModalBackUp,
+        Card.OffBattlefieldCharacteristics? OffBattlefield);
 
     internal static SpellCopyValues Capture(Spell spell, ICardObservation? previousAppearance = null)
     {
@@ -54,7 +55,8 @@ internal sealed record SpellCopyValues(
         return new(false, basis, Mana.ManaUnit.IsSnowSource(card), appearance, permanent,
             new(card.Name, values, selected?.Definition, physical?.CastFace, physical?.SplitSpec,
                 physical?.AdventureSpec, (physical?.BackFaceOf ?? physical)?.MdfcState?.CastableBackFace,
-                physical?.MdfcState?.IsBackFace == true));
+                physical?.MdfcState?.IsBackFace == true,
+                physical?.CastFace is null ? physical?.CaptureOffBattlefieldCharacteristics() : null));
     }
 
     internal static CopyEffects.Snapshot? PermanentOf(ICard card) =>
@@ -87,6 +89,9 @@ internal sealed record SpellCopyValues(
             card = new CopyPermanent(face);
         }
         card.Zone = ZoneType.Stack;
+        if (face.OffBattlefield is { } off)
+            card.SetOffBattlefieldCharacteristics(off.Types.IsEmpty ? null : off.Types,
+                off.Subtypes.IsEmpty ? null : off.Subtypes, off.Power, off.Toughness);
         card.SetOwner(controller);
         card.SetController(controller);
         card.PrintedDefinition = face.Print;
