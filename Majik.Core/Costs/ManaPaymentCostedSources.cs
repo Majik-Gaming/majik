@@ -37,14 +37,25 @@ public sealed partial class ManaPaymentResolver
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         var fixedDamage = interleavesDamage ? FixedTriggeredDamage(options, spend, countsDamage) : null;
-        var ordered = HasOrderDependentCosts(options, spend);
+        var powerReader = options.SelectMany(group => group)
+            .FirstOrDefault(ability => ManaPaymentState.CreaturePowerCondition(ability) is not null);
+        var fixedPower = powerReader is not null
+            && ManaPaymentState.HasFixedCreaturePower(powerReader.Controller, options.SelectMany(group => group));
+        if (fixedPower)
+        {
+            options = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(ability =>
+                ManaPaymentState.CreaturePowerCondition(ability)?.Live() is not false).ToArray()).ToArray();
+            if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
+                return null;
+        }
+        var ordered = HasOrderDependentCosts(options, spend, fixedPower);
         var dynamicDamage = interleavesDamage && fixedDamage is null;
         if (dynamicDamage) return SearchOrdered();
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
         var free = options.Select(group => (IReadOnlyList<IManaAbility>)group.Where(a =>
             a.ExtraCost?.Mana is null && a is not ProjectedManaAbility { ManaGenerated.IsZero: true } && Direct(a)
             && CanPayItsLife(a)
-            && (!ordered || a.TapsAsCost && !a.CostSacrificesOnlyItsSource && (!ManaPaymentState.NeedsTracking(a)
+            && (!ordered || a.TapsAsCost && !a.CostSacrificesOnlyItsSource && (!NeedsOrder(a, fixedPower)
                 || fixedDamage is not null && ManaPaymentState.IsOrderFree(a))))
             .ToArray()).ToArray();
         var outputs = Outputs(free);
@@ -310,10 +321,15 @@ public sealed partial class ManaPaymentResolver
     /// #5798): when false, the compact search's answer is the answer.
     /// <see cref="HasSharedResources"/> still counts them: the manual list and
     /// the rider preference treat a source with a cost as costed.</summary>
-    private static bool HasOrderDependentCosts(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend) =>
-        options.Any(group => group.Any(a => ManaPaymentState.NeedsTracking(a) && !ManaPaymentState.IsOrderFree(a))
+    private static bool HasOrderDependentCosts(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend,
+        bool fixedPower = false) =>
+        options.Any(group => group.Any(a => NeedsOrder(a, fixedPower) && !ManaPaymentState.IsOrderFree(a))
             || ManaPaymentState.CanUseMoreThanOnce(group))
         || (spend is { ObjectCosts: not null } && options.Any(group => group.Any(a => a.CostSacrificesOnlyItsSource)));
+
+    private static bool NeedsOrder(IManaAbility ability, bool fixedPower) =>
+        ManaPaymentState.NeedsTracking(ability)
+        && !(fixedPower && ManaPaymentState.ReadsPowerOrStaticAbilityPresence(ability));
 
     /// <summary>Whether <see cref="FindPayment"/> never enters the ordered
     /// search for any part of <paramref name="options"/>: no filter, no tap

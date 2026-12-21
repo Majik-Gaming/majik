@@ -30,7 +30,7 @@ internal enum PaymentReadInputs
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
     bool basicLandTypesOnly = false, bool isNever = false, ObjectFilter? controlledPermanent = null,
-    PaymentReadInputs inputs = PaymentReadInputs.None)
+    PaymentReadInputs inputs = PaymentReadInputs.None, bool readsStaticAbilityPresence = false)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
@@ -38,6 +38,7 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
     internal bool IsNever => isNever;
     internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal PaymentReadInputs Inputs => inputs;
+    internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
@@ -60,8 +61,11 @@ internal static class ManaRead
     /// <summary>Reads the controller's current permanents, excluding any that
     /// the payment prefix has removed. A mana output read must retain or lose
     /// units of each type as cards are removed, so the opening output bounds it
-    /// (CR 601.2g, 605.3a).</summary>
-    internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate) =>
+    /// (CR 601.2g, 605.3a). Set <paramref name="readsStaticAbilityPresence"/>
+    /// only when the read uses which static abilities are present, independently
+    /// of taps, counters and the controller's resources.</summary>
+    internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate,
+        bool readsStaticAbilityPresence = false) =>
         new ManaRead<T>(ManaReadFrom.Battlefield, state =>
         {
             // A preview of a card outside the battlefield uses its owner. In
@@ -69,7 +73,7 @@ internal static class ManaRead
             var controller = source.Controller ?? (source.Zone == Zones.ZoneType.Battlefield ? null : source.Owner);
             var cards = controller?.Zones.Battlefield.GetCards() ?? [];
             return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
-        }).Live;
+        }, readsStaticAbilityPresence: readsStaticAbilityPresence).Live;
 
     /// <summary>CR 109.5 — a read of "your graveyard": its controller's.
     /// <paramref name="evaluate"/> must not give more for fewer cards: the

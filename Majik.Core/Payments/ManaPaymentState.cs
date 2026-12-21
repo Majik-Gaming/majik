@@ -62,6 +62,68 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
 
+    internal static ManaRead<bool>? CreaturePowerCondition(IManaAbility ability) =>
+        BaseAbility(ability) is ManaAbility
+        {
+            OutputRead: null,
+            ConditionRead: { ControlledPermanent: ObjectFilter.And(
+                ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared) } condition,
+        } && ability.TapsAsCost && ManaPaymentResolver.IsFree(ability) ? condition : null;
+
+    internal static bool ReadsPowerOrStaticAbilityPresence(IManaAbility ability) =>
+        CreaturePowerCondition(ability) is not null
+        || ability is { CostSacrificesOnlyItsSource: true, ExtraCost: null }
+            && BaseAbility(ability) is ManaAbility
+            {
+                OutputRead.ReadsStaticAbilityPresence: true, ConditionRead: null, HasOpaqueCondition: false,
+            };
+
+    /// <summary>CR 605.3a, 613. The opening power comparison stays valid when the
+    /// payment cannot change creature membership, control, or power. These same
+    /// restrictions keep static mana modifiers on their original sources.</summary>
+    internal static bool HasFixedCreaturePower(Player payer, IEnumerable<IManaAbility> activations)
+    {
+        if (payer.Game is not { } game || game.Services.Triggers.HasManaAdded) return false;
+        foreach (var ability in activations)
+        {
+            if (IsOpaque(ability) || HasTriggeredDamage(ability) || SacrificeOf(ability) is not null
+                || ability.ExtraCost is { Component: not null } or { PlacedCounter: not null }
+                    or { RemovedCounter: not null } or { SacrificesWhenEmpty: true }
+                    or { Other: not null, Energy: 0, DamageToController: 0 }
+                || ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource
+                || ability.CostSacrificesOnlyItsSource && !IsNoncreatureNonlandManaSource(ability.Source))
+                return false;
+        }
+        foreach (var effect in game.Services.Effects.RegisteredEffects)
+        {
+            if (!effect.ChangesCharacteristics || effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library)
+                continue;
+            if (effect.StaticAbilityOf is not { Zone: ZoneType.Battlefield } && !effect.IsLive()) continue;
+            // An untapped-only hexproof grant can affect targeting without changing
+            // a power comparison. All other characteristic writers must be considered.
+            if (((effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition) is not { } definition
+                || !definition.Parts.All(part => part is LayerPart.Abilities
+                {
+                    Change: AbilityChange.AddAbilities add,
+                } && add.Added.All(ability => ability is AbilityDef.Keyword { Name: "Hexproof" })))
+                return false;
+        }
+        return game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
+            .All(card => card.Abilities.OfType<TreasureManaModifierStaticAbility>()
+                .All(modifier => ReferenceEquals(modifier.Source, card))
+                && card.PowerToughnessModifier is null && (card.CharacteristicPowerToughness is null
+                || card.CharacteristicPowerToughness.SourceIndependentCount?.Selector is ZoneSelector
+                {
+                    Zone: ZoneType.Battlefield,
+                    Filter: ObjectFilter.And(ObjectFilter.And(ObjectFilter.ControlledByYou,
+                        ObjectFilter.HasCardType { Type: CardType.Land }), ObjectFilter.HasCardSubtype),
+                }));
+
+        static bool IsNoncreatureNonlandManaSource(object source) => source is Permanent { Zone: ZoneType.Battlefield } permanent
+            && !CurrentTypes.HasType(permanent, CardType.Creature) && !CurrentTypes.HasType(permanent, CardType.Land)
+            && permanent.Abilities.All(ability => ability is IManaAbility);
+    }
+
     /// <summary>CR 613. When the only changes are tapping and moving mana,
     /// the surviving characteristics are fixed if no writer observes either.</summary>
     internal static bool HasFixedTapCharacteristics(Player payer)

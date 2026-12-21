@@ -885,6 +885,9 @@ Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	DeckCard
 Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourceSearchTests	-	#6199: CR 601.2g: ordered costs and available resources
 Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Subtype and power conditions in live and ordered mana payment
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Stable threshold and Treasure reads stay compact together
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Name and pay with the exact Treasures on a board with a power requirement
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	CardData.GoldspanDragonTests	-	Treasure production follows the current static modifier
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power writers that read taps or unspent mana preserve activation order
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
@@ -905,6 +908,7 @@ Majik.Core/CardData/Factories/WerewolfPackLeaderFactory.cs	Majik.Core.Api.Tests	
 Majik.Core/CardData/Factories/TezzeretsTouchFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	An opposing animated artifact preserves legal Forest payments
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PromptAnswerDataTests	-	Fixed false conditions never appear as priced mana abilities
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected sources and layer quantities share the rules view
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	A typed characteristic count reads the objects left after a mana sacrifice
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Unrelated hidden objects and scoped opaque effects leave paid offers intact
 Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Known witnesses and projected characteristics qualify independently
 Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	An unavailable fact changes only offers which depend on it

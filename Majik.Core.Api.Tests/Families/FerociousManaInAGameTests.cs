@@ -111,7 +111,20 @@ public sealed class FerociousManaInAGameTests
             await AssertBoundedPayment(lands, ferocious, mixed: false, extra);
     }
 
-    private static async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed, string? extra = null)
+    [Theory]
+    [InlineData("Paradise Druid", 0)]
+    [InlineData("Dungrove Elder", 0)]
+    [InlineData(null, 7)]
+    [InlineData("Karplusan Forest", 5)]
+    public async Task PowerReadsStayCompactBesideStockCreaturesAndSeveralTreasures(string? extra, int treasures)
+    {
+        foreach (var lands in new[] { 8, 12, 20 })
+        foreach (var ferocious in new[] { false, true })
+            await AssertBoundedPayment(lands, ferocious, mixed: false, extra, treasures);
+    }
+
+    private static async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed, string? extra = null,
+        int treasures = 0)
     {
         using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
         game.SetTurn(game.Alice, turn: 6);
@@ -130,10 +143,24 @@ public sealed class FerociousManaInAGameTests
         }
 
         if (extra == "Treasure") TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
-        else if (extra is not null) game.Place(game.Alice, extra);
+        else if (extra is not null)
+        {
+            var permanent = (Permanent)game.Place(game.Alice, extra);
+            if (extra == "Paradise Druid") permanent.ClearSummoningSickness();
+        }
+        for (var i = 0; i < treasures; i++)
+            TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        if (treasures > 0 && extra == "Karplusan Forest")
+            game.Place(game.Alice, "Talisman of Impulse");
 
-        var extraMana = extra == "Phyrexian Altar" ? 2 : extra is null ? 0 : 1;
-        var maximum = lands + (ferocious ? 2 : 1) + extraMana;
+        var extraMana = extra switch
+        {
+            "Phyrexian Altar" => 2,
+            "Karplusan Forest" when treasures > 0 => 2,
+            null or "Dungrove Elder" => 0,
+            _ => 1,
+        };
+        var maximum = lands + (ferocious || extra == "Dungrove Elder" ? 2 : 1) + extraMana + treasures;
         var context = PaymentContext.For(game.Alice);
         foreach (var amount in new[] { maximum, maximum + 1 })
         {
@@ -154,6 +181,37 @@ public sealed class FerociousManaInAGameTests
         Assert.Equal(0, await pending.WaitAsync(HangGuard.Bound));
         Assert.Equal(maximum - 1, maxX);
         Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task NamedTreasurePaymentsKeepTheirFundingAndRespectAPowerCount(bool countTreasures)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var source = (Permanent)game.Place(payer, Whisperer);
+        source.ClearSummoningSickness();
+        var witness = countTreasures
+            ? game.Place(payer, DefinitionBuild.Build(
+                CardDefinition.CreatureWithTwoStars("Artifact count fixture", "{G}")
+                    .WithAbility(new ControlledSubtypePowerToughnessDef(CardType.Artifact, CardSubtype.Treasure)), payer))
+            : game.Place(payer, "Shivan Dragon");
+        var treasures = Enumerable.Range(0, 4)
+            .Select(_ => TokenFactory.CreateTreasure(payer, game.Services.Zones)).ToArray();
+        Assert.Equal(countTreasures ? 4 : 5, ((Permanent)witness).GetEffectivePower());
+
+        var request = TestPayments.Request(payer, "UGG");
+        var treasure = treasures[0];
+        var plan = Assert.IsType<PaymentPlan>(request.PlanFrom([treasure, source]));
+        if (countTreasures)
+            Assert.Equal([source.Ref, treasure.Ref], plan.Activations.Select(use => use.Source));
+        Assert.Equal([source.Ref, source.Ref, treasure.Ref], plan.Assignments.Select(assign => assign.Unit.Source)
+            .OrderBy(reference => reference == treasure.Ref));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+        Assert.True(source.IsTapped);
+        Assert.Equal(countTreasures ? 3 : 5, ((Permanent)witness).GetEffectivePower());
+        Assert.DoesNotContain(treasure, payer.Zones.Battlefield.CardsView);
     }
 
     [Fact]
