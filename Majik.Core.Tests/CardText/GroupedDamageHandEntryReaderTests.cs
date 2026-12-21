@@ -43,7 +43,7 @@ public sealed class GroupedDamageHandEntryReaderTests
     public void TheHandEntryPartitionRejectsAnOpponentFrame()
     {
         var frame = new TriggeredAbilityDef(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon, TriggerPlayer.AnOpponent),
-            new EffectDef.MayPutPermanentFromHandWithinDamage());
+            new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage()));
         Assert.False(new GroupedDamageHandEntryPartition().Accepts(frame));
         Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Fixture Dragon"));
     }
