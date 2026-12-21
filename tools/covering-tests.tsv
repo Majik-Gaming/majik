@@ -1120,3 +1120,4 @@ Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Tests	class	Keywords.Offsprin
 Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Api.Tests	class	Families.PrintedCopyInstructionsInAGameTests	-	CR 608.2h: copy the departed parent's copiable values
 Majik.Core/Spells/SpellProgram.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 707.10: paid choices survive copies and forks
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: a spell copy carries the paid choice to its entrant
+Majik.Core/CardData/PrintedCastOptions.cs	Majik.Core.Api.Tests	class	PrintedOffspringGuardTests	-	CR 702.175: the printed pool builds, charges and resolves Offspring

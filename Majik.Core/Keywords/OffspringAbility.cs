@@ -27,8 +27,9 @@ public static class OffspringAbility
         ArgumentNullException.ThrowIfNull(creature);
         ArgumentNullException.ThrowIfNull(cost);
 
-        var trigger = Build(creature, creature.Controller ?? creature.Owner!,
-            new OffspringPayment(creature.PrintedName, instance, cost), restored: null);
+        var payment = new OffspringPayment(creature.PrintedName, instance, cost);
+        var trigger = Build(creature, creature.Controller ?? creature.Owner!, payment, restored: null);
+        creature.AddPrintedOffspring(payment);
         creature.AddAbility(trigger);
         triggers?.RegisterTriggeredAbility(trigger);
         return trigger;

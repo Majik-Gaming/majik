@@ -25,6 +25,10 @@ public sealed class OffspringAdditionalCost : IAddsManaToTotalCost
 
     internal OffspringPayment Payment { get; }
     public ManaCost Cost => Payment.Cost;
+    public int Instance => Payment.Instance;
+
+    /// <summary>Rebind the announced cost to this spell's card in another game.</summary>
+    public OffspringAdditionalCost ForCard(ICard card) => new(card, Payment);
     public ICard Card { get; }
     public string Description => $"Offspring {Cost}";
     public ManaCost? ManaAddedToTotal(Player caster, ICard? spell) => Cost;

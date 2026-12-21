@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
 using Majik.Core.Effects;
 
@@ -64,7 +65,11 @@ public static class OfferedPriorityActions
                 option.Card, Array.Empty<object>(),
                 AlternativeCost: option.Alternative,
                 AdditionalCosts: option.Additional,
-                MdfcBackFace: option.BackFace) { LibraryHaste = option.LibraryHaste });
+                MdfcBackFace: option.BackFace)
+            {
+                LibraryHaste = option.LibraryHaste,
+                OffspringOfferId = option.Kind == CastOptions.OffspringKind ? option.Id : null,
+            });
         }
 
         // CR 602 / 606 — activated and loyalty abilities (mana abilities are

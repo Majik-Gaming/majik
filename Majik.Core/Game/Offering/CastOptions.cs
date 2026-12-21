@@ -103,6 +103,9 @@ internal static class CastOptions
     public const string AdventureId = "adventure";
     public const string PitchIdPrefix = "pitch:";
     public const string KickedId = "kicked";
+    internal const string OffspringKind = "Offspring";
+    internal const string OffspringIdSuffix = "-offspring:";
+
     public const string EvokeId = "evoke";
     public const string SpectacleId = "spectacle";
     /// <summary>An evoke that exiles a card from hand: the prefix plus that card's instance id.</summary>
@@ -125,6 +128,8 @@ internal static class CastOptions
             foreach (var option in FromHand(card, self, ctx))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
+                foreach (var way in OffspringVariants(option))
+                    if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
             }
         }
         foreach (var card in self.Zones.Graveyard.GetCards())
@@ -132,11 +137,15 @@ internal static class CastOptions
             foreach (var option in FromGraveyard(card))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
+                foreach (var way in OffspringVariants(option))
+                    if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
             }
         }
         foreach (var option in Permitted(self, ctx))
         {
             if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
+            foreach (var way in OffspringVariants(option))
+                if (WithTotalCost(way, self, ctx) is { } paid) yield return paid;
         }
     }
 
@@ -162,6 +171,7 @@ internal static class CastOptions
             if (free is null)
             {
                 yield return option;
+                foreach (var way in OffspringVariants(option)) yield return way;
                 continue;
             }
             var price = option.Alternative switch
@@ -173,7 +183,54 @@ internal static class CastOptions
                     (IAlternativeCost)new AdventureAlternativeCost(adventure) { WithoutPayingManaCost = true },
                 _ => null,
             };
-            if (price is not null) yield return option with { Alternative = price };
+            if (price is not null)
+            {
+                var freeWay = option with { Alternative = price };
+                yield return freeWay;
+                foreach (var way in OffspringVariants(freeWay)) yield return way;
+            }
+        }
+    }
+
+    // CR 118.8, 118.9d and 702.175b. A caster may select each linked payment once,
+    // in combination with the other announced costs of this way to cast.
+    private static IEnumerable<CastOption> OffspringVariants(CastOption option)
+    {
+        var printed = PrintedCastCosts.Offspring(option.Card);
+        return printed.IsEmpty || option.BackFace == true
+            || option.Kind is SuspendKind or SplitHalfKind or FuseKind
+            || option.Alternative is FaceDownCastCost or AdventureAlternativeCost or CastConvertedCost
+            ? Array.Empty<CastOption>()
+            : OffspringSelections(option, printed);
+    }
+
+    private static IEnumerable<CastOption> OffspringSelections(CastOption option,
+        System.Collections.Immutable.ImmutableArray<OffspringPayment> printed)
+    {
+        var choices = new List<CastOption> { option };
+        foreach (var payment in printed)
+        {
+            var count = choices.Count;
+            var cost = new OffspringAdditionalCost(option.Card, payment);
+            var label = $"Offspring {Braces(cost.Cost)}";
+            if (printed.Length > 1) label += $" (instance {payment.Instance + 1})";
+            for (var i = 0; i < count; i++)
+            {
+                var prefix = choices[i];
+                var first = i == 0;
+                var haste = prefix.Id.EndsWith(PlayPermissions.TopHasteWaySuffix, StringComparison.Ordinal);
+                var id = haste ? prefix.Id[..^PlayPermissions.TopHasteWaySuffix.Length] : prefix.Id;
+                var paid = prefix with
+                {
+                    Id = id + (first ? OffspringIdSuffix : ",") + payment.Instance.ToString(System.Globalization.CultureInfo.InvariantCulture)
+                        + (haste ? PlayPermissions.TopHasteWaySuffix : ""),
+                    Kind = OffspringKind,
+                    Label = $"{prefix.Label}, {label}",
+                    Additional = [.. prefix.Additional ?? [], cost],
+                };
+                choices.Add(paid);
+                yield return paid;
+            }
         }
     }
 
