@@ -156,7 +156,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// one list for each requirement (CR 603.3d, 115.1); the binder maps them.
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
-        GetType() == typeof(TriggeredAbility) && Program is { } program
+        Program is { } program
+        && (program is Simulation.TriggerProgram.EndOfCombatExileProgram
+            ? GetType() == typeof(DelayedTriggeredAbility)
+            : GetType() == typeof(TriggeredAbility))
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
         && DamageDivision == (program as Simulation.TriggerProgram.FrameProgram)?.Frame.DamageDivision
         && (DamageDivision is not null || _chosenDamageDivision is null)

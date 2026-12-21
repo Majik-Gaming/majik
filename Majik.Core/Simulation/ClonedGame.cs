@@ -43,9 +43,9 @@ public sealed class ClonedGame
 
     /// <summary>
     /// Triggered abilities of the copied game that were not on its stack and that the copy does not
-    /// carry: waiting for the stack, being put on it (a decision of that operation was open when
-    /// the game was copied), or resolving. Waiting ones come first, in their order in the game they
-    /// were first lost from. Nothing here is executable in the copy (CR 603.3, 603.3b, 608.2).
+    /// carry: delayed registrations, firings waiting for the stack or being put on it, and resolving
+    /// firings. Delayed registrations and waiting firings retain their respective source ordinals.
+    /// Nothing here is executable in the copy (CR 603.3, 603.7, 608.2).
     /// </summary>
     public ImmutableArray<TriggerOccurrenceIssue> OccurrenceIssues => CopyTriggers?.CopyIssues ?? [];
 
@@ -123,6 +123,8 @@ public enum TriggerOccurrenceLocation
     Announcing,
     /// <summary>Taken off the stack and resolving (CR 608.2).</summary>
     Resolving,
+    /// <summary>Registered and waiting for its triggering event (CR 603.7).</summary>
+    DelayedRegistration,
 }
 
 /// <summary>
@@ -130,10 +132,10 @@ public enum TriggerOccurrenceLocation
 /// stacked one is a <see cref="StackCopyIssue"/>.
 /// </summary>
 /// <param name="Location">Where it was.</param>
-/// <param name="SourceOrdinal">Its zero-based place in the order it was in: the waiting list, or the
+/// <param name="SourceOrdinal">Its zero-based place among delayed registrations, the waiting list, or the
 /// group being put on the stack, counting what an earlier copy had already left out; a resolving
 /// one is where it was on the stack, above every entry.</param>
-/// <param name="FiringId">The identity of the firing (<see cref="Majik.Core.Stack.IStackObject.Id"/>).</param>
+/// <param name="FiringId">The identity of the registration or firing (<see cref="Majik.Core.Stack.IStackObject.Id"/>).</param>
 /// <param name="EntryId">The stack entry it had, when it had been on the stack.</param>
 /// <param name="Reasons">Why: <see cref="StackCopyReason.UnsupportedTrigger"/> (no program restores
 /// it), <see cref="StackCopyReason.UnsupportedType"/> (not a triggered ability this copy can build),
@@ -157,6 +159,6 @@ public sealed class IncompleteStackCopyException(
 
     public ImmutableArray<StackCopyIssue> Issues { get; } = issues;
 
-    /// <summary>Triggered abilities that were waiting, being put on the stack or resolving.</summary>
+    /// <summary>Triggered abilities left out before reaching the stack or while resolving.</summary>
     public ImmutableArray<TriggerOccurrenceIssue> Occurrences { get; } = occurrences;
 }
