@@ -1213,6 +1213,8 @@ Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	Card
 Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	Prove the generated card casts and returns its commander
 Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	-	Measure the new entry frame when a game has no commander
 Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	-	Check the new flying bearer in the shared combat proofs
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Measure the optional entry choice with a commander available
+Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Check the choice reaches the controller of the resolving entry trigger
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	Restore exact delayed returns at each fork boundary
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.DelayedCombatExileForkTests	-	Preserve existing delayed exile identity and diagnostics
 Majik.Core/Primitives/EndOfCombat.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DelayedCombatExileReplayTests	-	Replay the existing typed exile after sharing delayed bindings
