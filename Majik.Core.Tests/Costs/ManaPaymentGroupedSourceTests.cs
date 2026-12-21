@@ -955,6 +955,105 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         Assert.Equal(pays ? 0 : 3, payer.LifeTotal);
     }
 
+    [Theory]
+    [InlineData("finite", 3, 3, 20)]
+    [InlineData("palm", 3, 3, 18)]
+    [InlineData("worship", 2, 1, 20)]
+    public async Task ConsecutiveDamageKeepsLifeAndShieldsTogether(string protection, int life, int lifeCost, int foeLife)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        var lands = Place(game, "Forest", 2);
+        await game.EnterAsync(game.Bob, "Overabundance");
+        if (protection == "worship")
+        {
+            await game.EnterAsync(payer, "Worship");
+            game.Place(payer, "Hill Giant");
+        }
+        else if (protection == "palm")
+        {
+            await ResolvePalm(game);
+            await ResolvePalm(game);
+        }
+        else
+        {
+            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
+            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
+        }
+
+        payer.LoseLife(payer.LifeTotal - life);
+        var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
+        var cost = TotalCost.Of([new ManaCostCost("{G}{G}{G}{G}"), new PayLifeCost(lifeCost)], payer, ManaSpendContext.None);
+        var proposal = Payment.Propose(cost, context);
+        Assert.NotNull(proposal);
+        var plan = Payment.PlanFrom(cost, context, lands.Cast<ICard>().ToArray());
+        Assert.True(Payment.Validate(cost, plan, context).IsValid);
+        Assert.Equal(life, payer.LifeTotal);
+        Assert.All(lands, land => Assert.False(land.IsTapped));
+        Assert.Equal(20, game.Bob.LifeTotal);
+        Assert.True((await Payment.ExecuteAsync(cost, plan, context, game.Context())).Paid);
+        Assert.Equal(0, payer.LifeTotal);
+        Assert.Equal(foeLife, game.Bob.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ManaRiderRespectsReturnedDamageBeforeReservedLife(bool hitsPayer)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        var land = Place(game, "Forest").Single();
+        await game.EnterAsync(hitsPayer ? payer : game.Bob, "Overabundance");
+        await ResolvePalm(game);
+        payer.LoseLife(payer.LifeTotal - 2);
+        var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
+        var mana = new ManaCostCost("{G}{G}");
+        var cost = TotalCost.Of([mana, new PayLifeCost(2)], payer, ManaSpendContext.None);
+        var plan = Payment.Propose(TotalCost.Of([mana], payer, ManaSpendContext.None), context);
+        Assert.NotNull(plan);
+        Assert.Equal(!hitsPayer, Payment.Validate(cost, plan, context).IsValid);
+        var receipt = await Payment.ExecuteAsync(cost, plan, context, game.Context());
+        Assert.Equal(!hitsPayer, receipt.Paid);
+        Assert.Equal(!hitsPayer, land.IsTapped);
+        Assert.Equal(hitsPayer ? 2 : 0, payer.LifeTotal);
+        Assert.Equal(hitsPayer ? 20 : 19, game.Bob.LifeTotal);
+        Assert.True(payer.ManaPool.IsEmpty);
+    }
+
+    [Fact]
+    public async Task WorshipChecksWhetherItsCreatureSurvivesThePaymentPrefix()
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        var lands = Place(game, "Forest", 2);
+        var creature = (Permanent)game.Place(payer, "Wild Cantor");
+        await game.EnterAsync(payer, "Worship");
+        await game.EnterAsync(game.Bob, "Overabundance");
+        payer.LoseLife(payer.LifeTotal - 2);
+
+        var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
+        var cost = TotalCost.Of([new ManaCostCost("{G}{G}{G}{G}{G}"), new PayLifeCost(1)], payer, ManaSpendContext.None);
+        var plan = Payment.PlanFrom(cost, context, lands.Cast<ICard>().Append(creature).ToArray());
+        Assert.True(Payment.Validate(cost, plan, context).IsValid);
+        var sacrificeFirst = plan with { Activations = [..plan.Activations.OrderByDescending(use => use.Source == creature.Ref)] };
+        Assert.False(Payment.Validate(cost, sacrificeFirst, context).IsValid);
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Equal(2, payer.LifeTotal);
+        Assert.True((await Payment.ExecuteAsync(cost, plan, context, game.Context())).Paid);
+        Assert.Equal(ZoneType.Graveyard, creature.Zone);
+        Assert.Equal(0, payer.LifeTotal);
+    }
+
+    private static async Task ResolvePalm(TestGame game)
+    {
+        game.SetTurn(game.Alice);
+        var spell = game.Place(game.Alice, "Deflecting Palm", ZoneType.Hand);
+        game.AddMana(game.Alice, "RW");
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        await game.ResolveAsync();
+    }
+
     private static async Task<Permanent> AttachSeasClaim(TestGame game)
     {
         game.SetTurn(game.Bob);

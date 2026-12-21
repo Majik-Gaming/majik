@@ -1151,6 +1151,43 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         payer.ManaPool.Total.Should().Be(2);
     }
 
+    [Theory]
+    [InlineData(false, 3, 3)]
+    [InlineData(true, 2, 1)]
+    public async Task SequentialDamageRebindsRecordedPaymentWithReservedLife(bool worship, int openingLife, int price)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        game.Place(payer, "Forest");
+        game.Place(payer, "Forest");
+        await game.EnterAsync(game.Bob, "Overabundance");
+        if (worship)
+        {
+            await game.EnterAsync(payer, "Worship");
+            game.Place(payer, "Hill Giant");
+        }
+        else
+        {
+            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
+            game.Services.Replacements.Register<DamageIntent>(new PreventNextNDamageToAnyTargetShield(1));
+        }
+        payer.LoseLife(payer.LifeTotal - openingLife);
+
+        var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
+        var mana = new ManaCostCost("{G}{G}{G}{G}");
+        var recorded = Payment.Propose(TotalCost.Of([mana], payer, ManaSpendContext.None), context);
+        recorded.Should().NotBeNull();
+        recorded!.Assignments.Should().HaveCount(4);
+
+        var cost = TotalCost.Of([mana, new PayLifeCost(price)], payer, ManaSpendContext.None);
+        var request = new PaymentRequest(cost, context, null);
+        var json = JsonSerializer.Serialize(BotDecisionCodec.EncodePayment(PaymentAnswer.Of(recorded)));
+        var answer = BotDecisionCodec.DecodePayment(JsonSerializer.Deserialize<BotDecisionPayload>(json)!, game.Context(), request);
+        answer.Plan!.Assignments.Should().HaveCount(4);
+        (await Payment.ExecuteAsync(cost, answer.Plan, context, game.Context())).Paid.Should().BeTrue();
+        payer.LifeTotal.Should().Be(0);
+    }
+
     private sealed class LateLifeCost(int amount) : ICost
     {
         private readonly PayLifeCost _cost = new(amount);

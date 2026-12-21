@@ -510,7 +510,7 @@ public sealed partial class ManaPaymentResolver
             var key = new StringBuilder();
             key.Append(state.HasPaidResource).Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy)
                 .Append('/').Append(state.UncertainDamage).Append(':');
-            foreach (var (shield, used) in state.SpentDamageShields) key.Append(shield).Append('=').Append(used).Append(',');
+            foreach (var path in state.DamagePaths) key.Append(path.Key).Append(';');
             key.Append(':');
             foreach (var id in state.Tapped.Select(Ordinal).Order()) key.Append(id).Append(',');
             key.Append(':');

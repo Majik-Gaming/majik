@@ -2,6 +2,12 @@ using Majik.Core.Players;
 
 namespace Majik.Core.Effects;
 
+internal abstract record PreventionAftermath
+{
+    internal sealed record ReturnDamage(object Source) : PreventionAftermath;
+    internal sealed record GainLife : PreventionAftermath;
+}
+
 /// <summary>
 /// CR 615 — one-shot "the next time a source of your choice would deal
 /// damage to you this turn, prevent that damage" shield. Backs the
@@ -29,7 +35,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
     public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) => null;
 
     public string? Instead(DamageIntent intent) =>
-        OnPrevent is null ? null : $"and {Source?.Name ?? "the shield"} does the rest";
+        OnPrevent is null && Aftermath is null ? null : $"and {Source?.Name ?? "the shield"} does the rest";
 
     /// <inheritdoc />
     public Majik.Core.Cards.ICard? Source { get; }
@@ -47,6 +53,15 @@ public sealed class PreventNextDamageFromChosenSourceShield
     /// Damage (you gain that much life), etc.
     /// </summary>
     public Action<int, DamageIntent>? OnPrevent { get; }
+    internal PreventionAftermath? Aftermath { get; init; }
+
+    internal IReplaceableEvent? AftermathFor(DamageIntent prevented) => Aftermath switch
+    {
+        PreventionAftermath.ReturnDamage returned when prevented.SourceController is { } controller =>
+            DamageFunnel.IntentFor(controller, prevented.Amount, returned.Source, combat: false),
+        PreventionAftermath.GainLife => new LifeGainIntent(Beneficiary, prevented.Amount),
+        _ => null,
+    };
 
     public PreventNextDamageFromChosenSourceShield(
         Player beneficiary,
@@ -72,6 +87,19 @@ public sealed class PreventNextDamageFromChosenSourceShield
         // CR 615.5 — the rider takes place immediately afterward, with the shield already used up: after all of
         // the damage event this one is part of (CR 120.4).
         if (OnPrevent is { } rider) intent.Afterwards(() => rider(intent.Amount, intent));
+        else if (Aftermath is not null)
+            intent.Afterwards(() =>
+            {
+                switch (AftermathFor(intent))
+                {
+                    case DamageIntent { TargetPlayer: { } player } hit:
+                        DamageFunnel.Deal(player, hit.Amount, hit.Source);
+                        break;
+                    case LifeGainIntent gain:
+                        Primitives.Fx.GainLife(gain.Target, gain.Amount);
+                        break;
+                }
+            });
         return null;
     }
 }

@@ -48,8 +48,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         ImmutableDictionary<(ICard, CounterType), int>.Empty;
     public ImmutableHashSet<(ICard, string)> UsedThisTurn { get; private init; } =
         ImmutableHashSet<(ICard, string)>.Empty;
-    public int Damage { get; private init; }
-    internal ImmutableSortedDictionary<int, int> SpentDamageShields { get; private init; } = ImmutableSortedDictionary<int, int>.Empty;
+    private int DirectDamage { get; init; }
+    public int Damage => DirectDamage + RiderDamage;
+    private int RiderDamage { get; init; }
+    internal ImmutableArray<PaymentDamagePath> DamagePaths { get; private init; } = [PaymentDamagePath.Opening];
     internal bool UncertainDamage { get; private init; }
     /// <summary>#5903 — the part of <see cref="Damage"/> that is dealt after
     /// every payment <see cref="PaysLifeAhead"/> still to come
@@ -415,7 +417,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         reservedLife += spend?.ReservedLife ?? 0;
         var damage = price?.DamageToController ?? 0;
         // #5903 — damage that is dealt later does not stand against this payment.
-        var payer = Owed > 0 && PaysLifeAhead(ability) ? this with { Damage = Damage - Owed } : this;
+        var payer = Owed > 0 && PaysLifeAhead(ability) ? this with { DirectDamage = DirectDamage - Owed } : this;
         if (energy > Energy || !payer.CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
             yield break;
         if (keepLastLife && damage > 0 && !HasLife(damage + life + reservedLife, keepLastLife: true)) yield break;
@@ -424,7 +426,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         {
             Life = Life - life,
             Energy = Energy - energy,
-            Damage = Damage + damage,
+            DirectDamage = DirectDamage + damage,
             HasPaidResource = HasPaidResource || life + energy + damage > 0
                 || price is { PlacedCounter: not null } or { RemovedCounter: not null }
                 || ability.CostSacrificesOnlyItsSource || IsOpaque(ability),
@@ -480,18 +482,47 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         {
             if (state.Unavailable.Contains(source)) continue;
             var hit = DamageFunnel.IntentFor(Payer, 1, source, combat: false)!;
-            var projected = Payer.Replacements is { } bus
-                ? bus.PreviewPaymentDamage(hit, Payer, state.Unavailable, state.SpentDamageShields)
-                : (LifeLost: ReplacementBus.PaymentLifeLost(hit, Payer), Used: state.SpentDamageShields);
-            state = state with
-            {
-                Damage = state.Damage + (projected.LifeLost ?? 0),
-                SpentDamageShields = projected.Used,
-                UncertainDamage = state.UncertainDamage || projected.LifeLost is null,
-                HasPaidResource = true,
-            };
+            state = state.AfterHit(hit);
         }
         return state;
+    }
+
+    private ManaPaymentState AfterHit(DamageIntent hit)
+    {
+        const int maxPaths = 120;
+        var distinct = new Dictionary<string, PaymentDamagePath>();
+        var uncertain = UncertainDamage;
+        foreach (var path in DamagePaths)
+        {
+            var outcomes = Payer.Replacements is { } bus
+                ? bus.PreviewPaymentDamage(hit, ViewFor(path), Unavailable, path)
+                : [path with { LifeLost = path.LifeLost + (ReplacementBus.PaymentLifeLost(hit, Payer) ?? 0) }];
+            foreach (var outcome in outcomes)
+            {
+                if (outcome is null)
+                {
+                    uncertain = true;
+                    continue;
+                }
+                distinct.TryAdd(outcome.Key, outcome);
+                if (distinct.Count > maxPaths)
+                    return this with { UncertainDamage = true, HasPaidResource = true };
+            }
+        }
+        return this with
+        {
+            DamagePaths = [..distinct.Values.OrderBy(path => path.Key, StringComparer.Ordinal)],
+            RiderDamage = distinct.Count == 0 ? RiderDamage : distinct.Values.Max(path => path.LifeLost),
+            UncertainDamage = uncertain,
+            HasPaidResource = true,
+        };
+    }
+
+    private PaymentDamageView ViewFor(PaymentDamagePath path)
+    {
+        var prefix = this with { RiderDamage = path.LifeLost };
+        return new(Payer, prefix.Life - prefix.Damage,
+            new Lazy<ManaCharacteristics?>(() => prefix.CharacteristicView(Sublayer.Type, needsBoardFacts: true)));
     }
 
     private ManaPaymentState ChangeCounter(ICard source, CounterType type, int delta)

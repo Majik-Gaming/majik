@@ -120,6 +120,10 @@ public sealed record DamageIntent(
 
     /// <summary>The life the recipient is already set to lose to other damage of the same event, which an effect that
     /// reads its life total counts (CR 120.4c).</summary>
+    internal PaymentDamageView? PaymentView { get; init; }
+
+    internal int LifeBeforeDamage(Player player) => (PaymentView?.LifeOf(player) ?? player.LifeTotal) - LifeAlreadyAtStake;
+
     internal int LifeAlreadyAtStake => TargetPlayer is { } player ? Group?.LifeAtStake(player) ?? 0 : 0;
 }
 
