@@ -491,6 +491,118 @@ public sealed class OmenInsetInAGameTests
         playable.Should().BeTrue("the land is still played (CR 305.1)");
     }
 
+    [Fact]
+    public async Task ALandExiledByAnotherPlayersAdventure_IsPlayedByThatPlayerAlone_AsAnyLandPlay()
+    {
+        using var game = NewGame(threeSeats: true);
+        var card = Give(game, game.Alice, LandWithAdventure(), ZoneType.Exile);
+        game.SetTurn(game.Bob);
+        await CastInsetByAnEffect(game, game.Bob, card);
+        card.Zone.Should().Be(ZoneType.Exile);
+
+        game.SetTurn(game.Alice, turn: 2);
+        (await Play(game.Alice)).Should().BeFalse("only the Adventure's caster may play it (CR 715.3d)");
+        (await Play(game.Bob)).Should().BeFalse("it is not Bob's turn (CR 305.3)");
+        game.SetTurn(game.Bob, turn: 3);
+        (await game.ActAsync(game.Bob, new PriorityAction.CastSpell(card, [],
+            AlternativeCost: new AdventureAlternativeCost(card.AdventureSpec!)))).Should().BeFalse("not as an Adventure again (CR 715.3d)");
+        (await Play(game.Bob)).Should().BeTrue();
+
+        card.Controller.Should().BeSameAs(game.Bob);
+        card.Owner.Should().BeSameAs(game.Alice);
+        (await game.ActAsync(game.Bob, new PriorityAction.PlayLand(game.Place(game.Bob, "Forest", ZoneType.Hand))))
+            .Should().BeFalse("it used the turn's land play (CR 305.2)");
+
+        Task<bool> Play(Player player) => game.ActAsync(player, new PriorityAction.PlayLand(card));
+    }
+
+    [Fact]
+    public async Task ALandThatLeftExile_IsNotPlayedFromThereAgain()
+    {
+        using var game = NewGame();
+        var card = Give(game, game.Alice, LandWithAdventure());
+        game.AddMana(game.Alice, "1G");
+        await CastInset(game, game.Alice, card);
+        await game.ResolveAsync();
+        using (game.Game.EnterScope())
+        {
+            game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Graveyard, game.Alice);
+            game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Exile, game.Alice);
+        }
+
+        (await game.ActAsync(game.Alice, new PriorityAction.PlayLand(card))).Should().BeFalse("CR 400.7");
+    }
+
+    /// <summary>With mana only in the pool nothing else keeps the window open, so auto-pass would skip a cast that is offered.</summary>
+    [Theory]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public void AWindowWithOnlyAnInsetToCast_IsNotADeadWindow(bool landFront, bool instantOnAnotherTurn)
+    {
+        using var game = NewGame();
+        var inset = Inset(CardSubtype.Adventure, Draw, type: instantOnAnotherTurn ? CardType.Instant : CardType.Sorcery);
+        var card = Give(game, game.Alice, landFront ? LandWithAdventure(inset) : Card2(Creature(), inset));
+        if (instantOnAnotherTurn) game.SetTurn(game.Bob);
+        game.AddMana(game.Alice, "1G");
+        using var scope = game.Game.EnterScope();
+        var context = game.Context(game.Alice);
+
+        PriorityLegalActions.Build(context).CastOptions.Should().ContainSingle(o => o.CardInstanceId == card.InstanceId);
+        PriorityKinds.Build(context).Should().Contain(typeof(CastSpellCommand));
+    }
+
+    [Fact]
+    public void AWindowWithASorceryInsetOnAnotherTurn_IsADeadWindow()
+    {
+        using var game = NewGame();
+        Give(game, game.Alice, LandWithAdventure());
+        game.SetTurn(game.Bob);
+        using var scope = game.Game.EnterScope();
+
+        PriorityKinds.IsPassOnly(PriorityKinds.Build(game.Context(game.Alice))).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ThroughTheFacade_TheInsetIsCast_TheLandPlayedFromExile_AndTheGameReplays()
+    {
+        var table = Position();
+        using var live = table.Facade;
+        var card = (Card)table.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Test Grove");
+        await table.RunAsync(prompt => prompt.LegalActions switch
+        {
+            { CastOptions: { } options } when card.Zone == ZoneType.Hand
+                && options.SingleOrDefault(o => o.CardInstanceId == card.InstanceId) is { } option
+                => new CastSpellCommand(card.InstanceId, [], null, null, option.Id),
+            { } legal when card.Zone == ZoneType.Exile && legal.PlayableLandIds.Contains(card.InstanceId)
+                => new PlayLandCommand(card.InstanceId),
+            _ => null,
+        });
+
+        table.Problems.Should().BeEmpty();
+        card.Zone.Should().Be(ZoneType.Battlefield);
+        using var replay = await GameFacade.FromSnapshot(
+            JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!,
+            () => Position().Facade).WaitAsync(HangGuard.Bound);
+        replay.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Test Grove");
+
+        static LiveTable Position()
+        {
+            var table = LiveTable.Create(new Seat(Library: ["Forest", "Island", "Swamp"], Battlefield: ["Forest", "Forest"]),
+                new Seat(Library: ["Forest", "Island"]));
+            table.KeepOpeningHands = true;
+            var land = (Card)DefinitionBuild.Build(LandWithAdventure(),
+                new CardBuildContext(table.Alice, null, table.Facade.Game.Services));
+            table.Facade.Game.Place(table.Alice, land, ZoneType.Hand);
+            return table;
+        }
+    }
+
+    private static CardDefinition LandWithAdventure(FaceDef? inset = null) => Card2(
+        new FaceDef(new PrintedFace("Test Grove", "", Seq.Of(CardType.Land), default, default), default),
+        inset ?? Inset(CardSubtype.Adventure, Draw));
+
     private sealed class ExileInsteadOfTheLibrary(ICard card) : IReplacementEffect<ZoneMoveIntent>
     {
         public bool OneShot => false;
