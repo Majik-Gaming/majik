@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
@@ -115,6 +116,60 @@ public sealed partial class DiscoverInAGameTests
         Assert.All(table.Alice.Zones.Battlefield.CardsView.OfType<Land>(), land => Assert.False(land.IsTapped));
         Assert.Null(game.LiveStack.CurrentlyResolving);
         Assert.Empty(game.LiveStack.GetAll());
+    }
+
+    [Fact]
+    public async Task ARefusedDiscoverPaymentDoesNotCarryOffspringToTheNextCast()
+    {
+        var table = Position(Mouse, 2, ["Mountain", "Mountain"]);
+        using var game = table.Facade;
+        var flow = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = game.SubscribePrompts(p => flow.Writer.TryWrite(p));
+        var casts = new List<SpellCastEvent>();
+        game.EventBus.Subscribe<SpellCastEvent>(casts.Add);
+
+        var prompt = await StartDiscover(game, flow, Mouse, seed: 173);
+        var hit = Assert.IsAssignableFrom<Card>(Assert.Single(table.Alice.Zones.Exile.CardsView));
+        prompt = await Answer(game, flow, prompt, new ChooseYesNoCommand(true));
+        var offspring = Assert.Single(prompt.ModeOptions!, way => way.Text.Contains("offspring", StringComparison.OrdinalIgnoreCase));
+        prompt = await Answer(game, flow, prompt, new ChooseModeCommand(offspring.Index));
+        Assert.Contains(nameof(ChooseManaCommand), prompt.ExpectedKinds);
+
+        game.Zones.MoveCardTo(hit, ZoneType.Graveyard);
+        game.Zones.MoveCardTo(hit, ZoneType.Exile);
+        var returned = hit.Ref;
+        hit.GrantRuntimeExileCast(table.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
+        prompt = await Answer(game, flow, prompt, new ChooseManaCommand([]));
+
+        Assert.Contains(nameof(PassPriorityCommand), prompt.ExpectedKinds);
+        Assert.Equal(returned, hit.Ref);
+        Assert.Same(hit, Assert.Single(table.Alice.Zones.Exile.CardsView));
+        Assert.Equal(Source, Assert.Single(casts).Spell.Card!.Name);
+        var paidInExile = hit.WasOffspringPaid;
+        var coloursInExile = hit.PendingCastColorCounts;
+
+        prompt = await Answer(game, flow, prompt, new CastSpellCommand(hit.InstanceId, [], null, null, "exile"));
+        if (prompt.ModeOptions is { } ways)
+        {
+            var plain = Assert.Single(ways, way => !way.Text.Contains("offspring", StringComparison.OrdinalIgnoreCase));
+            prompt = await Answer(game, flow, prompt, new ChooseModeCommand(plain.Index));
+        }
+        Assert.Equal(2, casts.Count);
+        Assert.Same(hit, casts[1].Spell.Card);
+        Assert.Equal(0, Assert.IsType<Majik.Core.Spells.Spell>(casts[1].Spell).ManaSpent.Total);
+
+        for (var i = 0; i <= 2 * game.Seats.Count && game.LiveStack.GetAll().Any(); i++)
+        {
+            Assert.Contains(nameof(PassPriorityCommand), prompt.ExpectedKinds);
+            prompt = await Answer(game, flow, prompt, new PassPriorityCommand());
+        }
+
+        Assert.Empty(game.LiveStack.GetAll());
+        Assert.Equal(ZoneType.Battlefield, hit.Zone);
+        Assert.DoesNotContain(table.Alice.Zones.Battlefield.CardsView.OfType<Permanent>(), card => card.IsToken);
+        Assert.False(paidInExile);
+        Assert.Null(coloursInExile);
+        Assert.All(table.Alice.Zones.Battlefield.CardsView.OfType<Land>(), land => Assert.False(land.IsTapped));
     }
 
     [Theory]

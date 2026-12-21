@@ -84,11 +84,19 @@ internal sealed class CastCheckpoint
     /// The attempt is over without the spell on the stack. A card that was
     /// moved to the stack has already been moved back by the cast flow; this
     /// puts it back at its position and gives back what the back face stood in
-    /// for. Does nothing to a card that has since gone elsewhere.
+    /// for. A replacement incarnation keeps its identity and location.
     /// </summary>
     public void Reverse()
     {
-        if (!HoldsOfferedExile || _card is null || _before is not { } before) return;
+        if (_card is null || _before is not { } before) return;
+        if (!HoldsOfferedExile)
+        {
+            // An awaited cost can leave cast data on a replacement incarnation.
+            // Preserve the current object and its permissions (CR 400.7, 732.1).
+            if (CurrentCard is { Zone: not (ZoneType.Stack or ZoneType.Battlefield) } current)
+                current.ForgetCastAttempt();
+            return;
+        }
         if (_zone is null)
         {
             // Held by no zone list (a card set up by a test): nothing to put back.
