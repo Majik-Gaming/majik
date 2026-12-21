@@ -754,6 +754,16 @@ Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Mul
 Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Tests	class	Spells.GiftMechanicTests	-	legacy spell-only Gift path
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed permission is rebuilt on the copy
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed permission materializes its ability
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 601.2i: the grant is read as the spell becomes cast, after costs
+Majik.Core/Rules/CastKeywordGrants.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 604.1, 109.5: the grants the caster's permanents have as the spell is cast
+Majik.Core/Keywords/CascadeHelper.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 702.85a: the granted cascade trigger resolves, captures the mana value and survives in forks
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 603.3b: granted cast triggers publish and order with the spell's own
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 608.2h: the cascade keyword program is rebuilt in a fork
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 608.2h: the cascade trigger's spell bearer is bound in a fork
+Majik.Core/CardText/Families/CastFromHandKeywordGrantFamily.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	the printed grant is read, proved in games and mutated
+Majik.Core/Definitions/Frames/StaticSpellKeywordGrantDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed grant is rebuilt on the copy
+Majik.Core/Definitions/Frames/StaticSpellKeywordGrantDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed grant materializes its ability
+Majik.Core.Tests/Definitions/Cases/Frames/StaticSpellKeywordGrantDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed grant's frame case is built and copied
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Services/EntryBatch.cs	Majik.Core.Tests	class	Effects.ReplacementBoundaryReviewTests	-	APNAP entry choices and retained replacements across retries
