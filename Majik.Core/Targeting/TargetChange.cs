@@ -44,7 +44,10 @@ internal sealed partial class TargetChange
                     { Self = ability, SourceObject = ability.SourceObject }),
             TriggeredAbility trigger => (trigger.HeldTargetsForChange, trigger.EffectiveTargetRequests,
                 new TargetChooser(trigger.Controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
-                    { Self = trigger, SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer }),
+                    {
+                        Self = trigger, SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer,
+                        TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
+                    }),
             _ => throw new ArgumentException("The stack object must hold changeable targets.", nameof(item)),
         };
         _game = game?.AsSeenBy(_chooser.Controller);

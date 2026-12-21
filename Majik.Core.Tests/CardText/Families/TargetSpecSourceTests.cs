@@ -83,6 +83,18 @@ public sealed class TargetSpecSourceTests
         }
     }
 
+    [Fact]
+    public void TheCastManaValueTargetWritesOnlyTheSupportedShape()
+    {
+        var spec = TargetSpec.OpposingNonlandPermanentWithinCastManaValue;
+        DefinitionTargets.RefuseRuntimeBound(Seq.Of(spec));
+        var source = TargetSpecSource.TryWrite(spec);
+        source.Should().NotBeNull();
+        Compile([source!], []).Should().Equal(spec);
+        TargetSpecSource.TryWrite(spec.Exactly(1)).Should().BeNull();
+        TargetSpecSource.TryWrite(spec.Another()).Should().BeNull();
+    }
+
     private static TargetSpec[] Compile(IReadOnlyList<string> sources, IEnumerable<string> namespaces)
     {
         var tree = CSharpSyntaxTree.ParseText(string.Concat(namespaces.Select(n => $"using {n};\n")) + """

@@ -287,6 +287,9 @@ public sealed record SelectorView(GameContext Game, Player Viewer, int? X = null
     /// Null for anything else.</summary>
     public Player? ThatPlayer { get; init; }
 
+    /// <summary>The spell's announced mana value captured by this firing (CR 202.3e, 601.2i).</summary>
+    internal int? TriggeringSpellManaValue { get; init; }
+
     /// <summary>The card <see cref="Source"/> is or belongs to: the spell's
     /// card, or the permanent an ability is of ("this creature").</summary>
     public ICard? SourceCard => Source switch
@@ -326,6 +329,34 @@ internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Ty
     public override IReadOnlyList<object> Select(SelectorView view) =>
         view.ThatPlayer is not { HasLost: false } player ? []
             : [.. player.Zones.Battlefield.GetCards().Where(card => Matches(card, player))];
+}
+
+// CR 603.3d, 608.2b. The limit belongs to the firing. The permanent's
+// characteristics are read again when a target is chosen or checked.
+internal sealed record CastManaValuePermanentSelector(ObjectFilter Filter) : Selector
+{
+    public override IReadOnlyList<object> Select(SelectorView view)
+    {
+        if (view.TriggeringSpellManaValue is not { } limit || !view.Viewer.IsInGame) return [];
+        var scope = Scope(view.Viewer, view.SourceCard, view.SourceObject);
+        var candidates = new List<object>();
+        foreach (var player in view.Game.AllPlayers)
+            foreach (var card in player.Zones.Battlefield.CardsView)
+                if (Matches(card, scope, limit)) candidates.Add(card);
+        return candidates;
+    }
+
+    internal bool Matches(object candidate, TargetChooser chooser) =>
+        chooser.TriggeringSpellManaValue is { } limit && chooser.Controller.IsInGame
+        && Matches(candidate, Scope(chooser.Controller, chooser.Source, chooser.SourceObject), limit);
+
+    private bool Matches(object candidate, Effects.LiveScope scope, int limit) =>
+        candidate is Permanent { Zone: ZoneType.Battlefield, HasLeftTheGame: false, Controller: { IsInGame: true } } permanent
+        && Effects.LiveDefinition.Matches(Filter, scope, permanent)
+        && permanent.GetEffectiveManaValue() <= limit;
+
+    private static Effects.LiveScope Scope(Player controller, object? source, ObjectRef? incarnation) =>
+        new(source as Permanent, controller, controller.Game?.Services.Effects) { TargetSource = incarnation };
 }
 
 internal sealed record DefendingPlayerSelector(Majik.Core.Abilities.TriggeredAbility Firing, ZoneType Zone) : Selector

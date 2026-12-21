@@ -1279,6 +1279,12 @@ Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.ChosenS
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.SpellCastTriggerFamilyTests	-	CR 601.2i: unfiltered and filtered cast heads round trip
 Majik.Core/Abilities/Triggers.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	CR 109.5: unfiltered casts qualify for the ability's controller
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	CR 202.3: announced mana value survives recasts and nested forks
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 603.3d: offer targets using each firing's announced mana value
+Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 608.2b: recheck the held target against the firing's limit
+Majik.Core/Targeting/Selector.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 202.3: compare the permanent's live mana value with the captured limit
+Majik.Core/Targeting/Selector.cs	Majik.Core.Tests	class	Costs.TriggeredManaBindingGuardTests	-	Include a new selector's operands in the mana pool reader traversal
+Majik.Core/Targeting/Target*.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 115.7: use the same target limit when announcing or retargeting
+Majik.Core/Definitions/DefinitionTargets.cs	Majik.Core.Tests	class	CardText.Families.TargetSpecSourceTests	-	Keep the cast mana value target a structured definition
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Payment paths carry life, prevention and effective creatures together
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	Rebind explicit payment after sequential damage
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
