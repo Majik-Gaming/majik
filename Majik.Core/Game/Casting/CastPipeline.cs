@@ -19,6 +19,7 @@ internal sealed record CastStageContext(
     GameContext Game,
     IPlayerAgent Agent,
     ProposalJournal Journal,
+    CastCheckpoint Checkpoint,
     Func<Guid> NextId) : StageContext(Stack, Events, Game, Agent, Journal);
 
 /// <summary>One lettered step of CR 601.2.</summary>
@@ -72,8 +73,12 @@ internal static class CastPipeline
                 Stages, proposal, context,
                 // Once the spell is on the stack it has been cast.
                 happened: () => context.Stack.GetAll().OfType<Spells.Spell>().Any(s => ReferenceEquals(s.Card, card)),
-                reversed: (refused, rule, ex, kept) => context.Events.Publish(
-                    new Domain.DomainEvents.CastReversedEvent(card, refused.Caster, rule, ex.Message, kept)),
+                reversed: (refused, rule, ex, kept) =>
+                {
+                    // A refusal at 601.3 can precede the journal's first entry.
+                    context.Checkpoint.ReverseStandIn();
+                    context.Events.Publish(new Domain.DomainEvents.CastReversedEvent(card, refused.Caster, rule, ex.Message, kept));
+                },
                 ct);
         }
         finally

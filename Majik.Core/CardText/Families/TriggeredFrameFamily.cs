@@ -50,6 +50,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
+        if (HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
         var body = m.Groups["body"].Value;
         var hasX = VariableX().IsMatch(body);
         if (hasX && !body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
@@ -210,6 +211,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
+        if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)

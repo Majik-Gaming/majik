@@ -31,6 +31,7 @@ internal sealed record CastProposal : Proposals.IPayingProposal
 
     internal bool? LibraryHaste { get; init; }
     internal bool LibraryHasteGranted { get; init; }
+    internal ObjectRef? RevealedLibraryObject { get; init; }
 
     /// <summary>The additional costs the cast was proposed with (a kicker,
     /// buyback). The ones the spell itself prints join them at CR 601.2b.</summary>
