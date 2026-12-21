@@ -135,12 +135,18 @@ public static class DefinitionBuild
     /// (CR 707.2: the same frames, onto the copy; its keywords are copiable values the layers give it).
     /// </summary>
     internal static void MaterializeFace(
-        CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool markers)
+        CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool markers) =>
+        MaterializeAbilities(definition, face.Printed, face.Abilities, frames, owner, markers);
+
+    // A line comparison can materialize an individual ability from a validated face. Its linked
+    // ability is proved from its own printed occurrence and does not install a second copy here.
+    internal static void MaterializeAbilities(CardDefinition definition, PrintedFace printed, Seq<AbilityDef> abilities,
+        FrameBuildContext frames, Player owner, bool markers)
     {
         var card = frames.Card;
-        for (var i = 0; i < face.Abilities.Count; i++)
+        for (var i = 0; i < abilities.Count; i++)
         {
-            var ability = face.Abilities[i];
+            var ability = abilities[i];
             frames.SourceParagraph = (ability as FrameDef)?.SourceParagraph;
             switch (ability)
             {
@@ -160,11 +166,11 @@ public static class DefinitionBuild
                     break;
                 // CR 702.165a — consume the marker and its matching entry frame together.
                 case AbilityDef.Keyword { Name: EffectDef.Backup.Keyword } keyword:
-                    if (!face.Printed.Types.Contains(CardType.Creature) || i + 1 == face.Abilities.Count
-                        || face.Abilities[i + 1] is not TriggeredAbilityDef
+                    if (!printed.Types.Contains(CardType.Creature) || i + 1 == abilities.Count
+                        || abilities[i + 1] is not TriggeredAbilityDef
                             { When: TriggerDef.EntersSelf, Effect: EffectDef.Backup backup, Targets: [var target] } entry
                         || target != Targeting.TargetSpec.CreaturePermanent || keyword.Value != backup.Count
-                        || !backup.MatchesSuffix(face.Abilities, i + 2))
+                        || !backup.MatchesSuffix(abilities, i + 2))
                         throw new NotSupportedException($"{definition.Name}: Backup needs its matching entry frame and printed abilities.");
                     if (markers) frames.Add(new KeywordAbility(keyword.Name, card, owner, keyword.Value));
                     frames.SourceParagraph = entry.SourceParagraph;
@@ -196,9 +202,9 @@ public static class DefinitionBuild
                     break;
                 // CR 707.9b–d: a copy may change the type line and retain its definition of power and toughness.
                 case ControlledSubtypePowerToughnessDef when markers
-                    && (definition.Layout != Layout.Normal || !face.Printed.Types.Contains(CardType.Creature)
-                        || face.Printed is not { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
-                        || face.Abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1):
+                    && (definition.Layout != Layout.Normal || !printed.Types.Contains(CardType.Creature)
+                        || printed is not { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
+                        || abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1):
                     throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with two stars.");
                 case FrameDef frame:
                     frame.Materialize(frames);
@@ -210,8 +216,8 @@ public static class DefinitionBuild
 
         // CR 305.6 — a land has the intrinsic mana ability of each basic land type it prints. A copy of the card
         // gets them too, as it gets every printed line (CR 707.2).
-        if (face.Printed.Types.Contains(CardType.Land) && card is Permanent land)
-            foreach (var landType in face.Printed.Subtypes.Where(Majik.Core.Rules.Domain.BasicLandTypes.Contains).Distinct())
+        if (printed.Types.Contains(CardType.Land) && card is Permanent land)
+            foreach (var landType in printed.Subtypes.Where(Majik.Core.Rules.Domain.BasicLandTypes.Contains).Distinct())
                 frames.Add(EffectiveManaAbilities.BuildBasicMana(land, owner, landType));
     }
 }

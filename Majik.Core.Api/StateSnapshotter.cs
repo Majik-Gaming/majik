@@ -447,7 +447,7 @@ public static class StateSnapshotter
         return new Characteristics(
             ColorOrder.Where(colorSet.Contains).Select(c => c.ToString()).ToList(),
             supertypes.Select(s => s.ToString()).ToList(),
-            subtypes.Select(s => s.ToString()).ToList(),
+            subtypes.Select(SubtypeNames.Printed).ToList(),
             Rules.SpellManaValue.Of(card),
             loyalty);
     }
@@ -500,7 +500,7 @@ public static class StateSnapshotter
             // reached an object can differ with the card behind it.
             Colors: layered?.Colors.OrderBy(c => System.Array.IndexOf(ColorOrder, c)).Select(c => c.ToString()).ToArray() ?? [],
             Supertypes: layered?.Supertypes.Select(t => t.ToString()).ToArray() ?? [],
-            Subtypes: layered?.Subtypes.Select(t => t.ToString()).ToArray() ?? [],
+            Subtypes: layered?.Subtypes.Select(SubtypeNames.Printed).ToArray() ?? [],
             ManaValue: 0,
             FaceDownCard: looks ? ReferenceEquals(represented, perm)
                 ? ConcealedPrint(perm) : SnapshotCard(represented, includeImprints: false, viewer: null) : null);

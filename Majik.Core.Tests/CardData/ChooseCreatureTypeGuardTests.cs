@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -38,9 +39,11 @@ public sealed class ChooseCreatureTypeGuardTests
         var owner = game.Alice;
         var services = game.Services;
         var card = game.Game.CreateCard(owner, name);
+        var entering = new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, owner);
         return services.Replacements.Registered<ZoneMoveIntent>()
-            .OfType<ChooseCreatureTypeReplacement>()
-            .Any(r => r.Applies(new ZoneMoveIntent(card, ZoneType.Hand, ZoneType.Battlefield, owner), Array.Empty<object>()));
+            .Any(replacement => replacement is ChooseCreatureTypeReplacement
+                    or FaceReplacement<ZoneMoveIntent> { Inner: ChooseCreatureTypeReplacement }
+                && replacement.Applies(entering, Array.Empty<object>()));
     }
 
     [Fact]

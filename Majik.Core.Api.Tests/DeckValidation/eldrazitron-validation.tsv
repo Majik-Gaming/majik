@@ -40,11 +40,11 @@ Talisman of Resilience	2	EldraziTronArtifactsInAGameTests.Talisman_TapsForBlackO
 Thought-Knot Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{C} Creature — Eldrazi 4/4
 Thought-Knot Seer	1	EldraziTronCreaturesInAGameTests.ThoughtKnotSeer_Enters_AHandOfOnlyLands_ExilesNothing, EldraziTronCreaturesInAGameTests.ThoughtKnotSeer_Enters_ALoneNonlandCardIsExiled_TheLandsStay, EldraziTronCreaturesInAGameTests.ThoughtKnotSeer_Enters_TheOpponentRevealsTheirHand_AndThePersonChoosesANonlandCardToExile	When this creature enters, target opponent reveals their hand. You choose a nonland card from it and exile that card.
 Thought-Knot Seer	2	EldraziTronCreaturesInAGameTests.ThoughtKnotSeer_LeavesTheBattlefield_TheTargetOpponentDrawsACard_AndTheExiledCardStaysExiled	When this creature leaves the battlefield, target opponent draws a card.
-Urza's Mine	0	-	(no mana cost) Land — Urza's Mine
+Urza's Mine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Urza's Mine
 Urza's Mine	1	EldraziTronLandsInAGameTests.Tron_TheThreeLandsAlone_PaySevenMana_AndTwoOfThemDoNot, EldraziTronLandsInAGameTests.UrzasMine_MakesTwoWithBothOtherTronLands_OneOtherwise	{T}: Add {C}. If you control an Urza's Power-Plant and an Urza's Tower, add {C}{C} instead.
-Urza's Power Plant	0	-	(no mana cost) Land — Urza's Power-Plant
+Urza's Power Plant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Urza's Power-Plant
 Urza's Power Plant	1	EldraziTronLandsInAGameTests.Tron_TheThreeLandsAlone_PaySevenMana_AndTwoOfThemDoNot, EldraziTronLandsInAGameTests.UrzasPowerPlant_MakesTwoWithBothOtherTronLands_OneOtherwise	{T}: Add {C}. If you control an Urza's Mine and an Urza's Tower, add {C}{C} instead.
-Urza's Tower	0	-	(no mana cost) Land — Urza's Tower
+Urza's Tower	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Urza's Tower
 Urza's Tower	1	EldraziTronLandsInAGameTests.Tron_TheThreeLandsAlone_PaySevenMana_AndTwoOfThemDoNot, EldraziTronLandsInAGameTests.UrzasTower_MakesThreeWithBothOtherTronLands_OneOtherwise	{T}: Add {C}. If you control an Urza's Mine and an Urza's Power-Plant, add {C}{C}{C} instead.
 Walking Ballista	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{X} Artifact Creature — Construct 0/0
 Walking Ballista	1	EldraziTronCreaturesInAGameTests.WalkingBallista_CastForX_EntersWithXCounters_AndIsAnXByXCreature, EldraziTronCreaturesInAGameTests.WalkingBallista_CastForZero_EntersWithNoCounters_AndDiesAsAZeroZero	This creature enters with X +1/+1 counters on it.
