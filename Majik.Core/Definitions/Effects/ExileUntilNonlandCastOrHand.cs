@@ -31,6 +31,8 @@ public abstract partial record EffectDef
 
             var library = you.Zones.Library.CardsView;
             Card? found = null;
+            // Resolve each move before inspecting the exiled card. A replacement can redirect a nonland,
+            // which leaves the instruction looking for the first nonland actually exiled (CR 406.2, 608.2c, 614.6).
             while (!you.HasLost && library.Count > 0 && library[0] is Card top)
             {
                 await zones.MoveCardAsync(top, ZoneType.Library, ZoneType.Exile, resolution).ConfigureAwait(false);
