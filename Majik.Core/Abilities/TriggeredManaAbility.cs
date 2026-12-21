@@ -116,6 +116,10 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     // land paid. Preserve the order relative to other actions (CR 605.4a).
     internal bool DealsDamagePerLandTap { get; init; }
 
+    // These triggers add a fixed bonus or copy a type that was produced.
+    // Removing a unit from the production cannot unlock a new bonus.
+    internal bool OutputBoundedByProduction => ReadsOnlyTapFacts || DealsDamagePerLandTap;
+
     internal TapOrder PaymentOrder(IReadOnlySet<ICard> departures, ISet<object?>? distinguished)
     {
         if (Source is ICard source && departures.Contains(source) || recipient is not null) return TapOrder.Distinct;

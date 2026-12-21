@@ -6,6 +6,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
+using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Costs;
@@ -123,22 +124,27 @@ public sealed partial class ManaPaymentResolver
     }
 
     // ManaRead.Battlefield sees the opening cards minus projected departures.
-    // While all stay, even a variable Swamp count has a fixed upper bound.
-    // The bound only rejects impossible totals or colours. Activation still
-    // pays the filter price and reads the projected output (CR 605.3a).
+    // This bounds colours and totals unless decreasing production can unlock
+    // a different bonus or bypass a replacement (CR 601.2g, 605.3a).
     private static bool OpeningBoundsOutput(IReadOnlyList<IReadOnlyList<IManaAbility>> options)
     {
-        var readsBattlefield = false;
+        Player? battlefieldReader = null;
         foreach (var group in options)
         foreach (var ability in group)
         {
             if (!ManaPaymentState.CanShowMoreLater(ability)) continue;
             if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { OutputRead.From: ManaReadFrom.Battlefield })
                 return false;
-            readsBattlefield = true;
+            battlefieldReader = ability.Controller;
         }
-        return !readsBattlefield || !options.Any(group => group.Any(a => MayRemoveUnspecifiedObject(a)
-            || a.CostSacrificesOnlyItsSource || a.ExtraCost is { SacrificesWhenEmpty: true }));
+        if (battlefieldReader is null || !options.Any(group => group.Any(a => MayRemoveUnspecifiedObject(a)
+            || a.CostSacrificesOnlyItsSource || a.ExtraCost is { SacrificesWhenEmpty: true })))
+            return true;
+
+        var game = battlefieldReader.Game;
+        return game is null || (game.Services.Triggers.ManaBonusesBoundedByProduction
+            && !game.Services.Replacements.Has<ManaAddition>()
+            && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(game.Players));
     }
 
     private static bool InterleavesLifeAndTriggeredDamage(IEnumerable<IManaAbility> abilities, bool checkLife)

@@ -887,6 +887,15 @@ public class TriggerManager
     // evaluated against nothing.
     internal bool HasManaAdded { get { AbilitiesSnapshot(); return _addedMana.Length != 0; } }
 
+    internal bool ManaBonusesBoundedByProduction
+    {
+        get
+        {
+            AbilitiesSnapshot();
+            return _addedMana.Length == 0 && _tappedMana.All(ability => ability.OutputBoundedByProduction);
+        }
+    }
+
     // Call after proving that the payment preserves type and control. The typed
     // added-mana listener only deposits a fixed bonus for its controller (CR
     // 605.4a). Keep order if the prefix could change the chain itself.

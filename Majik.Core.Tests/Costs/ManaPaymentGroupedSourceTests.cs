@@ -1291,8 +1291,12 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     [InlineData("Fervor", false, 3, false, "Phyrexian Altar")]
     [InlineData("Worship", true, 3, false, "Phyrexian Tower")]
     [InlineData(null, false, 3, false, "Gemstone Mine")]
+    [InlineData("Worship", true, 3, false, "Cabal Coffers", true)]
+    [InlineData("Furnace of Rath", false, 3, false, "Cabal Stronghold", true)]
+    [InlineData("Gisela, Blade of Goldnight", true, 3, false, "Cabal Coffers", true)]
+    [InlineData("Damping Sphere", false, 3, false, "Cabal Stronghold", true)]
     public async Task TriggeredDamageSearchAgreesWithOrderedPayments(string? replacement, bool own = false,
-        int count = 8, bool filters = false, string? mixed = null)
+        int count = 8, bool filters = false, string? mixed = null, bool lastMiningCounter = false)
     {
         using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
         var payer = game.Alice;
@@ -1307,6 +1311,13 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
                 ? new[] { "Dimir Signet", "Mystic Gate", "Spire of Industry", "Mana Confluence", "Forest", "Horizon Canopy" }
                     .Select(name => (Permanent)game.Place(payer, name)).ToArray()
                 : [.. MixedLands(game, count, confluence: true), .. Place(game, "Shivan Reef")];
+        if (lastMiningCounter)
+        {
+            var mine = (Permanent)await game.EnterAsync(payer, "Gemstone Mine");
+            CountersService.Remove(mine, CounterType.Mining, 2);
+            lands = [.. lands, mine];
+        }
+
         var costs = new[] { "{2}", "{6}", filters ? "{W}{W}{W}" : "{9}", "{6}{W}{W}", "{3}{G}{G}{G}", "{3}{S}", "{3}{C}{C}", "{4}{U/R}{B}" };
         var random = new System.Random(6716);
         for (var sample = 0; sample < 80; sample++)
@@ -1520,6 +1531,70 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         Assert.True(Payment.Validate(request.Cost, plan, request.Context).IsValid);
         Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
         Assert.True(payer.LifeTotal > 0);
+    }
+
+    [Theory]
+    [InlineData("Cabal Coffers", "Worship", 6)]
+    [InlineData("Cabal Coffers", "Worship", 8)]
+    [InlineData("Cabal Stronghold", "Worship", 8)]
+    [InlineData("Cabal Coffers", "Furnace of Rath", 8)]
+    [InlineData("Cabal Stronghold", "Gisela, Blade of Goldnight", 8)]
+    [InlineData("Cabal Coffers", "Serra's Emissary", 8)]
+    public async Task UnpayableColorsWithDepartingAndVariableSourcesStayBounded(
+        string producer, string damageReplacement, int lands)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        payer.AutoPayKeepsLastLife = true;
+        payer.SetLifeTotal(40);
+        await game.EnterAsync(game.Bob, "Overabundance");
+        if (damageReplacement == "Serra's Emissary")
+            game.Script(payer).QueueChoice(options => [options.Single(o => o is CardType.Enchantment)]);
+        await game.EnterAsync(payer, damageReplacement);
+        game.Place(payer, "Hill Giant");
+        string[] names = ["Forest", "Plains", "Swamp", "Mountain", "Wastes",
+            "Snow-Covered Forest", "Snow-Covered Plains", "Snow-Covered Swamp"];
+        var sources = names.Take(lands).Select(name => (Permanent)game.Place(payer, name)).ToArray();
+        var variable = (Permanent)await game.EnterAsync(payer, producer);
+        var mine = (Permanent)await game.EnterAsync(payer, "Gemstone Mine");
+        CountersService.Remove(mine, CounterType.Mining, 2);
+
+        var request = TestPayments.Request(payer, "{1}{U}{U}{U}");
+        ManaPaymentResolver.ResetSearchStates();
+        Assert.Null(request.Proposal);
+        var states = ManaPaymentResolver.SearchStatesTotal;
+        output.WriteLine($"{producer} and {damageReplacement} at {lands} lands visited {states} states");
+        Assert.InRange(states, 0, 64 * lands);
+        Assert.Equal(40, payer.LifeTotal);
+        Assert.All(sources.Append(variable).Append(mine), land => Assert.False(land.IsTapped));
+        Assert.Equal(1, mine.Counters.Count(CounterType.Mining));
+    }
+
+    [Fact]
+    public async Task ADepartureCanRestoreTheColorOfCappedMana()
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        await game.EnterAsync(game.Bob, "Damping Sphere");
+        var swamp = Place(game, "Swamp").Single();
+        swamp.Tap();
+        var sacrifice = new Land("Sacrificing Swamp", subtypes: [CardSubtype.Swamp]);
+        sacrifice.AddAbility(new ManaAbility(sacrifice, payer, ManaCost.Parse("{C}"),
+            canActivateCheck: null, additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(sacrifice))
+        { CostSacrificesOnlyItsSource = true });
+        game.Enter(payer, sacrifice);
+        var wastes = Place(game, "Wastes").Single();
+        var coffers = Place(game, "Cabal Coffers").Single();
+
+        // Two Swamps would give Coffers {B}{B}, capped to {C}. The sacrifice
+        // both helps fund Coffers and makes its produced {B} escape the cap.
+        var request = TestPayments.Request(payer, "{B}");
+        var plan = request.PlanFrom([coffers, wastes, sacrifice]);
+        Assert.True(Payment.Validate(request.Cost, plan, request.Context).IsValid);
+        Assert.Equal(coffers.Ref, plan.Activations.Last().Source);
+        Assert.Equal(ZoneType.Battlefield, sacrifice.Zone);
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+        Assert.Equal(ZoneType.Graveyard, sacrifice.Zone);
     }
 
     private static Permanent[] MixedLands(TestGame game, int count, bool confluence)

@@ -55,6 +55,10 @@ internal static class ManaRead
     internal static Func<bool> Cost(Func<bool> check) => new CostCondition(check).Live;
     internal static bool IsCost(Func<bool>? check) => check is null || check.Target is CostCondition;
 
+    /// <summary>Reads the controller's current permanents, excluding any that
+    /// the payment prefix has removed. A mana output read must retain or lose
+    /// units of each type as cards are removed, so the opening output bounds it
+    /// (CR 601.2g, 605.3a).</summary>
     internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate) =>
         new ManaRead<T>(ManaReadFrom.Battlefield, state =>
         {
