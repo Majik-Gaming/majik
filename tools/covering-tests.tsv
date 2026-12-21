@@ -1170,6 +1170,14 @@ Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	M
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
 Majik.Core/Costs/SplitCardCastCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned split half
 Majik.Core/Costs/OffspringAdditionalCost.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 702.175: the linked payment survives resolution and forks
+Majik.Core/CardText/Families/PrintedOffspringFamily.cs	Majik.Core.Tests	class	CardText.Families.PrintedOffspringReaderTests	-	CR 702.175: read and render every standalone printed cost
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	Families.PrintedOffspringInAGameTests	-	CR 607.2i: play each typed price and bind the copied source
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	Families.GeneratedOffspringCardsInAGameTests	-	Play the complete generated creatures through offers, combat and forks
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedOffspringTests	-	Compare the exact marker, payment and bound trigger of each occurrence
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Tests	class	Primitives.TransformingGuardTests	-	Printed costs register through their face context
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	The shared characteristics proof owns line zero for admitted cards
+Majik.Core/Definitions/Frames/PrintedOffspringDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	-	CR 113.7a: generated entry triggers preserve their behavior after source departure
+Majik.Core/Definitions/CopiedFace.cs	Majik.Core.Api.Tests	class	Families.PrintedOffspringInAGameTests	-	CR 707.2: a hosted frame keeps the copied definition's identity
 Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 603.4: entry and resolution check the exact paid ability
 Majik.Core/Keywords/OffspringAbility.cs	Majik.Core.Api.Tests	class	Families.PrintedCopyInstructionsInAGameTests	-	CR 608.2h: copy the departed parent's copiable values
 Majik.Core/Spells/SpellProgram.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 707.10: paid choices survive copies and forks

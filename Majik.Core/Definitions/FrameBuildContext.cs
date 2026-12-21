@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -34,12 +35,16 @@ public sealed class FrameBuildContext
     private readonly ContinuousEffectsService? _effects;
     internal FaceParagraph? SourceParagraph { private get; set; }
     internal int FaceOrdinal { get; }
+    internal string PrintedSourceName => _copiedName ?? _card.PrintedName;
+    private readonly string? _copiedName;
 
-    internal FrameBuildContext(Card card, CardBuildContext build, int faceOrdinal, IFrameHost? host = null)
+    internal FrameBuildContext(Card card, CardBuildContext build, int faceOrdinal, IFrameHost? host = null,
+        string? copiedName = null)
     {
         _card = card;
         _build = build;
         _host = host;
+        _copiedName = copiedName;
         FaceOrdinal = faceOrdinal;
     }
 
@@ -127,6 +132,16 @@ public sealed class FrameBuildContext
     {
         RefuseInASection();
         if (_host is null) _card.SetPrintedKickerCost(cost);
+    }
+
+    // CR 702.175, 707.2: the hosted entry trigger belongs to the copied definition.
+    // Only a physical build contributes a cast choice for the card in hand.
+    internal void PrintedOffspring(OffspringPayment payment)
+    {
+        RefuseInASection();
+        if (_maxSpeed || FaceOrdinal != 0)
+            throw new NotSupportedException("Printed Offspring requires an unconditional front-face ability.");
+        if (_host is null) _card.AddPrintedOffspring(payment);
     }
 
     /// <summary>Register a replacement effect for the card, or for the copy for as long as it lasts.</summary>

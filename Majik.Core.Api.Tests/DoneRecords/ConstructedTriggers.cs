@@ -4,6 +4,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -189,6 +190,7 @@ internal static class ConstructedTriggers
         var checkedWardMarkers = new HashSet<(int Face, SectionGate? Gate)>();
         HashSet<EquipActivatedAbility>? extraEquip = null;
         var checkedCycling = false;
+        var checkedOffspring = false;
         for (var position = 1; position < lines.Count; position++)
         {
             var line = lines[position];
@@ -351,6 +353,7 @@ internal static class ConstructedTriggers
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
                     else if (name == KickerAbilityDetector.KickerKeyword) KickerMana();
+                    else if (name == OffspringAbility.Keyword) OffspringMana();
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
@@ -394,6 +397,40 @@ internal static class ConstructedTriggers
                     Count(found.Compared, "kicker mana");
                 else
                     Report($"expected Kicker {printed.ManaText}, found {actual?.KickerCost.ToBraceString() ?? "no installed cost"}");
+            }
+
+            // CR 702.175b, 607.2i: the marker, offered price and entry trigger are one occurrence.
+            void OffspringMana()
+            {
+                if (keywords.Count != 1 || definitions.OfType<PrintedOffspringDef>().SingleOrDefault() is not { } printed
+                    || PrintedOffspringFamily.ReadMana(printed.Price.Cost) is not { } cost)
+                {
+                    Report("Offspring has no supported typed cost to compare");
+                    return;
+                }
+
+                checkedOffspring = true;
+                Marker(OffspringAbility.Keyword, null, printed.Price.Cost);
+                var expected = new OffspringPayment(row.Name, 0, cost);
+                var actual = PrintedCastCosts.Offspring(card);
+                if (actual is [var payment] && Matches(payment))
+                    Count(found.Compared, "offspring mana");
+                else
+                    Report($"expected one linked Offspring payment for {printed.Price.Cost}");
+
+                var live = Open().FirstOrDefault(t => t.Program is TriggerProgram.OffspringProgram program
+                    && Matches(program.Payment) && t.CarriesOnlyItsProgram && IsOwnTrigger(card, t)
+                    && card is Permanent bearer
+                    && LiveBinding.Difference(OffspringAbility.Build(bearer, card.Owner!, expected, restored: null), t) is null);
+                if (live is null) Report($"no installed Offspring trigger linked to {printed.Price.Cost}");
+                else
+                {
+                    consumed.Add(live);
+                    Count(found.Compared, "offspring trigger");
+                }
+
+                bool Matches(OffspringPayment payment) => payment.PrintedName == expected.PrintedName
+                    && payment.Instance == expected.Instance && LiveBinding.SameMana(cost, payment.Cost);
             }
 
             // CR 702.120a: the casting definition supplies the additional cost per extra mode.
@@ -550,6 +587,10 @@ internal static class ConstructedTriggers
                 && (a.Definition is CyclingDef || ZoneKeywords.Of(a)?.Name is ZoneKeywords.Cycling or ZoneKeywords.Typecycling)))
                 found.Problems.Add($"{row.Name}: unmatched cycling installation");
 
+        if (checkedOffspring && abilities.OfType<KeywordAbility>().Any(marker => !consumed.Contains(marker)
+            && ConstructedKeywordMarkers.IsOwn(marker, card, OffspringAbility.Keyword)))
+            found.Problems.Add($"{row.Name}: unmatched Offspring marker");
+
         // A matching price must not hide a second marker after every printed Ward has taken its own (CR 113.2c).
         if (checkedWardMarkers.Count > 0)
             foreach (var extra in abilities.OfType<KeywordAbility>().Where(marker => !consumed.Contains(marker)
@@ -570,6 +611,9 @@ internal static class ConstructedTriggers
                 if (IsOwnTrigger(card, extra) && checkedWard.Contains(ScopeOf(extra)))
                     found.Problems.Add($"{row.Name}: unmatched Ward installation: {extra.Program?.ToString() ?? extra.KeywordName}");
             }
+            else if (checkedOffspring && IsOwnTrigger(card, extra)
+                && (extra.Program is TriggerProgram.OffspringProgram || extra.KeywordName == OffspringAbility.Keyword))
+                found.Problems.Add($"{row.Name}: unmatched Offspring installation");
             else if (extra.Program is { } program && (used.Contains(program)
                 || program is TriggerProgram.TextProgram text && typedLines.Contains((text.When, Sentence(text.Effect)))))
                 found.Problems.Add($"{row.Name}: installed twice: {program}");
