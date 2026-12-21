@@ -840,9 +840,18 @@ public sealed class CombatKeywordLinesInAGameTests
             .Select(p => (Card: p, p.IsTapped)).ToArray();
         var before = bystander is null ? null : Snapshot.Of(g);
 
-        // Keep the combat observer out of Parapet Thrasher's separate triggered effect (CR 700.2).
-        if (bystander is not null && attackers.Any(card => card.Name == "Parapet Thrasher"))
-            g.Script(attacker).QueueMode(2); // Exile the top card of the attacker's library.
+        if (bystander is not null)
+        {
+            var script = g.Script(attacker);
+            // Keep the combat observer out of Parapet Thrasher's separate triggered effect (CR 700.2).
+            if (attackers.Any(card => card.Name == "Parapet Thrasher"))
+                script.QueueMode(2); // Exile the top card of the attacker's library.
+
+            // CR 702.116a. Each Myriad instance offers one copy against the observer.
+            var myriadOffers = attackers.Sum(card => card.Abilities.OfType<TriggeredAbility>()
+                .Count(trigger => trigger.KeywordName == Myriad.Keyword));
+            for (var i = 0; i < myriadOffers; i++) script.QueueYesNo(false);
+        }
 
         // A scripted seat's refused declaration is a fault (CR 508.1, 509.1).
         using var faults = EngineDiagnostics.Collect();
