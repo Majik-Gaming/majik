@@ -30,39 +30,53 @@ public sealed class DiscoverEffectInAGameTests
         var oldExile = game.Place(game.Alice, "Grizzly Bears", ZoneType.Exile);
         var sentinel = PutOnTop(game, "Mountain");
         var hit = CreatureOnTop(game, 10);
+        var swamp = PutOnTop(game, "Swamp");
+        var expensiveCreature = CreatureOnTop(game, 12);
+        var plains = PutOnTop(game, "Plains");
         var expensive = CreatureOnTop(game, 11);
-        var land = PutOnTop(game, "Forest");
+        var forest = PutOnTop(game, "Forest");
+        ICard[] misses = [forest, expensive, plains, expensiveCreature, swamp];
         var moves = game.Record<CardMovedEvent>();
         var completed = game.Record<KeywordActionEvent>();
         var casts = game.Record<SpellCastEvent>();
-        var expectedBottom = new List<ICard> { land, expensive };
+        var expectedBottom = misses.ToList();
         using (var sameSeed = new TestGame(seed: 734))
             GameRandomRegistry.ForOrder(sameSeed.Alice).Shuffle(expectedBottom);
-        var offers = 0;
+        expectedBottom.Should().NotEqual(misses);
+        var offers = new List<(ICard[] Library, ICard[] Exile, int Completed)>();
         game.Script(game.Alice).OtherOptionalAnswer = () =>
         {
-            offers++;
-            game.Alice.Zones.Library.CardsView.Should().Equal(sentinel);
-            game.Alice.Zones.Exile.CardsView.Should().BeEquivalentTo([oldExile, land, expensive, hit]);
-            completed.Should().BeEmpty();
+            offers.Add((game.Alice.Zones.Library.CardsView.ToArray(),
+                game.Alice.Zones.Exile.CardsView.ToArray(), completed.Count));
             return accept;
         };
+        var libraryAtBottomMoves = new List<ICard[]>();
         game.Services.EventBus.Subscribe<CardMovedEvent>(move =>
         {
             if (move.FromZone == ZoneType.Exile && move.ToZone == ZoneType.Library)
-                game.Alice.Zones.Library.CardsView.Should().Equal([sentinel, .. expectedBottom]);
+                libraryAtBottomMoves.Add(game.Alice.Zones.Library.CardsView.ToArray());
         });
+        var completions = new List<(ICard[] Library, ZoneType HitZone)>();
         game.Services.EventBus.Subscribe<KeywordActionEvent>(_ =>
         {
-            game.Alice.Zones.Library.CardsView.Should().Equal([sentinel, .. expectedBottom]);
-            hit.Zone.Should().Be(accept ? ZoneType.Stack : ZoneType.Hand);
+            completions.Add((game.Alice.Zones.Library.CardsView.ToArray(), hit.Zone));
         });
 
         await ResolveEffect(game, 10);
 
-        offers.Should().Be(1);
+        var offer = Assert.Single(offers);
+        offer.Library.Should().Equal(sentinel);
+        offer.Exile.Should().BeEquivalentTo([oldExile, .. misses, hit]);
+        offer.Completed.Should().Be(0);
         moves.Where(move => move.FromZone == ZoneType.Library && move.ToZone == ZoneType.Exile)
-            .Select(move => move.ArrivedCard).Should().Equal(land, expensive, hit);
+            .Select(move => move.ArrivedCard).Should().Equal([.. misses, hit]);
+        ICard[] expectedLibrary = [sentinel, .. expectedBottom];
+        libraryAtBottomMoves.Should().HaveCount(misses.Length);
+        foreach (var library in libraryAtBottomMoves)
+            library.Should().Equal(expectedLibrary);
+        var completion = Assert.Single(completions);
+        completion.Library.Should().Equal(expectedLibrary);
+        completion.HitZone.Should().Be(accept ? ZoneType.Stack : ZoneType.Hand);
         oldExile.Zone.Should().Be(ZoneType.Exile);
         hit.Zone.Should().Be(accept ? ZoneType.Battlefield : ZoneType.Hand);
         AssertCompleted(game, completed, 10, hit);
