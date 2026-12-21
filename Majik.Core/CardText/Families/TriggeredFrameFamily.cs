@@ -17,7 +17,8 @@ namespace Majik.Core.CardText.Families;
 /// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
 /// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
-/// An X (CR 107.3m) leaves the line unread unless a counted entry damage instruction binds it.
+/// A counted entry damage instruction or an attack partition can bind X to its printed resolution quantity
+/// (CR 107.3m, 608.2h). A line with an unbound X or words no record carries stays unread.
 /// An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
 /// </summary>
@@ -26,7 +27,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^""\n—]+)\.$")]
     private static partial Regex Printed();
 
-    // CR 107.3: only an effect that says what X is can supply it here.
+    // CR 107.3m and 608.2h: the effect must define X.
     [GeneratedRegex(@"\bX\b")]
     private static partial Regex VariableX();
 
@@ -53,8 +54,12 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
         var body = m.Groups["body"].Value;
         var hasX = VariableX().IsMatch(body);
-        if (hasX && !body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
-            && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
+        if (hasX)
+        {
+            if (word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
+            if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
+                && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
+        }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
@@ -213,7 +218,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
         renderer.UseTargets([.. node.Targets]);
-        var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
+        var effect = AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
+            ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (node.Effect is EffectDef.GainControl control

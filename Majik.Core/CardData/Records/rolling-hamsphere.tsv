@@ -1,0 +1,6 @@
+card	line	proved by	text
+Rolling Hamsphere	hash	2fb06df4ea545d97	
+Rolling Hamsphere	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact — Vehicle 4/4
+Rolling Hamsphere	1	family:vehicle-subtype-count-bonus(Hamster)	This Vehicle gets +1/+1 for each Hamster you control.
+Rolling Hamsphere	2	family:triggered(attack-subtype-tokens-then-damage;Whenever ~ attacks^ create three 1/1 red Hamster creature tokens^ then it deals X damage to any target^ where X is the number of Hamsters you control.)	Whenever this Vehicle attacks, create three 1/1 red Hamster creature tokens, then it deals X damage to any target, where X is the number of Hamsters you control.
+Rolling Hamsphere	3	family:crew(3)	Crew 3

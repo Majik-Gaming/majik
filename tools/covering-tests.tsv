@@ -370,6 +370,10 @@ Majik.Core/CardText/Families/LandTokenActivationGrantFamily.cs	Majik.Core.Tests	
 Majik.Core/Definitions/Frames/StaticActivatedAbilityGrant.cs	Majik.Core.Api.Tests	class	Families.LandTokenActivationGrantInAGameTests	-	live bearer membership and independent stack resolution
 Majik.Core/CardData/Defined/Generated/BootleggersStash.cs	Majik.Core.Api.Tests	class	Families.LandTokenActivationGrantInAGameTests	-	stock activation through the normal payment and stack
 Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Tests	class	CardText.Families.GraveyardReturnActivationWriterTests	-	one-target alternatives keep their canonical source
+Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Api.Tests	class	Families.RollingHamsphereInAGameTests	-	the typed attack announces one any target before resolution
+Majik.Core/CardText/Families/TriggeredPartitions/AttackSubtypeTokenDamagePartition.cs	Majik.Core.Api.Tests	class	Families.RollingHamsphereInAGameTests	-	the scoped attack makes its simultaneous cohort before counting damage
+Majik.Core/CardText/Families/VehicleSubtypeCountBonusFamily.cs	Majik.Core.Api.Tests	class	Families.RollingHamsphereInAGameTests	-	crew and Bello use current effective Hamsters including kindred permanents
+Majik.Core/CardText/Families/VehicleSubtypeCountBonusFamily.cs	Majik.Core.Tests	class	Definitions.DefinitionStaticAbilityTests	-	counting a controlled subtype preserves the layer seven dependency guards
 Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaSpendRestrictionsInAGameTests	-	#6673: admitting a restricted mana source extends its spell probes
 Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRestrictionPaymentMatrixInAGameTests	1.17	#6673: admitting a restricted mana source extends its payment matrix
 Majik.Core.Api.Tests/Families/RestrictedTapManaInAGameTests.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	-	#6662: characteristics claims belong to the shared proof
