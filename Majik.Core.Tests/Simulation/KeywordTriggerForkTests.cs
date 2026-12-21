@@ -208,6 +208,7 @@ public sealed class KeywordTriggerForkTests
         var spell = (Majik.Core.Spells.Spell)live.Services.Stack.Top!;
         if (departed)
         {
+            Majik.Core.Services.SpellCopier.RetainCast(spell);
             using var scope = live.Game.EnterScope();
             Majik.Core.CardData.OracleSpellBinder.CounterSpell(live.Services.Stack, spell).Should().BeTrue();
         }
@@ -256,6 +257,7 @@ public sealed class KeywordTriggerForkTests
             var input = firing.Firing.CastSpell!;
             input.Should().NotBeSameAs(spell);
             input.Card.Should().BeSameAs(copy.Of(grapeshot));
+            ((Majik.Core.Spells.Spell)input).RetainedCopyValues.Should().Be(departed ? spell.RetainedCopyValues : null);
             copy.Services.Stack.GetAll().Contains(input).Should().Be(!departed);
             copy.Script(caster).QueueTargets([]);
             await copy.ResolveAsync();

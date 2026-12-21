@@ -8,6 +8,7 @@ using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
@@ -45,9 +46,11 @@ public class DividedSpellForkTests
         Assert.Same(bear, copy.HeldTargetsForChange().Slots[1][0].Current);
     }
 
-    [Fact]
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
     [StackWitness(typeof(Spell))]
-    public async Task ArcLightning_ResolvesAnnouncedSharesInTheFork()
+    public async Task ArcLightning_ResolvesAnnouncedSharesInTheFork(bool retainedCopy)
     {
         using var live = new TestGame(carol: new());
         var card = live.Place(live.Alice, "Arc Lightning", ZoneType.Hand);
@@ -55,6 +58,8 @@ public class DividedSpellForkTests
         live.Script(live.Alice).QueueTargets([live.Bob, live.Carol]);
         live.Script(live.Alice).QueueDamageDivision(1, 2);
         (await live.CastAsync(live.Alice, card)).Should().BeTrue();
+
+        if (retainedCopy) CopyAfterDeparture(live, Assert.IsType<Spell>(live.Services.Stack.Top));
 
         var before = StateFingerprint.Of(live.Players, live.Services.Stack, live.Services.Triggers.PendingCount,
             includeStackIdentity: true);
@@ -90,8 +95,10 @@ public class DividedSpellForkTests
             live.Services.TurnState, EmbeddedCardRepository.Shared);
     }
 
-    [Fact]
-    public async Task ModalSpell_KeepsBothChoicesAndTheBounceSlot()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ModalSpell_KeepsBothChoicesAndTheBounceSlot(bool retainedCopy)
     {
         using var live = new TestGame(carol: new());
         var bear = live.Place(live.Carol, "Grizzly Bears");
@@ -100,6 +107,8 @@ public class DividedSpellForkTests
         live.AddMana(live.Alice, "1UUU");
         live.Script(live.Alice).QueueModes([3, 1]);
         (await live.CastAsync(live.Alice, command, bear)).Should().BeTrue();
+
+        if (retainedCopy) CopyAfterDeparture(live, Assert.IsType<Spell>(live.Services.Stack.Top));
 
         var copy = StackForkKnownGapsTests.Fork(live.Game);
         var spell = Assert.IsType<Spell>(copy.Game.Services.Stack.Top);
@@ -149,8 +158,10 @@ public class DividedSpellForkTests
         forkZonesAtDraw.Should().Equal([ZoneType.Hand], "the fork follows the same printed order");
     }
 
-    [Fact]
-    public async Task KickerAndX_ResolveWithTheirOwnPaidValues()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task KickerAndX_ResolveWithTheirOwnPaidValues(bool retainedCopy)
     {
         using var live = new TestGame(carol: new());
         var blaze = live.Place(live.Alice, "Blaze", ZoneType.Hand);
@@ -164,6 +175,12 @@ public class DividedSpellForkTests
         (await live.ActAsync(live.Bob, new PriorityAction.CastSpell(vines, [],
             AdditionalCosts: [new KickerAdditionalCost(vines, ManaCost.Parse("G"))]))).Should().BeTrue(
             string.Join("; ", live.Script(live.Bob).ActionsReversed));
+
+        if (retainedCopy)
+        {
+            var casts = live.Services.Stack.GetAll().Cast<Spell>().ToArray();
+            foreach (var cast in casts) CopyAfterDeparture(live, cast);
+        }
 
         var copy = StackForkKnownGapsTests.Fork(live.Game);
         var spells = copy.Game.Services.Stack.GetAll().Cast<Spell>().ToArray();
@@ -184,8 +201,10 @@ public class DividedSpellForkTests
         live.Carol.LifeTotal.Should().Be(20);
     }
 
-    [Fact]
-    public async Task GiftRecipient_IsMappedAndTheGiftIsDeliveredOnce()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GiftRecipient_IsMappedAndTheGiftIsDeliveredOnce(bool retainedCopy)
     {
         using var live = new TestGame(carol: new());
         var bear = live.Place(live.Bob, "Grizzly Bears");
@@ -194,7 +213,9 @@ public class DividedSpellForkTests
         live.AddMana(live.Alice, "U");
         (await live.CastAsync(live.Alice, maw, bear)).Should().BeTrue(
             string.Join("; ", live.Script(live.Alice).ActionsReversed));
-        Assert.IsType<Spell>(live.Services.Stack.Top).GiftRecipient.Should().BeSameAs(live.Carol);
+        var original = Assert.IsType<Spell>(live.Services.Stack.Top);
+        original.GiftRecipient.Should().BeSameAs(live.Carol);
+        if (retainedCopy) CopyAfterDeparture(live, original);
 
         var copy = StackForkKnownGapsTests.Fork(live.Game);
         var restored = Assert.IsType<Spell>(copy.Game.Services.Stack.Top);
@@ -205,6 +226,18 @@ public class DividedSpellForkTests
         copy.State.CardMap[bear.InstanceId].Zone.Should().Be(ZoneType.Hand);
         recipient.Zones.Battlefield.GetCards().Should().ContainSingle(c => c.Name == "Fish");
         bear.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    private static void CopyAfterDeparture(TestGame game, Spell spell)
+    {
+        using var scope = game.Game.EnterScope();
+        SpellCopier.RetainCast(spell);
+        OracleSpellBinder.CounterSpell(game.Services.Stack, spell).Should().BeTrue();
+        SpellCopier.PushCopyOfTopSpell(game.Services.Stack, spell);
+        var copy = Assert.IsType<Spell>(game.Services.Stack.Top);
+        copy.RetainedCopyValues.Should().NotBeNull();
+        copy.IsCopy.Should().BeTrue();
+        copy.Card.Should().NotBeSameAs(spell.Card);
     }
 
     [Fact]

@@ -28,8 +28,10 @@ public sealed class DiscardCostChoiceInAGameTests
     private static Guid AbilityWith<TCost>(Permanent source) =>
         source.Abilities.OfType<ActivatedAbility>().Single(a => a.Costs.Any(c => c is TCost)).Id;
 
-    [Fact]
-    public async Task SaveAndReplayRetainsTheSacrificeOnTheSpellOnTheStack()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SaveAndReplayRetainsTheSacrificeOnTheSpellOnTheStack(bool retainCast)
     {
         static LiveTable Position() => LiveTable.Create(
             new Seat(Hand: ["Neoform"], Battlefield: ["Forest", "Island", "Grizzly Bears", "Llanowar Elves"],
@@ -58,15 +60,23 @@ public sealed class DiscardCostChoiceInAGameTests
         var fork = Fork(restored.Game);
         var original = Assert.IsType<Majik.Core.Spells.Spell>(fork.Game.Services.Stack.Top);
         using (fork.Game.EnterScope())
+        {
+            if (retainCast)
+            {
+                SpellCopier.RetainCast(original);
+                Majik.Core.CardData.OracleSpellBinder.CounterSpell(fork.Game.Services.Stack, original).Should().BeTrue();
+            }
             SpellCopier.PushCopyOfTopSpell(fork.Game.Services.Stack, original, fork.Game.Players[1]);
+        }
 
         var child = Fork(fork.Game);
         foreach (var branch in new[] { child, fork })
         {
             var spells = branch.Game.Services.Stack.GetAll().Cast<Majik.Core.Spells.Spell>().ToArray();
-            Assert.Equal(spell.Id, spells[0].Id);
-            Assert.True(spells[1].IsCopy);
-            Assert.Same(branch.Game.Players[1], spells[1].Controller);
+            Assert.Equal(retainCast ? 1 : 2, spells.Length);
+            if (!retainCast) Assert.Equal(spell.Id, spells[0].Id);
+            Assert.True(spells[^1].IsCopy);
+            Assert.Same(branch.Game.Players[1], spells[^1].Controller);
             Assert.NotNull(spell.Program);
             Assert.All(spells, occurrence =>
             {
@@ -78,7 +88,7 @@ public sealed class DiscardCostChoiceInAGameTests
             using (branch.Driver.Open()) await branch.Driver.PriorityRoundAsync();
             var alice = branch.Game.Players[0];
             var bob = branch.Game.Players[1];
-            Assert.Contains(alice.Zones.Battlefield.GetCards(), c => c.Name == "Centaur Courser");
+            Assert.Equal(!retainCast, alice.Zones.Battlefield.GetCards().Any(c => c.Name == "Centaur Courser"));
             Assert.Contains(bob.Zones.Battlefield.GetCards(), c => c.Name == "Centaur Courser");
             Assert.Contains(alice.Zones.Graveyard.GetCards(), c => c.Name == "Grizzly Bears");
         }

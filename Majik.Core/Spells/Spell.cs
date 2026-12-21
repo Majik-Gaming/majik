@@ -495,7 +495,12 @@ public class Spell : ISpell, IHoldsObjects
 
     // Rule 707.10f–g. Capture at copy time, while the announced face is still on the stack.
     internal Majik.Core.Effects.CopyEffects.Snapshot? PermanentCopy { get; init; }
-    internal Majik.Core.Events.ICardObservation? CopiedAppearance { get; init; }
+    // The existing observation slot also holds the rules values when a consumer
+    // retains a cast. Ordinary spells need no additional per-cast storage.
+    internal Majik.Core.Events.ICardObservation? CopyObservation { get; set; }
+    internal SpellCopyValues? RetainedCopyValues => CopyObservation as SpellCopyValues;
+    internal Majik.Core.Events.ICardObservation? CopiedAppearance =>
+        CopyObservation is SpellCopyValues retained ? retained.Appearance : CopyObservation;
 
     // CR 109.5, 604.3, 707.10: a source-independent characteristic uses the spell copy's own controller.
     internal int? CopiedLiveSize => PermanentCopy?.Spec.DefinedPowerToughness?.SourceIndependentCount is { } count

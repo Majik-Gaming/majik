@@ -13,8 +13,10 @@ namespace Majik.Core.Tests.Simulation;
 
 public sealed class ComposedSpellForkTests
 {
-    [Fact]
-    public async Task FusedCopy_KeepsOneRetargetAndTheOtherTargetsOldIncarnation()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task FusedCopy_KeepsOneRetargetAndTheOtherTargetsOldIncarnation(bool retainCast)
     {
         using var live = new TestGame(carol: new());
         var wear = live.Place(live.Alice, "Wear", ZoneType.Hand);
@@ -31,6 +33,7 @@ public sealed class ComposedSpellForkTests
             string.Join("; ", live.Script(live.Alice).ActionsReversed));
         var stack = live.Services.Stack;
         var original = Assert.IsType<Spell>(stack.Top);
+        if (retainCast) SpellCopier.RetainCast(original);
         live.AddMana(live.Bob, "UU");
         Assert.True(await live.CastAsync(live.Bob, twincast, original));
         live.Script(live.Bob).QueueTargets([replacement]);
@@ -41,6 +44,7 @@ public sealed class ComposedSpellForkTests
         Assert.True(copy.IsCopy);
         Assert.NotEqual(original.Id, copy.Id);
         Assert.Same(live.Bob, copy.Controller);
+        Assert.Equal(retainCast, copy.RetainedCopyValues is not null);
         Assert.Equal(new object[] { replacement, enchantment }, copy.ChosenTargets);
         Assert.Equal(new object[] { artifact, enchantment }, original.ChosenTargets);
         live.Leave(enchantment, ZoneType.Exile);
@@ -100,8 +104,10 @@ public sealed class ComposedSpellForkTests
         Assert.Equal(giant.RuntimeExileCastCost, exiled.RuntimeExileCastCost);
     }
 
-    [Fact]
-    public async Task AdventureCopyOfCopy_UsesSelectedFaceAfterOriginalExiles()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AdventureCopyOfCopy_UsesSelectedFaceAfterOriginalExiles(bool retainCast)
     {
         using var live = new TestGame(carol: new());
         live.Game.ObserveCard = static (card, _) => new Observation(card.Name);
@@ -112,6 +118,7 @@ public sealed class ComposedSpellForkTests
             AlternativeCost: new AdventureAlternativeCost(giant.AdventureSpec!))));
         var stack = live.Services.Stack;
         var original = Assert.IsType<Spell>(stack.Top);
+        if (retainCast) SpellCopier.RetainCast(original);
         SpellCopier.PushCopyOfTopSpell(stack, original, live.Bob);
         var first = Assert.IsType<Spell>(stack.Top);
         SpellCopier.PushCopyOfTopSpell(stack, first, live.Carol);
@@ -125,7 +132,11 @@ public sealed class ComposedSpellForkTests
         Assert.Equal(new[] { first.Id, second.Id }, copies.Select(s => s.Id));
         var appearance = Assert.IsType<Observation>(first.CopiedAppearance);
         Assert.Equal("Stomp", appearance.Name);
-        Assert.All(copies, copy => Assert.Same(appearance, copy.CopiedAppearance));
+        Assert.All(copies, copy =>
+        {
+            Assert.Same(appearance, copy.CopiedAppearance);
+            if (retainCast) Assert.Equal("Stomp", copy.Card.Name);
+        });
         await Continue(fork);
 
         Assert.Equal(16, fork.State.PlayerFor(live.Carol).LifeTotal);
