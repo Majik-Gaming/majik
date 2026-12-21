@@ -26,17 +26,19 @@ public abstract partial record EffectDef
             var cards = player.Zones.Library.CardsView.Take(Count).ToArray();
             if (cards.Length == 0) return;
 
+            using var looking = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
             var cap = MaximumManaValue.Evaluate(context);
             var eligible = cards.Where(card => CurrentTypes.HasType(card, CardType.Creature) && SpellManaValue.Of(card) <= cap).ToArray();
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
                 $"Reveal a creature card with mana value {cap} or less").ConfigureAwait(false);
 
-            if (picked is not null)
+            if (picked is not null && looking.Shows(picked))
             {
                 LibrarySearch.PublishRevealIfRequested(player, picked, context.SourceName);
-                await ZoneService.PutOntoBattlefieldAsync(picked, player, context.Resolution).ConfigureAwait(false);
+                if (looking.Shows(picked))
+                    await ZoneService.PutOntoBattlefieldAsync(picked, player, context.Resolution).ConfigureAwait(false);
             }
-            LibraryBottom.PutInRandomOrder(player, cards.Where(card => !ReferenceEquals(card, picked)).ToArray());
+            LibraryBottom.PutInRandomOrder(player, cards.Where(card => !ReferenceEquals(card, picked)), looking);
         }
     }
 
@@ -45,7 +47,6 @@ public abstract partial record EffectDef
     {
         var player = context.Controller;
         var resolution = context.Resolution;
-        using var showing = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
         var decisions = resolution.DecisionsOf(player);
         return decisions is null ? eligible.FirstOrDefault()
             : await decisions.FromLookedAtAsync(player, resolution.Game, cards, eligible, label, resolution.Ct)

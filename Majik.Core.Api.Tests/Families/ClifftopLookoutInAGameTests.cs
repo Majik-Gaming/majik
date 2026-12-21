@@ -113,7 +113,9 @@ public sealed class ClifftopLookoutInAGameTests
 
         Assert.Equal(order, reveals);
         Assert.Equal<ICard>(empty ? [] : [order[1], order[2], order[0]], game.Alice.Zones.Library.CardsView);
-        Assert.True(originalObjects.SetEquals(game.Alice.Zones.Library.CardsView.Cast<Card>().Select(card => card.Ref)));
+        // CR 701.20d. The same physical cards are in the library as new objects.
+        Assert.All(originalObjects, reference => Assert.Null(game.Game.TryGet(reference)));
+        Assert.All(order, card => Assert.Equal(ZoneType.Library, card.Zone));
         Assert.False(game.Alice.HasLost);
         Assert.Empty(game.Script(game.Alice).LibraryPicksSeen);
     }

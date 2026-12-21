@@ -5,7 +5,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Spells;
 using Majik.Core.Zones;
 using Moq;
 using Xunit;
@@ -71,7 +70,7 @@ public class TriggersTests
     [Fact]
     public void OnSpellCast_Matches_AnySpellCastEvent()
     {
-        var spell = new Mock<ISpell>().Object;
+        var spell = new Majik.Core.Spells.Spell(new Instant("Bolt", "R") { Owner = _alice }, _alice);
 
         var cond = Triggers.OnSpellCast();
 

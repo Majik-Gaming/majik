@@ -1,5 +1,5 @@
 card	line	proved by	text
 Urza's Cave	hash	d4c924ff36b67c1a	
-Urza's Cave	0	-	(no mana cost) Land — Urza's Cave
+Urza's Cave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land — Urza's Cave
 Urza's Cave	1	family:tap-for-mana(C)	{T}: Add {C}.
-Urza's Cave	2	-	{3}, {T}, Sacrifice this land: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
+Urza's Cave	2	family:land-search-activation(tapped;{3}+{T}+Sacrifice this land;land;it)	{3}, {T}, Sacrifice this land: Search your library for a land card, put it onto the battlefield tapped, then shuffle.

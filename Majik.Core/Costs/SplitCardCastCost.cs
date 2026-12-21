@@ -44,12 +44,12 @@ public sealed class SplitCardCastCost : IFaceCastCost
     // CR 709.3 — a half is cast from any zone its card may be cast from; which
     // zone is CastFrom's question (CR 601.3), which also keeps a fused cast
     // (CR 702.102a) to the hand.
-    public bool CanCastFor(ICard card, Player caster) => ConditionsHold(card, caster);
+    public bool CanCastFor(ICard card, Player caster) =>
+        ConditionsHold(card, caster) && ReferenceEquals(card.Owner, caster);
 
+    // An effect can cast a split card that another player owns (CR 608.2g, 709.3).
     public bool ConditionsHold(ICard card, Player caster) =>
-        card is not null && caster is not null
-        && Spec.Is(card)
-        && ReferenceEquals(card.Owner, caster);
+        card is not null && caster is not null && Spec.Is(card);
 
     /// <inheritdoc/>
     public SpellFace? Face(ICard card) => Fused ? Spec.FusedFace : Spec.RightFace;

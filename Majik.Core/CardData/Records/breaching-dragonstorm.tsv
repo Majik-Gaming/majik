@@ -1,0 +1,5 @@
+card	line	proved by	text
+Breaching Dragonstorm	hash	4bf03cebeaf53c04	
+Breaching Dragonstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Enchantment
+Breaching Dragonstorm	1	family:triggered(entry-bounded-free-cast;When ~ enters^ exile cards from the top of your library until you exile a nonland card. You may cast it without paying its mana cost if that spell's mana value is 8 or less. If you don't^ put that card into your hand.)	When this enchantment enters, exile cards from the top of your library until you exile a nonland card. You may cast it without paying its mana cost if that spell's mana value is 8 or less. If you don't, put that card into your hand.
+Breaching Dragonstorm	2	family:triggered(dragon-entry-return;When a Dragon you control enters^ return ~ to its owner's hand.)	When a Dragon you control enters, return this enchantment to its owner's hand.

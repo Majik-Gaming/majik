@@ -1,0 +1,59 @@
+{
+ "name": "breaching-dragonstorm-inventories",
+ "pr": 6797,
+ "base": "0473f048c36dcca742f6d48889a2403f9794cfb6",
+ "head": "1a6f672d0901bdc47cbd1313af67a3106bc3a9e1",
+ "digest": "c892bbca45f5ae03d0f1efc1256788f6c73b07f1d15f18bc09abd556c39b2e36",
+ "logged": false,
+ "touched": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "CastPermissionGuardTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.BreachingDragonstormInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.DragonstormEntryInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "CardText.Families.BreachingDragonstormReaderTests"
+  }
+ ],
+ "expect": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "DeckCardBehaviour.EntersTriggerLookBackInventoryTests",
+   "methods": ["EveryEntersAbility_ResolvesTheSame_WhenItsPermanentHasLeft"],
+   "via": "path"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Zones.SimultaneousMoveGuardTests",
+   "methods": ["NoNewLoopMovesCardsOneByOne"],
+   "via": "path"
+  }
+ ],
+ "paths": [
+  "Majik.Core.Api.Tests/CastPermissionGuardTests.cs",
+  "Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv",
+  "Majik.Core.Api.Tests/Families/BreachingDragonstormInAGameTests.Replay.cs",
+  "Majik.Core.Api.Tests/Families/BreachingDragonstormInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/DragonstormEntryInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/TriggeredPartitions/EntryBoundedFreeCastGame.cs",
+  "Majik.Core.Tests/CardText/Families/BreachingDragonstormReaderTests.cs",
+  "Majik.Core.Tests/Definitions/Cases/EffectDefExileUntilNonlandCastOrHandCase.cs",
+  "Majik.Core/CardData/Catalog/Facts/partition-triggered--656e7472792d626f756e6465642d667265652d63617374.tsv",
+  "Majik.Core/CardData/Defined/Generated/BreachingDragonstorm.cs",
+  "Majik.Core/CardData/Records/breaching-dragonstorm.tsv",
+  "Majik.Core/CardText/Families/ExileUntilNonlandCastOrHandEffectFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredPartitions/EntryBoundedFreeCastPartition.cs",
+  "Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs",
+  "docs/reference/casting-and-abilities.md",
+  "tools/covering-tests.tsv"
+ ],
+ "run": 50715702628
+}

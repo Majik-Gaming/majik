@@ -85,8 +85,8 @@ public class Zone : IZone
     /// <summary>#3929 / #3933 — the destinations whose direct adds are
     /// funnelled. A card already in a library that is put back into it (scry,
     /// surveil, "put the rest on the bottom", a shuffle) is not moving: it
-    /// stays the same object (CR 400.7 applies to a change of zone only) and
-    /// is placed as it is. Hand (#3932) follows.</summary>
+    /// needs no zone-change event. Reordering a revealed card still ends
+    /// its identity (CR 701.20d). Hand (#3932) follows.</summary>
     internal static bool IsFunnelled(ZoneType type) =>
         type is ZoneType.Graveyard or ZoneType.Exile or ZoneType.Battlefield or ZoneType.Library;
 
@@ -114,7 +114,7 @@ public class Zone : IZone
         if (card is Card { HasLeftTheGame: true }) return; // CR 800.4d
         if (HandleReservedAdd(card, index: null)) return;
         if (OwnersZoneFor(card) is { } owners) { owners.AddCard(card); return; }
-        if (!TryFunnel(card, index: null)) Place(card, index: null);
+        if (!TryFunnel(card, index: null)) PlaceDirect(card, index: null);
     }
 
     public bool RemoveCard(ICard card)
@@ -206,7 +206,27 @@ public class Zone : IZone
         if (card is Card { HasLeftTheGame: true }) return; // CR 800.4d
         if (HandleReservedAdd(card, index)) return;
         if (OwnersZoneFor(card) is { } owners) { owners.InsertCardAt(index, card); return; }
-        if (!TryFunnel(card, index)) Place(card, index);
+        if (!TryFunnel(card, index)) PlaceDirect(card, index);
+    }
+
+    private void PlaceDirect(ICard card, int? index)
+    {
+        // Only a same-library reinsertion reorders this card. A draw, cast or other
+        // removal leaves the rest alone. CR 732.1 restorations use Place directly.
+        if (Type == ZoneType.Library && card is Card { RemovedFrom: { } removed }
+            && ReferenceEquals(removed.Zone, this))
+            ReorderLibraryCard(card);
+        Place(card, index);
+    }
+
+    private static void ReorderLibraryCard(ICard card)
+    {
+        // Check the old top before the order changes. A standing permission can
+        // independently show the new top after the reorder (CR 401.5, 701.20d–e).
+        if (card is Card { Zone: ZoneType.Library } current
+            && (HiddenZoneReveals.HasLiveGrant(current)
+                || SeatCardView.StandingLibrarySight(current, current.Owner) != Rules.LibraryTopVisibility.Hidden))
+            current.ReorderRevealedLibraryCard();
     }
 
     private bool HandleReservedAdd(ICard card, int? index)
@@ -276,7 +296,7 @@ public class Zone : IZone
     }
 
     /// <summary>
-    /// CR 701.20 — Fisher-Yates shuffle of the underlying card list in
+    /// CR 701.24 — Fisher-Yates shuffle of the underlying card list in
     /// place. <paramref name="random"/> is required so deterministic
     /// replay is preserved (seeded RNG → identical sequence).
     ///
@@ -288,6 +308,10 @@ public class Zone : IZone
     public void Shuffle(GameRandom random)
     {
         if (random == null) throw new ArgumentNullException(nameof(random));
+        // CR 701.20d. Even a card that happens to end up in its old slot took
+        // part in the shuffle. A proposed library spell is already off this list.
+        if (Type == ZoneType.Library)
+            foreach (var card in _cards) ReorderLibraryCard(card);
         if (_cards.Count < 2) return;
         random.Shuffle(_cards);
     }

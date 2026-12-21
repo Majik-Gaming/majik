@@ -715,6 +715,17 @@ public class TriggerManager
         foreach (var match in matches) PublishMatch(match);
     }
 
+    /// <summary>
+    /// CR 601.2i, 603.2 — the keyword triggers an effect gave a spell as it was cast (<see cref="Rules.CastKeywordGrants"/>)
+    /// trigger on the cast itself, as the spell's own do. They are no registration of any card: each is made for this
+    /// cast, matched against it here, and is gone once it has triggered.
+    /// </summary>
+    internal void PublishCastKeywords(SpellCastEvent cast, IReadOnlyList<TriggeredAbility> granted)
+    {
+        foreach (var ability in granted)
+            if (Match(ability, cast, null) is { } match) PublishMatch(match);
+    }
+
     private void EvaluateTriggers(GameEvent gameEvent, List<TriggerMatch>? matchesAfterChange)
     {
         if (gameEvent == null)
@@ -1287,6 +1298,7 @@ public class TriggerManager
                         continue;
                     }
                     IReadOnlyList<TargetRequest?> requests = ta.TargetRequests;
+                    int? requirementTotal = null;
                     if (ta.ModeRequest is { } modeReq && agent is not null)
                     {
                         var tagged = ModeTagged(ta);
@@ -1297,7 +1309,9 @@ public class TriggerManager
                             continue;
                         }
                         ta.SetChosenModes(modes);
-                        if (tagged)
+                        if (tagged && ta.HasTypedMode)
+                            (requests, requirementTotal) = ta.RequestsForMode(modes);
+                        else if (tagged)
                             requests = ta.TargetRequests.Select(r =>
                                 modes.Contains(r.ModeIndex!.Value) ? r.AsChosenMode() : null).ToArray();
                     }
@@ -1306,14 +1320,19 @@ public class TriggerManager
                     {
                         var targets = await TargetCollection.AnnounceAsync(requests, ta.Source as ICard,
                             ctx, agent, ta.Controller, ct, incarnation: ta.SourceObject,
-                            thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, division: ta.DamageDivision)
+                            thatPlayer: ta.TriggeringPlayer, x: ta.Firing.CastX ?? 0, requirementTotal: requirementTotal,
+                            division: ta.DamageDivision)
                             .ConfigureAwait(false);
                         // Apply the old checkpoint for routes whose target
                         // collection does not own a retry.
                         if (retryGame is null && game is not null)
                             await game.TakeUpConcessionsAsync(DepartureBoundary.Trigger, ct).ConfigureAwait(false);
                         if (group.Controller.HasLost) break;
-                        if (!targets.Possible) continue; // CR 603.3d
+                        if (!targets.Possible)
+                        {
+                            if (ta.HasTypedMode) ta.DiscardModeAnnouncement();
+                            continue; // CR 603.3d
+                        }
                         if (ta.IsReflexive && requests.Where((r, i) =>
                                 r is not null && targets.Targets[i].Count < r.MinTargets).Any()) continue;
                         ta.SetChosenTargets(targets.Targets);

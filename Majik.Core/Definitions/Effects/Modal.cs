@@ -6,8 +6,8 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>"Choose one -": the modes chosen as the spell was cast (CR 700.2), done in
-    /// the order printed (CR 700.2d). A mode's targets are its own (CR 700.2c): the spell
+    /// <summary>"Choose one -": the modes chosen as the spell or ability was announced (CR 700.2), done in
+    /// the order printed (CR 700.2d). A mode's targets are its own (CR 700.2c): the stack entry
     /// lays them out mode by mode, and a mode reads its own slots.</summary>
     public sealed record Modal : EffectDef
     {

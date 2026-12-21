@@ -40,7 +40,6 @@ internal sealed class ProposeTheSpell : ICastStage
         }
 
         var from = card.Zone;
-        var checkpoint = CastCheckpoint.Of(card);
         var triggers = caster.Game?.Services.Triggers;
         var commanderEffects = caster.Game is { } game && game.Commanders.IsCommander(card)
             ? game.Services.Effects : null;
@@ -52,7 +51,7 @@ internal sealed class ProposeTheSpell : ICastStage
             context.Stack.EndCast(card);
             var before = triggers?.PendingCount ?? 0;
             if (card.Zone == ZoneType.Stack) context.Zones.PutBackReversed(card, ZoneType.Stack, from, controller: caster);
-            checkpoint.Reverse();
+            context.Checkpoint.Reverse();
             if (commanderEffects is not null && card is Card commander)
             {
                 commander.SetCastFace(null);

@@ -1,3 +1,5 @@
+using Majik.Core.Cards;
+
 namespace Majik.Core.Game;
 
 /// <summary>
@@ -25,6 +27,11 @@ public sealed record EffectCast
     /// 712.11a): only the back face is offered.</summary>
     public static EffectCast TransformedWithoutPaying => new() { WithoutPayingManaCost = true, Transformed = true };
 
+    /// <summary>CR 608.2g, 400.7. This resolution authorizes one revealed object in the caster's library.</summary>
+    internal static EffectCast WithoutPayingFromRevealedLibrary(ObjectRef card, int? manaValueBelow) =>
+        new() { WithoutPayingManaCost = true, ManaValueBelow = manaValueBelow, RevealedLibraryObject = card };
+
+    internal ObjectRef? RevealedLibraryObject { get; private init; }
     public bool WithoutPayingManaCost { get; private init; }
 
     public bool Transformed { get; private init; }

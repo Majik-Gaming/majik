@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wanderer's Twig	hash	54f54527c4028483	
+Wanderer's Twig	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Wanderer's Twig	1	family:land-search-activation(hand;{1}+Sacrifice this artifact;basic land;it)	{1}, Sacrifice this artifact: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.

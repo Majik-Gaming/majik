@@ -12,13 +12,14 @@ internal sealed class GroupedDamageHandEntryPartition : TriggeredLinePartition
     internal override string Id => Name;
 
     internal override bool Owns(TriggeredAbilityDef frame) =>
-        frame.When is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer || frame.Effect is EffectDef.MayPutPermanentFromHandWithinDamage;
+        frame.When is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer { To: TriggerPlayer.APlayer }
+        || frame.Effect is EffectDef.MayPutPermanentFromHandWithinDamage;
 
     internal override bool Accepts(TriggeredAbilityDef frame) => Matches(frame);
 
     internal static bool Matches(TriggeredAbilityDef frame) => frame is
     {
-        When: TriggerDef.YourCreatureSubtypeGroupHitsAPlayer,
+        When: TriggerDef.YourCreatureSubtypeGroupHitsAPlayer { To: TriggerPlayer.APlayer },
         Effect: EffectDef.MayPutPermanentFromHandWithinDamage,
         Targets.Count: 0, Word: null, Optional: false, If: null,
         FunctionsIn: ZoneType.Battlefield, RequiredAnchor: null,

@@ -2,6 +2,8 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using FluentAssertions;
 using Majik.Bot.Tests.Invariants;
+using Majik.Core.Events;
+using Majik.Core.StateMachine;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -97,6 +99,30 @@ public class FullGameGateTests
     {
         var result = await PlayAsync(new GateGame("Yawg", "Yawg", 1));
         result.NoChange.Should().NotContainKey("NoChange|Activation|Spymaster's Vault");
+    }
+
+    [Fact]
+    public async Task ProwessAgainstSultaiMidrangeTracksTheFaceUpSpecialAction()
+    {
+        var game = new GateGame("Prowess", "SultaiMidrange", 0);
+        var turn = 0;
+        StepStateType? step = null;
+        var turnedUp = new List<(string Card, string Controller, string? Cost)>();
+        var result = await FullGameGateRunner.RunAsync(game, MaxTurns, GameTimeout, facade =>
+        {
+            var bus = facade.EventBus;
+            bus.Subscribe<TurnStartedEvent>(e => turn = e.TurnNumber);
+            bus.Subscribe<StepStartedEvent>(e => step = e.StepType);
+            bus.Subscribe<PermanentTurnedFaceUp>(e =>
+            {
+                if (turn == 9 && step == StepStateType.Upkeep)
+                    turnedUp.Add((e.Permanent.Name, e.Permanent.Controller!.Name, e.Permanent.ManaCost));
+            });
+        }, shadow: IsShadowed(game) ? static () => new LayerShadow() : null);
+
+        result.Signatures.Should().BeEmpty();
+        turnedUp.Should().ContainSingle().Which.Should().Be(("Endurance", "SultaiMidrange-B", "{1}{G}{G}"));
+        result.Violations.Select(v => v.Key).Should().NotContain(k => k.StartsWith("601.2|TurnFaceUp|"));
     }
 
     public static IReadOnlyList<GateGame> AllGames()

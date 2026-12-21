@@ -3,7 +3,7 @@ using Majik.Core.Players.Agents;
 namespace Majik.Core.Game;
 
 /// <summary>
-/// CR 700.2 / 601.2c — the target-slot layout of a modal spell whose target
+/// CR 700.2c / 601.2c — the target-slot layout of a modal spell or ability whose target
 /// requests each carry a <see cref="TargetRequest.ModeIndex"/>. Slots are laid
 /// out mode by mode, in printed order: mode <c>m</c> owns
 /// <c>max(1, requests of m)</c> consecutive slots, so a mode with at most one
@@ -15,6 +15,37 @@ namespace Majik.Core.Game;
 /// </summary>
 internal static class ModalTargetLayout
 {
+    internal static (IReadOnlyList<TargetRequest?> Requests, int? Count) ChosenRequirements(
+        int modeCount, IReadOnlyList<TargetRequest> requests, IReadOnlyList<int> chosenModes)
+    {
+        if (modeCount == 0 || chosenModes.Count == 0) return (requests, null);
+        TargetRequest?[] chosen;
+        if (requests.Count > 0 && requests.All(request => request.ModeIndex.HasValue))
+        {
+            var selected = new bool[modeCount];
+            foreach (var mode in chosenModes)
+                if ((uint)mode < (uint)modeCount) selected[mode] = true;
+
+            var offsets = Offsets(modeCount, requests, out var slotCount);
+            chosen = new TargetRequest?[slotCount];
+            foreach (var request in requests)
+            {
+                var mode = request.ModeIndex!.Value;
+                if ((uint)mode >= (uint)modeCount) continue;
+                var slot = offsets[mode]++;
+                if (selected[mode]) chosen[slot] = request.AsChosenMode();
+            }
+        }
+        else if (requests.Count == modeCount)
+        {
+            chosen = new TargetRequest?[modeCount];
+            foreach (var mode in chosenModes)
+                if ((uint)mode < (uint)modeCount) chosen[mode] = requests[mode].AsChosenMode();
+        }
+        else return (requests, null);
+        return (chosen, chosen.Count(request => request is { MaxTargets: > 0 }));
+    }
+
     /// <summary>First slot of each mode; <paramref name="slotCount"/> is the
     /// total slot count. Requests whose ModeIndex is null or out of range own
     /// no slot.</summary>

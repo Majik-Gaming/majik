@@ -75,11 +75,19 @@ internal static class HiddenZoneReveals
             new(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving);
     }
 
-    private sealed class Scope(List<(List<Grant> List, Grant Grant)> added) : IDisposable
+    // One grant per instruction. Another reveal of the same physical card (CR 701.20c)
+    // cannot restore a choice from an earlier object (CR 400.7, 701.20d).
+    internal sealed class Scope(Grant grant, List<List<Grant>> added) : IDisposable
     {
+        internal bool Shows(ICard card)
+        {
+            if (Read(card) is not { } grants) return false;
+            lock (grants) return grants.Contains(grant) && grant.Live(card);
+        }
+
         public void Dispose()
         {
-            foreach (var (list, grant) in added)
+            foreach (var list in added)
                 lock (list) list.Remove(grant);
         }
     }
@@ -87,23 +95,23 @@ internal static class HiddenZoneReveals
     private static List<Grant>? Read(ICard card) => card is Card concrete ? concrete.Reveals
         : HandReveals.Lists.TryGetValue(card, out var grants) ? grants : null;
 
-    internal static IDisposable Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null)
+    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        var added = new List<(List<Grant>, Grant)>();
+        var grant = new Grant(zone, viewers, resolving);
+        var added = new List<List<Grant>>();
         foreach (var card in cards)
         {
             if (card.Zone != zone) continue;
-            var grant = new Grant(zone, viewers, resolving);
             var list = card is Card concrete ? concrete.RevealsToWrite : HandReveals.Lists.GetOrCreateValue(card);
             lock (list)
             {
                 list.RemoveAll(g => !g.Live(card));
                 list.Add(grant);
             }
-            added.Add((list, grant));
+            added.Add(list);
         }
-        return new Scope(added);
+        return new Scope(grant, added);
     }
 
     // A search or look may return the cards to its caller before the caller moves
@@ -115,6 +123,16 @@ internal static class HiddenZoneReveals
     }
 
     internal static bool HasGrants(ICard card) => Read(card) is { Count: > 0 };
+
+    // A grant tied to a completed instruction can still be in the list (CR 701.20a).
+    internal static bool HasLiveGrant(ICard card)
+    {
+        if (Read(card) is not { Count: > 0 } grants) return false;
+        lock (grants)
+            foreach (var grant in grants)
+                if (grant.Live(card)) return true;
+        return false;
+    }
 
     internal static bool GrantsSight(ICard card, Player viewer)
     {

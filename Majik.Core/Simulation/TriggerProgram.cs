@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.Core.Keywords;
 
 namespace Majik.Core.Simulation;
@@ -136,7 +137,7 @@ internal abstract record TriggerProgram
     /// <param name="Value">The number of a keyword that takes one, else null.</param>
     internal sealed record KeywordProgram(string Keyword, int? Value) : TriggerProgram
     {
-        internal override bool CanBuild => Keyword is StormHelper.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword
+        internal override bool CanBuild => Keyword is StormHelper.Keyword or CascadeHelper.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword
             || EquipmentEntry.PrintedToken(Keyword) is not null || KeywordTriggers.CanRestore(Keyword);
 
         internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
@@ -149,6 +150,8 @@ internal abstract record TriggerProgram
             return Keyword switch
             {
                 StormHelper.Keyword => StormHelper.Build((ICard)bearer, builtFor, restored),
+                // CR 702.85a: the spell's mana value as it was cast is the program's value.
+                CascadeHelper.Keyword => CascadeHelper.Build((ICard)bearer, builtFor, Value ?? throw new InvalidOperationException("Cascade needs the spell's mana value as cast."), restored),
                 PersistFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.MinusOneMinusOne, null, restored),
                 EvokeFactory.Keyword => EvokeFactory.Build((Permanent)bearer, builtFor, restored),
                 _ when EquipmentEntry.PrintedToken(Keyword) is { } token =>
@@ -210,7 +213,7 @@ internal abstract record TriggerProgram
     {
         internal override bool CanBuild => true;
 
-        internal override int Targets => Frame.Targets.Count;
+        internal override int Targets => Frame.TargetRequestCount;
 
         internal override bool IsReflexive => Frame.When is Definitions.TriggerDef.Reflexive;
 
@@ -255,21 +258,19 @@ internal abstract record TriggerProgram
     /// </summary>
     internal static TriggerCarry Select(TriggeredAbility firing, TriggerSite site, Guid? entryId = null)
     {
-        if (firing.Program is { CanBuild: true } program)
+        if (firing.Program is { CanBuild: true })
         {
             if (!firing.CarriesOnlyItsProgram) return TriggerCarry.Unsupported;
-            if (site != TriggerSite.Waiting && firing.HasTypedMode
-                && (entryId is not { } id || firing.ModeOfEntry(id) is null)) return TriggerCarry.Unsupported;
-            var slots = firing.HeldTargetsForChange.Slots;
-            if (site != TriggerSite.Waiting && slots.Count != program.Targets) return TriggerCarry.Unsupported;
-            // Check only the number chosen, never current legality. A target may have left since announcement.
-            for (var i = 0; i < slots.Count; i++)
+            var waiting = site == TriggerSite.Waiting;
+            IReadOnlyList<TargetRequest?> requests = firing.TargetRequests;
+            if (firing.HasTypedMode)
             {
-                var request = firing.TargetRequests[i];
-                if (slots[i].Count < request.MinTargets || slots[i].Count > request.MaxTargets)
-                    return TriggerCarry.Unsupported;
+                if (waiting)
+                    return firing.HeldTargetsForChange.Slots.Count == 0 ? TriggerCarry.Build : TriggerCarry.Unsupported;
+                if (entryId is not { } id || firing.ModeOfEntry(id) is not { } announced) return TriggerCarry.Unsupported;
+                requests = firing.RequestsForMode(announced.Choice).Requests;
             }
-            return TriggerCarry.Build;
+            return firing.TargetCountsFit(requests, waiting) ? TriggerCarry.Build : TriggerCarry.Unsupported;
         }
         var rebinds = site switch
         {

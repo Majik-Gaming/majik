@@ -1073,7 +1073,7 @@ public sealed class TurnDriver
             }
             finally
             {
-                if (!committed) checkpoint.Reverse();
+                if (!committed) checkpoint.ReverseStandIn();
             }
         }
 
@@ -1138,7 +1138,7 @@ public sealed class TurnDriver
                     // CR 712.3 — back spell face: cast an object built for
                     // that face, with its own cost / def.
                     var backCard = chosenFace.BuildCard(actor, _replacements);
-                    backCard.SetOwner(actor);
+                    backCard.SetOwner(mdfcCard.Owner ?? actor);
                     if (backCard is Majik.Core.Cards.Card backConcrete)
                     {
                         backConcrete.SetController(actor);
@@ -1215,7 +1215,7 @@ public sealed class TurnDriver
                     ? spellFace.Definition(castCard, actor, ctx)
                     : def;
                 await castFlow.CastAsync(
-                    actor, castCard, def, _agents[actor], ctx, ct,
+                    checkpoint, actor, castCard, def, _agents[actor], ctx, ct,
                     additionalCosts: cast.AdditionalCosts,
                     alternativeCost: cast.AlternativeCost,
                     // A cost increase on a free cast is paid as the engine

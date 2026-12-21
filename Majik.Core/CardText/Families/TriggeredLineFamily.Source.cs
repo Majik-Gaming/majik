@@ -120,7 +120,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourCreatureSubtypeHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",
             $"new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.{t.Subtype})"),
         TriggerDef.YourCreatureSubtypeGroupHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",
-            $"new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.{t.Subtype})"),
+            $"new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.{t.Subtype}"
+            + (t.To == TriggerPlayer.APlayer ? ")" : $", TriggerPlayer.{t.To})")),
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
@@ -129,6 +130,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.YourMainPhase => "new TriggerDef.YourMainPhase()",
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
+        TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",
         TriggerDef.SpellCast { Spell: { } spell } cast =>
             SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) is { } castFilter
                 ? $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {castFilter})" : null,

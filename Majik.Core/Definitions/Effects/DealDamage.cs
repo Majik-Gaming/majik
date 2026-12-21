@@ -81,7 +81,7 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => PrintedSource ?? Recipient?.SelfWords ?? (Amount as QuantityDef.SourcePower)?.PrintedReference;
 
-        // A target's damage is written by the family that reads its line, with the line's target phrase.
+        // The enclosing frame writes the targets. Standalone fixed damage families keep their own canonical writer.
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (TrampleExcessToController) return null;
@@ -94,7 +94,8 @@ public abstract partial record EffectDef
                     : null;
 
             if (Amount.SourceIn(writer) is not { } amount) return null;
-            if (Recipient is not (null or Affected.Each or Affected.TriggeringPlayer)) return null;
+            if (Recipient is Affected.Target && Amount is not QuantityDef.CountOf
+                || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.Target)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
             var members = new List<string>(2);

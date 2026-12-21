@@ -24,7 +24,9 @@ namespace Majik.Core.Game;
 internal sealed record TurnFaceUp(Permanent Permanent, ObjectRef Object, string Cost)
 {
     // What the cost is for is not said: a player the object is hidden from may read the prompt (CR 708.2).
-    private TotalCost Total => TotalCost.OfMana(ManaCost.Parse(Cost), ManaSpendContext.None, what: "turning it face up");
+    // CR 116.2b, 605.3a: keep the permanent available to turn face up while making mana.
+    private TotalCost Total => TotalCost.OfMana(ManaCost.Parse(Cost), ManaSpendContext.None.Taking([Permanent]),
+        what: "turning it face up");
 
     /// <summary>The ways <paramref name="permanent"/>'s controller, <see cref="GameContext.Self"/>, may turn
     /// it face up now and can pay for. Priority is the only timing (CR 116.2b): the sorcery window is not asked,
@@ -48,13 +50,33 @@ internal sealed record TurnFaceUp(Permanent Permanent, ObjectRef Object, string 
         return offers.Count == 1 ? offers[0] : null;
     }
 
-    /// <summary>Pays, then turns the permanent face up. False, with nothing turned, when it was not paid.</summary>
-    internal async Task<bool> PayAndTurnUp(GameContext game, IPlayerAgent agent, CancellationToken ct)
+    /// <summary>Rechecks the offer, pays and turns the permanent face up (CR 116.2b, 708.8).
+    /// A refusal tells the acting seat why the special action did not happen.</summary>
+    internal static async Task<bool> TakeAsync(PriorityAction.TurnFaceUp choice, GameContext game, IPlayerAgent agent,
+        CancellationToken ct)
     {
+        const string unavailable = "That turn face up option is no longer available.";
+        if (Current(choice.Permanent, choice.Cost, game) is not { } offer)
+        {
+            agent.NotifyActionReversed(unavailable);
+            return false;
+        }
+
         using var libraryTopSight = game.Self.Game?.BeginLibraryTopProposal() ?? default;
-        var receipt = await Payment.PayAsync(Total, PaymentContext.For(game.Self), Permanent, AgentDecisions.Of(agent), game, ct)
+        var payer = PaymentContext.For(game.Self);
+        var receipt = await Payment.PayAsync(offer.Total, payer, offer.Permanent, AgentDecisions.Of(agent), game, ct)
             .ConfigureAwait(false);
-        if (receipt is not { Paid: true } || Permanent.Ref != Object || !Permanent.IsFaceDown) return false;
-        return Permanent is ManifestedCreature manifested && manifested.TryTurnFaceUp(libraryTopSight) is not null;
+        if (receipt is null) return false; // The player cancelled the payment.
+        if (!receipt.Paid)
+        {
+            agent.NotifyActionReversed(receipt.Failure ?? "The cost to turn face up could not be paid.");
+            return false;
+        }
+
+        if (offer.Permanent.Ref == offer.Object && offer.Permanent is ManifestedCreature manifested
+            && manifested.TryTurnFaceUp(libraryTopSight) is not null) return true;
+
+        agent.NotifyActionReversed(unavailable);
+        return false;
     }
 }

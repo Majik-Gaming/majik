@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	attack-exile-each-free-casts	Baseline	passed	EtaliFreeCastsInAGameTests.EachReadingExilesAndCastsDuringTheAttack	-
+triggered	attack-exile-each-free-casts	ControlChange	passed	EtaliFreeCastsInAGameTests.ChangingControlAfterDeclarationDoesNotChangeTheCaster	-
+triggered	attack-exile-each-free-casts	LastKnownInformation	passed	EtaliFreeCastsInAGameTests.RemovingTheAttackerLeavesTheTriggerAndItsCastIntact	-
+triggered	attack-exile-each-free-casts	ThreeSeats	passed	EtaliFreeCastsInAGameTests.ARealAttackCastsTheOpponentsSpellsInTheAttackersChosenOrder	-
+triggered	attack-exile-each-free-casts	Replacement	passed	EtaliFreeCastsInAGameTests.ARedirectedCardAndAnOlderExileObjectAreOutsideTheCastCohort	-
+triggered	attack-exile-each-free-casts	Copy	passed	EtaliFreeCastsInAGameTests.ATokenCopyCanCastFromItsOwnAttack	-
