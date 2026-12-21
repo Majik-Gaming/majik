@@ -14,7 +14,7 @@ public sealed partial class ManaPaymentResolver
 {
     private static OpeningReads? OpeningReadProof(IReadOnlyList<IReadOnlyList<IManaAbility>> options)
     {
-        if (GroupingOff.Value || !options.Any(group => group.Any(a =>
+        if (NoGrouping || !options.Any(group => group.Any(a =>
                 ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true })))
             return null;
         var abilities = options.SelectMany(group => group).ToArray();

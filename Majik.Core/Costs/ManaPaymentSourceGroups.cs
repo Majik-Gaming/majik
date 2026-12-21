@@ -35,7 +35,7 @@ public sealed partial class ManaPaymentResolver
     {
         byIdentity = false;
         var alike = new Dictionary<ICard, int>();
-        if (groups.Length < 2 || GroupingOff.Value) return alike;
+        if (groups.Length < 2 || NoGrouping) return alike;
         var candidates = groups.Where(group => !group.Repeated && !chosenFromElsewhere.Contains(group.Source)
             && (group.Abilities.All(a => IsGroupable(a, openingReads, sacrificesSource: false))
                 || (exchangeDepartures || tokens is not null) && group.Source is Permanent { IsToken: true }
@@ -137,7 +137,11 @@ public sealed partial class ManaPaymentResolver
         return key.ToString();
     }
 
-    private static readonly AsyncLocal<bool> GroupingOff = new();
+    private enum Ungrouped { Nothing, EqualTokens, Everything }
+
+    private static readonly AsyncLocal<Ungrouped> GroupingOff = new();
+
+    private static bool NoGrouping => GroupingOff.Value == Ungrouped.Everything;
 
     /// <summary>Tests only: search each source and each unit of mana on its
     /// own, with no bound on the net, on the current flow until disposed, to
@@ -145,7 +149,7 @@ public sealed partial class ManaPaymentResolver
     internal static IDisposable WithoutGrouping()
     {
         var previous = GroupingOff.Value;
-        GroupingOff.Value = true;
+        GroupingOff.Value = Ungrouped.Everything;
         return new Restore(() => GroupingOff.Value = previous);
     }
 

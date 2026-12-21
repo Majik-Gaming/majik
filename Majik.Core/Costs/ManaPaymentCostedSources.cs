@@ -120,7 +120,7 @@ public sealed partial class ManaPaymentResolver
                 // CR 601.2g. Ignore filter prices and conflicts. Even when
                 // replacements change life along the way, gross mana is an
                 // upper bound for single-use sources whose output cannot grow.
-                if (HasFilters() && !GroupingOff.Value && opening.Units.Length + MostNet(options) < cost.CheapestTotal) return null;
+                if (HasFilters() && !NoGrouping && opening.Units.Length + MostNet(options) < cost.CheapestTotal) return null;
                 var affordable = dynamicDamage ? options : options.Select(group =>
                     (IReadOnlyList<IManaAbility>)group.Where(CanPayItsLife).ToArray()).ToArray();
                 var optimistic = Outputs(affordable);
@@ -517,7 +517,7 @@ public sealed partial class ManaPaymentResolver
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
         var exchangeDepartures = !readsBoard && !unknownVictims && tapOrder == TapOrder.Free
             && openingReads?.StableDepartures == true && !manual && !everySource && required < 0;
-        var tokens = tapOrder == TapOrder.Distinct || exchangeDepartures || unknownVictims || GroupingOff.Value || TokenIdentityOff.Value
+        var tokens = tapOrder == TapOrder.Distinct || exchangeDepartures || unknownVictims || GroupingOff.Value != Ungrouped.Nothing
             ? null : ExchangeableTokens.On(payer, groups);
         var byIdentity = false;
         var alike = tapOrder == TapOrder.Distinct ? [] : GroupAlike(ordered, opening, chosenFromElsewhere,
@@ -531,7 +531,7 @@ public sealed partial class ManaPaymentResolver
         // CR 106.4, 107.4b. Equal tokens reach each count with every mix of spare
         // colors. Those mixes are one position when nothing can read the pool.
         var readsIgnorePool = byIdentity && tokens!.PoolIsUnread(groups, openingReads);
-        var anySource = filters.Length > 0 && (!readsBoard || readsIgnorePool) && !GroupingOff.Value
+        var anySource = filters.Length > 0 && (!readsBoard || readsIgnorePool) && !NoGrouping
             && (boardReaders.Length == 0 || !manual && !everySource || readsIgnorePool)
             && (!manual || cost.HybridResolutions().All(way => way.PlainGeneric > Count(opening).Total));
         // Keep the original first visit to an identical pool. When a source
@@ -540,7 +540,7 @@ public sealed partial class ManaPaymentResolver
         // rank, but revisiting identical ones would change the chosen plan.
         // A payment that must use every equal token keys on that number instead.
         var keysSpending = everySource && readsIgnorePool;
-        var genericOnlyColors = filters.Length == 0 && (exchangeDepartures || readsIgnorePool) && !GroupingOff.Value;
+        var genericOnlyColors = filters.Length == 0 && (exchangeDepartures || readsIgnorePool) && !NoGrouping;
         var apart = genericOnlyColors || anySource && (keysSpending || firstWitness || plainGroups.Length == 0 || !ordered.Any(g =>
                 g.Abilities.Any(FreeTap) && (chosenFromElsewhere.Contains(g.Source) || !g.Abilities.All(FreeTap))))
             ? KeptApart(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller)))
@@ -568,7 +568,7 @@ public sealed partial class ManaPaymentResolver
 
             // The plain picks are final. Even spending every unit and ignoring
             // restrictions cannot rescue a start below this limit (CR 601.2g).
-            if (!GroupingOff.Value && OpeningBoundsOutput(options, openingReads) && MaximumOrderedNet() is { } net)
+            if (!NoGrouping && OpeningBoundsOutput(options, openingReads) && MaximumOrderedNet() is { } net)
             {
                 var missing = cost.CheapestTotal - opening.Units.Length - net;
                 if (missing > 0) starts.RemoveAll(steps => steps.Sum(a => ProjectedManaAbility.UnitsOf(a).Count) < missing);

@@ -14,16 +14,14 @@ namespace Majik.Core.Costs;
 
 public sealed partial class ManaPaymentResolver
 {
-    private static readonly AsyncLocal<bool> TokenIdentityOff = new();
-
     /// <summary>Tests only: search each token a payment's reads could tell
     /// apart on its own, on the current flow until disposed, and leave every
     /// other grouping as it is, to compare the answers.</summary>
     internal static IDisposable WithoutTokenIdentity()
     {
-        var previous = TokenIdentityOff.Value;
-        TokenIdentityOff.Value = true;
-        return new Restore(() => TokenIdentityOff.Value = previous);
+        var previous = GroupingOff.Value;
+        GroupingOff.Value = Ungrouped.EqualTokens;
+        return new Restore(() => GroupingOff.Value = previous);
     }
 
     /// <summary>
