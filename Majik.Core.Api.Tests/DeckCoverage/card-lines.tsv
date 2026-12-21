@@ -381,7 +381,7 @@ Nourishing Shoal	1	CastCost	present	alternative cost read from the card text and
 Nourishing Shoal	2	SpellText	judged by the cast	spell text: judged by the cast	You gain X life.
 Ocelot Pride	1	Keyword:First strike	present	keyword enforced by combat	First strike, lifelink
 Ocelot Pride	1	Keyword:Lifelink	present	keyword enforced by combat	First strike, lifelink
-Ocelot Pride	2	Static	cannot tell	the permanent never reached the battlefield	Ascend
+Ocelot Pride	2	Keyword:Ascend	cannot tell	marker from the card data only; the factory's wiring is not judged here	Ascend
 Ocelot Pride	3	Triggered	cannot tell	the permanent never reached the battlefield	At the beginning of your end step, if you gained life this turn, create a 1/1 white Cat creature token. Then if you have the city's blessing, for each token you control that entered this turn, create a token that's a copy of it.
 Oliphaunt	1	Keyword:Trample	present	on the creature in play	Trample
 Oliphaunt	2	Triggered	present	triggered ability	Whenever this creature attacks, another target creature you control gets +2/+0 and gains trample until end of turn.

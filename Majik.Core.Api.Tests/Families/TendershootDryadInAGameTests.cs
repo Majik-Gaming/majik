@@ -37,7 +37,7 @@ public sealed partial class TendershootDryadInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    // Only actual authored builds play the new keyword. A legacy card with
+    // Only authored definitions receive proof credit. A legacy card with
     // the word in its Oracle data may still lack its own companion abilities.
     public static bool Selects(CardEntity card) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name)?.Faces.Any(face => face.Abilities
@@ -239,13 +239,15 @@ public sealed partial class TendershootDryadInAGameTests
     }
 
     [Fact]
-    public void LegacyOcelotDoesNotAcquireAscendFromTheUnimplementedPrintedMarker()
+    public void PrintedAscendWorksWithoutGivingAnIncompleteLegacyCardAdmission()
     {
         using var game = new TestGame();
         var ocelot = (Permanent)game.Place(game.Alice, "Ocelot Pride");
         Fill(game, game.Alice, 9);
-        Assert.False(ocelot.HasEffectiveKeyword("Ascend"));
-        Assert.False(game.Alice.HasCitysBlessing);
+        Assert.True(ocelot.HasEffectiveKeyword("Ascend"));
+        Assert.True(game.Alice.HasCitysBlessing);
+        foreach (var seats in new[] { 2, 4 })
+            CardPlayability.RefusedIn(["Ocelot Pride"], EmbeddedCardRepository.Shared, seats).Should().NotBeEmpty();
     }
 
     [Theory]
