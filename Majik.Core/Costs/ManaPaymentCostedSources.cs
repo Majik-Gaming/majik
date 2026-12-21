@@ -425,6 +425,7 @@ public sealed partial class ManaPaymentResolver
             if (!readsBoard) return TapOrder.Free;
             var checkTypes = false;
             var laterReads = CharacteristicSet.None;
+            var payerPowerOnly = true;
             var activations = groups.SelectMany(g => g.Abilities);
             foreach (var group in groups)
             foreach (var ability in group.Abilities)
@@ -433,14 +434,17 @@ public sealed partial class ManaPaymentResolver
                     continue;
                 if (condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
                 if (last > Sublayer.Type)
+                {
                     laterReads |= condition.ControlledPermanent?.Reads ?? CharacteristicSet.All;
+                    payerPowerOnly &= ManaPaymentState.CreaturePowerCondition(ability) is not null;
+                }
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
             var checksLaterLayers = laterReads != CharacteristicSet.None;
             if (checksLaterLayers && !ManaPaymentState.HasFixedTapCharacteristics(payer,
                     laterReads | CharacteristicSet.Controller
                     | (laterReads.HasFlag(CharacteristicSet.Power) ? CharacteristicSet.Toughness : CharacteristicSet.None),
-                    exactAbilities: true, haste: true))
+                    exactAbilities: true, haste: true, payerPowerOnly: payerPowerOnly))
                 return TapOrder.Distinct;
             if (!checkTypes && !checksLaterLayers) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;

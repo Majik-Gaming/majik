@@ -106,7 +106,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 changes |= PaymentReadInputs.Life;
         }
         if (!PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.Types | CharacteristicSet.Controller
-            | PaymentCharacteristicStability.PowerAndToughness, changes, exactAbilities: true, haste: true, departures))
+            | PaymentCharacteristicStability.PowerAndToughness, changes, exactAbilities: true, haste: true, departures,
+            payerPowerOnly: true))
             return false;
 
         // The projected Treasure multiplier is tied to the actual card that owns
@@ -119,9 +120,9 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// <summary>CR 613. Check the facts a later activation reads while the
     /// independently grouped activations can only tap and move mana.</summary>
     internal static bool HasFixedTapCharacteristics(Player payer, CharacteristicSet reads,
-        bool exactAbilities = false, bool haste = false) =>
+        bool exactAbilities = false, bool haste = false, bool payerPowerOnly = false) =>
         PaymentCharacteristicStability.IsFixed(payer, reads, PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana,
-            exactAbilities, haste);
+            exactAbilities, haste, payerPowerOnly: payerPowerOnly);
 
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
@@ -190,7 +191,15 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         !StableTypeEffects(payer, departures, counters) ? TapOrder.Distinct
             : payer.Game?.Services.Triggers.PaymentTapOrder(payer, departures, possibleActivations, distinguished) ?? TapOrder.Free;
 
-    private static bool StableTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
+    private static bool StableTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters) =>
+        HasIndependentTypeEffects(payer, departures, counters)
+        || departures.Count > 0 && PaymentCharacteristicStability.IsFixed(payer,
+            CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes | CharacteristicSet.Supertypes,
+            PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana | PaymentReadInputs.Life
+                | (counters is { Count: > 0 } ? PaymentReadInputs.Counters : PaymentReadInputs.None),
+            departures: departures);
+
+    private static bool HasIndependentTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
     {
         if (payer.Game is not { } game) return true;
         foreach (var effect in game.Services.Effects.RegisteredEffects)

@@ -149,11 +149,40 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
             await AssertBoundedPayment(lands, ferocious, mixed: false, extra, treasures, writer, opponent);
     }
 
+    [Theory]
+    [InlineData("Klothys, God of Destiny", false)]
+    [InlineData("Klothys, God of Destiny", true)]
+    [InlineData("Heliod, Sun-Crowned", false)]
+    [InlineData("Heliod, Sun-Crowned", true)]
+    [InlineData("Bello, Bard of the Brambles", false)]
+    [InlineData("Bello, Bard of the Brambles", true)]
+    [InlineData("Serra Ascendant", true)]
+    public async Task IrrelevantDeparturesKeepPowerReadsCompact(string writer, bool opponent)
+    {
+        foreach (var lands in new[] { 8, 12, 20 })
+        foreach (var treasures in new[] { 1, 3 })
+            await AssertBoundedPayment(lands, ferocious: false, mixed: false, treasures: treasures,
+                writer: writer, opponent: opponent, commander: true);
+    }
+
+    [Theory]
+    [InlineData("Garruk's Uprising", false)]
+    [InlineData("Garruk's Uprising", true)]
+    [InlineData("Paradise Druid", false)]
+    [InlineData("Paradise Druid", true)]
+    public async Task KeywordGrantsToOtherObjectsKeepSubtypeReadsCompact(string writer, bool opponent)
+    {
+        foreach (var lands in new[] { 8, 12, 20 })
+        foreach (var treasures in new[] { 5, 6, 7 })
+            await AssertBoundedPayment(lands, ferocious: true, mixed: false, "Regal Imperiosaur", treasures,
+                writer, opponent, commander: true);
+    }
+
     private async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed, string? extra = null,
-        int treasures = 0, string? writer = null, bool opponent = false)
+        int treasures = 0, string? writer = null, bool opponent = false, bool commander = false)
     {
         var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"]);
-        using var game = writer == "Tangleweave Armor"
+        using var game = commander || writer == "Tangleweave Armor"
             ? new TestGame(seat, seat, carol: seat, dave: seat, format: GameFormat.Commander, playersGame: true)
             : new TestGame(carol: new(), dave: new(), playersGame: true);
         game.SetTurn(game.Alice, turn: 6);
@@ -194,10 +223,11 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         {
             "Phyrexian Altar" => 2,
             "Karplusan Forest" when treasures > 0 => 2,
-            null or "Dungrove Elder" => 0,
+            null or "Dungrove Elder" or "Regal Imperiosaur" => 0,
             _ => 1,
         };
-        var maximum = lands + (ferocious || extra == "Dungrove Elder" ? 2 : 1) + extraMana + treasures + (writer == "Springleaf Drum" ? 1 : 0);
+        var writerMana = writer == "Springleaf Drum" || writer == "Paradise Druid" && !opponent ? 1 : 0;
+        var maximum = lands + (ferocious || extra == "Dungrove Elder" ? 2 : 1) + extraMana + treasures + writerMana;
         var context = PaymentContext.For(game.Alice);
         foreach (var amount in new[] { maximum, maximum + 1 })
         {
@@ -220,6 +250,118 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         Assert.Equal(maximum - 1, maxX);
         if (writer is not null) output.WriteLine($"{lands} Forests, X hint {maxX}, {hintStates} states");
         Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
+    }
+
+    [Theory]
+    [InlineData("Klothys, God of Destiny", "{R/G}", true)]
+    [InlineData("Klothys, God of Destiny", "{W}", false)]
+    [InlineData("Bello, Bard of the Brambles", "{4}", true)]
+    [InlineData("Bello, Bard of the Brambles", "{3}", false)]
+    public async Task DeparturesThatChangeDevotionOrRemoveAnAnimatedWitnessRetainTheirOrder(
+        string writer, string manaCost, bool ferocious)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        game.SetTurn(payer, turn: 6);
+        var whisperer = (Permanent)game.Place(payer, Whisperer);
+        whisperer.ClearSummoningSickness();
+        var effectSource = (Permanent)game.Place(payer, writer);
+        game.Place(payer, "Hill Giant");
+        game.Place(payer, "Grizzly Bears");
+        game.Place(payer, "Grizzly Bears");
+        var departing = game.Place(payer, new Artifact("Sacrificable mana source", manaCost));
+        departing.AddAbility(new ManaAbility(departing, payer, ManaCost.Parse("U"), canActivateCheck: null,
+            additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(departing))
+        {
+            CostSacrificesOrDiscards = true,
+            CostSacrificesOnlyItsSource = true,
+        });
+        // Klothys starts at six devotion apart from the artifact (CR 700.5).
+        // Bello grants haste to the animated artifact, which just entered (CR 302.6, 702.10).
+        var witness = writer == "Klothys, God of Destiny" ? effectSource : departing;
+        Assert.Equal(ferocious, CurrentTypes.HasType(witness, CardType.Creature));
+        Assert.Equal(!ferocious, PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.Types,
+            PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana, departures: new HashSet<ICard> { departing }));
+
+        var request = TestPayments.Request(payer, "UGG");
+        var plan = request.PlanFrom([departing, whisperer]);
+        if (!ferocious)
+        {
+            Assert.NotNull(request.Check(PaymentAnswer.Of(plan)));
+            return;
+        }
+
+        var expectedOrder = new[] { whisperer.Ref, departing.Ref };
+        Assert.Equal(expectedOrder, plan.Activations.Select(use => use.Source));
+        var reversed = request.PlanWith(plan.Activations.Reverse().ToArray());
+        Assert.NotNull(request.Check(PaymentAnswer.Of(reversed)));
+        var payload = BotDecisionCodec.EncodePayment(PaymentAnswer.Of(plan), request);
+        var replay = JsonSerializer.Deserialize<BotDecisionPayload>(JsonSerializer.Serialize(payload))!;
+        var context = game.Context(payer);
+        var decoded = BotDecisionCodec.DecodePayment(replay, context, request);
+        Assert.Null(request.Check(decoded));
+        var replayed = Assert.IsType<PaymentPlan>(decoded.Plan);
+        Assert.Equal(expectedOrder, replayed.Activations.Select(use => use.Source));
+        replayed.Assignments.Select(assignment => assignment.Unit.Source)
+            .Should().BeEquivalentTo([departing.Ref, whisperer.Ref, whisperer.Ref]);
+        Assert.True((await Payment.ExecuteAsync(request.Cost, replayed, request.Context, context)).Paid);
+        Assert.Equal(ZoneType.Graveyard, departing.Zone);
+        Assert.False(CurrentTypes.HasType(witness, CardType.Creature));
+    }
+
+    [Fact]
+    public void AColoredDepartureOnlyContributesToItsControllersDevotion()
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Klothys, God of Destiny");
+        var payerArtifact = game.Place(game.Alice, new Artifact("Payer's hybrid permanent", "{R/G}"));
+        var otherArtifact = game.Place(game.Bob, new Artifact("Opponent's hybrid permanent", "{R/G}"));
+        bool KeepsTypes(ICard departing) => PaymentCharacteristicStability.IsFixed(game.Alice, CharacteristicSet.Types,
+            PaymentReadInputs.None, departures: new HashSet<ICard> { departing });
+
+        Assert.True(KeepsTypes(payerArtifact));
+        Assert.False(KeepsTypes(otherArtifact));
+    }
+
+    [Fact]
+    public async Task TreasureThatReceivesAKeywordGrantStillEnablesFerocious()
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        game.SetTurn(payer, turn: 2);
+        var whisperer = (Permanent)game.Place(payer, Whisperer);
+        whisperer.ClearSummoningSickness();
+        var witness = (Permanent)game.Place(payer, "Hill Giant");
+        var treasure = TokenFactory.CreateTreasure(payer, game.Services.Zones);
+        var grantsFlying = ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardType.Artifact) & ObjectFilter.YouControl),
+            new LayerPart.Abilities(AbilityChange.AddKeywords("Flying")));
+        game.Services.Effects.Register(new DefinedStaticEffect(grantsFlying, Layer.Abilities, witness));
+        var condition = ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Treasure) & ObjectFilter.HasKeyword("Flying"));
+        game.Services.Effects.Register(new DefinedStaticEffect(ContinuousEffectDef.Of(Selector.SourceMatching(condition),
+            new LayerPart.PtModify(PtFormula.Of(1, 0))), Layer.PT_Modify, witness));
+        Assert.Equal(4, witness.GetEffectivePower());
+
+        var request = TestPayments.Request(payer, "UGG");
+        var plan = Assert.IsType<PaymentPlan>(request.PlanFrom([treasure, whisperer]));
+        Assert.Equal([whisperer.Ref, treasure.Ref], plan.Activations.Select(use => use.Source));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+        Assert.Equal(3, witness.GetEffectivePower());
+    }
+
+    [Fact]
+    public void OpposingPowerIsStillRelevantWhenAnEffectReadsIt()
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, "Serra Ascendant");
+        var witness = (Permanent)game.Place(game.Alice, "Hill Giant");
+        var inputs = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
+        var reads = CharacteristicSet.Types | PaymentCharacteristicStability.PowerAndToughness;
+        Assert.True(PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs, payerPowerOnly: true));
+        var greatest = Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & !ObjectFilter.YouControl));
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtModify(new PtFormula(greatest, null))),
+            Layer.PT_Modify, witness));
+        Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, reads, inputs, payerPowerOnly: true));
     }
 
     [Theory]
