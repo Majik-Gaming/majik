@@ -891,6 +891,7 @@ Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.Charac
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Independent lands bound the power-conditioned search and the X hint
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
+Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Declared sacrifices leave independent taps in the plain payment phase
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Mana-added reachability follows the payer after stable type and control reads
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Opposing mana-added triggers leave independent payments grouped
 Majik.Core/Abilities/TriggeredManaAbility.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Reachable mana-added triggers keep their own mana provenance

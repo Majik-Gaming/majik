@@ -97,7 +97,21 @@ public sealed class FerociousManaInAGameTests
             await AssertBoundedPayment(lands, ferocious, mixed);
     }
 
-    private static async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed)
+    [Theory]
+    [InlineData("Treasure")]
+    [InlineData("Karplusan Forest")]
+    [InlineData("Talisman of Impulse")]
+    [InlineData("Phyrexian Altar")]
+    [InlineData("Springleaf Drum")]
+    public async Task IndependentLandsStayCompactBesideACostedSource(string extra)
+    {
+        // Run the smallest board first so a regression fails before the large search.
+        foreach (var lands in new[] { 8, 14, 20 })
+        foreach (var ferocious in new[] { false, true })
+            await AssertBoundedPayment(lands, ferocious, mixed: false, extra);
+    }
+
+    private static async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed, string? extra = null)
     {
         using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
         game.SetTurn(game.Alice, turn: 6);
@@ -115,7 +129,11 @@ public sealed class FerociousManaInAGameTests
             else game.Place(game.Alice, "Forest");
         }
 
-        var maximum = lands + (ferocious ? 2 : 1);
+        if (extra == "Treasure") TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        else if (extra is not null) game.Place(game.Alice, extra);
+
+        var extraMana = extra == "Phyrexian Altar" ? 2 : extra is null ? 0 : 1;
+        var maximum = lands + (ferocious ? 2 : 1) + extraMana;
         var context = PaymentContext.For(game.Alice);
         foreach (var amount in new[] { maximum, maximum + 1 })
         {
@@ -136,6 +154,32 @@ public sealed class FerociousManaInAGameTests
         Assert.Equal(0, await pending.WaitAsync(HangGuard.Bound));
         Assert.Equal(maximum - 1, maxX);
         Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
+    }
+
+    [Fact]
+    public async Task APlanDoesNotMoveLifePaymentAheadOfThePowerItRemoves()
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var source = (Permanent)game.Place(payer, Whisperer);
+        source.ClearSummoningSickness();
+        var witness = (Permanent)game.Place(payer, "Hill Giant");
+        var boost = new PtFormula(Quantity.YourLife - Quantity.Of(payer.LifeTotal - 1), null);
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtModify(boost)), Layer.PT_Modify, witness));
+        var confluence = (Permanent)game.Place(payer, "Mana Confluence");
+        var forest = game.Place(payer, "Forest");
+        Assert.Equal(4, witness.GetEffectivePower());
+
+        var request = TestPayments.Request(payer, "1UGG");
+        var plan = Assert.IsType<PaymentPlan>(request.Proposal);
+        var sources = plan.Activations.Select(use => use.Source).ToList();
+        Assert.Contains(forest.Ref, sources);
+        Assert.Contains(source.Ref, sources);
+        Assert.Contains(confluence.Ref, sources);
+        Assert.True(sources.IndexOf(source.Ref) < sources.IndexOf(confluence.Ref));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+        Assert.Equal(3, witness.GetEffectivePower());
     }
 
     [Theory]
