@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rust-Shield Rampager	hash	b80ca1d2ea74fa79	
+Rust-Shield Rampager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Raccoon Warrior 4/4
+Rust-Shield Rampager	1	family:printed-offspring({2})	Offspring {2}
+Rust-Shield Rampager	2	family:blocking-pair(by;creatures with power 2 or less)	This creature can't be blocked by creatures with power 2 or less.

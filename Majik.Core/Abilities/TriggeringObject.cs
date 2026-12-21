@@ -9,6 +9,12 @@ public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
 {
     /// <summary>Whether the card is still the named object in this zone (CR 400.7).</summary>
     public bool HasStayedIn(Zones.ZoneType zone) => Card.Zone == zone && Card.Ref == Object;
+
+    /// <summary>The controller of this battlefield object, using its last known information after it leaves.</summary>
+    internal Player? BattlefieldControllerIn(Game.Game game) =>
+        game.TryGet(Object) is Cards.Permanent { Zone: Zones.ZoneType.Battlefield } current
+            ? current.Controller
+            : game.LastKnown(Object)?.Controller;
 }
 
 /// <summary>

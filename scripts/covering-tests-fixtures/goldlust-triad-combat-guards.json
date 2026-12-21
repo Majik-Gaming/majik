@@ -1,0 +1,45 @@
+{
+ "name": "goldlust-triad-combat-guards",
+ "pr": 6820,
+ "base": "79aa141b9612c23d17a289559611be7c751c9de2",
+ "head": "283d57bdc8a0875b25c0172ccefbba5b2219fba0",
+ "digest": "f368b98896fc49ce38162a49a92f04d62dbfa2a574505b381e1e980c26435eb4",
+ "logged": false,
+ "touched": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.GoldlustTriadInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.PredefinedTokenLinesInAGameTests"
+  }
+ ],
+ "expect": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "DeckCardBehaviour.PutAttackingGuardTests",
+   "methods": ["EveryPlayableCardOfTheClass_IsProvenInAGame"],
+   "via": "path"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.CombatKeywordCells",
+   "methods": ["ThreeSeats"],
+   "via": "path"
+  }
+ ],
+ "paths": [
+  "Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs",
+  "Majik.Core.Api.Tests/Families/GoldlustTriadInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/PredefinedTokenLinesInAGameTests.cs",
+  "Majik.Core/Abilities/KeywordEnforcement.cs",
+  "Majik.Core/CardData/Catalog/Facts/family-myriad.tsv",
+  "Majik.Core/CardData/Defined/Generated/GoldlustTriad.cs",
+  "Majik.Core/CardData/Records/goldlust-triad.tsv",
+  "Majik.Core/CardText/Families/MyriadKeywordFamily.cs",
+  "Majik.Core/CardText/Families/PredefinedTokenFamily.cs",
+  "tools/covering-tests.tsv"
+ ],
+ "run": 50769645338
+}

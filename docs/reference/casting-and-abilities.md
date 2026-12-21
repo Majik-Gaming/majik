@@ -104,6 +104,12 @@ adjustments and rollback. The cast option ID retains the underlying way and
 the selected instances through replay, even when the totals are equal.
 Strict admission still requires a complete card record.
 
+A standalone printed Offspring line in a generated creature definition uses
+one frame for the full mana marker, the cast choice and its linked trigger
+(CR 702.175). A permanent copying the definition gets the trigger bound to
+the copied name for the life of the copy effect (CR 707.2). Its physical
+card keeps its own casting costs.
+
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
 for the resolution instructions separately. A rules copy retains the
@@ -167,6 +173,8 @@ damage, with the ability's source dealing it through the damage funnel
 ### Copying a spell
 
 An effect that copies a spell calls `SpellCopier.PushCopyAsync`. The default policy lets the copy's controller choose new targets from the live pool. An effect that just copies a spell specifies `SpellCopyTargetPolicy.Keep` and retains the original target slots and object incarnations without prompting (CR 400.7, 707.10, 707.10c). Both policies build a distinct spell through the same copier and put it on the stack through `OntoTheStack.PutSpellCopy`. A retained target must still be legal at resolution (CR 608.2b).
+
+`SpellCastOfChosenCreatureType` links to the creature type chosen as its source entered. It checks the source's controller and the announced spell's current subtype at the cast event (CR 601.2i, 603.2, 607.2d, 614.12). A kindred spell can qualify, and changeling contributes creature types on the stack (CR 308.2, 702.73a). With `CopyTriggeringSpell`, a match retains that exact stack occurrence for the firing, including its last-known face if the card leaves and is cast again. The same typed firing and spell programs restore that occurrence in a fork. The copy keeps the cast's targets and belongs to the firing's controller (CR 603.3a, 608.2h, 707.10).
 
 ## Activating an ability (CR 602.2, 606; #4605)
 

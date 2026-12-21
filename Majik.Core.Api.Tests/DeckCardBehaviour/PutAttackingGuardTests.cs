@@ -11,7 +11,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// The only way into the game's combat is
 /// <see cref="Majik.Core.Combat.EntersAttacking"/>: a card that says it and is
 /// playable must be proven in a real game (<see cref="PutAttackingInAGameTests"/>;
-/// a ninjutsu card, CR 702.49, in <see cref="NinjutsuCardsInAGameTests"/>).
+/// ninjutsu and myriad have their own game proofs).
 /// A card that does it only by a way to cast the engine never offers
 /// (sneak) is refused (<see cref="UnimplementedCards.CastWayKeywords"/>, #4825).
 /// </summary>
@@ -50,6 +50,7 @@ public sealed class PutAttackingGuardTests
         "Dokuchi Shadow-Walker",
         "Dragonback Lancer",
         "Geist of Saint Traft",
+        "Goldlust Triad",
         "Hanweir Garrison",
         "Hero of Bladehold",
         "Kaito, Bane of Nightmares",
@@ -92,9 +93,10 @@ public sealed class PutAttackingGuardTests
         ProvenInAGame.Where(n => !inventory.ContainsKey(n) || !IsPlayable(n))
             .Should().BeEmpty("the list holds playable cards of the class only");
         var tests = Source("Majik.Core.Api.Tests", "DeckCardBehaviour", "PutAttackingInAGameTests.cs")
-            + Source("Majik.Core.Api.Tests", "NinjutsuCardsInAGameTests.cs");
+            + Source("Majik.Core.Api.Tests", "NinjutsuCardsInAGameTests.cs")
+            + Source("Majik.Core.Api.Tests", "Families", "GoldlustTriadInAGameTests.cs");
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))
-            .Should().BeEmpty("each is played in PutAttackingInAGameTests or NinjutsuCardsInAGameTests");
+            .Should().BeEmpty("each is played in an attacking-entry, ninjutsu, or myriad game proof");
     }
 
     /// <summary>The source side: a factory or binder for a card of the class
