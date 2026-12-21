@@ -157,7 +157,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
         Program is { } program
-        && (program is Simulation.TriggerProgram.EndOfCombatExileProgram
+        && (program is Simulation.TriggerProgram.DelayedObjectProgram
             ? GetType() == typeof(DelayedTriggeredAbility)
             : GetType() == typeof(TriggeredAbility))
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
@@ -479,6 +479,29 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             copy._held = _held;
         }
         return copy;
+    }
+
+    // CR 707.10b: a copy of the firing retains the original source and exact named objects.
+    internal DelayedTriggeredAbility CopyDelayedOnStack(Guid entryId, Player controller)
+    {
+        if (this is not DelayedTriggeredAbility delayed || Program is not Simulation.TriggerProgram.DelayedObjectProgram program
+            || !CarriesOnlyItsProgram || Source is not ICard source)
+            throw new InvalidOperationException("Only a typed delayed object trigger can be copied here.");
+        if (controller.HasLost || (Controller.Game is { } game && !ReferenceEquals(controller.Game, game)))
+            throw new InvalidOperationException("The copy needs a controller still in this game.");
+
+        lock (_firingStamps)
+        {
+            if (!_entryStamps.TryGetValue(entryId, out var stamp))
+                throw new InvalidOperationException("The delayed trigger has no stack entry to copy.");
+            var copy = program.Build(new DelayedObjectOperands(source, delayed.About, (stamp.Object, stamp.Transforms),
+                delayed.ExpiresAtCleanup), controller, identity: null);
+            copy.SourceObject = stamp.Object;
+            copy.ControllerWhenTriggered = controller;
+            copy._sourceHistory = stamp.History;
+            copy.Firing = Firing;
+            return copy;
+        }
     }
 
     internal void DiscardModeAnnouncement()

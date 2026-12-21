@@ -63,15 +63,15 @@ internal struct TriggerBinder(
         CanRebind(firing) ? (TriggeredAbility)rebinder.Rebind(firing)! : null;
 
     internal DelayedTriggeredAbility? BindDelayedRegistration(DelayedTriggeredAbility original) =>
-        original.Program is TriggerProgram.EndOfCombatExileProgram program
+        original.Program is TriggerProgram.DelayedObjectProgram program
         && original.CarriesOnlyItsProgram
         && Seat(original.BuiltFor) is { } builtFor
-        && MapExileOperands(original) is { } operands
-            ? Primitives.EndOfCombat.BuildExile(program, operands, builtFor,
+        && MapDelayedOperands(original) is { } operands
+            ? program.Build(operands, builtFor,
                 new TriggerIdentity(original.Id, original.Timestamp, original.ReplayTriggerSlot))
             : null;
 
-    private Primitives.EndOfCombat.ExileOperands? MapExileOperands(DelayedTriggeredAbility original)
+    private DelayedObjectOperands? MapDelayedOperands(DelayedTriggeredAbility original)
     {
         if (original.Source is not ICard bearer || CopyCard(bearer) is not { } source) return null;
         var named = original.About.Named;
@@ -106,7 +106,7 @@ internal struct TriggerBinder(
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
         object? bearer = original.Source switch
         {
-            ICard when program is TriggerProgram.EndOfCombatExileProgram => MapExileOperands((DelayedTriggeredAbility)original),
+            ICard when program is TriggerProgram.DelayedObjectProgram => MapDelayedOperands((DelayedTriggeredAbility)original),
             // A typed frame builds on an ICard, including an instant's graveyard ability (CR 113.6m).
             ICard card when program is TriggerProgram.FrameProgram => CopyCard(card),
             // Storm and cascade can also have a nonpermanent bearer (CR 702.40a, 702.85a).
