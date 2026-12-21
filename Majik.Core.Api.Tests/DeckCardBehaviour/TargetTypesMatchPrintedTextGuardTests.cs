@@ -3,8 +3,10 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -93,10 +95,10 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
     private static List<Member> Zoo(TestGame game)
     {
         var zoo = new List<Member>();
-        foreach (var player in new[] { game.Alice, game.Bob })
+        foreach (var player in game.Players)
         {
             var mine = ReferenceEquals(player, game.Alice);
-            var who = mine ? "you" : "opp";
+            var who = mine ? "you" : ReferenceEquals(player, game.Bob) ? "opp" : "other";
             foreach (var name in Permanents)
                 zoo.Add(Describe($"{who}:permanent:{name}", game.Place(player, name), PrintedNoun.Permanent, mine));
             var commander = (Permanent)game.Place(player, "Isamaru, Hound of Konda");
@@ -127,7 +129,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
 
     /// <summary>Whether the printed phrase allows <paramref name="m"/>, by its
     /// types and controller alone.</summary>
-    private static bool Allows(PrintedTargetPhrase phrase, Member m)
+    private static bool Allows(PrintedTargetPhrase phrase, Member m, Player? triggeringOpponent = null)
     {
         foreach (var a in phrase.Alternatives)
         {
@@ -148,6 +150,9 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             if (noun != m.Kind) continue;
             if (phrase.Controller != 0 && m.Kind is PrintedNoun.Permanent or PrintedNoun.Spell
                 && (phrase.Controller > 0) != m.Mine) continue;
+            if (phrase.TriggeringOpponentControls
+                && (triggeringOpponent is null || m.Object is not Permanent permanent
+                    || !ReferenceEquals(permanent.Controller, triggeringOpponent))) continue;
             if (m.Kind == PrintedNoun.Card && phrase.GraveyardOwner != 0 && (phrase.GraveyardOwner > 0) != m.Mine) continue;
             if (a.Battle) continue;
             if (!a.Types.IsSubsetOf(m.Types) || a.NotTypes.Overlaps(m.Types)) continue;
@@ -163,7 +168,7 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
 
     public sealed record Finding(string Card, string Description, string How, string Verdict, string Detail, string Printed);
 
-    private static IEnumerable<(string Kind, TargetRequest Request)> RequestsOf(ICard card, Player caster,
+    private static IEnumerable<(bool Triggered, TargetRequest Request)> RequestsOf(ICard card, Player caster,
         Func<ICard, Player, Majik.Core.Stack.Stack?, Majik.Core.Game.SpellDefinition?>? spells,
         Majik.Core.Stack.Stack stack)
     {
@@ -176,13 +181,13 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
                 TriggeredAbility tr => tr.TargetRequests,
                 _ => Array.Empty<TargetRequest>(),
             };
-            foreach (var r in reqs) yield return (a.GetType().Name, r);
+            foreach (var r in reqs) yield return (a is TriggeredAbility, r);
         }
         if (card.HasType(CardType.Instant) || card.HasType(CardType.Sorcery))
         {
             Majik.Core.Game.SpellDefinition? def = null;
             try { def = spells?.Invoke(card, caster, stack); } catch { /* not bound here: seen by the cast tests */ }
-            foreach (var r in def?.TargetRequests ?? Array.Empty<TargetRequest>()) yield return ("Spell", r);
+            foreach (var r in def?.TargetRequests ?? Array.Empty<TargetRequest>()) yield return (false, r);
         }
     }
 
@@ -197,10 +202,13 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
             .OrderBy(n => n, StringComparer.Ordinal).ToList();
         foreach (var chunk in names.Chunk(1500))
         {
-            using var game = new TestGame(alice: new TestSeat(Deck: chunk));
+            using var game = new TestGame(alice: new TestSeat(Deck: chunk), carol: new TestSeat());
             var zoo = Zoo(game);
             var spells = SpellDefinitionResolverFactory.Create(repo, game.Services);
             var ctx = game.Context(game.Alice);
+            // Model a trigger that captured Bob. Carol supplies equally typed objects controlled by another opponent.
+            var triggerChooser = new TargetChooser(game.Alice) { ThatPlayer = game.Bob };
+            var ordinaryChooser = new TargetChooser(game.Alice);
             var seen = new HashSet<string>(StringComparer.Ordinal);
             foreach (var card in game.Alice.Zones.GetZone(ZoneType.Library).GetCards())
             {
@@ -212,14 +220,14 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
                 var printed = string.Join(" ; ", phrases.Select(p => p.TypeWords));
 
                 var offered = new List<HashSet<string>>();
-                foreach (var (_, request) in requests)
+                foreach (var (triggered, request) in requests)
                 {
                     IReadOnlyList<object> pool;
-                    try { pool = TargetEvaluator.Candidates(request.Spec, ctx, new TargetChooser(game.Alice)); }
+                    try { pool = TargetEvaluator.Candidates(request.Spec, ctx, triggered ? triggerChooser : ordinaryChooser); }
                     catch (Exception ex) { pool = Array.Empty<object>(); findings.Add(new(card.Name, request.Description, How(request), "THROWS", ex.GetType().Name, printed)); }
                     offered.Add(zoo.Where(m => pool.Any(o => Majik.Core.Stack.StackEntry.SameTarget(o, m.Object))).Select(m => m.Id).ToHashSet());
                 }
-                var allowed = phrases.Select(p => zoo.Where(m => Allows(p, m)).Select(m => m.Id).ToHashSet()).ToList();
+                var allowed = phrases.Select(p => zoo.Where(m => Allows(p, m, game.Bob)).Select(m => m.Id).ToHashSet()).ToList();
 
                 // Each requirement is one printed phrase, and no two the same one.
                 bool Fits(int r, int p) => offered[r].IsSubsetOf(allowed[p]) && (phrases[p].AnyRider || offered[r].SetEquals(allowed[p]));
@@ -300,6 +308,54 @@ public sealed class TargetTypesMatchPrintedTextGuardTests(ITestOutputHelper outp
         var phrase = Assert.Single(PrintedTargetPhrase.AllIn(text));
         Assert.False(phrase.AnyRider);
         Zoo(game).Where(member => Allows(phrase, member)).Select(member => member.Id).Should().Equal(expected);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(2)]
+    public async Task ACombatTriggerTargetsOnlyTheDamagedOpponentsCurrentArtifact(int damagedSeat)
+    {
+        var seat = new TestSeat(Deck: ["Forest"]);
+        using var game = new TestGame(seat, seat, seat);
+        var damaged = game.Players[damagedSeat];
+        var other = game.Players.Single(player => player != game.Alice && player != damaged);
+        var source = (Permanent)game.Place(game.Alice, "Parapet Thrasher");
+        source.ClearSummoningSickness();
+        var artifact = game.Place(damaged, "Sol Ring");
+        var wrongController = game.Place(other, "Sol Ring");
+        var script = game.Script(game.Alice);
+        script.QueueAttackers(new CombatPlan([new(source, damaged)]));
+        script.QueueMode(0);
+        script.QueueTargets([artifact]);
+        var checkedFiring = false;
+        script.QueuePriorityAt(StepStateType.CombatDamage, view =>
+        {
+            var trigger = Assert.IsType<TriggeredAbility>(Assert.Single(game.Services.Stack.GetAll()));
+            trigger.TriggeringPlayer.Should().BeSameAs(damaged);
+            var spec = Assert.Single(trigger.TargetRequests).Spec;
+            var chooser = new TargetChooser(game.Alice, source) { ThatPlayer = trigger.TriggeringPlayer };
+            var held = Assert.Single(trigger.HeldTargetsForChange.Slots[0]);
+            held.Chosen.Should().BeSameAs(artifact);
+            TargetEvaluator.Candidates(spec, view, chooser).Should().Equal(artifact);
+            TargetEvaluator.StillLegal(spec, held, view, chooser).Should().BeTrue();
+            TargetEvaluator.StillLegal(spec, HeldTarget.Take(wrongController), view, chooser).Should().BeFalse();
+
+            // CR 400.7, 608.2b: the returned artifact is a candidate, but the old held object is gone.
+            game.Leave(artifact, ZoneType.Exile);
+            game.Services.Zones.MoveCard(artifact, ZoneType.Exile, ZoneType.Battlefield, damaged);
+            var afterReturn = game.Context(game.Alice);
+            TargetEvaluator.Candidates(spec, afterReturn, chooser).Should().Equal(artifact);
+            TargetEvaluator.StillLegal(spec, held, afterReturn, chooser).Should().BeFalse();
+            checkedFiring = true;
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Alice);
+
+        damaged.LifeTotal.Should().Be(16);
+        checkedFiring.Should().BeTrue();
+        script.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().Equal(artifact);
+        artifact.Zone.Should().Be(ZoneType.Battlefield);
     }
 
     /// <summary>An assignment of every requirement to a printed phrase of its

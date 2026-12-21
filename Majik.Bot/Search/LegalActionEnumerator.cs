@@ -1,3 +1,4 @@
+using Majik.Core.Costs;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -54,7 +55,7 @@ internal static class LegalActionEnumerator
         // give up, which keeps the search from branching on every candidate.
         var cheapestGiveUp = offered.OfType<PriorityAction.CastSpell>()
             .Where(c => GivenUp(c) is not null)
-            .GroupBy(c => (c.Card.InstanceId, c.AlternativeCost!.GetType()))
+            .GroupBy(c => (c.Card.InstanceId, c.AlternativeCost!.GetType(), OffspringSelection(c)))
             .Select(g => g.OrderBy(c => ApproxCmc(GivenUp(c)!)).First())
             .ToHashSet(ReferenceEqualityComparer.Instance);
 
@@ -151,6 +152,11 @@ internal static class LegalActionEnumerator
                 : null, pools: pools);
 
     /// <summary>The card an evoke or pitch cost exiles from hand, if any.</summary>
+    private static string OffspringSelection(PriorityAction.CastSpell cast) =>
+        cast.AdditionalCosts is { Count: > 0 } costs
+            ? string.Join(",", costs.OfType<OffspringAdditionalCost>().Select(cost => cost.Instance))
+            : "";
+
     private static ICard? GivenUp(PriorityAction.CastSpell cast) => cast.AlternativeCost switch
     {
         Majik.Core.Costs.EvokeAlternativeCost { ExiledCard: { } exiled } => exiled,

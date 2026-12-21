@@ -93,7 +93,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return frame is
             {
                 When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
-                Effect: EffectDef.ExileTopForPlay { Count: 1, Expiry: ExilePlayExpiry.EndOfTurn },
+                Effect: EffectDef.ExileTopForPlay { Count: 1, Expiry: ExilePlayExpiry.EndOfTurn, SaysPlayIt: false },
                 If: null, Optional: false, Word: null, Targets.Count: 0,
             };
 
@@ -376,12 +376,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return false;
     }
 
+    protected override bool ReadsModalParagraphs => true;
+
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         var bare = printed.RecordText;
         if (!MayRead(bare) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || card.Layout is not (null or "normal")) return null;
-        if (FrameOf(bare, card) is not { } frame || ProofOf(frame) is not { } proof || Render(frame) != bare
+        if (FrameOf(bare, card) is not { } frame || printed.IsModal != (frame.Effect is EffectDef.Modal)
+            || ProofOf(frame) is not { } proof || Render(frame) != bare
             || Canonical(bare, card) is not var (line, self)) return null;
         if (proof.CreatureOnly && !LineText.IsA(card, "Creature")) return null;
         // Older families keep their lines: this one is asked only about what none of them reads.
@@ -466,7 +469,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         if (TriggeredLinePartition.OwnerOf(frame) is { } owner)
             return owner.Accepts(frame) ? (owner.Id, owner.RequiresCreature) : null;
-        if (!IsProved(frame)) return null;
+        if (frame.Effect is EffectDef.Modal || !IsProved(frame)) return null;
         return (PartitionOf(frame), frame.When is TriggerDef.AttacksSelf { While: not null } || IsFixedSelfCreatureToken(frame));
     }
 

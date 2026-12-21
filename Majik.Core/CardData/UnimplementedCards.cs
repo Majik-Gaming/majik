@@ -264,7 +264,6 @@ public static class UnimplementedCards
     {
         ["Warp"] = 4162,
         ["Dash"] = 4163,
-        ["Offspring"] = 4164,
         ["Impending"] = 4167,
         ["Replicate"] = 4168,
         ["Plot"] = 3606,

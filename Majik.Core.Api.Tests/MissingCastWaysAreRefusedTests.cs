@@ -43,7 +43,6 @@ public class MissingCastWaysAreRefusedTests
     [Theory]
     [InlineData("Starfield Vocalist", "Warp", 4162)]
     [InlineData("Zurgo Bellstriker", "Dash", 4163)]
-    [InlineData("Manifold Mouse", "Offspring", 4164)]
     [InlineData("Overlord of the Hauntwoods", "Impending", 4167)]
     [InlineData("Train of Thought", "Replicate", 4168)]
     [InlineData("Slickshot Lockpicker", "Plot", 3606)]

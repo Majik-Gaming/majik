@@ -129,6 +129,57 @@ public sealed class TriggeredModeTurnHistoryTests
         alice.Zones.Hand.Count.Should().Be(1).And.Be(game.Alice.Zones.Hand.Count);
     }
 
+    [Fact]
+    public async Task PaymentReversedDuringAnnouncementStillSpendsEachModeOnce()
+    {
+        using var game = NewGame();
+        var source = PlaceSource(game);
+        EnterCreatures(game.Game, game.Alice, 3);
+        game.Script(game.Alice).QueueMode(0);
+        game.Script(game.Alice).QueueMode(1);
+        Task? reversal = null;
+
+        game.Services.Decisions.Decided += ReverseOnFirstMode;
+        await Announce(game);
+        game.Services.Decisions.Decided -= ReverseOnFirstMode;
+        reversal.Should().NotBeNull();
+        await reversal!;
+
+        Modes(game.Game).Should().Equal(0, 1);
+        EnterCreatures(game.Game, game.Alice, 1);
+        await Announce(game);
+        Modes(game.Game).Should().Equal(0, 1);
+
+        void ReverseOnFirstMode(DecisionLogEntry entry)
+        {
+            if (entry.Decision is not ChooseOption || reversal is not null) return;
+            reversal = ReversePayment(game, source);
+            reversal.IsCompleted.Should().BeTrue("the payment reverses before the mode announcement resumes");
+        }
+    }
+
+    [Fact]
+    public async Task PaymentReversalKeepsEarlierAndReturnedSourceIncarnationsSeparate()
+    {
+        using var game = NewGame();
+        var source = PlaceSource(game);
+        EnterCreatures(game.Game, game.Alice, 2);
+        var departed = source.Ref;
+        game.Leave(source, ZoneType.Exile);
+        await game.EnterAsync(game.Alice, source);
+        source.Ref.Should().NotBe(departed);
+        EnterCreatures(game.Game, game.Alice, 1);
+
+        await ReversePayment(game, source);
+        EnterCreatures(game.Game, game.Alice, 2);
+        await Announce(game);
+
+        Modes(game.Game).Should().Equal(0, 1, 0, 1);
+        var firings = game.Services.Stack.GetAll().OfType<TriggeredAbility>().ToArray();
+        firings.Count(firing => firing.SourceObject == departed).Should().Be(2);
+        firings.Count(firing => firing.SourceObject == source.Ref).Should().Be(2);
+    }
+
     private static async Task ReversePayment(TestGame game, Permanent sacrifice)
     {
         using var scope = game.Game.EnterScope();

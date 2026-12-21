@@ -61,6 +61,7 @@ public sealed class PutAttackingGuardTests
         "Shock Brigade",
         "Squee, Dubious Monarch",
         "Voice of Victory",
+        "Warren Warleader",
     ];
 
     private static IReadOnlyDictionary<string, string> Inventory() =>

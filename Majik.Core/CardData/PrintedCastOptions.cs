@@ -1,5 +1,8 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData.Parsing;
 using Majik.Core.Cards;
+using Majik.Core.Keywords;
 using Majik.Core.Cards.Types;
 
 namespace Majik.Core.CardData;
@@ -18,10 +21,10 @@ internal static class PrintedCastOptions
     /// <param name="built">The card.</param>
     /// <param name="printedName">The name its card data is filed under.</param>
     /// <param name="cardRepo">The card data; nothing is recorded without it.</param>
-    public static void Record(ICard built, string printedName, ICardRepository? cardRepo)
-        => Record(built, cardRepo?.GetByName(printedName));
+    public static void Record(ICard built, string printedName, ICardRepository? cardRepo, TriggerManager? triggers = null)
+        => Record(built, cardRepo?.GetByName(printedName), triggers);
 
-    internal static void Record(ICard built, CardEntity? entity)
+    internal static void Record(ICard built, CardEntity? entity, TriggerManager? triggers)
     {
         Majik.Core.Definitions.DefinitionRoute.Refuse(built, "the printed casting options");
         // CR 702.34a — record printed flashback so the priority prompt can
@@ -53,6 +56,24 @@ internal static class PrintedCastOptions
             && SuspendOracleParser.TryParse(suspendOracle) is { } suspend)
         {
             suspendable.SetPrintedSuspend(suspend);
+        }
+
+        // CR 702.175b. The same attachment registers the linked trigger and its
+        // additional cost. Named factories may already have attached that instance.
+        if (built is Permanent offspring && entity?.OracleText is { } text
+            && text.Contains(OffspringAbility.Keyword, StringComparison.OrdinalIgnoreCase))
+        {
+            var instance = 0;
+            foreach (var keyword in PrintedKeywordLines.Parse(text))
+            {
+                if (keyword.Name != OffspringAbility.Keyword) continue;
+                if (PrintedCastCostParser.Offspring(keyword.Parameter) is { } cost
+                    && !offspring.PrintedOffspring.Contains(new Costs.OffspringPayment(offspring.PrintedName, instance, cost)))
+                {
+                    OffspringAbility.Attach(offspring, triggers, cost, instance);
+                }
+                instance++;
+            }
         }
 
         // CR 702.33a / 702.74a — record printed kicker and evoke so the

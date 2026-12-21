@@ -8,6 +8,8 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -85,12 +87,12 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
         (again.Timestamp, again.ReplayTriggerSlot).Should().Be((stamp, 5), because);
         Describe(again).Should().Be(Describe(ability), because);
 
-        // Selection checks the shape of an announcement. The game cases exercise legality.
-        again.SetChosenTargets(again.TargetRequests.Select(request =>
-            (IReadOnlyList<object>)Enumerable.Repeat<object>(card, request.MinTargets).ToArray()).ToArray());
         if (again.HasTypedMode) await CheckAnnouncedModes(game, again, because);
         else
         {
+            // Selection checks the shape of a nonmodal announcement. The game cases exercise legality.
+            again.SetChosenTargets(again.TargetRequests.Select(request =>
+                (IReadOnlyList<object>)Enumerable.Repeat<object>(card, request.MinTargets).ToArray()).ToArray());
             TriggerProgram.Select(again, TriggerSite.StackSeated).Should().Be(TriggerCarry.Build, because);
             TriggerProgram.Select(again, TriggerSite.StackSupplied).Should().Be(TriggerCarry.Build, because);
         }
@@ -99,21 +101,63 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
     private static async Task CheckAnnouncedModes(TestGame game, TriggeredAbility ability, string because)
     {
         TriggerSite[] routes = [TriggerSite.StackSeated, TriggerSite.StackSupplied];
+        TriggerProgram.Select(ability, TriggerSite.Waiting).Should().Be(TriggerCarry.Build, because);
         foreach (var route in routes)
             TriggerProgram.Select(ability, route).Should().Be(TriggerCarry.Unsupported, because);
 
         var agent = game.Script(game.Alice);
         var agents = new Dictionary<Player, IPlayerAgent> { [game.Alice] = agent };
         var stack = game.Services.Stack;
-        for (var mode = 0; mode < ability.ModeRequest!.Modes.Count; mode++)
+        var modes = Enumerable.Range(0, ability.ModeRequest!.Modes.Count).ToArray();
+        var targetsByMode = modes.Select(mode => ability.TargetRequests.Where(r => r.ModeIndex == mode).ToArray()).ToArray();
+        var capturedTarget = ability.TargetRequests.FirstOrDefault(r => r.Filter is TriggeringPlayerPermanentSelector);
+        ICard? artifact = null;
+        if (capturedTarget is not null)
+        {
+            ability.SetTriggeringPlayer(game.Bob);
+            // CR 700.2e: a mode whose required target is absent cannot be announced.
+            var unavailable = capturedTarget.ModeIndex!.Value;
+            agent.QueueMode(unavailable);
+            var declined = await Announce();
+            declined.Trigger.ModeOfEntry(declined.Entry.EntryId)!.Value.Choice.Should().NotContain(unavailable, because);
+            stack.Remove(declined.Entry).Should().BeTrue(because);
+            artifact = game.Place(game.Bob, "Darksteel Relic");
+        }
+
+        var context = game.Context(game.Alice);
+        var chooser = new TargetChooser(game.Alice, ability.Source) { ThatPlayer = ability.TriggeringPlayer };
+        foreach (var mode in modes)
         {
             agent.QueueMode(mode);
-            game.Services.Triggers.EnqueuePending(ability);
-            await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice, agents, game.Context());
+            var expectedSlots = new List<IReadOnlyList<object>>();
+            if (ability.TargetRequests.Count > 0)
+                foreach (var slotMode in modes)
+                {
+                    var requests = targetsByMode[slotMode];
+                    if (requests.Length == 0) expectedSlots.Add([]);
+                    foreach (var request in requests)
+                    {
+                        if (slotMode != mode)
+                        {
+                            expectedSlots.Add([]);
+                            continue;
+                        }
+                        var targets = TargetEvaluator.Candidates(request.Spec, context, chooser).Take(request.MinTargets).ToArray();
+                        targets.Should().HaveCount(request.MinTargets, because);
+                        if (request == capturedTarget) targets.Should().Equal(artifact!);
+                        if (targets.Length > 0) agent.QueueTargets(targets);
+                        expectedSlots.Add(targets);
+                    }
+                }
 
-            var entry = stack.TargetableEntries().OfType<StackEntry>().Should().ContainSingle(because).Which;
-            var announced = entry.Object.Should().BeOfType<TriggeredAbility>(because).Subject;
+            var (entry, announced) = await Announce();
             announced.ModeOfEntry(entry.EntryId)!.Value.Choice.Should().Equal(mode);
+            var slots = announced.HeldTargetsForChange.Slots;
+            slots.Should().HaveCount(expectedSlots.Count, because);
+            for (var slot = 0; slot < expectedSlots.Count; slot++)
+                slots[slot].Select(target => target.Current).Should().Equal(expectedSlots[slot], because);
+            TriggerProgram.Select(announced, TriggerSite.Waiting).Should()
+                .Be(slots.Count == 0 ? TriggerCarry.Build : TriggerCarry.Unsupported, because);
             foreach (var route in routes)
             {
                 TriggerProgram.Select(announced, route, entry.EntryId).Should().Be(TriggerCarry.Build, because);
@@ -121,6 +165,17 @@ public sealed class FrameProgramPoolGuardTests(ITestOutputHelper output)
                 TriggerProgram.Select(announced, route, Guid.Empty).Should().Be(TriggerCarry.Unsupported, because);
             }
             stack.Remove(entry).Should().BeTrue(because);
+        }
+        if (artifact is not null) game.Leave(artifact, ZoneType.Graveyard);
+
+        async Task<(StackEntry Entry, TriggeredAbility Trigger)> Announce()
+        {
+            // Each announcement exercises one mode independently of the previous turn's choices.
+            game.SetTurn(game.Alice, turn: game.Game.TurnNumber + 1);
+            game.Services.Triggers.EnqueuePending(ability);
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice, agents, game.Context());
+            var entry = stack.TargetableEntries().OfType<StackEntry>().Should().ContainSingle(because).Which;
+            return (entry, entry.Object.Should().BeOfType<TriggeredAbility>(because).Subject);
         }
     }
 }

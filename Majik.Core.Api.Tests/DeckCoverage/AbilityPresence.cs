@@ -1,3 +1,4 @@
+using Majik.Core.Costs;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using System.Collections;
@@ -7,6 +8,7 @@ using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Game.Offering;
 
 namespace Majik.Core.Api.Tests.DeckCoverage;
 
@@ -72,7 +74,7 @@ public static class AbilityPresence
     {
         "Multikicker", "Dash", "Blitz", "Overload", "Surge",
         "Emerge", "Bestow", "Foretell", "Plot", "Disturb", "Mutate", "Entwine", "Escalate", "Replicate", "Splice",
-        "Buyback", "Retrace", "Jump-start", "Megamorph", "Morph", "Disguise", "Cleave", "Squad", "Offspring",
+        "Buyback", "Retrace", "Jump-start", "Megamorph", "Morph", "Disguise", "Cleave", "Squad",
         "Bargain", "Casualty", "Prototype", "Miracle", "Awaken", "Freerunning", "Prowl", "Aftermath", "Fuse",
         "Warp", "Sneak", "Impending", "Demonstrate",
     };
@@ -116,7 +118,9 @@ public static class AbilityPresence
                 { Ability = offBattlefield[offTaken], OffBattlefieldOrdinal = offTaken++ }
             : new LineVerdict(l, Presence.Absent, what + ": no activated ability for it that works from the hand or a graveyard");
         var triggered = abilities.OfType<ITriggeredAbility>().Cast<object>()
-            .Concat(RegisteredTriggers(facade, card).Where(t => !abilities.Contains(t))).Distinct().ToList();
+            .Concat(RegisteredTriggers(facade, card).Where(t => !abilities.Contains(t)))
+            .Where(t => t is not TriggeredAbility { KeywordName: CastOptions.OffspringKind })
+            .Distinct().ToList();
         // A face-down cast ability belongs to its keyword line; it stands for no static line.
         var statics = abilities.OfType<IStaticAbility>().Where(s => s is not (KeywordAbility or FaceDownCastAbility)).Cast<object>()
             .Concat(EffectsFrom(facade, card)).ToList();
@@ -265,6 +269,12 @@ public static class AbilityPresence
             return card is Card { PrintedEvoke: not null } || castOptionKinds.Contains("Evoke")
                 ? new LineVerdict(l, Presence.Present, "evoke cast option")
                 : new LineVerdict(l, Presence.Absent, "Evoke: this evoke cost is never offered to a player seat");
+        }
+        if (string.Equals(k, CastOptions.OffspringKind, StringComparison.OrdinalIgnoreCase))
+        {
+            return !PrintedCastCosts.Offspring(card).IsEmpty
+                ? new LineVerdict(l, Presence.Present, "linked Offspring cost and entry trigger")
+                : new LineVerdict(l, Presence.Absent, "Offspring cost and entry trigger are missing");
         }
         if (CastTimeWays.Contains(k))
         {

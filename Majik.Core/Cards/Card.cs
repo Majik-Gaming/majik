@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -1205,6 +1206,10 @@ public partial class Card : ICard
     public ValueObjects.ManaCost? PrintedKickerCost { get; private set; }
 
     internal void SetPrintedKickerCost(ValueObjects.ManaCost kicker) => PrintedKickerCost = kicker;
+
+    internal ImmutableArray<OffspringPayment> PrintedOffspring { get; private set; } = [];
+
+    internal void AddPrintedOffspring(OffspringPayment payment) => PrintedOffspring = PrintedOffspring.Add(payment);
 
     /// <summary>
     /// CR 702.74a — the card's printed evoke cost, read from its oracle text
@@ -2899,6 +2904,7 @@ public partial class Card : ICard
         // printed costs
         PrintedFlashback = src.PrintedFlashback;        // printed flashback (CR 702.34a)
         PrintedSuspend = src.PrintedSuspend;            // printed suspend (CR 702.62a)
+        PrintedOffspring = src.PrintedOffspring;
         PrintedKickerCost = src.PrintedKickerCost;      // printed kicker (CR 702.33a)
         DefaultChosenColor = src.DefaultChosenColor;
         PrintedEvoke = src.PrintedEvoke;                // printed evoke (CR 702.74a)
