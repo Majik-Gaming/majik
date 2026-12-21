@@ -1,11 +1,11 @@
 {
   "priority": {
-    "revision": "034f193733dcfd4a674fcb5418e5ad05d31a14f1",
+    "revision": "a39e4c4c45d02251fe4d0d13af606462dac558bc",
     "decks": [
       {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":3,"deckProblems":0},"fourSeats":{"refusedCards":3,"deckProblems":0}},
       {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":14,"deckProblems":0},"fourSeats":{"refusedCards":14,"deckProblems":0}},
-      {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":20,"deckProblems":0},"fourSeats":{"refusedCards":20,"deckProblems":0}},
-      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":22,"deckProblems":0},"fourSeats":{"refusedCards":22,"deckProblems":0}}
+      {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":14,"deckProblems":0},"fourSeats":{"refusedCards":14,"deckProblems":0}},
+      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":20,"deckProblems":0},"fourSeats":{"refusedCards":20,"deckProblems":0}}
     ],
     "games": {
       "outcome": "AdmissionBlocked",
@@ -13,7 +13,7 @@
     }
   },
   "other": {
-    "revision": "034f193733dcfd4a674fcb5418e5ad05d31a14f1",
+    "revision": "a39e4c4c45d02251fe4d0d13af606462dac558bc",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":42,"deckProblems":1},"fourSeats":{"refusedCards":42,"deckProblems":1}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
@@ -24,10 +24,10 @@
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":49,"deckProblems":4},"fourSeats":{"refusedCards":49,"deckProblems":4}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":49,"deckProblems":2},"fourSeats":{"refusedCards":49,"deckProblems":2}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":50,"deckProblems":3},"fourSeats":{"refusedCards":50,"deckProblems":3}},
+      {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":51,"deckProblems":6},"fourSeats":{"refusedCards":51,"deckProblems":6}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
       {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":52,"deckProblems":3},"fourSeats":{"refusedCards":52,"deckProblems":3}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":52,"deckProblems":3},"fourSeats":{"refusedCards":52,"deckProblems":3}},
-      {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":52,"deckProblems":6},"fourSeats":{"refusedCards":52,"deckProblems":6}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":52,"deckProblems":6},"fourSeats":{"refusedCards":52,"deckProblems":6}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":52,"deckProblems":1},"fourSeats":{"refusedCards":52,"deckProblems":1}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":53,"deckProblems":3},"fourSeats":{"refusedCards":53,"deckProblems":3}},
@@ -42,7 +42,7 @@
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":56,"deckProblems":3},"fourSeats":{"refusedCards":56,"deckProblems":3}},
       {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":56,"deckProblems":4},"fourSeats":{"refusedCards":56,"deckProblems":4}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
-      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":58,"deckProblems":0},"fourSeats":{"refusedCards":58,"deckProblems":0}},
+      {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":58,"deckProblems":3},"fourSeats":{"refusedCards":58,"deckProblems":3}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":58,"deckProblems":6},"fourSeats":{"refusedCards":58,"deckProblems":6}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":59,"deckProblems":1},"fourSeats":{"refusedCards":59,"deckProblems":1}},

@@ -221,6 +221,7 @@ internal static class UncalledOverloadScan
     private static Weight Weigh(Func<TestGame, ICard> build)
     {
         using var game = new TestGame();
+        game.UseRiotCounterForUnscriptedEntry();
         var card = build(game);
         if (card is Permanent) game.Enter(game.Alice, card);
         else game.Place(game.Alice, card, ZoneType.Hand);

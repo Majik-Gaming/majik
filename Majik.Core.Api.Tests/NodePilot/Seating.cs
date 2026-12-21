@@ -69,6 +69,7 @@ internal sealed class Table
         string[]? CommandersOf(int number) => commanders is not null && commanders.Length >= number ? commanders[number - 1] : null;
         var game = new TestGame(Seat(1), Seat(2), Seat(3), dave: Seat(4), erin: Seat(5),
             format: commanders is null ? GameFormat.Modern : GameFormat.Commander);
+        if (variant == Variant.Copy) game.UseRiotCounterForUnscriptedEntry();
         var table = new Table(game, variant);
         Tables.Add(game, table);
         if (!ReferenceEquals(table.Active, game.Alice)) game.SetTurn(table.Active);

@@ -29,6 +29,9 @@ public sealed class PtEffectsAsDataTests
     private static readonly Quantity GreatestControlledCreaturePower =
         Quantity.GreatestPower(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
 
+    private static readonly Quantity GreatestControlledArtifactManaValue =
+        Quantity.GreatestManaValue(Selector.Permanents(ObjectFilter.Is(CardType.Artifact) & ObjectFilter.YouControl));
+
     private static ObjectFilter[] Filters(PlayerRef otherPlayer) =>
     [
         ObjectFilter.Any,
@@ -101,6 +104,7 @@ public sealed class PtEffectsAsDataTests
         Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl)),
         Quantity.Count(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou)),
         GreatestControlledCreaturePower,
+        GreatestControlledArtifactManaValue,
         Quantity.YourLife,
         Quantity.YourGreatestCommanderManaValue,
         Quantity.Unspent(),
@@ -131,7 +135,8 @@ public sealed class PtEffectsAsDataTests
         game.SetTurn(game.Alice);
         other.Tap();
         other.IsMonstrous = true;
-        game.Place(game.Bob, new Artifact("Blade", "{2}"));
+        game.Place(game.Alice, new Artifact("Chalice", "{4}"));
+        game.Place(game.Bob, new Artifact("Blade", "{7}"));
         LiveAttack.Declare(game.Alice, game.Bob, elf);
         LiveAttack.Block(theirs, elf);
 
@@ -141,6 +146,8 @@ public sealed class PtEffectsAsDataTests
         var view = capture.Compute();
         GreatestControlledCreaturePower.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
             .Should().Be(4, "Alice's 1/2 gains 3 power and Bob's 5/2 is outside her group");
+        GreatestControlledArtifactManaValue.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
+            .Should().Be(4, "Alice's Chalice is greater than her Blade, and Bob's Blade is outside her group");
         Quantity.YourGreatestCommanderManaValue.Evaluate(new EffectScope(view, source.Ref, game.Alice.Ref), source.Ref)
             .Should().Be(2, "the designated Elf has mana cost {1}{G}");
         Permanent[] permanents = [elf, other, theirs, token, source, aura];

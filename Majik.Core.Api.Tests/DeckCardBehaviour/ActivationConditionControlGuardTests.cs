@@ -5,9 +5,11 @@ using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
+using Majik.Core.Services;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -81,8 +83,30 @@ public sealed class ActivationConditionControlGuardTests
             .Concat(GraveyardLines.Select(row => (string)row[0]))
             .Append("Fanatic of Rhonas")
             .Append("Falkenrath Pit Fighter")
-            .Append("Sungold Sentinel");
+            .Append("Sungold Sentinel")
+            .Append("Skarrgan Hellkite");
         scenarios.Should().BeEquivalentTo(cards);
+    }
+
+    [Fact]
+    public async Task SkarrganHellkiteReadsItsOwnCounterUnderItsNewController()
+    {
+        using var game = new TestGame(carol: new());
+        game.Script(game.Alice).QueueYesNo(true);
+        var source = (Permanent)await game.EnterAsync(game.Alice, "Skarrgan Hellkite");
+        game.Services.Effects.Register(ControlEffects.Gain(source, game.Bob));
+        source.Controller.Should().BeSameAs(game.Bob);
+        var ability = source.Abilities.OfType<ActivatedAbility>().Single();
+        game.AddMana(game.Bob, "3R");
+        game.AddMana(game.Alice, "3R");
+        (await game.ActivateAsync(game.Alice, ability, game.Carol)).Should().BeFalse();
+        CountersService.RemoveAll(source, CounterType.PlusOnePlusOne).Should().Be(1);
+        (await game.ActivateAsync(game.Bob, ability, game.Carol)).Should().BeFalse();
+        game.Bob.ManaPool.Total.Should().Be(4);
+        CountersService.Add(source, CounterType.PlusOnePlusOne);
+        (await game.ActivateAsync(game.Bob, ability, game.Carol)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Carol.LifeTotal.Should().Be(18);
     }
 
     [Fact(Skip = "Blocked by Majik-Gaming/majik#4074")]

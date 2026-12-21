@@ -290,6 +290,8 @@ Fixed spells that create one to four identical creature tokens use the same type
 
 Clifftop Lookout's enter effect reveals the library through the first land to all seats (CR 701.20a). The awaited move keeps that land tapped and applies its entry replacements. The other revealed cards go to the bottom in seeded random order without changing zones. If there is no land, every revealed card goes to the bottom (CR 110.5b, 401.4, 608.2c, 609.3, 614.12).
 
+An owned self-entry trigger can use `SearchForLands` to find up to two basic lands. The search moves the chosen lands onto the battlefield tapped as one event and shuffles once even if none are found (CR 701.23b, 701.23h, 701.24a). A Dragon entry can return the resolving ability's source to its owner's hand. This move requires the original source object to still be on the battlefield (CR 400.3, 400.7). The whole-line reader reserves the non-self entry form spelled “When” for this exact Dragon-return frame (CR 603.1, 603.6a).
+
 A private top-library creature selection shows only the looked-at cards to the firing's controller. The chooser may put one eligible creature onto the battlefield through the awaited move. The selected card's visibility follows its actual destination. The other looked-at objects go to the bottom in seeded random order (CR 400.7, 401.4, 603.3a, 608.2c, 701.20e).
 
 `DestroyTargetFamily` reads Brontodon's whole `{1}, Sacrifice this creature` activation. The activation chooses one artifact or enchantment permanent, pays mana and sacrifices the source during announcement, then rechecks the target before the shared, awaited `EffectDef.Destroy` applies destruction and its replacements (CR 602.2b, 608.2b, 701.8).
@@ -537,3 +539,7 @@ the engine offers it to a person and the bot skips it when its own target choice
 over `ActivationTargetPreview`, names that bearer (#3895).
 
 Spell-local generic reductions read the caster’s current board or all live seats as specified by the printed ability. Affinity and undaunted each contribute once per printed occurrence (CR 601.2f, 702.41, 702.125).
+
+A creature type chosen as an artifact enters can link a spell discount and an upkeep look (CR 205.3m, 607.2d, 614.12). The exact object and copy of its abilities supply the choice, including the last known choice for an ability already on the stack (CR 400.7, 608.2h, 607.5a). Only creature spells qualify for the discount. The upkeep look shows just the top card to its controller, and an accepted matching creature card is revealed publicly before moving to hand (CR 601.2f, 701.20).
+
+An attack bound to the greatest mana value among controlled artifacts reads their effective types and mana values once at resolution. The resulting power bonus expires during cleanup (CR 514.2). Expend can announce an optional artifact target while putting the ability on the stack. A conditional control grant tracks the exact source and its firing controller, so the grant ends if that player loses control and cannot return with a new source incarnation (CR 202.3, 603.3d, 608.2h, 611.2b, 611.2d, 700.14).

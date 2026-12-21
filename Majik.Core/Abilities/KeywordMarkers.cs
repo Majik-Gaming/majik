@@ -39,7 +39,7 @@ public static class KeywordMarkers
         "Indestructible", "Menace", "Defender", "First strike", "Double strike", "Flanking",
         "Shadow", "Horsemanship", "Fear", "Intimidate", "Skulk",
         "Plainswalk", "Islandwalk", "Swampwalk", "Mountainwalk", "Forestwalk", "Desertwalk",
-        "Wither", "Infect", "Toxic", Effects.UnleashReplacement.Keyword,
+        "Wither", "Infect", "Toxic", Effects.UnleashReplacement.Keyword, Effects.RiotReplacement.Keyword,
         Keywords.AscendRules.Keyword,
         "Hexproof", "Shroud", "Flash",
         "Convoke", "Delve", "Improvise",

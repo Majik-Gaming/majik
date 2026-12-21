@@ -70,7 +70,7 @@ public static class EntryCounters
         }
         foreach (var (type, amount) in Requested(WithIntrinsic(intent, permanent, lore)))
         {
-            var add = Intent(permanent, type, amount, controller);
+            var add = Intent(intent, permanent, type, amount, controller);
             if (bus == null) { placed.Add((type, amount)); continue; }
             Keep(placed, bus.Apply(add));
         }
@@ -94,7 +94,7 @@ public static class EntryCounters
             lore = await ReadAhead.ChooseAsync(permanent, final, controller, ctx).ConfigureAwait(false);
         foreach (var (type, amount) in Requested(WithIntrinsic(intent, permanent, lore)))
         {
-            var add = Intent(permanent, type, amount, controller);
+            var add = Intent(intent, permanent, type, amount, controller);
             if (bus == null) { placed.Add((type, amount)); continue; }
             Keep(placed, await bus.ApplyAsync(add, ctx).ConfigureAwait(false));
         }
@@ -192,9 +192,14 @@ public static class EntryCounters
         }
     }
 
-    private static CounterAddIntent Intent(Permanent permanent, CounterType type, int amount, Player? controller) =>
+    private static CounterAddIntent Intent(ZoneMoveIntent entry, Permanent permanent, CounterType type, int amount, Player? controller) =>
         // CR 122.6 — the player it enters under puts the counters it enters with.
-        new(permanent, type, amount) { EnteringController = controller ?? permanent.Owner, PutBy = controller ?? permanent.Owner };
+        new(permanent, type, amount)
+        {
+            EntryMove = entry,
+            EnteringController = controller ?? permanent.Owner,
+            PutBy = controller ?? permanent.Owner,
+        };
 
     private static void Keep(List<(CounterType Type, int Amount)> placed, CounterAddIntent? result)
     {

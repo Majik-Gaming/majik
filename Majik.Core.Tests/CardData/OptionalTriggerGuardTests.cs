@@ -49,7 +49,7 @@ public sealed class OptionalTriggerGuardTests(ITestOutputHelper output)
     }
 
     private static bool AsksOnResolution(TriggeredAbility trigger) => trigger.OptionalPrompt is not null
-        || OptionalTriggerBinder.OffersItsOwnPayment(trigger) || OffersLinkedCardChoice(trigger);
+        || OptionalTriggerBinder.OffersItsOwnResolutionChoice(trigger) || OffersLinkedCardChoice(trigger);
 
     private static bool OffersLinkedCardChoice(TriggeredAbility trigger) =>
         trigger.Program is TriggerProgram.FrameProgram

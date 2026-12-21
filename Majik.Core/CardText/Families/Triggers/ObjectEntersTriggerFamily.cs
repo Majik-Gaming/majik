@@ -11,6 +11,7 @@ namespace Majik.Core.CardText.Families;
 public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnters>
 {
     private const string Whenever = "Whenever ";
+    private const string When = "When ";
     private const string OrAnother = " or another ";
     private const string OneOrMore = "one or more ";
 
@@ -25,11 +26,13 @@ public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnt
     public TriggerDef.ObjectEnters? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (!text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
-        var rest = text[Whenever.Length..];
+        var saysWhen = text.StartsWith(When, StringComparison.Ordinal);
+        if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
+        var rest = text[(saysWhen ? When.Length : Whenever.Length)..];
 
         // "enters" or "enter", then where the controller is said when it is not in the noun phrase.
         var plural = rest.StartsWith(OneOrMore, StringComparison.Ordinal);
+        if (saysWhen && plural) return null;
         var verb = plural ? " enter" : " enters";
         var at = rest.LastIndexOf(verb, StringComparison.Ordinal);
         if (at <= 0) return null;
@@ -56,11 +59,12 @@ public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnt
         }
 
         return new TriggerDef.ObjectEnters(whose, read.What, read.Another, OrSelf: self is not null, OneOrMore: plural,
-            PrintedReference: self, Under: placed is not null);
+            PrintedReference: self, Under: placed is not null) { SaysWhen = saysWhen };
     }
 
     public string Render(TriggerDef.ObjectEnters node, IRenderer renderer) =>
-        Whenever + (ObjectEntersWords.Of(node) ?? throw new InvalidOperationException($"{Id} does not write {node}."));
+        (node.SaysWhen ? When : Whenever)
+        + (ObjectEntersWords.Of(node) ?? throw new InvalidOperationException($"{Id} does not write {node}."));
 
     // Nothing after the verb, " under your control" or " under an opponent's control"; false for any other words.
     private static bool TryUnder(string tail, out TriggerPlayer? whose)
@@ -70,7 +74,7 @@ public sealed class ObjectEntersTriggerFamily : INodeFamily<TriggerDef.ObjectEnt
     }
 }
 
-/// <summary>The words of an <see cref="TriggerDef.ObjectEnters"/> after "Whenever": the one place they are written.</summary>
+/// <summary>The words of an <see cref="TriggerDef.ObjectEnters"/> after "When" or "Whenever".</summary>
 internal static class ObjectEntersWords
 {
     internal const string UnderYou = " under your control";

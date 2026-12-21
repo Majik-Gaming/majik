@@ -606,7 +606,7 @@ public static class CostReduction
                     switch (abilities[i])
                     {
                         case CostModifierAbility { Definition.Lifetime: ModifierLifetime.Battlefield } modifier when modifier.Definition.Applies(
-                            new(card, caster, permanent, activePlayer), ref spellColors):
+                            new(card, caster, permanent, activePlayer, modifier.CopyEffect), ref spellColors):
                             var times = modifier.Definition.Amount?.Read(card, caster, allPlayers) ?? 1;
                             if (modifier.Definition.Operation == CostOperation.Increase)
                                 totalIncrease += modifier.Definition.Generic * times;

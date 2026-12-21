@@ -242,6 +242,7 @@ internal static class LiveDefinition
         Quantity.Constant q => q.Value,
         Quantity.CountOf { Selector: ZoneSelector zone } => Count(zone, scope),
         Quantity.GreatestPowerOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestPower(zone, scope) ?? 0,
+        Quantity.GreatestManaValueOf { Selector: ZoneSelector { Zone: ZoneType.Battlefield } zone } => GreatestManaValue(zone, scope),
         Quantity.UnspentMana q => q.Count(scope.You?.ManaPool.Counts ?? default),
         Quantity.LifeOfYou => LifeOf(scope.You),
         Quantity.GreatestCommanderManaValueOfYou => GreatestCommanderManaValue(scope.You),
@@ -427,6 +428,19 @@ internal static class LiveDefinition
                 var power = card.GetEffectivePower();
                 greatest = greatest is { } previous ? Math.Max(previous, power) : power;
             }
+        }
+        return greatest;
+    }
+
+    private static int GreatestManaValue(ZoneSelector selector, in LiveScope scope)
+    {
+        var greatest = 0;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.Battlefield.CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Permanent card && Picks(selector, scope, card))
+                    greatest = Math.Max(greatest, card.GetEffectiveManaValue());
         }
         return greatest;
     }
