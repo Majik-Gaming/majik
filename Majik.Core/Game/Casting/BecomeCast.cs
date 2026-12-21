@@ -92,7 +92,7 @@ internal sealed class BecomeCast : ICastStage
         var cast = new SpellCastEvent(spell);
         Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, cast,
             proposal.Targeting, context.LibraryTopSight);
-        // CR 603.2, 702.85b — one trigger for each instance given, beside the ones the spell's own text has.
+        // CR 603.2, 702.85c — one trigger for each instance given, beside the ones the spell's own text has.
         if (granted.Count > 0) caster.Game?.Services.Triggers.PublishCastKeywords(cast, granted);
 
         // CR 700.14, 603.3: a completed cast publishes the firings its mana

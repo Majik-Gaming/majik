@@ -9,14 +9,10 @@ using Majik.Core.Zones;
 namespace Majik.Core.Keywords;
 
 /// <summary>
-/// One instance of cascade (CR 702.85a) that a spell has because an effect gave it, as opposed to one the card
-/// prints (a printed cascade is the card's own trigger, for example <c>BloodbraidElfFactory</c>). "When you cast this
-/// spell, exile cards from the top of your library until you exile a nonland card whose mana value is less than this
-/// spell's mana value. You may cast that card without paying its mana cost if the resulting spell's mana value is less
-/// than this spell's mana value. Then put all cards exiled this way that weren't cast on the bottom of your library in
-/// a random order." The work is <see cref="CascadeAction.CascadeAsync"/>.
+/// One granted cascade ability on a spell (CR 702.85a). <see cref="CascadeAction.CascadeAsync"/>
+/// exiles to an eligible nonland hit, offers the free cast, and returns the remaining cards to the library.
 ///
-/// <para>Each instance is a triggered ability of its own (CR 702.85b), made for one cast: a spell with two grants
+/// <para>Each instance is a triggered ability of its own (CR 702.85c), made for one cast: a spell with two grants
 /// and a printed cascade has three, each with its own firing. The trigger holds the spell's mana value as it was cast
 /// (CR 202.3e: the value chosen for X is part of it, CR 601.2i), so it resolves with the same value after the spell has
 /// been countered or has otherwise left the stack (CR 608.2h). Like <see cref="StormHelper"/> it holds nothing of a

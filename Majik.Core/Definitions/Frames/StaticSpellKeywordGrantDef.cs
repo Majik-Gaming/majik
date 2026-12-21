@@ -15,7 +15,7 @@ public enum SpellOrigin { Hand }
 /// cast. When a spell becomes cast (CR 601.2i), after its costs are paid, every such ability the caster controls and that
 /// the permanent still has then (CR 613.1f) adds <see cref="Instances"/> instance(s) of the keyword to that spell if the
 /// spell matches <see cref="Filter"/> and was cast from <see cref="From"/>. A spell with an ability from another
-/// source, or from the card's own printed text, has one more instance for each (CR 702.85b). What the instance does is
+/// source, or from the card's own printed text, has one more instance for each (CR 702.85c). What the instance does is
 /// the keyword's own trigger (<see cref="Keywords.CascadeHelper"/>), which a source leaving afterwards does not undo
 /// (CR 113.7a).
 /// <para>"You" is the controller of the permanent now (CR 109.5), so a spell cast by anyone else gets nothing, and the
@@ -26,7 +26,7 @@ public enum SpellOrigin { Hand }
 /// <param name="Filter">The spells that qualify. Only the filters that read the spell alone are accepted.</param>
 /// <param name="From">The zone the spell is cast from.</param>
 /// <param name="Granted">The keyword given.</param>
-/// <param name="Instances">How many separate instances of it (CR 702.85b); the printed text gives one.</param>
+/// <param name="Instances">How many separate instances of it (CR 702.85c); the printed text gives one.</param>
 public sealed record StaticSpellKeywordGrantDef(
     CostSpellFilter Filter, SpellOrigin From, GrantedSpellKeyword Granted, int Instances = 1) : FrameDef
 {

@@ -35,7 +35,7 @@ internal static class CastKeywordGrants
                 {
                     if (abilities[j] is not StaticSpellKeywordGrantDef.Grant { Definition: var grant } || !grant.Gives(spell.Card, castFrom))
                         continue;
-                    // CR 702.85b — each instance triggers separately.
+                    // CR 702.85c — each instance triggers separately.
                     for (var n = 0; n < grant.Instances; n++)
                         (instances ??= []).Add(Build(grant.Granted, spell, caster));
                 }

@@ -24,7 +24,7 @@ using Spell = Majik.Core.Spells.Spell;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// "Enchantment spells you cast from your hand have cascade." (CR 604.1, 601.2i, 702.85a, 702.85b) played in real games
+/// "Enchantment spells you cast from your hand have cascade." (CR 604.1, 601.2i, 702.85a, 702.85c) played in real games
 /// through the cast pipeline: Wildsear, Scouring Maw gives each such spell one instance of cascade as it becomes cast,
 /// after its costs are paid. The grant is read once, at that moment, from the abilities the sources have then; the trigger
 /// it makes is the spell's own, so it outlives the source, the spell and the game it was made in.
@@ -112,7 +112,7 @@ public sealed partial class WildsearInAGameTests
     }
 
     [Theory]
-    [InlineData(Courser, "1WW", false, 1)]    // an enchantment creature spell is an enchantment spell (CR 205.4)
+    [InlineData(Courser, "1WW", false, 1)]    // an enchantment creature spell is an enchantment spell (CR 205.2b)
     [InlineData(Anthem, "GW", false, 1)]
     [InlineData(Pacifism, "1W", true, 1)]     // an Aura spell too
     [InlineData(Bear, "1G", false, 0)]
@@ -215,7 +215,7 @@ public sealed partial class WildsearInAGameTests
         LibraryOf(you).Skip(2).Should().BeEquivalentTo(["Forest", Anthem], "the exiled cards are put on the bottom, the hit with them");
     }
 
-    // CR 702.85b — each instance of cascade triggers separately: the printed one and one for each source that gives it.
+    // CR 702.85c — each instance of cascade triggers separately: the printed one and one for each source that gives it.
     [Fact]
     public async Task EachGivenInstanceAndThePrintedOneTriggerSeparately()
     {
