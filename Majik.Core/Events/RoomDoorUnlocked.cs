@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 
 namespace Majik.Core.Events;
@@ -21,4 +22,9 @@ public sealed class CreaturesHitPlayer(Player controller, Player damaged, IReadO
     /// <summary>The creatures that dealt the damage, for "one or more creatures [that are so] deal
     /// combat damage to a player".</summary>
     public IReadOnlyList<Permanent> Creatures { get; } = creatures;
+
+    /// <summary>The exact sources, effective subtypes and amounts when the damage was dealt.</summary>
+    internal IReadOnlyList<CreatureCombatHit> Hits { get; init; } = [];
 }
+
+internal readonly record struct CreatureCombatHit(ObjectRef Source, IReadOnlySet<CardSubtype> Subtypes, int Amount);

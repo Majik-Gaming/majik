@@ -1,0 +1,5 @@
+card	line	proved by	text
+Broodcaller Scourge	hash	0faaafc1cf3984e5	
+Broodcaller Scourge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Dragon 5/7
+Broodcaller Scourge	1	family:combat-keyword(flying)	Flying
+Broodcaller Scourge	2	family:triggered(grouped-damage-hand-entry;Whenever one or more Dragons you control deal combat damage to a player^ you may put a permanent card with mana value less than or equal to that damage from your hand onto the battlefield.)	Whenever one or more Dragons you control deal combat damage to a player, you may put a permanent card with mana value less than or equal to that damage from your hand onto the battlefield.

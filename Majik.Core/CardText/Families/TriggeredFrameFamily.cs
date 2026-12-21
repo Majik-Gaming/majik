@@ -126,6 +126,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             var frame = new TriggeredAbilityDef(trigger, opponentDamage);
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
         }
+        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+        {
+            if (word is not null || condition is not null || effect != GroupedDamageHandEntryPartition.Instruction) return null;
+            return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
+        }
         if (effect.StartsWith(OptionalDiscard, StringComparison.Ordinal))
         {
             if (word is not null || condition is not null
@@ -199,6 +204,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
+            ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (node.Effect is EffectDef.GainControl control
                 ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)

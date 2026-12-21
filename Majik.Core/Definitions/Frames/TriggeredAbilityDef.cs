@@ -361,6 +361,33 @@ public abstract partial record TriggerDef : IDefinitionData
             });
     }
 
+    /// <summary>CR 510.2, 603.2c. One firing per damaged player, saving the damage dealt by your creatures
+    /// of the printed subtype in that simultaneous occurrence.</summary>
+    public sealed record YourCreatureSubtypeGroupHitsAPlayer(CardSubtype Subtype) : TriggerDef
+    {
+        public CardSubtype Subtype { get; } = CreatureTypes.IsCreatureType(Subtype)
+            ? Subtype : throw new ArgumentOutOfRangeException(nameof(Subtype));
+
+        internal override string Words => YourCreatureSubtypeGroupHitsAPlayerTriggerFamily.Subject(Subtype)
+            + " deal combat damage to a player";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<CreaturesHitPlayer>((hit, ability) =>
+            {
+                if (ability is not TriggeredAbility firing
+                    || !ReferenceEquals(hit.Controller, Triggers.You(ability, builtFor))) return false;
+
+                var damage = 0;
+                foreach (var dealt in hit.Hits)
+                    if (dealt.Subtypes.Contains(Subtype)) damage += dealt.Amount;
+                if (damage == 0) return false;
+
+                firing.SetTriggeringPlayer(hit.Damaged);
+                firing.SetTriggeringAmount(damage);
+                return true;
+            });
+    }
+
     /// <summary>"Whenever you expend N" (CR 700.14, 603.2): the cast whose payment takes the mana you have spent on
     /// spells this turn from below N to N or more. N is the printed number.</summary>
     public sealed record Expend(int Threshold) : TriggerDef

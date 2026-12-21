@@ -118,6 +118,8 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
             + (t.PrintedReference is null ? ")" : $", {writer.Self(t.PrintedReference)})"),
         TriggerDef.YourCreatureSubtypeHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",
             $"new TriggerDef.YourCreatureSubtypeHitsAPlayer(CardSubtype.{t.Subtype})"),
+        TriggerDef.YourCreatureSubtypeGroupHitsAPlayer t => writer.Using("Majik.Core.Cards.Types",
+            $"new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.{t.Subtype})"),
         TriggerDef.YourCreaturesHitAPlayer t => writer.Filter(t.Creatures) is { } filter
             ? $"new TriggerDef.YourCreaturesHitAPlayer({filter})" : null,
         TriggerDef.EachCombat => "new TriggerDef.EachCombat()",
