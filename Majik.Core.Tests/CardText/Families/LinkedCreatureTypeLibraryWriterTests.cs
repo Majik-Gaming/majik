@@ -11,7 +11,6 @@ namespace Majik.Core.Tests.CardText.Families;
 public sealed class LinkedCreatureTypeLibraryWriterTests
 {
     private static readonly LinkedCreatureTypeLibraryFamily Family = new();
-    private static readonly IAbilitySourceWriter Writer = Family;
     private const string Choose = LinkedCreatureTypeLibraryFamily.ChooseType;
     private const string Discount = LinkedCreatureTypeLibraryFamily.ReduceCost;
     private const string Look = LinkedCreatureTypeLibraryFamily.Look;
@@ -27,7 +26,7 @@ public sealed class LinkedCreatureTypeLibraryWriterTests
             Family.TryRender(reading).Should().Be(line);
             Family.Uncite(Family.Cite(reading), card).Should().Be(reading);
             var frame = Family.Define(reading)!.Value.Should().ContainSingle().Which;
-            Writer.TryWriteAbility(frame, card.Name).Should().NotBeNull();
+            AbilitySource.Write(card.Name, 0, frame, AbilitySource.Writers).Call.Should().StartWith("WithAbility(");
             return frame;
         }).ToArray();
 

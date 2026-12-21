@@ -178,6 +178,8 @@ An effect that copies a spell calls `SpellCopier.PushCopyAsync`. The default pol
 
 `SpellCastOfChosenCreatureType` links to the creature type chosen as its source entered. It checks the source's controller and the announced spell's current subtype at the cast event (CR 601.2i, 603.2, 607.2d, 614.12). A kindred spell can qualify, and changeling contributes creature types on the stack (CR 308.2, 702.73a). With `CopyTriggeringSpell`, a match retains that exact stack occurrence for the firing, including its last-known face if the card leaves and is cast again. The same typed firing and spell programs restore that occurrence in a fork. The copy keeps the cast's targets and belongs to the firing's controller (CR 603.3a, 608.2h, 707.10).
 
+An enchantment entering as a copy makes its own creature-type choice for its copied trigger. A permanent that becomes a copy while already on the battlefield skips the entry choice. To qualify a later cast, the trigger requires a choice recorded for its installed copy effect (CR 607.5, 614.12, 707.2).
+
 ## Activating an ability (CR 602.2, 606; #4605)
 
 `ActivationPermission` checks that the source still has the activated or loyalty ability, that the ability works from its current zone, and that the player may activate it (CR 113.6, 602.2, 606.3). The controller activates abilities of permanents and objects on the stack, with the owner as the fallback when there is no controller. In other zones the owner activates. The priority offer and dispatch use the same permission check. The activation establishes permission during the announcement, before costs are determined and paid (CR 601.2e, 601.5, 602.2b). If control changes or the source leaves while the player pays, the locked costs still need to be payable.

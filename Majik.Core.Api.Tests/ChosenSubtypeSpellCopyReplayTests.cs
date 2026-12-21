@@ -3,7 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
-using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Spell = Majik.Core.Spells.Spell;
 using Majik.Core.Zones;
@@ -15,6 +14,7 @@ namespace Majik.Core.Api.Tests;
 public sealed class ChosenSubtypeSpellCopyReplayTests
 {
     private const int Seed = 61412;
+    private const string Reflections = "Reflections of Littjara";
 
     [Fact]
     public async Task ReplayReconstructsTheLinkedChoiceAndTheCopyOfTheReturnedSpell()
@@ -22,7 +22,7 @@ public sealed class ChosenSubtypeSpellCopyReplayTests
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
         var table = Position();
         using var game = table.Facade;
-        var source = Assert.Single(table.Alice.Zones.Hand.GetCards(), card => card.Name == "Copy Trigger Fixture");
+        var source = table.In(table.Alice, ZoneType.Hand, Reflections);
         var bear = table.In(table.Alice, ZoneType.Hand, "Grizzly Bears");
         var remand = table.In(table.Bob, ZoneType.Hand, "Remand");
         (Guid Trigger, Guid Spell)? identity = null;
@@ -84,15 +84,11 @@ public sealed class ChosenSubtypeSpellCopyReplayTests
 
         static LiveTable Position()
         {
-            var table = LiveTable.Create(new Seat(Hand: ["Grizzly Bears"], Battlefield: ["Island", "Forest", "Forest"]),
+            var table = LiveTable.Create(new Seat(Hand: [Reflections, "Grizzly Bears"],
+                    Battlefield: ["Island", "Island", "Island", "Island", "Island", "Forest", "Forest"]),
                 new Seat(Battlefield: ["Island", "Island"], Hand: ["Remand"], Library: ["Island"]));
             table.KeepOpeningHands = true;
             table.PreferNames.Add("Bear");
-            var source = DefinitionBuild.Build(CardDefinition.Enchantment("Copy Trigger Fixture", "{U}")
-                .WithAbility(new AsEntersChoiceDef())
-                .WithAbility(new TriggeredAbilityDef(new TriggerDef.SpellCastOfChosenCreatureType(),
-                    new EffectDef.CopyTriggeringSpell())), table.Alice);
-            table.Facade.Game.Place(table.Alice, source, ZoneType.Hand);
             return table;
         }
 
