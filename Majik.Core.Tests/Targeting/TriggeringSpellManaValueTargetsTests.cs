@@ -13,6 +13,7 @@ using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Tests.Helpers;
 using Majik.Core.ValueObjects;
+using Majik.Core.Tests.Multiplayer;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -67,6 +68,28 @@ public sealed class TriggeringSpellManaValueTargetsTests
         Assert.Equal(destination == ZoneType.Hand, game.Carol.Zones.Hand.GetCards().Contains(target));
         Assert.DoesNotContain(target, game.Bob.Zones.Hand.GetCards());
         Assert.Equal(ZoneType.Battlefield, higher.Zone);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Hammerhead Tyrant", 2, OpponentWordings.AnOpponent)]
+    public async Task HammerheadTyrantAtThreeSeatsOffersEitherOpponentAndReturnsToTheOwner()
+    {
+        using var game = new TestGame(carol: new());
+        var payer = game.Alice;
+        game.SetTurn(payer);
+        game.Place(payer, "Hammerhead Tyrant");
+        var bobs = game.Place(game.Bob, "Grizzly Bears");
+        var carols = (Permanent)game.Place(game.Carol, "Hill Giant");
+        game.Place(payer, "Grizzly Bears");
+        var offer = new TargetOffer(carols);
+
+        await CastDoubleX(game, payer, 2);
+        await Announce(game, payer, offer);
+        await game.ResolveAsync();
+
+        Assert.Equal(new object[] { bobs, carols }, Assert.Single(offer.Requests).LegalCandidates);
+        Assert.Contains(carols, game.Carol.Zones.Hand.GetCards());
+        Assert.Equal(ZoneType.Battlefield, bobs.Zone);
     }
 
     [Fact]
