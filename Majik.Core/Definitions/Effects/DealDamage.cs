@@ -26,9 +26,10 @@ public abstract partial record EffectDef
     {
         public DealDamage(Affected Recipient, QuantityDef Amount, Affected? Dealer = null)
         {
-            this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each or Affected.TriggeringPlayer
+            this.Recipient = Recipient is Affected.Target { JoinedSource: null } or Affected.Each
+                or Affected.TriggeringPlayer or Affected.TriggeringPermanentController
                 ? Recipient
-                : throw new ArgumentException("Damage requires an unjoined target, a group, or a player named by the firing.",
+                : throw new ArgumentException("Damage requires an unjoined target, a group, or a player identified by the firing.",
                     nameof(Recipient));
             this.Amount = Amount;
             this.Dealer = Dealer is null or Affected.TriggeringPermanent or Affected.Target { Distributive: false, JoinedSource: null }
@@ -86,16 +87,22 @@ public abstract partial record EffectDef
         {
             if (TrampleExcessToController) return null;
             if (Dealer is not null)
-                return Recipient is Affected.Target { JoinedSource: null, Distributive: false } && Players == DamagedPlayers.None
-                    && PrintedSource is null && Recipient.SourceIn(writer) is { } target
-                    && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower)
+            {
+                var hasTarget = Recipient is Affected.Target { JoinedSource: null, Distributive: false }
+                    && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower);
+                var hasController = Recipient is Affected.TriggeringPermanentController
+                    && Dealer is Affected.TriggeringPermanent && Amount is QuantityDef.Fixed;
+                return (hasTarget || hasController) && Players == DamagedPlayers.None
+                    && PrintedSource is null && Recipient?.SourceIn(writer) is { } recipient
                     && Amount.SourceIn(writer) is { } entrantAmount && Dealer.SourceIn(writer) is { } dealer
-                    ? $"new EffectDef.DealDamage({target}, {entrantAmount}, {dealer})"
+                    ? $"new EffectDef.DealDamage({recipient}, {entrantAmount}, {dealer})"
                     : null;
+            }
 
             if (Amount.SourceIn(writer) is not { } amount) return null;
             if (Recipient is Affected.Target && Amount is not QuantityDef.CountOf
-                || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.Target)) return null;
+                || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.TriggeringPermanentController
+                    or Affected.Target)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);
             if (who is null) return null;
             var members = new List<string>(2);

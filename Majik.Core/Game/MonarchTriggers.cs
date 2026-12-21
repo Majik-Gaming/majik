@@ -6,7 +6,6 @@ using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.StateMachine;
 using Majik.Core.Simulation;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Game;
 
@@ -92,10 +91,7 @@ internal static class MonarchTriggers
         {
             if (resolution is { Controller.Game: { } game, TriggeringObject: { } creature })
             {
-                // CR 608.2h, 400.7. A creature that returned is a new object.
-                var recipient = game.TryGet(creature.Object) is Permanent { Zone: ZoneType.Battlefield } current
-                    ? current.Controller
-                    : game.LastKnown(creature.Object)?.Controller;
+                var recipient = creature.BattlefieldControllerIn(game);
                 if (recipient is not null) game.BecomeMonarch(recipient);
             }
             return ValueTask.CompletedTask;

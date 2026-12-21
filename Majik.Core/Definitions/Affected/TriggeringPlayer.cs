@@ -14,4 +14,16 @@ public abstract partial record Affected
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Resolution.TriggeringPlayer is { HasLost: false } player ? [player] : [];
     }
+
+    /// <summary>The recipient is the named permanent's current or last known controller (CR 400.7, 608.2h).</summary>
+    internal sealed record TriggeringPermanentController : Affected
+    {
+        internal override bool OnlyWhileACreature => false;
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new Affected.TriggeringPermanentController()";
+
+        internal override IReadOnlyList<object> Resolve(EffectContext context) =>
+            context.Resolution.TriggeringObject is { } named && context.Controller.Game is { } game
+                && named.BattlefieldControllerIn(game) is { HasLost: false } player ? [player] : [];
+    }
 }
