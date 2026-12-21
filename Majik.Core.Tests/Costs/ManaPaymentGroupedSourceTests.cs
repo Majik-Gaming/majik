@@ -1570,26 +1570,29 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         Assert.Equal(1, mine.Counters.Count(CounterType.Mining));
     }
 
-    [Fact]
-    public async Task ADepartureCanRestoreTheColorOfCappedMana()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADepartureCanRestoreTheColorOfCappedMana(bool overabundance)
     {
         using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
         var payer = game.Alice;
         await game.EnterAsync(game.Bob, "Damping Sphere");
+        if (overabundance) await game.EnterAsync(game.Bob, "Overabundance");
         var swamp = Place(game, "Swamp").Single();
         swamp.Tap();
-        var sacrifice = new Land("Sacrificing Swamp", subtypes: [CardSubtype.Swamp]);
-        sacrifice.AddAbility(new ManaAbility(sacrifice, payer, ManaCost.Parse("{C}"),
-            canActivateCheck: null, additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(sacrifice))
-        { CostSacrificesOnlyItsSource = true });
-        game.Enter(payer, sacrifice);
-        var wastes = Place(game, "Wastes").Single();
+        var sacrifice = Place(game, "Swamp").Single();
+        game.Services.Effects.Register(TypeEffects.Animation(sacrifice, []));
+        game.Services.Effects.Register(PtEffects.AnimatedBasePt(sacrifice, 2, 2, true));
+        sacrifice.Tap();
+        var tower = Place(game, "Phyrexian Tower").Single();
+        var wastes = Place(game, "Wastes", 2);
         var coffers = Place(game, "Cabal Coffers").Single();
 
-        // Two Swamps would give Coffers {B}{B}, capped to {C}. The sacrifice
-        // both helps fund Coffers and makes its produced {B} escape the cap.
+        // Before the sacrifice, both producers' two {B} are capped to {C}.
+        // Only Coffers can produce {B} once Tower has removed a tapped Swamp.
         var request = TestPayments.Request(payer, "{B}");
-        var plan = request.PlanFrom([coffers, wastes, sacrifice]);
+        var plan = request.PlanFrom([coffers, tower, .. wastes]);
         Assert.True(Payment.Validate(request.Cost, plan, request.Context).IsValid);
         Assert.Equal(coffers.Ref, plan.Activations.Last().Source);
         Assert.Equal(ZoneType.Battlefield, sacrifice.Zone);

@@ -886,6 +886,7 @@ Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Api.Tests	class	DeckCardB
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Ability registration dependencies preserve ordered mana triggers
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	Resolved type changes preserve complete named and automatic Forest payments
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Scoped reads preserve the actual remote payment offer and named plan
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.BloodMoonInAGameTests	-	Stable opening land subtypes preserve both automatic and named payments
 Majik.Core/CardData/Factories/WerewolfPackLeaderFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	A resolved subtype change does not block a later two-Forest cast
 Majik.Core/CardData/Factories/TezzeretsTouchFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	An opposing animated artifact preserves legal Forest payments
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PromptAnswerDataTests	-	Fixed false conditions never appear as priced mana abilities

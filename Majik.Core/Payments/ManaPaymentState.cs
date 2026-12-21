@@ -394,6 +394,20 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             card => IsUnavailable(card) || Tapped.Contains(card) || Reserved(spend?.Tapped, card), spend.Value.ObjectNominations);
     }
 
+    private bool KeepsIntrinsicMana(Permanent land, CardSubtype basic)
+    {
+        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false, intrinsicLandManaOnly: true, intrinsicSubtype: basic);
+        if (types is null) return true;
+        const CharacteristicSet facts = CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes;
+        if (!types.IsKnown(land.Ref, facts) || !types.View.TryGet(land.Ref, out var row)
+            || row.Controller != Payer.Ref || !row.Types.Contains(CardType.Land)) return false;
+        if (row.Subtypes.Contains(basic)) return true;
+
+        // #4479: the live and projected layers can disagree on an opening subtype.
+        // Keep the live offer when the prefix could not change the early layers.
+        return CounterChanges.IsEmpty && StableTypeEffects(Payer, Unavailable, counters: null);
+    }
+
     public IEnumerable<(IManaAbility Step, ManaPaymentState After)> Advance(IManaAbility ability,
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
@@ -402,11 +416,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
-        if (original?.GivenBy is { } basic && source is Permanent land
-            && CharacteristicView(Sublayer.Type, needsBoardFacts: false, intrinsicLandManaOnly: true, intrinsicSubtype: basic) is { } types
-            && (!types.IsKnown(land.Ref, CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes)
-                || !types.View.TryGet(land.Ref, out var row) || row.Controller != Payer.Ref
-                || !row.Types.Contains(CardType.Land) || !row.Subtypes.Contains(basic))) yield break;
+        if (original?.GivenBy is { } basic && source is Permanent land && !KeepsIntrinsicMana(land, basic)) yield break;
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;
