@@ -1,9 +1,11 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Combat;
 using AttackerDeclaration = Majik.Core.Players.Agents.AttackerDeclaration;
 using BlockerDeclaration = Majik.Core.Players.Agents.BlockerDeclaration;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -62,6 +64,12 @@ public sealed class NinjutsuInAGameTests
         var ninja = (Permanent)game.Place(alice, Ninja, ZoneType.Hand);
         Lands(game, alice, "Island", 2);
         var attacks = game.Record<CreatureAttacksEvent>();
+        var arrivals = new List<(Attack? Attack, bool Tapped)>();
+        game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (ReferenceEquals(e.Card, ninja) && e.ToZone == ZoneType.Battlefield)
+                arrivals.Add((game.Game.Combat?.AttackOf(ninja), ninja.IsTapped));
+        });
         var script = game.Script(alice);
         script.QueueAttackers(Attack(bob, memnite));
         var offeredBeforeBlocks = true;
@@ -105,6 +113,9 @@ public sealed class NinjutsuInAGameTests
         resolved.Tapped.Should().BeTrue("it enters tapped (CR 702.49a)");
         resolved.Attacked.Should().BeSameAs(bob, "it attacks what the returned creature attacked (CR 702.49c)");
         resolved.Unblocked.Should().BeTrue("a creature put attacking after blockers are declared is unblocked");
+        arrivals.Should().ContainSingle().Which.Should().Be(
+            (new Attack(ninja.Ref, AttackTarget.Player(bob), Declared: false), true),
+            "the move occurrence sees the exact new object already tapped and attacking (CR 508.4)");
         attacks.Select(a => a.Attacker).Should().Equal([memnite], "the Ninja was never declared as an attacker (CR 508.4)");
         bob.LifeTotal.Should().Be(18, "the Ninja dealt 2; Memnite dealt none");
         ninja.Zone.Should().Be(ZoneType.Battlefield);

@@ -1277,3 +1277,10 @@ Majik.Core/Abilities/Triggers.cs	Majik.Core.Tests	class	Simulation.FrameTriggers
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.FrameTriggersInAForkTests	-	CR 202.3: announced mana value survives recasts and nested forks
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Payment paths carry life, prevention and effective creatures together
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	Rebind explicit payment after sequential damage
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.DefendingPlayerGuardTests	-	CR 802.2: a destination choice belongs to one entrant
+Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	-	CR 508.4: entry observers see the new attack
+Majik.Core/Keywords/Ninjutsu.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	-	CR 702.49c: ninjutsu enters attacking the named defender
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.MyriadInAGameTests	-	CR 702.116: apply the batch's statics before assigning attacks
+Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: record copied spell payments before registering arrivals

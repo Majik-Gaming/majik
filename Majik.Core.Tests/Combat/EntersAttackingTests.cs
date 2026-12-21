@@ -2,6 +2,8 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
+using Majik.Core.Counters;
+using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -130,6 +132,157 @@ public sealed class EntersAttackingTests
 
         ninja.IsTapped.Should().BeTrue();
         LiveAttack.DefenderOf(ninja).Should().BeNull("CR 508.4b");
+    }
+
+    [Fact]
+    public async Task PhysicalEntryReoffersAfterAChosenDefenderBlinks()
+    {
+        var walker = Walker(_carol);
+        var entrant = (Permanent)_game.Place(_alice, "Grizzly Bears", ZoneType.Hand);
+        var zones = _game.Services.Zones;
+        AliceAttacks();
+        var choices = 0;
+        var agent = new Chooses(_ =>
+        {
+            if (++choices != 1) return _carol;
+            zones.MoveCard(walker, ZoneType.Battlefield, ZoneType.Exile);
+            zones.MoveCard(walker, ZoneType.Exile, ZoneType.Battlefield, _carol);
+            return walker;
+        });
+        var arrivals = new List<Attack?>();
+        _game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (ReferenceEquals(e.Card, entrant) && e.ToZone == ZoneType.Battlefield)
+                arrivals.Add(Combat?.AttackOf(entrant));
+        });
+
+        await EntersAttacking.PutAsync(Resolving(agent), entrant, ZoneType.Hand, _alice);
+
+        agent.Offered.Should().HaveCount(2);
+        arrivals.Should().Equal(new Attack(entrant.Ref, AttackTarget.Player(_carol), Declared: false));
+        entrant.IsTapped.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task PhysicalEntryDoesNotMoveANewHandIncarnation()
+    {
+        var entrant = (Permanent)_game.Place(_alice, "Grizzly Bears", ZoneType.Hand);
+        var origin = entrant.Ref;
+        var zones = _game.Services.Zones;
+        AliceAttacks();
+        var agent = new Chooses(_ =>
+        {
+            zones.MoveCard(entrant, ZoneType.Hand, ZoneType.Exile);
+            zones.MoveCard(entrant, ZoneType.Exile, ZoneType.Hand);
+            return _bob;
+        });
+
+        await EntersAttacking.PutAsync(Resolving(agent), entrant, ZoneType.Hand, _alice);
+
+        agent.Offered.Should().ContainSingle();
+        entrant.Ref.Should().NotBe(origin);
+        entrant.Zone.Should().Be(ZoneType.Hand);
+        PutAttacking().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task PhysicalEntryAppliesRiotAndCanAttackABattleTheChosenOpponentProtects()
+    {
+        var script = _game.Script(_alice);
+        script.QueueChoice(_ => [_carol]);
+        var battle = (Permanent)await _game.EnterAsync(_alice, "Invasion of Gobakhan // Lightshield Array");
+        var entrant = (Permanent)_game.Place(_alice, "Skarrgan Hellkite", ZoneType.Hand);
+        AliceAttacks();
+        script.QueueChoice(_ => [battle]);
+        script.QueueYesNo(true);
+        var arrivals = new List<(Attack? Attack, int Counters)>();
+        _game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (ReferenceEquals(e.Card, entrant) && e.ToZone == ZoneType.Battlefield)
+                arrivals.Add((Combat?.AttackOf(entrant), entrant.Counters.Count(CounterType.PlusOnePlusOne)));
+        });
+
+        await EntersAttacking.PutAsync(Resolving(script), entrant, ZoneType.Hand, _alice);
+
+        arrivals.Should().Equal((new Attack(entrant.Ref, AttackTarget.Battle(battle, _carol), Declared: false), 1));
+        LiveAttack.DefenderOf(entrant).Should().BeSameAs(battle);
+        entrant.IsTapped.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PhysicalEntryAttachesOnlyACommittedBattlefieldMove(bool redirect)
+    {
+        var entrant = (Permanent)_game.Place(_alice, "Grizzly Bears", ZoneType.Hand);
+        if (redirect) _game.Place(_bob, "Containment Priest");
+        AliceAttacks();
+
+        await EntersAttacking.PutAsync(Resolving(), entrant, ZoneType.Hand, _alice, defender: _carol);
+
+        if (redirect)
+        {
+            entrant.Zone.Should().Be(ZoneType.Exile);
+            PutAttacking().Should().BeEmpty();
+        }
+        else
+        {
+            entrant.Zone.Should().Be(ZoneType.Battlefield);
+            PutAttacking().Should().Equal(entrant);
+            LiveAttack.DefenderOf(entrant).Should().BeSameAs(_carol);
+        }
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task EntryObserversSeeAnAttackerOnlyWhenTheEntrantHasDevotion(bool devoted, bool copy)
+    {
+        const string name = "Heliod, Sun-Crowned";
+        if (devoted)
+            _game.Place(_alice, new Creature("Devotion witness", "{W}{W}{W}{W}", 1, 1));
+        var original = (Permanent)_game.Place(_alice, name, copy ? ZoneType.Battlefield : ZoneType.Hand);
+        AliceAttacks();
+        var arrivals = new List<(Permanent Entrant, Attack? Attack)>();
+        _game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
+        {
+            if (e.Card is Permanent entrant && entrant.Name == name && e.ToZone == ZoneType.Battlefield)
+                arrivals.Add((entrant, Combat?.AttackOf(entrant)));
+        });
+
+        if (copy)
+            await EntersAttacking.CreateMyriadCopiesAsync(Resolving(), Combat!, original, _alice, new HashSet<Player> { _carol });
+        else
+            await EntersAttacking.PutAsync(Resolving(), original, ZoneType.Hand, _alice, defender: _carol);
+
+        var (arrived, attack) = Assert.Single(arrivals);
+        arrived.IsTapped.Should().BeTrue();
+        arrived.IsEffectivelyCreature().Should().Be(devoted);
+        attack.Should().Be(devoted ? new Attack(arrived.Ref, AttackTarget.Player(_carol), Declared: false) : null);
+    }
+
+    [Fact]
+    public async Task AnEntryNotificationCannotAssignAnAttackToTheReturnedObject()
+    {
+        var entrant = (Permanent)_game.Place(_alice, "Grizzly Bears", ZoneType.Hand);
+        AliceAttacks();
+        ObjectRef? committed = null;
+        entrant.ZoneChanged += (from, to) =>
+        {
+            if (from != ZoneType.Hand || to != ZoneType.Battlefield || committed is not null) return;
+            committed = entrant.Ref;
+            _game.Services.Zones.MoveCard(entrant, ZoneType.Battlefield, ZoneType.Hand);
+            _game.Services.Zones.MoveCard(entrant, ZoneType.Hand, ZoneType.Battlefield);
+        };
+
+        await EntersAttacking.PutAsync(Resolving(), entrant, ZoneType.Hand, _alice, defender: _carol);
+
+        committed.Should().NotBeNull();
+        entrant.Zone.Should().Be(ZoneType.Battlefield);
+        entrant.Ref.Should().NotBe(committed);
+        PutAttacking().Should().BeEmpty();
     }
 
     [Fact]
