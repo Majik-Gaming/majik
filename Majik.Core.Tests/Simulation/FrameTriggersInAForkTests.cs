@@ -154,6 +154,10 @@ public sealed class FrameTriggersInAForkTests
         // CR 503.1a, 603.2
         ["YourStep"] = new(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.GainLife(new QuantityDef.Fixed(2)),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Alice))),
+        // CR 503.1a, 603.3a: a third seat's upkeep creates the bearer controller's Saproling.
+        [nameof(TriggerDef.EachUpkeep)] = new(new TriggerDef.EachUpkeep(),
+            new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 1, 1, ManaColor.Green, Seq.Of(CardSubtype.Saproling), default),
+            (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.Upkeep, game.Carol))),
         // CR 505.1, 603.3a: a main-phase firing carries its controller and mana source.
         ["YourMainPhase"] = new(new TriggerDef.YourMainPhase(), new EffectDef.AddFixedMana("{G}{G}"),
             (game, _) => Evaluate(game, new StepStartedEvent(StepStateType.PostCombatMain, game.Alice))),
@@ -169,6 +173,19 @@ public sealed class FrameTriggersInAForkTests
                 var creature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
                 game.AddMana(game.Alice, "1G");
                 (await game.CastAsync(game.Alice, creature)).Should().BeTrue();
+                Kill(game, bearer);
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }),
+        // CR 202.3, 601.2i: the hand cast supplies a fixed amount even after the source and spell leave.
+        [nameof(TriggerDef.SpellCastFromHand)] = new(new TriggerDef.SpellCastFromHand(),
+            new EffectDef.GainLife(QuantityDef.Of(3)), async (game, bearer) =>
+            {
+                var creature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+                game.AddMana(game.Alice, "1G");
+                (await game.CastAsync(game.Alice, creature)).Should().BeTrue();
+                game.Services.Triggers.WaitingOrDelayed.Cast<TriggeredAbility>().Should().ContainSingle()
+                    .Which.TriggeringAmount.Should().Be(2);
                 Kill(game, bearer);
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
@@ -545,6 +562,8 @@ public sealed class FrameTriggersInAForkTests
             }
             if (shape.When is TriggerDef.FirstAttacksSelf)
                 carried.TriggeringAttack!.Attacked.Should().BeSameAs(copy.Game.Players[1]);
+            if (shape.When is TriggerDef.SpellCastFromHand)
+                carried.TriggeringAmount.Should().Be(firing.TriggeringAmount);
             // The firing is the one it was: the same identity, the same controller, none of the copy's own.
             (carried.Id, carried.Timestamp, carried.ReplayTriggerSlot).Should().Be((firing.Id, firing.Timestamp, firing.ReplayTriggerSlot));
             carried.ControllerWhenTriggered.Should().BeSameAs(copy.Game.Players[0]);

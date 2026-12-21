@@ -20,8 +20,8 @@ public partial class Card : ICard
     private ZoneType _zone;
 
     // CR 400.7 — everything that belongs to the object this card is now and
-    // not to the card. The Zone setter replaces it on every zone change
-    // (ObjectState.CarryOver); nothing here is reset anywhere else.
+    // not to the card. Zone changes and the reorder of a revealed library
+    // card (CR 701.20d) replace it through ObjectState.CarryOver.
     private ObjectState? _object;
 
     private protected ObjectState CurrentObject => _object ??= new ObjectState();
@@ -153,6 +153,15 @@ public partial class Card : ICard
     private void BecomeNewObject(ZoneType from, ZoneType to)
     {
         _object = _object is { } old ? ObjectState.CarryOver(old, from, to, this as Permanent) : null;
+    }
+
+    /// <summary>CR 701.20d–e. A reordered reveal or look ends the whole object, including all
+    /// its sight grants. It never entered another zone, so there is no move, entry stamp or trigger.</summary>
+    internal void ReorderRevealedLibraryCard()
+    {
+        ZoneChangeCount++;
+        BecomeNewObject(ZoneType.Library, ZoneType.Library);
+        ((this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects)?.BumpGeneration();
     }
 
     /// <summary>CR 708.8 — <paramref name="other"/> and this are one object
@@ -428,6 +437,10 @@ public partial class Card : ICard
         {
             return;
         }
+        // CR 613.1b, 702.131d. Rebinding a static ability temporarily removes
+        // its old effect. Only the fully rebound board can grant the blessing.
+        using var change = !ReferenceEquals(previous, controller) && Zone == ZoneType.Battlefield
+            ? Primitives.Fx.ChangeTogether(this) : null;
         _controller = controller;
         if (!ReferenceEquals(previous, controller))
         {
@@ -496,7 +509,13 @@ public partial class Card : ICard
     /// <summary>Bind this copy's behaviour now if it was deferred (#4148).</summary>
     internal void MaterializeBehaviour()
     {
-        if (_pendingBehaviour is { } r) RebindBehaviour(r);
+        if (_pendingBehaviour is not { } rebinder) return;
+        // RelinkReferences already gave this copy its own grants. A look or reveal
+        // may also have started here before the first read of the card's abilities.
+        // Its live scope must still be able to identify and dispose those grants.
+        var grants = Reveals;
+        RebindBehaviour(rebinder);
+        if (grants is not null) CurrentObject.Reveals = grants;
     }
 
     /// <summary>
@@ -612,7 +631,8 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 400.7 — how many times this card has changed zones. An object that
+    /// CR 400.7, 701.20d — this card's incarnation. It advances on a zone change
+    /// and when a revealed library card is reordered. An object that
     /// moves from one zone to another becomes a new object with no memory of
     /// its previous existence, so a spell or ability that captured the count
     /// when it targeted the card can tell that a card back in the same zone
@@ -773,7 +793,13 @@ public partial class Card : ICard
         // every permanent in a game, bumping its generation here
         // invalidates the whole memoization cache on any zone change.
         if (enchant is not null && this is Permanent aura) aura.AttachAura(enchant);
-        ((this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects)?.BumpGeneration();
+        var layers = (this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects;
+        if (layers is not null)
+        {
+            if (value == ZoneType.Battlefield && previousZone != value && layers.NeedsAscendMarker && HasRawAscendMarker)
+                layers.NotePossibleAscend();
+            layers.BumpGeneration();
+        }
         // CR 113.6b, 611.3a, 400.7 — registrations follow the zone where the ability functions.
         if (!deferEntryNotification && previousZone != value) NotifyZoneChange(previousZone, value);
         if (previousZone != value && (previousZone == ZoneType.Battlefield || value == ZoneType.Battlefield))
@@ -3033,6 +3059,8 @@ public partial class Card : ICard
 
         if (_pendingBehaviour is not null) MaterializeBehaviour();
         _abilities.Add(ability);
+        if (this is Permanent ascendant && Keywords.AscendRules.IsMarker(ability))
+            (ascendant.ActiveEffects ?? Owner?.Game?.Services.Effects)?.NotePossibleAscend();
         if (ability is ConditionalSelfGrant grant && this is Permanent bearer)
         {
             (_selfGrants ??= []).Add(grant);

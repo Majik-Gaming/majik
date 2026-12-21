@@ -1,0 +1,4 @@
+card	line	proved by	text
+Frontier Guide	hash	3b205cca09dcf48d	
+Frontier Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Scout 1/1
+Frontier Guide	1	family:land-search-activation(tapped;{3}{G}+{T};basic land;it)	{3}{G}, {T}: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

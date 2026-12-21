@@ -54,7 +54,8 @@ internal sealed class BecomeCast : ICastStage
         if (alternative is not SplitCardCastCost { Fused: true })
             spell.ModalPlay = ModalResolutionTrace.Capture(card, caster, definition.Modes.Count, proposal.Modes);
         // CR 601.2a — the spell keeps the id it was shown under while being cast.
-        if (context.Stack.FindCast(card) is { } inProgress) spell.Id = inProgress.Id;
+        var inProgress = context.Stack.FindCast(card);
+        if (inProgress is not null) spell.Id = inProgress.Id;
 
         if (definition.TargetRequests.Count > 0)
             spell.RetargetRequests = SpellProgram.RequestsByPosition(definition, proposal.Modes);
@@ -89,7 +90,7 @@ internal sealed class BecomeCast : ICastStage
         // with nothing published in between.
         context.Stack.EndCast(card);
         // CR 601.2i — commit the cast and the target announcement made at CR 601.2c.
-        var cast = new SpellCastEvent(spell);
+        var cast = new SpellCastEvent(spell, inProgress?.AnnouncedManaValue);
         Majik.Core.Stack.OntoTheStack.Put(context.Stack, spell, context.Events, cast,
             proposal.Targeting, context.LibraryTopSight);
         // CR 603.2, 702.85c — one trigger for each instance given, beside the ones the spell's own text has.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunbird's Invocation	hash	949b84261de28444	
+Sunbird's Invocation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Enchantment
+Sunbird's Invocation	1	family:triggered(hand-cast-library-reveal;Whenever you cast a spell from your hand^ reveal the top X cards of your library^ where X is that spell's mana value. You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put the rest on the bottom of your library in a random order.)	Whenever you cast a spell from your hand, reveal the top X cards of your library, where X is that spell's mana value. You may cast a spell with mana value X or less from among cards revealed this way without paying its mana cost. Put the rest on the bottom of your library in a random order.

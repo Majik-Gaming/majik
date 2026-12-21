@@ -455,6 +455,16 @@ public abstract partial record TriggerDef : IDefinitionData
         };
     }
 
+    /// <summary>CR 601.2a, 603.2. A spell its source's controller actually cast from their hand.</summary>
+    public sealed record SpellCastFromHand : TriggerDef
+    {
+        internal override string Words => "you cast a spell from your hand";
+
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            new EventTriggerCondition<SpellCastEvent>((cast, ability) => cast.FromHand
+                && ReferenceEquals(cast.Spell.Controller, Triggers.You(ability, builtFor)));
+    }
+
     /// <summary>A permanent you control becomes a target of a spell or ability an opponent controls (CR 115.7, 603.2c).</summary>
     public sealed record BecomesTarget(ObjectFilter What) : TriggerDef
     {
@@ -473,6 +483,16 @@ public abstract partial record TriggerDef : IDefinitionData
             new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.BeginningOfCombat);
 
         internal override string Words => "beginning of each combat";
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
+    }
+
+    /// <summary>The beginning of upkeep on any active player's turn (CR 503.1a, 603.2).</summary>
+    public sealed record EachUpkeep : TriggerDef
+    {
+        private static readonly ITriggerCondition Condition =
+            new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.Upkeep);
+
+        internal override string Words => "beginning of each upkeep";
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Condition;
     }
 

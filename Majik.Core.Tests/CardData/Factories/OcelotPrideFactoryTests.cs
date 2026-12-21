@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -114,27 +115,16 @@ public class OcelotPrideFactoryTests
     [Fact]
     public void OcelotPride_Attack_WithCitysBlessing_CreatesTwoCatTokens()
     {
-        // CR 702.131 — once the controller has had 10+ permanents the
-        // city's blessing latches, and the attack trigger creates two 1/1
-        // Cat tokens instead of one.
-        var alice = new Player("Alice", 20);
-        for (var i = 0; i < 10; i++)
-        {
-            var dummy = new Creature($"Dummy {i}", "{0}", 1, 1)
-            {
-                Owner = alice,
-                Controller = alice,
-            };
-            dummy.SetZone(ZoneType.Battlefield);
-            alice.Zones.Battlefield.AddCard(dummy);
-        }
-        alice.EvaluateCitysBlessing();
-        alice.HasCitysBlessing.Should().BeTrue(
-            "10 permanents pushes the controller past the Ascend threshold (CR 702.131)");
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var witness = new Creature("Ascend witness", "{1}", 1, 1);
+        witness.AddAbility(new KeywordAbility("Ascend", witness, alice));
+        game.Place(alice, witness);
+        for (var i = 0; i < 9; i++) game.Place(alice, "Forest");
+        alice.HasCitysBlessing.Should().BeTrue();
 
         var ocelot = OcelotPrideFactory.Create(alice);
-        alice.Zones.Battlefield.AddCard(ocelot);
-        ocelot.SetZone(ZoneType.Battlefield);
+        game.Place(alice, ocelot);
 
         var attack = ocelot.Abilities.OfType<TriggeredAbility>()
             .Single(t => t.IsTriggered(new CreatureAttacksEvent(ocelot, alice)));

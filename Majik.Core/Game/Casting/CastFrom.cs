@@ -17,9 +17,9 @@ namespace Majik.Core.Game.Casting;
 /// <para>Whether a card has the cost proposed at all is <see cref="CastCosts"/>'
 /// question, a step later (CR 601.2b).</para>
 /// <para>Asked by <see cref="ProposeTheSpell"/>, so by the priority offer's dry
-/// run and by every proposed cast alike. A cast an effect makes while it
-/// resolves (cascade, suspend; CR 608.2g) does not come here: the effect is its
-/// permission and chose the card.</para>
+/// run and by every proposed cast alike. A resolving effect supplies
+/// permission for the card it chose (CR 608.2g). A revealed-library permission
+/// names that exact object, including when its cast uses a back face.</para>
 /// </summary>
 internal static class CastFrom
 {
@@ -39,9 +39,14 @@ internal static class CastFrom
             return $"Cannot cast {card.Name}: only your own commander is cast from the command zone (CR 903.8).";
         }
 
-        // CR 601.3e — from a library only because a continuous effect grants it
-        // (Mystic Forge, Bolas's Citadel).
-        if (card.Zone == ZoneType.Library && !(proposal.WhileResolving && alternative is FaceDownCastCost)
+        // CR 601.3e, 608.2g. A resolving reveal authorizes only its original library object.
+        if (proposal.RevealedLibraryObject is { } revealed)
+        {
+            if (!proposal.WhileResolving || card is not Card { Zone: ZoneType.Library, HeldBy: { } library } chosen
+                || !ReferenceEquals(library, caster.Zones.Library) || (chosen.BackFaceOf ?? chosen).Ref != revealed)
+                return $"Cannot cast {card.Name}: it is no longer the revealed card in your library (CR 400.7, 701.20d).";
+        }
+        else if (card.Zone == ZoneType.Library && !(proposal.WhileResolving && alternative is FaceDownCastCost)
             && !LibraryTopPlayPermissions.MayCastTopCard(caster, card))
         {
             return $"Cannot cast {card.Name}: no effect lets you cast it from the top of your library (CR 601.3e).";

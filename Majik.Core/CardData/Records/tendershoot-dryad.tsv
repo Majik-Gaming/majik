@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tendershoot Dryad	hash	d1b24a49e37fcae5	
+Tendershoot Dryad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Dryad 2/2
+Tendershoot Dryad	1	family:permanent-ascend(this)	Ascend
+Tendershoot Dryad	2	family:triggered(each-upkeep-saproling;At the beginning of each upkeep^ create a 1/1 green Saproling creature token.)	At the beginning of each upkeep, create a 1/1 green Saproling creature token.
+Tendershoot Dryad	3	family:blessed-subtype-bonus(Saproling +2/+2)	Saprolings you control get +2/+2 as long as you have the city's blessing.

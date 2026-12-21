@@ -14,7 +14,7 @@ namespace Majik.Core.Game;
 /// A split half or an adventure is the card itself read as that face
 /// (<see cref="Card.CastFace"/>, cleared as the cast ends). A modal
 /// double-faced card's back face is a separate object that stands in for it
-/// (<see cref="StandIn"/>), which <see cref="Reverse"/> removes.
+/// (<see cref="StandIn"/>), which the same checkpoint removes on reversal.
 /// </para>
 /// </summary>
 internal sealed class CastCheckpoint
@@ -45,6 +45,18 @@ internal sealed class CastCheckpoint
         ZoneService.StandInFace(_card!, face);
     }
 
+    /// <summary>CR 712.8a, 732.1. Give back the physical front if the proposal
+    /// never reached the journal or returned the stand-in without moving it.
+    /// Once the front is back, later cleanup leaves its current position and
+    /// identity alone (CR 701.20d).</summary>
+    public bool ReverseStandIn()
+    {
+        if (_face is not { } face || _zone is null || !ReferenceEquals(face.HeldBy, _zone)) return false;
+        ZoneService.RemoveStandInFace(face, _zone, _index);
+        _card!.ForgetReversedCast(_before!);
+        return true;
+    }
+
     /// <summary>
     /// The attempt is over without the spell on the stack. A card that was
     /// moved to the stack has already been moved back by the cast flow; this
@@ -60,10 +72,7 @@ internal sealed class CastCheckpoint
             if (_card.Zone is not (ZoneType.Stack or ZoneType.Battlefield)) _card.ForgetReversedCast(before);
             return;
         }
-        if (_face is { } face && ReferenceEquals(face.HeldBy, _zone))
-        {
-            ZoneService.RemoveStandInFace(face, _zone, _index);
-        }
+        if (ReverseStandIn()) return;
         // A cast from a back-face object itself: the move back made it the
         // card it stood for (CR 712.8a).
         var card = ReferenceEquals(_card.HeldBy, _zone) ? _card : ZoneService.StandsFor(_card);

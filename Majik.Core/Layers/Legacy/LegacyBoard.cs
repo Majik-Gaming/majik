@@ -400,7 +400,7 @@ internal static class LegacyBoard
         IReadOnlyDictionary<PlayerRef, int>? omittedCommanderManaValues = null) =>
         new(objects.Select(o => o.ToBoardObject()),
             game.Players.Select(p => new BoardPlayer(p.Ref, p.LifeTotal, p.SpellsCastThisTurn, p.ManaPool.Counts, p.HasMaxSpeed,
-                p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p))))
+                p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p), p.HasCitysBlessing)))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             CreatureTypes = EveryCreatureType.Value,

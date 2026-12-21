@@ -86,7 +86,7 @@ internal sealed class PaidCosts
         foreach (var card in moved.Select(was => was.Card).Concat(made))
             if (card.Zone == ZoneType.Battlefield) card.NotifyZoneChange(ZoneType.Battlefield, ZoneType.None);
 
-        var held = _zones.Select(z => (z.Zone, Cards: z.Zone.Type == ZoneType.Library && Changed(z.Zone, z.Cards)
+        var held = _zones.Select(z => (z.Zone, Cards: z.Zone.Type == ZoneType.Library
             ? z.Zone.CardsView.ToArray()
             : kept.Count == 0 ? z.Cards
             : [.. z.Cards.Where(c => !kept.Contains(c)), .. z.Zone.CardsView.Where(kept.Contains)])).ToList();
@@ -113,8 +113,6 @@ internal sealed class PaidCosts
         _game.EndGoadReversal(_objects.Values);
     }
 
-    private static bool Changed(Zone library, ICard[] before) => !library.CardsView.SequenceEqual(before);
-
     /// <summary>CR 732.1. The cards that went to a library or left one since, and what each of
     /// them held in exile: its duration is over, so that is back (CR 610.3).</summary>
     private HashSet<ICard> WhatALibraryKeeps()
@@ -122,7 +120,12 @@ internal sealed class PaidCosts
         var kept = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var (zone, before) in _zones)
         {
-            if (zone.Type != ZoneType.Library || !Changed(zone, before)) continue;
+            if (zone.Type != ZoneType.Library) continue;
+            // CR 701.20d, 732.1. Keeping a shuffle also keeps the new objects,
+            // even if every physical card happened to return to its old position.
+            foreach (var card in before.OfType<Card>())
+                if (_objects[card].Object != card.Ref) kept.Add(card);
+            if (zone.CardsView.SequenceEqual(before)) continue;
             var crossed = new HashSet<ICard>(before, ReferenceEqualityComparer.Instance);
             crossed.SymmetricExceptWith(zone.CardsView);
             kept.UnionWith(crossed);

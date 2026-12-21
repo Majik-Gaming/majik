@@ -1,0 +1,4 @@
+card	line	proved by	text
+Embodiment of Spring	hash	73afff6c6e77632e	
+Embodiment of Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Elemental 0/3
+Embodiment of Spring	1	family:land-search-activation(tapped;{1}{G}+{T}+Sacrifice this creature;basic land;it)	{1}{G}, {T}, Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

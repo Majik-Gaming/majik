@@ -40,13 +40,13 @@ public sealed partial class ContinuousEffectsService
     private readonly List<ContinuousEffect> _grantEffects = new();
     private List<DefinedStaticEffect>? _staticGoads;
     internal IReadOnlyList<DefinedStaticEffect>? StaticGoads => _staticGoads;
-    internal Game.Game? GoadGame { get; set; }
+    internal Game.Game? SeatedGame { get; set; }
 
     private void NoteStaticGoad(ContinuousEffect effect)
     {
         if (effect is not DefinedStaticEffect { Layer: Layer.Rules } source
             || DefinedEffects.RuleOf(source) is not RuleChange.Goad) return;
-        if (_staticGoads is not { Count: > 0 }) GoadGame?.WatchStaticGoads();
+        if (_staticGoads is not { Count: > 0 }) SeatedGame?.WatchStaticGoads();
         (_staticGoads ??= []).Add(source);
     }
 
@@ -411,6 +411,8 @@ public sealed partial class ContinuousEffectsService
         _boardRevision++;
         if (changed == GrantMutation.All || (_grantInputs & changed) != 0)
             SyncAbilityGrants(changed);
+        if (_possibleAscend && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
+            EndFailedDurations();
     }
 
     internal void CountersChanged(Counters.CounterType? kind)
@@ -439,6 +441,7 @@ public sealed partial class ContinuousEffectsService
         if (!_hadPoolReader) return;
         _generation++;
         SyncAbilityGrants();
+        if (_possibleAscend) EndFailedDurations();
     }
 
     internal long? ManaReaderRevision => _hadPoolReader && _effects.Any(e =>
@@ -580,7 +583,7 @@ public sealed partial class ContinuousEffectsService
             if (--service._simultaneousDepth != 0) return;
             if (service._startingTogether != null) service.StartGroup();
             if (service._conditionalEffects != 0 || service._matchAfterDurations != null
-                || service.OnDurationCheckpoint != null) service.EndFailedDurations();
+                || service.OnDurationCheckpoint != null || service._possibleAscend) service.EndFailedDurations();
         }
     }
 
@@ -593,7 +596,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_simultaneousDepth == 0 && !_endingConditionalEffects) return false;
         if (_conditionalEffects == 0 && _matchAfterDurations is null && !_endingConditionalEffects
-            && OnDurationCheckpoint is null) return false;
+            && OnDurationCheckpoint is null && !_possibleAscend) return false;
         _matchAfterDurations ??= triggers.MatchAfterDurations;
         return true;
     }
@@ -607,24 +610,14 @@ public sealed partial class ContinuousEffectsService
     internal void EndFailedDurations()
     {
         if (_simultaneousDepth != 0 || _endingConditionalEffects) return;
-        if (_conditionalEffects == 0 && _matchAfterDurations == null && OnDurationCheckpoint is null) return;
+        if (_conditionalEffects == 0 && _matchAfterDurations == null && OnDurationCheckpoint is null && !_possibleAscend) return;
         _endingConditionalEffects = true;
         try
         {
-            while (_conditionalEffects != 0)
+            do
             {
-                // Read the complete board before changing even one effect's applicability.
-                // Each nonempty pass removes every failure permanently before the next read.
-                List<BoundDuration>? failed = null;
-                foreach (var effect in _effects)
-                    if (effect is DefinedEffect { Condition: { } duration }
-                        && (effect.TrackedObjectGone() || !duration.Holds(this)))
-                        (failed ??= []).Add(duration);
-
-                if (failed is null) break;
-                foreach (var duration in failed) duration.End();
-                Drop(static effect => effect is DefinedEffect { Condition.Ended: true });
-            }
+                EndConditionalEffects();
+            } while (_possibleAscend && SettleAscend());
             OnDurationCheckpoint?.Invoke();
         }
         finally { _endingConditionalEffects = false; }
@@ -632,6 +625,24 @@ public sealed partial class ContinuousEffectsService
         {
             _matchAfterDurations = null;
             match();
+        }
+    }
+
+    private void EndConditionalEffects()
+    {
+        while (_conditionalEffects != 0)
+        {
+            // Read the complete board before changing even one effect's applicability.
+            // Each nonempty pass removes every failure permanently before the next read.
+            List<BoundDuration>? failed = null;
+            foreach (var effect in _effects)
+                if (effect is DefinedEffect { Condition: { } duration }
+                    && (effect.TrackedObjectGone() || !duration.Holds(this)))
+                    (failed ??= []).Add(duration);
+
+            if (failed is null) break;
+            foreach (var duration in failed) duration.End();
+            Drop(static effect => effect is DefinedEffect { Condition.Ended: true });
         }
     }
 
@@ -718,6 +729,7 @@ public sealed partial class ContinuousEffectsService
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
+        NoteAscendEffect(effect);
         if (DefinedEffects.GrantOf(effect) is not null) _grantEffects.Add(effect);
         TrackSelfAbilityGrant(effect);
         if (effect.Layer == Layer.Copy) HasRegisteredCopyEffect = true;
@@ -1566,6 +1578,7 @@ public sealed partial class ContinuousEffectsService
         NoteAttackRule(effect);
         NotePlainCombatRule(effect);
         NoteAbilityTaker(effect);
+        NoteAscendEffect(effect);
         if (effect is DefinedEffect { Condition: { } duration })
         {
             duration.Resume();

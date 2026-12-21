@@ -1,258 +1,129 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
-using Majik.Core.Cards;
-using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Events;
-using Majik.Core.Players;
+using Majik.Core.Keywords;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Services;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
-using Xunit;
 using Majik.TestSupport;
+using Xunit;
 
 namespace Majik.Core.Tests.Players;
 
-/// <summary>
-/// CR 702.131 — Ascend / city's blessing. Once a player has controlled 10
-/// or more permanents at the same time, that player has the city's
-/// blessing for the rest of the game. The state is permanent (CR 702.131c
-/// — never lost), and "if you have the city's blessing" conditional
-/// effects key off <see cref="Player.HasCitysBlessing"/>.
-/// </summary>
-public class CityBlessingTests
+public sealed class CityBlessingTests
 {
-    private readonly TestGame _game = new(carol: new());
-    private Player _alice => _game.Alice;
-    private Player _bob => _game.Bob;
-
-    private Creature MakeDummyPermanent(Player owner, string name = "Dummy")
-    {
-        var c = new Creature(name, "{0}", 1, 1)
-        {
-            Owner = owner,
-            Controller = owner,
-        };
-        _game.Place(owner, c);
-        return c;
-    }
-
-    // ------------------------------------------------------------------
-    // CR 702.131 — threshold semantics
-    // ------------------------------------------------------------------
-
     [Fact]
-    public void Player_StartsWithoutCitysBlessing()
+    public void TenPermanentsWithoutAscendDoNotGiveTheBlessing()
     {
-        _alice.HasCitysBlessing.Should().BeFalse(
-            "a freshly-constructed player has no permanents and so has " +
-            "never crossed the Ascend threshold (CR 702.131)");
+        using var game = new TestGame();
+        var events = game.Record<GainedCitysBlessingEvent>();
+        for (var i = 0; i < 10; i++) game.Place(game.Alice, "Forest");
+        game.Alice.HasCitysBlessing.Should().BeFalse();
+        events.Should().BeEmpty();
     }
 
     [Fact]
-    public void Player_WithFewerThanTenPermanents_DoesNotHaveCitysBlessing()
+    public void AnAscendPermanentAndNinePermanentsDoNotQualify()
     {
-        for (var i = 0; i < 9; i++) MakeDummyPermanent(_alice, $"Dummy {i}");
-
-        _alice.EvaluateCitysBlessing();
-
-        _alice.HasCitysBlessing.Should().BeFalse(
-            "9 permanents is below the Ascend threshold of 10 (CR 702.131)");
+        using var game = new TestGame(carol: new());
+        var source = new Creature("Ascend witness", "{1}", 1, 1);
+        source.AddAbility(new KeywordAbility(AscendRules.Keyword, source, game.Alice));
+        game.Place(game.Alice, source);
+        for (var i = 0; i < 8; i++) game.Place(game.Alice, "Forest");
+        game.Place(game.Bob, "Forest");
+        game.Place(game.Carol, "Forest");
+        game.Alice.HasCitysBlessing.Should().BeFalse();
+        game.Bob.HasCitysBlessing.Should().BeFalse();
+        game.Carol.HasCitysBlessing.Should().BeFalse();
     }
 
     [Fact]
-    public void Player_AtExactlyTenPermanents_GainsCitysBlessing()
+    public void AGrantOnTheBattlefieldQualifiesImmediatelyAndOnlyOnce()
     {
-        for (var i = 0; i < 10; i++) MakeDummyPermanent(_alice, $"Dummy {i}");
+        using var game = new TestGame();
+        var events = game.Record<GainedCitysBlessingEvent>();
+        var land = (Permanent)game.Place(game.Alice, "Forest");
+        for (var i = 0; i < 9; i++) game.Place(game.Alice, "Forest");
+        var grant = AbilityEffects.GrantUntilEndOfTurn(land, AscendRules.Keyword);
+        game.Services.Effects.Register(grant);
+        game.Alice.HasCitysBlessing.Should().BeTrue();
+        Assert.Same(game.Alice, Assert.Single(events).Player);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
 
-        _alice.EvaluateCitysBlessing();
-
-        _alice.HasCitysBlessing.Should().BeTrue(
-            "10 permanents meets the Ascend threshold (CR 702.131)");
+        game.Services.Effects.Unregister(grant);
+        game.Leave(land, ZoneType.Exile);
+        game.Alice.Zones.Battlefield.Count.Should().Be(9);
+        game.Alice.HasCitysBlessing.Should().BeTrue();
+        events.Should().ContainSingle();
     }
 
     [Fact]
-    public void Player_TenthPermanentEntering_LatchesBlessing_AndFiresEvent()
+    public async Task OneSimultaneousEntryAndDepartureDoNotCreateATenthPermanent()
     {
-        var bus = _game.Services.EventBus;
-        _alice.AttachEventBus(bus);
-
-        GainedCitysBlessingEvent? fired = null;
-        bus.Subscribe<GainedCitysBlessingEvent>(e => fired = e);
-
-        // Drop in 9 dummies first — no blessing yet.
-        for (var i = 0; i < 9; i++)
-        {
-            var c = new Creature($"Dummy {i}", "{0}", 1, 1)
-            {
-                Owner = _alice,
-                Controller = _alice,
-            };
-            _game.Enter(_alice, c);
-        }
-
-        _alice.HasCitysBlessing.Should().BeFalse();
-        fired.Should().BeNull();
-
-        // The 10th entering permanent crosses the threshold.
-        var tenth = new Creature("Tenth", "{0}", 1, 1)
-        {
-            Owner = _alice,
-            Controller = _alice,
-        };
-        _game.Enter(_alice, tenth);
-
-        _alice.HasCitysBlessing.Should().BeTrue(
-            "the 10th permanent entering the battlefield latches the " +
-            "city's blessing (CR 702.131)");
-        fired.Should().NotBeNull(
-            "the engine fires GainedCitysBlessingEvent on the latch transition");
-        fired!.Player.Should().BeSameAs(_alice);
+        using var game = new TestGame();
+        var source = new Creature("Ascend witness", "{1}", 1, 1);
+        source.AddAbility(new KeywordAbility(AscendRules.Keyword, source, game.Alice));
+        game.Place(game.Alice, source);
+        var departing = game.Place(game.Alice, "Forest");
+        for (var i = 0; i < 7; i++) game.Place(game.Alice, "Forest");
+        var incoming = game.Place(game.Alice, "Forest", ZoneType.Hand);
+        var events = game.Record<GainedCitysBlessingEvent>();
+        await game.Services.Zones.MoveCardsToAsync(
+            [new ZoneMove(incoming, ZoneType.Battlefield), new ZoneMove(departing, ZoneType.Graveyard)],
+            new ResolutionContext(game.Alice, null, game.Context(game.Alice), []));
+        game.Alice.Zones.Battlefield.Count.Should().Be(9);
+        Assert.False(game.Alice.HasCitysBlessing);
+        Assert.Empty(events);
     }
 
     [Fact]
-    public void Player_PermanentLeaving_DoesNotRemoveCitysBlessing()
+    public async Task AZeroToughnessTenthPermanentQualifiesBeforeStateBasedActions()
     {
-        // CR 702.131c — once gained, the city's blessing lasts the rest of
-        // the game even if the player's permanent count drops back below 10.
-        var bus = _game.Services.EventBus;
-        _alice.AttachEventBus(bus);
-
-        var perms = new List<Creature>();
-        for (var i = 0; i < 10; i++)
-        {
-            var c = new Creature($"Dummy {i}", "{0}", 1, 1)
-            {
-                Owner = _alice,
-                Controller = _alice,
-            };
-            _game.Enter(_alice, c);
-            perms.Add(c);
-        }
-
-        _alice.HasCitysBlessing.Should().BeTrue();
-
-        // Sweep the board — the blessing stays.
-        foreach (var c in perms)
-        {
-            _game.Services.Zones.MoveCard(c, ZoneType.Battlefield, ZoneType.Graveyard);
-        }
-
-        _alice.Zones.Battlefield.Count.Should().Be(0);
-        _alice.HasCitysBlessing.Should().BeTrue(
-            "CR 702.131c — once gained, the city's blessing is permanent " +
-            "and never lost");
+        using var game = new TestGame();
+        var source = new Creature("Ascend witness", "{1}", 1, 1);
+        source.AddAbility(new KeywordAbility(AscendRules.Keyword, source, game.Alice));
+        game.Place(game.Alice, source);
+        for (var i = 0; i < 8; i++) game.Place(game.Alice, "Forest");
+        var tenth = new Creature("Temporary tenth permanent", "", 0, 0);
+        await game.EnterAsync(game.Alice, tenth);
+        Assert.True(game.Alice.HasCitysBlessing);
+        game.CheckStateBasedActions();
+        Assert.Equal(ZoneType.Graveyard, tenth.Zone);
+        Assert.True(game.Alice.HasCitysBlessing);
     }
 
     [Fact]
-    public void Player_GainedCitysBlessingEvent_FiresOnlyOnce()
+    public void TheForkHasItsOwnBusAndBlessingState()
     {
-        var bus = _game.Services.EventBus;
-        _alice.AttachEventBus(bus);
+        using var live = new TestGame();
+        var source = new Creature("Ascend witness", "{1}", 1, 1);
+        source.AddAbility(new KeywordAbility(AscendRules.Keyword, source, live.Alice));
+        live.Place(live.Alice, source);
+        for (var i = 0; i < 8; i++) live.Place(live.Alice, "Forest");
+        var tenth = live.Place(live.Alice, "Forest", ZoneType.Hand);
+        var liveEvents = live.Record<GainedCitysBlessingEvent>();
+        var fork = SandboxGame.From(live.Players, new GameRandom(812),
+            _ => new ScriptedAgent { PlainAnswers = true }, live.Services.Stack, live.Services.TurnState);
+        var forkAlice = fork.State.PlayerFor(live.Alice);
+        var forkTenth = fork.State.CopyOf(tenth)!;
+        Assert.Same(live.Services.EventBus, live.Alice.AttachedEventBus);
+        Assert.Same(fork.Game.Services.EventBus, forkAlice.AttachedEventBus);
+        var copyEvents = new List<GainedCitysBlessingEvent>();
+        fork.Game.Services.EventBus.Subscribe<GainedCitysBlessingEvent>(copyEvents.Add);
 
-        var fireCount = 0;
-        bus.Subscribe<GainedCitysBlessingEvent>(_ => fireCount++);
-
-        // Bring count to 10 → fires once.
-        for (var i = 0; i < 10; i++)
-        {
-            var c = new Creature($"Dummy {i}", "{0}", 1, 1)
-            {
-                Owner = _alice,
-                Controller = _alice,
-            };
-            _game.Enter(_alice, c);
-        }
-
-        // Another permanent enters — should NOT re-fire.
-        var extra = new Creature("Extra", "{0}", 1, 1)
-        {
-            Owner = _alice,
-            Controller = _alice,
-        };
-        _game.Enter(_alice, extra);
-
-        fireCount.Should().Be(1,
-            "GainedCitysBlessingEvent fires once on the latch transition; " +
-            "subsequent ETBs do not re-fire");
-    }
-
-    [Fact]
-    public void Player_OpponentsPermanents_DoNotCountTowardOwnBlessing()
-    {
-        // The Ascend threshold is per-player; permanents another player
-        // controls don't push your count toward city's blessing.
-        var bus = _game.Services.EventBus;
-        _alice.AttachEventBus(bus);
-        _bob.AttachEventBus(bus);
-
-        for (var i = 0; i < 10; i++)
-        {
-            var c = new Creature($"BobDummy {i}", "{0}", 1, 1)
-            {
-                Owner = _bob,
-                Controller = _bob,
-            };
-            _game.Enter(_bob, c);
-        }
-
-        _bob.HasCitysBlessing.Should().BeTrue();
-        _alice.HasCitysBlessing.Should().BeFalse(
-            "the threshold counts permanents the asking player controls, " +
-            "not opponents' (CR 702.131)");
-    }
-
-    // ------------------------------------------------------------------
-    // Ocelot Pride retrofit — attack trigger doubles with the blessing.
-    // ------------------------------------------------------------------
-
-    [Fact]
-    public void OcelotPride_Attack_WithoutCitysBlessing_CreatesOneCatToken()
-    {
-        var alice = _game.Carol;
-        alice.HasCitysBlessing.Should().BeFalse();
-
-        var ocelot = OcelotPrideFactory.Create(alice);
-        _game.Place(alice, ocelot);
-
-        var attack = ocelot.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(new CreatureAttacksEvent(ocelot, alice)));
-
-        foreach (var effect in attack.Effects) effect.Execute();
-
-        var cats = alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Cat")
-            .ToList();
-
-        cats.Should().HaveCount(1,
-            "without the city's blessing the attack trigger creates a " +
-            "single 1/1 Cat token");
-    }
-
-    [Fact]
-    public void OcelotPride_Attack_WithCitysBlessing_CreatesTwoCatTokens()
-    {
-        var alice = _game.Carol;
-        for (var i = 0; i < 10; i++) MakeDummyPermanent(alice, $"Dummy {i}");
-        alice.EvaluateCitysBlessing();
-        alice.HasCitysBlessing.Should().BeTrue();
-
-        var ocelot = OcelotPrideFactory.Create(alice);
-        _game.Place(alice, ocelot);
-
-        var attack = ocelot.Abilities.OfType<TriggeredAbility>()
-            .Single(t => t.IsTriggered(new CreatureAttacksEvent(ocelot, alice)));
-
-        foreach (var effect in attack.Effects) effect.Execute();
-
-        var cats = alice.Zones.Battlefield.GetCards()
-            .OfType<Creature>()
-            .Where(c => c.IsToken && c.Name == "Cat")
-            .ToList();
-
-        cats.Should().HaveCount(2,
-            "with the city's blessing the attack trigger creates two 1/1 " +
-            "Cat tokens (CR 702.131 + CR 508.1f)");
+        using (fork.Game.EnterScope())
+            fork.Game.Services.Zones.MoveCard(forkTenth, ZoneType.Hand, ZoneType.Battlefield);
+        Assert.Same(forkAlice, Assert.Single(copyEvents).Player);
+        forkAlice.HasCitysBlessing.Should().BeTrue();
+        live.Alice.HasCitysBlessing.Should().BeFalse();
+        liveEvents.Should().BeEmpty();
+        var child = SandboxGame.From(fork.Game.Players, new GameRandom(812),
+            _ => new ScriptedAgent { PlainAnswers = true }, fork.Game.Services.Stack, fork.Game.Services.TurnState);
+        child.State.PlayerFor(forkAlice).HasCitysBlessing.Should().BeTrue();
     }
 }

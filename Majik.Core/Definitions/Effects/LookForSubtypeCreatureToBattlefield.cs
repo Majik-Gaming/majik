@@ -24,22 +24,18 @@ public abstract partial record EffectDef
             var cards = library.CardsView.Take(Count).ToArray();
             if (cards.Length == 0) return;
 
-            var lookedAt = cards.Select(card => (card as Card)?.Ref).ToArray();
+            using var looking = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
             var eligible = cards.Where(card =>
                 CurrentTypes.HasType(card, CardType.Creature) && CurrentTypes.HasSubtype(card, Subtype)
                 && !ZoneService.EntryIsProhibited(card, player)).ToArray();
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
                 $"Put a {Subtype} creature card onto the battlefield").ConfigureAwait(false);
             if (!player.IsInGame) return;
-            if (picked is not null && Array.IndexOf(cards, picked) is >= 0 and var index
-                && IsStillThere(picked, index) && library.ContainsCard(picked))
+            if (picked is not null && looking.Shows(picked) && library.ContainsCard(picked))
                 await ZoneService.PutOntoBattlefieldAsync(picked, player, context.Resolution).ConfigureAwait(false);
 
             // A canceled entry leaves the same looked-at object in the library (CR 400.7, 608.2c).
-            LibraryBottom.PutInRandomOrder(player, cards.Where((card, i) => IsStillThere(card, i)).ToArray());
-
-            bool IsStillThere(ICard card, int index) => card.Zone == ZoneType.Library
-                && (lookedAt[index] is not { } reference || card is Card current && TrackedObject.StillNames(current, reference));
+            LibraryBottom.PutInRandomOrder(player, cards, looking);
         }
     }
 }

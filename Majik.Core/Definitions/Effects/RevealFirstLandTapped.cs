@@ -23,7 +23,7 @@ public abstract partial record EffectDef
             var library = player.Zones.Library;
             if (library.CardsView.Count == 0) return;
 
-            List<(ICard Card, ObjectRef? Object)> rest = [];
+            List<ICard> rest = [];
             ICard? land = null;
             foreach (var card in library.CardsView)
             {
@@ -32,19 +32,17 @@ public abstract partial record EffectDef
                     land = card;
                     break;
                 }
-                rest.Add((card, (card as Card)?.Ref));
+                rest.Add(card);
             }
 
-            var landObject = (land as Card)?.Ref;
-            List<ICard> revealed = [.. rest.Select(card => card.Card)];
+            List<ICard> revealed = [.. rest];
             if (land is not null) revealed.Add(land);
             using var showing = RevealAndChoose.ShowLibraryCards(player, revealed, context.SourceName, reveals: true);
 
-            if (land is { Zone: ZoneType.Library } && (land as Card)?.Ref == landObject && library.ContainsCard(land))
+            if (land is not null && showing.Shows(land) && library.ContainsCard(land))
                 await ZoneService.PutOntoBattlefieldAsync(land, player, context.Resolution, tapped: true).ConfigureAwait(false);
 
-            LibraryBottom.PutInRandomOrder(player,
-                [.. rest.Where(card => (card.Card as Card)?.Ref == card.Object).Select(card => card.Card)]);
+            LibraryBottom.PutInRandomOrder(player, rest, showing);
         }
     }
 }
