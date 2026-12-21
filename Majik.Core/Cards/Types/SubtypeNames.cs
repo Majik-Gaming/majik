@@ -20,10 +20,15 @@ public static class SubtypeNames
         _ => subtype.ToString(),
     };
 
+    // Enum.TryParse also accepts numbers and combines comma-separated names.
+    // Only a printed label or a single enum name denotes a subtype.
     private static readonly FrozenDictionary<string, CardSubtype> ByLabel =
-        Enum.GetValues<CardSubtype>().ToFrozenDictionary(Printed, StringComparer.OrdinalIgnoreCase);
+        Enum.GetValues<CardSubtype>()
+            .SelectMany(subtype => new[] { Printed(subtype), subtype.ToString() }
+                .Distinct(StringComparer.OrdinalIgnoreCase)
+                .Select(label => (Label: label, Subtype: subtype)))
+            .ToFrozenDictionary(pair => pair.Label, pair => pair.Subtype, StringComparer.OrdinalIgnoreCase);
 
     public static bool TryParse(string word, out CardSubtype subtype) =>
-        ByLabel.TryGetValue(word.Replace('’', '\''), out subtype)
-        || Enum.TryParse(word, ignoreCase: true, out subtype);
+        ByLabel.TryGetValue(word.Replace('’', '\''), out subtype);
 }
