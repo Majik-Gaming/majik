@@ -18,6 +18,30 @@ namespace Majik.Core.Tests.CardData;
 [Trait("Category", "Guard")]
 public class PrintedSubtypesGuardTests
 {
+    [Theory]
+    [InlineData("0")]
+    [InlineData("999999")]
+    [InlineData("-1")]
+    [InlineData("Elf,Goblin")]
+    [InlineData("Elf, Goblin")]
+    public void OnlyOneNamedSubtypeCanBeChosen(string input)
+    {
+        Assert.False(SubtypeNames.TryParse(input, out _));
+        Assert.Null(CreatureTypes.ToSubtype(input));
+        Assert.False(new CreatureTypeOption(input).CarriedByCards);
+    }
+
+    [Fact]
+    public void PrintedLabelsAndEnumNamesIdentifyTheSameSubtype()
+    {
+        foreach (var subtype in Enum.GetValues<CardSubtype>())
+        {
+            Assert.Equal(subtype, CreatureTypes.ToSubtype(subtype.ToString()));
+            Assert.Equal(subtype, CreatureTypes.ToSubtype(SubtypeNames.Printed(subtype)));
+        }
+        Assert.Equal(CardSubtype.Urzas, CreatureTypes.ToSubtype("URZA’S"));
+    }
+
     private static IEnumerable<string> TypeLines()
     {
         var asm = typeof(EmbeddedCardRepository).Assembly;
@@ -49,7 +73,8 @@ public class PrintedSubtypesGuardTests
                 {
                     checkedWords++;
                     var name = w.Replace("'", "").Replace("’", "").Replace("-", "").Replace(" ", "");
-                    if (!Enum.TryParse<CardSubtype>(name, ignoreCase: true, out var st) || !parsed.Contains(st))
+                    if (!Enum.TryParse<CardSubtype>(name, ignoreCase: true, out var st) || !parsed.Contains(st)
+                        || SubtypeNames.Printed(st) != w)
                         dropped[w] = dropped.GetValueOrDefault(w) + 1;
                 }
                 parsed.Count.Should().Be(words.Count, $"every subtype of \"{face}\" must be kept");
@@ -57,7 +82,7 @@ public class PrintedSubtypesGuardTests
         }
 
         checkedWords.Should().BeGreaterThan(10_000, "the embedded pool was read");
-        dropped.Should().BeEmpty("printed subtype words with no CardSubtype value: {0}", string.Join(", ", dropped.Keys));
+        dropped.Should().BeEmpty("printed subtypes that do not round-trip exactly: {0}", string.Join(", ", dropped.Keys));
     }
 
     [Fact]
