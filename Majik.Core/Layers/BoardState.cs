@@ -47,9 +47,21 @@ public sealed class BoardState
     // Rule 608.2h. Copy the last known names into the view as data.
     internal IReadOnlyDictionary<ObjectRef, ObjectNames>? DepartedNames { get; init; }
 
-    /// <summary>CR 903.3e. Mana values of designated commanders omitted by a
-    /// library cast probe, greatest per owner. They are outside the zone indexes.</summary>
+    internal bool IsManaProjection { get; init; }
+
+    // The payment removes these objects from their original zones. Their new
+    // zones can depend on replacements that the planner has not committed.
+    internal bool HasUnprojectedManaMoves { get; init; }
+
+    internal bool HasUnprojectedCommanderMoves { get; init; }
+
+    /// <summary>CR 903.3e. Mana values of designated commanders outside this
+    /// capture, greatest per owner. They are outside the zone indexes.</summary>
     internal IReadOnlyDictionary<PlayerRef, int>? OmittedCommanderManaValues { get; init; }
+
+    // CR 400.2. A public count does not require the characteristics of the
+    // hidden cards that make it up.
+    internal IReadOnlyDictionary<ZoneType, IReadOnlyDictionary<PlayerRef, int>>? HiddenZoneCounts { get; init; }
 
     /// <summary>The object <paramref name="reference"/> names, or null: an
     /// object that changed zones is a new object (CR 400.7) and is not found

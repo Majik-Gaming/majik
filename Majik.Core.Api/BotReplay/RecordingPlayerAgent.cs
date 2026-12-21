@@ -151,7 +151,7 @@ public sealed class RecordingPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
         => await RecordAsync(
             await _inner.ChoosePaymentAsync(ctx, request, ct).ConfigureAwait(false),
-            BotDecisionKind.ManaSources, BotDecisionCodec.EncodePayment).ConfigureAwait(false);
+            BotDecisionKind.ManaSources, answer => BotDecisionCodec.EncodePayment(answer, request)).ConfigureAwait(false);
 
     public async Task<CombatPlan> DeclareAttackersAsync(
         GameContext ctx, IReadOnlyList<Permanent> eligibleAttackers, CancellationToken ct = default)

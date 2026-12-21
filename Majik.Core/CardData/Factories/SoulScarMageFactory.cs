@@ -210,8 +210,10 @@ public static class SoulScarMageFactory
 /// the bus removing the entry (same "no LTB unregister" pattern as
 /// <see cref="PlagueEngineerFactory"/>'s LordStaticEffect).
 /// </summary>
-public sealed class SoulScarMageDamageReplacement : IReplacementEffect<DamageIntent>, IReplacementSource
+public sealed class SoulScarMageDamageReplacement : IReplacementEffect<DamageIntent>, IReplacementSource, IScopedDamageReplacement
 {
+    DamageReplacementScope IScopedDamageReplacement.Scope => new(RequiresCreatureRecipient: true);
+
     Majik.Core.Cards.ICard? IReplacementSource.Source => _source;
 
     public DamageIntent? Preview(DamageIntent intent, IReadOnlyList<object> history) =>

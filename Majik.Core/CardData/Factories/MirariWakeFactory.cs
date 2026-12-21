@@ -146,10 +146,7 @@ public static class MirariWakeFactory
                 source: card, power: 1, toughness: 1));
         }
 
-        var tapTrigger = new TappedForManaAbility(card, owner,
-            static (trigger, mana) => ReferenceEquals(trigger.Controller, mana.Player)
-                && mana.Source is Permanent p && CurrentTypes.HasType(p, CardType.Land),
-            static (_, mana) => TriggeredManaAbility.OneOfProduced(mana));
+        var tapTrigger = TappedForManaAbility.ForController(card, owner, CardType.Land);
 
         card.AddAbility(tapTrigger);
         triggers?.RegisterTriggeredAbility(tapTrigger);

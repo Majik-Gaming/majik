@@ -4,6 +4,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 
 namespace Majik.Core.CardData.Factories;
@@ -162,6 +163,8 @@ public static class FacelessHavenFactory
 /// </summary>
 public sealed class FacelessHavenAnimateEffect : ContinuousEffect
 {
+    private static readonly ContinuousEffectDef Animation = TypeEffects.AnimationRule(
+        TypeChange.Add(types: [CardType.Creature], subtypes: MutavaultAnimateEffect.EveryCreatureType), "Vigilance");
     private readonly Permanent _target;
 
     public FacelessHavenAnimateEffect(Permanent target)
@@ -174,6 +177,7 @@ public sealed class FacelessHavenAnimateEffect : ContinuousEffect
     public Permanent Target => _target;
 
     public override Layer Layer => Layer.Type;
+    internal override ContinuousEffectDef PaymentDefinition => Animation;
 
     public override Permanent? Source => _target;
 
@@ -190,21 +194,7 @@ public sealed class FacelessHavenAnimateEffect : ContinuousEffect
     public override void Apply(CreatureCharacteristics chars) =>
         Apply((PermanentCharacteristics)chars);
 
-    public override void Apply(PermanentCharacteristics chars)
-    {
-        chars.Types.Add(CardType.Creature);
-
-        // "all creature types" (CR 205.3m). Reuse Mutavault's enumerated set
-        // as the single source of truth for the engine's known creature
-        // subtypes — see MutavaultFactory class xmldoc for the v1
-        // simplification.
-        foreach (var st in MutavaultAnimateEffect.EveryCreatureType)
-        {
-            chars.Subtypes.Add(st);
-        }
-
-        chars.Keywords.Add("Vigilance");
-    }
+    public override void Apply(PermanentCharacteristics chars) => TypeEffects.ApplyAnimation(Animation, chars);
 }
 
 /// <summary>

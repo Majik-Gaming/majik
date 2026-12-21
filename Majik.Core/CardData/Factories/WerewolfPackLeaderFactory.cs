@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Zones;
@@ -259,18 +260,21 @@ public sealed class RemoveSubtypeUntilEndOfTurnEffect : ContinuousEffect
 {
     private readonly Permanent _target;
     private readonly CardSubtype _subtype;
+    private readonly ContinuousEffectDef _change;
 
     public RemoveSubtypeUntilEndOfTurnEffect(Permanent target, CardSubtype subtype)
     {
         _target = target ?? throw new ArgumentNullException(nameof(target));
         Tracks(_target);
         _subtype = subtype;
+        _change = TypeEffects.AnimationRule(TypeChange.Remove(subtypes: [subtype]));
     }
 
     /// <summary>The subtype removed by this effect.</summary>
     public CardSubtype Subtype => _subtype;
 
     public override Layer Layer => Layer.Type;
+    internal override ContinuousEffectDef PaymentDefinition => _change;
 
     public override Permanent? Source => _target;
 
@@ -286,8 +290,5 @@ public sealed class RemoveSubtypeUntilEndOfTurnEffect : ContinuousEffect
     public override void Apply(CreatureCharacteristics chars) =>
         Apply((PermanentCharacteristics)chars);
 
-    public override void Apply(PermanentCharacteristics chars)
-    {
-        chars.Subtypes.Remove(_subtype);
-    }
+    public override void Apply(PermanentCharacteristics chars) => TypeEffects.ApplyAnimation(_change, chars);
 }

@@ -5,6 +5,18 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
+// CR 614.1. Declare only necessary conditions of Applies, valid for every
+// amount, history and prefix. An opaque replacement has unrestricted scope.
+internal interface IScopedDamageReplacement
+{
+    DamageReplacementScope Scope { get; }
+}
+
+internal readonly record struct DamageReplacementScope(
+    bool RequiresCreatureSource = false,
+    bool RequiresCreatureRecipient = false,
+    Permanent? RequiresControllerOf = null);
+
 /// <summary>
 /// "Would deal damage" intent passed through <see cref="ReplacementBus"/>
 /// before damage is actually applied (CR 614 + 615 prevention).
@@ -117,6 +129,10 @@ public sealed record DamageIntent(
         else shield.Spend(amount);
         return ReduceByPrevention(amount);
     }
+
+    internal PaymentDamageView? PaymentView { get; init; }
+
+    internal int LifeBeforeDamage(Player player) => (PaymentView?.LifeOf(player) ?? player.LifeTotal) - LifeAlreadyAtStake;
 
     /// <summary>The life the recipient is already set to lose to other damage of the same event, which an effect that
     /// reads its life total counts (CR 120.4c).</summary>

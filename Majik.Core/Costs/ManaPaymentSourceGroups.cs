@@ -21,7 +21,8 @@ public sealed partial class ManaPaymentResolver
     /// a source with no entry is on its own. Two share one when they have the
     /// same name, are used the same number of times, and have the same
     /// abilities in the same order: cost, and the mana each makes with its
-    /// triggers and replacements applied; and the same restricted mana may pay
+    /// triggers and replacements applied, including its source when different
+    /// from the activated permanent; and the same restricted mana may pay
     /// an ability of theirs (CR 106.6). None another cost chooses, takes or
     /// names (<paramref name="chosenFromElsewhere"/>), and none whose ability
     /// costs more than its source's tap and what the payer has (mana, life,
@@ -87,6 +88,8 @@ public sealed partial class ManaPaymentResolver
         foreach (var ability in group.Abilities)
         {
             var price = ability.ExtraCost;
+            var projected = ability as ProjectedManaAbility;
+            var own = projected is null ? default : ManaUnit.SourceOf(ManaPaymentState.BaseAbility(ability));
             key.Append('|').Append(price?.Mana?.ToBraceString()).Append(',').Append(price?.Life ?? 0)
                 .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0).Append(':');
             foreach (var unit in ProjectedManaAbility.UnitsOf(ability))
@@ -99,10 +102,14 @@ public sealed partial class ManaPaymentResolver
                     rider = riders.Count;
                     riders.Add(unit.Rider);
                 }
-                key.Append(rider).Append(';');
+                key.Append(rider);
+                if (projected is not null && unit.Source != own)
+                    key.Append($"@{unit.Source.CardId:N}/{unit.Source.Incarnation}");
+                key.Append(';');
             }
-            if (ability is not ProjectedManaAbility projected) continue;
-            var own = ManaUnit.SourceOf(ManaPaymentState.BaseAbility(ability));
+            if (projected is null) continue;
+            if (projected.Bundle.DamageSources is { Count: > 0 } sources)
+                foreach (var source in sources) key.Append('d').Append(source.Ref.CardId.ToString("N"));
             foreach (var choice in projected.Bundle.Choices)
             {
                 if (choice.Source != own) return null;

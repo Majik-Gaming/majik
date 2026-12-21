@@ -1,4 +1,7 @@
+using System.Collections.Immutable;
+using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Players;
 using Majik.Core.Abilities;
 
 namespace Majik.Core.Effects;
@@ -90,6 +93,15 @@ public sealed class ReplacementBus
         _effects.OfType<IReplacementEffect<TIntent>>().ToList();
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
+
+    internal IEnumerable<DamageReplacementScope> DamageScopes()
+    {
+        foreach (var effect in _effects.OfType<IReplacementEffect<DamageIntent>>())
+        {
+            var inner = effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect;
+            yield return inner is IScopedDamageReplacement scoped ? scoped.Scope : default;
+        }
+    }
 
     // CR 614.12. The legacy front factory and its binders have finished. Keep the
     // registration order and let the same face wrapper judge every intent type.
@@ -691,7 +703,7 @@ public sealed class ReplacementBus
         void Consider(object raw, int registration = -1)
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
-                || effect.OneShot && damage?.Group?.IsReserved(effect) == true
+                || damage?.Group?.IsReserved(effect) == true
                 || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
 
@@ -876,8 +888,142 @@ public sealed class ReplacementBus
         return PreviewOrders(intent, Array.Empty<object>(), maxOrders).Orders;
     }
 
+    // CR 605.4a, 614–616. Each ordering retains its own life loss and shield use.
+    // The temporary damage group reads reservations without consuming live effects.
+    internal IEnumerable<PaymentDamagePath?> PreviewPaymentDamage(DamageIntent hit, PaymentDamageView view,
+        PaymentDamagePath prefix, int depth = 0)
+    {
+        if (depth >= StepsPerEvent)
+        {
+            yield return null;
+            yield break;
+        }
+        // CR 702.16e. Protection is a standing rule, absent from _effects.
+        // Use ApplicableNow for it as well, including CR 615.12 suppression.
+        hit = hit with { PaymentView = view };
+        if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, []))
+        {
+            var loss = PreviewDamageLife(hit, view.Payer);
+            yield return loss is { } amount ? prefix with { LifeLost = prefix.LifeLost + amount } : null;
+            yield break;
+        }
+
+        var group = new DamageGroup(new DamageValidity(static _ => true, static () => { }));
+        group.Begin(0, 0, 0, hit.TargetPlayer!);
+        for (var i = 0; i < _effects.Count; i++)
+        {
+            if (_effects[i] is not IReplacementEffect<DamageIntent> effect) continue;
+            if (effect is IReplacementSource { Source: { } source } && view.Departed.Contains(source))
+                group.ReserveUse(effect, static () => { });
+            else if (prefix.ShieldUse.TryGetValue(i, out var spent))
+            {
+                if (effect.OneShot) group.ReserveUse(effect, static () => { });
+                else if (FiniteShield(effect) is { } shield) group.ReservePrevention(shield, spent);
+            }
+        }
+
+        hit = hit with { Group = group };
+        // An identical resulting hit can still spend different amounts from
+        // individual pools. Only coalesce once that footprint is known.
+        var preserveUseOrder = _effects.OfType<IReplacementEffect<DamageIntent>>()
+            .Any(effect => effect.OneShot || FiniteShield(effect) is not null);
+        var (orders, complete) = PreviewOrders(hit, Array.Empty<object>(), maxOrders: 120, preserveUseOrder: preserveUseOrder);
+        if (!complete || orders.Count == 0)
+        {
+            yield return null;
+            yield break;
+        }
+        foreach (var order in orders)
+        {
+            if (PreviewDamageLife(order.Result, view.Payer) is not { } loss
+                || DamageOrderResources(hit, order, prefix.ShieldUse) is not { } remaining)
+            {
+                yield return null;
+                continue;
+            }
+            var path = new PaymentDamagePath(prefix.LifeLost + loss, remaining.Used);
+            switch (remaining.Aftermath)
+            {
+                case DamageIntent returned:
+                    foreach (var result in PreviewPaymentDamage(returned, view with { Life = view.Life - loss }, path, depth + 1))
+                        yield return result;
+                    break;
+                case LifeGainIntent gain when ReferenceEquals(gain.Target, view.Payer):
+                    yield return MinimumLifeGain(gain) is { } amount ? path with { LifeLost = path.LifeLost - amount } : null;
+                    break;
+                default:
+                    yield return path;
+                    break;
+            }
+        }
+    }
+
+    private (ImmutableSortedDictionary<int, int> Used, IReplaceableEvent? Aftermath)? DamageOrderResources(
+        DamageIntent hit, ReplacementOrder<DamageIntent> order, ImmutableSortedDictionary<int, int> used)
+    {
+        if (!order.Effects.Any(effect => effect.OneShot || FiniteShield(effect) is not null || PreventionShield(effect) is not null))
+            return (used, null);
+
+        IReplaceableEvent? aftermath = null;
+        DamageIntent? current = hit;
+        var history = new List<object>();
+        foreach (var effect in order.Effects)
+        {
+            if (current is null) break;
+            var index = _effects.IndexOf(effect);
+            if (index >= 0)
+            {
+                var consumed = effect.OneShot ? 1 : FiniteShield(effect) is { } shield
+                    ? current.PreventionAmount(shield) : 0;
+                if (consumed > 0) used = used.SetItem(index, used.GetValueOrDefault(index) + consumed);
+            }
+            if (PreventionShield(effect) is { } prevention)
+            {
+                // An arbitrary callback has no side-effect-free declaration.
+                if (prevention.OnPrevent is not null) return null;
+                aftermath = prevention.AftermathFor(current);
+            }
+            current = effect.Preview(current, history);
+            history.Add(HistoryKey(effect));
+        }
+        return (used, aftermath);
+    }
+
+    private static PreventNextDamageFromChosenSourceShield? PreventionShield(IReplacementEffect<DamageIntent> effect) =>
+        (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect) as PreventNextDamageFromChosenSourceShield;
+
+    private static IFiniteDamagePrevention? FiniteShield(IReplacementEffect<DamageIntent> effect) =>
+        (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect) as IFiniteDamagePrevention;
+
+    internal static int? PaymentLifeLost(DamageIntent hit, Player payer) =>
+        ReferenceEquals(hit.TargetPlayer, payer) && hit.SourceInfo?.PoisonToPlayers != true ? Math.Max(0, hit.Amount) : 0;
+
+    private int? PreviewDamageLife(DamageIntent? hit, Player payer)
+    {
+        if (hit is not { Amount: > 0 }) return 0;
+        var loss = PaymentLifeLost(hit, payer) ?? 0;
+        if (loss > 0 && Has<LifeLossIntent>())
+        {
+            var (orders, complete) = PreviewOrders(new LifeLossIntent(payer, loss), Array.Empty<object>(), maxOrders: 120);
+            if (!complete || orders.Count == 0) return null;
+            loss = orders.Max(order => Math.Max(0, order.Result?.Amount ?? 0));
+        }
+        if (hit.SourceInfo is { Lifelink: true, Controller: { } controller } && ReferenceEquals(controller, payer))
+        {
+            if (MinimumLifeGain(new LifeGainIntent(payer, hit.Amount)) is not { } gain) return null;
+            loss -= gain;
+        }
+        return loss;
+    }
+
+    private int? MinimumLifeGain(LifeGainIntent gain)
+    {
+        var (orders, complete) = PreviewOrders(gain, Array.Empty<object>(), maxOrders: 120);
+        return complete && orders.Count > 0 ? orders.Min(order => Math.Max(0, order.Result?.Amount ?? 0)) : null;
+    }
+
     private (IReadOnlyList<ReplacementOrder<TIntent>> Orders, bool Complete) PreviewOrders<TIntent>(
-        TIntent intent, IReadOnlyList<object> prior, int? maxOrders) where TIntent : class
+        TIntent intent, IReadOnlyList<object> prior, int? maxOrders, bool preserveUseOrder = false) where TIntent : class
     {
         var orders = new List<ReplacementOrder<TIntent>>();
         var path = new List<IReplacementEffect<TIntent>>();
@@ -889,15 +1035,18 @@ public sealed class ReplacementBus
         var reached = new HashSet<(IReplacementEffect<TIntent>? First, string Used, object? RepeatableLast, TIntent Event)>();
         var complete = true;
 
-        string UsedKey() => string.Join(',', history.Select(h => indexed is null ? used.IndexOf(h) : indexed[h]).Order())
-            + "|" + string.Join('|', besides.Order(StringComparer.Ordinal));
+        string UsedKey()
+        {
+            var keys = history.Select(h => indexed is null ? used.IndexOf(h) : indexed[h]);
+            return string.Join(',', preserveUseOrder ? keys : keys.Order()) + "|" + string.Join('|', besides.Order(StringComparer.Ordinal));
+        }
 
         void Add(TIntent? result) =>
             orders.Add(new ReplacementOrder<TIntent>(path.ToList(), result) { Instead = besides.ToList() });
 
         void Walk(TIntent current)
         {
-            if (orders.Count >= maxOrders)
+            if (orders.Count >= maxOrders || preserveUseOrder && path.Count >= StepsPerEvent)
             {
                 complete = false;
                 return;

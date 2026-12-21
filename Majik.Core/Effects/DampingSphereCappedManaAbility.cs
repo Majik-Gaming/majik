@@ -104,7 +104,7 @@ public sealed class DampingSphereCappedManaAbility : IManaAbility
         return wrapped;
     }
 
-    private static bool AnyDampingSphereOnBattlefield(IEnumerable<Player> players)
+    internal static bool AnyDampingSphereOnBattlefield(IEnumerable<Player> players)
     {
         foreach (var p in players)
         {

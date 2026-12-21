@@ -111,7 +111,6 @@ public static class BriaRiptideRogueFactory
                 bearer.ActiveEffects ??= effects;
                 return ProwessFactory.Build(bearer, effects);
             }),
-            candidates: () => ControllerCreatures(source),
             triggers: triggers));
         return card;
     }
@@ -172,20 +171,5 @@ public static class BriaRiptideRogueFactory
                 && !e.Spell.Card.HasType(CardType.Creature)),
             effects: new IEffect[] { effect },
             activeZones: new[] { ZoneType.Battlefield });
-    }
-
-    /// <summary>
-    /// Live candidate set for the "other creatures you control have prowess"
-    /// group grant: every creature on Bria's controller's battlefield. The
-    /// <c>scope</c> predicate further excludes Bria herself and filters to the
-    /// controller's creatures.
-    /// </summary>
-    private static IEnumerable<Permanent> ControllerCreatures(Permanent card)
-    {
-        var controller = card.Controller;
-        if (controller == null) return Array.Empty<Permanent>();
-        return controller.Zones.Battlefield.GetCards()
-            .OfType<Permanent>()
-            .Where(p => p.Zone == ZoneType.Battlefield);
     }
 }

@@ -33,6 +33,20 @@ public abstract record ObjectFilter
     /// The source and "you" are not characteristics of the object asked about.</summary>
     internal abstract CharacteristicSet Reads { get; }
 
+    internal bool CanProjectMana => this switch
+    {
+        LiveOnly => false,
+        And(var first, var second) => first.CanProjectMana && second.CanProjectMana,
+        Or(var first, var second) => first.CanProjectMana && second.CanProjectMana,
+        Not(var inner) => inner.CanProjectMana,
+        WithAttached(var filter) => filter.CanProjectMana,
+        YouControlOne(var filter) => filter.CanProjectMana,
+        YouControlSeveral(_, var filter) => filter.CanProjectMana,
+        AnyOnTheBattlefield(var filter) => filter.CanProjectMana,
+        ReadAs(var player, var filter) => player != PlayerRef.DefendingPlayer && filter.CanProjectMana,
+        _ => true,
+    };
+
     /// <summary>Every object.</summary>
     public static ObjectFilter Any { get; } = new AnyObject();
 

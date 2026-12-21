@@ -175,7 +175,7 @@ public static class SerrasEmissaryFactory
         if (controller == null) return;
 
         // ── Player half ──────────────────────────────────────────────────
-        PlayerStaticAbilities.AddProtectionFromCardType(token, controller, type);
+        PlayerStaticAbilities.AddProtectionFromCardType(token, controller, type, card);
         if (replacements != null)
         {
             replacements.Register<DamageIntent>(

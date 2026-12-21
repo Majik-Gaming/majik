@@ -30,7 +30,7 @@ public static class OverabundanceFactory
                         && replacements.Registered<PlayerCounterAddIntent>().Count == 0);
                 Fx.DealDamageFrom(trigger.Source, mana.Player, 1);
                 return reversible;
-            }));
+            }) { DealsDamagePerLandTap = true });
         return card;
     }
 }

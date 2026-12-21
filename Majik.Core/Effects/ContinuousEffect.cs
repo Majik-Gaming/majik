@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 
 namespace Majik.Core.Effects;
@@ -42,6 +43,20 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// ("creatures without flying can't block") without re-entering the
     /// pass it would otherwise be part of.</summary>
     public virtual bool ChangesCharacteristics => true;
+
+    /// <summary>Whether this legacy effect preserves controller, Land, and all five basic land
+    /// types regardless of its recipients or duration. Typed effects describe these writes in their parts.</summary>
+    internal virtual bool PreservesIntrinsicLandMana => false;
+
+    /// <summary>The typed rule for a legacy effect whose activation and recipients can be read
+    /// from a projected board. Its selector includes any condition normally checked by IsActive.</summary>
+    internal virtual ContinuousEffectDef? PaymentDefinition => null;
+
+    /// <summary>The known writes and recipients of an effect whose legacy condition is opaque to a payment.</summary>
+    internal virtual ContinuousEffectDef? PaymentFootprint => PaymentDefinition;
+
+    /// <summary>A resolved type effect's locked recipient, when distinct from its source (CR 611.2c).</summary>
+    internal virtual Permanent? PaymentRecipient => Source;
 
     /// <summary>
     /// CR 611.2a, 800.4m — true iff this effect lasts "until
@@ -152,11 +167,17 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>CR 613.1f, 613.6 — true for an effect that gives abilities in
     /// layer 6 and does the rest in its own later <see cref="Layer"/> ("get
     /// +1/+1 and have islandwalk").</summary>
-    internal virtual bool GrantsAbilitiesBeforeItsLayer => false;
+    internal virtual bool GrantsAbilitiesBeforeItsLayer =>
+        Layer == Layer.Type && PaymentDefinition is { } definition && DefinedEffects.SpansLayer6(definition, Layer.Type);
 
     /// <summary>What the effect does in <paramref name="layer"/>: all of it,
     /// unless <see cref="GrantsAbilitiesBeforeItsLayer"/>.</summary>
-    internal virtual void ApplyIn(Layer layer, PermanentCharacteristics chars) => Apply(chars);
+    internal virtual void ApplyIn(Layer layer, PermanentCharacteristics chars)
+    {
+        if (GrantsAbilitiesBeforeItsLayer && PaymentDefinition is { } definition)
+            TypeEffects.ApplyAnimation(definition, chars, layer);
+        else Apply(chars);
+    }
 
     /// <summary>
     /// CR 613.7b — when this effect was created: stamped by the game's
@@ -366,7 +387,9 @@ public abstract class ContinuousEffect : IHoldsObjects
 
     /// <summary>What the service asks: the effect applies now and its objects
     /// are still the objects it was created for.</summary>
-    public bool IsLive() => IsActive() && TrackedObjectsPresent()
+    public bool IsLive() => IsActive() && HasCurrentObjectsAndAbility();
+
+    internal bool HasCurrentObjectsAndAbility() => TrackedObjectsPresent()
         && (RequiredAbility is { } requirement
             ? Layer < Layer.Abilities && StaticAbilityOf is not null
                 ? requirement.Card.HasAbilityOnShownFace(requirement.Ability)

@@ -1,9 +1,13 @@
 using FluentAssertions;
+using Majik.Core.Abilities;
 using Majik.Core.Api.BotReplay;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Simulation;
@@ -288,6 +292,174 @@ public class BotDecisionCodecTests
 
         decoded.Plan.Should().Be(answer.Plan);
         request.Check(decoded).Should().BeNull("the decoded plan pays");
+    }
+
+    [Fact]
+    public void PaymentDistinguishesTwoUnitsWithTheSameColorAndSource()
+    {
+        var (self, opp) = BuildPlayers();
+        var source = _game.Place(self, "Forest");
+        var color = ManaCost.Parse("G");
+        self.AddManaToPool(color, source.Ref, ManaDuration.Step);
+        var turnMana = self.AddManaToPool(color, source.Ref, ManaDuration.Turn).Single();
+        var request = TestPayments.Request(self, "G");
+        var plan = new PaymentPlan([], [new UnitAssignment(turnMana, CostSymbol.Of(ManaColor.Green))], []);
+        var answer = PaymentAnswer.Of(plan);
+        var payload = BotDecisionCodec.EncodePayment(answer, request);
+        ((ManaSourcesPayload)payload).Plan!.Units.Single().PoolIndex.Should().Be(1);
+        var json = System.Text.Json.JsonSerializer.Serialize(payload);
+        var back = System.Text.Json.JsonSerializer.Deserialize<BotDecisionPayload>(json)!;
+
+        var decoded = BotDecisionCodec.DecodePayment(back, Ctx(self, opp), request);
+        decoded.Plan!.Assignments.Should().Equal(plan.Assignments);
+        request.Check(decoded).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task PaidFilterReplayPreservesTheSelectedStepManaAndTheEntireRemainingPool(bool threeUnits, bool replay)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var forest = (Permanent)game.Place(payer, "Forest");
+        forest.Tap();
+        var filter = game.Place(payer, new Land("Mana filter"));
+        filter.AddAbility(ManaAbility.ForManaAndTap(filter, payer, ManaCost.Parse("B"), ManaCost.Parse("1")));
+
+        ManaDuration[] lifetimes = threeUnits ? [ManaDuration.Turn, ManaDuration.Combat, ManaDuration.Step]
+            : [ManaDuration.Step, ManaDuration.Turn];
+        var green = lifetimes.Select(duration => payer.AddManaToPool(ManaCost.Parse("G"), forest.Ref, duration).Single()).ToList();
+        var chosen = green.Single(unit => unit.Lasts == ManaDuration.Step);
+        var remaining = green.Where(unit => unit.Lasts == ManaDuration.Combat).ToArray();
+        var request = TestPayments.Request(payer, "BG");
+        var context = game.Context();
+        var remote = new RemoteAgent(payer, id => id == filter.InstanceId ? filter : null);
+        var log = new List<BotDecisionRecord>();
+        var recording = new RecordingPlayerAgent(remote, record =>
+        {
+            log.Add(record);
+            return Task.CompletedTask;
+        });
+        var pending = recording.ChoosePaymentAsync(context, request);
+        var view = remote.PendingPayload!.ManaPayment!;
+        var forestUnits = view.Units!.Where(unit => unit.SourceId == forest.InstanceId).ToList();
+        var black = view.Units!.Single(unit => unit.SourceId == filter.InstanceId && unit.Mana == "{B}");
+        var ability = view.Abilities!.Single(option => option.PermanentId == filter.InstanceId);
+        remote.Submit(new ChooseManaCommand([], Plan: new PaymentPlanDto(
+            [new(ability.PermanentId, ability.Ability)],
+            [new(black.Key, "{B}"), new(forestUnits[green.IndexOf(chosen)].Key, "{G}")])) { PlayerId = payer.Id });
+        var live = await pending.WaitAsync(HangGuard.Bound);
+        live.Plan!.Assignments.Single(assignment => assignment.Unit.Color == ManaColor.Green).Unit.Should().Be(chosen);
+
+        var answer = live;
+        if (replay)
+        {
+            var json = System.Text.Json.JsonSerializer.Serialize(log.Should().ContainSingle().Subject);
+            var restored = System.Text.Json.JsonSerializer.Deserialize<BotDecisionRecord>(json)!;
+            answer = BotDecisionCodec.DecodePayment(restored.Payload, context, request);
+        }
+
+        request.Check(answer).Should().BeNull();
+        (await Payment.ExecuteAsync(request.Cost, answer.Plan!, request.Context, context)).Paid.Should().BeTrue();
+        answer.Plan!.Assignments.Should().Equal(live.Plan.Assignments);
+        payer.ManaPool.Units.Should().Equal(remaining);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheSecondFilterCanSpendEitherTheOriginalUnitOrTheOneMadeInItsPrefix(bool spendsGenerated)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var first = game.Place(payer, new Land("Green filter"));
+        var firstAbility = ManaAbility.ForManaAndTap(first, payer, ManaCost.Parse("G"), ManaCost.Parse("R"));
+        first.AddAbility(firstAbility);
+        var second = game.Place(payer, new Land("Black filter"));
+        var secondAbility = ManaAbility.ForManaAndTap(second, payer, ManaCost.Parse("B"), ManaCost.Parse("G"));
+        second.AddAbility(secondAbility);
+        var red = payer.AddManaToPool(ManaCost.Parse("R"), default, ManaDuration.Step).Single();
+        var original = payer.AddManaToPool(ManaCost.Parse("G"), first.Ref, ManaDuration.Turn).Single();
+        var generated = ProjectedManaAbility.UnitsOf(firstAbility).Single();
+        var funding = spendsGenerated ? generated : original;
+        var black = ProjectedManaAbility.UnitsOf(secondAbility).Single();
+        var plan = new PaymentPlan(
+            [new(first.Ref, 0) { ActivationPayment = [red] }, new(second.Ref, 0) { ActivationPayment = [funding] }],
+            [new(black, CostSymbol.Of(ManaColor.Black))], []);
+        var request = TestPayments.Request(payer, "B");
+        request.Check(PaymentAnswer.Of(plan)).Should().BeNull();
+
+        var payload = (ManaSourcesPayload)BotDecisionCodec.EncodePayment(PaymentAnswer.Of(plan), request);
+        AssertIdLevelOnly(payload);
+        var serialized = System.Text.Json.JsonSerializer.Serialize<BotDecisionPayload>(payload);
+        var restored = (ManaSourcesPayload)System.Text.Json.JsonSerializer.Deserialize<BotDecisionPayload>(serialized)!;
+        var recorded = restored.Plan!;
+        var recordedFunding = recorded.Activations[1].Funding!.Should().ContainSingle().Subject;
+        recordedFunding.PoolIndex.Should().Be(spendsGenerated ? 1 : 0);
+        recordedFunding.Lasts.Should().Be(funding.Lasts);
+        var wrongFunding = recordedFunding with { PoolIndex = spendsGenerated ? 0 : 1 };
+        var mutated = restored with { Plan = recorded with
+        {
+            Activations = [recorded.Activations[0], recorded.Activations[1] with { Funding = [wrongFunding] }],
+        } };
+        var context = game.Context();
+        Assert.Throws<InvalidOperationException>(() => BotDecisionCodec.DecodePayment(mutated, context, request));
+        payer.ManaPool.Units.Should().Equal(red, original);
+        first.IsTapped.Should().BeFalse();
+        second.IsTapped.Should().BeFalse();
+
+        var answer = BotDecisionCodec.DecodePayment(restored, context, request);
+        answer.Plan!.Activations[1].ActivationPayment.Should().Equal(funding);
+        request.Check(answer).Should().BeNull();
+        (await Payment.ExecuteAsync(request.Cost, answer.Plan, request.Context, context)).Paid.Should().BeTrue();
+        answer.Plan.Assignments.Should().Equal(plan.Assignments);
+        payer.ManaPool.Units.Should().Equal(spendsGenerated ? original : generated);
+    }
+
+    [Fact]
+    public async Task AnEmptyFinalAssignmentStillReplaysBothIdenticalUnitsSpentOnTheActivation()
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var filter = game.Place(payer, new Land("Mana filter"));
+        var ability = ManaAbility.ForManaAndTap(filter, payer, ManaCost.Parse("B"), ManaCost.Parse("2"));
+        filter.AddAbility(ability);
+        var paid = payer.AddManaToPool(ManaCost.Parse("GG"), filter.Ref, ManaDuration.Step);
+        var kept = payer.AddManaToPool(ManaCost.Parse("G"), filter.Ref, ManaDuration.Turn).Single();
+        var request = TestPayments.Request(payer, "0");
+        var plan = new PaymentPlan([new(filter.Ref, 0) { ActivationPayment = paid }], [], []);
+
+        var payload = BotDecisionCodec.EncodePayment(PaymentAnswer.Of(plan), request);
+        var json = System.Text.Json.JsonSerializer.Serialize(payload);
+        var restored = (ManaSourcesPayload)System.Text.Json.JsonSerializer.Deserialize<BotDecisionPayload>(json)!;
+        restored.Plan!.Units.Should().BeEmpty();
+        restored.Plan.Activations.Single().Funding!.Select(unit => unit.PoolIndex).Should().Equal(1, 0);
+
+        var context = game.Context();
+        var answer = BotDecisionCodec.DecodePayment(restored, context, request);
+        answer.Plan!.Activations.Single().ActivationPayment.Should().Equal(paid);
+        request.Check(answer).Should().BeNull();
+        (await Payment.ExecuteAsync(request.Cost, answer.Plan, request.Context, context)).Paid.Should().BeTrue();
+        payer.ManaPool.Units.Should().Equal(kept, ProjectedManaAbility.UnitsOf(ability).Single());
+    }
+
+    [Fact]
+    public void Payment_LegacyPlanWithNoRecordedUnitsKeepsItsOrderedActivations()
+    {
+        var (self, opp) = BuildPlayers();
+        var forest = (Permanent)_game.Place(self, "Forest");
+        var request = TestPayments.Request(self, "0");
+        var old = System.Text.Json.JsonSerializer.Deserialize<BotDecisionPayload>(
+            $$$"""{"$type":"mana-sources","SourceIds":["{{{forest.InstanceId}}}"],"IsCancelled":false,"Plan":{"Activations":[{"SourceId":"{{{forest.InstanceId}}}","Incarnation":{{{forest.Ref.Incarnation}}},"Ability":0}],"Units":[],"LifePips":[]}}""")!;
+
+        var decoded = BotDecisionCodec.DecodePayment(old, Ctx(self, opp), request);
+
+        decoded.Plan!.Activations.Should().Equal(new ManaAbilityUse(forest.Ref, 0));
+        decoded.Plan.Assignments.Should().BeEmpty();
+        request.Check(decoded).Should().BeNull();
     }
 
     [Fact]

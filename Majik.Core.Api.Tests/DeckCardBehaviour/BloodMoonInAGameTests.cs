@@ -20,6 +20,57 @@ public sealed class BloodMoonInAGameTests
 {
     private sealed record Look(bool OptCastable, bool MutavaultOffered, string VentsMana, string TriomeMana);
 
+    [Theory]
+    [InlineData("Blood Moon", "Urborg, Tomb of Yawgmoth", false)]
+    [InlineData("Blood Moon", "Urborg, Tomb of Yawgmoth", true)]
+    [InlineData("Blood Moon", "Yavimaya, Cradle of Growth", false)]
+    [InlineData("Blood Moon", "Yavimaya, Cradle of Growth", true)]
+    [InlineData("Magus of the Moon", "Urborg, Tomb of Yawgmoth", false)]
+    [InlineData("Magus of the Moon", "Urborg, Tomb of Yawgmoth", true)]
+    [InlineData("Magus of the Moon", "Yavimaya, Cradle of Growth", false)]
+    [InlineData("Magus of the Moon", "Yavimaya, Cradle of Growth", true)]
+    public async Task NonbasicMountainsCanPayAfterALandTypeGrantEnters(string moonName, string grantName, bool nameSources)
+    {
+        string[] nonbasicNames = ["Watery Grave", "Overgrown Tomb", "Steam Vents", "Stomping Ground"];
+        var table = LiveTable.Create(
+            new Seat(Hand: [moonName, grantName, "Hill Giant"],
+                Battlefield: ["Mountain", "Mountain", "Mountain", .. nonbasicNames]),
+            new Seat());
+        var moon = table.In(table.Alice, ZoneType.Hand, moonName);
+        var grant = table.In(table.Alice, ZoneType.Hand, grantName);
+        var giant = table.In(table.Alice, ZoneType.Hand, "Hill Giant");
+        var nonbasics = nonbasicNames.Select(name => (Permanent)table.In(table.Alice, ZoneType.Battlefield, name)).ToArray();
+        var mountains = table.Alice.Zones.Battlefield.GetCards().Where(card => card.Name == "Mountain")
+            .Select(card => card.InstanceId).ToArray();
+        var sentGiant = false;
+        var namedGiantPayment = false;
+        table.ManaAnswer = _ =>
+        {
+            if (!sentGiant) return new ChooseManaCommand(mountains);
+            if (!nameSources) return null;
+            namedGiantPayment = true;
+            return new ChooseManaCommand(nonbasics.Select(card => card.InstanceId).ToArray());
+        };
+
+        await table.RunAsync(maxTurns: 1, alice: prompt =>
+        {
+            if (!table.AliceTurn || !table.IsMain || table.StackCount > 0) return null;
+            if (moon.Zone == ZoneType.Hand) return LiveTable.Cast(moon);
+            if (grant.Zone == ZoneType.Hand) return new PlayLandCommand(grant.InstanceId);
+            if (sentGiant || prompt.LegalActions?.CastableCardIds.Contains(giant.InstanceId) != true) return null;
+            sentGiant = true;
+            return LiveTable.Cast(giant);
+        });
+
+        table.Problems.Should().BeEmpty();
+        moon.Zone.Should().Be(ZoneType.Battlefield);
+        grant.Zone.Should().Be(ZoneType.Battlefield);
+        sentGiant.Should().BeTrue();
+        namedGiantPayment.Should().Be(nameSources);
+        giant.Zone.Should().Be(ZoneType.Battlefield);
+        if (nameSources) nonbasics.Should().OnlyContain(card => card.IsTapped);
+    }
+
     [Fact]
     public async Task NonbasicLands_TapOnlyForRed_AndGetTheirAbilitiesBackWhenBloodMoonLeaves()
     {

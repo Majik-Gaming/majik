@@ -4,8 +4,10 @@ using Majik.Core.Api;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -289,6 +291,28 @@ public class PromptAnswerDataTests
         view.AutoPayAvailable.Should().BeTrue();
         _agent.Submit(Cmd(new ChooseManaCommand(Array.Empty<Guid>())));
         (await task).IsCancelled.Should().BeFalse();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePricedManaPromptOffersOnlySupportedConditions(bool supported)
+    {
+        Put(new Creature("Shivan Dragon", "{4}{R}{R}", 5, 5), ZoneType.Battlefield);
+        Forests(1);
+        Alice.AddManaToPool(ManaCost.Parse("C"));
+        var source = Put(new Artifact("Priced mana gate", ""), ZoneType.Battlefield);
+        var filter = ObjectFilter.Is(CardType.Creature) & (supported ? ObjectFilter.YouControl : ObjectFilter.Suspected);
+        source.AddAbility(new ManaAbility(source, Alice, ManaCost.Parse("B"), ManaRead.Controls(source, filter),
+            ManaAbilityCosts.PayMana(ManaCost.Parse("1"))));
+
+        IPlayerAgent agent = _agent;
+        var pending = agent.ChoosePaymentAsync(null!, Majik.TestSupport.TestPayments.Request(Alice, "B"));
+        var payment = _prompts.Should().ContainSingle().Which.ManaPayment!;
+        payment.AutoPayAvailable.Should().Be(supported);
+        payment.Abilities!.Any(option => option.PermanentId == source.InstanceId).Should().Be(supported);
+        _agent.Submit(Cmd(new CancelCastCommand()));
+        (await pending).IsCancelled.Should().BeTrue();
     }
 
     [Fact]

@@ -74,17 +74,26 @@ internal static class LiveDefinition
         _ => false,
     };
 
-    /// <summary>Whether <see cref="Matches"/> can read this whole filter from the live game.</summary>
-    public static bool Supports(ObjectFilter? filter, bool inAttackRule = false) => filter switch
+    /// <summary>Whether the filter can be used in a game rule that also reads projected characteristics.</summary>
+    public static bool Supports(ObjectFilter? filter, bool inAttackRule = false) =>
+        Supports(filter, inAttackRule, liveOnlyConditions: false);
+
+    /// <summary>Whether a live activation can evaluate the whole condition before paying any costs.</summary>
+    internal static bool SupportsActivationCondition(ObjectFilter filter) =>
+        Supports(filter, inAttackRule: false, liveOnlyConditions: true);
+
+    private static bool Supports(ObjectFilter? filter, bool inAttackRule, bool liveOnlyConditions) => filter switch
     {
-        ObjectFilter.And f => Supports(f.A, inAttackRule) && Supports(f.B, inAttackRule),
-        ObjectFilter.Or f => Supports(f.A, inAttackRule) && Supports(f.B, inAttackRule),
-        ObjectFilter.Not f => Supports(f.A, inAttackRule),
-        ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule),
-        ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule),
-        ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule),
-        ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule),
-        ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule) && Supports(f.Condition, inAttackRule),
+        ObjectFilter.And f => Supports(f.A, inAttackRule, liveOnlyConditions) && Supports(f.B, inAttackRule, liveOnlyConditions),
+        ObjectFilter.Or f => Supports(f.A, inAttackRule, liveOnlyConditions) && Supports(f.B, inAttackRule, liveOnlyConditions),
+        ObjectFilter.Not f => Supports(f.A, inAttackRule, liveOnlyConditions),
+        ObjectFilter.WithAttached f => Supports(f.Attachment, inAttackRule, liveOnlyConditions),
+        ObjectFilter.YouControlOne f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
+        ObjectFilter.YouControlSeveral f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
+        ObjectFilter.AnyOnTheBattlefield f => Supports(f.Matching, inAttackRule, liveOnlyConditions),
+        ObjectFilter.ReadAs f => (f.Who != PlayerRef.DefendingPlayer || inAttackRule)
+            && Supports(f.Condition, inAttackRule, liveOnlyConditions),
+        ObjectFilter.ControlsGreatestPowerCreature => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
             or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared

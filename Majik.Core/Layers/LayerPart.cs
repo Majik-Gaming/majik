@@ -123,7 +123,7 @@ public abstract record LayerPart
         internal override CharacteristicSet Reads => Change.Reads;
 
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row, in PartContext context) =>
-            Change.Apply(row, context);
+            context.Scope.View.Board.IsManaProjection ? row : Change.Apply(row, context);
     }
 
     /// <summary>Layer 4 (CR 613.1d) — card types, subtypes and supertypes change.</summary>
@@ -377,6 +377,22 @@ public abstract record TypeChange
 
     /// <summary>What the change can alter (<see cref="LayerPart.Changes"/>).</summary>
     internal abstract CharacteristicSet Changes { get; }
+
+    /// <summary>Whether this change keeps Land and the requested basic land type, or all five (CR 305.6).</summary>
+    internal bool PreservesIntrinsicLandMana(CardSubtype? kind = null) => this switch
+    {
+        AddTypes add => PreservesLandTypes(add.Types, add.Subtypes, kind),
+        RemoveTypes remove => PreservesLandTypes(remove.Types, remove.Subtypes, kind),
+        _ => false,
+    };
+
+    private static bool PreservesLandTypes(ImmutableArray<CardType> types, ImmutableArray<CardSubtype> subtypes, CardSubtype? kind)
+    {
+        if (types.Contains(CardType.Land)) return false;
+        foreach (var subtype in subtypes)
+            if (kind is { } needed ? subtype == needed : BasicLandManaColors.IsBasicLandSubtype(subtype)) return false;
+        return true;
+    }
 
     /// <summary>The parts of the type line a change names: "is also an Elf" changes no card type.</summary>
     private static CharacteristicSet Named(

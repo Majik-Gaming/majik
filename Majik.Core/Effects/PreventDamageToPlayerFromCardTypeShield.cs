@@ -46,6 +46,8 @@ public sealed class PreventDamageToPlayerFromCardTypeShield : IDamagePrevention
         if (intent.Amount <= 0) return false;
         var controller = _source.Controller;
         if (controller == null || !ReferenceEquals(intent.TargetPlayer, controller)) return false;
+        if (intent.PaymentView is { } view && (!view.GrantSurvives(_source, controller)
+            || !view.RetainsType(intent.SourceForQualities, _type))) return false;
         if (intent.SourceInfo?.LastKnown?.DamageCharacteristics is { } departed)
             return departed.Types.Contains(_type);
         return intent.Source is ICard sourceCard && CurrentTypes.HasType(sourceCard, _type);

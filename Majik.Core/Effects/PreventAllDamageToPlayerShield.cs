@@ -26,7 +26,7 @@ namespace Majik.Core.Effects;
 /// (Solitary Confinement protects only "you"). Damage to creatures /
 /// planeswalkers passes through untouched.
 /// </summary>
-public sealed class PreventAllDamageToPlayerShield : IDamagePrevention
+public sealed class PreventAllDamageToPlayerShield : IDamagePrevention, IReplacementSource
 {
     private readonly Permanent _source;
 
@@ -35,6 +35,7 @@ public sealed class PreventAllDamageToPlayerShield : IDamagePrevention
         _source = source ?? throw new ArgumentNullException(nameof(source));
     }
 
+    public ICard Source => _source;
     public bool OneShot => false;
     public object? Tag => this;
 

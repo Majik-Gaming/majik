@@ -131,11 +131,7 @@ public static class DeflectingPalmFactory
                     // CR 119, 615.5 — "deals that much damage to that source's controller": the one rider
                     // the family template builds (#3991: Deflecting Palm is the damage's source).
                     ResolvingGame.Replacements(rc, replacements).Register(
-                        new PreventNextDamageFromChosenSourceShield(
-                            caster,
-                            onPrevent: SpellTemplates.Templates.Bespoke.DeflectingPalmFamilyTemplate.BuildRider(
-                                "bounce", caster, (object?)source ?? caster),
-                            source: source));
+                        SpellTemplates.Templates.Bespoke.DeflectingPalmFamilyTemplate.BuildShield("bounce", caster, source));
                 }),
         };
     }
