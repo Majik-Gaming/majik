@@ -12,13 +12,16 @@ namespace Majik.Core.Primitives;
 /// </summary>
 internal static class FreeCast
 {
+    /// <summary>A free resolving cast with no mana-value limit (CR 118.9, 608.2g).</summary>
+    internal static EffectCast Unrestricted { get; } = EffectCast.WithoutPaying();
+
     /// <summary>Show <paramref name="caster"/> the <paramref name="cards"/> and let them cast one that
     /// could be cast now. Nothing is asked when none could.</summary>
     public static async ValueTask MayCastOneAsync(
         ResolutionContext context, Player caster, IReadOnlyList<ICard> cards, string prompt)
     {
         if (context.Game is not { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot }) return;
-        var free = EffectCast.WithoutPaying();
+        var free = Unrestricted;
         var castable = cards.Where(c => whyNot(caster, c, free) is null).ToList();
         var picked = await RevealAndChoose.ChooseAmongRevealedAsync(
             context, caster, cards, castable, optional: true, prompt).ConfigureAwait(false);

@@ -94,18 +94,12 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
 
     // CR 715.3 — an adventure is cast from any zone its card may be cast from;
     // which zone is CastFrom's question (CR 601.3), not the cost's.
-    public bool CanCastFor(ICard card, Player caster) => ConditionsHold(card, caster);
+    public bool CanCastFor(ICard card, Player caster) =>
+        ConditionsHold(card, caster) && ReferenceEquals(card.Owner, caster);
 
-    public bool ConditionsHold(ICard card, Player caster)
-    {
-        if (card == null || caster == null) return false;
-        // CR 715 — only adventurer cards. AdventureSpec lives on the
-        // concrete Card type (not the ICard contract) since it is engine-
-        // owned mutable metadata, mirroring MdfcState / RuntimeFlashbackCost.
-        if (card is not Card concrete || concrete.AdventureSpec == null) return false;
-        // Owner-only cast permission.
-        return ReferenceEquals(card.Owner, caster);
-    }
+    // CR 608.2g, 715.3 — an effect's permission can name another player's adventurer card.
+    public bool ConditionsHold(ICard card, Player caster) =>
+        caster is not null && card is Card { AdventureSpec: not null };
 
     /// <summary>
     /// CR 117.1 + CR 715.3b — sorcery-speed gate. For Sorcery Adventures

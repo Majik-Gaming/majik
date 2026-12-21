@@ -44,6 +44,11 @@ public sealed class CastPermissionGuardTests
         Regex.Matches(driver, @"\bEffectCast\.").Should().HaveCount(1, "suspend's");
     }
 
+    [Fact]
+    public void OnlyTheEachLibraryEffectUsesTheUnrestrictedFreeCastDirectly() =>
+        Uses(@"\bFreeCast\.Unrestricted\b").Should()
+            .Equal("Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs");
+
     /// <summary>#5147 — which costs a cast may be announced with is judged in
     /// one place (<c>CastCosts</c>, at CR 601.2b), and the costs a proposal
     /// carries reach the cast only through it.</summary>
