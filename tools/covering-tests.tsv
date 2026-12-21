@@ -49,6 +49,12 @@ Majik.Core.Tests/CardText/Families/DiscoverEffectReaderTests.cs	Majik.Core.Tests
 Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover record case registration
 Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Discover record equality and constructor constraints
 Majik.Core.Api.Tests/Families/DiscoverEffectInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	In-game resolution and replacement tests
+Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Use the exact discovered card and its chosen face in the follow-up
+Majik.Core/Definitions/EffectContext.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Keep the Discover result in its own instruction alongside announced X
+Majik.Core/CardText/Families/DiscoverTreasureSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverTreasureSpellWriterTests	-	Round-trip the complete spell and its shared threshold
+Majik.Core/CardData/Defined/Generated/HitTheMotherLode.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Prove the generated spell in real games
+Majik.Core/Definitions/Quantities/DiscoveredManaValueShortfall.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Verify the Discover quantity record and its bound
+Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Replay from the suspended choice through the complete follow-up
 Majik.Core.Api.Tests/CastPermissionGuardTests.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Review the listed resolving cast callers
 
 Majik.Core/CardText/Families/GraveyardCreatureKeywordGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardCreatureKeywordGrantWriterTests	-	owned graveyard grant syntax and generated frame
@@ -1237,5 +1243,15 @@ Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.NextEnd
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.DelayedCombatExileForkTests	-	Preserve existing delayed exile identity and diagnostics
 Majik.Core/Primitives/EndOfCombat.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DelayedCombatExileReplayTests	-	Replay the existing typed exile after sharing delayed bindings
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	Copy the delayed firing as an independent stack entry
+Majik.Core/CardText/CreatureTypeChoiceSource.cs	Majik.Core.Tests	class	CardText.Families.LinkedCreatureTypeLibraryWriterTests	-	One source writer emits the shared choice for artifacts
+Majik.Core/CardText/CreatureTypeChoiceSource.cs	Majik.Core.Tests	class	CardText.Families.LinkedCreatureTypeCopyWriterTests	-	One source writer emits the shared choice for enchantments
+Majik.Core/CardText/AbilitySource.cs	Majik.Core.Tests	class	CardText.AbilitySourceTests	-	Keep the standalone frame writers explicit in the registry
+Majik.Core/CardText/CreatureTypeChoiceSource.cs	Majik.Core.Tests	class	CardText.AbilitySourceTests	-	Register the shared choice writer exactly once
+Majik.Core/CardText/Families/LinkedCreatureTypeCopyFamily.cs	Majik.Core.Tests	class	CardText.Families.LinkedCreatureTypeCopyWriterTests	-	Require the ordinary choice and its cast-copy trigger on the same face
+Majik.Core/CardText/Families/LinkedCreatureTypeCopyFamily.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	-	Prove both linked lines in games
+Majik.Core/CardData/Defined/Generated/ReflectionsOfLittjara.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	-	Play the generated enchantment and observe exact spell copies
+Majik.Core/Definitions/Frames/SpellCastOfChosenCreatureType.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	-	Qualify linked casts using the installed choice and current controller
+Majik.Core/Definitions/Effects/CopyTriggeringSpell.cs	Majik.Core.Api.Tests	class	ChosenSubtypeSpellCopyReplayTests	-	Replay both sides of the original spell leaving the stack
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.ChosenSubtypeSpellCopyTests	-	Restore the exact cast occurrence and its paid choices in nested forks
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Payment paths carry life, prevention and effective creatures together
 Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	Rebind explicit payment after sequential damage

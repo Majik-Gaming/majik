@@ -6,10 +6,18 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>CR 701.57. The controller of the resolving spell or ability discovers the given amount.</summary>
+    /// <summary>CR 701.57, 608.2c. The controller discovers the given amount, then the
+    /// follow-up instruction can read that discovery's result.</summary>
     public sealed record Discover(QuantityDef Amount) : EffectDef
     {
         public QuantityDef Amount { get; } = CheckAmount(Amount);
+
+        internal EffectDef? Then { get; }
+
+        internal Discover(QuantityDef amount, EffectDef then) : this(amount)
+        {
+            Then = then ?? throw new ArgumentNullException(nameof(then));
+        }
 
         private static QuantityDef CheckAmount(QuantityDef amount)
         {
@@ -18,13 +26,33 @@ public abstract partial record EffectDef
             return amount;
         }
 
-        internal override BotIntent Intent => BotIntent.CardAdvantage;
+        internal override BotIntent Intent => BotIntent.CardAdvantage | (Then?.Intent ?? BotIntent.None);
 
-        internal override string? SourceIn(DefinitionSourceWriter writer) =>
-            Amount.SourceIn(writer) is { } amount ? $"new EffectDef.Discover({amount})" : null;
+        internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX || Then?.ReadsAnnouncedX == true;
 
-        internal override async ValueTask Resolve(EffectContext context) =>
-            await DiscoverAction.RunAsync(context.Resolution, context.Controller, Amount.Evaluate(context))
+        internal override bool ReadsCastSpellPower => Then?.ReadsCastSpellPower == true;
+
+        internal override bool ContainsModalChoice => Then?.ContainsModalChoice == true;
+
+        internal override IEnumerable<LinkDef> Links => Then?.Links ?? [];
+
+        internal override string? SelfWords => Then?.SelfWords;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (Amount.SourceIn(writer) is not { } amount) return null;
+            if (Then is null) return $"new EffectDef.Discover({amount})";
+            return Then.SourceIn(writer) is { } then ? $"new EffectDef.Discover({amount},\n                {then})" : null;
+        }
+
+        internal override async ValueTask Resolve(EffectContext context)
+        {
+            var player = context.Controller;
+            var result = await DiscoverAction.RunAsync(context.Resolution, player, Amount.Evaluate(context))
                 .ConfigureAwait(false);
+            if (Then is not null && !player.HasLost)
+                await Then.Resolve(context.WithDiscoveredManaValue(result.DiscoveredManaValue(context.Resolution)))
+                    .ConfigureAwait(false);
+        }
     }
 }

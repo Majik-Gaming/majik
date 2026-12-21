@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reflections of Littjara	hash	f179b8c58c1d36c5	
+Reflections of Littjara	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Enchantment
+Reflections of Littjara	1	family:linked-creature-type-copy(choose-type)	As this enchantment enters, choose a creature type.
+Reflections of Littjara	2	family:linked-creature-type-copy(copy-spell)	Whenever you cast a spell of the chosen type, copy that spell.

@@ -18,11 +18,26 @@ internal enum DiscoverOutcome { None, Cast, PutInHand }
 /// <summary>CR 701.57c. The exiled incarnation and its mana value before any cast or move to hand.</summary>
 internal readonly record struct DiscoveredCard(ObjectRef Object, int ManaValue);
 
-/// <summary>CR 400.7h. A spell still on the stack from this discovery, with its card's stack incarnation.</summary>
-internal readonly record struct DiscoverCast(Guid SpellId, ObjectRef Object);
+/// <summary>CR 400.7h, 608.2h. The exact cast successor and the mana value observed on the stack.</summary>
+internal readonly record struct DiscoverCast(Guid SpellId, ObjectRef Object, int LastKnownManaValue)
+{
+    internal int ManaValueAt(ResolutionContext context)
+    {
+        if (ResolvingGame.Stack(context, null) is { } stack)
+            foreach (var entry in stack.ObjectsTopFirst)
+                if (entry is Spell { Card: Card { Zone: ZoneType.Stack } card } spell
+                    && spell.Id == SpellId && card.Ref == Object)
+                    return SpellManaValue.Of(spell);
+        return LastKnownManaValue;
+    }
+}
 
 internal readonly record struct DiscoverResult(int Amount, DiscoveredCard? Discovered = null,
-    DiscoverOutcome Outcome = DiscoverOutcome.None, DiscoverCast? Cast = null);
+    DiscoverOutcome Outcome = DiscoverOutcome.None, DiscoverCast? Cast = null)
+{
+    internal int? DiscoveredManaValue(ResolutionContext context) =>
+        Discovered is { } card ? Cast?.ManaValueAt(context) ?? card.ManaValue : null;
+}
 
 internal static class DiscoverAction
 {
@@ -114,7 +129,7 @@ internal static class DiscoverAction
             return result with
             {
                 Outcome = DiscoverOutcome.Cast,
-                Cast = spell?.Card is Card castCard ? new DiscoverCast(spell.Id, castCard.Ref) : null,
+                Cast = spell?.Card is Card castCard ? new DiscoverCast(spell.Id, castCard.Ref, SpellManaValue.Of(spell)) : null,
             };
         }
 
