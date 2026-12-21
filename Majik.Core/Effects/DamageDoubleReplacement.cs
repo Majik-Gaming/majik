@@ -32,13 +32,15 @@ namespace Majik.Core.Effects;
 /// independent registrations from distinct card sources each fire once
 /// per intent.
 /// </summary>
-public sealed class DamageDoubleReplacement : IReplacementEffect<DamageIntent>, IReplacementSource
+public sealed class DamageDoubleReplacement : IReplacementEffect<DamageIntent>, IReplacementSource, IScopedDamageReplacement
 {
+    DamageReplacementScope IScopedDamageReplacement.Scope => new(RequiresCreatureSource: RequiresCreatureSource);
+
     /// <inheritdoc />
     public Majik.Core.Cards.ICard? Source { get; }
 
     private readonly Func<DamageIntent, bool> _predicate;
-    internal bool RequiresCreatureSource { get; }
+    private bool RequiresCreatureSource { get; }
 
     /// <summary>
     /// Construct a doubling replacement gated by <paramref name="predicate"/>.

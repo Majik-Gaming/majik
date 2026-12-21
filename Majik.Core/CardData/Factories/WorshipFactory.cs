@@ -144,8 +144,10 @@ public static class WorshipFactory
 /// to <c>max(0, Life - 1)</c> — leaving the controller at exactly 1 life
 /// after the caller commits the damage.
 /// </summary>
-public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>, IReplacementSource
+public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>, IReplacementSource, IScopedDamageReplacement
 {
+    DamageReplacementScope IScopedDamageReplacement.Scope => new(RequiresControllerOf: _source);
+
     Majik.Core.Cards.ICard? IReplacementSource.Source => _source;
 
     private readonly Permanent _source;

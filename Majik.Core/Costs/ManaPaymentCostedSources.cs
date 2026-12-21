@@ -117,15 +117,12 @@ public sealed partial class ManaPaymentResolver
     // CR 119.4, 605.4a. With only independent taps and fixed nonnegative
     // life loss, keeping enough life for the final payment also covers every
     // earlier life payment, even when the same tap pays life and deals damage.
-    // Without that final-life requirement, use the budget only if even the
-    // most expensive prefix leaves enough life to pay all remaining costs.
+    // Otherwise only the prefix up to the last life payment matters.
     private static bool CanBudgetTriggeredDamage(IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         ManaSpendContext? spend, bool countsDamage)
     {
         var payer = options.First(group => group.Count > 0)[0].Controller;
         if (spend?.ObjectCosts is not null || payer.Replacements?.Has<LifeLossIntent>() == true
-            || payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
-                effect.ChangesCharacteristics && effect.Layer <= Layer.Abilities) == true
             || payer.Game?.Services.Effects.ManaReaderRevision is not null
             || !EveryTierIsCompact(options, spend))
             return false;
@@ -144,21 +141,43 @@ public sealed partial class ManaPaymentResolver
 
         if (payer.Replacements is { } replacements && replacements.Has<DamageIntent>())
         {
-            // CR 613, 614.1. Only a mandatory creature-source restriction
-            // can exclude a registered replacement here. No prefix can add
-            // that type: these taps neither move objects nor change counters,
-            // and the guard above excludes characteristic-changing effects.
-            if (replacements.MayReplaceNoncreatureDamage()
-                || damageSources.Any(IsCreatureDamageSource)
-                || abilities.Any(ability => ability.ExtraCost is { DamageToController: > 0 } && IsCreatureDamageSource(ability.Source)))
+            // CR 613, 614.1. An opening Applies result can change after a tap.
+            // Exclude only hits outside an effect's scope for the entire payment.
+            foreach (var scope in replacements.DamageScopes())
+            {
+                if (scope.RequiresCreatureRecipient) continue;
+                if (scope.RequiresControllerOf?.Controller is { } controller
+                    && !ReferenceEquals(controller, payer) && !MayChangeThrough(Layer.Control)) continue;
+                if (scope.RequiresCreatureSource && !MayChangeThrough(Layer.Abilities)
+                    && !damageSources.Any(IsCreatureDamageSource)
+                    && !abilities.Any(a => a.ExtraCost is { DamageToController: > 0 } && IsCreatureDamageSource(a.Source)))
+                    continue;
                 return false;
+            }
         }
 
-        return countsDamage || options.Sum(group => group.Select(ability =>
+        if (countsDamage) return true;
+
+        // PaymentOrder puts life payments first, in group order. Only one
+        // option per source can be chosen. Its own trigger resolves after
+        // its cost, so only earlier life-paying taps can reduce available life.
+        long spent = 0;
+        foreach (var group in options)
         {
-            var price = ResourcePrice(ability, budgetTriggeredDamage: true);
-            return (long)price.Life + price.Damage;
-        }).DefaultIfEmpty().Max()) <= payer.LifeTotal;
+            long most = 0;
+            foreach (var ability in group)
+            {
+                if (ability.ExtraCost is not { Life: > 0, DamageToController: 0 }) continue;
+                var price = ResourcePrice(ability, budgetTriggeredDamage: true);
+                if (spent + price.Life > payer.LifeTotal) return false;
+                most = Math.Max(most, (long)price.Life + price.Damage);
+            }
+            spent += most;
+        }
+        return true;
+
+        bool MayChangeThrough(Layer layer) => payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
+            effect.ChangesCharacteristics && effect.Layer <= layer) == true;
 
         bool IsCreatureDamageSource(object source) => DamageFunnel.IntentFor(payer, 1, source, combat: false)!.SourceIsCreature;
     }

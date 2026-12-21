@@ -5,6 +5,18 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
+// CR 614.1. Declare only necessary conditions of Applies, valid for every
+// amount, history and prefix. An opaque replacement has unrestricted scope.
+internal interface IScopedDamageReplacement
+{
+    DamageReplacementScope Scope { get; }
+}
+
+internal readonly record struct DamageReplacementScope(
+    bool RequiresCreatureSource = false,
+    bool RequiresCreatureRecipient = false,
+    Permanent? RequiresControllerOf = null);
+
 /// <summary>
 /// "Would deal damage" intent passed through <see cref="ReplacementBus"/>
 /// before damage is actually applied (CR 614 + 615 prevention).
