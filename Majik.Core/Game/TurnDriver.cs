@@ -1065,7 +1065,8 @@ public sealed class TurnDriver
         async Task<bool> DispatchCast(
             Player actor, PriorityAction.CastSpell cast, GameContext ctx, EffectCast? byEffect, CancellationToken ct)
         {
-            var checkpoint = CastCheckpoint.Of(cast.Card);
+            var checkpoint = CastCheckpoint.Of(cast.Card, byEffect?.ExiledObject);
+            if (!checkpoint.CanCastOfferedExile) return false;
             var committed = false;
             try
             {

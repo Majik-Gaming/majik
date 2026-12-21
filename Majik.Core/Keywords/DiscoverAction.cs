@@ -96,7 +96,8 @@ internal static class DiscoverAction
         if (!exile.IsFaceUp) return result;
 
         // CR 701.57a, 608.2g. The shared offer tests the proposed spell's face separately from the card.
-        var free = EffectCast.WithoutPaying(result.Amount == int.MaxValue ? null : result.Amount + 1);
+        var free = EffectCast.WithoutPaying(result.Amount == int.MaxValue ? null : result.Amount + 1)
+            .ForExiledObject(exile.Object);
         var card = exile.Card;
         if (context.Game is { CastWhileResolving: { } cast, WhyNotCastWhileResolving: { } whyNot } game
             && whyNot(player, card, free) is null
