@@ -31,7 +31,7 @@ internal static class CopiedFace
         foreach (var ordinal in selection.Ordinals)
         {
             var host = new CopyHost(target, gifts, services.Replacements, selection.IsFlip ? ordinal : null);
-            var context = new FrameBuildContext(target, build, ordinal, host);
+            var context = new FrameBuildContext(target, build, ordinal, host, selection.Definition.Name);
             DefinitionBuild.MaterializeFace(selection.Definition, selection.Definition.Faces[ordinal],
                 context, controller, markers: false);
         }
