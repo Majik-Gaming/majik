@@ -147,6 +147,12 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 || effect != GroupedDamageHandEntryPartition.Instruction) return null;
             return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
         }
+        if (effect == OwnedCommanderEntryPartition.Instruction)
+        {
+            if (word is not null || condition is not null || phrase.Card is { } card && !LineText.IsA(card, "Creature")) return null;
+            var frame = new TriggeredAbilityDef(trigger, new EffectDef.MayPutOwnedCommander());
+            return OwnedCommanderEntryPartition.Matches(frame) ? (frame, []) : null;
+        }
         if (effect.StartsWith(OptionalDiscard, StringComparison.Ordinal))
         {
             if (word is not null || condition is not null
@@ -227,6 +233,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
+            ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (node.Effect is EffectDef.GainControl control
                 ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
