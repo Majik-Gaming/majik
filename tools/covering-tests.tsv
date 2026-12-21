@@ -882,6 +882,9 @@ Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class
 Majik.Core/CardData/Factories/SteelHellkiteFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DamageByThisSourceInAGameTests	-	#5774: the X sweep uses combat damage history
 Majik.Core/Combat/CombatDamageAssignment.cs	Majik.Core.Tests	class	Combat.ToxicRedirectAndLayersTests	-	#6374: ability loss and combat damage estimates
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeGroupHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.GroupedDamageHandEntryReaderTests	-	CR 510.2 and 603.2c: exact grouped damage and bound hand instruction
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.GroupedCombatDamageOpponentInAGameTests	-	CR 102.3 and 510.2: recipient and controller qualification survive the combat damage batch and fork
+Majik.Core/CardText/Families/TriggeredPartitions/GroupedDamageHandEntryPartition.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryInAGameTests	-	CR 510.2 and 603.2c: player-only grouped hand entry proof
+Majik.Core/CardText/Families/TriggeredPartitions/GroupedDamageHandEntryPartition.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: grouped hand entry keeps its private choice in a replay
 Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryInAGameTests	-	CR 510.2: per-player groups use only actual qualifying damage
 Majik.Core/Events/RoomDoorUnlocked.cs	Majik.Core.Tests	class	Multiplayer.InitiativeTests	-	CR 510.2: existing combat-hit groups still carry the initiative
 Majik.Core/Definitions/Effects/MayPutPermanentFromHandWithinDamage.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: private resolution choice survives four-seat replay

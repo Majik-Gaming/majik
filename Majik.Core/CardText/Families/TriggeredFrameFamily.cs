@@ -131,9 +131,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             var frame = new TriggeredAbilityDef(trigger, opponentDamage);
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
         }
-        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer grouped)
         {
-            if (word is not null || condition is not null || effect != GroupedDamageHandEntryPartition.Instruction) return null;
+            if (grouped.To != TriggerPlayer.APlayer || word is not null || condition is not null
+                || effect != GroupedDamageHandEntryPartition.Instruction) return null;
             return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
         }
         if (effect.StartsWith(OptionalDiscard, StringComparison.Ordinal))

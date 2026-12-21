@@ -366,23 +366,33 @@ public abstract partial record TriggerDef : IDefinitionData
 
     /// <summary>CR 510.2, 603.2c. One firing per damaged player, saving the damage dealt by your creatures
     /// of the printed subtype in that simultaneous occurrence.</summary>
-    public sealed record YourCreatureSubtypeGroupHitsAPlayer(CardSubtype Subtype) : TriggerDef
+    public sealed record YourCreatureSubtypeGroupHitsAPlayer(CardSubtype Subtype, TriggerPlayer To = TriggerPlayer.APlayer) : TriggerDef
     {
         public CardSubtype Subtype { get; } = CreatureTypes.IsCreatureType(Subtype)
             ? Subtype : throw new ArgumentOutOfRangeException(nameof(Subtype));
 
+        public TriggerPlayer To { get; } = To is TriggerPlayer.APlayer or TriggerPlayer.AnOpponent
+            ? To : throw new ArgumentOutOfRangeException(nameof(To));
+
         internal override string Words => YourCreatureSubtypeGroupHitsAPlayerTriggerFamily.Subject(Subtype)
-            + " deal combat damage to a player";
+            + YourCreatureSubtypeGroupHitsAPlayerTriggerFamily.DamageTo(To);
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
             new EventTriggerCondition<CreaturesHitPlayer>((hit, ability) =>
             {
-                if (ability is not TriggeredAbility firing
-                    || !ReferenceEquals(hit.Controller, Triggers.You(ability, builtFor))) return false;
+                if (ability is not TriggeredAbility firing) return false;
+                var you = Triggers.You(ability, builtFor);
+                if (!ReferenceEquals(hit.Controller, you)) return false;
+                // CR 102.2–4: the controller and their teammates are outside "an opponent".
+                if (To == TriggerPlayer.AnOpponent
+                    && (you.Id == hit.Damaged.Id || you.Game?.AreOpponents(you.Id, hit.Damaged.Id) == false)) return false;
 
                 var damage = 0;
-                foreach (var dealt in hit.Hits)
+                for (var i = 0; i < hit.Hits.Count; i++)
+                {
+                    var dealt = hit.Hits[i];
                     if (dealt.Subtypes.Contains(Subtype)) damage += dealt.Amount;
+                }
                 if (damage == 0) return false;
 
                 firing.SetTriggeringPlayer(hit.Damaged);
