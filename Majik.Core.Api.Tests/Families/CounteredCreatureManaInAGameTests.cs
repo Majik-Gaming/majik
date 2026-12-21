@@ -351,8 +351,10 @@ public sealed partial class CounteredCreatureManaInAGameTests
         Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
     }
 
-    [Fact]
-    public async Task ACompactProposalRetriesInOrderWhenALandTapEndsTheGrant()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACompactProposalRetriesInOrderWhenALandTapEndsTheGrant(bool throughColor)
     {
         using var game = new TestGame();
         var land = (Permanent)game.Place(game.Alice, "Island");
@@ -361,14 +363,20 @@ public sealed partial class CounteredCreatureManaInAGameTests
         bear.ClearSummoningSickness();
         CountersService.Add(bear, CounterType.Charge);
         var suppressor = (Permanent)game.Place(game.Bob, "Sol Ring");
-        game.Services.Effects.Register(AbilityEffects.PermanentsLoseAll(suppressor, ObjectFilter.Named(bear.Name)
-            & ObjectFilter.OnTheBattlefield(ObjectFilter.Named(land.Name) & ObjectFilter.Tapped)));
+        var landTapped = ObjectFilter.OnTheBattlefield(ObjectFilter.Named(land.Name) & ObjectFilter.Tapped);
+        var bearer = ObjectFilter.Named(bear.Name);
+        if (throughColor)
+            game.Services.Effects.Register(ColorEffects.AddColors(suppressor, Selector.Permanents(bearer & landTapped), [ManaColor.Blue]));
+        game.Services.Effects.Register(AbilityEffects.PermanentsLoseAll(suppressor,
+            bearer & (throughColor ? ObjectFilter.Is(ManaColor.Blue) : landTapped)));
         var request = TestPayments.Request(game.Alice, "UG");
         Assert.NotNull(request.Check(PaymentAnswer.Of(request.PlanWith(
             [new ManaAbilityUse(land.Ref, 0), new ManaAbilityUse(bear.Ref, 0)]))));
 
         var plan = Assert.IsType<PaymentPlan>(request.Proposal);
         Assert.Equal([bear.Ref, land.Ref], plan.Activations.Select(step => step.Source));
+        var named = request.PlanFrom([land, bear]);
+        Assert.Equal([bear.Ref, land.Ref], named.Activations.Select(step => step.Source));
         Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
         Assert.Empty(Payment.AbilitiesOf(bear, game.Services.Effects));
     }
