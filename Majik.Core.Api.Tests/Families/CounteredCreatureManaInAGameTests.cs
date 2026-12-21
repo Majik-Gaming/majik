@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
+using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Payments;
@@ -193,11 +194,16 @@ public sealed partial class CounteredCreatureManaInAGameTests
         Assert.Equal(ZoneType.Battlefield, spell.Zone);
     }
 
-    [Fact]
-    public async Task AnIdenticalGrantFromACopyCanPayAfterTheOriginalSourceIsSacrificed()
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OnlyTheGrantThatSurvivesThePaymentCanBeUsed(bool changeControl)
     {
         using var game = new TestGame();
-        var rishkar = await EnterWithNoCounterTargets(game, game.Alice);
+        var rishkar = await EnterWithNoCounterTargets(game, changeControl ? game.Bob : game.Alice);
+        var donor = changeControl ? (Permanent)game.Place(game.Alice, "Wind Drake") : rishkar;
+        if (changeControl)
+            game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(rishkar, game.Alice, donor));
         var recipient = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         recipient.ClearSummoningSickness();
         CountersService.Add(recipient, CounterType.Charge);
@@ -217,7 +223,7 @@ public sealed partial class CounteredCreatureManaInAGameTests
         var white = Payment.AbilitiesOf(altar, game.Services.Effects).ToList()
             .FindIndex(ability => ability.ManaGenerated == ManaCost.Parse("W"));
         Assert.True(white >= 0);
-        var sacrifice = new ManaAbilityUse(altar.Ref, white) { CostObjects = [rishkar] };
+        var sacrifice = new ManaAbilityUse(altar.Ref, white) { CostObjects = [donor] };
         var originalTap = new ManaAbilityUse(recipient.Ref, originalIndex);
         var copyTap = new ManaAbilityUse(recipient.Ref, 1 - originalIndex);
         var spell = game.Place(game.Alice, "Runeclaw Bear", ZoneType.Hand);
@@ -227,12 +233,86 @@ public sealed partial class CounteredCreatureManaInAGameTests
 
         game.Script(game.Alice).QueueMana(actual => PaymentAnswer.Of(actual.PlanWith([sacrifice, copyTap])));
         Assert.True(await game.CastAsync(game.Alice, spell));
-        Assert.Equal(ZoneType.Graveyard, rishkar.Zone);
+        Assert.Equal(ZoneType.Graveyard, donor.Zone);
+        Assert.Equal(changeControl ? ZoneType.Battlefield : ZoneType.Graveyard, rishkar.Zone);
+        if (changeControl) Assert.Same(game.Bob, rishkar.Controller);
         Assert.Equal(ZoneType.Battlefield, copy.Zone);
         Assert.True(recipient.IsTapped);
         AssertGreen(game, recipient, game.Alice);
         Assert.True(game.Alice.ManaPool.IsEmpty);
         Assert.Equal(ZoneType.Stack, spell.Zone);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ConditionalKeywordGrantsDoNotStopEstablishedCreaturesPaying(bool landFirst)
+    {
+        using var game = new TestGame();
+        await EnterWithNoCounterTargets(game, game.Alice);
+        game.Place(game.Alice, "Innkeeper's Talent");
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var other = (Permanent)game.Place(game.Alice, landFirst ? "Forest" : "Hill Giant");
+        foreach (var source in new[] { bear, other })
+        {
+            source.ClearSummoningSickness();
+            CountersService.Add(source, CounterType.PlusOnePlusOne);
+        }
+        var spell = game.Place(game.Alice, "Runeclaw Bear", ZoneType.Hand);
+        if (landFirst)
+            game.Script(game.Alice).QueueMana(request => PaymentAnswer.Of(request.PlanWith(
+                [new ManaAbilityUse(other.Ref, 0), new ManaAbilityUse(bear.Ref, 0)])));
+
+        Assert.True(await game.CastAsync(game.Alice, spell));
+        Assert.True(bear.IsTapped);
+        Assert.True(other.IsTapped);
+        Assert.Equal(ZoneType.Stack, spell.Zone);
+    }
+
+    [Theory]
+    [InlineData(8, "8GGG")]
+    [InlineData(10, "9GG")]
+    public async Task IndependentManaGrantsKeepThePaymentSearchBounded(int lands, string cost)
+    {
+        using var game = new TestGame();
+        await EnterWithNoCounterTargets(game, game.Alice);
+        foreach (var name in new[] { "Grizzly Bears", "Hill Giant", "Wind Drake", "Air Elemental",
+                     "Runeclaw Bear", "Craw Wurm", "Trained Armodon", "Serra Angel" })
+        {
+            var creature = (Permanent)game.Place(game.Alice, name);
+            creature.ClearSummoningSickness();
+            CountersService.Add(creature, CounterType.PlusOnePlusOne);
+        }
+        var landNames = new[] { "Forest", "Island", "Mountain" };
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, landNames[i % landNames.Length]);
+
+        var request = TestPayments.Request(game.Alice, cost);
+        ManaPaymentResolver.ResetSearchStates();
+        var plan = Assert.IsType<PaymentPlan>(request.Proposal);
+        Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 0, 1_024);
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+    }
+
+    [Fact]
+    public async Task ACompactProposalRetriesInOrderWhenALandTapEndsTheGrant()
+    {
+        using var game = new TestGame();
+        var land = (Permanent)game.Place(game.Alice, "Island");
+        await EnterWithNoCounterTargets(game, game.Alice);
+        var bear = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        bear.ClearSummoningSickness();
+        CountersService.Add(bear, CounterType.Charge);
+        var suppressor = (Permanent)game.Place(game.Bob, "Sol Ring");
+        game.Services.Effects.Register(AbilityEffects.PermanentsLoseAll(suppressor, ObjectFilter.Named(bear.Name)
+            & ObjectFilter.OnTheBattlefield(ObjectFilter.Named(land.Name) & ObjectFilter.Tapped)));
+        var request = TestPayments.Request(game.Alice, "UG");
+        Assert.NotNull(request.Check(PaymentAnswer.Of(request.PlanWith(
+            [new ManaAbilityUse(land.Ref, 0), new ManaAbilityUse(bear.Ref, 0)]))));
+
+        var plan = Assert.IsType<PaymentPlan>(request.Proposal);
+        Assert.Equal([bear.Ref, land.Ref], plan.Activations.Select(step => step.Source));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+        Assert.Empty(Payment.AbilitiesOf(bear, game.Services.Effects));
     }
 
     [Fact]

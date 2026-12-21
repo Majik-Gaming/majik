@@ -37,7 +37,11 @@ public sealed partial class ManaPaymentResolver
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         var fixedDamage = interleavesDamage ? FixedTriggeredDamage(options, spend, countsDamage) : null;
-        var ordered = HasOrderDependentCosts(options, spend);
+        // CR 605.3a. The opening grants give fixed mana and neither the compact
+        // nor ordered search introduces abilities absent from its options.
+        // Treat their opening availability as an upper bound. A proposed
+        // sequence still has to keep the exact grants it uses.
+        var ordered = HasOrderDependentCosts(options, spend, deferTapGrantChecks: true);
         var dynamicDamage = interleavesDamage && fixedDamage is null;
         if (dynamicDamage) return SearchOrdered();
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
@@ -80,8 +84,9 @@ public sealed partial class ManaPaymentResolver
             var payer = steps.Count > 1 ? steps[0].Controller : null;
             // CR 305.6, 605.3a: the compact table sees the opening land types.
             // Verify the witness when the prefix can affect who has those abilities.
-            if (payer is not null && steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
-                && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true)
+            if (payer is not null && (steps.Exists(ChecksTapGrant)
+                    || steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
+                        && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true))
                 && After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife) is null)
                 return SearchOrdered();
 
@@ -310,10 +315,15 @@ public sealed partial class ManaPaymentResolver
     /// #5798): when false, the compact search's answer is the answer.
     /// <see cref="HasSharedResources"/> still counts them: the manual list and
     /// the rider preference treat a source with a cost as costed.</summary>
-    private static bool HasOrderDependentCosts(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend) =>
-        options.Any(group => group.Any(a => ManaPaymentState.NeedsTracking(a) && !ManaPaymentState.IsOrderFree(a))
+    private static bool HasOrderDependentCosts(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend,
+        bool deferTapGrantChecks = false) =>
+        options.Any(group => group.Any(a => ManaPaymentState.NeedsTracking(a) && !ManaPaymentState.IsOrderFree(a)
+                && (!deferTapGrantChecks || !ChecksTapGrant(a)))
             || ManaPaymentState.CanUseMoreThanOnce(group))
         || (spend is { ObjectCosts: not null } && options.Any(group => group.Any(a => a.CostSacrificesOnlyItsSource)));
+
+    private static bool ChecksTapGrant(IManaAbility ability) => ability.TapsAsCost && ability.ExtraCost is null
+        && ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.GrantedTap, OutputRead: null };
 
     /// <summary>Whether <see cref="FindPayment"/> never enters the ordered
     /// search for any part of <paramref name="options"/>: no filter, no tap

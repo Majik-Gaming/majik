@@ -41,8 +41,8 @@ public static class SummoningSicknessTapGate
     public static bool CanTapForAbility(object source) => source is not Permanent permanent
         || !NeedsHaste(permanent, permanent.IsEffectivelyCreature()) || CombatAbilities.HasHaste(permanent);
 
-    internal static bool CanTapForAbility(Permanent permanent, ObjectCharacteristics projected) =>
-        !NeedsHaste(permanent, projected.Is(CardType.Creature)) || projected.HasKeyword("Haste");
+    internal static bool CanTapForAbility(Permanent permanent, ObjectCharacteristics projected, bool hasteKnown) =>
+        !NeedsHaste(permanent, projected.Is(CardType.Creature)) || hasteKnown && projected.HasKeyword("Haste");
 
     private static bool NeedsHaste(Permanent permanent, bool isCreature) => isCreature && permanent.HasSummoningSickness;
 }

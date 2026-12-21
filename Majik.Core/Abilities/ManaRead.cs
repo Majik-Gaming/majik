@@ -4,6 +4,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -16,7 +17,7 @@ namespace Majik.Core.Abilities;
 /// <summary>A CR 605 read shared by live activation and the ordered payment projection.</summary>
 /// <remarks><see cref="CouldProduce"/> reads what lands could produce (CR 106.7), which
 /// ignores tapping and costs: during a payment only a permanent leaving changes it.</remarks>
-internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce }
+internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce, GrantedTap }
 
 [Flags]
 internal enum PaymentReadInputs
@@ -124,16 +125,18 @@ internal static class ManaRead
     /// <summary>CR 605.3a, 613.1f. A preceding mana activation can take away the source of a grant
     /// or change whether its bearer receives it. The live permission check already sees the bearer's actual ability.</summary>
     internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted) =>
-        new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
+        new ManaRead<bool>(ManaReadFrom.GrantedTap, state =>
         {
             if (granter.Zone != ZoneType.Battlefield) return false;
             if (state is null) return true;
             if (state.IsUnavailable(granter)) return false;
             if (state.CharacteristicView(Sublayer.Abilities, needsBoardFacts: true) is not { } projected) return true;
-            return projected.IsKnown(bearer.Ref, CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Abilities)
+            return projected.IsKnown(bearer.Ref, CharacteristicSet.Controller | CharacteristicSet.Types)
+                && projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.NonKeyword)
                 && projected.View.TryGet(bearer.Ref, out var row) && row.Controller == state.Payer.Ref
                 && row.Abilities.Any(instance => instance.IsGranted && ReferenceEquals(instance.Def, granted))
-                && SummoningSicknessTapGate.CanTapForAbility(bearer, row);
+                && SummoningSicknessTapGate.CanTapForAbility(bearer, row,
+                    projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.Haste));
         }, Sublayer.Abilities).Live;
 
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
