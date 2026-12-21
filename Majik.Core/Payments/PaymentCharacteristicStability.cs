@@ -25,9 +25,7 @@ internal static class PaymentCharacteristicStability
             .Where(effect => CouldApply(effect, departures))
             .Select(effect => (Effect: effect, Definition: (effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint))
             .ToArray();
-        var possibleWrites = effects.Aggregate(CharacteristicSet.None, (all, entry) => all
-            | (entry.Definition?.Parts.Aggregate(CharacteristicSet.None, (fields, part) => fields | PossibleWrites(part))
-                ?? CharacteristicSet.All));
+        Dictionary<ICard, CharacteristicSet>? writesByDeparture = null;
         var writers = new List<Writer>();
         foreach (var (effect, definition) in effects)
         {
@@ -154,9 +152,32 @@ internal static class PaymentCharacteristicStability
             ObjectFilter.Or(var first, var second) => CouldMatch(first, card) || CouldMatch(second, card),
             // An opening type can exclude a candidate only if no layer writes
             // that field, including at an intermediate layer (CR 613.6).
-            ObjectFilter.HasCardType type when (possibleWrites & type.Reads) == 0 => CurrentTypes.HasType(card, type.Type),
+            ObjectFilter.HasCardType type when (PossibleWritesOn(card) & type.Reads) == 0 =>
+                CurrentTypes.HasType(card, type.Type),
+            ObjectFilter.HasCardSubtype subtype when (PossibleWritesOn(card)
+                & (subtype.Reads | CharacteristicSet.Types | CharacteristicSet.Abilities)) == 0 =>
+                CurrentTypes.HasSubtype(card, subtype.Subtype),
             _ => true,
         };
+
+        CharacteristicSet PossibleWritesOn(ICard card)
+        {
+            if (writesByDeparture?.TryGetValue(card, out var prior) == true) return prior;
+            var fields = CharacteristicSet.None;
+            foreach (var (effect, definition) in effects)
+            {
+                if (definition is null) return CharacteristicSet.All;
+                // An attachment's direct static effect applies only to its host
+                // (CR 611.3a). A static ability it grants may write elsewhere.
+                var affectsAnotherHost = effect is DefinedStaticEffect { Anchor.AttachedTo: { } host }
+                    && definition.Affects is AttachedToSelector && !ReferenceEquals(host, card);
+                foreach (var part in definition.Parts)
+                    if (!affectsAnotherHost || StaticAbilitiesOf(part).Any())
+                        fields |= PossibleWrites(part);
+            }
+            (writesByDeparture ??= new(ReferenceEqualityComparer.Instance)).Add(card, fields);
+            return fields;
+        }
 
         bool QuantityVaries(Quantity? quantity, Permanent? anchor) => quantity switch
         {

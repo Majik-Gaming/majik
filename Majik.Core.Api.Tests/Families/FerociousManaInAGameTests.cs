@@ -138,6 +138,8 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
     [InlineData("Dungrove Elder", "Garruk's Uprising", false, 0)]
     [InlineData(null, "Swiftfoot Boots", false, 5)]
     [InlineData(null, "Swiftfoot Boots", false, 7)]
+    [InlineData(null, "Regal Imperiosaur", false, 5)]
+    [InlineData("Dungrove Elder", "Kenrith's Transformation", false, 5)]
     [InlineData("Paradise Druid", "Springleaf Drum", false, 0)]
     public async Task StableLayerEffectsKeepTheStockPowerReadCompact(string? extra, string writer, bool opponent, int treasures)
     {
@@ -183,7 +185,8 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         if (writer is not null)
         {
             var permanent = (Permanent)game.Place(opponent ? game.Bob : game.Alice, writer);
-            if (permanent.GetEffectiveSubtypes().Contains(CardSubtype.Equipment))
+            if (permanent.GetEffectiveSubtypes().Contains(CardSubtype.Equipment)
+                || permanent.GetEffectiveSubtypes().Contains(CardSubtype.Aura))
                 permanent.AttachTo(opponent ? (Permanent)game.Place(game.Bob, "Hill Giant") : witness);
         }
 
