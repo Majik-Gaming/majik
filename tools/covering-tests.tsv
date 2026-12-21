@@ -1175,3 +1175,9 @@ Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	CastPermissio
 Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	Removing a refusal can expose cards that enter attacking
 Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	An admitted card's entry abilities join the observed inventory
 Majik.Core/CardData/UnimplementedCards.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	17.112	An admitted card's optional triggers join the observed inventory
+Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	CR 513.2 and 603.7c: return the tracked object at the next actual end step
+Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	NextEndStepCommandReturnVisibilityTests	-	Use the existing stack and public command-zone views
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	Restore exact delayed returns at each fork boundary
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.DelayedCombatExileForkTests	-	Preserve existing delayed exile identity and diagnostics
+Majik.Core/Primitives/EndOfCombat.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DelayedCombatExileReplayTests	-	Replay the existing typed exile after sharing delayed bindings
+Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	Copy the delayed firing as an independent stack entry
