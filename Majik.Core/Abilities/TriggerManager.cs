@@ -131,12 +131,12 @@ public class TriggerManager
     /// <paramref name="copy"/>, the manager of a simulated copy of the game
     /// (CR 603.2, 603.6): the same registrations in the same order, each bound
     /// to the copy, with the source suppressions and the suppression count.
-    /// Delayed abilities and what has already triggered are not carried here
-    /// (#5533), and neither is what the copy is wired with itself
+    /// Typed delayed registrations are rebuilt for the copy's objects (CR 603.7); what has
+    /// already triggered is carried separately. Neither carries what the copy is wired with itself
     /// (<paramref name="wiring"/>).
     /// </summary>
     internal void CarryInto(TriggerManager copy, SimRebinder rebinder,
-        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring)
+        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring, TriggerBinder binder)
     {
         copy.CreatureEtbTriggerSuppressionCount = CreatureEtbTriggerSuppressionCount;
         foreach (var (token, suppressed) in _sourceSuppressions)
@@ -152,11 +152,25 @@ public class TriggerManager
                 if (cards.TryGetValue(card.InstanceId, out var mine)) copy._boundCards.Add(mine);
         }
 
+        ImmutableArray<TriggerOccurrenceIssue> delayedBefore = CopyIssues.IsEmpty ? []
+            : [.. CopyIssues.Where(issue => issue.Location == TriggerOccurrenceLocation.DelayedRegistration)];
+        var delayedLog = new IssueLog<TriggerOccurrenceIssue>(delayedBefore, static issue => issue.SourceOrdinal);
         foreach (var ability in _abilities)
         {
-            if (wiring.Contains(ability)
-                || ability is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true })
+            if (wiring.Contains(ability) || ability is TriggeredManaAbility { ExpiresAtCleanup: true }) continue;
+            if (ability is DelayedTriggeredAbility delayed)
+            {
+                delayedLog.Reach();
+                if (binder.BindDelayedRegistration(delayed) is { } restored) copy.AddAbility(restored);
+                else
+                {
+                    var reason = delayed.Program is TriggerProgram.EndOfCombatExileProgram && delayed.CarriesOnlyItsProgram
+                        ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger;
+                    delayedLog.Add(new(TriggerOccurrenceLocation.DelayedRegistration, delayedLog.Ordinal, delayed.Id, null, reason));
+                }
+                delayedLog.Next();
                 continue;
+            }
             var registered = (ITriggeredAbility)rebinder.Rebind(ability)!;
             copy.AddAbility(registered);
             // #6048 — a firing a program restores is a shell of its own, linked to this registration, so
@@ -165,6 +179,7 @@ public class TriggerManager
                 && TriggerProgram.Select(original, TriggerSite.Waiting) == TriggerCarry.Build)
                 standing.ClearOccurrenceState();
         }
+        copy.CopyIssues = delayedLog.Finish();
 
         // CR 603.3 — a first firing the copy carries as the registered object itself is that object.
         // One that has triggered and is not carried that way leaves no stamp of its source on the
@@ -183,7 +198,7 @@ public class TriggerManager
 
     /// <summary>
     /// What a copy of the game was not given of the triggered abilities that were not on a stack
-    /// (#6048): waiting, being put on the stack, resolving, each with the reason it was left out.
+    /// (#6048): registered as delayed, waiting, being put on the stack, or resolving, with the reason it was left out.
     /// Includes what the game this one was copied from had already lost (CR 603.3, 603.3b, 608.2).
     /// </summary>
     internal ImmutableArray<TriggerOccurrenceIssue> CopyIssues { get; private set; } = [];
@@ -204,7 +219,7 @@ public class TriggerManager
         if (!inherited.IsEmpty)
         {
             waitingBefore = [.. inherited.Where(issue => issue.Location == TriggerOccurrenceLocation.Waiting)];
-            openBefore = [.. inherited.Where(issue => issue.Location != TriggerOccurrenceLocation.Waiting)];
+            openBefore = [.. inherited.Where(issue => issue.Location is TriggerOccurrenceLocation.Announcing or TriggerOccurrenceLocation.Resolving)];
         }
 
         // Rebind the firing itself, even if its source has lost the ability.
@@ -240,7 +255,7 @@ public class TriggerManager
             else log.Add(new(TriggerOccurrenceLocation.Waiting, log.Ordinal, waiting.Id, null, reasons));
             log.Next();
         }
-        CopyIssues = log.Finish();
+        CopyIssues = CopyIssues.AddRange(log.Finish());
         if (source._announcement is null && openBefore.IsEmpty) return;
         var issues = CopyIssues.ToBuilder();
         issues.AddRange(openBefore);
