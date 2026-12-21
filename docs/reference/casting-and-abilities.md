@@ -82,6 +82,8 @@ The original spell alone moves its card on leaving the stack. Unavailable
 programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
+A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
+
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
 for the resolution instructions separately. A rules copy retains the

@@ -122,6 +122,13 @@ public sealed class FrameBuildContext
         if (_host is null || _maxSpeed) Add(marker);
     }
 
+    // A copy effect on a permanent does not change the physical card's cast costs.
+    internal void PrintedKicker(ValueObjects.ManaCost cost)
+    {
+        RefuseInASection();
+        if (_host is null) _card.SetPrintedKickerCost(cost);
+    }
+
     /// <summary>Register a replacement effect for the card, or for the copy for as long as it lasts.</summary>
     internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement) where TIntent : class
     {

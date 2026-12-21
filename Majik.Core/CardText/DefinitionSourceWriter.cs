@@ -83,6 +83,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ConditionDef.YouControlGreatestPowerCreature => "new ConditionDef.YouControlGreatestPowerCreature()",
             ConditionDef.AttackingAlone => "new ConditionDef.AttackingAlone()",
             ConditionDef.HasLinkedExiledCards => "new ConditionDef.HasLinkedExiledCards()",
+            ConditionDef.SourceWasKicked kicked => $"new ConditionDef.SourceWasKicked({DefinitionLiterals.Literal(kicked.LinkedCardName)})",
             ConditionDef.CreaturesYouControlTotalPower c => $"new ConditionDef.CreaturesYouControlTotalPower({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouControlAtLeast c => Filter(c.Filter) is { } filter
                 ? $"new ConditionDef.YouControlAtLeast({DefinitionLiterals.Number(c.Count)}, {filter})" : null,
