@@ -14,7 +14,7 @@ namespace Majik.Core.Game;
 /// A split half or an adventure is the card itself read as that face
 /// (<see cref="Card.CastFace"/>, cleared as the cast ends). A modal
 /// double-faced card's back face is a separate object that stands in for it
-/// (<see cref="StandIn"/>), which <see cref="Reverse"/> removes.
+/// (<see cref="StandIn"/>), which the same checkpoint removes on reversal.
 /// </para>
 /// </summary>
 internal sealed class CastCheckpoint
@@ -35,16 +35,6 @@ internal sealed class CastCheckpoint
         _before = _card is { Zone: not (ZoneType.Stack or ZoneType.Battlefield) } ? _card.RememberBeforeCast() : null;
     }
 
-    // CR 732.1, 701.20d. The journal already reversed any payment before
-    // publishing CastReversedEvent. A subsequent shuffle can give the card
-    // a new identity that the outer dispatcher must leave alone.
-    public void ReverseDispatch()
-    {
-        if (_zone?.Type == ZoneType.Library && _before is { } before
-            && _card?.Ref != before.Object) return;
-        Reverse();
-    }
-
     public static CastCheckpoint Of(ICard card) => new(card);
 
     /// <summary>CR 712.3 — the attempt is made with <paramref name="face"/>, an
@@ -53,6 +43,18 @@ internal sealed class CastCheckpoint
     {
         _face = face;
         ZoneService.StandInFace(_card!, face);
+    }
+
+    /// <summary>CR 712.8a, 732.1. Give back the physical front if the proposal
+    /// never reached the journal or returned the stand-in without moving it.
+    /// Once the front is back, later cleanup leaves its current position and
+    /// identity alone (CR 701.20d).</summary>
+    public bool ReverseStandIn()
+    {
+        if (_face is not { } face || _zone is null || !ReferenceEquals(face.HeldBy, _zone)) return false;
+        ZoneService.RemoveStandInFace(face, _zone, _index);
+        _card!.ForgetReversedCast(_before!);
+        return true;
     }
 
     /// <summary>
@@ -70,10 +72,7 @@ internal sealed class CastCheckpoint
             if (_card.Zone is not (ZoneType.Stack or ZoneType.Battlefield)) _card.ForgetReversedCast(before);
             return;
         }
-        if (_face is { } face && ReferenceEquals(face.HeldBy, _zone))
-        {
-            ZoneService.RemoveStandInFace(face, _zone, _index);
-        }
+        if (ReverseStandIn()) return;
         // A cast from a back-face object itself: the move back made it the
         // card it stood for (CR 712.8a).
         var card = ReferenceEquals(_card.HeldBy, _zone) ? _card : ZoneService.StandsFor(_card);

@@ -131,6 +131,72 @@ public sealed partial class SunbirdInvocationInAGameTests
         Assert.Same(original, Assert.Single(casts).Spell.Card);
     }
 
+    // CR 712.8a, 732.1. Reversal restores the physical double-faced card before any observer acts.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    public async Task BackFaceCancellationRestoresTheRevealedFrontBeforeReversal(bool shuffleAfterReversal, bool shuffleDuringPayment)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.Place(you, Invocation);
+        var cards = SeedLibrary(game, you, "Forest", "Birgi, God of Storytelling", "Island", "Mountain", "Plains", "Swamp");
+        var revealed = cards.Cast<Card>().Select(card => card.Ref).ToArray();
+        var front = cards[1];
+        var offer = EffectCast.WithoutPayingFromRevealedLibrary(revealed[1], 6);
+        var casts = game.Record<SpellCastEvent>();
+        var reversals = game.Record<CastReversedEvent>();
+        GameRandomRegistry.Set(you, new GameRandom(Seed));
+        game.Script(you).QueueFromRevealed((_, legal) => Assert.Single(legal));
+        var original = await ScenarioKit.Cast(game, you, "Colossal Dreadmaw", "4GG");
+        game.Place(game.Bob, "Thalia, Guardian of Thraben");
+        game.Place(you, "Lotus Petal");
+        game.Script(you).QueueMode(1);
+        var remaining = Shuffled(cards.Where(card => card != front));
+        var beforeReversal = shuffleDuringPayment ? remaining.Take(1).Append(front).Concat(remaining.Skip(1)) : cards;
+        game.Script(you).QueueMana(_ =>
+        {
+            if (shuffleDuringPayment) LibraryShuffle.ShuffleLibrary(you, "while the back face is lifted");
+            return PaymentAnswer.Cancelled;
+        });
+        ObjectRef[]? shuffled = null;
+        ObjectRef[] Library() => you.Zones.Library.CardsView.Cast<Card>().Select(card => card.Ref).ToArray();
+        var whyNot = game.Context(you).WhyNotCastWhileResolving!;
+        Exception? observerFailure = null;
+        game.Services.EventBus.Subscribe<CastReversedEvent>(reversal => observerFailure = Record.Exception(() =>
+        {
+            Assert.Equal("Harnfel, Horn of Bounty", reversal.Card.Name);
+            Assert.Equal(beforeReversal, you.Zones.Library.CardsView);
+            Assert.Equal(revealed[1], ((Card)front).Ref);
+            foreach (var (card, reference) in cards.Zip(revealed))
+            {
+                bool visible = !shuffleDuringPayment || card == front;
+                Assert.Equal(visible, SeatCardView.Of(game.Bob, card).MayKnowFace);
+                Assert.Same(visible ? card : null, game.Game.TryGet(reference));
+            }
+            Assert.Null(whyNot(you, front, offer));
+            if (!shuffleAfterReversal) return;
+
+            LibraryShuffle.ShuffleLibrary(you, "after back-face reversal");
+            shuffled = Library();
+            Assert.All(revealed, reference => Assert.Null(game.Game.TryGet(reference)));
+            Assert.All(cards, card => Assert.False(SeatCardView.Of(game.Bob, card).MayKnowFace));
+            Assert.Contains("no longer the revealed card", whyNot(you, front, offer));
+        }));
+
+        await game.ResolveAsync();
+
+        Assert.Single(reversals);
+        Assert.Null(observerFailure);
+        Assert.Same(original, Assert.Single(casts).Spell.Card);
+        Assert.Equal(shuffleDuringPayment ? remaining.Append(front) : Shuffled(cards), you.Zones.Library.CardsView);
+        if (shuffleAfterReversal) Assert.Equal(shuffled, Library());
+        Assert.All(revealed, reference => Assert.Null(game.Game.TryGet(reference)));
+        Assert.All(cards, card => Assert.False(SeatCardView.Of(game.Bob, card).MayKnowFace));
+        Assert.Contains("no longer the revealed card", whyNot(you, front, offer));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

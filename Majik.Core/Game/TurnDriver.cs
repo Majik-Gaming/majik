@@ -1073,7 +1073,7 @@ public sealed class TurnDriver
             }
             finally
             {
-                if (!committed) checkpoint.ReverseDispatch();
+                if (!committed) checkpoint.ReverseStandIn();
             }
         }
 
@@ -1215,7 +1215,7 @@ public sealed class TurnDriver
                     ? spellFace.Definition(castCard, actor, ctx)
                     : def;
                 await castFlow.CastAsync(
-                    actor, castCard, def, _agents[actor], ctx, ct,
+                    checkpoint, actor, castCard, def, _agents[actor], ctx, ct,
                     additionalCosts: cast.AdditionalCosts,
                     alternativeCost: cast.AlternativeCost,
                     // A cost increase on a free cast is paid as the engine

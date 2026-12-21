@@ -134,7 +134,24 @@ public sealed class SpellCastFlow
         caster.MarkCompanionUsed();
     }
 
-    public async Task<Spells.Spell> CastAsync(
+    public Task<Spells.Spell> CastAsync(
+        Player caster,
+        ICard card,
+        SpellDefinition definition,
+        IPlayerAgent agent,
+        GameContext ctx,
+        CancellationToken ct = default,
+        IReadOnlyList<IAdditionalCost>? additionalCosts = null,
+        IAlternativeCost? alternativeCost = null,
+        CastPayment? payment = null,
+        int? preChosenX = null,
+        EffectCast? byEffect = null,
+        bool? libraryHaste = null) =>
+        CastAsync(CastCheckpoint.Of(card), caster, card, definition, agent, ctx, ct, additionalCosts,
+            alternativeCost, payment, preChosenX, byEffect, libraryHaste);
+
+    internal async Task<Spells.Spell> CastAsync(
+        CastCheckpoint checkpoint,
         Player caster,
         ICard card,
         SpellDefinition definition,
@@ -202,7 +219,7 @@ public sealed class SpellCastFlow
                     FixedX = preChosenX,
                 },
                 new Casting.CastStageContext(_stack, _zoneService, _eventBus, ctx, agent,
-                    new Proposals.ProposalJournal(), () => NextCastId(card)),
+                    new Proposals.ProposalJournal(), checkpoint, () => NextCastId(card)),
                 ct);
         }
         finally
