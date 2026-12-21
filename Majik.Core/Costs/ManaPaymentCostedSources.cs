@@ -380,8 +380,9 @@ public sealed partial class ManaPaymentResolver
         var producers = groups.Select(group => group.Source).ToHashSet();
         var sacrificeCosts = groups.SelectMany(g => g.Abilities)
             .Select(ManaPaymentState.SacrificeOf).OfType<ISacrificeChoiceCost>().Distinct().ToArray();
-        var sacrificeEligible = sacrificeCosts.Concat((spend?.ObjectCosts ?? []).Select(e => e.Cost).OfType<ISacrificeChoiceCost>())
-            .Select(c => c.EligiblePermanents(payer).ToHashSet()).ToArray();
+        var sacrificeVictims = sacrificeCosts.Select(c => c.EligiblePermanents(payer).ToHashSet()).ToArray();
+        var sacrificeEligible = sacrificeVictims.Concat((spend?.ObjectCosts ?? []).Select(e => e.Cost)
+            .OfType<ISacrificeChoiceCost>().Select(c => c.EligiblePermanents(payer).ToHashSet())).ToArray();
         var groupSensitive = sacrificeCosts.Cast<object>().Concat((spend?.ObjectCosts ?? []).Select(e => e.Cost))
             .OfType<IObjectSelectionCost>().Any(c => c.Selection.HasGroupConditions);
         var nominated = spend?.ObjectNominations?.Values.SelectMany(choice => choice.Objects).ToHashSet();
@@ -392,7 +393,7 @@ public sealed partial class ManaPaymentResolver
         var readsBoard = groups.Any(g => g.Abilities.Any(a =>
             ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true }
             && !(landsStay && ReadsReflected(a))));
-        var departures = readsBoard ? PossibleDepartures(groups) : null;
+        var departures = readsBoard ? PossibleDepartures(groups, sacrificeVictims) : null;
         var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, knownDepartures: departures);
         var basicLandTypeEffects = typeEffects
             && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownDepartures: departures);
@@ -410,6 +411,7 @@ public sealed partial class ManaPaymentResolver
             .ToHashSet(ReferenceEqualityComparer.Instance);
         var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
+        var preserveCostOrder = false;
         // A trigger may force ordered payment without distinguishing the
         // remaining taps. GroupAlike still checks costs and projected units.
         TapOrder RequiredOrder()
@@ -424,18 +426,22 @@ public sealed partial class ManaPaymentResolver
                 if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: { Through: { } last } condition })
                     continue;
                 if (condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
-                if (last > Sublayer.Type && !(fixedLaterLayers ??= departures is { Count: 0 }
-                    && activations.All(OnlyTapsAndPaysMana) && ManaPaymentState.HasFixedTapCharacteristics(payer)))
+                if (last > Sublayer.Type && !(fixedLaterLayers ??= ManaPaymentState.HasFixedTapCharacteristics(payer)))
                     return TapOrder.Distinct;
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
             if (!checkTypes && fixedLaterLayers is null) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;
+            // CR 605.3a, 613. Pure taps can move together even when a later
+            // cost changes power or a grant. Keep those costs in the search.
+            preserveCostOrder = fixedLaterLayers is true
+                && (departures.Count > 0 || activations.Any(a => !OnlyTapsAndPaysMana(a)));
             return ManaPaymentState.TypePaymentOrder(payer, departures, CounterSources(groups), activations, chosenFromElsewhere);
         }
 
         static bool OnlyTapsAndPaysMana(IManaAbility ability) => ability.TapsAsCost
-            && !ManaPaymentState.HasOpaqueRead(ability) && !ManaPaymentState.HasTriggeredDamage(ability)
+            && !ManaPaymentState.IsOpaque(ability) && !ManaPaymentState.HasOpaqueRead(ability)
+            && !ManaPaymentState.HasTriggeredDamage(ability)
             && !ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource
             && ability.ExtraCost is null or
                 { Component: null, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false,
@@ -452,6 +458,8 @@ public sealed partial class ManaPaymentResolver
                 && IsPlain(g.Abilities, snowMatters, landsStay, tapGrantsStay: true)
                 && !(orderedDamage && g.Abilities.Any(ManaPaymentState.HasTriggeredDamage))).ToArray(),
             groups, payer, keepLastLife, lifeKeptBack);
+        if (preserveCostOrder)
+            plainGroups = plainGroups.Where(group => group.Abilities.All(OnlyTapsAndPaysMana)).ToArray();
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
         var alike = tapOrder == TapOrder.Distinct ? [] : GroupAlike(ordered, opening, chosenFromElsewhere);
@@ -494,10 +502,24 @@ public sealed partial class ManaPaymentResolver
 
             // The plain picks are final. Even spending every unit and ignoring
             // restrictions cannot rescue a start below this limit (CR 601.2g).
-            if (usedOnce && !GroupingOff.Value && OpeningBoundsOutput(options))
+            if (!GroupingOff.Value && OpeningBoundsOutput(options) && MaximumOrderedNet() is { } net)
             {
-                var missing = cost.CheapestTotal - opening.Units.Length - MostNet(ordered.Select(g => g.Abilities).ToArray());
+                var missing = cost.CheapestTotal - opening.Units.Length - net;
                 if (missing > 0) starts.RemoveAll(steps => steps.Sum(a => ProjectedManaAbility.UnitsOf(a).Count) < missing);
+            }
+
+            int? MaximumOrderedNet()
+            {
+                if (usedOnce) return MostNet(ordered.Select(group => group.Abilities).ToArray());
+                if (departures is null) return null;
+                var repeated = ordered.Where(group => group.Repeated || ManaPaymentState.CanUseMoreThanOnce(group.Abilities)).ToArray();
+                if (repeated.Length == 0 || repeated.Any(group => group.Abilities.Any(ability =>
+                        ManaPaymentState.SacrificeOf(ability)?.SacrificeCount is not > 0))) return null;
+
+                // A repeatable sacrifice consumes at least one of the opening
+                // victims. Multiple outlets share that bound (CR 601.2g).
+                return MostNet(ordered.Except(repeated).Select(group => group.Abilities).ToArray())
+                    + departures.Count * repeated.Max(group => MostNet([group.Abilities]));
             }
         }
 
@@ -542,8 +564,9 @@ public sealed partial class ManaPaymentResolver
             }
             Visit(start);
         }
-        // Only a plan that takes life, damage or energy depends on that order.
-        return best != null && plainGroups.Length > 0 && best.Exists(TakesResources) ? best.OrderBy(Ahead).ToList() : best;
+        // Without a dependent characteristic read, place the life payments before damage.
+        return best != null && plainGroups.Length > 0 && !preserveCostOrder && best.Exists(TakesResources)
+            ? best.OrderBy(Ahead).ToList() : best;
 
         ManaCounts Count(ManaPool pool) => spend is { } context ? pool.CountsFor(context) : pool.Counts;
 
@@ -574,9 +597,9 @@ public sealed partial class ManaPaymentResolver
         bool CanImprove(int total, ManaPaymentState state) =>
             best == null || !firstWitness && Rank(total, state).CompareTo(bestRank) < 0;
 
-        // Direct counter reads can depend on a prior counter cost without
-        // making ordinary taps order-sensitive for the characteristic layers.
-        bool MayEnableLaterRead(IManaAbility ability) => orderedPayment || (readsSourceCounters
+        // A cost can enable a later read even if the mana it creates is unused.
+        bool MayEnableLaterRead(IManaAbility ability) => orderedPayment
+            || preserveCostOrder && !OnlyTapsAndPaysMana(ability) || (readsSourceCounters
             && ability.ExtraCost is { PlacedCounter: not null } or { RemovedCounter: not null });
 
         object Equivalence(ICard source)

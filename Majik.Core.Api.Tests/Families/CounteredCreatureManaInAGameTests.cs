@@ -277,7 +277,17 @@ public sealed partial class CounteredCreatureManaInAGameTests
     [InlineData(8, 10, "9GG", "Reflecting Pool")]
     [InlineData(8, 10, "9GG", "Exotic Orchard")]
     [InlineData(8, 8, "8RRRR", "Fire-Lit Thicket")]
-    public async Task IndependentManaGrantsKeepThePaymentSearchBounded(int creatures, int lands, string cost, string? extraLand)
+    public Task IndependentManaGrantsKeepThePaymentSearchBounded(int creatures, int lands, string cost, string? extraLand) =>
+        AssertBoundedGrantPayment(creatures, lands, cost, extraLand, treasure: false);
+
+    [Fact]
+    public async Task ATrackedLandAndTreasureKeepIndependentGrantsBounded()
+    {
+        await AssertBoundedGrantPayment(5, 5, "10GG", "Reflecting Pool", treasure: true);
+        await AssertBoundedGrantPayment(8, 10, "18GG", "Reflecting Pool", treasure: true);
+    }
+
+    private static async Task AssertBoundedGrantPayment(int creatures, int lands, string cost, string? extraLand, bool treasure)
     {
         using var game = new TestGame();
         await EnterWithNoCounterTargets(game, game.Alice);
@@ -292,10 +302,22 @@ public sealed partial class CounteredCreatureManaInAGameTests
         for (var i = 0; i < lands; i++) game.Place(game.Alice, landNames[i % landNames.Length]);
         var extra = extraLand is null ? null : game.Place(game.Alice, extraLand);
         if (extraLand == "Exotic Orchard") game.Place(game.Bob, "Island");
+        var token = treasure ? TokenFactory.CreateTreasure(game.Alice, game.Services.Zones) : null;
 
         var request = TestPayments.Request(game.Alice, cost);
         ManaPaymentResolver.ResetSearchStates();
-        var plan = Assert.IsType<PaymentPlan>(request.Proposal);
+        PaymentPlan plan;
+        if (token is null) plan = Assert.IsType<PaymentPlan>(request.Proposal);
+        else
+        {
+            var resolver = new ManaPaymentResolver(game.Services.Effects);
+            Assert.True(resolver.TrySelectSourcesAllowing(game.Alice, ManaCost.Parse(cost),
+                ability => ReferenceEquals(ability.Source, token), out var selected));
+            Assert.Contains(token, selected.Sources);
+            Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 0, 1_024);
+            ManaPaymentResolver.ResetSearchStates();
+            plan = Payment.PlanFrom(request.Cost, request.Context, selected.Sources);
+        }
         Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 0, 1_024);
         if (extraLand == "Fire-Lit Thicket") Assert.Contains(plan.Activations, step => step.Source == extra!.Ref);
         Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
