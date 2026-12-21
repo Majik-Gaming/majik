@@ -151,8 +151,9 @@ public sealed class DelayedCombatExileForkTests
         live.Leave(blink, ZoneType.Exile);
         live.Services.Zones.MoveCard(blink, ZoneType.Exile, ZoneType.Battlefield);
         EndOfCombat.Exile(resolution, source, live.Alice, live.Services.Triggers, named);
-        var expires = EndOfCombat.BuildExile(new(LogicalClockScope.Current.NextTimestamp(), "Exile this turn"),
-            new(source, About.Objects(blink), (source.Ref, null), ExpiresAtCleanup: true), live.Alice, identity: null);
+        var expires = new TriggerProgram.EndOfCombatExileProgram(LogicalClockScope.Current.NextTimestamp(), "Exile this turn")
+            .Build(new DelayedObjectOperands(source, About.Objects(blink), (source.Ref, null), ExpiresAtCleanup: true),
+                live.Alice, identity: null);
         live.Services.Triggers.RegisterDelayed(expires);
         live.Leave(gone, ZoneType.Graveyard);
         using var fork = new GameCopy(live);
