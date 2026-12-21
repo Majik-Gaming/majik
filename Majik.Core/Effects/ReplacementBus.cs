@@ -94,6 +94,10 @@ public sealed class ReplacementBus
 
     internal bool Has<TIntent>() where TIntent : class => _effects.Exists(e => e is IReplacementEffect<TIntent>);
 
+    internal bool MayReplaceNoncreatureDamage() => _effects.OfType<IReplacementEffect<DamageIntent>>()
+        .Any(effect => (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect)
+            is not DamageDoubleReplacement { RequiresCreatureSource: true });
+
     // CR 614.12. The legacy front factory and its binders have finished. Keep the
     // registration order and let the same face wrapper judge every intent type.
     internal void BindToPrintedFace(int start, Cards.Card card, int ordinal)

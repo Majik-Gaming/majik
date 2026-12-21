@@ -32,7 +32,7 @@ public sealed partial class ManaPaymentResolver
         var life = reservedLife + (spend?.ReservedLife ?? 0);
         var countsDamage = keepLastLife || life > 0;
         var interleavesDamage = InterleavesLifeAndTriggeredDamage(options.SelectMany(group => group), countsDamage);
-        var budgetTriggeredDamage = interleavesDamage && countsDamage && CanBudgetTriggeredDamage(options, spend);
+        var budgetTriggeredDamage = interleavesDamage && CanBudgetTriggeredDamage(options, spend, countsDamage);
         // When the damage can change with the prefix, each activation has to see
         // the life and replacement state left by the previous activation.
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true
@@ -47,7 +47,7 @@ public sealed partial class ManaPaymentResolver
             && (!ordered || a.TapsAsCost && !a.CostSacrificesOnlyItsSource && !ManaPaymentState.NeedsTracking(a)))
             .ToArray()).ToArray();
         var outputs = Outputs(free);
-        var (prices, budget) = Resources(free, opening, life, keepLastLife, budgetTriggeredDamage);
+        var (prices, budget) = Resources(free, opening, life, keepLastLife, budgetTriggeredDamage && countsDamage);
         List<IManaAbility>? best = null;
         foreach (var plain in cost.HybridResolutions())
         {
@@ -117,22 +117,50 @@ public sealed partial class ManaPaymentResolver
     // CR 119.4, 605.4a. With only independent taps and fixed nonnegative
     // life loss, keeping enough life for the final payment also covers every
     // earlier life payment, even when the same tap pays life and deals damage.
+    // Without that final-life requirement, use the budget only if even the
+    // most expensive prefix leaves enough life to pay all remaining costs.
     private static bool CanBudgetTriggeredDamage(IReadOnlyList<IReadOnlyList<IManaAbility>> options,
-        ManaSpendContext? spend)
+        ManaSpendContext? spend, bool countsDamage)
     {
         var payer = options.First(group => group.Count > 0)[0].Controller;
-        if (spend?.ObjectCosts is not null || payer.Replacements?.Has<DamageIntent>() == true
-            || payer.Replacements?.Has<LifeLossIntent>() == true || payer.Game?.Services.Effects.ManaReaderRevision is not null
+        if (spend?.ObjectCosts is not null || payer.Replacements?.Has<LifeLossIntent>() == true
+            || payer.Game?.Services.Effects.RegisteredEffects.Any(effect =>
+                effect.ChangesCharacteristics && effect.Layer <= Layer.Abilities) == true
+            || payer.Game?.Services.Effects.ManaReaderRevision is not null
             || !EveryTierIsCompact(options, spend))
             return false;
 
-        var abilities = options.SelectMany(group => group);
-        return abilities.All(ability => ability.TapsAsCost && !ability.CostSacrificesOrDiscards
+        var abilities = options.SelectMany(group => group).ToArray();
+        if (!abilities.All(ability => ability.TapsAsCost && !ability.CostSacrificesOrDiscards
                 && !ManaPaymentState.HasOpaqueRead(ability)
                 && ability.ExtraCost is null or
-                    { Component: null, Opaque: false, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false })
-            && abilities.OfType<ProjectedManaAbility>().SelectMany(ability => ability.Bundle.DamageSources ?? [])
-                .Distinct().All(source => DamageSourceInfo.Of(source) is { Lifelink: false, PoisonToPlayers: false });
+                    { Component: null, Opaque: false, PlacedCounter: null, RemovedCounter: null, SacrificesWhenEmpty: false }))
+            return false;
+
+        var damageSources = abilities.OfType<ProjectedManaAbility>().SelectMany(ability => ability.Bundle.DamageSources ?? [])
+            .Distinct().ToArray();
+        if (!damageSources.All(source => DamageSourceInfo.Of(source) is { Lifelink: false, PoisonToPlayers: false }))
+            return false;
+
+        if (payer.Replacements is { } replacements && replacements.Has<DamageIntent>())
+        {
+            // CR 613, 614.1. Only a mandatory creature-source restriction
+            // can exclude a registered replacement here. No prefix can add
+            // that type: these taps neither move objects nor change counters,
+            // and the guard above excludes characteristic-changing effects.
+            if (replacements.MayReplaceNoncreatureDamage()
+                || damageSources.Any(IsCreatureDamageSource)
+                || abilities.Any(ability => ability.ExtraCost is { DamageToController: > 0 } && IsCreatureDamageSource(ability.Source)))
+                return false;
+        }
+
+        return countsDamage || options.Sum(group => group.Select(ability =>
+        {
+            var price = ResourcePrice(ability, budgetTriggeredDamage: true);
+            return (long)price.Life + price.Damage;
+        }).DefaultIfEmpty().Max()) <= payer.LifeTotal;
+
+        bool IsCreatureDamageSource(object source) => DamageFunnel.IntentFor(payer, 1, source, combat: false)!.SourceIsCreature;
     }
 
     private static int PaymentOrder(IManaAbility ability) => ability.ExtraCost switch
@@ -160,11 +188,7 @@ public sealed partial class ManaPaymentResolver
     {
         if (!budgetTriggeredDamage && !options.Any(group => group.Any(a => a.ExtraCost is { Life: > 0 } or { Energy: > 0 })))
             return (null, default);
-        var costs = options.Select(group => group.Select(a => new ResourceCost(
-            a.ExtraCost is { DamageToController: 0 } price ? price.Life : 0,
-            (a.ExtraCost?.DamageToController ?? 0) + (budgetTriggeredDamage && a is ProjectedManaAbility projected
-                ? projected.Bundle.DamageSources?.Count ?? 0 : 0),
-            a.ExtraCost?.Energy ?? 0)).ToArray()).ToArray();
+        var costs = options.Select(group => group.Select(a => ResourcePrice(a, budgetTriggeredDamage)).ToArray()).ToArray();
         if (options.All(group => group.Count == 0)) return (null, default);
         var countsDamage = keepLastLife || reservedLife > 0;
         var most = costs.Sum(group => group.Length == 0 ? 0 : group.Max(c => c.Life + (countsDamage ? c.Damage : 0)));
@@ -177,6 +201,12 @@ public sealed partial class ManaPaymentResolver
             room++;
         return (costs, new ResourceBudget(room, start.Energy, countsDamage));
     }
+
+    private static ResourceCost ResourcePrice(IManaAbility ability, bool budgetTriggeredDamage) => new(
+        ability.ExtraCost is { DamageToController: 0 } price ? price.Life : 0,
+        (ability.ExtraCost?.DamageToController ?? 0) + (budgetTriggeredDamage && ability is ProjectedManaAbility projected
+            ? projected.Bundle.DamageSources?.Count ?? 0 : 0),
+        ability.ExtraCost?.Energy ?? 0);
 
     internal static bool NeedsOrderedSearch(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend = null) =>
         spend?.HasTapChoices == true || HasSharedResources(options, spend) || HasRepeatedSources(options);

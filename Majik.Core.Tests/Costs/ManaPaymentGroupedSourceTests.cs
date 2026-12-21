@@ -915,6 +915,163 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData(8, false, false)]
+    [InlineData(8, true, true)]
+    [InlineData(10, true, false)]
+    [InlineData(10, false, true)]
+    [InlineData(12, false, false)]
+    [InlineData(12, false, true)]
+    [InlineData(12, true, false)]
+    [InlineData(12, true, true)]
+    public async Task MixedLandsBoundNamedPaymentsOffersAndManualLists(int count, bool bot, bool impossible)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        payer.AutoPayKeepsLastLife = true;
+        payer.NeverPaysLastLifeForMana = bot;
+        payer.GainLife(20);
+        var overabundance = await game.EnterAsync(game.Bob, "Overabundance");
+        var lands = MixedLands(game, count, confluence: true);
+        var cost = ManaCost.Parse(impossible ? $"{{{2 * count - 8}}}{Coloured('W', 8)}" : $"{{{2 * count}}}");
+        var request = TestPayments.Request(payer, cost);
+
+        ManaPaymentResolver.ResetSearchStates();
+        var named = request.PlanFrom(lands);
+        var namedStates = ManaPaymentResolver.SearchStatesTotal;
+        Assert.Equal(!impossible, Payment.Validate(request.Cost, named, request.Context).IsValid);
+
+        ManaPaymentResolver.ResetSearchStates();
+        Assert.Equal(!impossible, Payment.IsPayable(request.Cost, request.Context));
+        var offerStates = ManaPaymentResolver.SearchStatesTotal;
+
+        ManaPaymentResolver.ResetSearchStates();
+        var listed = request.Options;
+        var manualStates = ManaPaymentResolver.SearchStatesTotal;
+        Assert.Equal(impossible ? 0 : count, listed.Sources.Count);
+        output.WriteLine($"Named: {namedStates}; offer: {offerStates}; manual: {manualStates}");
+        Assert.InRange(namedStates, 0, 2 * count);
+        Assert.InRange(offerStates, 0, 2 * count);
+        Assert.InRange(manualStates, 0, 2 * count * (count + 2));
+        Assert.All(lands, land => Assert.False(land.IsTapped));
+        Assert.Equal(40, payer.LifeTotal);
+
+        if (impossible) return;
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        Assert.True(receipt.Paid);
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo(
+            lands.Select(land => land.Ref).Concat(Enumerable.Repeat(overabundance.Ref, count)));
+        Assert.Equal(40 - count - 1, payer.LifeTotal);
+    }
+
+    [Fact]
+    public async Task NoncreatureManaDamageIgnoresCreatureSourceReplacement()
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        payer.AutoPayKeepsLastLife = true;
+        await game.EnterAsync(game.Bob, "Overabundance");
+        await game.EnterAsync(game.Bob, "Gratuitous Violence");
+        Assert.True(game.Services.Replacements.Has<DamageIntent>());
+        const int count = 10;
+        var lands = MixedLands(game, count, confluence: false);
+
+        var (payment, states) = Select(game, "{20}");
+        Assert.NotNull(payment);
+        payment.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands);
+        Assert.Equal(0, states);
+        Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 1, 2 * count);
+    }
+
+    [Fact]
+    public async Task AReplacementThatFirstAppliesAfterATapStaysInTheOrderedSearch()
+    {
+        using var game = new TestGame(alice: new(Life: 5), format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        payer.AutoPayKeepsLastLife = true;
+        await game.EnterAsync(game.Bob, "Overabundance");
+        var lands = MixedLands(game, 3, confluence: false);
+        var doubleBelowFive = new DamageDoubleReplacement(hit =>
+            hit.TargetPlayer is { } player && hit.LifeBeforeDamage(player) < 5);
+        game.Services.Replacements.Register<DamageIntent>(doubleBelowFive);
+
+        var (payment, states) = Select(game, "{6}");
+        Assert.Null(payment);
+        Assert.True(states > 0);
+        Assert.Equal(5, payer.LifeTotal);
+        Assert.All(lands, land => Assert.False(land.IsTapped));
+
+        var request = TestPayments.Request(payer, "{6}");
+        var receipt = await Payment.ExecuteAsync(request.Cost, request.PlanFrom(lands), request.Context, game.Context());
+        Assert.True(receipt.Paid);
+        Assert.Equal(0, payer.LifeTotal);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("Gratuitous Violence")]
+    [InlineData("Furnace of Rath")]
+    [InlineData("Worship")]
+    public async Task TriggeredDamageSearchAgreesWithOrderedPayments(string? replacement)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        await game.EnterAsync(game.Bob, "Overabundance");
+        game.Place(payer, "Hill Giant");
+        if (replacement is not null)
+            await game.EnterAsync(replacement == "Worship" ? payer : game.Bob, replacement);
+        var lands = MixedLands(game, 8, confluence: true).Append((Permanent)game.Place(payer, "Shivan Reef")).ToArray();
+        var costs = new[] { "{2}", "{6}", "{9}", "{6}{W}{W}", "{3}{G}{G}{G}", "{3}{S}", "{3}{C}{C}", "{4}{U/R}{B}" };
+        var random = new System.Random(6716);
+        using var ordered = ManaPaymentResolver.WithoutPlainPhase();
+
+        for (var sample = 0; sample < 80; sample++)
+        {
+            var life = random.Next(1, 17);
+            payer.SetLifeTotal(life);
+            var keepLastLife = random.Next(2) == 0;
+            var reserved = random.Next(4) == 0 ? 2 : 0;
+            var cost = ManaCost.Parse(costs[random.Next(costs.Length)]);
+            var options = lands.Where(_ => random.Next(3) != 0)
+                .Select(land => (IReadOnlyList<IManaAbility>)Payment.AbilitiesOf(land, game.Services.Effects)
+                    .Where(a => ManaPaymentResolver.CouldActivateInSequence(a, payer))
+                    .SelectMany(a => ProjectedManaAbility.For(a, null, includeFeeders: true, demand: cost.MaximumManaPayment))
+                    .ToArray()).Where(group => group.Count != 0).ToArray();
+            if (options.Length == 0) continue;
+
+            var everySource = random.Next(4) == 0;
+            var manual = everySource || random.Next(2) == 0;
+            var required = manual && !everySource ? random.Next(options.Length) : -1;
+            var anyWitness = !manual && random.Next(2) == 0;
+            var expected = ManaPaymentResolver.FindOrderedPayment(payer.ManaPool, options, cost, null,
+                everySource, required, manual, keepLastLife, reserved, anyWitness);
+            var actual = ManaPaymentResolver.FindPayment(payer.ManaPool, options, cost, null,
+                everySource, required, manual, keepLastLife, reserved, anyWitness);
+
+            Assert.True((expected is null) == (actual is null),
+                $"Sample {sample}, {replacement}, {cost.ToBraceString()}, life {life}, reserved {reserved}, keep {keepLastLife}");
+            if (actual is not null)
+            {
+                var after = ManaPaymentState.Start(payer);
+                foreach (var step in actual)
+                    after = Assert.Single(after.Advance(step, null, keepLastLife: keepLastLife, reservedLife: reserved)).After;
+                Assert.True(after.CanFinish(null, reserved, keepLastLife));
+                Assert.True(after.Pool.CanPay(cost));
+            }
+            Assert.Equal(life, payer.LifeTotal);
+            Assert.All(lands, land => Assert.False(land.IsTapped));
+        }
+    }
+
+    private static Permanent[] MixedLands(TestGame game, int count, bool confluence)
+    {
+        string[] names = ["Forest", "Plains", "Island", "Swamp", "Mountain", "Wastes",
+            "Snow-Covered Forest", "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp",
+            "Snow-Covered Mountain", "Snow-Covered Wastes"];
+        return names.Take(count).Select((name, index) =>
+            (Permanent)game.Place(game.Alice, confluence && index == count - 1 ? "Mana Confluence" : name)).ToArray();
+    }
+
+    [Theory]
     [InlineData(6, false, false, false, 20, true)]
     [InlineData(11, false, false, false, 20, true)]
     [InlineData(6, true, false, false, 20, true)]

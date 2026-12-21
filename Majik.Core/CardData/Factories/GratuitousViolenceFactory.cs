@@ -109,18 +109,10 @@ public static class GratuitousViolenceFactory
             replacements.Register<DamageIntent>(new DamageDoubleReplacement(
                 intent =>
                     abilitySource.Zone == ZoneType.Battlefield
-                    && SourceIsCreatureControlledBy(intent, abilitySource.Controller), source: card));
+                    && abilitySource.Controller is { } controller
+                    && ReferenceEquals(intent.SourceController, controller), source: card, requiresCreatureSource: true));
         }
 
         return card;
-    }
-
-    /// <summary>
-    /// "A creature you control" reads the damage source's effective type and controller.
-    /// </summary>
-    internal static bool SourceIsCreatureControlledBy(DamageIntent intent, Player? controller)
-    {
-        if (controller is null) return false;
-        return intent.SourceIsCreature && ReferenceEquals(intent.SourceController, controller);
     }
 }
