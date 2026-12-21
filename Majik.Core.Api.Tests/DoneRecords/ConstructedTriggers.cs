@@ -350,6 +350,7 @@ internal static class ConstructedTriggers
                         Marker(name, value);
                         if (!definitions.OfType<EquipDef>().Any()) Report("Equip has no typed cost");
                     }
+                    else if (name == KickerAbilityDetector.KickerKeyword) KickerMana();
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
@@ -375,6 +376,24 @@ internal static class ConstructedTriggers
                     checkedWard.Add((side, Gate(line.Section)));
                     Count(found.Compared, "ward trigger");
                 }
+            }
+
+            // CR 702.33a: the cast option must carry the same cost as its own printed marker.
+            void KickerMana()
+            {
+                if (keywords.Count != 1 || definitions.OfType<FixedGenericKickerDef>().SingleOrDefault() is not { } printed)
+                {
+                    Report("Kicker has no supported typed cost to compare");
+                    return;
+                }
+
+                Marker(KickerAbilityDetector.KickerKeyword, null, printed.ManaText);
+                var actual = PrintedCastCosts.Kicker(card);
+                if (actual is not null && ReferenceEquals(actual.Card, card)
+                    && LiveBinding.SameMana(ManaCost.Parse(printed.ManaText), actual.KickerCost))
+                    Count(found.Compared, "kicker mana");
+                else
+                    Report($"expected Kicker {printed.ManaText}, found {actual?.KickerCost.ToBraceString() ?? "no installed cost"}");
             }
 
             // CR 702.120a: the casting definition supplies the additional cost per extra mode.

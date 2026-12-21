@@ -37,6 +37,26 @@ public sealed class ConstructedTriggerTests
     private const string Lunar = "Lunar Convocation";
 
     [Fact]
+    public void KickerRequiresItsOwnMarkerAndTheActualPrintedCastCost() => Visit("Verix Bladewing", (row, card, record) =>
+    {
+        var installed = Check(row, card, record);
+        installed.Problems.Should().BeEmpty();
+        installed.Compared.Should().ContainKey("kicker mana");
+
+        var withoutKicker = card.AbilitiesOfEveryFace.Where(a => a is not KeywordAbility { Keyword: "Kicker" }).ToArray();
+        Check(row, card, record, abilities: withoutKicker).Problems
+            .Should().ContainSingle().Which.Should().Contain("no installed Kicker occurrence");
+
+        var wrongMarker = new KeywordAbility("Kicker", card, card.Owner) { Parameter = "{4}" };
+        Check(row, card, record, abilities: [.. withoutKicker, wrongMarker]).Problems
+            .Should().ContainSingle().Which.Should().Contain("expected Kicker marker cost {3}");
+
+        card.SetPrintedKickerCost(ManaCost.Parse("{2}"));
+        Check(row, card, record).Problems
+            .Should().ContainSingle().Which.Should().Contain("expected Kicker {3}, found {2}");
+    });
+
+    [Fact]
     public void WardRequiresItsOwnMarkerAndTheTriggerWithThePrintedCost() => Visit("Hulking Raptor", (row, card, record) =>
     {
         var triggers = ConstructedTriggers.Own(card).ToArray();

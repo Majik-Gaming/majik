@@ -17,5 +17,5 @@ public static partial class VerixBladewing
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(CardName),
             new EffectDef.CreateNamedLegendaryFlyingToken("Karox Bladewing", 4, 4, ManaColor.Red, CardSubtype.Dragon))
-        { If = new ConditionDef.SourceWasKicked("Verix Bladewing") });
+        { If = new ConditionDef.SourceWasKicked(CardName) });
 }
