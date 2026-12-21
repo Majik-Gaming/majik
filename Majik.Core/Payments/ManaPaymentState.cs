@@ -62,6 +62,135 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
 
+    internal ManaPaymentState WithTap(ICard card) => this with { Tapped = Tapped.Add(card) };
+
+    internal static bool ReadsPostCostCreaturePower(IManaAbility ability) =>
+        BaseAbility(ability) is ManaAbility { PostCostOutput.ChecksMinimumCreaturePower: true };
+
+    internal static bool ReadsPowerOrStaticAbilityPresence(IManaAbility ability) =>
+        ReadsPostCostCreaturePower(ability)
+        || ability is { CostSacrificesOnlyItsSource: true, ExtraCost: null }
+            && BaseAbility(ability) is ManaAbility
+            {
+                OutputRead.ReadsStaticAbilityPresence: true, ConditionRead: null, HasOpaqueCondition: false,
+            };
+
+    /// <summary>CR 605.3a, 613. The opening power comparison stays valid when the
+    /// payment cannot change creature membership, control, or power. These same
+    /// restrictions keep static mana modifiers on their original sources. For
+    /// an upper bound, removing a witness may reduce the output.</summary>
+    internal static bool HasFixedCreaturePower(Player payer, IEnumerable<IManaAbility> activations,
+        bool allowLosingWitnesses = false)
+    {
+        if (payer.Game is not { } game || game.Services.Triggers.HasManaAdded) return false;
+        foreach (var ability in activations)
+        {
+            if (IsOpaque(ability) || HasTriggeredDamage(ability)
+                || ability.ExtraCost is { PlacedCounter: not null } or { RemovedCounter: not null }
+                    or { SacrificesWhenEmpty: true })
+                return false;
+
+            // In the upper-bound check a declared tap or sacrifice can remove a
+            // witness but cannot make a survivor exceed its opening power.
+            if (allowLosingWitnesses && (ability.ExtraCost?.Component is ITapChoiceCost || SacrificeOf(ability) is not null))
+                continue;
+
+            if (ability.ExtraCost is { Component: not null } or { Other: not null, Energy: 0, DamageToController: 0 }
+                || ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource
+                || ability.CostSacrificesOnlyItsSource && !allowLosingWitnesses
+                    && !IsNoncreatureNonlandManaSource(ability.Source))
+                return false;
+        }
+        foreach (var effect in game.Services.Effects.RegisteredEffects)
+        {
+            if (!effect.ChangesCharacteristics || effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library)
+                continue;
+            if (effect.StaticAbilityOf is not { Zone: ZoneType.Battlefield } && !effect.IsLive()) continue;
+            // An untapped-only hexproof grant can affect targeting without changing
+            // a power comparison. All other characteristic writers must be considered.
+            if (((effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition) is not { } definition
+                || !definition.Parts.All(part => part is LayerPart.Abilities
+                {
+                    Change: AbilityChange.AddAbilities add,
+                } && add.Added.All(ability => ability is AbilityDef.Keyword { Name: "Hexproof" })))
+                return false;
+        }
+        return game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
+            .All(card => card.Abilities.OfType<TreasureManaModifierStaticAbility>()
+                .All(modifier => ReferenceEquals(modifier.Source, card))
+                && card.PowerToughnessModifier is null && (card.CharacteristicPowerToughness is null
+                || card.CharacteristicPowerToughness.SourceIndependentCount?.Selector is ZoneSelector
+                {
+                    Zone: ZoneType.Battlefield,
+                    Filter: ObjectFilter.And(ObjectFilter.And(ObjectFilter.ControlledByYou,
+                        ObjectFilter.HasCardType { Type: CardType.Land }), ObjectFilter.HasCardSubtype),
+                }));
+
+        static bool IsNoncreatureNonlandManaSource(object source) => source is Permanent { Zone: ZoneType.Battlefield } permanent
+            && !CurrentTypes.HasType(permanent, CardType.Creature) && !CurrentTypes.HasType(permanent, CardType.Land)
+            && permanent.Abilities.All(ability => ability is IManaAbility);
+    }
+
+    /// <summary>CR 613. When the only changes are tapping and moving mana,
+    /// the surviving characteristics are fixed if no writer observes either.</summary>
+    internal static bool HasFixedTapCharacteristics(Player payer)
+    {
+        if (payer.Game is not { } game) return true;
+        foreach (var effect in game.Services.Effects.RegisteredEffects)
+        {
+            if (!effect.ChangesCharacteristics || effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library)
+                continue;
+            if (effect.StaticAbilityOf is not { Zone: ZoneType.Battlefield } && !effect.IsLive()) continue;
+            if (effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null }
+                || ((effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition) is not { } definition
+                || !IsFixed(definition)) return false;
+        }
+        // These legacy modifiers can read the current game through a callback.
+        return !game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
+            .Any(card => card.CharacteristicPowerToughness is not null || card.PowerToughnessModifier is not null);
+
+        static bool IsFixed(ContinuousEffectDef definition) =>
+            IsFixedSelector(definition.Affects)
+            && (definition.Duration is not DurationDef.Conditional conditional
+                || !conditional.Conditions.Any(term => term.State is DurationState.Tapped or DurationState.PowerAtMostOther))
+            && definition.Parts.All(IsFixedPart);
+
+        static bool IsFixedPart(LayerPart part) => part switch
+        {
+            LayerPart.Opaque or LayerPart.Text => false,
+            LayerPart.Copy copy => copy.Spec.Values.Abilities.All(ability => IsFixedAbility(ability.Def)),
+            LayerPart.Abilities { Change: AbilityChange.AddAbilities add } => add.Added.All(IsFixedAbility),
+            _ => ManaCharacteristics.FormulaOf(part) is not { } formula
+                || IsFixedQuantity(formula.Power) && IsFixedQuantity(formula.Toughness),
+        };
+
+        static bool IsFixedAbility(AbilityDef ability) => ability is not AbilityDef.Static stat || IsFixed(stat.Effect);
+
+        static bool IsFixedSelector(Selector selector) =>
+            selector switch
+            {
+                SourceSelector source => IsFixedFilter(source.Filter),
+                AttachedToSelector attached => IsFixedFilter(attached.Filter),
+                ZoneSelector zone => IsFixedFilter(zone.Filter),
+                _ => false,
+            };
+
+        static bool IsFixedFilter(ObjectFilter filter) =>
+            filter.CanProjectMana && (ManaRead.InputsOf(filter) & (PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana)) == 0;
+
+        static bool IsFixedQuantity(Quantity? quantity) => quantity switch
+        {
+            Quantity.UnspentMana or Quantity.CustomQuantity => false,
+            Quantity.CountOf count => IsFixedSelector(count.Selector),
+            Quantity.CardTypesOf types => IsFixedSelector(types.Selector),
+            Quantity.GreatestPowerOf greatest => IsFixedSelector(greatest.Selector),
+            Quantity.GreatestManaValueOf greatest => IsFixedSelector(greatest.Selector),
+            Quantity.Negated(var operand) => IsFixedQuantity(operand),
+            Quantity.Sum(var left, var right) => IsFixedQuantity(left) && IsFixedQuantity(right),
+            _ => true,
+        };
+    }
+
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
         bool intrinsicLandManaOnly = false, CardSubtype? intrinsicSubtype = null)
@@ -284,7 +413,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     }
 
     internal static bool HasVariableOutput(IManaAbility ability) =>
-        BaseAbility(ability) is ManaAbility { OutputRead.From: not ManaReadFrom.FixedChoice };
+        BaseAbility(ability) is ManaAbility { OutputRead.From: not ManaReadFrom.FixedChoice } or ManaAbility { PostCostOutput: not null };
 
     /// <summary>#5903 — whether the search in order can find a source making
     /// more than it shows now, so that what each shows is no upper bound. A
@@ -416,7 +545,13 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
+        var postCost = original?.PostCostOutput;
         if (original?.GivenBy is { } basic && source is Permanent land && !KeepsIntrinsicMana(land, basic)) yield break;
+        if (postCost is not null
+            && (!ReservedByOpaqueCost.IsEmpty || CharacteristicView(Sublayer.Control, needsBoardFacts: false) is { } controlled
+                && (!controlled.IsKnown(postCost.Source.Ref, CharacteristicSet.Controller)
+                    || !controlled.View.TryGet(postCost.Source.Ref, out var bearer) || bearer.Controller != Payer.Ref)))
+            yield break;
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;
@@ -466,17 +601,25 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 : next with { ReservedByOpaqueCost = next.ReservedByOpaqueCost.Add(source) };
         }
 
-        var production = (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
+        var production = postCost is not null ? null : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
                 .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
             : Payment.ActivateFrom(Pool, ability, mana, anySource);
         foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix))
         {
-            foreach (var (step, pool) in production)
+            var paid = selected.Count == 0 ? next
+                : tap ? next with { Tapped = next.Tapped.Union(selected) }
+                : next with { Unavailable = next.Unavailable.Union(selected), HasPaidResource = true };
+            var outcomes = production;
+            if (postCost is not null)
             {
-                var after = tap
-                    ? next with { Pool = pool, Tapped = next.Tapped.Union(selected) }
-                    : next with { Pool = pool, Unavailable = next.Unavailable.Union(selected), HasPaidResource = next.HasPaidResource || selected.Count > 0 };
+                if (postCost.In(paid) is not { } amount) continue;
+                outcomes = ProjectedManaAbility.WithProduction(ability, amount, spend, demand)
+                    .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource));
+            }
+            foreach (var (step, pool) in outcomes!)
+            {
+                var after = paid with { Pool = pool };
                 // CR 605.4a. The land's mana trigger resolves before the next activation's life cost.
                 if (step is ProjectedManaAbility { Bundle.DamageSources: { Count: > 0 } damageSources })
                 {

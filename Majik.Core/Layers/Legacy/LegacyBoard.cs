@@ -683,9 +683,11 @@ internal static class LegacyBoard
         if (defining is not null)
         {
             // CR 604.3, 613.4a: it defines the numbers in every zone, in layer 7a.
-            var formula = new PtFormula(
-                defining.Power is { } power ? new LegacyQuantity(power, bearer, layers) : null,
-                defining.Toughness is { } toughness ? new LegacyQuantity(toughness, bearer, layers) : null);
+            var formula = defining.SourceIndependentCount is { } count
+                ? new PtFormula(count, count)
+                : new PtFormula(
+                    defining.Power is { } power ? new LegacyQuantity(power, bearer, layers) : null,
+                    defining.Toughness is { } toughness ? new LegacyQuantity(toughness, bearer, layers) : null);
             yield return AbilityInstance.Printed(new AbilityDef.Static(
                 ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtCda(formula)), characteristicDefining: true));
         }

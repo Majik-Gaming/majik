@@ -910,6 +910,12 @@ Majik.Core.Api/BotReplay/BotDecisionRecord.cs	Majik.Core.Api.Tests	class	BotRepl
 Majik.Core.Api/BotReplay/BotDecisionCodec.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	CR 605.4a: recorded outputs retain each mana source
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
+Majik.Core/CardText/Families/ConditionalColorManaFamily.cs	Majik.Core.Tests	class	CardText.Families.ConditionalColorManaFamilyWriterTests	-	exact owned line and source output
+Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	post-tap output in quotes, activations and replay
+Majik.Core.Tests/Definitions/Cases/Frames/TapManaDefCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	conditional output participates in typed frame equality
+Majik.Core/CardData/Records/ilysian-caryatid.tsv	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	the complete record is generated and admits the card
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	post-tap controller, power and ordered payments
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	executable conditional mana offers
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RiderManaClassTests	-	keep the preferred mana rider inventory current
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay

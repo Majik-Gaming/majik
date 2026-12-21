@@ -945,7 +945,8 @@ public static class TokenFactory
         new(
             source: source,
             controller: controller,
-            manaGenerator: ManaRead.Battlefield(source, cards => BuildTreasureMana(pip, cards)),
+            manaGenerator: ManaRead.Battlefield(source, cards => BuildTreasureMana(pip, cards),
+                readsStaticAbilityPresence: true),
             canActivateCheck: ManaRead.Cost(() => !source.IsTapped && source.Zone == ZoneType.Battlefield),
             additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(source))
         {

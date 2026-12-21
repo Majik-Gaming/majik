@@ -137,15 +137,20 @@ public sealed partial class ManaPaymentResolver
 
     /// <summary>Known departures whose effects and recipients must be checked (CR 601.2g, 611.3).
     /// Null means an unspecified object could leave, so its order must be kept.</summary>
-    private static IReadOnlySet<ICard>? PossibleDepartures(SourceGroup[] groups)
+    private static IReadOnlySet<ICard>? PossibleDepartures(SourceGroup[] groups, IReadOnlyList<HashSet<Permanent>> sacrificeVictims)
     {
-        HashSet<ICard>? departing = null;
+        // The payment projects a declared sacrifice by selecting from its
+        // opening candidates and removing any that have already left.
+        HashSet<ICard>? departing = sacrificeVictims.Count == 0 ? null
+            : sacrificeVictims.SelectMany(set => set).ToHashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var group in groups)
         {
             var leaves = false;
             foreach (var ability in group.Abilities)
             {
-                if (MayRemoveUnspecifiedObject(ability)) return null;
+                if (MayRemoveUnspecifiedObject(ability)
+                    && (ManaPaymentState.IsOpaque(ability) || ManaPaymentState.SacrificeOf(ability) is null))
+                    return null;
                 leaves |= group.Source is Permanent { Zone: ZoneType.Battlefield } source
                     && (ability.CostSacrificesOnlyItsSource || CanRunOutOfCounters(group, source, ability));
             }

@@ -29,13 +29,14 @@ internal enum PaymentReadInputs
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None)
+    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None, bool readsStaticAbilityPresence = false)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
     internal PaymentReadInputs Inputs => inputs;
+    internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
@@ -58,8 +59,11 @@ internal static class ManaRead
     /// <summary>Reads the controller's current permanents, excluding any that
     /// the payment prefix has removed. A mana output read must retain or lose
     /// units of each type as cards are removed, so the opening output bounds it
-    /// (CR 601.2g, 605.3a).</summary>
-    internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate) =>
+    /// (CR 601.2g, 605.3a). Set <paramref name="readsStaticAbilityPresence"/>
+    /// only when the read uses which static abilities are present, independently
+    /// of taps, counters and the controller's resources.</summary>
+    internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate,
+        bool readsStaticAbilityPresence = false) =>
         new ManaRead<T>(ManaReadFrom.Battlefield, state =>
         {
             // A preview of a card outside the battlefield uses its owner. In
@@ -67,7 +71,7 @@ internal static class ManaRead
             var controller = source.Controller ?? (source.Zone == Zones.ZoneType.Battlefield ? null : source.Owner);
             var cards = controller?.Zones.Battlefield.GetCards() ?? [];
             return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
-        }).Live;
+        }, readsStaticAbilityPresence: readsStaticAbilityPresence).Live;
 
     /// <summary>CR 109.5 — a read of "your graveyard": its controller's.
     /// <paramref name="evaluate"/> must not give more for fewer cards: the
@@ -129,33 +133,45 @@ internal static class ManaRead
         return new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
         {
             var controller = source.Controller ?? (source.Zone == ZoneType.Battlefield ? null : source.Owner);
-            if (controller is null) return false;
-            if (state is not null)
-            {
-                if (state.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
-                {
-                    var view = projected.View;
-                    if (!projected.IsKnown(source.Ref, CharacteristicSet.Controller)
-                        || !view.TryGet(source.Ref, out var bearer)
-                        || bearer.Controller != state.Payer.Ref)
-                        return false;
-                    var scope = new EffectScope(view, source.Ref, bearer.Controller);
-                    foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
-                    {
-                        if (projected.IsKnown(index, CharacteristicSet.Controller) && view.Row(index).Controller == scope.You
-                            && projected.Matches(filter, scope, index) == true)
-                            return true;
-                    }
-                    return false;
-                }
-            }
-
-            var live = new LiveScope(source, controller, source.ActiveEffects);
-            foreach (var card in controller.Zones.Battlefield.CardsView)
-                if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
-                    return true;
-            return false;
+            return controller is not null
+                && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
+                    beforeActivation: true, basicLandTypesOnly) == true;
         }, through, basicLandTypesOnly, inputs: InputsOf(filter)).Live;
+    }
+
+    // A null result means the projected characteristics are unknown. A resolving
+    // output can't treat that as a false condition and promise the lower amount.
+    internal static bool? ReadControlledPermanents(Permanent source, ObjectFilter filter, Player controller,
+        Sublayer through, bool needsBoardFacts, ManaPaymentState? state, bool beforeActivation, bool basicLandTypesOnly = false)
+    {
+        if (state?.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
+        {
+            var view = projected.View;
+            if (beforeActivation)
+            {
+                if (!projected.IsKnown(source.Ref, CharacteristicSet.Controller)) return null;
+                if (!view.TryGet(source.Ref, out var bearer) || bearer.Controller != state.Payer.Ref)
+                    return false;
+            }
+            var scope = new EffectScope(view, source.Ref, state.Payer.Ref);
+            var uncertain = false;
+            foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
+            {
+                var knownController = projected.IsKnown(index, CharacteristicSet.Controller);
+                if (knownController && view.Row(index).Controller != scope.You) continue;
+                var matches = projected.Matches(filter, scope, index);
+                if (matches is false) continue;
+                if (knownController && matches == true) return true;
+                uncertain = true;
+            }
+            return uncertain ? null : false;
+        }
+
+        var live = new LiveScope(source, controller, source.ActiveEffects);
+        foreach (var card in controller.Zones.Battlefield.CardsView)
+            if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
+                return true;
+        return false;
     }
 
     // These facts are part of the position rather than the characteristic rows.
@@ -182,4 +198,33 @@ internal static class ManaRead
 
     internal static Func<T> FixedChoice<T>(Func<T> choice) =>
         new ManaRead<T>(ManaReadFrom.FixedChoice, _ => choice()).Live;
+}
+
+/// <summary>CR 605.3b, 608.2h. One selected color, with its amount read from the
+/// activating player's battlefield after the activation's costs are paid.</summary>
+internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter, ManaCost Single, ManaCost Double)
+{
+    internal bool ChecksMinimumCreaturePower => Filter is ObjectFilter.And(
+        ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true });
+
+    internal bool HasFixedInputs => Filter.CanProjectMana && ManaRead.InputsOf(Filter) == PaymentReadInputs.None;
+
+    internal ManaCost Live(Player controller) => Read(controller, null)!;
+
+    internal ManaCost? In(ManaPaymentState after) => Read(after.Payer, after);
+
+    // The printed single is enough to name a color at priority when its exact
+    // amount is unknown. Advance still requires a projected resolution amount.
+    internal ManaCost Preview(Player controller) => Source.Zone == ZoneType.Battlefield
+        ? In(ManaPaymentState.Start(controller).WithTap(Source)) ?? Single
+        : Single;
+
+    private ManaCost? Read(Player controller, ManaPaymentState? after) =>
+        ManaRead.ReadControlledPermanents(Source, Filter, controller, Sublayer.PtSwitch, needsBoardFacts: true,
+            after, beforeActivation: false) switch
+        {
+            true => Double,
+            false => Single,
+            null => null,
+        };
 }

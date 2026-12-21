@@ -133,7 +133,6 @@ Hostile Hostel // Creeping Inn	Hostile Hostel	1	{T}: Add {C}.	no exact bound mod
 Howlsquad Heavy		4	Max speed — {T}: Add {R} for each Goblin you control.	the max speed requirement and counting Goblins you control
 Hushwood Verge		2	{T}: Add {W}. Activate only if you control a Forest or a Plains.	unverified restriction, condition, or rider
 Hydraulic Helper		2	{T}: Add {U}. This mana can't be spent to cast a nonartifact spell.	unverified restriction, condition, or rider
-Ilysian Caryatid		1	{T}: Add one mana of any color. If you control a creature with power 4 or greater, add two mana of any one color instead.	unverified restriction, condition, or rider
 Incubation Druid		1	{T}: Add one mana of any type that a land you control could produce. If this creature has a +1/+1 counter on it, add three mana of that type instead.	unverified restriction, condition, or rider
 Interdimensional Web Watch		2	{T}: Add two mana in any combination of colors. Spend this mana only to cast spells from exile.	unverified output expression
 Interplanar Beacon		3	{1}, {T}: Add two mana of different colors. Spend this mana only to cast planeswalker spells.	choosing two mana of different colors and limiting it to planeswalker spells

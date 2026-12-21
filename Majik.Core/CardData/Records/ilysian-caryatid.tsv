@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ilysian Caryatid	hash	463264d50fa74691	
+Ilysian Caryatid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant 1/1
+Ilysian Caryatid	1	family:conditional-color-mana(power-4)	{T}: Add one mana of any color. If you control a creature with power 4 or greater, add two mana of any one color instead.
