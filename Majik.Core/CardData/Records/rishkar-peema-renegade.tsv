@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rishkar, Peema Renegade	hash	8070acf49f847b46	
+Rishkar, Peema Renegade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Elf Druid 2/2
+Rishkar, Peema Renegade	1	family:put-counters-on-target(enters-filtered;+1/+1;1;up to two target creatures)	When Rishkar enters, put a +1/+1 counter on each of up to two target creatures.
+Rishkar, Peema Renegade	2	family:countered-creature-mana({G})	Each creature you control with a counter on it has "{T}: Add {G}."

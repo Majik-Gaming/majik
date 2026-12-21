@@ -85,8 +85,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     {
         if (payer.Game is not { } game || game.Services.Triggers.HasManaAdded) return false;
         var departures = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
-        var changes = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
-        var checkedSources = new HashSet<Permanent>(ReferenceEqualityComparer.Instance);
+        var changes = PaymentCharacteristicStability.TapChanges;
+        var checkedOutputs = new HashSet<(Permanent Source, ObjectFilter Filter)>();
         foreach (var ability in activations)
         {
             var sacrifice = SacrificeOf(ability);
@@ -113,13 +113,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 changes |= PaymentReadInputs.Life;
         }
         if (!PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.Types | CharacteristicSet.Controller
-            | PaymentCharacteristicStability.PowerAndToughness, changes, exactAbilities: true, haste: true, departures))
+            | PaymentCharacteristicStability.PowerAndToughness, changes, exactAbilities: true, haste: true, departures,
+            payerPowerOnly: true))
             return false;
 
         // A compact search uses the opening amount as exact or as an upper
         // bound. A preview that only guarantees the single cannot serve either.
         foreach (var ability in activations)
-            if (BaseAbility(ability) is ManaAbility { PostCostOutput: { } output } && checkedSources.Add(output.Source)
+            if (BaseAbility(ability) is ManaAbility { PostCostOutput: { } output } && checkedOutputs.Add((output.Source, output.Filter))
                 && output.In(Start(payer).WithTap(output.Source)) is null)
                 return false;
 
@@ -132,12 +133,6 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             !CurrentTypes.HasType(source, CardType.Creature) && !CurrentTypes.HasType(source, CardType.Land)
             && source.Abilities.All(ability => ability is IManaAbility);
     }
-
-    /// <summary>CR 613. Check the facts a later activation reads while the
-    /// independently grouped activations can only tap and move mana.</summary>
-    internal static bool HasFixedTapCharacteristics(Player payer, CharacteristicSet reads, bool payerPowerOnly = false) =>
-        PaymentCharacteristicStability.IsFixed(payer, reads, PaymentCharacteristicStability.TapChanges,
-            exactAbilities: true, haste: true, payerPowerOnly: payerPowerOnly);
 
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
@@ -206,6 +201,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     {
         var changes = PaymentCharacteristicStability.TapChanges | PaymentReadInputs.Life;
         if (counters is { Count: > 0 }) changes |= PaymentReadInputs.Counters;
+        // CR 613. A known departure can leave the early layers fixed even
+        // when the selectors are more than simple type and control tests.
         if (!StableTypeEffects(payer, departures, counters)
             && !PaymentCharacteristicStability.IsFixed(payer, PaymentCharacteristicStability.EarlyCharacteristics,
                 changes, departures: departures)) return TapOrder.Distinct;

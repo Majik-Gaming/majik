@@ -40,10 +40,10 @@ internal static class PaymentCharacteristicStability
             var anchor = (effect as IDefinedEffect)?.Anchor ?? effect.Source;
             var source = (effect as StaticAbilityEffect)?.StaticSource ?? anchor;
             var legacyRead = effect.PaymentRead;
+            var hasTypedSelfCondition = effect is DefinedStaticEffect { SelfGrant.PaymentRead: not null };
             var opaque = legacyRead is null && (effect is not IDefinedEffect && effect.PaymentDefinition is null
-                || effect is DefinedStaticEffect { SelfGrant: not null }
-                || DefinedEffects.GrantOf(effect)?.While is not null)
-                || DefinedEffects.GrantOf(effect) is { BuiltFrom: not null } or { Candidates: not null };
+                || effect is DefinedStaticEffect { SelfGrant: not null })
+                || DefinedEffects.GrantOf(effect)?.HasOpaquePaymentInputs(hasTypedSelfCondition) is true;
             var leaves = Departs(source) || Departs(effect.PaymentRecipient)
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs);

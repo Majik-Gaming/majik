@@ -4,6 +4,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -16,7 +17,7 @@ namespace Majik.Core.Abilities;
 /// <summary>A CR 605 read shared by live activation and the ordered payment projection.</summary>
 /// <remarks><see cref="CouldProduce"/> reads what lands could produce (CR 106.7), which
 /// ignores tapping and costs: during a payment only a permanent leaving changes it.</remarks>
-internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce }
+internal enum ManaReadFrom { Battlefield, Graveyard, SourceCounters, FixedChoice, CouldProduce, GrantedTap }
 
 [Flags]
 internal enum PaymentReadInputs
@@ -31,14 +32,14 @@ internal enum PaymentReadInputs
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
     bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None,
-    bool readsStaticAbilityPresence = false, ObjectFilter? controlledPermanent = null)
+    bool readsStaticAbilityPresence = false, CharacteristicSet characteristics = CharacteristicSet.None)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
-    internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal PaymentReadInputs Inputs => inputs;
+    internal CharacteristicSet Characteristics => characteristics;
     internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
@@ -128,6 +129,24 @@ internal static class ManaRead
         : (reads & (CharacteristicSet.Types | CharacteristicSet.Subtypes | CharacteristicSet.Supertypes)) != 0 ? Sublayer.Type
         : (reads & CharacteristicSet.Name) != 0 ? Sublayer.Text : Sublayer.Control;
 
+    /// <summary>CR 605.3a, 613.1f. A preceding mana activation can take away the source of a grant
+    /// or change whether its bearer receives it. The live permission check already sees the bearer's actual ability.</summary>
+    internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted, ObjectFilter affected) =>
+        new ManaRead<bool>(ManaReadFrom.GrantedTap, state =>
+        {
+            if (granter.Zone != ZoneType.Battlefield) return false;
+            if (state is null) return true;
+            if (state.IsUnavailable(granter)) return false;
+            if (state.CharacteristicView(Sublayer.Abilities, needsBoardFacts: true) is not { } projected) return true;
+            return projected.IsKnown(bearer.Ref, CharacteristicSet.Controller | CharacteristicSet.Types)
+                && projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.NonKeyword)
+                && projected.View.TryGet(bearer.Ref, out var row) && row.Controller == state.Payer.Ref
+                && row.Abilities.Any(instance => instance.IsGranted && ReferenceEquals(instance.Def, granted))
+                && SummoningSicknessTapGate.CanTapForAbility(bearer, row,
+                    projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.Haste));
+        }, Sublayer.Abilities, inputs: InputsOf(affected),
+            characteristics: affected.Reads | CharacteristicSet.Controller | CharacteristicSet.Types).Live;
+
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false)
     {
@@ -139,7 +158,8 @@ internal static class ManaRead
             return controller is not null
                 && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
                     beforeActivation: true, basicLandTypesOnly) == true;
-        }, through, basicLandTypesOnly, inputs: InputsOf(filter), controlledPermanent: filter).Live;
+        }, through, basicLandTypesOnly, inputs: InputsOf(filter),
+            characteristics: filter.Reads | CharacteristicSet.Controller).Live;
     }
 
     // A null result means the projected characteristics are unknown. A resolving

@@ -64,6 +64,8 @@ public sealed class GrantAbilityToGroupLifecycle
     /// <summary>Whether the Layer-6 group grant is currently registered.</summary>
     public bool IsActive => _registered != null;
 
+    internal bool ZoneMembershipInputs { get; init; }
+
     /// <summary>
     /// Subscribe to zone-move events and register the group grant if the
     /// source is already on the battlefield. Idempotent.
@@ -126,6 +128,7 @@ public sealed class GrantAbilityToGroupLifecycle
             _registered = AbilityEffects.PermanentsHave(
                 _source, _affected, _ability, _membershipProvider, _triggers, _grantedFrom,
                 _onlyWhile is { } whileTrue ? _ => whileTrue() : null);
+            if (_registered.Grant is { } grant) grant.ZoneMembershipInputs = ZoneMembershipInputs;
             _effects.Register(_registered);
             _registered.Sync();
         }

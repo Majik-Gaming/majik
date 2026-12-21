@@ -319,8 +319,18 @@ public static class Payment
         }
         return true;
 
+        // CR 605.3a: the previous activation may remove an ability and shift the
+        // surviving abilities' positions. Keep the chosen ability and object.
         ImmutableArray<ManaAbilityUse> RemainingUses(int start) =>
-            plan.Activations.Skip(start).Select(use => use with { CostObjects = null }).ToImmutableArray();
+            plan.Activations.Skip(start).Select((use, offset) =>
+            {
+                var (source, chosen) = uses[start + offset];
+                return use with
+                {
+                    Ability = IndexOfAbility(AbilitiesOf(source, context.Layers), ManaPaymentState.BaseAbility(chosen)),
+                    CostObjects = null,
+                };
+            }).ToImmutableArray();
     }
 
     /// <summary>
@@ -1069,23 +1079,27 @@ public static class Payment
         var projected = ability as ProjectedManaAbility;
         if (projected is not null) ability = projected.Ability;
         if (ability.Source is not ICard source) return new ManaAbilityUse(default, 0);
-        var abilities = AbilitiesOf(source, layers);
+        var index = IndexOfAbility(AbilitiesOf(source, layers), ability);
+        // A held intrinsic ability can lose its type while the payer is
+        // deciding. Its old position must not name a different ability.
+        if (index < 0 && Underlying(ability) is not ManaAbility { GivenBy: not null }) index = 0;
+        return new ManaAbilityUse(RefOf(source), index) { Output = projected?.ChoiceIndex, Choices = projected?.Bundle.Choices, ActivationPayment = projected?.ActivationPayment, CostObjects = projected?.CostObjects };
+    }
+
+    private static int IndexOfAbility(IReadOnlyList<IManaAbility> abilities, IManaAbility ability)
+    {
+        var original = Underlying(ability);
         for (var i = 0; i < abilities.Count; i++)
         {
-            if (ReferenceEquals(Underlying(abilities[i]), Underlying(ability))) return Use(i);
+            if (ReferenceEquals(Underlying(abilities[i]), original)) return i;
         }
         // CR 305.6 — a synthesized ability is rebuilt on each read. Match
         // its source and subtype without conflating it with another ability.
         for (var i = abilities.Count - 1; i >= 0; i--)
         {
-            if (EffectiveManaAbilities.SameAbility(Underlying(abilities[i]), Underlying(ability)))
-                return Use(i);
+            if (EffectiveManaAbilities.SameAbility(Underlying(abilities[i]), original)) return i;
         }
-        // A held intrinsic ability can lose its type while the payer is
-        // deciding. Its old position must not name a different ability.
-        return Use(Underlying(ability) is ManaAbility { GivenBy: not null } ? -1 : 0);
-
-        ManaAbilityUse Use(int index) => new(RefOf(source), index) { Output = projected?.ChoiceIndex, Choices = projected?.Bundle.Choices, ActivationPayment = projected?.ActivationPayment, CostObjects = projected?.CostObjects };
+        return -1;
     }
 
     private static IManaAbility Underlying(IManaAbility ability) => DampingSphereCappedManaAbility.Unwrap(ability);

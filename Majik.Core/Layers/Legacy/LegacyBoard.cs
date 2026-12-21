@@ -480,7 +480,7 @@ internal static class LegacyBoard
                 foreach (var part in shape.Parts)
                     if (part.Sublayer <= through)
                         (uncertain ??= []).Add(new(shape.Affects, source, you, locked, part.Sublayer,
-                            part.Changes, part.Reads, Opaque: true));
+                            part.Changes, part.Reads, Opaque: true, AbilityEdit: (part as LayerPart.Abilities)?.Change));
         }
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {

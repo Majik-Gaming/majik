@@ -282,7 +282,10 @@ public static class AgathasSoulCauldronFactory
                     "All activated abilities of all creature cards exiled with Agatha's Soul Cauldron.",
                     bearer => BuildGrantedAbilities(abilitySource, bearer, lookup)),
                 membership,
-                grantedFrom: () => LinkedCreatureCards(abilitySource).Cast<object>().ToList());
+                grantedFrom: () => LinkedCreatureCards(abilitySource).Cast<object>().ToList())
+            {
+                ZoneMembershipInputs = true,
+            };
             grantLifecycle.Attach();
         }
 

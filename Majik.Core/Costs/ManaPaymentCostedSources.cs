@@ -40,7 +40,11 @@ public sealed partial class ManaPaymentResolver
         var activations = options.SelectMany(group => group);
         var powerReader = activations.FirstOrDefault(ManaPaymentState.ReadsPostCostCreaturePower);
         var fixedPower = powerReader is not null && ManaPaymentState.HasFixedCreaturePower(powerReader.Controller, activations);
-        var ordered = HasOrderDependentCosts(options, spend, fixedPower);
+        // CR 605.3a. The opening grants give fixed mana and neither the compact
+        // nor ordered search introduces abilities absent from its options.
+        // Treat their opening availability as an upper bound. A proposed
+        // sequence still has to keep the exact grants it uses.
+        var ordered = HasOrderDependentCosts(options, spend, fixedPower, deferTapGrantChecks: true);
         var dynamicDamage = interleavesDamage && fixedDamage is null;
         if (dynamicDamage) return SearchOrdered();
         bool Direct(IManaAbility a) => !manual || cost.HybridResolutions().Any(plain => Helps(plain, counts, ProjectedManaAbility.CountsOf(a)));
@@ -83,8 +87,9 @@ public sealed partial class ManaPaymentResolver
             var payer = steps.Count > 1 ? steps[0].Controller : null;
             // CR 305.6, 605.3a: the compact table sees the opening land types.
             // Verify the witness when the prefix can affect who has those abilities.
-            if (payer is not null && steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
-                && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true)
+            if (payer is not null && (steps.Exists(ChecksTapGrant)
+                    || steps.Exists(a => ManaPaymentState.BaseAbility(a) is ManaAbility { GivenBy: not null })
+                        && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true))
                 && After(ManaPaymentState.Start(payer, opening), steps, spend, keepLastLife, reservedLife) is null)
                 return SearchOrdered();
 
@@ -318,13 +323,18 @@ public sealed partial class ManaPaymentResolver
     /// <see cref="HasSharedResources"/> still counts them: the manual list and
     /// the rider preference treat a source with a cost as costed.</summary>
     private static bool HasOrderDependentCosts(IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaSpendContext? spend,
-        bool fixedPower = false) =>
-        options.Any(group => group.Any(a => NeedsOrder(a, fixedPower) && !ManaPaymentState.IsOrderFree(a))
+        bool fixedPower = false, bool deferTapGrantChecks = false) =>
+        options.Any(group => group.Any(a => NeedsOrder(a, fixedPower) && !ManaPaymentState.IsOrderFree(a)
+                && (!deferTapGrantChecks || !ChecksTapGrant(a)))
             || ManaPaymentState.CanUseMoreThanOnce(group))
         || (spend is { ObjectCosts: not null } && options.Any(group => group.Any(a => a.CostSacrificesOnlyItsSource)));
 
+    private static bool ChecksTapGrant(IManaAbility ability) => ability.TapsAsCost && IsFree(ability)
+        && ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.GrantedTap, OutputRead: null };
+
     private static bool NeedsOrder(IManaAbility ability, bool fixedPower) =>
-        ManaPaymentState.NeedsTracking(ability) && !(fixedPower && ManaPaymentState.ReadsPowerOrStaticAbilityPresence(ability));
+        ManaPaymentState.NeedsTracking(ability)
+        && !(fixedPower && ManaPaymentState.ReadsPowerOrStaticAbilityPresence(ability));
 
     /// <summary>Whether <see cref="FindPayment"/> never enters the ordered
     /// search for any part of <paramref name="options"/>: no filter, no tap
@@ -418,37 +428,49 @@ public sealed partial class ManaPaymentResolver
         TapOrder RequiredOrder()
         {
             if (!readsBoard) return TapOrder.Free;
+            const PaymentReadInputs tapChanges = PaymentCharacteristicStability.TapChanges;
             var checkTypes = false;
             var laterReads = CharacteristicSet.None;
+            var checksExactGrant = false;
+            var checksPostCostOutput = false;
             var payerPowerOnly = true;
             var activations = groups.SelectMany(g => g.Abilities);
-            foreach (var group in groups)
-            foreach (var ability in group.Abilities)
+            foreach (var ability in activations)
             {
                 if (ManaPaymentState.BaseAbility(ability) is not ManaAbility mana) continue;
                 if (mana.PostCostOutput is { } output)
                 {
                     if (!output.HasFixedInputs) return TapOrder.Distinct;
-                    laterReads |= output.Filter.Reads;
-                    payerPowerOnly &= output.ChecksMinimumCreaturePower;
+                    laterReads |= output.Filter.Reads | CharacteristicSet.Controller;
+                    checksPostCostOutput = true;
+                    if ((output.Filter.Reads & PaymentCharacteristicStability.PowerAndToughness) != 0)
+                        payerPowerOnly &= output.ChecksMinimumCreaturePower;
                 }
                 if (mana.ConditionRead is not { Through: { } last } condition) continue;
-                if (condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
+                var grant = condition.From == ManaReadFrom.GrantedTap;
+                // Counter changes can end a grant, but never occur in the pure tap phase.
+                var inputsToCheck = grant ? tapChanges : PaymentReadInputs.All;
+                if ((condition.Inputs & inputsToCheck) != PaymentReadInputs.None) return TapOrder.Distinct;
                 if (last > Sublayer.Type)
                 {
-                    laterReads |= condition.ControlledPermanent?.Reads ?? CharacteristicSet.All;
-                    payerPowerOnly = false;
+                    laterReads |= condition.Characteristics;
+                    checksExactGrant |= grant;
+                    if ((condition.Characteristics & PaymentCharacteristicStability.PowerAndToughness) != 0)
+                        payerPowerOnly = false;
                 }
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
+            if ((laterReads & CharacteristicSet.Power) != 0)
+                laterReads |= CharacteristicSet.Toughness;
             var checksLaterLayers = laterReads != CharacteristicSet.None;
-            if (checksLaterLayers && !ManaPaymentState.HasFixedTapCharacteristics(payer,
-                    laterReads | CharacteristicSet.Controller
-                    | (laterReads.HasFlag(CharacteristicSet.Power) ? CharacteristicSet.Toughness : CharacteristicSet.None),
-                    payerPowerOnly))
-                return TapOrder.Distinct;
             if (!checkTypes && !checksLaterLayers) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;
+            if (checksLaterLayers && !PaymentCharacteristicStability.IsFixed(payer, laterReads, tapChanges,
+                exactAbilities: checksExactGrant || checksPostCostOutput,
+                haste: checksPostCostOutput || groups.Any(g => g.Source is Permanent { HasSummoningSickness: true } source
+                    && source.IsEffectivelyCreature() && g.Abilities.Any(a => a.TapsAsCost)),
+                payerPowerOnly: payerPowerOnly))
+                return TapOrder.Distinct;
             // CR 605.3a, 613. Pure taps can move together even when a later
             // cost changes power or a grant. Keep those costs in the search.
             preserveCostOrder = checksLaterLayers
@@ -468,9 +490,11 @@ public sealed partial class ManaPaymentResolver
         var orderedPayment = tapOrder != TapOrder.Free;
         var orderedDamage = fixedDamage is null
             && InterleavesLifeAndTriggeredDamage(groups.SelectMany(g => g.Abilities), keepLastLife || lifeKeptBack > 0);
+        // RequiredOrder proves the grant's characteristic read is fixed before this phase can run.
         var plainGroups = PlainPhaseOff.Value || unknownVictims || orderedPayment ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
-                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)
+                && !chosenFromElsewhere.Contains(g.Source)
+                && IsPlain(g.Abilities, snowMatters, landsStay, tapGrantsStay: true)
                 && !(orderedDamage && g.Abilities.Any(ManaPaymentState.HasTriggeredDamage))).ToArray(),
             groups, payer, keepLastLife, lifeKeptBack);
         if (preserveCostOrder)

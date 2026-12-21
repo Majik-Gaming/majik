@@ -155,7 +155,8 @@ public sealed class ConditionalColorManaInAGameTests(ITestOutputHelper output)
         using var game = Position(2);
         var witness = game.Place(game.Alice, new Creature("Tap-dependent witness", "", 3, 2));
         witness.DefinePowerToughnessModifier(PowerToughnessModifier.Each(ctx => ctx.Self.IsTapped ? 1 : 0));
-        Assert.False(ManaPaymentState.HasFixedTapCharacteristics(game.Alice, CharacteristicSet.Power));
+        Assert.False(PaymentCharacteristicStability.IsFixed(game.Alice, CharacteristicSet.Power,
+            PaymentCharacteristicStability.TapChanges));
     }
 
     private async Task AssertBoundedPayment(int lands, bool hasPower, bool mixed, string? extra = null,
@@ -431,6 +432,63 @@ public sealed class ConditionalColorManaInAGameTests(ITestOutputHelper output)
         source.IsTapped.Should().BeTrue();
         ((Permanent)forest).IsTapped.Should().BeTrue();
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("Serra Ascendant", false)]
+    [InlineData("Serra Ascendant", true)]
+    public async Task ForestFirstNamedPaymentCanCastWithOpaqueOrDeclaredPower(string? legacyWitness, bool projectedWitness)
+    {
+        using var game = new TestGame(new(Life: 30), new(), carol: new(), dave: new(), playersGame: true);
+        var payer = game.Alice;
+        game.SetTurn(payer, turn: 6);
+        var source = PutSource(game, payer);
+        var forest = Assert.IsAssignableFrom<Land>(game.Place(payer, "Forest"));
+        var giant = Assert.IsAssignableFrom<Permanent>(game.Place(payer, "Hill Giant"));
+        if (legacyWitness is not null)
+        {
+            game.Place(payer, legacyWitness);
+        }
+        else
+        {
+            var witness = game.Place(payer, new Creature("Opaque witness", "", 0, 2));
+            witness.DefinePowerToughness(CharacteristicPowerToughness.Each(_ => 4));
+        }
+        if (projectedWitness)
+            Assert.IsAssignableFrom<Permanent>(game.Place(payer, "Oakenform")).AttachTo(giant);
+        var spell = game.Place(payer, projectedWitness ? "Regal Imperiosaur" : "Runeclaw Bear", ZoneType.Hand);
+        ICard[] named = [forest, source];
+        var remote = new RemoteAgent(payer, id => named.FirstOrDefault(card => card.InstanceId == id));
+        var answered = false;
+        ManaColor? chosenColor = null;
+        game.Script(payer).QueueMana(request =>
+        {
+            var pending = remote.ChoosePaymentAsync(game.Context(payer), request);
+            remote.Submit(new ChooseManaCommand(named.Select(card => card.InstanceId).ToArray()) { PlayerId = payer.Id });
+            var answer = pending.WaitAsync(HangGuard.Bound).GetAwaiter().GetResult();
+            request.Check(answer).Should().BeNull();
+            var plan = Assert.IsType<PaymentPlan>(answer.Plan);
+            var forestFirst = request.PlanWith(plan.Activations.OrderBy(use => use.Source == forest.Ref ? 0 : 1).ToArray());
+            forestFirst.Activations.Select(use => use.Source).Should().Equal(forest.Ref, source.Ref);
+            request.Check(PaymentAnswer.Of(forestFirst)).Should().BeNull();
+            if (!projectedWitness)
+                chosenColor = Assert.Single(forestFirst.Assignments, assign => assign.Unit.Source == source.Ref).Unit.Color;
+            answered = true;
+            return PaymentAnswer.Of(forestFirst);
+        });
+
+        (await game.CastAsync(payer, spell)).Should().BeTrue();
+        answered.Should().BeTrue();
+        spell.Zone.Should().Be(ZoneType.Stack);
+        (forest.IsTapped, source.IsTapped).Should().Be((true, true));
+        if (projectedWitness) payer.ManaPool.IsEmpty.Should().BeTrue();
+        else
+        {
+            var surplus = Assert.Single(payer.ManaPool.Units);
+            surplus.Source.Should().Be(source.Ref);
+            chosenColor.Should().Be(surplus.Color);
+        }
     }
 
     [Theory]
