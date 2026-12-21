@@ -180,9 +180,6 @@ internal static class CopyFields
             case "Player.SimCastingRestrictions":
                 p.Game.Alice.SimCastingRestrictions = new CastingRestrictions.Store();
                 break;
-            case "Player._citysBlessingBus":
-                p.Game.Alice.AttachEventBus(p.Game.Services.EventBus);
-                break;
         }
 
         if (rule.Rule == CopyRule.LiveOnly && field.GetValue(holder) is null)

@@ -225,6 +225,9 @@ public class Zone : IZone
     internal void Place(ICard card, int? index)
     {
         if (_cards.Contains(card)) return;
+        // CR 613.1f, 702.131d. Starting permanents must join the layers
+        // before Ascend checks their abilities or publishes the blessing.
+        using var placement = Type == ZoneType.Battlefield ? Primitives.Fx.ChangeTogether(_player) : null;
         if (index is { } at) _cards.Insert(Math.Clamp(at, 0, _cards.Count), card);
         else _cards.Add(card);
         if (card is Card held)

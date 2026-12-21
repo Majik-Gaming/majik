@@ -64,6 +64,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             if ((read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
                     || read.Node.Effect is EffectDef.ReturnSelfToOwnersHand)
                 && !DragonEntryReturnPartition.Matches(read.Node)) continue;
+            if (read.Node.When is TriggerDef.EachUpkeep && !EachUpkeepSaprolingPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf }) continue;
             if (found is { } first && first.Node != read.Node)
