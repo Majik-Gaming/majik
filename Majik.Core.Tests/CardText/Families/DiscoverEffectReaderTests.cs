@@ -1,5 +1,6 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Xunit;
 
@@ -15,9 +16,9 @@ public sealed class DiscoverEffectReaderTests
         var line = Assert.Single(PrintedLines.Of(card), line => line.Number == 1);
         var text = line.Text.Split('.')[0].ToLowerInvariant();
         Assert.Equal(new EffectDef.Discover(new QuantityDef.Fixed(10)), Read(text, card));
-        Assert.Null(Grammar.Engine.ReadLine<LineReading>(line, card, out _));
-        Assert.Null(DefinitionGenerator.Generate(card).Card);
-        Assert.Null(NamedCardFactory.DeclaredDefinitionOf(card.Name));
+        Assert.Null(Read(line.Text.ToLowerInvariant(), card));
+        var reading = Assert.IsType<LineReading>(Grammar.Engine.ReadLine<LineReading>(line, card, out _));
+        Assert.Equal(DiscoverTreasureSpellFamily.FamilyName, reading.Family);
     }
 
     [Theory]

@@ -13,6 +13,7 @@ using Majik.Core.Keywords;
 using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -22,6 +23,65 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed partial class DiscoverInAGameTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ThePrintedTreasureFollowUpReplaysFromItsSuspendedDiscoverChoice(bool accept)
+    {
+        const string hit = "Centaur Courser";
+        const string source = "Hit the Mother Lode";
+        const int seed = 4;
+        GameFacade Create()
+        {
+            var library = new[] { "Forest", "Mountain", "Plains", "Island", "Swamp", "Wastes", "Forest", "Mountain",
+                "Plains", "Island", "Swamp", "Wastes", "Forest", "Mountain", "Plains", "Island", hit, hit, hit };
+            var table = LiveTable.Create(new Seat(Hand: [source], Battlefield: [.. Enumerable.Repeat("Mountain", 7)],
+                Library: library, Wastes: 0), new Seat(), new Seat());
+            table.KeepOpeningHands = true;
+            return table.Facade;
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Create();
+        var livePrompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => livePrompts.Writer.TryWrite(prompt));
+        var suspended = await StartDiscover(live, livePrompts, hit, seed, source);
+        var parent = Assert.IsType<Spell>(live.LiveStack.CurrentlyResolving);
+        Assert.Equal(source, parent.Card.Name);
+        var checkpoint = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(checkpoint, Create, facade =>
+            facade.SubscribePrompts(prompt => replayPrompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var restored = await NextPrompt(replayPrompts);
+        while (replayPrompts.Reader.TryRead(out var later)) restored = later;
+
+        Assert.Equal(parent.Id, Assert.IsType<Spell>(replay.LiveStack.CurrentlyResolving).Id);
+        Assert.Equal(suspended.YesNoView, restored.YesNoView);
+        Assert.Equal(Fingerprint(live), Fingerprint(replay));
+
+        var liveResult = await Finish(live, livePrompts, suspended);
+        var replayResult = await Finish(replay, replayPrompts, restored);
+        Assert.Equal(liveResult.State, replayResult.State);
+        Assert.Equal(liveResult.Tokens, replayResult.Tokens);
+        Assert.Equal(NextOrderDraw(live), NextOrderDraw(replay));
+
+        async Task<(string State, ObjectRef[] Tokens)> Finish(GameFacade game, Channel<PromptDto> prompts, PromptDto prompt)
+        {
+            var discovered = Assert.IsType<Creature>(game.Alice.Zones.Exile.CardsView[^1]);
+            var response = await Answer(game, prompts, prompt, new ChooseYesNoCommand(accept));
+            Assert.Contains(nameof(PassPriorityCommand), response.ExpectedKinds);
+            Assert.Null(game.LiveStack.CurrentlyResolving);
+            Assert.Equal(accept ? ZoneType.Stack : ZoneType.Hand, discovered.Zone);
+            var tokens = game.Alice.Zones.Battlefield.CardsView.OfType<Permanent>()
+                .Where(card => card.IsToken && card.Name == PredefinedToken.Treasure.TokenName).ToArray();
+            Assert.Equal(7, tokens.Length);
+            Assert.All(tokens, token => Assert.True(token.IsTapped));
+            return (Fingerprint(game), tokens.Select(token => token.Ref).ToArray());
+        }
+    }
+
     [Theory]
     [InlineData(Mouse, "offspring", 2)]
     [InlineData(Mouse, "plain", 0)]
@@ -206,16 +266,19 @@ public sealed partial class DiscoverInAGameTests
     private static string Fingerprint(GameFacade game) =>
         StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
 
-    private static async Task<PromptDto> StartDiscover(GameFacade game, Channel<PromptDto> flow, string name, int seed)
+    private static async Task<PromptDto> StartDiscover(GameFacade game, Channel<PromptDto> flow, string name, int seed,
+        string sourceName = Source)
     {
-        var source = game.Alice.Zones.Hand.CardsView.Single(c => c.Name == Source);
+        var source = game.Alice.Zones.Hand.CardsView.Single(c => c.Name == sourceName);
         await game.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(seed));
         var prompt = await NextPrompt(flow);
         for (var i = 0; !CastOffer(prompt, name) && i < 32; i++)
         {
             var canCast = prompt.PlayerId == game.Alice.Id && game.CurrentPhase == StepStateType.PreCombatMain
                 && source.Zone == ZoneType.Hand && prompt.ExpectedKinds.Contains(nameof(CastSpellCommand));
-            var command = canCast ? LiveTable.Cast(source) : SnapshotReplayTests.NextCommand(game, prompt);
+            var command = canCast ? LiveTable.Cast(source)
+                : prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(game, prompt);
             prompt = await Answer(game, flow, prompt, command);
         }
 
