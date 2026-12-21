@@ -49,7 +49,8 @@ public class PrintedSubtypesGuardTests
                 {
                     checkedWords++;
                     var name = w.Replace("'", "").Replace("’", "").Replace("-", "").Replace(" ", "");
-                    if (!Enum.TryParse<CardSubtype>(name, ignoreCase: true, out var st) || !parsed.Contains(st))
+                    if (!Enum.TryParse<CardSubtype>(name, ignoreCase: true, out var st) || !parsed.Contains(st)
+                        || SubtypeNames.Printed(st) != w)
                         dropped[w] = dropped.GetValueOrDefault(w) + 1;
                 }
                 parsed.Count.Should().Be(words.Count, $"every subtype of \"{face}\" must be kept");
@@ -57,7 +58,7 @@ public class PrintedSubtypesGuardTests
         }
 
         checkedWords.Should().BeGreaterThan(10_000, "the embedded pool was read");
-        dropped.Should().BeEmpty("printed subtype words with no CardSubtype value: {0}", string.Join(", ", dropped.Keys));
+        dropped.Should().BeEmpty("printed subtypes that do not round-trip exactly: {0}", string.Join(", ", dropped.Keys));
     }
 
     [Fact]

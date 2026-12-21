@@ -790,6 +790,9 @@ Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbRep
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRiderCastInAGameTests	-	committed delays and immediate modifiers use their original timing
 Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	the exact mana spend is classified before later costs are paid
 Majik.Core/Definitions/Frames/ManaRiderDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed mana riders have a structural example
+Majik.Core/Cards/Types/SubtypeNames.cs	Majik.Core.Tests	class	CardData.PrintedSubtypesGuardTests	-	#4373: round-trip every printed subtype in the embedded pool
+Majik.Core/Cards/Types/SubtypeNames.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EldraziTronLandsInAGameTests	-	#4373: printed labels preserve Tron mana
+Majik.Core/CardData/TypeLineParser.cs	Majik.Core.Tests	class	CardData.PrintedSubtypesGuardTests	-	#4373: parse every printed subtype
 Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: current mana colours in the client snapshot
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: basic deck shells with and without a basic type
 Majik.Core/CardData/NamedCardFactory.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: both basic-land binders use the same printed-mana fallback

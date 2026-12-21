@@ -9,6 +9,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -109,6 +110,14 @@ public sealed class CharacteristicsInAGameTests
     /// A card claims it only when its structure is proved too: every face of the card data is built, and
     /// equal to it (<see cref="PrintedStructure"/>, #5378).</summary>
     public static IEnumerable<string> Claims() => AllCards().Where(c => !NotYet.ContainsKey(c) && PrintedStructure.IsProved(c));
+
+    // A short regression selection for the client labels, including both punctuation marks.
+    [Theory]
+    [InlineData("Urza's Mine")]
+    [InlineData("Urza's Power Plant")]
+    [InlineData("Urza's Tower")]
+    public Task PrintedLandSubtypeMatchesTheDeckBuiltSnapshot(string name) =>
+        EveryCard_HasItsPrintedCharacteristics_AndCost(name);
 
     public static TheoryData<string> Cards()
     {
@@ -645,7 +654,7 @@ public sealed class CharacteristicsInAGameTests
         {
             if (family.Read(row, line.Text) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
                     { GroupSubtype: { } subtype, Change: { } change, ExcludesSource: false }
-                && printed.Subtypes.Contains(subtype.ToString()))
+                && printed.Subtypes.Contains(SubtypeNames.Printed(subtype)))
             {
                 power += change.Power;
                 toughness += change.Toughness;
@@ -767,12 +776,12 @@ public sealed class CharacteristicsInAGameTests
         {
             var halves = typeLine.Split('—', 2, StringSplitOptions.TrimEntries);
             var words = halves[0].Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            var subtypes = halves.Length > 1 ? halves[1].Split(' ', StringSplitOptions.RemoveEmptyEntries) : Array.Empty<string>();
+            var subtypes = halves.Length > 1 ? CreatureTypes.Subtypes(halves[1]).ToArray() : Array.Empty<string>();
             var pips = System.Text.RegularExpressions.Regex.Matches(manaCost, @"\{([^}]+)\}").Select(m => m.Groups[1].Value).ToList();
             var colours = JsonSerializer.Deserialize<string[]>(e.Colors) ?? Array.Empty<string>();
             var offBody = e.OracleText is null ? null : OffBattlefieldLine.Match(e.OracleText);
             // CR 702.73a, 604.3 — a card whose text makes it every creature type shows them all, in every zone.
-            if (ChangelingFamily.Matches(e)) subtypes = [.. subtypes.Union(CreatureTypes.AllSubtypes.Select(s => s.ToString()))];
+            if (ChangelingFamily.Matches(e)) subtypes = [.. subtypes.Union(CreatureTypes.AllSubtypes.Select(SubtypeNames.Printed))];
             return new Printed(
                 name, manaCost, e.Cmc ?? 0, pips, pips.Count(p => p == "X"),
                 colours.Select(c => ColourName[c]).ToList(),
