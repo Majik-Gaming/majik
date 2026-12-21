@@ -156,7 +156,10 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     /// one list for each requirement (CR 603.3d, 115.1); the binder maps them.
     /// </summary>
     internal bool CarriesOnlyItsProgram =>
-        GetType() == typeof(TriggeredAbility) && Program is { } program
+        Program is { } program
+        && (program is Simulation.TriggerProgram.EndOfCombatExileProgram
+            ? GetType() == typeof(DelayedTriggeredAbility)
+            : GetType() == typeof(TriggeredAbility))
         && (ModeRequest is null ? _chosenModes is null && ModalPlay is null : HasTypedMode && ModeRequest.IsSingleMode)
         && DamageDivision == (program as Simulation.TriggerProgram.FrameProgram)?.Frame.DamageDivision
         && (DamageDivision is not null || _chosenDamageDivision is null)
@@ -316,12 +319,50 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         set
         {
             if (_modalState is ModalStackState state) state.Trace = value;
+            else if (_modalState is PendingModeHistory pending) pending.Trace = value;
             else _modalState = value;
         }
     }
 
     internal bool HasTypedMode => ModeRequest is not null
         && Program is Simulation.TriggerProgram.FrameProgram { Frame.Effect: Definitions.EffectDef.Modal };
+
+    internal bool HasModeTurnHistory => Program is Simulation.TriggerProgram.ModeHistoryFrameProgram;
+
+    // CR 400.7, 113.7a: waiting siblings share the source incarnation's history even after it leaves.
+    internal ObjectState? ModeTurnLedger => (_modalState as PendingModeHistory)?.Ledger;
+
+    internal void HoldModeTurnLedger(ObjectState ledger) => _modalState = new PendingModeHistory(ledger);
+
+    // CR 732.1: a reversed payment restores the state of the same object (CR 400.7).
+    internal void RestoreModeTurnLedgerAfterReversal()
+    {
+        if (_modalState is PendingModeHistory pending && Source is Card card && SourceObject == card.Ref)
+            pending.Ledger = card.TurnLedger;
+    }
+
+    private sealed class PendingModeHistory(ObjectState ledger) : IModalResolutionState
+    {
+        internal ObjectState Ledger { get; set; } = ledger;
+        internal int? AnnouncementTurn { get; set; }
+        public ModalResolution? Trace { get; set; }
+    }
+
+    internal void ApplyModeTurnHistory(string?[] reasons, int turn)
+    {
+        if (ModeTurnLedger is not { } ledger || Program is not Simulation.TriggerProgram.ModeHistoryFrameProgram program)
+            return;
+        for (var mode = 0; mode < program.ModeKeys.Length; mode++)
+            if (ledger.TimesUsedOnTurn(program.ModeKeys[mode], turn) > 0)
+                reasons[mode] = "This mode has already been chosen this turn.";
+    }
+
+    internal void PrepareModeTurnUse(int turn, CancellationToken ct)
+    {
+        if (_modalState is not PendingModeHistory pending) return;
+        ct.ThrowIfCancellationRequested();
+        pending.AnnouncementTurn = turn;
+    }
 
     internal readonly record struct AnnouncedMode(IReadOnlyList<int> Choice, ModalResolution? Trace);
 
@@ -402,7 +443,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             throw new InvalidOperationException("The copy needs a controller still in this game.");
 
         // CR 707.10. The copy belongs to its own controller and is independent of the source's registration.
-        var copy = program.Frame.Build(source, controller);
+        var copy = program.Frame.Build(source, controller, restored: null, carriedProgram: program);
         copy.SourceObject = stamp.Object;
         copy.ControllerWhenTriggered = controller;
         copy._sourceHistory = stamp.History;
@@ -445,6 +486,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         lock (_firingStamps)
         {
             _firingStamps.TryDequeue(out _);
+            if (_modalState is PendingModeHistory) _modalState = null;
             _chosenModes = null;
             ModalPlay = null;
         }
@@ -704,6 +746,11 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             if (HasTypedMode)
             {
                 if (_modalState is CopiedMode copied) transforms = copied.SourceTransforms;
+                // CR 603.3c, 700.2b: the entry is committed. Copies and restored stack entries have
+                // a chosen mode of their own but never prepare a new use.
+                if (_modalState is PendingModeHistory { AnnouncementTurn: { } turn } pending
+                    && Program is Simulation.TriggerProgram.ModeHistoryFrameProgram program)
+                    pending.Ledger.NoteUsedOnTurn(program.ModeKeys[_chosenModes![0]], turn);
                 SaveMode(entryId, new(_chosenModes!, ModalPlay));
                 _chosenModes = null;
             }
@@ -959,6 +1006,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     internal void StartAsCopiedAbility()
     {
         Id = DeterministicIdScope.NewId();
+        if (Program is Simulation.TriggerProgram.ModeHistoryFrameProgram program)
+            Program = new Simulation.TriggerProgram.ModeHistoryFrameProgram(program.Frame, Id, program.ModeKeys.Length);
         ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
         Timestamp = LogicalClockScope.Current.NextTimestamp();
         _resolutionState = ResolutionState.NotResolving();

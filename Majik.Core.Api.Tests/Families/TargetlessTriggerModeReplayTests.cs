@@ -5,12 +5,15 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
+using Majik.Core.Services;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -151,6 +154,95 @@ public sealed class TargetlessTriggerModeReplayTests
         Assert.Equal(second, Identity(replay, 1));
         var before = (replay.Seats[3].LifeTotal, replay.Seats[3].Zones.Hand.Count);
         await Resolve(replay, repeated, restored, before, 1);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReplayRebuildsTurnHistoryFromAnnouncedChoices(bool stacked)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = TurnHistoryPosition();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(Seed)).WaitAsync(HangGuard.Bound);
+
+        var first = await Next(prompts);
+        while (first.ModeOptions is null)
+            first = await Answer(live, prompts, first, SnapshotReplayTests.NextCommand(live, first));
+        Assert.All(first.ModeOptions, option => Assert.True(option.IsChoosable));
+
+        var second = await Answer(live, prompts, first, new ChooseModeCommand(0));
+        var firstIdentity = Identity(live, 0);
+        CheckSecondOffer(second);
+        var atCheckpoint = stacked ? await Choose(live, prompts, second, 1) : second;
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        var priority = stacked ? atCheckpoint : await Choose(live, prompts, atCheckpoint, 1);
+        var secondIdentity = Identity(live, 1);
+        var before = (live.Alice.LifeTotal, live.Alice.Zones.Hand.Count);
+        var expected = await ResolveBoth(live, prompts, priority, before);
+
+        using var again = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var repeated = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, TurnHistoryPosition,
+            f => f.SubscribePrompts(prompt => repeated.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(repeated);
+        while (repeated.Reader.TryRead(out var later)) restored = later;
+        if (!stacked)
+        {
+            CheckSecondOffer(restored);
+            Assert.Equal(firstIdentity, Identity(replay, 0));
+            restored = await Choose(replay, repeated, restored, 1);
+        }
+        Assert.Equal(secondIdentity, Identity(replay, 1));
+        Assert.Equal(expected, await ResolveBoth(replay, repeated, restored, before));
+
+        static void CheckSecondOffer(PromptDto offer)
+        {
+            Assert.Collection(offer.ModeOptions!,
+                mode =>
+                {
+                    Assert.Equal(0, mode.Index);
+                    Assert.False(mode.IsChoosable);
+                    Assert.Contains("chosen this turn", mode.UnavailableReason);
+                },
+                mode => Assert.Equal(new ModeOptionDto(1, "Draw a card."), mode));
+        }
+
+        static async Task<string> ResolveBoth(GameFacade game, Channel<PromptDto> prompts, PromptDto priority,
+            (int Life, int Hand) before)
+        {
+            Assert.Equal(2, game.LiveStack.Count);
+            while (!game.LiveStack.IsEmpty)
+            {
+                Assert.Null(priority.ModeOptions);
+                priority = await Answer(game, prompts, priority, new PassPriorityCommand());
+            }
+            Assert.Equal((before.Life + 3, before.Hand + 1), (game.Alice.LifeTotal, game.Alice.Zones.Hand.Count));
+            return StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+        }
+    }
+
+    private static GameFacade TurnHistoryPosition()
+    {
+        var facade = LiveTable.Create(new Seat(), new Seat(), new Seat()).Facade;
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3))),
+            new ModeDef("Draw a card.", default, new EffectDef.Draw(new QuantityDef.Fixed(1)))));
+        var frame = new TriggeredAbilityDef(
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature)), modes)
+            { EachModeOncePerTurn = true };
+        var definition = CardDefinition.Enchantment("Fixture Mode History", "{1}").WithAbility(frame).Build();
+        facade.Game.Place(facade.Alice, DefinitionBuild.Build(definition, facade.Alice), ZoneType.Battlefield);
+        using var scope = facade.Game.EnterScope();
+        var moves = Enumerable.Range(0, 3).Select(_ =>
+        {
+            var card = facade.Game.CreateCard(facade.Alice, "Grizzly Bears");
+            facade.Game.Place(facade.Alice, card, ZoneType.Hand);
+            return new ZoneMove(card, ZoneType.Battlefield, facade.Alice);
+        }).ToArray();
+        facade.Game.Services.Zones.MoveCardsTo(moves);
+        return facade;
     }
 
     private static GameFacade Position() => Position(addCopier: false);

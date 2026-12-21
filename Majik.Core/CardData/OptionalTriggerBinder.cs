@@ -86,7 +86,7 @@ public static class OptionalTriggerBinder
     internal static bool OffersItsOwnResolutionChoice(TriggeredAbility trigger) =>
         trigger.Program is TriggerProgram.FrameProgram
         {
-            Frame.Effect: EffectDef.OptionalDiscardDraw or EffectDef.MayPutPermanentFromHandWithinDamage,
+            Frame.Effect: EffectDef.OptionalDiscardDraw or EffectDef.MayPutPermanentFromHandWithinDamage or EffectDef.OptionalBehold,
         };
 
     /// <summary>True for a trigger built for a printed trigger line: not a

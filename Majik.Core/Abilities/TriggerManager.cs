@@ -130,12 +130,12 @@ public class TriggerManager
     /// <paramref name="copy"/>, the manager of a simulated copy of the game
     /// (CR 603.2, 603.6): the same registrations in the same order, each bound
     /// to the copy, with the source suppressions and the suppression count.
-    /// Delayed abilities and what has already triggered are not carried here
-    /// (#5533), and neither is what the copy is wired with itself
+    /// Typed delayed registrations are rebuilt for the copy's objects (CR 603.7); what has
+    /// already triggered is carried separately. Neither carries what the copy is wired with itself
     /// (<paramref name="wiring"/>).
     /// </summary>
     internal void CarryInto(TriggerManager copy, SimRebinder rebinder,
-        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring)
+        IReadOnlyDictionary<Guid, ICard> cards, HashSet<object> wiring, TriggerBinder binder)
     {
         copy.CreatureEtbTriggerSuppressionCount = CreatureEtbTriggerSuppressionCount;
         foreach (var (token, suppressed) in _sourceSuppressions)
@@ -151,11 +151,25 @@ public class TriggerManager
                 if (cards.TryGetValue(card.InstanceId, out var mine)) copy._boundCards.Add(mine);
         }
 
+        ImmutableArray<TriggerOccurrenceIssue> delayedBefore = CopyIssues.IsEmpty ? []
+            : [.. CopyIssues.Where(issue => issue.Location == TriggerOccurrenceLocation.DelayedRegistration)];
+        var delayedLog = new IssueLog<TriggerOccurrenceIssue>(delayedBefore, static issue => issue.SourceOrdinal);
         foreach (var ability in _abilities)
         {
-            if (wiring.Contains(ability)
-                || ability is DelayedTriggeredAbility or TriggeredManaAbility { ExpiresAtCleanup: true })
+            if (wiring.Contains(ability) || ability is TriggeredManaAbility { ExpiresAtCleanup: true }) continue;
+            if (ability is DelayedTriggeredAbility delayed)
+            {
+                delayedLog.Reach();
+                if (binder.BindDelayedRegistration(delayed) is { } restored) copy.AddAbility(restored);
+                else
+                {
+                    var reason = delayed.Program is TriggerProgram.EndOfCombatExileProgram && delayed.CarriesOnlyItsProgram
+                        ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger;
+                    delayedLog.Add(new(TriggerOccurrenceLocation.DelayedRegistration, delayedLog.Ordinal, delayed.Id, null, reason));
+                }
+                delayedLog.Next();
                 continue;
+            }
             var registered = (ITriggeredAbility)rebinder.Rebind(ability)!;
             copy.AddAbility(registered);
             // #6048 — a firing a program restores is a shell of its own, linked to this registration, so
@@ -164,6 +178,7 @@ public class TriggerManager
                 && TriggerProgram.Select(original, TriggerSite.Waiting) == TriggerCarry.Build)
                 standing.ClearOccurrenceState();
         }
+        copy.CopyIssues = delayedLog.Finish();
 
         // CR 603.3 — a first firing the copy carries as the registered object itself is that object.
         // One that has triggered and is not carried that way leaves no stamp of its source on the
@@ -182,7 +197,7 @@ public class TriggerManager
 
     /// <summary>
     /// What a copy of the game was not given of the triggered abilities that were not on a stack
-    /// (#6048): waiting, being put on the stack, resolving, each with the reason it was left out.
+    /// (#6048): registered as delayed, waiting, being put on the stack, or resolving, with the reason it was left out.
     /// Includes what the game this one was copied from had already lost (CR 603.3, 603.3b, 608.2).
     /// </summary>
     internal ImmutableArray<TriggerOccurrenceIssue> CopyIssues { get; private set; } = [];
@@ -203,7 +218,7 @@ public class TriggerManager
         if (!inherited.IsEmpty)
         {
             waitingBefore = [.. inherited.Where(issue => issue.Location == TriggerOccurrenceLocation.Waiting)];
-            openBefore = [.. inherited.Where(issue => issue.Location != TriggerOccurrenceLocation.Waiting)];
+            openBefore = [.. inherited.Where(issue => issue.Location is TriggerOccurrenceLocation.Announcing or TriggerOccurrenceLocation.Resolving)];
         }
 
         // Rebind the firing itself, even if its source has lost the ability.
@@ -239,7 +254,7 @@ public class TriggerManager
             else log.Add(new(TriggerOccurrenceLocation.Waiting, log.Ordinal, waiting.Id, null, reasons));
             log.Next();
         }
-        CopyIssues = log.Finish();
+        CopyIssues = CopyIssues.AddRange(log.Finish());
         if (source._announcement is null && openBefore.IsEmpty) return;
         var issues = CopyIssues.ToBuilder();
         issues.AddRange(openBefore);
@@ -311,6 +326,8 @@ public class TriggerManager
             foreach (var ability in waiting)
                 if (still < _pending.Count && ReferenceEquals(_pending[still], ability)) still++;
             Withdraw(QueuedSince(still));
+            foreach (var firing in _pending.Concat(_announcing).OfType<TriggeredAbility>())
+                firing.RestoreModeTurnLedgerAfterReversal();
             _returns.Clear();
             foreach (var ability in delayed) AddAbility(ability);
             foreach (var card in restored)
@@ -457,11 +474,16 @@ public class TriggerManager
     /// source's current object is stamped first, so the ability can tell at
     /// resolution whether that object is still the one it triggered for.
     /// </summary>
-    private void Queue(ITriggeredAbility ability, TriggerSourceAtMove? source = null)
+    private void Queue(ITriggeredAbility ability, TriggerSourceAtMove? source = null, ObjectState? ledgerAtMatch = null)
     {
         if (ability is TriggeredManaAbility)
             throw new InvalidOperationException("A triggered mana ability cannot use the stack (CR 605.4a).");
-        (ability as TriggeredAbility)?.NoteSourceWhenTriggered(waitsForTheStack: true, source);
+        if (ability is TriggeredAbility firing)
+        {
+            firing.NoteSourceWhenTriggered(waitsForTheStack: true, source);
+            if (firing.HasModeTurnHistory)
+                firing.HoldModeTurnLedger(ledgerAtMatch ?? ((Card)firing.Source).TurnLedger);
+        }
         _pending.Add(ability);
         if (ability.Condition is IRecordsTriggerFiring record) record.Queued(ability);
     }
@@ -942,11 +964,11 @@ public class TriggerManager
             // the source now: one that looks back at its own departure is
             // matched before the move and counted after it (CR 603.10a).
             ObjectState? ledger = null;
-            if (trigger?.OnceEachTurnLine is not null)
+            if (trigger is { OnceEachTurnLine: not null } or { HasModeTurnHistory: true })
             {
                 ledger = (trigger.Source as Card ?? throw new InvalidOperationException(
-                    $"\"{trigger.OnceEachTurnLine}\" is counted on its source's object, and {trigger.Source} is no card")).TurnLedger;
-                if (UsedUp(trigger, ledger)) return null;
+                    $"{trigger} needs a card's turn history.")).TurnLedger;
+                if (trigger.OnceEachTurnLine is not null && UsedUp(trigger, ledger)) return null;
             }
             return new TriggerMatch(ability, occurrence, trigger?.Firing ?? default, source, ledger, occurrences);
         }
@@ -988,7 +1010,8 @@ public class TriggerManager
             if (repeated) return;
         }
         // CR 603.2 — two events may both have matched before either was counted.
-        if (match.TurnLedger is { } counted && UsedUp((TriggeredAbility)ability, counted)) return;
+        if (match.TurnLedger is { } counted && ability is TriggeredAbility { OnceEachTurnLine: not null } limited
+            && UsedUp(limited, counted)) return;
         ITriggeredAbility firing = ability;
         if (ability is TriggeredAbility registered)
         {
@@ -1001,13 +1024,13 @@ public class TriggerManager
             if (ability.Condition is BatchedTriggerCondition batch) batch.CaptureFiring?.Invoke(match.Event, trigger);
             firing = trigger;
         }
-        if (match.TurnLedger is { } ledger)
+        if (match.TurnLedger is { } ledger && ability is TriggeredAbility { OnceEachTurnLine: not null } countedAbility)
         {
-            var (key, turn) = (((TriggeredAbility)ability).TurnUseKey, TurnOf(ability));
+            var (key, turn) = (countedAbility.TurnUseKey, TurnOf(ability));
             ledger.NoteUsedOnTurn(key, turn);
             _turnUses.Add((firing, ledger, key, turn));
         }
-        Queue(firing, match.Source);
+        Queue(firing, match.Source, match.TurnLedger);
         if (!zoneMatch && ability is DelayedTriggeredAbility and not RepeatingDelayedTriggeredAbility) RemoveAbility(ability);
         _eventBus?.Publish(new TriggeredAbilityTriggeredEvent(firing, match.Event));
     }
@@ -1064,7 +1087,11 @@ public class TriggerManager
         private void Mark(bool announcing)
         {
             for (var i = Start; i < End; i++)
-                if (_owner._announcing[i] is TriggeredAbility firing) firing.BeingAnnounced = announcing;
+                if (_owner._announcing[i] is TriggeredAbility firing)
+                {
+                    firing.BeingAnnounced = announcing;
+                    if (!announcing && firing.ModeTurnLedger is not null) firing.DiscardModeAnnouncement();
+                }
         }
     }
 
@@ -1319,8 +1346,11 @@ public class TriggerManager
                 // targeted now (ward, "becomes the target of"). What that
                 // triggers waits for the next pass (CR 603.3b, 117.5).
                 if (ability is TriggeredAbility announced)
+                {
+                    if (announced.HasModeTurnHistory) announced.PrepareModeTurnUse(TurnOf(announced), ct);
                     announced.ModalPlay = ModalResolutionTrace.Capture(announced.Source as ICard,
                         announced.Controller, announced.ModeRequest?.Modes.Count ?? 0, announced.ChosenModes);
+                }
                 announcements.Next++;
                 Majik.Core.Stack.OntoTheStack.Put(_stack, ability, _eventBus);
             }
@@ -1333,7 +1363,7 @@ public class TriggerManager
         game?.PendingCheckpoint(DepartureBoundary.Trigger, answered) is { } point
             ? game.DrainDeparturesAsync(point, ct) : new(false);
 
-    private static async Task<IReadOnlyList<int>> AnnounceModesAsync(
+    private async Task<IReadOnlyList<int>> AnnounceModesAsync(
         TriggeredAbility trigger, IPlayerAgent agent, ModeRequest request, bool tagged,
         GameContext view, Game.Game? retryGame, CancellationToken ct)
     {
@@ -1357,11 +1387,17 @@ public class TriggerManager
         }
         return [];
 
-        IReadOnlyList<string?> Reasons() => tagged
-            ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
-                view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
-                { SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer }, announcement: true)
-            : new string?[request.Modes.Count];
+        IReadOnlyList<string?> Reasons()
+        {
+            var reasons = new string?[request.Modes.Count];
+            if (trigger.HasModeTurnHistory) trigger.ApplyModeTurnHistory(reasons, TurnOf(trigger));
+            return tagged
+                ? SpellCastFlow.ModeUnavailableReasons(request.Modes.Count, trigger.TargetRequests,
+                    view.AsSeenBy(controller), new TargetChooser(controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
+                    { SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer },
+                    announcement: true, reasons: reasons)
+                : reasons;
+        }
     }
 
     private static bool ModeTagged(TriggeredAbility modal) =>
