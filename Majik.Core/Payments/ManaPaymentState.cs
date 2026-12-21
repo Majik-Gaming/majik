@@ -302,10 +302,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (MayRepeat(ability)) return OrderedReason.Repeatable;
         if (IsOpaque(ability)) return OrderedReason.Opaque;
         if (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource) return OrderedReason.SacrificeOrDiscard;
+        var triggeredDamage = HasTriggeredDamage(ability);
         return ability.ExtraCost switch
         {
+            // CR 605.3a. The resulting damage does not make a filter or counter cost order-free.
+            { Mana: not null } when triggeredDamage => OrderedReason.ManaPrice,
+            { PlacedCounter: not null } or { RemovedCounter: not null } when triggeredDamage => OrderedReason.Counter,
             not ({ Life: > 0 } or { Energy: > 0 } or { Component: not null } or { SacrificesWhenEmpty: true }) =>
-                HasTriggeredDamage(ability) ? OrderedReason.DamageToYou : OrderedReason.None,
+                triggeredDamage ? OrderedReason.DamageToYou : OrderedReason.None,
             { Mana: not null } => OrderedReason.ManaPrice,
             { Component: not null } => OrderedReason.CostComponent,
             { SacrificesWhenEmpty: true } or { PlacedCounter: not null } or { RemovedCounter: not null } => OrderedReason.Counter,

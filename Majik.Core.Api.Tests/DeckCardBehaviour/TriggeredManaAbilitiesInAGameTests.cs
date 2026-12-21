@@ -401,6 +401,25 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         alice.ManaPool.Green.Should().Be(chain ? 0 : 1);
     }
 
+    [Theory]
+    [InlineData("Wrath of God", ZoneType.Graveyard)]
+    [InlineData("Day of Judgment", ZoneType.Graveyard)]
+    [InlineData("Brimaz, King of Oreskos", ZoneType.Battlefield)]
+    [InlineData("Archangel of Thune", ZoneType.Battlefield)]
+    public async Task OverabundanceFilterLandCanSpendSignetManaInThePlayersCastOffer(string name, ZoneType destination)
+    {
+        var table = LiveTable.Create(
+            new Seat(Battlefield: ["Forest", "Dimir Signet", "Mystic Gate"], Hand: [name], Wastes: 20),
+            new Seat(Battlefield: ["Overabundance"]));
+        var card = table.In(table.Alice, ZoneType.Hand, name);
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(card)));
+
+        table.Problems.Should().BeEmpty();
+        card.Zone.Should().Be(destination);
+        table.Alice.LifeTotal.Should().Be(18);
+    }
+
     [Fact]
     public async Task HybridFilterFeedsSignetButCreatureOnlySeedCannotStartIt()
     {
