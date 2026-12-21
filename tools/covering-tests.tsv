@@ -590,6 +590,12 @@ Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Ap
 Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
 Majik.Core/CardText/Families/TriggeredLinePartition.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	discovered partitions stay paired with their own games
 Majik.Core/CardText/Families/TriggeredPartitions/**	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	reserved trigger shapes and mutations still use the shared audit
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageTokensReaderTests	-	the scoped combat hit is the antecedent of the counted token effect
+Majik.Core/CardText/Families/TriggeredPartitions/CombatDamageTokensPartition.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageTokensReaderTests	-	read and write both printed damage-counted Treasure lines
+Majik.Core/CardText/Families/TriggeredPartitions/CombatDamageTokensPartition.cs	Majik.Core.Api.Tests	class	Families.CombatDamageTokensInAGameTests	6.558	damage-counted Treasure partition proof games
+Majik.Core/CardText/Families/TriggeredPartitions/CombatDamageTokensPartition.cs	Majik.Core.Api.Tests	class	Families.PredefinedTokensEffectPoolGuardTests	-	exclusive whole-line ownership for the proved token partition
+Majik.Core/Definitions/Quantities/TriggeringCombatDamage.cs	Majik.Core.Api.Tests	class	Families.CombatDamageTokensInAGameTests	6.558	each resolution uses its firing receipt
+Majik.Core.Tests/Definitions/Cases/QuantityDefTriggeringCombatDamageCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	captured damage quantity record value semantics
 Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	exact battlefield grant and excluded linked choices
 Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Api.Tests	class	Families.AtarkaWorldRenderInAGameTests	-	the discovered Dragon attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/EntryRevealFirstLandPartition.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	the discovered reveal partition plays its own baseline and scenarios
