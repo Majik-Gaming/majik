@@ -1,0 +1,4 @@
+card	line	proved by	text
+Commune with Lava	hash	6a1192bfe90e38e1	
+Commune with Lava	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Instant
+Commune with Lava	1	family:exile-top-for-play-spell(X;next-turn)	Exile the top X cards of your library. Until the end of your next turn, you may play those cards.

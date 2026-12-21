@@ -201,6 +201,34 @@ public sealed class FaceFrameGameTests
         card.Zone.Should().Be(ZoneType.Library);
     }
 
+    /// <summary>CR 107.3a: a fork made while the spell waits keeps the announced X; a fork made after it resolved keeps
+    /// its own permissions and ends them itself (CR 514.2).</summary>
+    [Fact]
+    public async Task ForksKeepTheAnnouncedXAndTheirOwnGrants()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        foreach (var name in (string[])["Forest", "Mountain", "Island"]) game.Place(game.Alice, name, ZoneType.Library);
+        var library = game.Alice.Zones.Library.GetCards().OfType<Card>().ToList();
+        game.SetTurn(game.Alice);
+        var spell = game.Place(game.Alice, "Commune with Lava", ZoneType.Hand);
+        game.AddMana(game.Alice, "2RR");
+        game.Script(game.Alice).QueueX(2);
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+
+        using var before = new GameCopy(game);
+        await before.ResolveAsync();
+        library.Take(2).Should().OnlyContain(c => before.Of(c).Zone == ZoneType.Exile
+            && before.Of(c).RuntimeExileLandPlayAllowedPlayer == before.Of(game.Alice));
+        before.Of(library[2]).Zone.Should().Be(ZoneType.Library);
+        library.Should().OnlyContain(c => c.Zone == ZoneType.Library, "the live spell has not resolved");
+
+        using var after = before.Fork();
+        await after.RunTurnAsync(before.Of(game.Alice), 2);
+        library.Take(2).Should().OnlyContain(c =>
+            after.Of(before.Of(c)).RuntimeExileLandPlayAllowedPlayer == null
+            && before.Of(c).RuntimeExileLandPlayAllowedPlayer == before.Of(game.Alice));
+    }
+
     private static Artifact PrepareExileAbility(TestGame game, Player controller,
         ExilePlayExpiry expiry = ExilePlayExpiry.EndOfYourNextTurn)
     {

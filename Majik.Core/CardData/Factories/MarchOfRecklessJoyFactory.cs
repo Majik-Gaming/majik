@@ -52,7 +52,6 @@ namespace Majik.Core.CardData.Factories;
 ///   the caster's CURRENT turn and must be skipped (instant may be cast
 ///   on any turn but the grant window spans to the end of the caster's
 ///   NEXT turn). This matches the pattern from
-///   <see cref="RecklessImpulseFactory"/> and
 ///   <see cref="LightUpTheStageFactory"/>.
 ///
 /// ## "Play up to two" cap design
@@ -68,8 +67,8 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// - March additional cost + colour swap: <see cref="MarchOfWretchedSorrowFactory"/>
 ///   (black sibling) / <see cref="MarchOfOtherworldlyLightFactory"/> (white).
-/// - Exile top N + next-turn grant: <see cref="RecklessImpulseFactory"/>
-///   (fixed 2), <see cref="LightUpTheStageFactory"/> (fixed 3).
+/// - Exile top N + next-turn grant: <see cref="Majik.Core.Definitions.EffectDef.ExileTopForPlay"/>
+///   (Reckless Impulse, fixed 2), <see cref="LightUpTheStageFactory"/> (fixed 3).
 /// - X-spell shape: <see cref="BonfireOfTheDamnedFactory"/> /
 ///   <see cref="ChordOfCallingFactory"/> for HasVariableX idiom.
 ///

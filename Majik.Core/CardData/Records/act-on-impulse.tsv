@@ -1,0 +1,4 @@
+card	line	proved by	text
+Act on Impulse	hash	51c305ce68d4f149	
+Act on Impulse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Act on Impulse	1	family:exile-top-for-play-spell(3;this-turn;moved)	Exile the top three cards of your library. Until end of turn, you may play those cards.

@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   unchosen card stays in exile with no grant. The grant clears on the
 ///   controller's NEXT turn's Cleanup step — "until the end of your next turn"
 ///   (CR 514.2). Same two-Cleanup-count duration as
-///   <see cref="RecklessImpulseFactory"/>; the activated ability resolves on
+///   <see cref="LightUpTheStageFactory"/>; the activated ability resolves on
 ///   the controller's own turn (sorcery-speed sacrifice activations are most
 ///   common, but this ability has no sorcery-speed rider — see the duration
 ///   note below).
@@ -74,7 +74,7 @@ namespace Majik.Core.CardData.Factories;
 /// case the controller's CURRENT turn has not happened yet at stamp time, and
 /// counting Cleanups owned by the controller still lands the clear on the
 /// controller's next-turn cleanup. Same Cleanup-counting model as
-/// <see cref="RecklessImpulseFactory"/>.
+/// <see cref="LightUpTheStageFactory"/>.
 ///
 /// ## Deferred (v1 gaps — mirror the existing impulse + unearth factories)
 /// - <b>Empty / single-card library</b>: "top two" exiles whatever is there
