@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Layers.Legacy;
@@ -19,7 +20,8 @@ internal static class PaymentCharacteristicStability
 
     internal static bool IsFixed(Player payer, CharacteristicSet reads, PaymentReadInputs changes,
         bool exactAbilities = false, bool haste = false, IReadOnlySet<ICard>? departures = null,
-        bool payerPowerOnly = false)
+        bool payerPowerOnly = false, ViewSelector? selection = null, Permanent? reader = null,
+        CharacteristicSet counterWrites = PowerAndToughness | CharacteristicSet.Abilities)
     {
         if (payer.Game is not { } game) return true;
         var hasDepartures = departures is { Count: > 0 };
@@ -36,35 +38,41 @@ internal static class PaymentCharacteristicStability
             if (definition is null) return false;
             var anchor = (effect as IDefinedEffect)?.Anchor ?? effect.Source;
             var source = (effect as StaticAbilityEffect)?.StaticSource ?? anchor;
-            var opaque = effect is not IDefinedEffect && effect.PaymentDefinition is null
-                || effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null }
-                || effect is DefinedEffect { Grant.While: not null };
+            var legacyRead = effect.PaymentRead;
+            var opaque = legacyRead is null && (effect is not IDefinedEffect && effect.PaymentDefinition is null
+                || effect is DefinedStaticEffect { HasOpaqueGrantCondition: true }
+                || effect is DefinedEffect { Grant.While: not null })
+                || DefinedEffects.GrantOf(effect) is { BuiltFrom: not null } or { Candidates: not null };
             var leaves = Departs(source) || Departs(effect.PaymentRecipient)
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs);
-            AddDefinition(definition, anchor, hasDepartures ? EffectController(effect, anchor) : null, opaque || leaves);
+            var you = hasDepartures ? EffectController(effect, anchor) : null;
+            AddDefinition(definition, anchor, you, opaque || leaves || LegacyReadVaries(legacyRead, anchor, you),
+                legacyRead?.Reads ?? CharacteristicSet.None);
         }
 
         // Legacy callbacks have a known write even when their inputs are opaque.
         // A creature's typed characteristic-defining count is the same read as a layer 7a formula.
-        if ((changes & PaymentReadInputs.Counters) != 0)
-            writers.Add(new(PowerAndToughness, CharacteristicSet.None, Varies: true));
+        if ((changes & PaymentReadInputs.Counters) != 0 && counterWrites != CharacteristicSet.None)
+            writers.Add(new(counterWrites, CharacteristicSet.None, Varies: true,
+                ChangesHaste: (counterWrites & CharacteristicSet.Abilities) != 0));
         // A legacy P/T modifier writes only on its bearer. Even an opposing
         // bearer's power matters if another effect can read it (CR 613.8).
         var otherPowerModifier = false;
         foreach (var card in game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>())
         {
-            if (card.PowerToughnessModifier is not null)
+            if (card.PowerToughnessModifier is { } modifier)
             {
                 if (payerPowerOnly && HasOtherController(card, payer, UnfilteredWritesOn(card)))
                     otherPowerModifier = true;
                 else
-                    writers.Add(new(PowerAndToughness, CharacteristicSet.None, Varies: true));
+                    AddLegacyPower(modifier.PaymentRead, card);
             }
             if (card.CharacteristicPowerToughness is not { } cda) continue;
-            var count = cda.SourceIndependentCount;
-            writers.Add(new(PowerAndToughness, count?.Reads ?? CharacteristicSet.None,
-                count is null || QuantityVaries(count, card, hasDepartures ? FixedController(card) : null)));
+            if (cda.SourceIndependentCount is { } count)
+                writers.Add(new(PowerAndToughness, count.Reads,
+                    QuantityVaries(count, card, hasDepartures ? FixedController(card) : null)));
+            else AddLegacyPower(cda.PaymentRead, card);
         }
         if (otherPowerModifier && (hasCopy || writers.Any(writer => (writer.Reads & PowerAndToughness) != 0)))
             writers.Add(new(PowerAndToughness, CharacteristicSet.None, Varies: true));
@@ -88,7 +96,7 @@ internal static class PaymentCharacteristicStability
                 if (writer.ChangesExactAbilities) varying = CharacteristicSet.All;
             }
         } while (before != varying);
-        return (reads & varying) == 0;
+        return (reads & varying) == 0 && (selection is null || !SelectorVaries(selection, reader, payer));
 
         bool Departs(ICard? card) => card is not null && departures?.Contains(card) == true;
 
@@ -104,10 +112,18 @@ internal static class PaymentCharacteristicStability
             _ => null,
         };
 
-        void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, Player? you, bool varies)
+        void AddLegacyPower(PaymentCharacteristicRead? read, Permanent card) =>
+            writers.Add(new(PowerAndToughness, read?.Reads ?? CharacteristicSet.None,
+                read is null || LegacyReadVaries(read, card, hasDepartures ? FixedController(card) : null)));
+
+        bool LegacyReadVaries(PaymentCharacteristicRead? read, Permanent? anchor, Player? you) => read is not null
+            && ((read.Inputs & changes) != 0 || read.Objects is { } objects && SelectorVaries(objects, anchor, you));
+
+        void AddDefinition(ContinuousEffectDef definition, Permanent? anchor, Player? you, bool varies,
+            CharacteristicSet legacyReads = CharacteristicSet.None)
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
-                | CharacteristicSet.Controller;
+                | CharacteristicSet.Controller | legacyReads;
             varies |= SelectorVaries(definition.Affects, anchor, you);
             if (definition.Duration is DurationDef.Conditional conditional)
                 foreach (var term in conditional.Conditions)
@@ -134,7 +150,9 @@ internal static class PaymentCharacteristicStability
                 var restrictsMana = part is LayerPart.Rule { Change: RuleChange.CantActivate { ExcludesManaAbilities: false } };
                 if (writes == CharacteristicSet.None && !restrictsMana) continue;
                 var formula = ManaCharacteristics.FormulaOf(part);
-                writers.Add(new(writes, selectionReads | part.Reads,
+                var inputs = selectionReads | part.Reads;
+                if (part is LayerPart.PtSwitch) inputs |= PowerAndToughness;
+                writers.Add(new(writes, inputs,
                     varies || part is LayerPart.Opaque or LayerPart.Text
                         || QuantityVaries(formula?.Power, anchor, you) || QuantityVaries(formula?.Toughness, anchor, you),
                     exact, writesHaste, restrictsMana));
@@ -149,7 +167,10 @@ internal static class PaymentCharacteristicStability
             SourceSelector source => Departs(anchor) || FilterVaries(source.Filter, you),
             AttachedToSelector attached => Departs(anchor?.AttachedTo) || FilterVaries(attached.Filter, you),
             ZoneSelector zone => FilterVaries(zone.Filter, you) || hasDepartures
-                && (zone.Zone != ZoneType.Battlefield || DepartureCanMatch(zone.Filter, you)),
+                && (zone.Zone == ZoneType.Battlefield ? DepartureCanMatch(zone.Filter, you)
+                    // CR 111.7. A departing token cannot add a card to
+                    // a graveyard count, even if it has the counted type.
+                    : !CountsGraveyardCards(zone) || departures!.Any(card => card is not Permanent { IsToken: true })),
             _ => true,
         };
 
@@ -267,6 +288,21 @@ internal static class PaymentCharacteristicStability
     private static bool HasOtherController(ICard card, Player? you, CharacteristicSet writes) =>
         you is not null && (writes & CharacteristicSet.Controller) == 0
         && (card.Controller ?? card.Owner) is { } controller && controller.Ref != you.Ref;
+
+    private static bool CountsGraveyardCards(ZoneSelector zone) => zone.Zone == ZoneType.Graveyard
+        && (zone.IsOwnedGraveyard
+            || zone.Filter is ObjectFilter.Not(ObjectFilter.IsAToken)
+            || zone.Filter is ObjectFilter.And { B: ObjectFilter.OwnedByTheController, A: var noun }
+                && ZoneSelector.IsCardNoun(noun));
+
+    internal static CharacteristicSet CounterWrites(CounterType? counter)
+    {
+        if (counter is null) return CharacteristicSet.None;
+        if (CounterRules.Keyword(counter) is not null) return CharacteristicSet.Abilities;
+        if (!CounterRules.TryPowerToughness(counter, out var power, out var toughness)) return CharacteristicSet.None;
+        return (power == 0 ? CharacteristicSet.None : CharacteristicSet.Power)
+            | (toughness == 0 ? CharacteristicSet.None : CharacteristicSet.Toughness);
+    }
 
     private static bool CouldApply(ContinuousEffect effect, IReadOnlySet<ICard>? departures)
     {

@@ -85,7 +85,10 @@ public static class KrangMasterMindFactory
 
     private static readonly PowerToughnessModifier PerOtherArtifact = new(
         Power: ctx => ctx.PermanentsYouControl(CardType.Artifact).Count(c => !ReferenceEquals(c, ctx.Self)),
-        Toughness: _ => 0);
+        Toughness: _ => 0)
+    {
+        PaymentRead = PaymentCharacteristicRead.OtherArtifacts,
+    };
 
     /// <summary>Construct Krang, Master Mind.</summary>
     public static Creature Create(Player owner) => Create(owner, triggers: null);

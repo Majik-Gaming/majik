@@ -29,7 +29,10 @@ public sealed partial class ContinuousEffectsService
         || _grantEffects.Any(effect => DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword } grant
             && !GrantStaysDuringPayment(effect, grant, departures))
         || _effects.Any(static effect => effect.Layer == Layer.Abilities
-            && effect is not IDefinedEffect && effect.ChangesCharacteristics);
+            && effect is not IDefinedEffect && effect.ChangesCharacteristics
+            && (effect.PaymentDefinition is not { } projected
+                || !projected.Parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
+                    && add.Added.All(ability => ability is AbilityDef.Keyword))));
 
     // Removing one bearer from a pointwise grant does not change the other bearers.
     // PaymentTapOrder already accounts for the mana listeners on the object that leaves.

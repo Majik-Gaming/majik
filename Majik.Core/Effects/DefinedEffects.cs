@@ -428,6 +428,19 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
     private readonly bool _namesSource;
     private ContinuousEffectsService? _service;
     internal ConditionalSelfGrant? SelfGrant { get; init; }
+    internal override PaymentCharacteristicRead? PaymentRead => SelfGrant?.PaymentRead;
+
+    // CR 716.3. A Class levels up on resolution. Its level cannot change
+    // during declared mana activation costs (CR 605.3a).
+    private sealed record ClassLevelGate(int Level)
+    {
+        internal bool Holds(Permanent source) => source.ClassState?.CurrentLevel >= Level;
+    }
+
+    internal static Func<Permanent, bool> AtClassLevel(int level) => new ClassLevelGate(level).Holds;
+
+    internal bool HasOpaqueGrantCondition => SelfGrant is not null
+        || Grant?.While is { Target: not ClassLevelGate };
     internal override ZoneType StaticSourceZone { get; }
 
     internal DefinedStaticEffect(

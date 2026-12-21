@@ -1,0 +1,109 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Payments;
+using Majik.Core.Players;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+
+namespace Majik.Core.Costs;
+
+public sealed partial class ManaPaymentResolver
+{
+    private static OpeningReads? OpeningReadProof(IReadOnlyList<IReadOnlyList<IManaAbility>> options)
+    {
+        if (GroupingOff.Value || !options.Any(group => group.Any(a =>
+                ManaPaymentState.BaseAbility(a) is ManaAbility { ReadsPaymentState: true })))
+            return null;
+        var abilities = options.SelectMany(group => group).ToArray();
+        var groups = options.Where(group => group.Count != 0 && group[0].Source is ICard)
+            .Select(group => new SourceGroup((ICard)group[0].Source, group, 0, false)).ToArray();
+        var payer = abilities[0].Controller;
+        var victims = abilities.Select(ManaPaymentState.SacrificeOf).OfType<ISacrificeChoiceCost>()
+            .Distinct().Select(cost => cost.EligiblePermanents(payer).ToHashSet()).ToArray();
+        return OpeningReads.Prove(abilities, PossibleDepartures(groups, victims), payer);
+    }
+
+    /// <summary>CR 605.3a, 613. Reads whose opening value survives every
+    /// cost the search can take. Conditions and output are proved separately;
+    /// proving one does not remove any of the activation's costs.</summary>
+    internal sealed class OpeningReads
+    {
+        private readonly Dictionary<ManaRead<bool>, bool> _conditions = [];
+        private readonly HashSet<ManaRead<ManaCost>> _outputs = [];
+        internal bool HasClosedConditions => _conditions.ContainsValue(false);
+        internal bool StableDepartures { get; private init; }
+
+        internal bool? Condition(IManaAbility ability) =>
+            ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead: { } read }
+            && _conditions.TryGetValue(read, out var holds) ? holds : null;
+
+        internal bool FixedOutput(IManaAbility ability) =>
+            !ManaPaymentState.HasVariableOutput(ability)
+            || ManaPaymentState.BaseAbility(ability) is ManaAbility { OutputRead: { } read } && _outputs.Contains(read);
+
+        internal bool Varies(IManaAbility ability) =>
+            ManaPaymentState.BaseAbility(ability) is ManaAbility { ReadsPaymentState: true } read
+            && (ManaPaymentState.HasOpaqueRead(ability) || !FixedOutput(ability)
+                || read.ConditionRead is { From: not ManaReadFrom.FixedChoice } condition && !_conditions.ContainsKey(condition));
+
+        internal static OpeningReads Prove(IEnumerable<IManaAbility> abilities,
+            IReadOnlySet<ICard>? departures, Player payer)
+        {
+            var steps = abilities.ToArray();
+            if (departures is null || payer.Game is not { } game || game.Services.Triggers.HasManaAdded
+                || steps.Any(a => ManaPaymentState.IsOpaque(a) || a.ExtraCost is
+                    { Component: not (null or ITapChoiceCost or ISacrificeChoiceCost) }
+                    or { Other: not null, Component: null, Energy: 0, DamageToController: 0,
+                        PlacedCounter: null, RemovedCounter: null }))
+                return new();
+            var changes = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
+            if (steps.Any(a => a.ExtraCost is { Life: > 0 } or { DamageToController: > 0 }
+                || ManaPaymentState.HasTriggeredDamage(a)))
+                changes |= PaymentReadInputs.Life;
+            if (steps.Any(a => a.ExtraCost is { PlacedCounter: not null } or { RemovedCounter: not null }))
+                changes |= PaymentReadInputs.Counters;
+            var counterWrites = steps.Aggregate(CharacteristicSet.None, (writes, ability) =>
+                writes | PaymentCharacteristicStability.CounterWrites(ability.ExtraCost?.PlacedCounter)
+                    | PaymentCharacteristicStability.CounterWrites(ability.ExtraCost?.RemovedCounter));
+
+            var fixedTypes = PaymentCharacteristicStability.IsFixed(payer,
+                CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes,
+                changes, exactAbilities: true, haste: true, departures: departures, counterWrites: counterWrites);
+            var passiveDepartures = departures.All(card => card is Permanent permanent
+                && permanent.Abilities.All(ability => ability is IManaAbility or ITriggeredAbility and not TriggeredManaAbility));
+            var fixedStatics = fixedTypes && passiveDepartures && (departures.Count == 0 || game.Players
+                .SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
+                .All(card => card.Abilities.OfType<TreasureManaModifierStaticAbility>()
+                    .All(modifier => ReferenceEquals(modifier.Source, card))));
+            var stableDeposits = !game.Services.Replacements.Has<ManaAddition>()
+                && !game.Services.Effects.ManaTriggerRegistrationMayChange(departures)
+                && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(game.Players);
+            var stableDepartures = fixedTypes && passiveDepartures && stableDeposits
+                && (!changes.HasFlag(PaymentReadInputs.Life) || !game.Services.Replacements.Has<DamageIntent>());
+            var proof = new OpeningReads { StableDepartures = stableDepartures };
+            var reflected = fixedTypes && !MayChangeTheLands(steps);
+            foreach (var step in steps)
+            {
+                if (ManaPaymentState.BaseAbility(step) is not ManaAbility ability || step.Source is not Permanent source)
+                    continue;
+                if (ability.ConditionRead is { } condition && !proof._conditions.ContainsKey(condition)
+                    && (condition.BoardSelection is { } selection
+                        && FixedSelection(selection, source, ManaPaymentState.CreaturePowerCondition(step) is not null)
+                        || reflected && condition.From == ManaReadFrom.CouldProduce))
+                    proof._conditions.Add(condition, condition.Live());
+                if (stableDeposits && ability.OutputRead is { } output && (output.ReadsStaticAbilityPresence && fixedStatics
+                    || output.BoardSelection is { } selected && FixedSelection(selected, source)))
+                    proof._outputs.Add(output);
+            }
+            return proof;
+
+            bool FixedSelection(ViewSelector selection, Permanent source, bool payerPowerOnly = false) =>
+                PaymentCharacteristicStability.IsFixed(payer, selection.Reads | CharacteristicSet.Controller,
+                    changes, exactAbilities: true, haste: true, departures: departures,
+                    payerPowerOnly: payerPowerOnly, selection: selection, reader: source, counterWrites: counterWrites);
+        }
+    }
+}

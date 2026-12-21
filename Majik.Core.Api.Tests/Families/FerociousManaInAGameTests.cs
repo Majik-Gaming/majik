@@ -125,6 +125,53 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
     }
 
     [Theory]
+    [InlineData("Gruul Signet", null, false)]
+    [InlineData("Fire-Lit Thicket", null, false)]
+    [InlineData("Wastewood Verge", null, false)]
+    [InlineData("Gruul Signet", "Karplusan Forest", false)]
+    [InlineData(null, "Knight of the Reliquary", false)]
+    [InlineData(null, "Knight of the Reliquary", true)]
+    [InlineData("Urza's Tower", null, false)]
+    [InlineData("Star Compass", null, false)]
+    [InlineData("Reflecting Pool", null, false)]
+    public async Task StableFerociousStaysCompactWithFilteredManaAndSeveralSacrifices(
+        string? extra, string? writer, bool opponent)
+    {
+        foreach (var lands in new[] { 8, 12, 20 })
+        foreach (var treasures in new[] { 3, 5, 7 })
+            await AssertBoundedPayment(lands, ferocious: true, mixed: false, extra, treasures, writer,
+                opponent, commander: true);
+    }
+
+    [Theory]
+    [InlineData("Chromatic Star", null, false)]
+    [InlineData("Springleaf Drum", null, false)]
+    [InlineData("Holdout Settlement", null, false)]
+    [InlineData("Wall of Roots", null, false)]
+    [InlineData("Overabundance", null, false)]
+    [InlineData(null, "Sterling Grove", false)]
+    [InlineData(null, "Sterling Grove", true)]
+    [InlineData(null, "Ghitu Lavarunner", false)]
+    [InlineData(null, "Ghitu Lavarunner", true)]
+    public async Task StableFerociousStaysCompactBesideOtherOrdinaryCostsAndLegacyWrites(
+        string? extra, string? writer, bool opponent)
+    {
+        foreach (var treasures in new[] { 3, 5, 7 })
+            await AssertBoundedPayment(8, ferocious: true, mixed: false, extra, treasures, writer,
+                opponent, commander: true);
+    }
+
+    [Theory]
+    [InlineData("Gruul Signet")]
+    [InlineData("Fire-Lit Thicket")]
+    public async Task SeveralFiltersShareTheSameFiniteSupplyOfSacrifices(string filter)
+    {
+        foreach (var (copies, treasures) in new[] { (2, 3), (3, 5), (4, 7) })
+            await AssertBoundedPayment(8, ferocious: true, mixed: false, filter, treasures,
+                commander: true, copies: copies);
+    }
+
+    [Theory]
     [InlineData("Paradise Druid", "Garruk's Uprising", false, 0)]
     [InlineData("Paradise Druid", "Swiftfoot Boots", false, 0)]
     [InlineData("Paradise Druid", "Tangleweave Armor", false, 0)]
@@ -179,7 +226,7 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
     }
 
     private async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed, string? extra = null,
-        int treasures = 0, string? writer = null, bool opponent = false, bool commander = false)
+        int treasures = 0, string? writer = null, bool opponent = false, bool commander = false, int copies = 1)
     {
         var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"]);
         using var game = commander || writer == "Tangleweave Armor"
@@ -188,7 +235,9 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         game.SetTurn(game.Alice, turn: 6);
         var source = (Permanent)game.Place(game.Alice, Whisperer);
         source.ClearSummoningSickness();
-        var witness = (Permanent)game.Place(game.Alice, ferocious && writer is null ? "Shivan Dragon" : "Hill Giant");
+        var witness = (Permanent)game.Place(game.Alice,
+            ferocious && writer is null or "Knight of the Reliquary" or "Karplusan Forest" or "Sterling Grove"
+                or "Ghitu Lavarunner" ? "Shivan Dragon" : "Hill Giant");
         for (var i = 0; i < lands; i++)
         {
             if (mixed)
@@ -203,8 +252,11 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         if (extra == "Treasure") TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
         else if (extra is not null)
         {
-            var permanent = (Permanent)game.Place(game.Alice, extra);
-            if (extra == "Paradise Druid") permanent.ClearSummoningSickness();
+            for (var i = 0; i < copies; i++)
+            {
+                var permanent = (Permanent)game.Place(game.Alice, extra);
+                if (extra == "Paradise Druid") permanent.ClearSummoningSickness();
+            }
         }
         for (var i = 0; i < treasures; i++)
             TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
@@ -223,11 +275,12 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         {
             "Phyrexian Altar" => 2,
             "Karplusan Forest" when treasures > 0 => 2,
-            null or "Dungrove Elder" or "Regal Imperiosaur" => 0,
+            "Overabundance" => lands,
+            null or "Dungrove Elder" or "Regal Imperiosaur" or "Chromatic Star" => 0,
             _ => 1,
         };
-        var writerMana = writer == "Springleaf Drum" || writer == "Paradise Druid" && !opponent ? 1 : 0;
-        var maximum = lands + (ferocious || extra == "Dungrove Elder" ? 2 : 1) + extraMana + treasures + writerMana;
+        var writerMana = writer is "Springleaf Drum" or "Karplusan Forest" || writer == "Paradise Druid" && !opponent ? 1 : 0;
+        var maximum = lands + (ferocious || extra == "Dungrove Elder" ? 2 : 1) + extraMana * copies + treasures + writerMana;
         var context = PaymentContext.For(game.Alice);
         foreach (var amount in new[] { maximum, maximum + 1 })
         {
@@ -250,6 +303,112 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         Assert.Equal(maximum - 1, maxX);
         if (writer is not null) output.WriteLine($"{lands} Forests, X hint {maxX}, {hintStates} states");
         Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
+    }
+
+    [Theory]
+    [InlineData("Oakenform", false)]
+    [InlineData("Oakenform", true)]
+    [InlineData("Regal Imperiosaur", false)]
+    [InlineData("Regal Imperiosaur", true)]
+    [InlineData("Serra Ascendant", false)]
+    [InlineData("Serra Ascendant", true)]
+    public async Task RemoteNamedPaymentUsesContinuousPowerBesideAConditionalWardGrant(string modifier, bool treasure)
+    {
+        var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"]);
+        using var game = new TestGame(seat, seat, carol: seat, dave: seat, format: GameFormat.Commander, playersGame: true);
+        var payer = game.Alice;
+        game.SetTurn(payer, turn: 6);
+        var source = (Permanent)game.Place(payer, Whisperer);
+        source.ClearSummoningSickness();
+        var witness = (Permanent)game.Place(payer, "Hill Giant");
+        var effect = (Permanent)game.Place(payer, modifier);
+        if (modifier == "Oakenform") effect.AttachTo(witness);
+        game.Place(payer, "Innkeeper's Talent");
+        var feeder = treasure ? TokenFactory.CreateTreasure(payer, game.Services.Zones) : game.Place(payer, "Forest");
+        var spell = game.Place(payer, "Trained Armodon", ZoneType.Hand);
+        var request = TestPayments.Request(payer, "1GG", spell);
+        var remote = new RemoteAgent(payer, id => id == source.InstanceId ? source : id == feeder.InstanceId ? feeder : null);
+        var pending = remote.ChoosePaymentAsync(game.Context(payer), request);
+        remote.Submit(new ChooseManaCommand([feeder.InstanceId, source.InstanceId]) { PlayerId = payer.Id });
+        var answer = await pending.WaitAsync(HangGuard.Bound);
+        request.Check(answer).Should().BeNull();
+        var plan = Assert.IsType<PaymentPlan>(answer.Plan);
+        plan.Assignments.Select(assign => assign.Unit.Source).Should().BeEquivalentTo([feeder.Ref, source.Ref, source.Ref]);
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context(payer))).Paid);
+        Assert.True(source.IsTapped);
+        Assert.Equal(treasure, feeder.Zone != ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData("Gruul Signet")]
+    [InlineData("Fire-Lit Thicket")]
+    public async Task GroupedFeederSupplyAgreesWithOrderedSearchAndPaysWithTheSelectedUnits(string filterName)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var source = (Permanent)game.Place(payer, Whisperer);
+        source.ClearSummoningSickness();
+        game.Place(payer, "Shivan Dragon");
+        var filter = game.Place(payer, filterName);
+        var forest = game.Place(payer, "Forest");
+        var tokens = Enumerable.Range(0, 3).Select(_ => TokenFactory.CreateTreasure(payer, game.Services.Zones)).ToArray();
+        var request = TestPayments.Request(payer, "GGRR");
+        var options = new ICard[] { source, filter, forest }.Concat(tokens).Select(card =>
+            (IReadOnlyList<IManaAbility>)Payment.AbilitiesOf(card, game.Services.Effects)
+                .Where(ability => ManaPaymentResolver.CouldActivateInSequence(ability, payer))
+                .SelectMany(ability => ProjectedManaAbility.For(ability, null, includeFeeders: true)).ToArray()).ToArray();
+        List<IManaAbility>? ordered;
+        using (ManaPaymentResolver.WithoutPlainPhase())
+        using (ManaPaymentResolver.WithoutGrouping())
+            ordered = ManaPaymentResolver.FindOrderedPayment(payer.ManaPool, options, request.Mana, null,
+                everySource: false, required: -1, manual: false, keepLastLife: false, reservedLife: 0);
+        var compact = ManaPaymentResolver.FindPayment(payer.ManaPool, options, request.Mana, null, everySource: false);
+        Assert.NotNull(ordered);
+        Assert.NotNull(compact);
+        Assert.Equal(ordered.Count, compact.Count);
+
+        var named = Assert.IsType<PaymentPlan>(request.PlanFrom([filter, tokens[1], source]));
+        var funding = Assert.Single(named.Activations.Single(activation => activation.Source == filter.Ref).ActivationPayment!);
+        Assert.Contains(funding.Source, new[] { tokens[1].Ref, source.Ref });
+        Assert.True((await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context())).Paid);
+        Assert.DoesNotContain(tokens[1], payer.Zones.Battlefield.CardsView);
+        Assert.Contains(tokens[0], payer.Zones.Battlefield.CardsView);
+        Assert.Contains(tokens[2], payer.Zones.Battlefield.CardsView);
+        Assert.True(filter is Permanent { IsTapped: true });
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RealArtifactAndLifeThresholdsKeepTheWitnessBeforeItsLoss(bool lifeThreshold)
+    {
+        var seat = new TestSeat(Commanders: ["Ghalta, Primal Hunger"]);
+        using var game = new TestGame(seat, seat, carol: seat, dave: seat, format: GameFormat.Commander, playersGame: true);
+        var payer = game.Alice;
+        game.SetTurn(payer, turn: 6);
+        var source = (Permanent)game.Place(payer, Whisperer);
+        source.ClearSummoningSickness();
+        Card feeder;
+        if (lifeThreshold)
+        {
+            payer.LoseLife(10);
+            game.Place(payer, "Serra Ascendant");
+            game.Place(game.Bob, "Overabundance");
+            feeder = game.Place(payer, "Forest");
+        }
+        else
+        {
+            var witness = (Permanent)game.Place(payer, "Grizzly Bears");
+            ((Permanent)game.Place(payer, "All That Glitters")).AttachTo(witness);
+            feeder = TokenFactory.CreateTreasure(payer, game.Services.Zones);
+        }
+
+        var request = TestPayments.Request(payer, lifeThreshold ? "2GG" : "1GG");
+        var plan = Assert.IsType<PaymentPlan>(request.PlanFrom([feeder, source]));
+        Assert.Equal([source.Ref, feeder.Ref], plan.Activations.Select(activation => activation.Source));
+        var reversed = request.PlanWith(plan.Activations.Reverse().ToArray());
+        Assert.NotNull(request.Check(PaymentAnswer.Of(reversed)));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
     }
 
     [Theory]

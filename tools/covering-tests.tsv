@@ -894,6 +894,14 @@ Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.Characteris
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power writers that read taps or unspent mana preserve activation order
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Independent lands bound the power-conditioned search and the X hint
+Majik.Core/Costs/ManaPaymentOpeningReads.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Opening condition and output proofs preserve filter funding and live order
+Majik.Core/Cards/PaymentCharacteristicRead.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.FactoryPowerToughnessInAGameTests	-	Legacy power footprints preserve the live callbacks
+Majik.Core/Cards/PaymentCharacteristicRead.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OwnPowerToughnessLayersInAGameTests	-	Own power callbacks compose with other layers
+Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	Conditional legacy grants retain their live keywords
+Majik.Core/CardData/Factories/InnkeepersTalentFactory.cs	Majik.Core.Api.Tests	class	ClassLevelUpInAGameTests	-	The stable Class condition still follows the live level
+Majik.Core/CardData/Factories/InnkeepersTalentFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	Class level and counters still determine which permanents have ward
+Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Tests	class	CardData.UrzaTronTests	-	All three output reads follow the other Tron subtypes
+Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EldraziTronLandsInAGameTests	-	Live casts use the assembled and unassembled Tron outputs
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Declared sacrifices leave independent taps in the plain payment phase

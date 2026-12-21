@@ -101,18 +101,20 @@ public sealed partial class ManaPaymentResolver
     /// be paid with. A snow unit is not plain while an {S} symbol is to be paid
     /// (CR 107.4h). When <paramref name="landsStay"/>, what lands could
     /// produce is the same through the payment (CR 106.7).</summary>
-    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay) =>
+    internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay,
+        OpeningReads? openingReads = null) =>
         abilities.All(ability => ability.TapsAsCost
             && (IsFree(ability) && (ManaPaymentState.ReasonFor(ability) == OrderedReason.None
-                    || landsStay && ReadsReflected(ability)) || ManaPaymentState.IsOrderFree(ability)
+                    || landsStay && ReadsReflected(ability) || openingReads?.Varies(ability) == false)
+                || ManaPaymentState.IsOrderFree(ability)
                 || ManaPaymentState.ReadsTheBoardFirst(ability))
-            && !ManaPaymentState.HasVariableOutput(ability)
+            && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)
             // Of the abilities with a read, only an opaque one that just taps
             // (activated first); an order-free one with an opaque read could
             // see the life it pays.
             && (ManaPaymentState.ReadsTheBoardFirst(ability)
                 || !ManaPaymentState.HasOpaqueRead(ability)
-                    && (landsStay && ReadsReflected(ability)
+                    && (landsStay && ReadsReflected(ability) || openingReads?.Condition(ability) == true
                         || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }))
             && ability is not ProjectedManaAbility { ActivationPayment: not null }
             && ProjectedManaAbility.UnitsOf(ability).All(unit =>
@@ -395,11 +397,12 @@ public sealed partial class ManaPaymentResolver
     /// when one of them cannot be activated (the life reserved for a Phyrexian
     /// symbol cannot be paid).</summary>
     private static ManaPaymentState? After(ManaPaymentState state, IReadOnlyList<IManaAbility> steps,
-        ManaSpendContext? spend, bool keepLastLife, int reservedLife)
+        ManaSpendContext? spend, bool keepLastLife, int reservedLife, OpeningReads? openingReads = null)
     {
         foreach (var step in steps)
         {
-            var next = state.Advance(step, spend, keepLastLife: keepLastLife, reservedLife: reservedLife)
+            var next = state.Advance(step, spend, keepLastLife: keepLastLife, reservedLife: reservedLife,
+                    openingReads: openingReads)
                 .Select(advanced => advanced.After).FirstOrDefault();
             if (next is null) return null;
             state = next;

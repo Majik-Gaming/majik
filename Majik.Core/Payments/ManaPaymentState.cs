@@ -62,6 +62,22 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
 
+    internal bool KeepsControlledRead(Permanent source, ObjectFilter filter)
+    {
+        if (!ReservedByOpaqueCost.IsEmpty) return false;
+        var changes = PaymentReadInputs.None;
+        if (!Tapped.IsEmpty) changes |= PaymentReadInputs.Tapped;
+        if (!CounterChanges.IsEmpty) changes |= PaymentReadInputs.Counters;
+        if (!Pool.Equals(Payer.ManaPool)) changes |= PaymentReadInputs.UnspentMana;
+        if (Life - Damage != Payer.LifeTotal || UncertainDamage || DamagePaths.Any(path => path.LifeLost != RiderDamage))
+            changes |= PaymentReadInputs.Life;
+        var counterWrites = CounterChanges.Keys.Aggregate(CharacteristicSet.None, (writes, entry) =>
+            writes | PaymentCharacteristicStability.CounterWrites(entry.Item2));
+        return PaymentCharacteristicStability.IsFixed(Payer, filter.Reads | CharacteristicSet.Controller, changes,
+            departures: Unavailable, selection: (ViewSelector)Selector.Permanents(filter & ObjectFilter.YouControl),
+            reader: source, counterWrites: counterWrites);
+    }
+
     internal static ManaRead<bool>? CreaturePowerCondition(IManaAbility ability) =>
         BaseAbility(ability) is ManaAbility
         {
@@ -69,53 +85,6 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             ConditionRead: { ControlledPermanent: ObjectFilter.And(
                 ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared) } condition,
         } && ability.TapsAsCost && ManaPaymentResolver.IsFree(ability) ? condition : null;
-
-    internal static bool ReadsPowerOrStaticAbilityPresence(IManaAbility ability) =>
-        CreaturePowerCondition(ability) is not null
-        || ability is { CostSacrificesOnlyItsSource: true, ExtraCost: null }
-            && BaseAbility(ability) is ManaAbility
-            {
-                OutputRead.ReadsStaticAbilityPresence: true, ConditionRead: null, HasOpaqueCondition: false,
-            };
-
-    /// <summary>CR 605.3a, 613. The opening power comparison stays valid when the
-    /// payment cannot change creature membership, control, or power. These same
-    /// restrictions keep static mana modifiers on their original sources.</summary>
-    internal static bool HasFixedCreaturePower(Player payer, IEnumerable<IManaAbility> activations)
-    {
-        if (payer.Game is not { } game || game.Services.Triggers.HasManaAdded) return false;
-        var departures = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
-        var changes = PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana;
-        foreach (var ability in activations)
-        {
-            if (IsOpaque(ability) || HasTriggeredDamage(ability) || SacrificeOf(ability) is not null
-                || ability.ExtraCost is { Component: not null } or { PlacedCounter: not null }
-                    or { RemovedCounter: not null } or { SacrificesWhenEmpty: true }
-                    or { Other: not null, Energy: 0, DamageToController: 0 }
-                || ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource)
-                return false;
-            if (ability.CostSacrificesOnlyItsSource)
-            {
-                if (ability.Source is not Permanent { Zone: ZoneType.Battlefield } source
-                    || CurrentTypes.HasType(source, CardType.Creature) || CurrentTypes.HasType(source, CardType.Land)
-                    || source.Abilities.Any(ability => ability is not IManaAbility))
-                    return false;
-                departures.Add(source);
-            }
-            if (ability.ExtraCost is { Life: > 0 } or { DamageToController: > 0 })
-                changes |= PaymentReadInputs.Life;
-        }
-        if (!PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.Types | CharacteristicSet.Controller
-            | PaymentCharacteristicStability.PowerAndToughness, changes, exactAbilities: true, haste: true, departures,
-            payerPowerOnly: true))
-            return false;
-
-        // The projected Treasure multiplier is tied to the actual card that owns
-        // its static ability. A granted legacy instance may refer to another object.
-        return departures.Count == 0 || game.Players.SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
-            .All(card => card.Abilities.OfType<TreasureManaModifierStaticAbility>()
-                .All(modifier => ReferenceEquals(modifier.Source, card)));
-    }
 
     /// <summary>CR 613. Check the facts a later activation reads while the
     /// independently grouped activations can only tap and move mana.</summary>
@@ -481,7 +450,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public IEnumerable<(IManaAbility Step, ManaPaymentState After)> Advance(IManaAbility ability,
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
-        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false)
+        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false,
+        ManaPaymentResolver.OpeningReads? openingReads = null)
     {
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
@@ -490,7 +460,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;
-        if (original?.ConditionRead is { } condition && !condition.In(this)) yield break;
+        if (original?.ConditionRead is { } condition && !(openingReads?.Condition(ability) ?? condition.In(this))) yield break;
         var turnLine = original?.OnceEachTurnLine;
         if (turnLine != null && UsedThisTurn.Contains((source, turnLine))) yield break;
         if (ability.TapsAsCost && Tapped.Contains(source)) yield break;
@@ -537,6 +507,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         }
 
         var production = (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
+            && openingReads?.FixedOutput(ability) != true
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
                 .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
             : Payment.ActivateFrom(Pool, ability, mana, anySource);
