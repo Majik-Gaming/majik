@@ -2,10 +2,14 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.Exceptions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
 using Majik.Core.Random;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -79,6 +83,69 @@ public sealed class TriggeredModeTurnHistoryTests
         EnterCreatures(game.Game, game.Alice, 1);
         await Announce(game);
         Modes(game.Game).Should().Equal(0);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AModeChosenAfterPaymentReversalCountsForLaterFirings(bool sacrificeSource)
+    {
+        using var game = NewGame();
+        var source = PlaceSource(game);
+        var sacrifice = sacrificeSource ? source : (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        EnterCreatures(game.Game, game.Alice, 1);
+        await ReversePayment(game, sacrifice);
+
+        await Announce(game);
+        Modes(game.Game).Should().Equal(0);
+        await game.ResolveAsync();
+
+        EnterCreatures(game.Game, game.Alice, 1);
+        await Announce(game);
+
+        Modes(game.Game).Should().Equal(1);
+    }
+
+    [Fact]
+    public async Task WaitingFiringsOnEitherSideOfPaymentReversalShareHistoryInLiveGameAndFork()
+    {
+        using var game = NewGame();
+        var source = PlaceSource(game);
+        EnterCreatures(game.Game, game.Alice, 1);
+        await ReversePayment(game, source);
+        EnterCreatures(game.Game, game.Alice, 1);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        fork.State.IsComplete.Should().BeTrue();
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+
+        await Announce(game);
+        Modes(game.Game).Should().Equal(0, 1);
+        await game.ResolveAsync();
+
+        var alice = fork.State.PlayerFor(game.Alice);
+        alice.LifeTotal.Should().Be(23).And.Be(game.Alice.LifeTotal);
+        alice.Zones.Hand.Count.Should().Be(1).And.Be(game.Alice.Zones.Hand.Count);
+    }
+
+    private static async Task ReversePayment(TestGame game, Permanent sacrifice)
+    {
+        using var scope = game.Game.EnterScope();
+        sacrifice.ClearSummoningSickness();
+        var original = sacrifice.Ref;
+        var context = PaymentContext.For(game.Alice);
+        var cost = TotalCost.Of([new SacrificeSelfCost(sacrifice), AdditionalCost.Tap(sacrifice)],
+            game.Alice, ManaSpendContext.None);
+        var plan = Payment.Propose(cost, context);
+        plan.Should().NotBeNull();
+
+        await Assert.ThrowsAsync<InvalidPlayerActionException>(() =>
+            Payment.ExecuteAsync(cost, plan!, context, game.Context()).AsTask());
+
+        sacrifice.Zone.Should().Be(ZoneType.Battlefield);
+        sacrifice.Ref.Should().Be(original);
+        sacrifice.IsTapped.Should().BeFalse();
     }
 
     [Fact]

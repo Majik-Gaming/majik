@@ -311,6 +311,8 @@ public class TriggerManager
             foreach (var ability in waiting)
                 if (still < _pending.Count && ReferenceEquals(_pending[still], ability)) still++;
             Withdraw(QueuedSince(still));
+            foreach (var firing in _pending.Concat(_announcing).OfType<TriggeredAbility>())
+                firing.RestoreModeTurnLedgerAfterReversal();
             _returns.Clear();
             foreach (var ability in delayed) AddAbility(ability);
             foreach (var card in restored)

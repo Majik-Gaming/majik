@@ -331,9 +331,16 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
     internal void HoldModeTurnLedger(ObjectState ledger) => _modalState = new PendingModeHistory(ledger);
 
+    // CR 732.1: a reversed payment restores the state of the same object (CR 400.7).
+    internal void RestoreModeTurnLedgerAfterReversal()
+    {
+        if (_modalState is PendingModeHistory pending && Source is Card card && SourceObject == card.Ref)
+            pending.Ledger = card.TurnLedger;
+    }
+
     private sealed class PendingModeHistory(ObjectState ledger) : IModalResolutionState
     {
-        internal ObjectState Ledger { get; } = ledger;
+        internal ObjectState Ledger { get; set; } = ledger;
         internal int? AnnouncementTurn { get; set; }
         public ModalResolution? Trace { get; set; }
     }
