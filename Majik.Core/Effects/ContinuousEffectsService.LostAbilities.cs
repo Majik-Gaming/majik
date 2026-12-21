@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
@@ -25,7 +26,11 @@ public sealed partial class ContinuousEffectsService
     internal bool ManaTriggerRegistrationMayChange(IReadOnlySet<ICard> departures) =>
         _abilityTakers.Any(effect => DefinedEffects.RemovesAllAbilities(effect)
             && !Payments.ManaPaymentState.UnchangedDuringPayment(effect, departures, stableTypes: true))
-        || _grantEffects.Any(static effect => DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword })
+        || _grantEffects.Any(effect => DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword } grant
+            && (departures.Count != 0 || effect is not DefinedStaticEffect { SelfGrant: null }
+                || effect is not IDefinedEffect { Def.Affects: ViewSelector selector } data
+                || data.Def.Duration is DurationDef.Conditional || grant.Reads(selector) != GrantMutation.None
+                || (selector.Reads & ~(CharacteristicSet.Types | CharacteristicSet.Controller)) != 0))
         || _effects.Any(static effect => effect.Layer == Layer.Abilities
             && effect is not IDefinedEffect && effect.ChangesCharacteristics);
 

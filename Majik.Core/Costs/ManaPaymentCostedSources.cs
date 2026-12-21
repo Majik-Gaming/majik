@@ -28,7 +28,10 @@ public sealed partial class ManaPaymentResolver
             if (payer != null && !ManaPaymentState.Start(payer, opening).CanFinish(spend, reservedLife, keepLastLife))
                 return null;
         }
-        if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
+        // A tap can both cost life and cause immediate damage. Sorting all life
+        // costs ahead of all damage cannot represent that interleaving.
+        if (HasRepeatedSources(options) || spend?.HasTapChoices == true
+            || options.Any(group => group.Any(a => a is ProjectedManaAbility { Bundle.DamageToPayer: > 0 })))
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
         var ordered = HasOrderDependentCosts(options, spend);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;

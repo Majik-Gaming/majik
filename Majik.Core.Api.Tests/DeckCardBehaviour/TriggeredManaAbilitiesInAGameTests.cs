@@ -1111,8 +1111,14 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
 
         game.Enter(game.Bob, "Manabarbs");
         game.Enter(game.Bob, "Exquisite Blood");
-        var cost = TotalCost.Of([new ManaCostCost("{G}{G}"), new PayLifeCost(reverse ? 20 : 0)], alice, ManaSpendContext.None);
         var context = new PaymentContext(alice, game.Services.Effects, game.Services.EventBus);
+        var mana = new ManaCostCost("{G}{G}");
+        var reserved = TotalCost.Of([mana, new PayLifeCost(20)], alice, ManaSpendContext.None);
+        Payment.Propose(reserved, context).Should().BeNull();
+
+        // A declared life cost now fails before tapping. Keep exercising CR 732.1
+        // with the same payment checked only after the mana trigger resolves.
+        var cost = TotalCost.Of([mana, new LateLifeCost(reverse ? 20 : 0)], alice, ManaSpendContext.None);
         var plan = Payment.Propose(cost, context);
         plan.Should().NotBeNull();
 
@@ -1124,6 +1130,14 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         alice.LifeTotal.Should().Be(reverse ? 20 : 19);
         alice.WasDealtDamageThisTurn.Should().Be(!reverse);
         game.Services.Triggers.PendingCount.Should().Be(reverse ? 0 : 2);
+    }
+
+    private sealed class LateLifeCost(int amount) : ICost
+    {
+        private readonly PayLifeCost _cost = new(amount);
+        public string Description => _cost.Description;
+        public bool CanPay(Majik.Core.Players.Player player) => _cost.CanPay(player);
+        public void Pay(Majik.Core.Players.Player player) => _cost.Pay(player);
     }
 
     [Theory]

@@ -882,7 +882,8 @@ public class TriggerManager
         }
 
         if ((reachesPayer || order != TapOrder.Free) && (_sourceSuppressions.Count != 0
-            || payer.Game?.Services.Replacements.Has<ManaAddition>() == true
+            // A fixed color substitution sees only the controller and output already projected.
+            || payer.Game?.Services.Replacements.Registered<ManaAddition>().Any(r => r is not ReplaceColoredMana) == true
             || Layers?.ManaTriggerRegistrationMayChange(departures) == true)) return TapOrder.Distinct;
         return order;
     }

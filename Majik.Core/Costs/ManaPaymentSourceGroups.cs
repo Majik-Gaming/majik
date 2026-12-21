@@ -108,6 +108,7 @@ public sealed partial class ManaPaymentResolver
                 key.Append(';');
             }
             if (projected is null) continue;
+            key.Append('d').Append(projected.Bundle.DamageToPayer);
             foreach (var choice in projected.Bundle.Choices)
             {
                 if (choice.Source != own) return null;

@@ -296,6 +296,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     {
         if (BaseAbility(ability) is ManaAbility { ReadsPaymentState: true }) return OrderedReason.ReadsPaymentState;
         if (MayRepeat(ability)) return OrderedReason.Repeatable;
+        if (ability is ProjectedManaAbility { Bundle.DamageToPayer: > 0 }) return OrderedReason.DamageToYou;
         if (IsOpaque(ability)) return OrderedReason.Opaque;
         if (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource) return OrderedReason.SacrificeOrDiscard;
         return ability.ExtraCost switch
@@ -455,6 +456,13 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 var after = tap
                     ? next with { Pool = pool, Tapped = next.Tapped.Union(selected) }
                     : next with { Pool = pool, Unavailable = next.Unavailable.Union(selected), HasPaidResource = next.HasPaidResource || selected.Count > 0 };
+                // CR 605.4a. The land's mana trigger resolves before the next activation's life cost.
+                if (step is ProjectedManaAbility { Bundle.DamageToPayer: > 0 } triggered)
+                {
+                    var loss = triggered.Bundle.DamageToPayer;
+                    if (keepLastLife && !after.HasLife(loss + reservedLife, keepLastLife: true)) continue;
+                    after = after with { Damage = after.Damage + loss, HasPaidResource = true };
+                }
                 yield return (selected.Count == 0 ? step : ProjectedManaAbility.WithCostObjects(step, selected), after);
             }
         }

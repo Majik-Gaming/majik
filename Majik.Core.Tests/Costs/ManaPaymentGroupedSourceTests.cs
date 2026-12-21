@@ -830,6 +830,73 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         game.Bob.ManaPool.IsEmpty.Should().BeTrue();
     }
 
+    [Theory]
+    [InlineData(true, true)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(false, false)]
+    [InlineData(true, false, false)]
+    [InlineData(false, true, false)]
+    public async Task LifeCostBeforeLandDamage(bool ownSun, bool named, bool claim = true)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        var verge = Place(game, "Hushwood Verge").Single();
+        if (claim) await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(ownSun ? payer : game.Bob, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        await game.EnterAsync(game.Bob, "Overabundance");
+        var forest = Place(game, "Forest").Single();
+        var confluence = Place(game, "Mana Confluence").Single();
+        payer.LoseLife(payer.LifeTotal - 2);
+
+        var request = TestPayments.Request(payer, ownSun ? "WWGGGBB" : "WWGGBB");
+        var plan = named ? request.PlanFrom([verge, forest, confluence]) : request.Proposal;
+        Assert.NotNull(plan);
+        var last = plan with { Activations = [.. plan.Activations.OrderBy(a => a.Source == confluence.Ref)] };
+        Assert.False(Payment.Validate(request.Cost, last, request.Context).IsValid);
+        Assert.Equal(2, payer.LifeTotal);
+        Assert.True(Payment.Validate(request.Cost, plan, request.Context).IsValid);
+        var receipt = await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context());
+        Assert.True(receipt.Paid);
+        Assert.Equal(ownSun ? 7 : 6, receipt.Spent.Count);
+        Assert.Equal(-2, payer.LifeTotal);
+        Assert.True(payer.ManaPool.IsEmpty);
+    }
+
+    [Theory]
+    [InlineData("Chromatic Lantern", false)]
+    [InlineData("Chromatic Lantern", true)]
+    [InlineData("Bria, Riptide Rogue", false)]
+    [InlineData("Enduring Vitality", false)]
+    [InlineData("Paradise Mantle", false)]
+    [InlineData("False Dawn", false)]
+    public async Task UnrelatedManaModifiersKeepForestsGrouped(string modifier, bool wake)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(game.Alice, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        if (wake) game.Enter(game.Alice, "Mirari's Wake");
+        const int count = 12;
+        var lands = Place(game, "Forest", count);
+        if (modifier == "False Dawn")
+        {
+            game.SetTurn(game.Bob);
+            game.Place(game.Bob, "Plains", ZoneType.Library);
+            var spell = game.Place(game.Bob, modifier, ZoneType.Hand);
+            game.AddMana(game.Bob, "1W");
+            Assert.True(await game.CastAsync(game.Bob, spell));
+            await game.ResolveAsync();
+            Assert.True(game.Services.Replacements.Has<ManaAddition>());
+        }
+        else game.Place(game.Bob, modifier);
+        var (payment, _) = Select(game, wake ? "{37}{W}" : "{24}{W}");
+        payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(lands.Append(verge));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * lands.Count);
+    }
+
     private static async Task<Permanent> AttachSeasClaim(TestGame game)
     {
         game.SetTurn(game.Bob);

@@ -8,7 +8,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Mana;
 
 internal sealed record ManaSelection(ObjectRef Source, Player Chooser, ManaCost Output, int? ReplacementOrder = null);
-internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices)
+internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices, int DamageToPayer = 0)
 {
     internal ManaCost Output(ManaSpendContext? spend) => ManaCost.FromPool(Counts(spend));
 
@@ -81,7 +81,7 @@ internal static class TriggeredMana
                 var fees = player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => !p.IsTapped)
                     .Sum(p => p.Abilities.OfType<IManaAbility>().Select(a => a.ExtraCost?.Mana?.MaximumManaPayment ?? 0).DefaultIfEmpty().Max());
                 foreach (var bonus in new ManaEventGraph(firings).Payments(player, Math.Max(1, demand + fees)))
-                    yield return new ManaBundle([..initial.Units, ..bonus.Units], [..choices, ..bonus.Choices]);
+                    yield return new ManaBundle([..initial.Units, ..bonus.Units], [..choices, ..bonus.Choices], firings.Sum(f => f.DamageToPayer));
                 continue;
             }
             foreach (var bundle in TapOutputs(ability, compact, initial, firings)) yield return bundle;
@@ -122,7 +122,8 @@ internal static class TriggeredMana
             var prefix = prefixes[depth];
             prefixes[++depth] = new ManaBundle(firing.Recipient == ability.Controller
                 ? [..prefix.Units, ..firing.Units(output)] : prefix.Units, firing.Options.Count == 1
-                ? prefix.Choices : [..prefix.Choices, new ManaSelection(firing.Source, firing.Chooser, output)]);
+                ? prefix.Choices : [..prefix.Choices, new ManaSelection(firing.Source, firing.Chooser, output)],
+                prefix.DamageToPayer + firing.DamageToPayer);
             if (depth < selected.Length) selected[depth] = previous[depth] < 0 ? 0 : selected[previous[depth]];
         }
     }
