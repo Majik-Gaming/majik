@@ -1132,6 +1132,25 @@ public sealed class TriggeredManaAbilitiesInAGameTests(Xunit.Abstractions.ITestO
         game.Services.Triggers.PendingCount.Should().Be(reverse ? 0 : 2);
     }
 
+    [Fact]
+    public async Task PreventedManaRiderDamageLeavesLifeForPhyrexianPayment()
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        game.SetTurn(payer);
+        game.Place(payer, "Forest");
+        await game.EnterAsync(game.Bob, "Overabundance");
+        await game.EnterAsync(game.Bob, "Overabundance");
+        await game.EnterAsync(payer, "Solitary Confinement");
+        var target = game.Place(game.Bob, "Hill Giant");
+        var spell = game.Place(payer, "Dismember", ZoneType.Hand);
+        payer.LoseLife(payer.LifeTotal - 5);
+        (await game.CastAsync(payer, spell, target)).Should().BeTrue();
+        payer.LifeTotal.Should().Be(1);
+        payer.WasDealtDamageThisTurn.Should().BeFalse();
+        payer.ManaPool.Total.Should().Be(2);
+    }
+
     private sealed class LateLifeCost(int amount) : ICost
     {
         private readonly PayLifeCost _cost = new(amount);

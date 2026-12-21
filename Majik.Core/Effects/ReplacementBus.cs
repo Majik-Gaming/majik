@@ -1,4 +1,7 @@
+using System.Collections.Immutable;
+using Majik.Core.Cards;
 using Majik.Core.Decisions;
+using Majik.Core.Players;
 using Majik.Core.Abilities;
 
 namespace Majik.Core.Effects;
@@ -691,7 +694,7 @@ public sealed class ReplacementBus
         void Consider(object raw, int registration = -1)
         {
             if (raw is not IReplacementEffect<TIntent> effect || AlreadyApplied(effect, history)
-                || effect.OneShot && damage?.Group?.IsReserved(effect) == true
+                || damage?.Group?.IsReserved(effect) == true
                 || (unpreventable && effect is IDamagePrevention or Definitions.IFaceReplacement { PreventsDamage: true }) || ItsAbilityIsLost(raw) || !effect.Applies(intent, history))
                 return;
 
@@ -874,6 +877,85 @@ public sealed class ReplacementBus
     {
         ArgumentNullException.ThrowIfNull(intent);
         return PreviewOrders(intent, Array.Empty<object>(), maxOrders).Orders;
+    }
+
+    // CR 605.4a, 614–616. Reserve prevention on a temporary group, so successive
+    // payment steps see a used shield without ever changing the live registration.
+    internal (int? LifeLost, ImmutableSortedDictionary<int, int> Used) PreviewPaymentDamage(
+        DamageIntent hit, Player payer, IReadOnlySet<ICard> departed, ImmutableSortedDictionary<int, int> used)
+    {
+        if (!Has<DamageIntent>())
+            return (PreviewDamageLife(hit, payer), used);
+
+        var group = new DamageGroup(new DamageValidity(static _ => true, static () => { }));
+        group.Begin(0, 0, 0, payer);
+        for (var i = 0; i < _effects.Count; i++)
+        {
+            if (_effects[i] is not IReplacementEffect<DamageIntent> effect) continue;
+            if (effect is IReplacementSource { Source: { } source } && departed.Contains(source))
+                group.ReserveUse(effect, static () => { });
+            else if (used.TryGetValue(i, out var spent))
+            {
+                if (effect.OneShot) group.ReserveUse(effect, static () => { });
+                else if (FiniteShield(effect) is { } shield) group.ReservePrevention(shield, spent);
+            }
+        }
+        hit = hit with { Group = group };
+        var (orders, complete) = PreviewOrders(hit, Array.Empty<object>(), maxOrders: 120);
+        if (!complete || orders.Count == 0) return (null, used);
+        int? loss = int.MinValue;
+        var reserved = used;
+        foreach (var order in orders)
+        {
+            var outcome = PreviewDamageLife(order.Result, payer);
+            if (outcome is null) loss = null;
+            else if (loss is { } known) loss = Math.Max(known, outcome.Value);
+
+            // The payer can order the replacements at resolution. Budget for
+            // the greatest loss and greatest use of each shield across orders.
+            if (!order.Effects.Any(effect => effect.OneShot || FiniteShield(effect) is not null)) continue;
+            DamageIntent? current = hit;
+            var history = new List<object>();
+            foreach (var effect in order.Effects)
+            {
+                if (current is null) break;
+                var index = _effects.IndexOf(effect);
+                if (index >= 0)
+                {
+                    var amount = effect.OneShot ? 1 : FiniteShield(effect) is { } shield
+                        ? current.PreventionAmount(shield) : 0;
+                    if (amount > 0) reserved = reserved.SetItem(index, Math.Max(reserved.GetValueOrDefault(index), used.GetValueOrDefault(index) + amount));
+                }
+                current = effect.Preview(current, history);
+                history.Add(HistoryKey(effect));
+            }
+        }
+        return (loss, reserved);
+    }
+
+    private static IFiniteDamagePrevention? FiniteShield(IReplacementEffect<DamageIntent> effect) =>
+        (effect is Definitions.FaceReplacement<DamageIntent> face ? face.Inner : effect) as IFiniteDamagePrevention;
+
+    internal static int? PaymentLifeLost(DamageIntent hit, Player payer) =>
+        ReferenceEquals(hit.TargetPlayer, payer) && hit.SourceInfo?.PoisonToPlayers != true ? Math.Max(0, hit.Amount) : 0;
+
+    private int? PreviewDamageLife(DamageIntent? hit, Player payer)
+    {
+        if (hit is not { Amount: > 0 }) return 0;
+        var loss = PaymentLifeLost(hit, payer) ?? 0;
+        if (loss > 0 && Has<LifeLossIntent>())
+        {
+            var (orders, complete) = PreviewOrders(new LifeLossIntent(payer, loss), Array.Empty<object>(), maxOrders: 120);
+            if (!complete || orders.Count == 0) return null;
+            loss = orders.Max(order => Math.Max(0, order.Result?.Amount ?? 0));
+        }
+        if (hit.SourceInfo is { Lifelink: true, Controller: { } controller } && ReferenceEquals(controller, payer))
+        {
+            var (orders, complete) = PreviewOrders(new LifeGainIntent(payer, hit.Amount), Array.Empty<object>(), maxOrders: 120);
+            if (!complete || orders.Count == 0) return null;
+            loss -= orders.Min(order => Math.Max(0, order.Result?.Amount ?? 0));
+        }
+        return loss;
     }
 
     private (IReadOnlyList<ReplacementOrder<TIntent>> Orders, bool Complete) PreviewOrders<TIntent>(

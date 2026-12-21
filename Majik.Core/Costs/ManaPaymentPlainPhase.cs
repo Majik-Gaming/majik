@@ -103,7 +103,6 @@ public sealed partial class ManaPaymentResolver
     /// produce is the same through the payment (CR 106.7).</summary>
     internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay) =>
         abilities.All(ability => ability.TapsAsCost
-            && ability is not ProjectedManaAbility { Bundle.DamageToPayer: > 0 }
             && (IsFree(ability) && (ManaPaymentState.ReasonFor(ability) == OrderedReason.None
                     || landsStay && ReadsReflected(ability)) || ManaPaymentState.IsOrderFree(ability)
                 || ManaPaymentState.ReadsTheBoardFirst(ability))

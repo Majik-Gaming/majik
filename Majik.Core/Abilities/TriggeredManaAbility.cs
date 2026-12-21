@@ -138,7 +138,7 @@ internal sealed class TappedForManaAbility(object source, Player controller,
         var player = recipient?.Invoke(this, production) ?? production.Player;
         return new ManaFiring(Controller, player, chooser?.Invoke(this, production) ?? player, Source as Card,
             Source is Card c ? c.Ref : default, options, SpendRestriction, duration,
-            rider is null ? null : () => rider(this, production), DealsDamagePerLandTap ? 1 : 0);
+            rider is null ? null : () => rider(this, production), DealsDamagePerLandTap);
     }
 }
 
@@ -164,7 +164,7 @@ internal sealed record ManaProduction(Player Player, object? Source, ManaCost Ma
 internal sealed record ManaAddedEvent(Guid Player, ObjectRef Source, Guid? Controller, bool FromLand, ManaCounts Mana);
 
 internal sealed record ManaFiring(Player Controller, Player Recipient, Player Chooser, Card? Card, ObjectRef Source,
-    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider, int DamageToPayer = 0)
+    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider, bool DealsDamageToPayer = false)
 {
     internal IReadOnlyList<ManaUnit> Units(ManaCost output) =>
         ManaUnit.Of(output, Source, Duration, Restriction, snow: ManaUnit.IsSnowSource(Card));

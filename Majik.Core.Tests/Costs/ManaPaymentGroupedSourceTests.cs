@@ -837,7 +837,12 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     [InlineData(false, false)]
     [InlineData(true, false, false)]
     [InlineData(false, true, false)]
-    public async Task LifeCostBeforeLandDamage(bool ownSun, bool named, bool claim = true)
+    [InlineData(true, false, true, "Furnace of Rath")]
+    [InlineData(false, true, true, "Furnace of Rath")]
+    [InlineData(true, true, false, "Furnace of Rath")]
+    [InlineData(false, false, true, "Solitary Confinement")]
+    [InlineData(true, true, true, "Solitary Confinement")]
+    public async Task LifeCostBeforeLandDamage(bool ownSun, bool named, bool claim = true, string? modifier = null)
     {
         using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
         var payer = game.Alice;
@@ -846,6 +851,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         var sun = (Permanent)await game.EnterAsync(ownSun ? payer : game.Bob, "Caged Sun");
         ColorChoice.Of(sun)!.Choose(ManaColor.Green);
         await game.EnterAsync(game.Bob, "Overabundance");
+        if (modifier is not null) await game.EnterAsync(payer, modifier);
         var forest = Place(game, "Forest").Single();
         var confluence = Place(game, "Mana Confluence").Single();
         payer.LoseLife(payer.LifeTotal - 2);
@@ -854,13 +860,14 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         var plan = named ? request.PlanFrom([verge, forest, confluence]) : request.Proposal;
         Assert.NotNull(plan);
         var last = plan with { Activations = [.. plan.Activations.OrderBy(a => a.Source == confluence.Ref)] };
-        Assert.False(Payment.Validate(request.Cost, last, request.Context).IsValid);
+        var prevented = modifier == "Solitary Confinement";
+        Assert.Equal(prevented, Payment.Validate(request.Cost, last, request.Context).IsValid);
         Assert.Equal(2, payer.LifeTotal);
         Assert.True(Payment.Validate(request.Cost, plan, request.Context).IsValid);
-        var receipt = await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context());
+        var receipt = await Payment.ExecuteAsync(request.Cost, prevented ? last : plan, request.Context, game.Context());
         Assert.True(receipt.Paid);
         Assert.Equal(ownSun ? 7 : 6, receipt.Spent.Count);
-        Assert.Equal(-2, payer.LifeTotal);
+        Assert.Equal(prevented ? 1 : modifier == "Furnace of Rath" ? -5 : -2, payer.LifeTotal);
         Assert.True(payer.ManaPool.IsEmpty);
     }
 
@@ -871,7 +878,10 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     [InlineData("Enduring Vitality", false)]
     [InlineData("Paradise Mantle", false)]
     [InlineData("False Dawn", false)]
-    public async Task UnrelatedManaModifiersKeepForestsGrouped(string modifier, bool wake)
+    [InlineData("Chromatic Lantern", false, true)]
+    [InlineData("Bria, Riptide Rogue", false, true)]
+    [InlineData("Paradise Mantle", false, true)]
+    public async Task UnrelatedManaModifiersKeepForestsGrouped(string modifier, bool wake, bool lastCounter = false)
     {
         using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
         var verge = Place(game, "Hushwood Verge").Single();
@@ -892,9 +902,57 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
             Assert.True(game.Services.Replacements.Has<ManaAddition>());
         }
         else game.Place(game.Bob, modifier);
-        var (payment, _) = Select(game, wake ? "{37}{W}" : "{24}{W}");
-        payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(lands.Append(verge));
-        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * lands.Count);
+        var requiredSources = lands.Append(verge);
+        if (lastCounter)
+        {
+            var mine = (Permanent)await game.EnterAsync(game.Alice, "Gemstone Mine");
+            Majik.Core.Services.CountersService.Remove(mine, CounterType.Mining, 2);
+            requiredSources = requiredSources.Append(mine);
+        }
+        var (payment, _) = Select(game, lastCounter ? "{24}{W}{B}" : wake ? "{37}{W}" : "{24}{W}");
+        payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(requiredSources);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo((lastCounter ? 32 : 16) * lands.Count);
+    }
+
+    [Theory]
+    [InlineData(6)]
+    [InlineData(8)]
+    [InlineData(11)]
+    public async Task DamageWithoutLifeCostsUsesTheCompactSearch(int count)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        await game.EnterAsync(game.Bob, "Overabundance");
+        string[] names = ["Forest", "Plains", "Island", "Swamp", "Mountain", "Wastes",
+            "Snow-Covered Forest", "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain"];
+        var lands = names.Take(count).Select(name => game.Place(game.Alice, name)).ToArray();
+        var (payment, _) = Select(game, $"{{{count * 2}}}");
+        payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(lands);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(2 * count);
+    }
+
+    [Theory]
+    [InlineData(2, true)]
+    [InlineData(3, false)]
+    public async Task DamageReplacementsLeaveFiniteShieldsIntactUntilExecution(int lifeCost, bool pays)
+    {
+        using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        var lands = Place(game, "Forest", 2);
+        await game.EnterAsync(game.Bob, "Overabundance");
+        var shield = new PreventNextNDamageToAnyTargetShield(1);
+        game.Services.Replacements.Register<DamageIntent>(shield);
+        payer.LoseLife(payer.LifeTotal - 3);
+        var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
+        var cost = TotalCost.Of([new ManaCostCost("{G}{G}{G}{G}"), new PayLifeCost(lifeCost)], payer, ManaSpendContext.None);
+        var plan = Payment.PlanFrom(cost, context, lands.Cast<ICard>().ToArray());
+        Assert.Equal(pays, Payment.Validate(cost, plan, context).IsValid);
+        Assert.Equal(1, shield.RemainingPool);
+        Assert.Equal(3, payer.LifeTotal);
+        Assert.All(lands, land => Assert.False(land.IsTapped));
+        var receipt = await Payment.ExecuteAsync(cost, plan, context, game.Context());
+        Assert.Equal(pays, receipt.Paid);
+        Assert.Equal(pays ? 0 : 1, shield.RemainingPool);
+        Assert.Equal(pays ? 0 : 3, payer.LifeTotal);
     }
 
     private static async Task<Permanent> AttachSeasClaim(TestGame game)

@@ -31,7 +31,7 @@ public sealed partial class ManaPaymentResolver
         // A tap can both cost life and cause immediate damage. Sorting all life
         // costs ahead of all damage cannot represent that interleaving.
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true
-            || options.Any(group => group.Any(a => a is ProjectedManaAbility { Bundle.DamageToPayer: > 0 })))
+            || InterleavesLifeAndTriggeredDamage(options.SelectMany(group => group), keepLastLife || reservedLife > 0 || spend is { ReservedLife: > 0 }))
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
         var ordered = HasOrderDependentCosts(options, spend);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
@@ -96,6 +96,18 @@ public sealed partial class ManaPaymentResolver
         }
 
         return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
+    }
+
+    private static bool InterleavesLifeAndTriggeredDamage(IEnumerable<IManaAbility> abilities, bool checkLife)
+    {
+        var damage = false;
+        foreach (var ability in abilities)
+        {
+            damage |= ManaPaymentState.HasTriggeredDamage(ability);
+            checkLife |= ability.ExtraCost is { Life: > 0, DamageToController: 0 };
+            if (damage && checkLife) return true;
+        }
+        return false;
     }
 
     private static int PaymentOrder(IManaAbility ability) => ability.ExtraCost switch
@@ -260,9 +272,11 @@ public sealed partial class ManaPaymentResolver
         }
         var tapOrder = RequiredOrder();
         var orderedPayment = tapOrder != TapOrder.Free;
+        var orderedDamage = InterleavesLifeAndTriggeredDamage(groups.SelectMany(g => g.Abilities), keepLastLife || lifeKeptBack > 0);
         var plainGroups = PlainPhaseOff.Value || unknownVictims || orderedPayment ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
-                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)).ToArray(),
+                && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)
+                && !(orderedDamage && g.Abilities.Any(ManaPaymentState.HasTriggeredDamage))).ToArray(),
             groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
@@ -494,7 +508,10 @@ public sealed partial class ManaPaymentResolver
         string ResourceKey(ManaPaymentState state)
         {
             var key = new StringBuilder();
-            key.Append(state.HasPaidResource).Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy).Append(':');
+            key.Append(state.HasPaidResource).Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy)
+                .Append('/').Append(state.UncertainDamage).Append(':');
+            foreach (var (shield, used) in state.SpentDamageShields) key.Append(shield).Append('=').Append(used).Append(',');
+            key.Append(':');
             foreach (var id in state.Tapped.Select(Ordinal).Order()) key.Append(id).Append(',');
             key.Append(':');
             foreach (var id in state.Unavailable.Select(Ordinal).Order()) key.Append(id).Append(',');

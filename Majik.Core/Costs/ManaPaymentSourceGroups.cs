@@ -108,7 +108,8 @@ public sealed partial class ManaPaymentResolver
                 key.Append(';');
             }
             if (projected is null) continue;
-            key.Append('d').Append(projected.Bundle.DamageToPayer);
+            if (projected.Bundle.DamageSources is { Count: > 0 } sources)
+                foreach (var source in sources) key.Append('d').Append(source.Ref.CardId.ToString("N"));
             foreach (var choice in projected.Bundle.Choices)
             {
                 if (choice.Source != own) return null;

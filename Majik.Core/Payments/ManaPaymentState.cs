@@ -49,6 +49,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public ImmutableHashSet<(ICard, string)> UsedThisTurn { get; private init; } =
         ImmutableHashSet<(ICard, string)>.Empty;
     public int Damage { get; private init; }
+    internal ImmutableSortedDictionary<int, int> SpentDamageShields { get; private init; } = ImmutableSortedDictionary<int, int>.Empty;
+    internal bool UncertainDamage { get; private init; }
     /// <summary>#5903 — the part of <see cref="Damage"/> that is dealt after
     /// every payment <see cref="PaysLifeAhead"/> still to come
     /// (<see cref="DecidedAhead"/>).</summary>
@@ -296,12 +298,12 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     {
         if (BaseAbility(ability) is ManaAbility { ReadsPaymentState: true }) return OrderedReason.ReadsPaymentState;
         if (MayRepeat(ability)) return OrderedReason.Repeatable;
-        if (ability is ProjectedManaAbility { Bundle.DamageToPayer: > 0 }) return OrderedReason.DamageToYou;
         if (IsOpaque(ability)) return OrderedReason.Opaque;
         if (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource) return OrderedReason.SacrificeOrDiscard;
         return ability.ExtraCost switch
         {
-            not ({ Life: > 0 } or { Energy: > 0 } or { Component: not null } or { SacrificesWhenEmpty: true }) => OrderedReason.None,
+            not ({ Life: > 0 } or { Energy: > 0 } or { Component: not null } or { SacrificesWhenEmpty: true }) =>
+                HasTriggeredDamage(ability) ? OrderedReason.DamageToYou : OrderedReason.None,
             { Mana: not null } => OrderedReason.ManaPrice,
             { Component: not null } => OrderedReason.CostComponent,
             { SacrificesWhenEmpty: true } or { PlacedCounter: not null } or { RemovedCounter: not null } => OrderedReason.Counter,
@@ -318,10 +320,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// totals, so a payment with them is a choice of sources under a budget,
     /// with the life paid before the damage is dealt (CR 119.4, 120.3).
     /// </summary>
+    internal static bool HasTriggeredDamage(IManaAbility ability) =>
+        ability is ProjectedManaAbility { Bundle.DamageSources.Count: > 0 };
+
     internal static bool IsOrderFree(IManaAbility ability) =>
         ReasonFor(ability) is OrderedReason.PaidLife or OrderedReason.DamageToYou or OrderedReason.PaidEnergy
         && ability.TapsAsCost && !ability.CostSacrificesOrDiscards
-        && ability.ExtraCost is { Opaque: false, OnlyTaps: false };
+        && (ability.ExtraCost is { Opaque: false, OnlyTaps: false }
+            || ability.ExtraCost is null && HasTriggeredDamage(ability));
 
     /// <summary>#5903 — whether this mana ability has a read the search cannot
     /// make: a condition or an output nobody declared (<see cref="ManaRead"/>),
@@ -363,7 +369,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     public bool CanPayLife(int amount, bool keepLastLife) =>
         (amount == 0 || HasLife(amount, keepLastLife: false) && Rules.LifePayment.CanPay(Payer, amount))
-        && (!keepLastLife || Life - Damage - amount > 0);
+        && (!keepLastLife || !UncertainDamage && Life - Damage - amount > 0);
 
     /// <summary>CR 704.5a — whether the life left covers losing
     /// <paramref name="total"/> more, paid or dealt as damage, and leaves some
@@ -371,7 +377,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// Damage is not a payment: it is dealt to a player who can't lose life
     /// too (CR 119.8), so this does not ask whether they can.</summary>
     internal bool HasLife(int total, bool keepLastLife) =>
-        total == 0 || (keepLastLife ? Life - Damage - total > 0 : Life - Damage >= total);
+        total == 0 || !UncertainDamage && (keepLastLife ? Life - Damage - total > 0 : Life - Damage >= total);
 
     public bool CanFinish(ManaSpendContext? spend, int reservedLife = 0, bool keepLastLife = false)
     {
@@ -457,15 +463,35 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                     ? next with { Pool = pool, Tapped = next.Tapped.Union(selected) }
                     : next with { Pool = pool, Unavailable = next.Unavailable.Union(selected), HasPaidResource = next.HasPaidResource || selected.Count > 0 };
                 // CR 605.4a. The land's mana trigger resolves before the next activation's life cost.
-                if (step is ProjectedManaAbility { Bundle.DamageToPayer: > 0 } triggered)
+                if (step is ProjectedManaAbility { Bundle.DamageSources: { Count: > 0 } damageSources })
                 {
-                    var loss = triggered.Bundle.DamageToPayer;
-                    if (keepLastLife && !after.HasLife(loss + reservedLife, keepLastLife: true)) continue;
-                    after = after with { Damage = after.Damage + loss, HasPaidResource = true };
+                    after = after.AfterTriggeredDamage(damageSources);
+                    if (keepLastLife && (after.UncertainDamage || after.Life - after.Damage <= reservedLife)) continue;
                 }
                 yield return (selected.Count == 0 ? step : ProjectedManaAbility.WithCostObjects(step, selected), after);
             }
         }
+    }
+
+    private ManaPaymentState AfterTriggeredDamage(IReadOnlyList<Card> sources)
+    {
+        var state = this;
+        foreach (var source in sources)
+        {
+            if (state.Unavailable.Contains(source)) continue;
+            var hit = DamageFunnel.IntentFor(Payer, 1, source, combat: false)!;
+            var projected = Payer.Replacements is { } bus
+                ? bus.PreviewPaymentDamage(hit, Payer, state.Unavailable, state.SpentDamageShields)
+                : (LifeLost: ReplacementBus.PaymentLifeLost(hit, Payer), Used: state.SpentDamageShields);
+            state = state with
+            {
+                Damage = state.Damage + (projected.LifeLost ?? 0),
+                SpentDamageShields = projected.Used,
+                UncertainDamage = state.UncertainDamage || projected.LifeLost is null,
+                HasPaidResource = true,
+            };
+        }
+        return state;
     }
 
     private ManaPaymentState ChangeCounter(ICard source, CounterType type, int delta)

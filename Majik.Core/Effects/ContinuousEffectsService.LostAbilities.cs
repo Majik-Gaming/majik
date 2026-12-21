@@ -27,12 +27,41 @@ public sealed partial class ContinuousEffectsService
         _abilityTakers.Any(effect => DefinedEffects.RemovesAllAbilities(effect)
             && !Payments.ManaPaymentState.UnchangedDuringPayment(effect, departures, stableTypes: true))
         || _grantEffects.Any(effect => DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword } grant
-            && (departures.Count != 0 || effect is not DefinedStaticEffect { SelfGrant: null }
-                || effect is not IDefinedEffect { Def.Affects: ViewSelector selector } data
-                || data.Def.Duration is DurationDef.Conditional || grant.Reads(selector) != GrantMutation.None
-                || (selector.Reads & ~(CharacteristicSet.Types | CharacteristicSet.Controller)) != 0))
+            && !GrantStaysDuringPayment(effect, grant, departures))
         || _effects.Any(static effect => effect.Layer == Layer.Abilities
             && effect is not IDefinedEffect && effect.ChangesCharacteristics);
+
+    // Removing one bearer from a pointwise grant does not change the other bearers.
+    // PaymentTapOrder already accounts for the mana listeners on the object that leaves.
+    private static bool GrantStaysDuringPayment(ContinuousEffect effect, AbilityGrant grant, IReadOnlySet<ICard> departures)
+    {
+        if (effect is not DefinedStaticEffect { SelfGrant: null }
+            || effect is not IDefinedEffect { Def.Affects: ViewSelector selector } data
+            || data.Def.Duration is DurationDef.Conditional || grant.Reads(selector) != GrantMutation.None
+            || (selector.Reads & ~(CharacteristicSet.Types | CharacteristicSet.Controller)) != 0)
+            return false;
+        if (departures.Count == 0) return true;
+        if ((data.Anchor is { } anchor && departures.Contains(anchor))
+            || (effect.RequiredAbility is { } requirement && departures.Contains(requirement.Card))
+            || effect.TrackedCards.Any(departures.Contains))
+            return false;
+        return selector switch
+        {
+            ZoneSelector { Zone: ZoneType.Battlefield } zone => Pointwise(zone.Filter),
+            SourceSelector source => Pointwise(source.Filter),
+            AttachedToSelector attached => Pointwise(attached.Filter),
+            _ => false,
+        };
+
+        static bool Pointwise(ObjectFilter filter) => filter switch
+        {
+            ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource => true,
+            ObjectFilter.And(var a, var b) => Pointwise(a) && Pointwise(b),
+            ObjectFilter.Or(var a, var b) => Pointwise(a) && Pointwise(b),
+            ObjectFilter.Not(var inner) => Pointwise(inner),
+            _ => false,
+        };
+    }
 
     private void NoteAbilityTaker(ContinuousEffect effect)
     {
