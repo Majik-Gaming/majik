@@ -38,8 +38,7 @@ internal static class PaymentCharacteristicStability
             var source = (effect as StaticAbilityEffect)?.StaticSource ?? anchor;
             var opaque = effect is not IDefinedEffect && effect.PaymentDefinition is null
                 || effect is DefinedStaticEffect { SelfGrant: not null }
-                || DefinedEffects.GrantOf(effect) is { } grant
-                    && (grant.While is not null || grant.BuiltFrom is not null || grant.Candidates is not null);
+                || DefinedEffects.GrantOf(effect) is { HasOpaquePaymentInputs: true };
             var leaves = Departs(source) || Departs(effect.PaymentRecipient)
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs);

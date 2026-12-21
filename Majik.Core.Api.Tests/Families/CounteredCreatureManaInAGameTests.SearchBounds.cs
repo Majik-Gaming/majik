@@ -27,6 +27,7 @@ public sealed partial class CounteredCreatureManaInAGameTests
     [InlineData("Paradise Druid")]
     [InlineData("Dungrove Elder")]
     [InlineData("Innkeeper's Talent")]
+    [InlineData("Agatha's Soul Cauldron")]
     [InlineData("Caged Sun")]
     [InlineData("Klothys, God of Destiny")]
     [InlineData("Bello, Bard of the Brambles")]
