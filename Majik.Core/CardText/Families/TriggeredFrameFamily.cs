@@ -124,6 +124,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
+        // An unfiltered controller cast needs a whole-line partition with its own proof.
+        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null }) return null;
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
             return (tokens, []);

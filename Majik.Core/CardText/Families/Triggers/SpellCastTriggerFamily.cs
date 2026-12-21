@@ -18,6 +18,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
     public TriggerDef.SpellCast? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
+        if (text == "Whenever you cast a spell") return new(TriggerPlayer.You, null);
         if (text == "Whenever an opponent casts a spell") return new(TriggerPlayer.AnOpponent, null);
         if (text == "Whenever " + OpponentInstantOrSorcery
             && CostModifierFamily.ReadFilterWords("instant or sorcery", eachSpell: false) is { } instantOrSorcery)
@@ -48,8 +49,9 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
         if (node.Who == TriggerPlayer.AnOpponent)
             return node.IsInstantOrSorcery ? OpponentInstantOrSorcery : "an opponent casts a spell";
         if (node.Who == TriggerPlayer.APlayer) return "a player casts a spell";
+        if (node.Spell is null) return "you cast a spell";
         var article = node.Spell is CostSpellFilter.Type { Value: CardType.Creature }
             || node.IsNoncreature || node.IsNoncreatureOrDragon ? "a" : "an";
-        return $"you cast {article} {CostModifierFamily.Print(node.Spell!)}{Suffix}";
+        return $"you cast {article} {CostModifierFamily.Print(node.Spell)}{Suffix}";
     }
 }

@@ -11,6 +11,7 @@ internal sealed class TriggerDefSpellCastCase : RecordCase<TriggerDef.SpellCast>
     [
         new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Artifact)),
         new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Enchantment)),
+        new TriggerDef.SpellCast(TriggerPlayer.You, null),
         new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, null),
         new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, EitherInstantOrSorcery(usesAnd: false)),
         new TriggerDef.SpellCast(TriggerPlayer.APlayer, null),
@@ -21,7 +22,6 @@ internal sealed class TriggerDefSpellCastCase : RecordCase<TriggerDef.SpellCast>
     [
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, new CostSpellFilter.Type(CardType.Creature)),
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Type(CardType.Instant)),
-        () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, null),
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.APlayer, new CostSpellFilter.Type(CardType.Creature)),
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.You, EitherInstantOrSorcery(usesAnd: false)),
         () => _ = new TriggerDef.SpellCast(TriggerPlayer.AnOpponent, EitherInstantOrSorcery(usesAnd: true)),

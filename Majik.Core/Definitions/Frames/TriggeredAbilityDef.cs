@@ -417,7 +417,7 @@ public abstract partial record TriggerDef : IDefinitionData
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Triggers.OnExpend(builtFor, Threshold);
     }
 
-    /// <summary>A spell cast by a player the trigger names, with a supported filter on the announced spell (CR 601.2i, 603.2).</summary>
+    /// <summary>A spell cast by a player the trigger names, optionally filtered on the announced spell (CR 601.2i, 603.2).</summary>
     public sealed record SpellCast : TriggerDef
     {
         /// <summary>CR 601.2i, 603.2: the spell as cast and the controller who cast it.</summary>
@@ -426,7 +426,7 @@ public abstract partial record TriggerDef : IDefinitionData
             if (who is not (TriggerPlayer.You or TriggerPlayer.AnOpponent or TriggerPlayer.APlayer))
                 throw new ArgumentOutOfRangeException(nameof(who));
             if (who == TriggerPlayer.You
-                ? spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
+                ? spell is not null && spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
                     && !IsNoncreatureFilter(spell) && !IsNoncreatureOrDragonFilter(spell)
                 : spell is not null && (who != TriggerPlayer.AnOpponent || !IsInstantOrSorceryFilter(spell)))
                 throw new ArgumentOutOfRangeException(nameof(spell));
@@ -462,7 +462,7 @@ public abstract partial record TriggerDef : IDefinitionData
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) => Who switch
         {
-            TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell!),
+            TriggerPlayer.You => Triggers.OnYouCastSpell(builtFor, Spell),
             TriggerPlayer.AnOpponent => Triggers.OnOpponentCastSpell(builtFor, Spell),
             _ => Triggers.OnSpellCast(),
         };
