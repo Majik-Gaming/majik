@@ -33,13 +33,15 @@ internal enum PaymentReadInputs
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
     bool basicLandTypesOnly = false, bool isNever = false, ObjectFilter? controlledPermanent = null,
     PaymentReadInputs inputs = PaymentReadInputs.None, bool readsStaticAbilityPresence = false,
-    ViewSelector? boardSelection = null, CharacteristicSet characteristics = CharacteristicSet.None)
+    ViewSelector? boardSelection = null, CharacteristicSet characteristics = CharacteristicSet.None,
+    int controlledMinimum = 1)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
     internal ObjectFilter? ControlledPermanent => controlledPermanent;
+    internal int ControlledMinimum => controlledMinimum;
     internal PaymentReadInputs Inputs => inputs;
     internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
     internal ViewSelector? BoardSelection => boardSelection;
@@ -125,8 +127,16 @@ internal static class ManaRead
             basicLandTypesOnly: types.All(BasicLandManaColors.IsBasicLandSubtype));
     }
 
-    internal static Func<bool> Controls(Permanent source, ObjectFilter filter) =>
-        Controls(source, filter, Through(filter.Reads), needsBoardFacts: true);
+    /// <summary>CR 602.5b. Whether the source's controller controls at least
+    /// <paramref name="minimum"/> permanents that match <paramref name="filter"/>.</summary>
+    internal static Func<bool> Controls(Permanent source, ObjectFilter filter, int minimum = 1)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(minimum, 1);
+        // With no type or control effect in play, a payment changes a land count
+        // only by removing a permanent, which the live loop sees without a board.
+        return Controls(source, filter, Through(filter.Reads),
+            needsBoardFacts: filter is not ObjectFilter.HasCardType { Type: CardType.Land }, minimum: minimum);
+    }
 
     private static Sublayer Through(CharacteristicSet reads) =>
         (reads & (CharacteristicSet.Power | CharacteristicSet.Toughness)) != 0 ? Sublayer.PtSwitch
@@ -154,7 +164,7 @@ internal static class ManaRead
             characteristics: affected.Reads | CharacteristicSet.Controller | CharacteristicSet.Types).Live;
 
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
-        bool basicLandTypesOnly = false)
+        bool basicLandTypesOnly = false, int minimum = 1)
     {
         if (!LiveDefinition.SupportsActivationCondition(filter)) return NeverMatches();
 
@@ -163,13 +173,15 @@ internal static class ManaRead
             var controller = source.Controller ?? (source.Zone == ZoneType.Battlefield ? null : source.Owner);
             return controller is not null
                 && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
-                    beforeActivation: true, basicLandTypesOnly) == true;
+                    beforeActivation: true, basicLandTypesOnly, minimum) == true;
         }, through, basicLandTypesOnly, controlledPermanent: filter, inputs: InputsOf(filter),
-            boardSelection: ControlledSelection(filter), characteristics: filter.Reads | CharacteristicSet.Controller).Live;
+            boardSelection: ControlledSelection(filter), characteristics: filter.Reads | CharacteristicSet.Controller,
+            controlledMinimum: minimum).Live;
     }
 
     internal static bool? ReadControlledPermanents(Permanent source, ObjectFilter filter, Player controller,
-        Sublayer through, bool needsBoardFacts, ManaPaymentState? state, bool beforeActivation, bool basicLandTypesOnly = false)
+        Sublayer through, bool needsBoardFacts, ManaPaymentState? state, bool beforeActivation, bool basicLandTypesOnly = false,
+        int minimum = 1)
     {
         if (state?.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
         {
@@ -183,14 +195,20 @@ internal static class ManaRead
             if (bearerKnown)
             {
                 var scope = new EffectScope(view, source.Ref, state.Payer.Ref);
+                var matched = 0;
+                var possible = 0;
                 foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
                 {
                     var known = projected.IsKnown(index, CharacteristicSet.Controller);
                     if (known && view.Row(index).Controller != scope.You) continue;
                     var matches = projected.Matches(filter, scope, index);
-                    if (known && matches == true) return true;
-                    uncertain |= matches is null || !known && matches == true;
+                    if (known && matches == true)
+                    {
+                        if (++matched == minimum) return true;
+                    }
+                    else if (matches != false) possible++;
                 }
+                uncertain = matched + possible >= minimum;
             }
 
             if (!uncertain) return false;
@@ -201,8 +219,10 @@ internal static class ManaRead
         }
 
         var live = new LiveScope(source, controller, source.ActiveEffects);
+        var remaining = minimum;
         foreach (var card in controller.Zones.Battlefield.CardsView)
-            if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
+            if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate)
+                && --remaining == 0)
                 return true;
         return false;
     }

@@ -108,6 +108,11 @@ Majik.Core/CardText/Families/FerociousManaFamily.cs	Majik.Core.Tests	class	CardT
 Majik.Core/CardData/GrantedActivatedAbilities.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power restriction on a rebuilt mana ability
 Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ActivationConditionControlGuardTests	-	Activation condition follows the bearer controller
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Tests	class	CardData.ManaAbilityCostsGuardTests	-	Exact printed mana condition and output inventory
+Majik.Core/CardText/Families/LandCountManaFamily.cs	Majik.Core.Tests	class	CardText.Families.LandCountManaWriterTests	-	the whole fixed tap line preserves its controller's land minimum
+Majik.Core/CardText/Families/LandCountManaFamily.cs	Majik.Core.Api.Tests	class	Families.LandCountManaInAGameTests	-	generated mana keeps its controlled land count
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.LandCountManaInAGameTests	-	land count through characteristics, control and ordered payment
+Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	Families.LandCountManaReplayTests	-	counted activation appears at priority and survives replay
+Majik.Core.Tests/Definitions/Cases/Frames/TapManaDefCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	a tap mana frame carries the exact land threshold
 Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the definition comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the binding comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: two-event and mixed-activation replay
