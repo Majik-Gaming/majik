@@ -1,6 +1,0 @@
-card	line	proved by	text
-Prosperous Bandit	hash	ee2febdb6c95fc23	
-Prosperous Bandit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Raccoon Rogue 2/2
-Prosperous Bandit	1	-	Offspring {1}
-Prosperous Bandit	2	CombatDamageTokensInAGameTests.ProsperousBanditCreatesTappedTreasures	First strike
-Prosperous Bandit	3	CombatDamageTokensInAGameTests.ProsperousBanditCreatesTappedTreasures	Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.

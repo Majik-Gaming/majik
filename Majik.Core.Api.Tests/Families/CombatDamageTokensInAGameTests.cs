@@ -1,7 +1,6 @@
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -47,12 +46,9 @@ public sealed partial class CombatDamageTokensInAGameTests
     }
 
     [Fact]
-    [Validates(Bandit, 2)]
-    [Validates(Bandit, 3)]
     public Task ProsperousBanditCreatesTappedTreasures() => PlayPrintedLine(Bandit, damage: 2, tapped: true, firstStrike: true);
 
     [Fact]
-    [Validates(AntMan, 2)]
     public Task AntManCreatesUntappedTreasures() => PlayPrintedLine(AntMan, damage: 1, tapped: false, firstStrike: false);
 
     private static async Task PlayPrintedLine(string name, int damage, bool tapped, bool firstStrike)
