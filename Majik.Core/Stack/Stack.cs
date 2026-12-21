@@ -473,7 +473,8 @@ public class Stack
             CopiedSnowSource = original.CopiedSnowSource,
             // CR 707.2, 707.10: isolate the per-seat views and the permanent's
             // characteristic functions as we do for a copy on the battlefield.
-            CopiedAppearance = (ICardObservation?)rebinder.Rebind(original.CopiedAppearance),
+            CopyObservation = original.RetainedCopyValues is { } retained
+                ? retained.Restore(rebinder) : (ICardObservation?)rebinder.Rebind(original.CopyObservation),
             PermanentCopy = original.PermanentCopy is { CreateAbilities: null } printed
                 ? (Effects.CopyEffects.Snapshot?)rebinder.Rebind(printed) : null,
             WasFreeCast = original.WasFreeCast,

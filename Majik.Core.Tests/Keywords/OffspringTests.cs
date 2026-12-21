@@ -231,15 +231,18 @@ public class OffspringTests
     }
 
     [Theory]
-    [InlineData(false, false, 0)]
-    [InlineData(false, true, 0)]
-    [InlineData(true, false, 2)]
-    [InlineData(true, true, 4)]
-    public async Task SpellCopiesInheritTheDecisionAndOrdinaryTokensDoNot(bool paid, bool doubler, int expectedOffspring)
+    [InlineData(false, false, false, 0)]
+    [InlineData(false, true, false, 0)]
+    [InlineData(true, false, false, 2)]
+    [InlineData(true, true, false, 4)]
+    [InlineData(true, false, true, 2)]
+    public async Task SpellCopiesInheritTheDecisionAndOrdinaryTokensDoNot(
+        bool paid, bool doubler, bool retainCast, int expectedOffspring)
     {
         if (doubler) _game.Place(_bob, "Doubling Season");
         var mouse = (Creature)_game.Place(_alice, "Manifold Mouse", ZoneType.Hand);
         var original = await CastPermanent(mouse, paid ? ManifoldMouseFactory.BuildOffspringCost(mouse) : null);
+        if (retainCast) SpellCopier.RetainCast(original);
         SpellCopier.PushCopyOfTopSpell(_stack, original, _bob);
         var first = _stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single(s => s.IsCopy);
         SpellCopier.PushCopyOfTopSpell(_stack, first, _bob);

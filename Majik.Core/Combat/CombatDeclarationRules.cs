@@ -100,7 +100,10 @@ public static class CombatDeclarationRules
     /// <summary>CR 508.1b — the players, planeswalkers and battles
     /// <paramref name="active"/> may attack: each opponent still in the game,
     /// and each planeswalker an opponent controls.</summary>
-    public static IReadOnlyList<object> LegalDefenders(Player active, IEnumerable<Player> players)
+    public static IReadOnlyList<object> LegalDefenders(Player active, IEnumerable<Player> players) =>
+        LegalDefenders(active, players, includeBattles: true);
+
+    internal static IReadOnlyList<object> LegalDefenders(Player active, IEnumerable<Player> players, bool includeBattles)
     {
         var validator = new CombatValidator();
         var result = new List<object>();
@@ -113,7 +116,7 @@ public static class CombatDeclarationRules
                 if (cards[i] is not Permanent permanent) continue;
                 if (permanent.IsBattle)
                 {
-                    if (Services.BattleProtection.Protector(permanent) is { } protector
+                    if (includeBattles && Services.BattleProtection.Protector(permanent) is { } protector
                         && validator.CanAttackPlayer(protector, active)) result.Add(permanent);
                 }
                 else if (validator.CanAttackPlaneswalker(permanent, active)) result.Add(permanent);

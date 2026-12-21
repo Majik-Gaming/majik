@@ -521,7 +521,8 @@ public sealed class CombatState
         ArgumentNullException.ThrowIfNull(creature);
         var data = _data;
         var self = creature.Ref;
-        if (data.Attacks.Any(a => a.Attacker == self)) return false;
+        // Fresh entrants have never attacked, so a batch does not rescan the growing attack list.
+        if (data.EverAttacking.ContainsKey(self) && data.Attacks.Any(a => a.Attacker == self)) return false;
         var attack = new Attack(self, target, declared)
         {
             FirstDeclarationOfTurn = declared && !creature.AttackedOnTurn(Game.TurnNumber),
