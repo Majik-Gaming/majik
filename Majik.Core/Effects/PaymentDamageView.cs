@@ -9,8 +9,22 @@ using Majik.Core.Zones;
 namespace Majik.Core.Effects;
 
 /// <summary>The facts available when a replacement reads a hypothetical damage event.</summary>
-internal sealed record PaymentDamageView(Player Payer, int Life, Lazy<ManaCharacteristics?> LayerView)
+internal sealed record PaymentDamageView(Player Payer, int Life, Lazy<ManaCharacteristics?> LayerView,
+    IReadOnlySet<ICard> Departed, bool OpaqueCost)
 {
+    internal bool GrantSurvives(Permanent? source, Player player) =>
+        !OpaqueCost && (source is null ? Departed.Count == 0 : !Departed.Contains(source)
+            && (!Payments.ManaPaymentState.HasTypeEffects(Payer) || Controls(player, source)));
+
+    // CR 702.16e. A live quality is only safe to rely on when the projected
+    // source still has it. Unknown characteristics cannot prevent a hit.
+    internal bool RetainsType(object source, CardType type) =>
+        source is DamageSourceInfo { LastKnown: not null }
+        || Rules.ProtectionQuality.Characteristics.Card(source) is not Permanent permanent
+        || !Payments.ManaPaymentState.HasTypeEffects(Payer) || LayerView.Value is not { } projection
+        || projection.IsKnown(permanent.Ref, CharacteristicSet.Types)
+            && projection.View.TryGet(permanent.Ref, out var row) && row.Types.Contains(type);
+
     internal int LifeOf(Player player) => ReferenceEquals(Payer, player) ? Life : player.LifeTotal;
 
     internal bool Controls(Player player, Permanent source) =>

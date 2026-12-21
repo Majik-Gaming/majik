@@ -891,7 +891,7 @@ public sealed class ReplacementBus
     // CR 605.4a, 614–616. Each ordering retains its own life loss and shield use.
     // The temporary damage group reads reservations without consuming live effects.
     internal IEnumerable<PaymentDamagePath?> PreviewPaymentDamage(DamageIntent hit, PaymentDamageView view,
-        IReadOnlySet<ICard> departed, PaymentDamagePath prefix, int depth = 0)
+        PaymentDamagePath prefix, int depth = 0)
     {
         if (depth >= StepsPerEvent)
         {
@@ -900,6 +900,7 @@ public sealed class ReplacementBus
         }
         // CR 702.16e. Protection is a standing rule, absent from _effects.
         // Use ApplicableNow for it as well, including CR 615.12 suppression.
+        hit = hit with { PaymentView = view };
         if (!Has<DamageIntent>() && !ProtectionDamagePrevention.Instance.Applies(hit, []))
         {
             var loss = PreviewDamageLife(hit, view.Payer);
@@ -912,7 +913,7 @@ public sealed class ReplacementBus
         for (var i = 0; i < _effects.Count; i++)
         {
             if (_effects[i] is not IReplacementEffect<DamageIntent> effect) continue;
-            if (effect is IReplacementSource { Source: { } source } && departed.Contains(source))
+            if (effect is IReplacementSource { Source: { } source } && view.Departed.Contains(source))
                 group.ReserveUse(effect, static () => { });
             else if (prefix.ShieldUse.TryGetValue(i, out var spent))
             {
@@ -921,7 +922,7 @@ public sealed class ReplacementBus
             }
         }
 
-        hit = hit with { Group = group, PaymentView = view };
+        hit = hit with { Group = group };
         // An identical resulting hit can still spend different amounts from
         // individual pools. Only coalesce once that footprint is known.
         var preserveUseOrder = _effects.OfType<IReplacementEffect<DamageIntent>>()
@@ -944,7 +945,7 @@ public sealed class ReplacementBus
             switch (remaining.Aftermath)
             {
                 case DamageIntent returned:
-                    foreach (var result in PreviewPaymentDamage(returned, view with { Life = view.Life - loss }, departed, path, depth + 1))
+                    foreach (var result in PreviewPaymentDamage(returned, view with { Life = view.Life - loss }, path, depth + 1))
                         yield return result;
                     break;
                 case LifeGainIntent gain when ReferenceEquals(gain.Target, view.Payer):

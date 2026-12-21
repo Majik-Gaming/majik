@@ -498,7 +498,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         foreach (var path in DamagePaths)
         {
             var outcomes = Payer.Replacements is { } bus
-                ? bus.PreviewPaymentDamage(hit, ViewFor(path), Unavailable, path)
+                ? bus.PreviewPaymentDamage(hit, ViewFor(path), path)
                 : [path with { LifeLost = path.LifeLost + (ReplacementBus.PaymentLifeLost(hit, Payer) ?? 0) }];
             foreach (var outcome in outcomes)
             {
@@ -525,7 +525,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     {
         var prefix = this with { RiderDamage = path.LifeLost };
         return new(Payer, prefix.Life - prefix.Damage,
-            new Lazy<ManaCharacteristics?>(() => prefix.CharacteristicView(Sublayer.Type, needsBoardFacts: true)));
+            new Lazy<ManaCharacteristics?>(() => prefix.CharacteristicView(Sublayer.Type, needsBoardFacts: true)),
+            Unavailable, !ReservedByOpaqueCost.IsEmpty);
     }
 
     private ManaPaymentState ChangeCounter(ICard source, CounterType type, int delta)
