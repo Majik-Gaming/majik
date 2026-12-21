@@ -6,6 +6,7 @@ using Majik.Core.Keywords;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -16,6 +17,20 @@ namespace Majik.Core.Api.Tests.Families;
 
 public sealed class PrintedCopyInstructionsInAGameTests
 {
+    [Fact]
+    public async Task UnpaidOffspringDoesNotTriggerOnEntry()
+    {
+        using var game = new TestGame();
+        var mouse = (Creature)game.Place(game.Alice, "Manifold Mouse", ZoneType.Hand);
+        var events = game.Record<TriggeredAbilityTriggeredEvent>();
+        game.PushSpell(game.Alice, mouse);
+        await game.Services.Resolver.ResolveTopAsync(game.Services.Stack);
+
+        mouse.Zone.Should().Be(ZoneType.Battlefield);
+        events.Select(e => e.Ability).OfType<TriggeredAbility>().Should().NotContain(e => e.KeywordName == "Offspring",
+            "CR 603.4 and 702.175a: an unpaid Offspring ability does not fire");
+    }
+
     [Fact]
     public async Task CopyingReliquaryTowerRemovesTheCopiersHandSizeLimit()
     {
@@ -154,11 +169,12 @@ public sealed class PrintedCopyInstructionsInAGameTests
     public async Task PaidOffspringUsesTheDepartedParentsLastCopiableDefinition()
     {
         using var game = new TestGame();
-        // Start with the paid Mouse spell on the stack. Its move, waiting trigger, copy effect,
-        // departure and the offspring's activation all run in the same game.
-        var mouse = (Creature)game.Place(game.Alice, "Manifold Mouse", ZoneType.Stack);
-        ManifoldMouseFactory.BuildOffspringCost(mouse).Pay(game.Alice).Should().BeTrue();
-        game.Services.Zones.MoveCard(mouse, ZoneType.Stack, ZoneType.Battlefield);
+        var events = game.Record<TriggeredAbilityTriggeredEvent>();
+        var mouse = (Creature)game.Game.CreateCard(game.Alice, "Manifold Mouse");
+        game.PushSpell(game.Alice, mouse);
+        game.AddMana(game.Alice, "3R");
+        TestPayments.PayCast(game.Alice, mouse, ManifoldMouseFactory.BuildOffspringCost(mouse)).Paid.Should().BeTrue();
+        await game.Services.Resolver.ResolveTopAsync(game.Services.Stack);
         var definition = CardDefinition.Creature("Unregistered parent", "{R}", 3, 3)
             .Activated(static costs => costs.Mana("{R}"), static _ => { },
                 EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(3), QuantityDef.Of(0))).Build();
@@ -166,7 +182,10 @@ public sealed class PrintedCopyInstructionsInAGameTests
         CopyEffects.RegisterCopy(game.Services.Effects, mouse, donor);
         var parentObject = mouse.Ref;
         game.Services.Zones.MoveCard(mouse, ZoneType.Battlefield, ZoneType.Graveyard);
-        game.Services.Zones.MoveCard(mouse, ZoneType.Graveyard, ZoneType.Hand);
+        game.Services.Zones.MoveCard(mouse, ZoneType.Graveyard, ZoneType.Battlefield);
+        mouse.Ref.Should().NotBe(parentObject);
+        events.Select(e => e.Ability).OfType<TriggeredAbility>()
+            .Should().ContainSingle(e => e.KeywordName == "Offspring").Which.SourceObject.Should().Be(parentObject);
         var sim = Majik.Core.Simulation.GameStateCloner.Clone(game.Players);
         var alice = sim.PlayerFor(game.Alice);
         using (alice.Game!.EnterScope())
@@ -176,7 +195,7 @@ public sealed class PrintedCopyInstructionsInAGameTests
             simulatedCopy.Definition.Should().BeSameAs(definition);
             simulatedCopy.Abilities.OfType<ActivatedAbility>().Single().Source.Should().BeSameAs(simulatedCopy);
         }
-        game.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+        game.Alice.Zones.Battlefield.GetCards().Should().ContainSingle().Which.Should().BeSameAs(mouse);
         await game.ResolveAsync();
 
         var token = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Single(c => c.IsToken);

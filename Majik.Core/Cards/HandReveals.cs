@@ -1,5 +1,6 @@
 using System.Runtime.CompilerServices;
 using Majik.Core.Players;
+using Majik.Core.Stack;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Cards;
@@ -29,6 +30,10 @@ public static class HandReveals
     /// <summary>Reveal <paramref name="cards"/> to every player until the
     /// returned scope is disposed (or each card leaves its hand).</summary>
     public static IDisposable RevealToAll(IEnumerable<ICard> cards) => HiddenZoneReveals.Show(cards, ZoneType.Hand);
+
+    // CR 701.20a — the proposal and committed spell share the same reveal identity.
+    internal static void RevealForCast(ICard card, CastReveal cast) =>
+        HiddenZoneReveals.Show([card], ZoneType.Hand, cast: cast);
 
     /// <summary>Let <paramref name="viewer"/> look at <paramref name="cards"/>
     /// until the returned scope is disposed (or each card leaves
@@ -66,13 +71,14 @@ public static class HandReveals
 /// <summary>CR 701.20. A scoped reveal or private look follows the object in its original zone.</summary>
 internal static class HiddenZoneReveals
 {
-    internal sealed class Grant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving)
+    internal sealed class Grant(ZoneType zone, IReadOnlyCollection<Player>? viewers, Guid? resolving, CastReveal? cast = null)
     {
         public IReadOnlyCollection<Player>? Viewers => viewers; // null shows the card to every player
         public bool Live(ICard card) => card.Zone == zone
-            && (resolving is null || card.Owner?.Game?.Services.Stack.CurrentlyResolvingEntryId == resolving);
+            && (resolving is null || card.Owner?.Game?.Services.Stack.CurrentlyResolvingEntryId == resolving)
+            && (cast is null || card.Owner?.Game?.Services.Stack.HoldsCast(cast) == true);
         public Grant ForCopy(IReadOnlyDictionary<Player, Player> players) =>
-            new(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving);
+            new(zone, viewers?.Where(players.ContainsKey).Select(p => players[p]).ToArray(), resolving, cast);
     }
 
     // One grant per instruction. Another reveal of the same physical card (CR 701.20c)
@@ -95,10 +101,10 @@ internal static class HiddenZoneReveals
     private static List<Grant>? Read(ICard card) => card is Card concrete ? concrete.Reveals
         : HandReveals.Lists.TryGetValue(card, out var grants) ? grants : null;
 
-    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null)
+    internal static Scope Show(IEnumerable<ICard> cards, ZoneType zone, IReadOnlyCollection<Player>? viewers = null, Guid? resolving = null, CastReveal? cast = null)
     {
         ArgumentNullException.ThrowIfNull(cards);
-        var grant = new Grant(zone, viewers, resolving);
+        var grant = new Grant(zone, viewers, resolving, cast);
         var added = new List<List<Grant>>();
         foreach (var card in cards)
         {

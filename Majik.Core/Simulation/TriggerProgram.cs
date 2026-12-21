@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Globalization;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -172,6 +174,16 @@ internal abstract record TriggerProgram
         }
     }
 
+    internal sealed record OffspringProgram(Costs.OffspringPayment Payment) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+        internal override bool HasInterveningIf => true;
+        internal override int Targets => 0;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            OffspringAbility.Build((Permanent)bearer, builtFor, Payment, identity);
+    }
+
     internal sealed record WardProgram(WardTriggerWiring.WardTriggerKind Kind, WardTriggerWiring.WardPayment Payment,
         ValueObjects.ManaCost? Mana = null, int Amount = 0) : TriggerProgram
     {
@@ -232,7 +244,22 @@ internal abstract record TriggerProgram
         internal override bool HasInterveningIf => Frame.If is not null;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Frame.Build((ICard)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)), Optional);
+            Frame.Build((ICard)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)), this);
+    }
+
+    // CR 603.3c, 700.2b: keys belong to the registered ability and each mode's printed position.
+    // Firings, including ones rebuilt in a fork, keep the registration's keys.
+    internal sealed record ModeHistoryFrameProgram : FrameProgram
+    {
+        internal ImmutableArray<AbilityUseKey> ModeKeys { get; }
+
+        internal ModeHistoryFrameProgram(Definitions.TriggeredAbilityDef frame, Guid ability, int modes) : base(frame)
+        {
+            var keys = ImmutableArray.CreateBuilder<AbilityUseKey>(modes);
+            for (var index = 0; index < modes; index++)
+                keys.Add(new AbilityUseKey("Trigger mode " + index.ToString(CultureInfo.InvariantCulture), Ability: ability));
+            ModeKeys = keys.MoveToImmutable();
+        }
     }
 
     // CR 603.5: keep the original question in the program when this firing is restored.

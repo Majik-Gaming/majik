@@ -97,6 +97,37 @@ public class SpellCopyEffectsTests
     }
 
     [Fact]
+    public async Task KeepTargetsPolicy_CopiesForTheEffectsController_WithoutOfferingNewTargets()
+    {
+        var bolt = _game.Place(_alice, "Lightning Bolt", ZoneType.Hand);
+        _game.AddMana(_alice, "R");
+        _game.Script(_alice).QueueTargets([_bob]);
+        (await _game.CastAsync(_alice, bolt)).Should().BeTrue();
+        var original = (Majik.Core.Spells.Spell)_stack.Top!;
+        original.RetargetRequests.Should().NotBeEmpty();
+
+        var castCount = 0;
+        _game.Services.EventBus.Subscribe<SpellCastEvent>(_ => castCount++);
+        var copier = new RecordingAgent(_alice);
+        var rc = ResolutionContext.For(_bob, copier, Ctx(), null);
+        await SpellCopier.PushCopyAsync(rc, _stack, original, SpellCopyTargetPolicy.Keep, _bob);
+
+        copier.Offered.Should().BeNull("the copying effect keeps the original target under CR 707.10");
+        var copy = (Majik.Core.Spells.Spell)_stack.Top!;
+        copy.Controller.Should().BeSameAs(_bob);
+        copy.ChosenTargets.Should().Equal(_bob);
+        original.ChosenTargets.Should().Equal(_bob);
+        castCount.Should().Be(0, "putting a spell copy on the stack is not a cast");
+
+        await _resolver.ResolveTopAsync(_stack, game: Ctx());
+        _bob.LifeTotal.Should().Be(17);
+        _alice.LifeTotal.Should().Be(20);
+        _stack.Top.Should().BeSameAs(original);
+        bolt.Owner.Should().BeSameAs(_alice);
+        bolt.Zone.Should().Be(ZoneType.Stack);
+    }
+
+    [Fact]
     public async Task CopyRetarget_ThatChangesTheNumberOfTargets_KeepsTheSlot()
     {
         var grapeshot = _game.Place(_alice, "Grapeshot", ZoneType.Hand);
@@ -121,9 +152,8 @@ public class SpellCopyEffectsTests
 
     /// <summary>
     /// Guard over every copy source: an effect that copies a spell goes
-    /// through <see cref="SpellCopier.PushCopyAsync"/>, so its copy's
-    /// controller is offered new targets from the live pool and the copy's
-    /// effects are built for its own targets. Copies are built only in
+    /// through <see cref="SpellCopier.PushCopyAsync"/>, which applies the effect's
+    /// target policy and builds the copy's effects for its own targets. Copies are built only in
     /// <c>SpellCopier</c>.
     /// </summary>
     [Fact]

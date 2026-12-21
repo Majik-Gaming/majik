@@ -32,12 +32,12 @@ namespace Majik.Core.CardData.Factories;
 /// as <see cref="ElectrostaticFieldFactory"/> for the cast-damage trigger and
 /// <see cref="ManifoldMouseFactory"/> for Offspring).
 ///
-/// ## Offspring {2} (CR 702.169)
+/// ## Offspring {2} (CR 702.175)
 ///
 /// Wired through the generic Offspring keyword subsystem:
 /// <see cref="OffspringAdditionalCost"/> (the optional additional cast cost,
-/// CR 702.169a — drains {2} and stamps <see cref="Card.WasOffspringPaid"/>) +
-/// <see cref="OffspringAbility.Attach"/> (the ETB trigger, CR 702.169b — when
+/// CR 702.175a — drains {2} and stamps <see cref="Card.WasOffspringPaid"/>) +
+/// <see cref="OffspringAbility.Attach"/> (the ETB trigger, CR 702.175a — when
 /// this creature enters, if its Offspring cost was paid, create a 1/1 token
 /// copy of it). The caller layers <see cref="BuildOffspringCost"/> onto the
 /// cast via <see cref="Majik.Core.Game.SpellCastFlow"/>'s <c>additionalCosts</c>
@@ -82,7 +82,7 @@ public static class CoruscationMageFactory
     /// <summary>CR 119 — fixed 1 damage to each opponent per noncreature cast.</summary>
     public const int DamageAmount = 1;
 
-    /// <summary>CR 702.169 — the Offspring additional cost ({2}). Exposed so
+    /// <summary>CR 702.175 — the Offspring additional cost ({2}). Exposed so
     /// callers build the cost without hard-coding the value.</summary>
     public static ManaCost OffspringCost => ManaCost.Parse(OffspringCostText);
 
@@ -122,10 +122,10 @@ public static class CoruscationMageFactory
         var card = (Creature)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = card;
 
-        // Offspring {2} ETB token-copy (CR 702.169b).
-        OffspringAbility.Attach(card, triggers);
+        // Offspring {2} ETB token-copy (CR 702.175a).
+        OffspringAbility.Attach(card, triggers, OffspringCost);
 
-        // CR 702.169 — expose the keyword marker so the keyword scan surface is
+        // CR 702.175 — expose the keyword marker so the keyword scan surface is
         // uniform (same shape as Manifold Mouse). The "{cost}" rider is carried
         // by the OffspringAdditionalCost the caller layers onto the cast.
         card.AddAbility(new KeywordAbility("Offspring", card, owner, arg: 2));

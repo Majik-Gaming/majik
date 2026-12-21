@@ -152,6 +152,6 @@ public sealed class PrintedAdditionalCostWordingsTests
         cost.Pay(alice).Should().BeTrue();
         var paid = ((OneOfAdditionalCost)cost).Paid.Should().BeOfType<BeholdAdditionalCost>().Subject;
         paid.Beheld.Should().BeSameAs(other, "the Lurker is beheld, not the Aspirant being cast");
-        other.Zone.Should().Be(ZoneType.Hand, "beholding moves nothing (CR 701.62)");
+        other.Zone.Should().Be(ZoneType.Hand, "beholding moves nothing (CR 701.4)");
     }
 }

@@ -28,6 +28,7 @@ public class Spell : ISpell, IHoldsObjects
     public DateTime Timestamp { get; }
     public ICard Card { get; }
     internal SpellProgram? Program { get; set; }
+    internal CastReveal? CastReveal { get; set; }
     internal ModalResolution? ModalPlay { get; set; }
     public IReadOnlyList<ITarget> Targets => _targets.AsReadOnly();
     public IReadOnlyList<ICost> Costs => _costs.AsReadOnly();
