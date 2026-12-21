@@ -1,0 +1,6 @@
+card	line	proved by	text
+Frenzied Arynx	hash	f0f9c8bc062789d6	
+Frenzied Arynx	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G} Creature — Cat Beast 3/3
+Frenzied Arynx	1	family:riot(this)	Riot
+Frenzied Arynx	2	family:combat-keyword(trample)	Trample
+Frenzied Arynx	3	family:pump-until-end-of-turn(fixed-self-power;3;0;{4}{R}{G})	{4}{R}{G}: This creature gets +3/+0 until end of turn.

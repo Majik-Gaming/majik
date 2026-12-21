@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	entry-basic-land-search	Baseline	passed	DragonstormEntryInAGameTests.EveryReadingSearchesForUpToTwoTappedBasics	-
+triggered	entry-basic-land-search	ControlChange	passed	DragonstormEntryInAGameTests.AThirdSeatControllerSearchesTheirLibraryAndReturnsTheSourceToItsOwner	-
+triggered	entry-basic-land-search	LastKnownInformation	passed	DragonstormEntryInAGameTests.TheSearchResolvesAfterTheEnchantmentLeaves	-
+triggered	entry-basic-land-search	ThreeSeats	passed	DragonstormEntryInAGameTests.AThirdSeatControllerSearchesTheirLibraryAndReturnsTheSourceToItsOwner	-
+triggered	entry-basic-land-search	Replacement	passed	DragonstormEntryInAGameTests.EachInstructionAwaitsTheReplacementOfItsOwnMove	-
+triggered	entry-basic-land-search	Copy	passed	DragonstormEntryInAGameTests.ATokenCopySearchesAndReturnsAsItsOwnObject	-

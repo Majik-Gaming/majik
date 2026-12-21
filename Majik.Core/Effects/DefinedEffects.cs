@@ -325,7 +325,9 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
 
     Player? IDefinedEffect.You => _you ?? _anchor?.Controller ?? _anchor?.Owner;
 
-    internal bool AffectsNextBattlefieldObject => _tracking == ObjectTracking.NextBattlefieldObject;
+    internal bool FollowsOntoBattlefieldFrom(ZoneType from) =>
+        _tracking == ObjectTracking.NextBattlefieldObject
+        || _tracking == ObjectTracking.CommittedSpell && from == ZoneType.Stack;
 
     public override Layer Layer => _layer;
     public override Permanent? Source => _fromItself ? _anchor : null;

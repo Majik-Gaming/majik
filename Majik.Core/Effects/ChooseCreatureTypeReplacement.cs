@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardData;
+using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
@@ -31,7 +32,14 @@ public sealed class CreatureTypeChoice
 
     /// <summary>Record <paramref name="name"/> for the object now entering
     /// (asked by the entering replacement, before or as the move commits).</summary>
-    public void Choose(string name) => _card.ChoicesToWrite.CreatureType = name;
+    public void Choose(string name) => Choose(name, default);
+
+    internal void Choose(string name, Layers.Timestamp copyEffect)
+    {
+        var choice = _card.ChoicesToWrite;
+        choice.CreatureType = name;
+        choice.CreatureTypeCopyEffect = copyEffect;
+    }
 
     /// <summary>The entering object gets no type (it could not be asked).</summary>
     public void Clear()
@@ -284,6 +292,7 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
     private readonly bool _againstOpponents;
     private readonly ZoneService? _zones;
     private readonly Func<ZoneMoveIntent, string, Player, ZoneMoveIntent>? _asItEnters;
+    private Layers.Timestamp _copyEffect;
 
     /// <param name="againstOpponents">True when the chosen type is hurt (Plague
     /// Engineer): the bot ranks the opponents' types first.</param>
@@ -306,6 +315,11 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
     public object? Tag => this;
     public bool RequiresChoice => true;
 
+    internal ReplacementBus? SynchronousChoices { get; init; }
+    public bool AsksOnEveryPath => SynchronousChoices is not null;
+
+    internal void StampCopy(Layers.Timestamp copyEffect) => _copyEffect = copyEffect;
+
     public bool Applies(ZoneMoveIntent intent, IReadOnlyList<object> history) =>
         ReferenceEquals(intent.Card, _card)
         && intent.ToZone == ZoneType.Battlefield
@@ -319,7 +333,18 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
     public ZoneMoveIntent? Replace(ZoneMoveIntent intent, IReadOnlyList<object> history)
     {
         _choice.Clear();
-        _zones?.ReportChoiceSkipped(_card, this);
+        if (SynchronousChoices?.AskNow is not { } askNow || (intent.Controller ?? _card.Owner) is not { } chooser
+            || PlayerDecisions.Of(chooser) is not { } decisions || !decisions.IsSeated(chooser))
+        {
+            _zones?.ReportChoiceSkipped(_card, this);
+            return intent;
+        }
+
+        askNow(async ct =>
+        {
+            intent = await ChooseAsync(intent, chooser, decisions, view: null, ct).ConfigureAwait(false);
+            return true;
+        });
         return intent;
     }
 
@@ -336,6 +361,12 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
             return intent;
         }
 
+        return await ChooseAsync(intent, chooser, decisions, ctx.Game, ctx.Ct).ConfigureAwait(false);
+    }
+
+    private async ValueTask<ZoneMoveIntent> ChooseAsync(ZoneMoveIntent intent, Player chooser, IDecisions decisions,
+        Game.GameContext? view, CancellationToken ct)
+    {
         var ranked = CreatureTypes.Ranked(chooser, _players(), _againstOpponents);
         var req = new ChoiceRequest(
             ChoiceKind.PickOne,
@@ -344,9 +375,9 @@ public sealed class ChooseCreatureTypeReplacement : IReplacementEffect<ZoneMoveI
             Candidates: ranked.Select(n => (object)new CreatureTypeOption(n)).ToList(),
             Intent: _againstOpponents ? BotIntent.Removal : BotIntent.Buff);
         var picked = await decisions.Ask(
-            Majik.Core.Decisions.DeclarativeChoice.Of(chooser, ctx.Game, req), ctx.Ct).ConfigureAwait(false);
+            DeclarativeChoice.Of(chooser, view, req), ct).ConfigureAwait(false);
         var type = ((CreatureTypeOption)picked[0]).Name;
-        _choice.Choose(type);
+        _choice.Choose(type, _copyEffect);
         // CR 614.12, 614.1c — what the choice decides about the entry itself
         // (counters it enters with) is applied to the same move.
         if (_asItEnters is not null) intent = _asItEnters(intent, type, chooser);

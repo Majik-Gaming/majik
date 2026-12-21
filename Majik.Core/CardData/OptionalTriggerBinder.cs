@@ -11,13 +11,13 @@ namespace Majik.Core.CardData;
 /// #4141 — CR 603.5: "When/Whenever/At …, you may …" is an optional triggered
 /// ability; its controller chooses as it resolves whether to do it. A card's
 /// trigger asks through <see cref="TriggeredAbility.OptionalPrompt"/>, the one
-/// asking site in <see cref="TriggeredAbility"/>; on a no, nothing happens.
+/// outer asking site in <see cref="TriggeredAbility"/>; on a no, nothing happens.
 ///
 /// This binder gives that prompt to a card whose Oracle text has exactly one
 /// triggered ability and whose instruction starts with "you may" (not "you may
 /// pay", which is asked as a payment, CR 118.3). Each legacy trigger built
 /// for that line gets the prompt: one line can be several trigger objects
-/// ("enters or attacks"). Typed resolution payments supply their own question.
+/// ("enters or attacks"). Typed instructions can supply their own choice or payment.
 /// A card that asks in its own body is
 /// listed in <see cref="AsksInItsBody"/> so it is not asked twice. Cards with
 /// more triggers, or "you may pay", are covered by hand and listed by
@@ -79,13 +79,15 @@ public static class OptionalTriggerBinder
         return n;
     }
 
-    // CR 118.12, 603.5: the narrow typed discard-and-draw frame already
-    // offers its discard as a resolution payment to the triggering controller.
+    // CR 603.5, 608.2d: these typed instructions offer the controller a choice during resolution.
     internal static bool UsesOuterPrompt(TriggeredAbility trigger) =>
-        IsForAPrintedLine(trigger) && !OffersItsOwnPayment(trigger);
+        IsForAPrintedLine(trigger) && !OffersItsOwnResolutionChoice(trigger);
 
-    internal static bool OffersItsOwnPayment(TriggeredAbility trigger) =>
-        trigger.Program is TriggerProgram.FrameProgram { Frame.Effect: EffectDef.OptionalDiscardDraw };
+    internal static bool OffersItsOwnResolutionChoice(TriggeredAbility trigger) =>
+        trigger.Program is TriggerProgram.FrameProgram
+        {
+            Frame.Effect: EffectDef.OptionalDiscardDraw or EffectDef.MayPutPermanentFromHandWithinDamage,
+        };
 
     /// <summary>True for a trigger built for a printed trigger line: not a
     /// delayed trigger, and not one a keyword's builder made (evoke's

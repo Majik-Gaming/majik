@@ -449,6 +449,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     private static TriggeredLineProof Proof() => new();
 
+    public static bool Plays(CardEntity card, PrintedLine line) => DragonstormEntryInAGameTests.PlaysLine(card, line);
+
     // ── Baseline ────────────────────────────────────────────────────────
 
     public static TheoryData<string, string?> Readings()
