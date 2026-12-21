@@ -730,6 +730,11 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
     Push-Location -LiteralPath $coreDir
     try { $out = & $wrapper --full 'from a session' -- $stubDotnet test 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
     Assert ($code -eq 0) "and --full works from a PowerShell session: exit $code, $out"
+    $out = & $wrapper --full -- $stubDotnet test $core 2>&1
+    Assert ($LASTEXITCODE -eq 2 -and "$out" -match 'needs a reason') "a session that gives no reason is refused: exit $LASTEXITCODE, $out"
+    $session = "& '$wrapper' --full r -- '$stubDotnet' test '$core' *> `$null; exit `$LASTEXITCODE"
+    & powershell -NoProfile -ExecutionPolicy Bypass -Command $session
+    Assert ($LASTEXITCODE -eq 0) "Windows PowerShell runs a full run with its output redirected: exit $LASTEXITCODE"
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
 
     Write-Host '--light is refused for a test run'

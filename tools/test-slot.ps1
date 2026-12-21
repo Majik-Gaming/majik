@@ -714,7 +714,9 @@ $ownsProcess = $false   # true when this process exists to run this script
 $typed = @(Get-TypedArgument $args)
 if (-not $ownsProcess) {
     # Called from a PowerShell session: run in a process of our own, which can go
-    # into a job object without taking the session with it.
+    # into a job object without taking the session with it. Windows PowerShell
+    # turns a child's redirected stderr into an error, which "Stop" would throw.
+    $ErrorActionPreference = 'Continue'
     & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @typed
     exit $LASTEXITCODE
 }
@@ -730,7 +732,8 @@ while ($next -lt $typed.Count -and $typed[$next] -match '^(?:-?-(Light)|(?:-(Slo
     if (-not $value) { $next++; $value = $typed[$next] }
     if ($option -eq 'Full') {
         $fullReason = ([string]$value).Trim()
-        if (-not $fullReason -or $fullReason.StartsWith('-')) {
+        # From a PowerShell session "--" is consumed, so a missing reason takes the command.
+        if (-not $fullReason -or $fullReason.StartsWith('-') -or $fullReason -match '(^|[\\/])dotnet(\.\w+)?$') {
             Stop-Usage '--full needs a reason: --full "<why the whole suite must run>"' 2
         }
     }
