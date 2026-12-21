@@ -1,4 +1,5 @@
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
@@ -11,7 +12,7 @@ namespace Majik.Core.Definitions;
 /// replacement it makes (<see cref="AsEntersChoiceReplacement"/>) asks the controller through the
 /// existing pick-one decision. A choice of a creature offers what <see cref="Among"/> picks; a
 /// choice of a card type ("choose artifact, creature, enchantment, instant, or sorcery") offers
-/// the printed <see cref="CardTypes"/>. The other slots are not built yet.
+/// the printed <see cref="CardTypes"/>. A creature type choice uses the shared creature type replacement (CR 205.3m).
 /// </summary>
 public sealed record AsEntersChoiceDef : FrameDef
 {
@@ -32,6 +33,12 @@ public sealed record AsEntersChoiceDef : FrameDef
         Slot = ChoiceSlot.CardType;
         CardTypes = cardTypes;
         Prompt = prompt;
+    }
+
+    internal AsEntersChoiceDef()
+    {
+        Slot = ChoiceSlot.CreatureType;
+        Prompt = "Choose a creature type.";
     }
 
     internal AsEntersChoiceDef(Seq<EntryAnchor> anchorWords, string prompt)
@@ -58,8 +65,18 @@ public sealed record AsEntersChoiceDef : FrameDef
 
     internal override void Materialize(FrameBuildContext context)
     {
-        // Fail closed: the other slots offer other candidates (creature types, names, colours)
-        // and come with the first card that needs one.
+        if (Slot == ChoiceSlot.CreatureType && Among is null)
+        {
+            var services = context.Build.Services;
+            context.Replace(new ChooseCreatureTypeReplacement(context.Card, new CreatureTypeChoice(context.Card),
+                services.Players, againstOpponents: false, services.Zones)
+            {
+                SynchronousChoices = services.Replacements,
+            });
+            return;
+        }
+
+        // Fail closed for the slots that do not yet have a candidate source.
         if (Slot switch
             {
                 ChoiceSlot.Creature => Among is null,

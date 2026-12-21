@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
@@ -33,9 +35,13 @@ public sealed record CostModifierDef(
     internal CostKeyword PrintedKeyword { get; init; }
     internal bool EachSpell { get; init; }
 
-    // CR 607.2d. "Of the chosen type" reads the face's as-enters choice of a card type.
-    internal override IEnumerable<LinkDef> Reads =>
-        Filter is CostSpellFilter.ChosenType ? [new LinkDef.Chosen(ChoiceSlot.CardType)] : [];
+    // CR 607.2d. "Of the chosen type" reads this face's as-enters choice.
+    internal override IEnumerable<LinkDef> Reads => Filter switch
+    {
+        CostSpellFilter.ChosenType => [new LinkDef.Chosen(ChoiceSlot.CardType)],
+        CostSpellFilter.CreatureOfChosenType => [new LinkDef.Chosen(ChoiceSlot.CreatureType)],
+        _ => [],
+    };
 
     internal override void Materialize(FrameBuildContext context)
     {
@@ -61,6 +67,7 @@ public sealed record CostModifierDef(
         {
             null => true,
             CostSpellFilter.ChosenType => IsOfChosenType(context),
+            CostSpellFilter.CreatureOfChosenType => IsCreatureOfChosenType(context),
             CostSpellFilter.CreaturePower power => power.Matches(context.Spell, context.Caster),
             _ => Filter.Matches(context.Spell, ref colors),
         };
@@ -69,4 +76,9 @@ public sealed record CostModifierDef(
     // CR 607.2d, 400.7 — the choice this object made as it entered; with none made, nothing is of it.
     private static bool IsOfChosenType(in CostModifierContext context) =>
         (context.Source as Card)?.ChoicesMade?.CardType is { } chosen && CurrentTypes.HasType(context.Spell, chosen);
+
+    private static bool IsCreatureOfChosenType(in CostModifierContext context) =>
+        context.Source is Card { ChoicesMade: { CreatureType: { } name } choice }
+        && choice.CreatureTypeCopyEffect == context.CopyEffect && CreatureTypes.ToSubtype(name) is { } chosen
+        && CurrentTypes.HasType(context.Spell, CardType.Creature) && CurrentTypes.HasSubtype(context.Spell, chosen);
 }

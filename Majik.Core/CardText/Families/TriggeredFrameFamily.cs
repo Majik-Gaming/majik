@@ -59,6 +59,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
+            // A non-self entry spelled "When" is proved with the Dragon return only. Check
+            // the complete frame so optional and ordered effects use the same boundary.
+            if ((read.Node.When is TriggerDef.ObjectEnters { SaysWhen: true }
+                    || read.Node.Effect is EffectDef.ReturnSelfToOwnersHand)
+                && !DragonEntryReturnPartition.Matches(read.Node)) continue;
             if (hasX && !ArtifactManaValueAttackPartition.Matches(read.Node) && read.Node.Effect is not EffectDef.DealDamage { Dealer: Affected.TriggeringPermanent,
                     Amount: QuantityDef.CountOf }) continue;
             if (found is { } first && first.Node != read.Node)
@@ -125,6 +130,11 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
             var frame = new TriggeredAbilityDef(trigger, opponentDamage);
             return TriggeredLineFamily.IsFilteredCastOpponentDamage(frame) ? (frame, []) : null;
+        }
+        if (trigger is TriggerDef.YourCreatureSubtypeGroupHitsAPlayer)
+        {
+            if (word is not null || condition is not null || effect != GroupedDamageHandEntryPartition.Instruction) return null;
+            return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
         }
         if (effect.StartsWith(OptionalDiscard, StringComparison.Ordinal))
         {
@@ -201,6 +211,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         renderer.UseTargets([.. node.Targets]);
         var effect = (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
+            ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (node.Effect is EffectDef.GainControl control
                 ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
