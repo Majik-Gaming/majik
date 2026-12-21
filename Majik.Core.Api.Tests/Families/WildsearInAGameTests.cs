@@ -8,6 +8,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
+using Majik.Core.Rules;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -471,6 +472,34 @@ public sealed partial class WildsearInAGameTests
         var after = Snapshot.Of(game);
         after[2].Library.Should().Be(before[2].Library - 1, "the cascade took the hit from its controller's library and put the five misses on the bottom");
         ScenarioKit.Unchanged(before, after, [.. others.Select(player => game.Players.ToList().IndexOf(player))]);
+    }
+
+    // The card as a commander at both table sizes, built as a player's deck is checked and played.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task StrictDeckConstructionLetsTheCascadeResolveAtBothTableSizes(int seats)
+    {
+        var repository = EmbeddedCardRepository.Shared;
+        CardPlayability.RefusedIn([Wildsear], repository, seats).Should().BeEmpty();
+        DeckCheck.Problems([new(Wildsear, 1, IsCommander: true), new("Forest", 99)], [], GameFormat.Commander, repository, seats)
+            .Should().BeEmpty();
+        var deck = new TestSeat(Deck: [Bear, Courser, .. Enumerable.Repeat("Forest", 98)], Commanders: [Wildsear]);
+        using var game = new TestGame(deck, deck, seats == 4 ? deck : null, dave: seats == 4 ? deck : null,
+            format: GameFormat.Commander, playersGame: true);
+        var you = game.Alice;
+        var casts = game.Record<SpellCastEvent>();
+        var spell = you.Zones.Library.GetCards().Single(card => card.Name == Courser);
+        game.Services.Zones.MoveCard(spell, ZoneType.Library, ZoneType.Hand);
+        game.Place(you, Wildsear);
+        game.AddMana(you, "1WW");
+
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        Cascades(game).Should().ContainSingle();
+        await ResolveSayingYes(game, you, 1);
+
+        CastNames(casts).Should().Equal([Courser, Bear]);
+        BattlefieldOf(you).Should().Contain([Wildsear, Courser, Bear]);
     }
 
     [Fact]
