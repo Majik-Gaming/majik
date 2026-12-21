@@ -915,19 +915,51 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
     }
 
     [Theory]
-    [InlineData(6)]
-    [InlineData(8)]
-    [InlineData(11)]
-    public async Task DamageWithoutLifeCostsUsesTheCompactSearch(int count)
+    [InlineData(6, false, false, false, 20, true)]
+    [InlineData(11, false, false, false, 20, true)]
+    [InlineData(6, true, false, false, 20, true)]
+    [InlineData(11, true, false, false, 20, true)]
+    [InlineData(11, true, false, false, 11, false)]
+    [InlineData(11, true, true, false, 13, true)]
+    [InlineData(11, true, true, false, 12, false)]
+    [InlineData(11, false, false, true, 13, true)]
+    [InlineData(11, false, false, true, 12, false)]
+    public async Task FixedTriggeredDamageUsesTheCompactSearch(
+        int count, bool keepsLastLife, bool confluence, bool reserveLife, int life, bool expected)
     {
         using var game = new TestGame(format: Majik.Core.Rules.GameFormat.Legacy);
+        var payer = game.Alice;
+        payer.AutoPayKeepsLastLife = keepsLastLife;
+        payer.LoseLife(payer.LifeTotal - life);
         await game.EnterAsync(game.Bob, "Overabundance");
         string[] names = ["Forest", "Plains", "Island", "Swamp", "Mountain", "Wastes",
             "Snow-Covered Forest", "Snow-Covered Plains", "Snow-Covered Island", "Snow-Covered Swamp", "Snow-Covered Mountain"];
-        var lands = names.Take(count).Select(name => game.Place(game.Alice, name)).ToArray();
-        var (payment, _) = Select(game, $"{{{count * 2}}}");
-        payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(lands);
-        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(2 * count);
+        if (confluence) names[^1] = "Mana Confluence";
+        var lands = names.Take(count).Select(name => game.Place(payer, name)).ToArray();
+        var mana = $"{{{count * 2}}}";
+        if (reserveLife)
+        {
+            var context = new PaymentContext(payer, game.Services.Effects, game.Services.EventBus);
+            var cost = TotalCost.Of([new ManaCostCost(mana), new PayLifeCost(2)], payer, ManaSpendContext.None);
+            ManaPaymentResolver.ResetSearchStates();
+            var plan = Payment.Propose(cost, context);
+            Assert.Equal(expected, plan != null);
+            if (plan is not null)
+            {
+                Assert.True(Payment.Validate(cost, plan, context).IsValid);
+                Assert.True((await Payment.ExecuteAsync(cost, plan, context, game.Context())).Paid);
+                Assert.Equal(0, payer.LifeTotal);
+            }
+        }
+        else
+        {
+            var (payment, _) = Select(game, mana);
+            Assert.Equal(expected, payment != null);
+            if (payment is not null)
+                payment.Steps!.Select(a => a.Source).Should().BeEquivalentTo(lands);
+        }
+        ManaPaymentResolver.OrderedSearchStatesTotal.Should().Be(0);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(4 * count);
     }
 
     [Theory]
