@@ -100,14 +100,8 @@ public static class Ninjutsu
         // the ability puts it from.
         if (ctx.SourceHasLeft(card)) return;
         if (card.Zone != ZoneType.Hand && !(commander && card.Zone == ZoneType.Command)) return;
-        var from = card.Zone;
-        var zones = ResolvingGame.Zones(ctx, Majik.Core.Services.ZoneServiceRegistry.Get(controller));
-        if (zones is null) return;
-
         await EntersAttacking.PutAsync(
-            ctx, card,
-            () => zones.MoveCard(card, from, ZoneType.Battlefield, controller),
-            tapped: true,
+            ctx, card, card.Zone, controller,
             defender: ctx.CostReturn?.Attacked).ConfigureAwait(false);
     }
 }
