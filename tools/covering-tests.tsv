@@ -1041,3 +1041,6 @@ Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.
 Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Optional artifact targeting and exact source duration through forks
 Majik.Core/Definitions/Effects/GainControl.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Control registration and expiry with source identity
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Effective mana value reads and one fixed attack bonus
+Majik.Core/Targeting/**	Majik.Core.Tests	class	TargetingGuards.TriggeringPlayerTargetTests	-	CR 603.3d and 608.2b: each firing retains the player and rechecks the current controller
+Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Tests	class	CardText.Families.TargetSpecSourceTests	-	typed targets retain the triggering player when generated
+Majik.Core/CardData/Factories/QuestingBeastFactory.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatAnOpponentTests	-	Questing Beast can target only the damaged player's planeswalker
