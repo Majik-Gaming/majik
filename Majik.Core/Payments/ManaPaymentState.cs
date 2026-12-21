@@ -120,7 +120,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     /// <summary>CR 605.3a, 613. Surviving type and control effects stay fixed when their
     /// sources, recipients and relevant inputs survive the declared activation costs.</summary>
-    internal static bool TypeFactsStayDuringPayment(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
+    internal static bool TypeFactsStayDuringPayment(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters,
+        IEnumerable<IManaAbility>? possibleActivations = null)
     {
         if (payer.Game is not { } game) return true;
         foreach (var effect in game.Services.Effects.RegisteredEffects)
@@ -152,7 +153,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                     || definition.Duration is DurationDef.Conditional))
                 return false;
         }
-        return !game.Services.Triggers.ManaAddedChainCanChangeDuringPayment(payer, departures);
+        return !game.Services.Triggers.ManaAddedChainCanChangeDuringPayment(payer, departures, possibleActivations);
 
         bool Independent(ContinuousEffectDef definition, ICard? source, ICard? recipient, BoundDuration? bound)
         {

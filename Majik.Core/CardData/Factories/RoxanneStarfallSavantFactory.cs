@@ -171,9 +171,7 @@ public static class RoxanneStarfallSavantFactory
         card.AddAbility(attacksTrigger);
         triggers?.RegisterTriggeredAbility(attacksTrigger);
 
-        var tapTrigger = TappedForManaAbility.ForController(card, owner,
-            static (_, mana) => mana.Source is Permanent { IsToken: true } p && CurrentTypes.HasType(p, CardType.Artifact),
-            static (_, mana) => TriggeredManaAbility.OneOfProduced(mana));
+        var tapTrigger = TappedForManaAbility.ForController(card, owner, CardType.Artifact, onlyTokens: true);
 
         card.AddAbility(tapTrigger);
         triggers?.RegisterTriggeredAbility(tapTrigger);

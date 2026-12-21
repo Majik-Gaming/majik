@@ -43,9 +43,7 @@ public static class UtopiaSprawlFactory
 
         var card = (Enchantment)CardDefinitionFactory.Build(Definition, owner);
         ColorChoice.Declare(card, chosenColor);
-        var trigger = TappedForManaAbility.ForAttachedLand(card, owner,
-            static (ability, _) => ColorChoice.LinkedColorAt((Card)ability.Source, ability.CopyEffect) is { } color
-                ? [ManaCost.OneOf(color)] : []);
+        var trigger = TappedForManaAbility.ForAttachedLandLinkedColor(card, owner);
         card.AddAbility(trigger);
         triggers?.RegisterTriggeredAbility(trigger);
 

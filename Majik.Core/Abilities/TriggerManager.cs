@@ -857,15 +857,19 @@ public class TriggerManager
     // Call after proving that the payment preserves type and control. The typed
     // added-mana listener only deposits a fixed bonus for its controller (CR
     // 605.4a). Keep order if the prefix could change the chain itself.
-    internal bool ManaAddedChainCanChangeDuringPayment(Player payer, IReadOnlySet<ICard> departures)
+    internal bool ManaAddedChainCanChangeDuringPayment(Player payer, IReadOnlySet<ICard> departures,
+        IEnumerable<IManaAbility>? possibleActivations)
     {
         AbilitiesSnapshot();
         if (_addedMana.Length == 0) return false;
-        var seesTap = false;
+        var tapSources = _tappedMana.Length == 0 ? null : possibleActivations?.Where(a => a.TapsAsCost)
+            .Select(a => a.Source).ToHashSet(ReferenceEqualityComparer.Instance);
+        var changingTap = false;
         foreach (var ability in _tappedMana)
         {
+            if (!ability.CanSeePayersTap(payer, tapSources)) continue;
             if (ability.CanRedirectOrApplyRider) return true;
-            seesTap |= ability.CanSeePayersTap(payer);
+            changingTap |= ability.CanChangeDuringPayment(departures);
         }
 
         var reachesPayer = false;
@@ -876,9 +880,10 @@ public class TriggerManager
             if (ability.Source is ICard source && departures.Contains(source)) return true;
         }
 
-        // Tap listeners and mana replacements can compute the next deposit with
-        // callbacks. A grant or suppression can change which listeners see it.
-        return reachesPayer && (seesTap || _sourceSuppressions.Count != 0
+        // Stable tap listeners are already in each activation's projected
+        // bundle, including its producer and choices. An opaque callback,
+        // replacement, grant or suppression can change that bundle.
+        return reachesPayer && (changingTap || _sourceSuppressions.Count != 0
             || payer.Game?.Services.Replacements.Has<ManaAddition>() == true
             || Layers?.ManaTriggerRegistrationMayChange == true);
     }

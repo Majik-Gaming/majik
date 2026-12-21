@@ -223,7 +223,8 @@ public sealed partial class ManaPaymentResolver
         var basicLandTypeEffects = typeEffects
             && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownDepartures: departures);
         var stableTypeEffects = typeEffects && departures is not null
-            && ManaPaymentState.TypeFactsStayDuringPayment(payer, departures, CounterSources(groups));
+            && ManaPaymentState.TypeFactsStayDuringPayment(payer, departures, CounterSources(groups),
+                groups.SelectMany(g => g.Abilities));
         // If a later condition can see a change in the layers (CR 605.3a, 613),
         // keep activation order and the identity of equally named sources.
         var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>

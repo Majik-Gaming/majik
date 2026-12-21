@@ -655,6 +655,119 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         game.Bob.ManaPool.IsEmpty.Should().BeTrue();
     }
 
+    public static TheoryData<int, ManaColor, string> FixedAndUnreachableTapListeners()
+    {
+        var cases = new TheoryData<int, ManaColor, string>();
+        foreach (var forests in new[] { 6, 8, 10, 12 })
+        foreach (var color in new[] { ManaColor.Green, ManaColor.Blue })
+        foreach (var scenario in new[] { "tapped enchanted land", "own Wake", "stolen Wake", "given Wake",
+                     "opposing Aura on own Forest", "Cub", "Roxanne" })
+            cases.Add(forests, color, scenario);
+        return cases;
+    }
+
+    [Theory]
+    [MemberData(nameof(FixedAndUnreachableTapListeners))]
+    public async Task FixedAndUnreachableTapListenersKeepEquivalentForestsGrouped(
+        int forests, ManaColor color, string scenario)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(payer, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(color);
+        var lands = Place(game, "Forest", forests);
+        var spent = lands.Select(land => land.Ref).Append(verge.Ref).ToList();
+        if (color == ManaColor.Green) spent.AddRange(Enumerable.Repeat(sun.Ref, forests));
+
+        switch (scenario)
+        {
+            case "tapped enchanted land":
+                var mountain = Place(game, "Mountain").Single();
+                mountain.Tap();
+                ((Permanent)game.Enter(payer, "Overgrowth")).AttachTo(mountain);
+                break;
+            case "own Wake":
+            case "stolen Wake":
+            case "given Wake":
+                var wake = (Permanent)game.Enter(scenario == "stolen Wake" ? game.Bob : payer, "Mirari's Wake");
+                if (scenario != "own Wake")
+                    game.Services.Effects.Register(ControlEffects.Gain(wake, scenario == "stolen Wake" ? payer : game.Bob));
+                if (scenario != "given Wake") spent.AddRange(Enumerable.Repeat(wake.Ref, forests + 1));
+                break;
+            case "opposing Aura on own Forest":
+                var aura = (Permanent)game.Enter(game.Bob, "Overgrowth");
+                aura.AttachTo(lands[0]);
+                spent.AddRange(Enumerable.Repeat(aura.Ref, 2));
+                break;
+            case "Cub":
+                Place(game, "Badgermole Cub");
+                break;
+            case "Roxanne":
+                Place(game, "Roxanne, Starfall Savant");
+                break;
+        }
+
+        var cost = $"{{{spent.Count - 1}}}{{W}}";
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(step => step.Source).Should().BeEquivalentTo(lands.Append(verge));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * forests);
+
+        if (forests != 6) return;
+        var request = TestPayments.Request(payer, cost);
+        var named = request.PlanFrom(lands.Cast<ICard>().Prepend(verge).ToArray());
+        var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo(spent);
+        payer.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task OpaqueAttachedListenerIsOnlyRelevantWhenItsLandCanProduceMana(bool canTap)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(payer, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        var forests = Place(game, "Forest", 8);
+        var enchanted = canTap ? forests[0] : Place(game, "Mountain").Single();
+        if (!canTap) enchanted.Tap();
+        var calls = 0;
+        var aura = game.Enter(game.Bob, FertileGroundFactory.Create(game.Bob, triggers: null,
+            colorPicker: () => { calls++; return ManaColor.Green; }));
+        aura.AttachTo(enchanted);
+
+        var cost = canTap ? "{17}{W}" : "{16}{W}";
+        var (payment, _) = Select(game, cost);
+        payment.Should().NotBeNull();
+        payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(forests.Append(verge));
+        var considered = payment.Steps!;
+        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null, considered)
+            .Should().Be(!canTap);
+        if (!canTap)
+        {
+            calls.Should().Be(0);
+            ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * forests.Count);
+        }
+
+        var request = TestPayments.Request(payer, cost);
+        var receipt = await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        var producers = forests.Select(forest => forest.Ref).Append(verge.Ref)
+            .Concat(Enumerable.Repeat(sun.Ref, forests.Count));
+        receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo(canTap ? producers.Append(aura.Ref) : producers);
+        payer.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
@@ -669,7 +782,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         if (aura) source.AttachTo(forest);
         else game.Services.Effects.Register(ControlEffects.Gain(source, payer));
 
-        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null).Should().BeFalse();
+        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null).Should().BeTrue();
         var request = TestPayments.Request(payer, aura ? "GGGG" : "GGG");
         var named = request.PlanFrom([forest]);
         var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
