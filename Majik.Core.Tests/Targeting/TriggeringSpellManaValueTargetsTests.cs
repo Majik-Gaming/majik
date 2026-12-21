@@ -13,6 +13,7 @@ using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Tests.Helpers;
 using Majik.Core.ValueObjects;
+using Majik.Core.Tests.Multiplayer;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -22,6 +23,74 @@ namespace Majik.Core.Tests.Targeting;
 public sealed class TriggeringSpellManaValueTargetsTests
 {
     private static TargetSpec Targets => TargetSpec.OpposingNonlandPermanentWithinCastManaValue;
+
+    [Theory]
+    [InlineData("legal", ZoneType.Hand)]
+    [InlineData("declined", ZoneType.Battlefield)]
+    [InlineData("above limit", ZoneType.Battlefield)]
+    [InlineData("blinked", ZoneType.Battlefield)]
+    public async Task AReturnEffectUsesTheBoundedTargetAndItsOwner(string choice, ZoneType destination)
+    {
+        using var game = new TestGame(carol: new());
+        var payer = game.Alice;
+        game.SetTurn(payer);
+        PlaceBearer(game, payer, new EffectDef.ReturnTargetToOwnersHand(0));
+        var target = (Permanent)game.Place(game.Carol, "Hill Giant");
+        target.ChangeController(game.Bob);
+        var higher = (Permanent)game.Place(game.Bob, "Air Elemental");
+        var offer = new TargetOffer(choice switch
+        {
+            "declined" => null,
+            "above limit" => higher,
+            _ => target,
+        });
+
+        await CastDoubleX(game, payer, 2);
+        await Announce(game, payer, offer);
+
+        Assert.Same(target, Assert.Single(Assert.Single(offer.Requests).LegalCandidates));
+        var ability = Assert.IsType<TriggeredAbility>(game.Services.Stack.Top);
+        if (choice is "legal" or "blinked")
+            Assert.Same(target, Assert.Single(Assert.Single(ability.ChosenTargets)));
+        else
+            Assert.Empty(Assert.Single(ability.ChosenTargets));
+
+        if (choice == "blinked")
+        {
+            var oldReference = target.Ref;
+            game.Leave(target, ZoneType.Exile);
+            await game.EnterAsync(game.Carol, target);
+            Assert.NotEqual(oldReference, target.Ref);
+        }
+        await game.ResolveAsync();
+
+        Assert.Equal(destination, target.Zone);
+        Assert.Equal(destination == ZoneType.Hand, game.Carol.Zones.Hand.GetCards().Contains(target));
+        Assert.DoesNotContain(target, game.Bob.Zones.Hand.GetCards());
+        Assert.Equal(ZoneType.Battlefield, higher.Zone);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Hammerhead Tyrant", 2, OpponentWordings.AnOpponent)]
+    public async Task HammerheadTyrantAtThreeSeatsOffersEitherOpponentAndReturnsToTheOwner()
+    {
+        using var game = new TestGame(carol: new());
+        var payer = game.Alice;
+        game.SetTurn(payer);
+        game.Place(payer, "Hammerhead Tyrant");
+        var bobs = game.Place(game.Bob, "Grizzly Bears");
+        var carols = (Permanent)game.Place(game.Carol, "Hill Giant");
+        game.Place(payer, "Grizzly Bears");
+        var offer = new TargetOffer(carols);
+
+        await CastDoubleX(game, payer, 2);
+        await Announce(game, payer, offer);
+        await game.ResolveAsync();
+
+        Assert.Equal(new object[] { bobs, carols }, Assert.Single(offer.Requests).LegalCandidates);
+        Assert.Contains(carols, game.Carol.Zones.Hand.GetCards());
+        Assert.Equal(ZoneType.Battlefield, bobs.Zone);
+    }
 
     [Fact]
     public async Task TheAnnouncedValueCapsWhatTheControllerIsOffered()
@@ -210,10 +279,10 @@ public sealed class TriggeringSpellManaValueTargetsTests
             game.Services.TurnState, EmbeddedCardRepository.Shared), agent);
     }
 
-    private static Permanent PlaceBearer(TestGame game, Player controller)
+    private static Permanent PlaceBearer(TestGame game, Player controller, EffectDef? effect = null)
     {
         var frame = new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null),
-            new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1), Seq.Of(Targets));
+            effect ?? new EffectDef.PutCounters(new Affected.Target(0), CounterType.PlusOnePlusOne, 1), Seq.Of(Targets));
         return (Permanent)game.Place(controller, DefinitionBuild.Build(
             CardDefinition.Creature("Cast target fixture", "{G}", 1, 1).WithAbility(frame), controller));
     }

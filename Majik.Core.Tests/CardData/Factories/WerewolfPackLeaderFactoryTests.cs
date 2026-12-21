@@ -28,8 +28,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity (name, {G}{G}, Human + Werewolf subtypes, 3/3, owner/controller).
 /// - NamedCardFactory dispatch.
 /// - Pack-tactics attack trigger present, keyed on this creature attacking.
-/// - Intervening-if: total power >= 6 -> trigger can go on stack; < 6 -> cannot.
-/// - Resolution draws exactly one card for the controller.
+/// - The intervening "if" and the draw are proved in real games (PackTacticsInAGameTests).
 /// - {3}{G} activated ability becomes base 5/3, gains trample, isn't a Human.
 /// </summary>
 [Trait("Color", "G")]
@@ -73,8 +72,7 @@ public class WerewolfPackLeaderFactoryTests
     [Fact]
     public void PackTactics_TriggerFiresOnSelfAttack()
     {
-        var leader = WerewolfPackLeaderFactory.Create(
-            _alice, triggers: null, attackingCreaturesSource: () => Array.Empty<Creature>(), effects: null);
+        var leader = WerewolfPackLeaderFactory.Create(_alice);
         leader.SetZone(ZoneType.Battlefield);
 
         var trigger = GetAttackTrigger(leader);
@@ -85,114 +83,13 @@ public class WerewolfPackLeaderFactoryTests
     [Fact]
     public void PackTactics_TriggerDoesNotFireOnOtherAttacker()
     {
-        var leader = WerewolfPackLeaderFactory.Create(
-            _alice, triggers: null, attackingCreaturesSource: () => Array.Empty<Creature>(), effects: null);
+        var leader = WerewolfPackLeaderFactory.Create(_alice);
         leader.SetZone(ZoneType.Battlefield);
         var other = MakeAttacker(_alice, 2, "Grizzly Bears");
 
         var trigger = GetAttackTrigger(leader);
         trigger.IsTriggered(new CreatureAttacksEvent(other, _bob)).Should().BeFalse(
             "pack tactics keys on Werewolf Pack Leader attacking, not other creatures.");
-    }
-
-    [Fact]
-    public void PackTactics_InterveningIf_TotalPowerSixOrGreater_AllowsStack()
-    {
-        // Leader (3) + a 3-power ally = total power 6.
-        var leader = WerewolfPackLeaderFactory.Create(_alice, triggers: null, attackingCreaturesSource: null, effects: null);
-        leader.SetZone(ZoneType.Battlefield);
-        var ally = MakeAttacker(_alice, 3, "Ally");
-        var attackers = new[] { leader, ally };
-
-        var trigger = WerewolfPackLeaderFactory.Create(
-            _alice, triggers: null, attackingCreaturesSource: () => attackers, effects: null);
-        var t = GetAttackTrigger(trigger);
-
-        t.CanBePutOnStack().Should().BeTrue(
-            "total attacking power 6 (3+3) meets the >= 6 pack-tactics threshold (CR 603.4).");
-    }
-
-    [Fact]
-    public void PackTactics_InterveningIf_TotalPowerBelowSix_BlocksStack()
-    {
-        // Leader (3) + a 2-power ally = total power 5 (< 6).
-        var leader = WerewolfPackLeaderFactory.Create(_alice, triggers: null, attackingCreaturesSource: null, effects: null);
-        leader.SetZone(ZoneType.Battlefield);
-        var ally = MakeAttacker(_alice, 2, "Ally");
-        var attackers = new[] { leader, ally };
-
-        var trigger = WerewolfPackLeaderFactory.Create(
-            _alice, triggers: null, attackingCreaturesSource: () => attackers, effects: null);
-        var t = GetAttackTrigger(trigger);
-
-        t.CanBePutOnStack().Should().BeFalse(
-            "total attacking power 5 is below the >= 6 pack-tactics threshold (CR 603.4).");
-    }
-
-    [Fact]
-    public void PackTactics_InterveningIf_OnlyCountsControllersAttackers()
-    {
-        // Leader (3) for Alice + a 4-power Bob attacker. Only Alice's attackers
-        // ("you attacked with creatures") count: 3 < 6.
-        var leader = WerewolfPackLeaderFactory.Create(_alice, triggers: null, attackingCreaturesSource: null, effects: null);
-        leader.SetZone(ZoneType.Battlefield);
-        var enemy = MakeAttacker(_bob, 4, "Enemy");
-        var attackers = new[] { leader, enemy };
-
-        var t = GetAttackTrigger(WerewolfPackLeaderFactory.Create(
-            _alice, triggers: null, attackingCreaturesSource: () => attackers, effects: null));
-
-        t.CanBePutOnStack().Should().BeFalse(
-            "only the controller's attackers count toward 'you attacked with creatures'.");
-    }
-
-    [Fact]
-    public void PackTactics_Resolution_DrawsACard()
-    {
-        // Seed Alice's library so the draw moves a card to hand.
-        var libCard = new Creature("Forest Bear", "1G", 2, 2);
-        libCard.SetOwner(_alice);
-        libCard.SetZone(ZoneType.Library);
-        _alice.Zones.Library.AddCard(libCard);
-
-        // CR 603.4 — the draw effect re-checks the intervening-if on
-        // resolution, so the attacker snapshot must still meet the threshold
-        // (leader 3 + ally 3 = 6) for the draw to happen.
-        Creature leader = null!;
-        var ally = MakeAttacker(_alice, 3, "Ally");
-        leader = WerewolfPackLeaderFactory.Create(
-            _alice, triggers: null,
-            attackingCreaturesSource: () => new[] { leader, ally }, effects: null);
-        leader.SetZone(ZoneType.Battlefield);
-
-        var trigger = GetAttackTrigger(leader);
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().Contain(libCard,
-            "pack tactics resolution draws a card for the controller.");
-    }
-
-    [Fact]
-    public void PackTactics_Resolution_NoDrawWhenConditionNoLongerMet()
-    {
-        // CR 603.4 — intervening-if re-checked on resolution. With < 6 total
-        // attacking power at resolution, no card is drawn even though the
-        // trigger fired.
-        var libCard = new Creature("Forest Bear", "1G", 2, 2);
-        libCard.SetOwner(_alice);
-        libCard.SetZone(ZoneType.Library);
-        _alice.Zones.Library.AddCard(libCard);
-
-        var leader = WerewolfPackLeaderFactory.Create(
-            _alice, triggers: null,
-            attackingCreaturesSource: () => Array.Empty<Creature>(), effects: null);
-        leader.SetZone(ZoneType.Battlefield);
-
-        var trigger = GetAttackTrigger(leader);
-        foreach (var e in trigger.Effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().NotContain(libCard,
-            "with total attacking power below 6 at resolution, no card is drawn.");
     }
 
     // ── {3}{G} activated ability ─────────────────────────────────────────

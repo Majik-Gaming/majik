@@ -1,14 +1,17 @@
+using System.Globalization;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Damage that names the triggering event's player or uses its permanent as the dealer.</summary>
+/// <summary>Damage that names the triggering event's player or uses its permanent as the dealer (CR 120.7, 608.2h).</summary>
 public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDamage>
 {
     private const string PlayerSuffix = " deals 3 damage to that player";
     private const string CountPrefix = "it deals X damage to any target, where X is the number of ";
     private const string PowerDamage = "it deals damage equal to its power to any target";
+    private const string ItDeals = "it deals ";
+    private const string ToItsController = " damage to its controller";
 
     internal static bool MayBindX(string frame) => frame.Contains(", " + CountPrefix, StringComparison.Ordinal);
 
@@ -30,6 +33,7 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
         }
 
         if (phrase.Referent != Referent.TriggeringPermanent) return null;
+        if (ReadControllerDamage(text) is { } own) return own;
         QuantityDef amount;
         if (text == PowerDamage)
             amount = new QuantityDef.TriggeringCreaturePower();
@@ -42,8 +46,25 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
         return new(new Affected.Target(slot), amount, new Affected.TriggeringPermanent());
     }
 
+    // CR 109.5, 120.1: the permanent the event names is both the dealer and whose controller is dealt the damage.
+    private static EffectDef.DealDamage? ReadControllerDamage(string text)
+    {
+        if (text.Length <= ItDeals.Length + ToItsController.Length || !text.StartsWith(ItDeals, StringComparison.Ordinal)
+            || !text.EndsWith(ToItsController, StringComparison.Ordinal)
+            || !int.TryParse(text.AsSpan(ItDeals.Length, text.Length - ItDeals.Length - ToItsController.Length),
+                NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
+            || amount <= 0)
+            return null;
+        return new(new Affected.TriggeringPermanentController(), QuantityDef.Of(amount), new Affected.TriggeringPermanent());
+    }
+
     public string Render(EffectDef.DealDamage node, IRenderer renderer)
     {
+        if (node is { Dealer: Affected.TriggeringPermanent, Recipient: Affected.TriggeringPermanentController,
+                Amount: QuantityDef.Fixed { Value: > 0 } dealt, Players: DamagedPlayers.None, PrintedSource: null,
+                TrampleExcessToController: false })
+            return ItDeals + dealt.Value.ToString(CultureInfo.InvariantCulture) + ToItsController;
+
         if (node is { Dealer: null, Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 },
                 Players: DamagedPlayers.None, PrintedSource: { } self })
             return self + PlayerSuffix;

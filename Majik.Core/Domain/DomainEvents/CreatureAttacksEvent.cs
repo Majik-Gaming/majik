@@ -25,6 +25,10 @@ public class CreatureAttacksEvent : GameEvent, IAttackOrBlockDeclaration
     public object DefendingPlayerOrPlaneswalker { get; }
     internal bool FirstDeclarationOfTurn { get; }
 
+    /// <summary>The total power of the creatures declared as attackers with this one, as the declaration stood (CR 508.1k-m,
+    /// 508.3a); null when no declaration published the event.</summary>
+    internal long? DeclaredPowerTotal { get; init; }
+
     public CreatureAttacksEvent(Permanent attacker, object defendingPlayerOrPlaneswalker)
         : base()
     {

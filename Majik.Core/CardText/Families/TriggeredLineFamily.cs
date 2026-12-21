@@ -162,7 +162,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         When: TriggerDef.ObjectAttacks attack,
         Effect: EffectDef.CreateCreatureTokens tokens,
         Targets.Count: 0, Word: null, Optional: false, If: null,
-    } && ObjectAttacksTriggerFamily.IsCreatureSubtype(attack.What) && CreatureTokenEffectFamily.IsFixedSingle(tokens);
+    } && attack is { Whose: TriggerPlayer.You, Goaded: false }
+        && ObjectAttacksTriggerFamily.IsCreatureSubtype(attack.What) && CreatureTokenEffectFamily.IsFixedSingle(tokens);
 
     internal static bool IsSubtypeCombatHitDraw(TriggeredAbilityDef frame) => frame is
     {

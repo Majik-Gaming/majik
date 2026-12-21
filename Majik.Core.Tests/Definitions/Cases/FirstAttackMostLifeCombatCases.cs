@@ -16,3 +16,8 @@ internal sealed class AdditionalCombatCase : RecordCase<EffectDef.AdditionalComb
 {
     protected override EffectDef.AdditionalCombat Make() => new();
 }
+
+internal sealed class AttackedWithTotalPowerCase : RecordCase<ConditionDef.AttackedWithTotalPower>
+{
+    protected override ConditionDef.AttackedWithTotalPower Make() => new(6);
+}

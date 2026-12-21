@@ -222,6 +222,58 @@ public sealed class GoadReplayTests
         }
     }
 
+    [Fact]
+    public async Task TheGoadedAttackDamageReplaysWithItsSourceGoadersAndStanding()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        using var live = AncestorPosition();
+        using var prompts = new Prompts(live);
+        var liveHits = RecordHits(live);
+        await live.StartFullGameAsync(firstPlayerSlot: 0, rng: new GameRandom(Seed));
+
+        var attacker = Assert.Single(live.Alice.Zones.Battlefield.CardsView);
+        var target = Assert.Single(live.Bob.Zones.Battlefield.CardsView);
+        var first = await prompts.NextAttack(p => SnapshotReplayTests.NextCommand(live, p));
+        await prompts.Submit(first, new DeclareAttackersCommand([new(attacker.InstanceId, live.Seats[2].Id)]));
+        var compelled = await prompts.NextAttack(p => p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+            ? new ChooseTargetsCommand([target.InstanceId]) : SnapshotReplayTests.NextCommand(live, p));
+        await prompts.Submit(compelled, new DeclareAttackersCommand([new(target.InstanceId, live.Seats[2].Id)]));
+        await prompts.PassUntilTurn(live.Game.TurnNumber + 1);
+        var hit = Assert.Single(liveHits, h => h.Source == target.InstanceId && h.Recipient == live.Bob.Id);
+        Assert.Equal(1, hit.Amount);
+        var saved = Save(live);
+        var before = Fingerprint(live);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        Prompts? restoredPrompts = null;
+        List<(Guid Source, Guid Recipient, int Amount)>? replayHits = null;
+        using var replay = await GameFacade.FromSnapshot(saved, AncestorPosition, onFacadeCreated: f =>
+        {
+            restoredPrompts = new(f);
+            replayHits = RecordHits(f);
+        }).WaitAsync(HangGuard.Bound);
+        using var replayPrompts = restoredPrompts!;
+        Assert.Equal(before, Fingerprint(replay));
+        Assert.Equal(liveHits, replayHits!);
+        Assert.Equal(Standing(live), Standing(replay));
+        Assert.Equal(new[] { live.Alice.Id }, Assert.Single(replay.GetStateFor(replay.Bob.Id)!.Players
+            .Single(p => p.Id == replay.Bob.Id).Battlefield.Cards).GoaderIds);
+
+        static GameFacade AncestorPosition() => LiveTable.Create(new Seat(Battlefield: ["Vengeful Ancestor"]),
+            new Seat(Battlefield: [CreatureName]), new Seat()).Facade;
+
+        static List<(Guid Source, Guid Recipient, int Amount)> RecordHits(GameFacade game)
+        {
+            List<(Guid, Guid, int)> observed = [];
+            game.EventBus.Subscribe<DamageDealtEvent>(e =>
+            {
+                if (e.TargetPlayer is { } player && e.SourceCard is { } card)
+                    observed.Add((card.InstanceId, player.Id, e.Amount));
+            });
+            return observed;
+        }
+    }
+
     private static GameFacade Position()
     {
         var table = LiveTable.Create(new Seat(Battlefield: [CreatureName]), new Seat(), new Seat(), new Seat());

@@ -31,7 +31,8 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 - Run every local test through the slot wrapper, in the background:
   `tools/test-slot.sh -- dotnet test <one project> --no-build --filter "..."` (PowerShell: `tools/test-slot.ps1`).
   At most 3 test runs at once on the machine (`MAJIK_TEST_SLOTS`); it waits for a free slot, so never poll for
-  `testhost`. Name one test project (a solution-wide run needs `-m:1`). Never detach it with `&`, `nohup` or
+  `testhost`. Name one test project (a solution-wide run needs `-m:1`). A Core or Api run without `--filter` is
+  refused unless it passes `--full "<reason>"`. Never detach it with `&`, `nohup` or
   `Start-Process`. [testing](docs/reference/testing.md)
 - A run that starts no `testhost` (a shell test suite, a script self-test) takes `--light`, a separate class (4
   slots): `tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh`. A mutation loop calls the wrapper once per

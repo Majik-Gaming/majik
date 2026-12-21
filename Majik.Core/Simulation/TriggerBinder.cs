@@ -251,7 +251,7 @@ internal struct TriggerBinder(
                 _ => null,
             };
             if (attacked is null) return false;
-            attack = new TriggeringAttack(defending, attacked, declared.AttackedObject);
+            attack = declared with { DefendingPlayer = defending, Attacked = attacked };
         }
 
         mapped = firing with
