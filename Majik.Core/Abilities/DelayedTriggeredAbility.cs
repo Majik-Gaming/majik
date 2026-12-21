@@ -7,6 +7,20 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Abilities;
 
+internal readonly record struct DelayedObjectOperands(ICard Source, About About,
+    (ObjectRef? Object, int? Transforms) CreationSource, bool ExpiresAtCleanup)
+{
+    internal static DelayedObjectOperands Capture(ResolutionContext ctx, ICard source, About about)
+    {
+        // CR 603.7e, 608.2h. Use the resolving ability's source even if its card has moved.
+        var card = source as Card;
+        var creationSource = ctx.SourceObject is { } original && original.CardId == source.InstanceId
+            ? (original, ctx.SourceTransformsWhenTriggered)
+            : (card?.Ref, card?.MdfcState?.TransformCount);
+        return new(source, about, creationSource, ExpiresAtCleanup: false);
+    }
+}
+
 /// <summary>
 /// Rule 603.7: a one-shot triggered ability created by another effect
 /// ("at the beginning of the next end step, sacrifice it"). Auto-unregistered

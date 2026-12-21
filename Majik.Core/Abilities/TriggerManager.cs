@@ -164,7 +164,7 @@ public class TriggerManager
                 if (binder.BindDelayedRegistration(delayed) is { } restored) copy.AddAbility(restored);
                 else
                 {
-                    var reason = delayed.Program is TriggerProgram.EndOfCombatExileProgram && delayed.CarriesOnlyItsProgram
+                    var reason = delayed.Program is TriggerProgram.DelayedObjectProgram && delayed.CarriesOnlyItsProgram
                         ? StackCopyReason.UnmappedOperand : StackCopyReason.UnsupportedTrigger;
                     delayedLog.Add(new(TriggerOccurrenceLocation.DelayedRegistration, delayedLog.Ordinal, delayed.Id, null, reason));
                 }

@@ -101,6 +101,16 @@ internal static class OntoTheStack
         return copy;
     }
 
+    /// <summary>CR 707.10: copy the delayed firing as its own stack entry.</summary>
+    internal static DelayedTriggeredAbility CopyDelayed(Stack stack, StackEntry original, Player controller, IEventBus? events)
+    {
+        if (original.Object is not DelayedTriggeredAbility trigger || !stack.Contains(original))
+            throw new InvalidOperationException("Only a delayed triggered ability entry on the stack can be copied.");
+        var copy = trigger.CopyDelayedOnStack(original.EntryId, controller);
+        Put(stack, copy, events);
+        return copy;
+    }
+
     internal static void PutSpellCopy(Stack stack, Spell copy, IEventBus? events) =>
         Put(stack, copy, events, copy.CurrentHeldTargets());
 

@@ -2,9 +2,11 @@ using System.Collections.Immutable;
 using System.Globalization;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Keywords;
+using Majik.Core.StateMachine;
 
 namespace Majik.Core.Simulation;
 
@@ -134,15 +136,41 @@ internal abstract record TriggerProgram
     /// holds beyond them was chosen for the firing, and is not the program's.</summary>
     internal abstract int Targets { get; }
 
-    // CR 603.7b-c, 511.2: the condition has a creation fence. The delayed ability holds the
+    // CR 603.7b-c: the condition has a creation fence. The delayed ability holds the
     // objects it names, which the binder supplies for the game where it builds this program.
-    internal sealed record EndOfCombatExileProgram(DateTime Created, string Text) : TriggerProgram
+    internal abstract record DelayedObjectProgram(DateTime Created, string Text) : TriggerProgram
     {
-        internal override bool CanBuild => true;
-        internal override int Targets => 0;
+        internal sealed override bool CanBuild => true;
+        internal sealed override int Targets => 0;
+        protected abstract StepStateType Step { get; }
+        protected abstract ValueTask Resolve(About about, ResolutionContext ctx);
 
-        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Primitives.EndOfCombat.BuildExile(this, (Primitives.EndOfCombat.ExileOperands)bearer, builtFor, identity);
+        internal sealed override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            Build((DelayedObjectOperands)bearer, builtFor, identity);
+
+        internal DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity)
+        {
+            var about = operands.About;
+            return new(identity, operands.Source, controller,
+                new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == Step && e.Timestamp > Created),
+                about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
+            {
+                Program = this,
+                ExpiresAtCleanup = operands.ExpiresAtCleanup,
+            };
+        }
+    }
+
+    internal sealed record EndOfCombatExileProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
+    {
+        protected override StepStateType Step => StepStateType.EndOfCombat;
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
+    }
+
+    internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)
+    {
+        protected override StepStateType Step => StepStateType.End;
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(about, ctx);
     }
 
     /// <summary>A keyword whose builder in <see cref="KeywordTriggers"/> made the ability.</summary>
