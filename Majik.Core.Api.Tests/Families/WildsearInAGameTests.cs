@@ -480,26 +480,33 @@ public sealed partial class WildsearInAGameTests
     [InlineData(4)]
     public async Task StrictDeckConstructionLetsTheCascadeResolveAtBothTableSizes(int seats)
     {
-        var repository = EmbeddedCardRepository.Shared;
-        CardPlayability.RefusedIn([Wildsear], repository, seats).Should().BeEmpty();
-        DeckCheck.Problems([new(Wildsear, 1, IsCommander: true), new("Forest", 99)], [], GameFormat.Commander, repository, seats)
-            .Should().BeEmpty();
-        var deck = new TestSeat(Deck: [Bear, Courser, .. Enumerable.Repeat("Forest", 98)], Commanders: [Wildsear]);
+        const string enchantment = "Elemental Bond";
+        DeckListEntry[] deckList = [new(Wildsear, 1, IsCommander: true), new(Bear, 1), new(enchantment, 1), new("Forest", 97)];
+        DeckCheck.Problems(deckList, [], GameFormat.Commander, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
+        var deck = new TestSeat(
+            Deck: [.. deckList.Where(entry => !entry.IsCommander).SelectMany(entry => Enumerable.Repeat(entry.Name, entry.Count))],
+            Commanders: [.. deckList.Where(entry => entry.IsCommander).Select(entry => entry.Name)]);
         using var game = new TestGame(deck, deck, seats == 4 ? deck : null, dave: seats == 4 ? deck : null,
             format: GameFormat.Commander, playersGame: true);
         var you = game.Alice;
         var casts = game.Record<SpellCastEvent>();
-        var spell = you.Zones.Library.GetCards().Single(card => card.Name == Courser);
+        var commander = game.CommandersOf(you).Should().ContainSingle().Which;
+        game.AddMana(you, "3RG");
+
+        (await game.CastAsync(you, commander)).Should().BeTrue();
+        await game.ResolveAsync();
+        commander.Zone.Should().Be(ZoneType.Battlefield);
+
+        var spell = you.Zones.Library.GetCards().Single(card => card.Name == enchantment);
         game.Services.Zones.MoveCard(spell, ZoneType.Library, ZoneType.Hand);
-        game.Place(you, Wildsear);
-        game.AddMana(you, "1WW");
+        game.AddMana(you, "2G");
 
         (await game.CastAsync(you, spell)).Should().BeTrue();
         Cascades(game).Should().ContainSingle();
         await ResolveSayingYes(game, you, 1);
 
-        CastNames(casts).Should().Equal([Courser, Bear]);
-        BattlefieldOf(you).Should().Contain([Wildsear, Courser, Bear]);
+        CastNames(casts).Should().Equal([Wildsear, enchantment, Bear]);
+        BattlefieldOf(you).Should().Contain([Wildsear, enchantment, Bear]);
     }
 
     [Fact]
