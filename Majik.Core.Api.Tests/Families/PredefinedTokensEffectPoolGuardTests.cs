@@ -12,9 +12,8 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// #6569 — the effect "create a Treasure token" / "investigate" over the whole pool: every printed paragraph an activated or a
-/// triggered frame reads with it renders back as printed, no paragraph is also a whole line of <see cref="PredefinedTokenFamily"/>
-/// (a line is read whole by one family only), and no paragraph is claimed by the triggered line family, whose games do not
-/// see tokens made yet. The numbers are printed for the pull request.
+/// triggered frame reads with it renders back as printed and is read whole by at most one family. The triggered line
+/// family claims exactly the damage-counted Treasure lines played by <see cref="CombatDamageTokensInAGameTests"/>.
 /// </summary>
 [Trait("Category", "Guard")]
 public sealed class PredefinedTokensEffectPoolGuardTests(ITestOutputHelper output)
@@ -23,11 +22,13 @@ public sealed class PredefinedTokensEffectPoolGuardTests(ITestOutputHelper outpu
     private const int ActivatedFloor = 30;
     private const int TriggeredFloor = 60;
 
-    private sealed record Reading(string Card, int Line, string Text, string Recorded, string Frame, EffectDef.CreatePredefinedTokens Effect, string? Rendered);
+    private sealed record Reading(string Card, int Line, string Text, string Recorded, string Frame,
+        EffectDef.CreatePredefinedTokens Effect, string? Rendered, bool IsCombatDamageTreasure = false);
 
     private static IReadOnlyList<Reading> Readings()
     {
         var found = new List<Reading>();
+        var combatDamageTreasure = new CombatDamageTokensPartition();
         foreach (var card in AbilityCatalog.Pool())
         foreach (var line in PrintedLines.Of(card).Where(l => l.Number > 0 && !l.IsModal))
         {
@@ -35,7 +36,8 @@ public sealed class PredefinedTokensEffectPoolGuardTests(ITestOutputHelper outpu
             if (Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out var activated) is { Effect: EffectDef.CreatePredefinedTokens a } frame)
                 found.Add(new(card.Name, line.Number, text, LineText.Bare(line.RecordText), "activated", a, Print(activated, frame)));
             else if (Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out var triggered) is { Effect: EffectDef.CreatePredefinedTokens t } when)
-                found.Add(new(card.Name, line.Number, text, LineText.Bare(line.RecordText), "triggered", t, Print(triggered, when)));
+                found.Add(new(card.Name, line.Number, text, LineText.Bare(line.RecordText), "triggered", t,
+                    Print(triggered, when), combatDamageTreasure.Accepts(when)));
         }
         return found;
     }
@@ -65,19 +67,33 @@ public sealed class PredefinedTokensEffectPoolGuardTests(ITestOutputHelper outpu
     [Fact]
     public void ALineAFrameReadsWithIt_IsReadWholeByNoMoreThanOneFamily()
     {
-        var wholeBy = new Dictionary<string, List<string>>();
+        var wholeBy = new List<string>();
+        var proof = new TriggeredLineProof();
         foreach (var reading in Readings())
         {
             var card = EmbeddedCardRepository.Shared.GetByName(reading.Card)!;
-            var families = DefinitionGenerator.Readers.Where(f => f.Read(card, reading.Recorded) is not null).Select(f => f.Id).ToList();
-            if (families.Count > 0) wholeBy[$"{reading.Card}: {reading.Text}"] = families;
+            var families = DefinitionGenerator.Readers
+                .Select(f => (Family: f, Reading: f.Read(card, reading.Recorded)))
+                .Where(result => result.Reading is not null).ToList();
+            var paragraph = $"{reading.Card}, line {reading.Line}: {reading.Text}";
+            families.Should().HaveCountLessThanOrEqualTo(1, "{0} can be read whole by only one family", paragraph);
+
+            var triggered = families.Where(result => result.Family is TriggeredLineFamily).ToList();
+            if (reading.IsCombatDamageTreasure)
+            {
+                var claim = triggered.Should().ContainSingle("{0} belongs to the proved triggered family", paragraph).Which;
+                proof.PartitionOf(claim.Reading!).Should().Be(CombatDamageTokensPartition.Name,
+                    "{0} is played by the combat-damage Treasure games", paragraph);
+            }
+            else
+            {
+                triggered.Should().BeEmpty("{0} is outside the proved combat-damage Treasure partition", paragraph);
+            }
+
+            wholeBy.AddRange(families.Select(result => result.Family.Id));
         }
 
         output.WriteLine($"{wholeBy.Count} of those paragraphs are read whole by a family: "
-            + string.Join(", ", wholeBy.Values.SelectMany(f => f).GroupBy(f => f).Select(g => $"{g.Key} {g.Count()}")));
-        wholeBy.Where(w => w.Value.Count > 1).Should().BeEmpty("a line is read whole by one family only");
-        var triggered = DefinitionGenerator.Readers.OfType<TriggeredLineFamily>().Select(f => f.Id).ToList();
-        wholeBy.Values.SelectMany(f => f).Should().NotContain(triggered,
-            "the triggered line family's games see no token made, so it claims no line with this effect (#6584)");
+            + string.Join(", ", wholeBy.GroupBy(id => id).Select(g => $"{g.Key} {g.Count()}")));
     }
 }
