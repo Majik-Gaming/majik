@@ -886,7 +886,9 @@ Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourc
 Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Subtype and power conditions in live and ordered mana payment
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power writers that read taps or unspent mana preserve activation order
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Independent lands bound the power-conditioned search and the X hint
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Mana-added reachability follows the payer after stable type and control reads

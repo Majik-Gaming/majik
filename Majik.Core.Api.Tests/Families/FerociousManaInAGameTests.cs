@@ -87,6 +87,83 @@ public sealed class FerociousManaInAGameTests
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
     }
 
+    [Fact]
+    public async Task IndependentLandsStayCompactBesideFerocious()
+    {
+        // Start small so an order-search regression fails before the larger boards.
+        foreach (var (lands, ferocious, mixed) in new[]
+                 { (8, false, false), (14, true, false), (20, false, false),
+                     (20, true, false), (12, false, true), (12, true, true) })
+            await AssertBoundedPayment(lands, ferocious, mixed);
+    }
+
+    private static async Task AssertBoundedPayment(int lands, bool ferocious, bool mixed)
+    {
+        using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
+        game.SetTurn(game.Alice, turn: 6);
+        var source = (Permanent)game.Place(game.Alice, Whisperer);
+        source.ClearSummoningSickness();
+        game.Place(game.Alice, ferocious ? "Shivan Dragon" : "Hill Giant");
+        for (var i = 0; i < lands; i++)
+        {
+            if (mixed)
+            {
+                var land = new Land($"Land {i}") { Owner = game.Alice, Controller = game.Alice };
+                land.AddAbility(new ManaAbility(land, game.Alice, ManaCost.Parse(i % 2 == 0 ? "G" : "U")));
+                game.Place(game.Alice, land);
+            }
+            else game.Place(game.Alice, "Forest");
+        }
+
+        var maximum = lands + (ferocious ? 2 : 1);
+        var context = PaymentContext.For(game.Alice);
+        foreach (var amount in new[] { maximum, maximum + 1 })
+        {
+            var cost = TotalCost.OfMana(ManaCost.Parse($"{{{amount - 1}}}G"), ManaSpendContext.None);
+            ManaPaymentResolver.ResetSearchStates();
+            Assert.Equal(amount == maximum, Payment.IsPayable(cost, context));
+            var states = ManaPaymentResolver.SearchStatesTotal;
+            Assert.True(states <= 32 * lands, $"Visited {states} states on {lands} lands for {amount} mana.");
+        }
+
+        var hurricane = game.Place(game.Alice, "Hurricane", ZoneType.Hand);
+        var remote = new RemoteAgent(game.Alice, id => id == hurricane.InstanceId ? hurricane : null);
+        ManaPaymentResolver.ResetSearchStates();
+        var pending = remote.ChooseXAsync(game.Context(game.Alice), hurricane);
+        var maxX = remote.PendingPayload?.MaxX;
+        var hintStates = ManaPaymentResolver.SearchStatesTotal;
+        remote.Submit(new ChooseXCommand(0) { PlayerId = game.Alice.Id });
+        Assert.Equal(0, await pending.WaitAsync(HangGuard.Bound));
+        Assert.Equal(maximum - 1, maxX);
+        Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APlainLandTapThatReducesPowerMustFollowTheFerociousActivation(bool readsUnspentMana)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var land = game.Place(payer, "Island");
+        var source = (Permanent)game.Place(payer, Whisperer);
+        source.ClearSummoningSickness();
+        var witness = (Permanent)game.Place(payer, "Hill Giant");
+        var affected = readsUnspentMana ? Selector.Source
+            : Selector.SourceMatching(!ObjectFilter.OnTheBattlefield(ObjectFilter.Named(land.Name) & ObjectFilter.Tapped));
+        var boost = readsUnspentMana
+            ? new PtFormula(Quantity.Of(1) - Quantity.Unspent(ManaColor.Blue), null)
+            : PtFormula.Of(1, 0);
+        game.Services.Effects.Register(new DefinedStaticEffect(ContinuousEffectDef.Of(affected, new LayerPart.PtModify(boost)),
+            Layer.PT_Modify, witness));
+        Assert.Equal(4, witness.GetEffectivePower());
+
+        var request = TestPayments.Request(payer, "UGG");
+        var plan = Assert.IsType<PaymentPlan>(request.Proposal);
+        Assert.Equal([source.Ref, land.Ref], plan.Activations.Select(use => use.Source));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid);
+    }
+
     [Theory]
     [MemberData(nameof(Cards))]
     public Task EveryClaimPlaysItsPrintedLine(string name) =>
