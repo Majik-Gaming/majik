@@ -14,10 +14,14 @@ public abstract partial record EffectDef
     {
         public ExilePlayExpiry Expiry { get; init; } = ExilePlayExpiry.EndOfTurn;
 
+        internal bool SaysPlayIt { get; init; }
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Count is not (1 or 2)) return null;
             var source = $"new EffectDef.ExileTopForPlay({DefinitionLiterals.Number(Count)})";
+            if (SaysPlayIt)
+                return Count == 1 && Expiry == ExilePlayExpiry.EndOfTurn ? source + " { SaysPlayIt = true }" : null;
             return Expiry switch
             {
                 ExilePlayExpiry.EndOfTurn => source,

@@ -26,6 +26,12 @@ public sealed record EscapeDescriptor(ManaCost ManaCost, int ExileCount);
 /// </summary>
 public static class PrintedCastCostParser
 {
+    // CR 702.175a. The fixed mana form used by the printed pool.
+    private static readonly Regex FixedOffspringMana = new(@"\A(?:\{(?:[0-9]+|[WUBRGCS])\})+\z");
+
+    internal static ManaCost? Offspring(string? parameter) =>
+        parameter is not null && FixedOffspringMana.IsMatch(parameter) ? ManaCost.Parse(parameter) : null;
+
     private static readonly Regex KickerLine = new(
         @"^Kicker ((?:\{[^}]+\})+)\s*(?:\(.*)?$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
 

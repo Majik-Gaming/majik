@@ -156,7 +156,11 @@ public sealed record CastSpellPayload(
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     string? FaceDownCastOptionId = null,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
-    bool? LibraryHaste = null) : BotDecisionPayload;
+    bool? LibraryHaste = null) : BotDecisionPayload
+{
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? OffspringOfferId { get; init; }
+}
 
 public sealed record UnlockDoorPayload(Guid PermanentId, int DoorOrdinal) : BotDecisionPayload;
 

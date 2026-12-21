@@ -840,6 +840,10 @@ public sealed class CombatKeywordLinesInAGameTests
             .Select(p => (Card: p, p.IsTapped)).ToArray();
         var before = bystander is null ? null : Snapshot.Of(g);
 
+        // Keep the combat observer out of Parapet Thrasher's separate triggered effect (CR 700.2).
+        if (bystander is not null && attackers.Any(card => card.Name == "Parapet Thrasher"))
+            g.Script(attacker).QueueMode(2); // Exile the top card of the attacker's library.
+
         // A scripted seat's refused declaration is a fault (CR 508.1, 509.1).
         using var faults = EngineDiagnostics.Collect();
         await g.RunTurnAsync(attacker);

@@ -46,6 +46,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     public TriggeredAbilityDef? Read(Phrase phrase, IGrammar grammar)
     {
+        if (GroupedOpponentModalPartition.Read(phrase) is { } modal) return modal;
         if (Printed().Match(phrase.Text) is not { Success: true } m) return null;
         // CR 301, 302, 113.3: an instant or sorcery has no ability that triggers from the battlefield.
         if (phrase.Card is { } card && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))) return null;
@@ -219,6 +220,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
     public string Render(TriggeredAbilityDef node, IRenderer renderer)
     {
+        if (GroupedOpponentModalPartition.Render(node, renderer) is { } modal) return modal;
         if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
         renderer.UseTargets([.. node.Targets]);
         var effect = CombatDamageTokensPartition.Render(node)

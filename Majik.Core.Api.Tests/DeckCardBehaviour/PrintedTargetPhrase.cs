@@ -83,6 +83,8 @@ public sealed class PrintedTargetPhrase
     public readonly List<PrintedAlternative> Alternatives = new();
     /// <summary>+1 "you control", -1 "an opponent controls" / "you don't control", 0 none.</summary>
     public int Controller;
+    /// <summary>"That opponent controls" refers to the opponent identified by the trigger.</summary>
+    public bool TriggeringOpponentControls;
     /// <summary>+1 "your graveyard", -1 "an opponent's graveyard", 0 any.</summary>
     public int GraveyardOwner;
     /// <summary>The phrase restricts its target by more than types and controller.</summary>
@@ -92,7 +94,8 @@ public sealed class PrintedTargetPhrase
 
     /// <summary>The type words alone: what the guard's lists are keyed by.</summary>
     public string TypeWords => string.Join(" | ", Alternatives.Select(a => a.ToString()))
-        + (Controller > 0 ? " [you]" : Controller < 0 ? " [opponent]" : string.Empty);
+        + (TriggeringOpponentControls ? " [that opponent]"
+            : Controller > 0 ? " [you]" : Controller < 0 ? " [opponent]" : string.Empty);
 
     private static readonly Regex TargetWord = new(@"\b(any\s+(?:other\s+)?)?targets?\b", RegexOptions.IgnoreCase);
     private static readonly Regex Token = new(@"\G\s*(,|and/or\b|[A-Za-z][A-Za-z'’-]*|[0-9]+/[0-9]+)");
@@ -127,7 +130,7 @@ public sealed class PrintedTargetPhrase
     };
 
     private static readonly Regex ControllerAfter = new(
-        @"\G\s*(you control|you don't control|you do not control|an opponent controls|your opponents control|opponents control)\b",
+        @"\G\s*(you control|you don't control|you do not control|an opponent controls|that opponent controls|your opponents control|opponents control)\b",
         RegexOptions.IgnoreCase);
     private static readonly Regex GraveyardAfter = new(
         @"\G\s*(?:in|from)\s+(your|a|an opponent's|any|a single|target player's|that player's|each)\s+graveyard\b",
@@ -256,7 +259,9 @@ public sealed class PrintedTargetPhrase
         {
             if (ControllerAfter.Match(text, end) is { Success: true } c)
             {
-                phrase.Controller = c.Groups[1].Value.ToLowerInvariant() == "you control" ? +1 : -1;
+                var control = c.Groups[1].Value.ToLowerInvariant();
+                phrase.TriggeringOpponentControls = control == "that opponent controls";
+                phrase.Controller = control == "you control" ? +1 : -1;
                 end = c.Index + c.Length;
             }
             else if (GraveyardAfter.Match(text, end) is { Success: true } g)

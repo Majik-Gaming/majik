@@ -7,4 +7,7 @@ public enum DamagedPlayers
     None,
     Each,
     Opponents,
+
+    /// <summary>Opponents of the resolving ability's controller other than the player named by its firing.</summary>
+    OpponentsExceptTriggeringPlayer,
 }

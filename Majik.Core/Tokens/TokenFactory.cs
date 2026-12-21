@@ -380,7 +380,10 @@ public static class TokenFactory
         if (copy.Spec.Faces is { IsRoom: true } doors) entry.Token.SetCastFace(doors.AsSpellFace());
         var stamp = Definitions.PermanentCardGiftDef.EntryStamp(spell);
         var paid = spell.Program?.Additional ?? [];
-        if (spell.WasKicked || paid.Any(static choice => choice.Offspring is not null))
+        var cleanup = spell.Program?.Alternative.Cleanup;
+        var evoked = cleanup == Spells.SpellProgram.StackCleanup.Evoke;
+        var blitzed = cleanup == Spells.SpellProgram.StackCleanup.Blitz;
+        if (spell.WasKicked || evoked || blitzed || paid.Any(static choice => choice.Offspring is not null))
         {
             var gift = stamp;
             var kicked = spell.WasKicked;
@@ -392,6 +395,11 @@ public static class TokenFactory
                 {
                     entrant.SetTimesKicked(times);
                     entrant.SetWasKicked(true);
+                }
+                if (entrant is Permanent permanent)
+                {
+                    if (evoked) permanent.EvokeWasPaid = true;
+                    if (blitzed) permanent.BlitzWasPaid = true;
                 }
                 foreach (var choice in paid)
                     if (choice.Offspring is { } offspring) entrant.RecordOffspringPayment(offspring);
