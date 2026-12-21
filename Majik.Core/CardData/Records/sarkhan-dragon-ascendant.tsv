@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sarkhan, Dragon Ascendant	hash	2d4ea03c51843950	
+Sarkhan, Dragon Ascendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, SarkhanDragonAscendantInAGameTests.CastingSarkhanCanBeholdOneDragonFromEitherZone	{1}{R} Legendary Creature — Human Druid 2/2
+Sarkhan, Dragon Ascendant	1	SarkhanDragonAscendantInAGameTests.CastingSarkhanCanBeholdOneDragonFromEitherZone	When Sarkhan enters, you may behold a Dragon. If you do, create a Treasure token.
+Sarkhan, Dragon Ascendant	2	SarkhanDragonAscendantInAGameTests.EachSimultaneousDragonEntryAddsACounterAndTemporaryCharacteristics	Whenever a Dragon you control enters, put a +1/+1 counter on Sarkhan. Until end of turn, Sarkhan becomes a Dragon in addition to his other types and gains flying.
