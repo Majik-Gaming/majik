@@ -92,6 +92,45 @@ public sealed partial class SunbirdInvocationInAGameTests
         Assert.NotEqual(before, forest.Ref);
     }
 
+    [Fact]
+    public async Task ShuffleAfterPaymentReversalSurvivesDispatchCleanup()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.Place(you, Invocation);
+        var cards = SeedLibrary(game, you, "Forest", "Opt", "Island", "Mountain", "Plains", "Swamp");
+        var opt = (Card)cards[1];
+        var revealed = opt.Ref;
+        var casts = game.Record<SpellCastEvent>();
+        GameRandomRegistry.Set(you, new GameRandom(Seed));
+        game.Script(you).QueueFromRevealed((_, legal) => Assert.Single(legal));
+        var original = await ScenarioKit.Cast(game, you, "Grizzly Bears", "1G");
+        game.Place(game.Bob, "Thalia, Guardian of Thraben");
+        game.Place(you, "Lotus Petal");
+        game.Script(you).QueueMana(PaymentAnswer.Cancelled);
+        ObjectRef[]? shuffled = null;
+        ObjectRef[] Library() => you.Zones.Library.CardsView.Cast<Card>().Select(c => c.Ref).ToArray();
+        game.Services.EventBus.Subscribe<CastReversedEvent>(reversal =>
+        {
+            Assert.Same(opt, reversal.Card);
+            Assert.Equal(revealed, opt.Ref);
+            Assert.True(SeatCardView.Of(game.Bob, opt).MayKnowFace);
+            LibraryShuffle.ShuffleLibrary(you, "after payment reversal");
+            shuffled = Library();
+            Assert.Null(game.Game.TryGet(revealed));
+        });
+
+        await game.ResolveAsync();
+
+        Assert.NotNull(shuffled);
+        Assert.Equal(shuffled, Library());
+        Assert.Null(game.Game.TryGet(revealed));
+        Assert.False(SeatCardView.Of(game.Bob, opt).MayKnowFace);
+        var offer = EffectCast.WithoutPayingFromRevealedLibrary(revealed, 3);
+        Assert.NotNull(game.Context(you).WhyNotCastWhileResolving!(you, opt, offer));
+        Assert.Same(original, Assert.Single(casts).Spell.Card);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -35,6 +35,16 @@ internal sealed class CastCheckpoint
         _before = _card is { Zone: not (ZoneType.Stack or ZoneType.Battlefield) } ? _card.RememberBeforeCast() : null;
     }
 
+    // CR 732.1, 701.20d. The journal already reversed any payment before
+    // publishing CastReversedEvent. A subsequent shuffle can give the card
+    // a new identity that the outer dispatcher must leave alone.
+    public void ReverseDispatch()
+    {
+        if (_zone?.Type == ZoneType.Library && _before is { } before
+            && _card?.Ref != before.Object) return;
+        Reverse();
+    }
+
     public static CastCheckpoint Of(ICard card) => new(card);
 
     /// <summary>CR 712.3 — the attempt is made with <paramref name="face"/>, an

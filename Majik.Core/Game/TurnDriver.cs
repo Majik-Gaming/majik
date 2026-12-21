@@ -1073,7 +1073,7 @@ public sealed class TurnDriver
             }
             finally
             {
-                if (!committed) checkpoint.Reverse();
+                if (!committed) checkpoint.ReverseDispatch();
             }
         }
 
