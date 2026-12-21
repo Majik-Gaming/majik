@@ -103,6 +103,7 @@ public sealed partial class ManaAbilityCostsGuardTests(ITestOutputHelper output)
             {
                 if (a.ConditionRead is { } gate) Record($"Condition / {gate.From}");
                 if (a.OutputRead is { } amount) Record($"Output / {amount.From}");
+                if (a.PostCostOutput is not null) Record("Output after costs / Battlefield characteristics");
                 void Record(string key)
                 {
                     if (!reads.TryGetValue(key, out var names)) reads.Add(key, names = new(StringComparer.Ordinal));

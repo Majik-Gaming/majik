@@ -5,9 +5,11 @@ using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
@@ -258,6 +260,10 @@ public static class SterlingGroveFactory
 /// </summary>
 public sealed class OtherEnchantmentsShroudEffect : StaticAbilityEffect
 {
+    private static readonly ContinuousEffectDef Shroud = ContinuousEffectDef.Of(
+        Selector.Permanents(ObjectFilter.Is(CardType.Enchantment) & ObjectFilter.YouControl & ObjectFilter.Other),
+        new LayerPart.Abilities(AbilityChange.AddKeywords([SterlingGroveFactory.GrantedKeyword])));
+
     private readonly Permanent _source;
 
     public OtherEnchantmentsShroudEffect(Permanent source)
@@ -269,6 +275,8 @@ public sealed class OtherEnchantmentsShroudEffect : StaticAbilityEffect
     public Permanent SourceEnchantment => _source;
 
     public override Layer Layer => Layer.Abilities;
+
+    internal override ContinuousEffectDef PaymentDefinition => Shroud;
 
     public override Permanent? Source => _source;
 

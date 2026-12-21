@@ -3,7 +3,7 @@ using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
-using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
@@ -33,19 +33,10 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// ## Implemented (v1)
 /// - <b>3/3 Creature — Human Werewolf</b> at printed cost {G}{G}.
-/// - <b>Pack tactics attack trigger (CR 508.1f trigger + CR 603.4
-///   intervening-if)</b>: a <see cref="TriggeredAbility"/> over
-///   <see cref="CreatureAttacksEvent"/> filtered via
-///   <see cref="Triggers.OnAttackSelf"/>. The "if you attacked with creatures
-///   with total power 6 or greater this combat" clause is the trigger's
-///   <see cref="TriggeredAbility.InterveningIf"/> (CR 603.4 — checked both as
-///   the trigger would be put on the stack and again on resolution). Total
-///   power is read from the injected <c>attackingCreaturesSource</c> closure —
-///   the same live-attacker snapshot pattern Exalted uses
-///   (<see cref="IgnobleHierarchFactory"/> / <see cref="ArdentPleaFactory"/>) —
-///   summing the power of attackers <b>this card's controller</b> declared
-///   ("<i>you</i> attacked with creatures"). On resolution the controller
-///   draws a card via <see cref="Fx.DrawCards"/>.
+/// - <b>Pack tactics attack trigger (CR 508.3a, 603.4)</b>: a typed
+///   <see cref="TriggeredAbilityDef"/> whose intervening "if" is
+///   <see cref="ConditionDef.AttackedWithTotalPower"/>, the total power of the
+///   declaration that made the firing.
 /// - <b>{3}{G}: become base 5/3, gain trample, isn't a Human until EOT</b>
 ///   (CR 602 ordinary activated ability) — wired as an
 ///   <see cref="ActivatedAbility"/> with a <see cref="ManaCostCost"/> of
@@ -66,25 +57,13 @@ namespace Majik.Core.CardData.Factories;
 ///   step) lifts the animation.
 ///
 /// ## Wiring overloads
-/// - <see cref="Create(Player)"/> — shape only. Both abilities attached; the
-///   pack-tactics intervening-if reads an empty attacker set (always &lt; 6, so
-///   <see cref="TriggeredAbility.CanBePutOnStack"/> is false) and the activate
-///   body is a no-op (no effects service). Suitable for dispatcher / shape tests.
+/// - <see cref="Create(Player)"/> — both abilities attached; the activate body
+///   is a no-op (no effects service).
 /// - <see cref="Create(Player, ContinuousEffectsService?)"/> — wires the
 ///   continuous-effects service so the activate ability registers its layer
 ///   effects.
-/// - <see cref="Create(Player, TriggerManager?, Func{IReadOnlyList{Creature}}?, ContinuousEffectsService?)"/>
-///   — fully wired: the attack trigger registers with the
-///   <see cref="TriggerManager"/>, the intervening-if reads the live attacker
-///   snapshot, and the activate ability registers its layer effects.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Live combat attacker snapshot on the production load path</b>: the
-///   intervening-if's attacker source is injected. The production binder chain
-///   builds the card via <see cref="Create(Player)"/> (no live snapshot), so the
-///   pack-tactics draw is observable in tests / EV search but not auto-fed from
-///   the combat manager yet — same posture as Exalted's
-///   <c>attackingCreaturesSource</c> closure.
+/// - <see cref="Create(Player, TriggerManager?, ContinuousEffectsService?)"/> —
+///   also registers the attack trigger.
 /// </summary>
 [CardName("Werewolf Pack Leader")]
 public static class WerewolfPackLeaderFactory
@@ -105,20 +84,16 @@ public static class WerewolfPackLeaderFactory
 
     /// <summary>
     /// Single-arg dispatcher path (used by <see cref="NamedCardFactory"/>).
-    /// Attaches both abilities structurally; the pack-tactics intervening-if
-    /// reads an empty attacker set and the activate body is a no-op (no
-    /// effects service). No TriggerManager wiring.
     /// </summary>
     public static Creature Create(Player owner) =>
-        Create(owner, triggers: null, attackingCreaturesSource: null, effects: null);
+        Create(owner, triggers: null, effects: null);
 
     /// <summary>
     /// Wire the continuous-effects service (so the activate ability registers
-    /// its layer effects) without a live attacker snapshot. Used by the
-    /// activated-ability tests.
+    /// its layer effects).
     /// </summary>
     public static Creature Create(Player owner, ContinuousEffectsService? effects) =>
-        Create(owner, triggers: null, attackingCreaturesSource: null, effects: effects);
+        Create(owner, triggers: null, effects: effects);
 
     /// <summary>
     /// Fully-wired construction.
@@ -127,24 +102,15 @@ public static class WerewolfPackLeaderFactory
     /// <param name="triggers">TriggerManager to register the pack-tactics attack
     /// trigger against. May be null — the trigger is still attached to the card
     /// shape.</param>
-    /// <param name="attackingCreaturesSource">Closure returning the current
-    /// attacker list, read by the intervening-if to sum the controller's
-    /// attacking power ("you attacked with creatures with total power 6 or
-    /// greater this combat"). May be null — treated as an empty attacker set,
-    /// so the trigger never meets the threshold.</param>
     /// <param name="effects">Continuous-effects service for the {3}{G} ability's
     /// Layer 7b / Layer 6 / Layer 4 registration. May be null — the ability
     /// still resolves but no continuous effect is recorded.</param>
     public static Creature Create(
         Player owner,
         TriggerManager? triggers,
-        Func<IReadOnlyList<Permanent>>? attackingCreaturesSource,
         ContinuousEffectsService? effects)
     {
-        // #4218 — attackers are read from the game's combat as the trigger
-        // resolves (CR 508.1); the dispatcher builds the card with no source.
         ArgumentNullException.ThrowIfNull(owner);
-        attackingCreaturesSource ??= Majik.Core.Combat.CombatStatus.AttackingCreaturesOf(owner);
 
         // Base shape (name / Creature — Human Werewolf / {G}{G} / 3/3) from the
         // embedded JSON.
@@ -158,53 +124,14 @@ public static class WerewolfPackLeaderFactory
         }
         Permanent abilitySource = card;
 
-        // ----------------------------------------------------------------
-        // Pack tactics — "Whenever Werewolf Pack Leader attacks, if you
-        // attacked with creatures with total power 6 or greater this combat,
-        // draw a card."
-        //
-        // CR 508.1f — attack trigger keyed on this creature (Triggers.OnAttackSelf).
-        // CR 603.4 — "if …" is an intervening-if: checked as the ability would
-        //            be put on the stack and again on resolution. Wired as the
-        //            trigger's InterveningIf.
-        // ----------------------------------------------------------------
-        bool PackTacticsConditionMet()
+        // Pack tactics (CR 508.3a, 603.4): the "if" reads the declaration's total from the firing.
+        var packTacticsTrigger = new TriggeredAbilityDef(
+            new TriggerDef.AttacksSelf(),
+            new EffectDef.Draw(new QuantityDef.Fixed(1)))
         {
-            var attackers = attackingCreaturesSource?.Invoke()
-                ?? Array.Empty<Creature>();
-
-            // "you attacked with creatures" — only the controller's attackers
-            // count toward the total (CR 508.1 — the active player declares
-            // attackers; "you" = this card's controller).
-            var total = 0;
-            foreach (var atk in attackers)
-            {
-                if (atk == null) continue;
-                if (!ReferenceEquals(atk.Controller, abilitySource.Controller)) continue;
-                total += atk.GetEffectivePower();
-            }
-
-            return total >= PackTacticsThreshold;
-        }
-
-        var drawEffect = Effect.WithContext(
-            $"{CardName} — Pack tactics: draw a card (CR 603.4 intervening-if)",
-            ctx =>
-            {
-                // CR 603.4 — re-check the intervening-if on resolution. If the
-                // condition is no longer met (attackers removed in response),
-                // the ability does nothing.
-                if (!PackTacticsConditionMet()) return;
-                Fx.DrawCards(ctx.You(abilitySource), 1);
-            });
-
-        var packTacticsTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnAttackSelf(card),
-            effects: new IEffect[] { drawEffect },
-            interveningIf: PackTacticsConditionMet,
-            activeZones: new[] { ZoneType.Battlefield });
+            Word = "Pack tactics",
+            If = new ConditionDef.AttackedWithTotalPower(PackTacticsThreshold),
+        }.Build(card, owner);
 
         card.AddAbility(packTacticsTrigger);
         triggers?.RegisterTriggeredAbility(packTacticsTrigger);

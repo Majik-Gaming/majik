@@ -71,7 +71,7 @@ internal sealed class ProjectedManaAbility(IManaAbility ability, ManaBundle bund
 
     // Project the same replacement and triggered outcomes, using the amount this
     // occurrence will actually produce. Keep the original ability for live execution.
-    internal static IEnumerable<IManaAbility> WithProduction(IManaAbility option, ManaCost amount,
+    internal static IEnumerable<ProjectedManaAbility> WithProduction(IManaAbility option, ManaCost amount,
         ManaSpendContext? spend, int demand)
     {
         var previous = option as ProjectedManaAbility;
@@ -85,6 +85,28 @@ internal sealed class ProjectedManaAbility(IManaAbility ability, ManaBundle bund
             index++;
             if (selected == null || selected == choice)
                 yield return new ProjectedManaAbility(ability, bundle, spend, choice);
+        }
+    }
+
+    // CR 605.3b, 106.6. With an unknown amount, reserve only units that
+    // survive both resolutions with the same replacement and trigger choices.
+    internal static IEnumerable<ProjectedManaAbility> WithGuaranteedProduction(IManaAbility option,
+        ManaCost single, ManaCost doubled, ManaSpendContext? spend, int demand)
+    {
+        var doubledOutputs = WithProduction(option, doubled, spend, demand).ToLookup(output => output.ChoiceIndex);
+        foreach (var output in WithProduction(option, single, spend, demand))
+        foreach (var larger in doubledOutputs[output.ChoiceIndex])
+        {
+            var bundle = output.Bundle;
+            if (!bundle.Choices.SequenceEqual(larger.Bundle.Choices)
+                || !(bundle.DamageSources ?? []).SequenceEqual(larger.Bundle.DamageSources ?? []))
+                continue;
+
+            var remaining = larger.Bundle.Units.ToList();
+            var guaranteed = bundle.Units.Where(remaining.Remove).ToArray();
+            if (guaranteed.Length > 0)
+                yield return new ProjectedManaAbility(output.Ability, bundle with { Units = guaranteed }, spend,
+                    output.ChoiceIndex ?? 0);
         }
     }
 

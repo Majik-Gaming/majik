@@ -103,6 +103,11 @@ Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneR
 Majik.Core.Api.Tests/DoneRecords/LineEvents.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: the two-event deliberate failures
 Majik.Core/Definitions/**	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the frames' own objects are what the comparison reads
 Majik.Core/Abilities/ManaAbility.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: a mana ability of another amount or colour set is not the line
+Majik.Core/CardText/Families/FerociousManaFamily.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Printed power condition, mana and ordered payment
+Majik.Core/CardText/Families/FerociousManaFamily.cs	Majik.Core.Tests	class	CardText.Families.FerociousManaFamilyWriterTests	-	Exact reader and writer shapes
+Majik.Core/CardData/GrantedActivatedAbilities.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power restriction on a rebuilt mana ability
+Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ActivationConditionControlGuardTests	-	Activation condition follows the bearer controller
+Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Tests	class	CardData.ManaAbilityCostsGuardTests	-	Exact printed mana condition and output inventory
 Majik.Core.Api.Tests/DoneRecords/ConstructedDefinitionComparison.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the definition comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/LiveBinding.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedDefinitionTests	-	#6319: the binding comparison's deliberate failures
 Majik.Core.Api.Tests/DoneRecords/ActivationReplay.cs	Majik.Core.Api.Tests	class	DoneRecords.ConstructedTriggerTests	-	#6318: two-event and mixed-activation replay
@@ -892,8 +897,23 @@ Majik.Core/Abilities/SummoningSicknessTapGate.cs	Majik.Core.Api.Tests	class	Fami
 Majik.Core/Definitions/Frames/StaticTapManaGrant.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Counter-scoped mana grant follows current source, bearer, copies and replay
 Majik.Core/CardText/Families/CounteredCreatureManaFamily.cs	Majik.Core.Tests	class	CardText.Families.CounteredCreatureManaWriterTests	-	Exact printed static mana grant and generated definition
 Majik.Core.Tests/Definitions/Cases/Frames/StaticTapManaGrantCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	Named and copied cards materialize the typed live mana grant
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Stable threshold and Treasure reads stay compact together
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Name and pay with the exact Treasures on a board with a power requirement
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	CardData.GoldspanDragonTests	-	Treasure production follows the current static modifier
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Typed conditions read the ordered payment prefix
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Stable and changing layer dependencies preserve payability and order
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Power writers that read taps or unspent mana preserve activation order
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Independent lands bound the power-conditioned search and the X hint
+Majik.Core/Costs/ManaPaymentOpeningReads.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Opening condition and output proofs preserve filter funding and live order
+Majik.Core/Cards/PaymentCharacteristicRead.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.FactoryPowerToughnessInAGameTests	-	Legacy power footprints preserve the live callbacks
+Majik.Core/Cards/PaymentCharacteristicRead.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.OwnPowerToughnessLayersInAGameTests	-	Own power callbacks compose with other layers
+Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Api.Tests	class	Families.SelfKeywordGrantProofTests	-	Conditional legacy grants retain their live keywords
+Majik.Core/CardData/Factories/InnkeepersTalentFactory.cs	Majik.Core.Api.Tests	class	ClassLevelUpInAGameTests	-	The stable Class condition still follows the live level
+Majik.Core/CardData/Factories/InnkeepersTalentFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.WardFiringsInAGameTests	-	Class level and counters still determine which permanents have ward
+Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Tests	class	CardData.UrzaTronTests	-	All three output reads follow the other Tron subtypes
+Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EldraziTronLandsInAGameTests	-	Live casts use the assembled and unassembled Tron outputs
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Fixed tap grants keep compact witnesses subject to exact projected legality
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Decide stable grants together beside land reads and filter costs
@@ -901,6 +921,7 @@ Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.Coun
 Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Follow relevant layer dependencies and bound unrelated tap and power reads
 Majik.Core.Api.Tests/Families/CounteredCreatureManaInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Bound offers, exact named plans and live payment for counter-granted taps
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
+Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Declared sacrifices leave independent taps in the plain payment phase
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Mana-added reachability follows the payer after stable type and control reads
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Opposing mana-added triggers leave independent payments grouped
 Majik.Core/Abilities/TriggeredManaAbility.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Reachable mana-added triggers keep their own mana provenance
@@ -913,7 +934,10 @@ Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehav
 Majik.Core/CardData/Factories/WerewolfPackLeaderFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	A resolved subtype change does not block a later two-Forest cast
 Majik.Core/CardData/Factories/TezzeretsTouchFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	An opposing animated artifact preserves legal Forest payments
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PromptAnswerDataTests	-	Fixed false conditions never appear as priced mana abilities
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentOrderFreePhaseTests	-	Bound ordered fallback and stop at the first affordability witness
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PlainSourceManaOfferTests	-	Bound real offers and named source lists with plain or costed mana
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected sources and layer quantities share the rules view
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	A typed characteristic count reads the objects left after a mana sacrifice
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Unrelated hidden objects and scoped opaque effects leave paid offers intact
 Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Known witnesses and projected characteristics qualify independently
 Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	An unavailable fact changes only offers which depend on it
@@ -928,6 +952,17 @@ Majik.Core.Api/BotReplay/BotDecisionRecord.cs	Majik.Core.Api.Tests	class	BotRepl
 Majik.Core.Api/BotReplay/BotDecisionCodec.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	CR 605.4a: recorded outputs retain each mana source
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
+Majik.Core/CardText/Families/ConditionalColorManaFamily.cs	Majik.Core.Tests	class	CardText.Families.ConditionalColorManaFamilyWriterTests	-	exact owned line and source output
+Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	post-tap output in quotes, activations and replay
+Majik.Core.Tests/Definitions/Cases/Frames/TapManaDefCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	conditional output participates in typed frame equality
+Majik.Core/CardData/Records/ilysian-caryatid.tsv	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	the complete record is generated and admits the card
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	post-tap controller, power and ordered payments
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	executable conditional mana offers
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	typed layer dependencies across taps and departures
+Majik.Core/Cards/PaymentCharacteristicRead.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	legacy characteristic callback dependency guards
+Majik.Core/Cards/PowerToughnessModifier.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	legacy power reads during taps and departures
+Majik.Core/Effects/ConditionalSelfGrant.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	legacy haste reads during payment
+Majik.Core/Mana/ProjectedManaAbility.cs	Majik.Core.Api.Tests	class	Families.ConditionalColorManaInAGameTests	-	single-mana guarantee and exact filter funding through replay
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RiderManaClassTests	-	keep the preferred mana rider inventory current
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay

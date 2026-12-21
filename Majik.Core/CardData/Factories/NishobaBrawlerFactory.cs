@@ -59,7 +59,10 @@ public static class NishobaBrawlerFactory
         card.AddAbility(new KeywordAbility("Trample", card, owner));
 
         // CR 604.3 — characteristic-defining ability: the card's own, in every zone.
-        card.DefinePowerToughness(new CharacteristicPowerToughness(Power: ctx => ctx.Domain));
+        card.DefinePowerToughness(new CharacteristicPowerToughness(Power: ctx => ctx.Domain)
+        {
+            PaymentRead = PaymentCharacteristicRead.Domain,
+        });
 
         return card;
     }

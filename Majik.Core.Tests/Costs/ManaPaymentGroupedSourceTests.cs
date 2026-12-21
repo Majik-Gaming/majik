@@ -575,8 +575,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         using var game = new TestGame();
         var payer = game.Alice;
         game.SetTurn(payer);
-        var verge = Place(game, "Hushwood Verge").Single();
-        await AttachSeasClaim(game);
+        var drum = Place(game, "Springleaf Drum").Single();
         var forests = Place(game, "Forest", 2);
         var bonuses = new List<Permanent>();
         foreach (var forest in forests)
@@ -591,7 +590,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         using var ordered = ManaPaymentResolver.WithoutPlainPhase();
         var (choice, states) = Select(game, cost);
         choice.Should().NotBeNull();
-        states.Should().BeGreaterThan(0, "the Verge makes the payment use ordered search");
+        states.Should().BeGreaterThan(0, "the Drum must tap a creature to make white");
         using (ManaPaymentResolver.WithoutGrouping())
         {
             var (individual, individualStates) = Select(game, cost);
@@ -600,11 +599,11 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         }
 
         var request = TestPayments.Request(payer, cost);
-        var named = request.PlanFrom(forests.Cast<ICard>().Append(verge).Append(wall).ToArray());
+        var named = request.PlanFrom(forests.Cast<ICard>().Append(drum).Append(wall).ToArray());
         var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
         receipt.Paid.Should().BeTrue();
         receipt.Spent.Select(unit => unit.Source).Should()
-            .BeEquivalentTo(forests.Select(forest => forest.Ref).Append(verge.Ref).Append(wall.Ref)
+            .BeEquivalentTo(forests.Select(forest => forest.Ref).Append(drum.Ref).Append(wall.Ref)
                 .Concat(bonuses.SelectMany(aura => Enumerable.Repeat(aura.Ref, 2))));
     }
 

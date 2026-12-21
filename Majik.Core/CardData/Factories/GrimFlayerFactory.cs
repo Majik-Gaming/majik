@@ -20,7 +20,10 @@ public static class GrimFlayerFactory
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => IsDeliriumActive(ctx.You) ? 2 : 0));
+        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => IsDeliriumActive(ctx.You) ? 2 : 0) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
 
         card.AddAbility(new KeywordAbility("Trample", card, owner));
         return card;

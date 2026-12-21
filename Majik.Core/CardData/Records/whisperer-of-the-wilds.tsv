@@ -1,0 +1,5 @@
+card	line	proved by	text
+Whisperer of the Wilds	hash	0d8f89a0b5f79259	
+Whisperer of the Wilds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Shaman 0/2
+Whisperer of the Wilds	1	FerociousManaInAGameTests.BothCardsHaveAnIndependentSingleGreenActivation, family:tap-for-mana(G)	{T}: Add {G}.
+Whisperer of the Wilds	2	FerociousManaInAGameTests.OrderedPaymentTestsThePrintedConditionBeforeTapping, family:ferocious-mana(GG)	Ferocious — {T}: Add {G}{G}. Activate only if you control a creature with power 4 or greater.

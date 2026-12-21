@@ -33,7 +33,14 @@ public sealed record TriggeringAttack(Player? DefendingPlayer, object Attacked, 
 {
     internal static TriggeringAttack Of(Domain.DomainEvents.CreatureAttacksEvent attack) => new(
         attack.DefendingPlayer, attack.DefendingPlayerOrPlaneswalker,
-        (attack.DefendingPlayerOrPlaneswalker as Cards.Permanent)?.Ref);
+        (attack.DefendingPlayerOrPlaneswalker as Cards.Permanent)?.Ref)
+    {
+        DeclaredPowerTotal = attack.DeclaredPowerTotal,
+    };
+
+    /// <summary>The total power of the creatures declared as attackers in this attack's declaration, kept as it was then
+    /// (CR 508.3a, 603.4); null when no declaration made the attack.</summary>
+    internal long? DeclaredPowerTotal { get; init; }
 
     /// <summary>"The player or planeswalker it's attacking", while there is
     /// one: null once the planeswalker has left the battlefield, as the object

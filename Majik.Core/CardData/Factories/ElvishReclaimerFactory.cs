@@ -22,7 +22,10 @@ public static class ElvishReclaimerFactory
         var card = new Creature(CardName, PrintedManaCost, 1, 2, subtypes: [CardSubtype.Elf, CardSubtype.Warrior]);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => CountLandsInGraveyard(ctx.You) >= PumpThreshold ? 2 : 0));
+        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => CountLandsInGraveyard(ctx.You) >= PumpThreshold ? 2 : 0) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
 
         Permanent source = card;
         var search = new Effect("Search for a land and put it onto the battlefield tapped",

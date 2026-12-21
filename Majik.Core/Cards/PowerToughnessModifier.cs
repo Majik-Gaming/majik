@@ -23,4 +23,6 @@ public sealed record PowerToughnessModifier(
 {
     /// <summary>"Gets +N/+N", the same number for both.</summary>
     public static PowerToughnessModifier Each(Func<CharacteristicContext, int> value) => new(value, value);
+
+    internal PaymentCharacteristicRead? PaymentRead { get; init; }
 }

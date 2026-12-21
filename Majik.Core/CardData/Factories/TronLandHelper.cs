@@ -1,6 +1,8 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Factories;
@@ -32,6 +34,15 @@ namespace Majik.Core.CardData.Factories;
 /// </summary>
 public static class TronLandHelper
 {
+    private static readonly CardSubtype[] Pieces = [CardSubtype.Mine, CardSubtype.Tower, CardSubtype.PowerPlant];
+
+    internal static Func<ManaCost> Read(Permanent source, CardSubtype self, Func<IEnumerable<ICard>, ManaCost> output)
+    {
+        var others = Pieces.Where(subtype => subtype != self).ToArray();
+        return ManaRead.Battlefield(source, output,
+            readOnly: ObjectFilter.Is(others[0]) | ObjectFilter.Is(others[1]));
+    }
+
     /// <summary>
     /// What the Tron land with subtype <paramref name="self"/> adds when
     /// tapped (current Oracle text, CR 605.1a): {C}; with the other two
@@ -48,7 +59,7 @@ public static class TronLandHelper
 
     internal static ManaCost ComputeManaAddition(IEnumerable<ICard> battlefield, CardSubtype self)
     {
-        var others = new[] { CardSubtype.Mine, CardSubtype.Tower, CardSubtype.PowerPlant }.Where(st => st != self).ToArray();
+        var others = Pieces.Where(st => st != self);
         var assembled = others.All(st => battlefield.Any(c => c.HasSubtype(st)));
         if (!assembled) return ManaCost.Parse("C");
         return self == CardSubtype.Tower ? ManaCost.Parse("CCC") : ManaCost.Parse("CC");

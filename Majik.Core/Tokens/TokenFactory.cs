@@ -945,7 +945,8 @@ public static class TokenFactory
         new(
             source: source,
             controller: controller,
-            manaGenerator: ManaRead.Battlefield(source, cards => BuildTreasureMana(pip, cards)),
+            manaGenerator: ManaRead.Battlefield(source, cards => BuildTreasureMana(pip, cards),
+                readsStaticAbilityPresence: true),
             canActivateCheck: ManaRead.Cost(() => !source.IsTapped && source.Zone == ZoneType.Battlefield),
             additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(source))
         {
@@ -1115,7 +1116,10 @@ public static class TokenFactory
 
     /// <summary>"This token gets +1/+1 for each artifact you control."</summary>
     private static readonly PowerToughnessModifier PerArtifactYouControl =
-        PowerToughnessModifier.Each(ctx => ctx.PermanentsYouControl(CardType.Artifact).Count());
+        PowerToughnessModifier.Each(ctx => ctx.PermanentsYouControl(CardType.Artifact).Count()) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Artifacts,
+        };
 
     /// <summary>Construct (CR 111): a 0/0 colorless Construct artifact creature
     /// token with "This token gets +1/+1 for each artifact you control."

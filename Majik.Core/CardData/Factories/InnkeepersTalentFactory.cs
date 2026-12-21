@@ -82,7 +82,7 @@ public static class InnkeepersTalentFactory
             card,
             ObjectFilter.HasCounters() & ObjectFilter.YouControl,
             GrantedAbility.Ward(WardAmount),
-            onlyWhile: static source => source.ClassState is { CurrentLevel: >= 2 }));
+            onlyWhile: DefinedStaticEffect.AtClassLevel(2)));
 
         return card;
     }

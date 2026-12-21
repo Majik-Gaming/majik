@@ -24,17 +24,20 @@ public sealed partial class ManaPaymentResolver
     /// triggers and replacements applied, including its source when different
     /// from the activated permanent; and the same restricted mana may pay
     /// an ability of theirs (CR 106.6). None another cost chooses, takes or
-    /// names (<paramref name="chosenFromElsewhere"/>), and none whose ability
-    /// costs more than its source's tap and what the payer has (mana, life,
-    /// damage, energy) or whose output or condition is read.
+    /// names (<paramref name="chosenFromElsewhere"/>). A self-sacrificing token
+    /// can share a group when the search has proved that no remaining read
+    /// distinguishes which token left. The selected step always has its
+    /// original source and its own activation payment.
     /// </summary>
     private static Dictionary<ICard, int> GroupAlike(SourceGroup[] groups, ManaPool opening,
-        HashSet<object?> chosenFromElsewhere)
+        HashSet<object?> chosenFromElsewhere, OpeningReads? openingReads, bool exchangeDepartures)
     {
         var alike = new Dictionary<ICard, int>();
         if (groups.Length < 2 || GroupingOff.Value) return alike;
         var candidates = groups.Where(group => !group.Repeated && !chosenFromElsewhere.Contains(group.Source)
-            && group.Abilities.All(IsGroupable)).ToArray();
+            && (group.Abilities.All(a => IsGroupable(a, openingReads, sacrificesSource: false))
+                || exchangeDepartures && group.Source is Permanent { IsToken: true }
+                    && group.Abilities.All(a => IsGroupable(a, openingReads, sacrificesSource: true)))).ToArray();
         if (candidates.Length < 2) return alike;
         var names = candidates.GroupBy(group => group.Source.Name, StringComparer.Ordinal)
             .Where(named => named.Skip(1).Any()).SelectMany(named => named).ToArray();
@@ -65,11 +68,14 @@ public sealed partial class ManaPaymentResolver
         return alike;
     }
 
-    private static bool IsGroupable(IManaAbility ability) =>
-        ability.TapsAsCost && !ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource
-        && !ManaPaymentState.IsOpaque(ability) && !ManaPaymentState.HasVariableOutput(ability)
+    private static bool IsGroupable(IManaAbility ability, OpeningReads? openingReads, bool sacrificesSource) =>
+        (sacrificesSource ? ability.CostSacrificesOnlyItsSource : ability.TapsAsCost && !ability.CostSacrificesOrDiscards)
+        && ability.CostSacrificesOnlyItsSource == sacrificesSource
+        && !ManaPaymentState.IsOpaque(ability)
+        && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)
         && !ManaPaymentState.HasOpaqueRead(ability)
-        && ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null }
+        && (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null }
+            || openingReads?.Condition(ability) == true)
         && ManaPaymentState.BaseAbility(ability) is not ManaAbility { OnceEachTurnLine: not null }
         // WithEffect also declares an ExtraCost. A further effect is not
         // interchangeable with a plain tap, even for identical output.
@@ -90,7 +96,8 @@ public sealed partial class ManaPaymentResolver
             var price = ability.ExtraCost;
             var projected = ability as ProjectedManaAbility;
             var own = projected is null ? default : ManaUnit.SourceOf(ManaPaymentState.BaseAbility(ability));
-            key.Append('|').Append(price?.Mana?.ToBraceString()).Append(',').Append(price?.Life ?? 0)
+            key.Append('|').Append(ability.TapsAsCost ? 't' : '-').Append(ability.CostSacrificesOnlyItsSource ? 's' : '-')
+                .Append(price?.Mana?.ToBraceString()).Append(',').Append(price?.Life ?? 0)
                 .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0).Append(':');
             foreach (var unit in ProjectedManaAbility.UnitsOf(ability))
             {

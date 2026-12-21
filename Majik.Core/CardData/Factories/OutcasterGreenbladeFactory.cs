@@ -21,7 +21,10 @@ public static class OutcasterGreenbladeFactory
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
         card.SetOwner(owner);
         card.SetController(owner);
-        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => CountDeserts(ctx.You)));
+        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => CountDeserts(ctx.You)) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Subtype(CardSubtype.Desert),
+        });
 
         Permanent source = card;
         var search = new Effect("Search for a basic land or Desert", async ctx =>

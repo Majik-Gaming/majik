@@ -55,6 +55,9 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// <summary>The known writes and recipients of an effect whose legacy condition is opaque to a payment.</summary>
     internal virtual ContinuousEffectDef? PaymentFootprint => PaymentDefinition;
 
+    // Extra inputs of a legacy footprint whose selectors and formula can't run in the projection.
+    internal virtual PaymentCharacteristicRead? PaymentRead => null;
+
     /// <summary>A resolved type effect's locked recipient, when distinct from its source (CR 611.2c).</summary>
     internal virtual Permanent? PaymentRecipient => Source;
 

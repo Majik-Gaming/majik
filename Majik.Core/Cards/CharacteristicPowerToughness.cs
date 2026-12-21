@@ -29,6 +29,7 @@ public sealed record CharacteristicPowerToughness(
 
     // A typed count that needs no source object can also be read by a spell copy, which shares the original card.
     internal Layers.Quantity.CountOf? SourceIndependentCount { get; init; }
+    internal PaymentCharacteristicRead? PaymentRead { get; init; }
 }
 
 /// <summary>What an object's own power and toughness ability

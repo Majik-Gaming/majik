@@ -25,7 +25,10 @@ public static class FlinthoofBoarFactory
     public static Creature Create(Player owner)
     {
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
-        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => ControlsMountain(ctx.You) ? MountainBonusPower : 0));
+        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => ControlsMountain(ctx.You) ? MountainBonusPower : 0) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Subtype(CardSubtype.Mountain),
+        });
 
         card.AddAbility(SelfKeywordGrantFamily.Printed(card, owner, HasteCost, Haste, "This creature"));
         return card;
