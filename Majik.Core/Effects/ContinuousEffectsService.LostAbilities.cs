@@ -22,8 +22,9 @@ public sealed partial class ContinuousEffectsService
 
     // Writers that can affect trigger registration even with copy, control
     // and type stable. Intrinsic land abilities follow the proven type read.
-    internal bool ManaTriggerRegistrationMayChange =>
-        _abilityTakers.Any(DefinedEffects.RemovesAllAbilities)
+    internal bool ManaTriggerRegistrationMayChange(IReadOnlySet<ICard> departures) =>
+        _abilityTakers.Any(effect => DefinedEffects.RemovesAllAbilities(effect)
+            && !Payments.ManaPaymentState.UnchangedDuringPayment(effect, departures, stableTypes: true))
         || _grantEffects.Any(static effect => DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword })
         || _effects.Any(static effect => effect.Layer == Layer.Abilities
             && effect is not IDefinedEffect && effect.ChangesCharacteristics);

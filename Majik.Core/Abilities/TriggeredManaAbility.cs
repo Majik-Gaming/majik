@@ -41,6 +41,8 @@ internal abstract class TriggeredManaAbility(object source, Player controller, b
         .SelectMany((first, index) => AnyColor.Skip(index).Select(first.Combine)).ToImmutableArray();
 }
 
+internal enum TapOrder { Free, Ordered, Distinct }
+
 internal sealed class TappedForManaAbility(object source, Player controller,
     Func<TriggeredManaAbility, ManaProduction, bool> matches,
     Func<TriggeredManaAbility, ManaProduction, IReadOnlyList<ManaCost>> outputs,
@@ -110,10 +112,22 @@ internal sealed class TappedForManaAbility(object source, Player controller,
             _ => true,
         });
 
-    internal bool CanChangeDuringPayment(IReadOnlySet<ICard> departures) =>
-        !ReadsOnlyTapFacts || Source is ICard card && departures.Contains(card);
+    // The damage depends on the number of land taps, never which identical
+    // land paid. Preserve the order relative to other actions (CR 605.4a).
+    internal bool DealsDamagePerLandTap { get; init; }
 
-    internal bool CanRedirectOrApplyRider => recipient is not null || rider is not null;
+    internal TapOrder PaymentOrder(IReadOnlySet<ICard> departures, ISet<object?>? distinguished)
+    {
+        if (Source is ICard source && departures.Contains(source) || recipient is not null) return TapOrder.Distinct;
+        if (DealsDamagePerLandTap) return TapOrder.Ordered;
+        if (rider is not null) return TapOrder.Distinct;
+        if (ReadsOnlyTapFacts) return TapOrder.Free;
+        if (Scope != TapScope.AttachedLand || Source is not Permanent { AttachedTo: { } host }) return TapOrder.Distinct;
+        // The callback belongs to the enchanted land. Keep it out of every
+        // group, even if its current output matches another land's.
+        distinguished?.Add(host);
+        return TapOrder.Ordered;
+    }
 
     internal ManaFiring? Match(ManaProduction production)
     {

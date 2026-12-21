@@ -86,7 +86,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         return false;
     }
 
-    private static bool UnchangedDuringPayment(ContinuousEffect effect, IReadOnlySet<ICard> departures)
+    internal static bool UnchangedDuringPayment(ContinuousEffect effect, IReadOnlySet<ICard> departures, bool stableTypes = false)
     {
         // CR 601.2g, 613. A fixed change to one object, or a static land grant
         // that reads only Land and control, cannot see taps, counters or resources.
@@ -101,7 +101,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             DefinedEffect => definition.Affects == Selector.Source,
             DefinedStaticEffect { Grant: null, SelfGrant: null } =>
                 definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter }
-                && ReadsOnlyLandTypeAndControl(filter),
+                && (ReadsOnlyLandTypeAndControl(filter) || stableTypes && filter is ObjectFilter.HasCardType),
             _ => false,
         };
         if (!fixedSelection) return false;
@@ -120,8 +120,12 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     /// <summary>CR 605.3a, 613. Surviving type and control effects stay fixed when their
     /// sources, recipients and relevant inputs survive the declared activation costs.</summary>
-    internal static bool TypeFactsStayDuringPayment(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters,
-        IEnumerable<IManaAbility>? possibleActivations = null)
+    internal static TapOrder TypePaymentOrder(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters,
+        IEnumerable<IManaAbility>? possibleActivations = null, ISet<object?>? distinguished = null) =>
+        !StableTypeEffects(payer, departures, counters) ? TapOrder.Distinct
+            : payer.Game?.Services.Triggers.PaymentTapOrder(payer, departures, possibleActivations, distinguished) ?? TapOrder.Free;
+
+    private static bool StableTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
     {
         if (payer.Game is not { } game) return true;
         foreach (var effect in game.Services.Effects.RegisteredEffects)
@@ -153,7 +157,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                     || definition.Duration is DurationDef.Conditional))
                 return false;
         }
-        return !game.Services.Triggers.ManaAddedChainCanChangeDuringPayment(payer, departures, possibleActivations);
+        return true;
 
         bool Independent(ContinuousEffectDef definition, ICard? source, ICard? recipient, BoundDuration? bound)
         {

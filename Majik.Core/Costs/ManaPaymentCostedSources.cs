@@ -222,15 +222,6 @@ public sealed partial class ManaPaymentResolver
         var typeEffects = readsBoard && ManaPaymentState.HasTypeEffects(payer, knownDepartures: departures);
         var basicLandTypeEffects = typeEffects
             && ManaPaymentState.HasTypeEffects(payer, intrinsicLandManaOnly: true, knownDepartures: departures);
-        var stableTypeEffects = typeEffects && departures is not null
-            && ManaPaymentState.TypeFactsStayDuringPayment(payer, departures, CounterSources(groups),
-                groups.SelectMany(g => g.Abilities));
-        // If a later condition can see a change in the layers (CR 605.3a, 613),
-        // keep activation order and the identity of equally named sources.
-        var characteristicOrder = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
-            ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead: { Through: { } last } condition }
-            && (last > Sublayer.Type || condition.Inputs != PaymentReadInputs.None
-                || !stableTypeEffects && (condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects))));
         var readsSourceCounters = readsBoard && groups.Any(g => g.Abilities.Any(ability =>
             ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.SourceCounters }
                 or ManaAbility { OutputRead.From: ManaReadFrom.SourceCounters }));
@@ -245,13 +236,34 @@ public sealed partial class ManaPaymentResolver
             .ToHashSet(ReferenceEqualityComparer.Instance);
         var unknownVictims = groups.Any(g => g.Abilities.Any(MayRemoveAnyPermanent));
         var lifeKeptBack = reservedLife + (spend?.ReservedLife ?? 0);
-        var plainGroups = PlainPhaseOff.Value || unknownVictims || characteristicOrder ? [] : DecidedFirst(
+        // A trigger may force ordered payment without distinguishing the
+        // remaining taps. GroupAlike still checks costs and projected units.
+        TapOrder RequiredOrder()
+        {
+            if (!readsBoard) return TapOrder.Free;
+            var checkTypes = false;
+            foreach (var group in groups)
+            foreach (var ability in group.Abilities)
+            {
+                if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: { Through: { } last } condition })
+                    continue;
+                if (last > Sublayer.Type || condition.Inputs != PaymentReadInputs.None) return TapOrder.Distinct;
+                checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
+            }
+            if (!checkTypes) return TapOrder.Free;
+            if (departures is null) return TapOrder.Distinct;
+            return ManaPaymentState.TypePaymentOrder(payer, departures, CounterSources(groups),
+                groups.SelectMany(g => g.Abilities), chosenFromElsewhere);
+        }
+        var tapOrder = RequiredOrder();
+        var orderedPayment = tapOrder != TapOrder.Free;
+        var plainGroups = PlainPhaseOff.Value || unknownVictims || orderedPayment ? [] : DecidedFirst(
             groups.Where(g => !g.Repeated && (g.Required == 0 || everySource && g.Required == 1)
                 && !chosenFromElsewhere.Contains(g.Source) && IsPlain(g.Abilities, snowMatters, landsStay)).ToArray(),
             groups, payer, keepLastLife, lifeKeptBack);
         var ordered = groups.Where(g => !plainGroups.Any(p => ReferenceEquals(p.Source, g.Source))).ToArray();
         var pending = ordered.ToDictionary(group => group.Source, group => group.Required);
-        var alike = characteristicOrder ? [] : GroupAlike(ordered, opening, chosenFromElsewhere);
+        var alike = tapOrder == TapOrder.Distinct ? [] : GroupAlike(ordered, opening, chosenFromElsewhere);
         // What each ability shows stands through the search: the board does not
         // change while it looks. Reading it asks the layers, so ask once.
         var shown = ordered.SelectMany(group => group.Abilities.Select((ability, at) =>
@@ -360,7 +372,7 @@ public sealed partial class ManaPaymentResolver
 
         // Direct counter reads can depend on a prior counter cost without
         // making ordinary taps order-sensitive for the characteristic layers.
-        bool MayEnableLaterRead(IManaAbility ability) => characteristicOrder || (readsSourceCounters
+        bool MayEnableLaterRead(IManaAbility ability) => orderedPayment || (readsSourceCounters
             && ability.ExtraCost is { PlacedCounter: not null } or { RemovedCounter: not null });
 
         object Equivalence(ICard source)

@@ -857,19 +857,20 @@ public class TriggerManager
     // Call after proving that the payment preserves type and control. The typed
     // added-mana listener only deposits a fixed bonus for its controller (CR
     // 605.4a). Keep order if the prefix could change the chain itself.
-    internal bool ManaAddedChainCanChangeDuringPayment(Player payer, IReadOnlySet<ICard> departures,
-        IEnumerable<IManaAbility>? possibleActivations)
+    internal TapOrder PaymentTapOrder(Player payer, IReadOnlySet<ICard> departures,
+        IEnumerable<IManaAbility>? possibleActivations, ISet<object?>? distinguished = null)
     {
         AbilitiesSnapshot();
-        if (_addedMana.Length == 0) return false;
+        if (_addedMana.Length == 0) return TapOrder.Free;
         var tapSources = _tappedMana.Length == 0 ? null : possibleActivations?.Where(a => a.TapsAsCost)
             .Select(a => a.Source).ToHashSet(ReferenceEqualityComparer.Instance);
-        var changingTap = false;
+        var order = TapOrder.Free;
         foreach (var ability in _tappedMana)
         {
             if (!ability.CanSeePayersTap(payer, tapSources)) continue;
-            if (ability.CanRedirectOrApplyRider) return true;
-            changingTap |= ability.CanChangeDuringPayment(departures);
+            var required = ability.PaymentOrder(departures, distinguished);
+            if (required == TapOrder.Distinct) return required;
+            if (required == TapOrder.Ordered) order = required;
         }
 
         var reachesPayer = false;
@@ -877,15 +878,13 @@ public class TriggerManager
         {
             if (ability.Controller != payer) continue;
             reachesPayer = true;
-            if (ability.Source is ICard source && departures.Contains(source)) return true;
+            if (ability.Source is ICard source && departures.Contains(source)) return TapOrder.Distinct;
         }
 
-        // Stable tap listeners are already in each activation's projected
-        // bundle, including its producer and choices. An opaque callback,
-        // replacement, grant or suppression can change that bundle.
-        return reachesPayer && (changingTap || _sourceSuppressions.Count != 0
+        if ((reachesPayer || order != TapOrder.Free) && (_sourceSuppressions.Count != 0
             || payer.Game?.Services.Replacements.Has<ManaAddition>() == true
-            || Layers?.ManaTriggerRegistrationMayChange == true);
+            || Layers?.ManaTriggerRegistrationMayChange(departures) == true)) return TapOrder.Distinct;
+        return order;
     }
 
     // When a reader can change a permanent's characteristics during the deposit,

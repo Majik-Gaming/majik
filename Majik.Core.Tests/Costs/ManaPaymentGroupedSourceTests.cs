@@ -500,7 +500,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
             (_, production) => ReferenceEquals(production.Source, forest), (_, _) => [ManaCost.Parse("G")],
             recipient: (_, _) => recipient));
 
-        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null).Should().BeFalse();
+        ManaPaymentState.TypePaymentOrder(payer, new HashSet<ICard>(), null).Should().Be(TapOrder.Distinct);
         var request = TestPayments.Request(payer, recipientIsPayer ? "GGGGW" : "GW");
         request.Proposal.Should().NotBeNull();
         var receipt = await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context());
@@ -561,12 +561,12 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         var you = game.Alice;
         var sun = (Permanent)await game.EnterAsync(you, "Caged Sun");
         ColorChoice.Of(sun)!.Choose(ManaColor.Green);
-        ManaPaymentState.TypeFactsStayDuringPayment(you, new HashSet<ICard> { sun }, null).Should().BeFalse();
+        ManaPaymentState.TypePaymentOrder(you, new HashSet<ICard> { sun }, null).Should().Be(TapOrder.Distinct);
 
         var keeper = game.Place(you, "Sower of Temptation");
         game.Services.Effects.Register(ControlEffects.GainWhileOnBattlefield(sun, game.Bob, keeper));
         sun.Controller.Should().BeSameAs(game.Bob);
-        ManaPaymentState.TypeFactsStayDuringPayment(you, new HashSet<ICard> { keeper }, null).Should().BeFalse();
+        ManaPaymentState.TypePaymentOrder(you, new HashSet<ICard> { keeper }, null).Should().Be(TapOrder.Distinct);
     }
 
     [Fact]
@@ -661,7 +661,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         foreach (var forests in new[] { 6, 8, 10, 12 })
         foreach (var color in new[] { ManaColor.Green, ManaColor.Blue })
         foreach (var scenario in new[] { "tapped enchanted land", "own Wake", "stolen Wake", "given Wake",
-                     "opposing Aura on own Forest", "Cub", "Roxanne" })
+                     "opposing Aura on own Forest", "Cub", "Roxanne", "creature suppression", "suppression with Wake" })
             cases.Add(forests, color, scenario);
         return cases;
     }
@@ -688,11 +688,17 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
                 mountain.Tap();
                 ((Permanent)game.Enter(payer, "Overgrowth")).AttachTo(mountain);
                 break;
+            case "creature suppression":
+                game.Place(game.Bob, "Dress Down");
+                break;
+            case "suppression with Wake":
+                game.Place(game.Bob, "Dress Down");
+                goto case "own Wake";
             case "own Wake":
             case "stolen Wake":
             case "given Wake":
                 var wake = (Permanent)game.Enter(scenario == "stolen Wake" ? game.Bob : payer, "Mirari's Wake");
-                if (scenario != "own Wake")
+                if (scenario is "stolen Wake" or "given Wake")
                     game.Services.Effects.Register(ControlEffects.Gain(wake, scenario == "stolen Wake" ? payer : game.Bob));
                 if (scenario != "given Wake") spent.AddRange(Enumerable.Repeat(wake.Ref, forests + 1));
                 break;
@@ -727,6 +733,40 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
 
 
     [Theory]
+    [InlineData(6, true)]
+    [InlineData(6, false)]
+    [InlineData(12, true)]
+    [InlineData(12, false)]
+    public async Task DamageRiderKeepsEquivalentForestsGrouped(int forests, bool ownSun)
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var verge = Place(game, "Hushwood Verge").Single();
+        await AttachSeasClaim(game);
+        var sun = (Permanent)await game.EnterAsync(ownSun ? payer : game.Bob, "Caged Sun");
+        ColorChoice.Of(sun)!.Choose(ManaColor.Green);
+        game.Enter(game.Bob, OverabundanceFactory.Create(game.Bob));
+        var lands = Place(game, "Forest", forests);
+        var cost = $"{{{forests * (ownSun ? 3 : 2) + 1}}}{{W}}";
+        var (payment, _) = Select(game, cost);
+        payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(lands.Append(verge));
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * forests);
+        if (forests != 6) return;
+        using (ManaPaymentResolver.WithoutGrouping())
+        {
+            var (individual, _) = Select(game, cost);
+            individual!.Steps!.Select(a => a.Source).Should().Equal(payment.Steps!.Select(a => a.Source));
+        }
+        var life = payer.LifeTotal;
+        var request = TestPayments.Request(payer, cost);
+        var receipt = await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context());
+        receipt.Paid.Should().BeTrue();
+        payer.LifeTotal.Should().Be(life - forests - 1);
+        payer.ManaPool.IsEmpty.Should().BeTrue();
+        game.Bob.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
     [InlineData(false)]
     [InlineData(true)]
     public async Task OpaqueAttachedListenerIsOnlyRelevantWhenItsLandCanProduceMana(bool canTap)
@@ -750,13 +790,10 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         payment.Should().NotBeNull();
         payment!.Steps!.Select(a => a.Source).Should().BeEquivalentTo(forests.Append(verge));
         var considered = payment.Steps!;
-        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null, considered)
-            .Should().Be(!canTap);
-        if (!canTap)
-        {
-            calls.Should().Be(0);
-            ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * forests.Count);
-        }
+        ManaPaymentState.TypePaymentOrder(payer, new HashSet<ICard>(), null, considered)
+            .Should().Be(canTap ? TapOrder.Ordered : TapOrder.Free);
+        if (!canTap) calls.Should().Be(0);
+        ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(16 * forests.Count);
 
         var request = TestPayments.Request(payer, cost);
         var receipt = await Payment.ExecuteAsync(request.Cost, request.Proposal!, request.Context, game.Context());
@@ -782,7 +819,7 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         if (aura) source.AttachTo(forest);
         else game.Services.Effects.Register(ControlEffects.Gain(source, payer));
 
-        ManaPaymentState.TypeFactsStayDuringPayment(payer, new HashSet<ICard>(), null).Should().BeTrue();
+        ManaPaymentState.TypePaymentOrder(payer, new HashSet<ICard>(), null).Should().Be(TapOrder.Free);
         var request = TestPayments.Request(payer, aura ? "GGGG" : "GGG");
         var named = request.PlanFrom([forest]);
         var receipt = await Payment.ExecuteAsync(request.Cost, named, request.Context, game.Context());
