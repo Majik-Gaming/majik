@@ -136,7 +136,7 @@ public sealed class PlainSourceManaOfferTests(ITestOutputHelper output)
         output.WriteLine($"list: {ManaPaymentResolver.SearchStatesTotal} states, {ManaPaymentResolver.OrderedSearchStatesTotal} ordered");
         Assert.Equal(18, listed.Count);
         Assert.InRange(ManaPaymentResolver.SearchStatesTotal, 1, 2_000);
-        Assert.InRange(ManaPaymentResolver.OrderedSearchStatesTotal, 1, 100);
+        Assert.InRange(ManaPaymentResolver.OrderedSearchStatesTotal, 0, 100);
     }
 
     private static Card InHand(TestGame game, Card card)
