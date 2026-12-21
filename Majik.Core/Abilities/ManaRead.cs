@@ -25,7 +25,8 @@ internal enum PaymentReadInputs
     Tapped = 1,
     UnspentMana = 2,
     Counters = 4,
-    All = Tapped | UnspentMana | Counters,
+    Life = 8,
+    All = Tapped | UnspentMana | Counters | Life,
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
