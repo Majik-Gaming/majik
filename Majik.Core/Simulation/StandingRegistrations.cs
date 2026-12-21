@@ -51,7 +51,9 @@ internal static class StandingRegistrations
             bus.CarryInto(copied, rebinder, wiring!);
 
         // CR 603.2, 603.6 — the triggered abilities in force (#5823).
-        source?.Triggers.CarryInto(copy.Triggers, rebinder, state.CardMap, wiring!);
+        if (source is not null)
+            source.Triggers.CarryInto(copy.Triggers, rebinder, state.CardMap, wiring!,
+                new TriggerBinder(state.CardMap, state.PlayerMap, rebinder, copy));
 
         // #5824 — the rule registries: locks, taxes, grants, permissions, skips.
         source?.Registries.CarryInto(copy.Registries, rebinder, wiring);

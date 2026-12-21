@@ -124,6 +124,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
+            return (tokens, []);
         if (effect == ArtifactManaValueAttackPartition.EffectText)
             return ArtifactManaValueAttackPartition.Read(trigger, word, condition);
         if (effect.StartsWith(DeathGainControlPartition.Prefix, StringComparison.Ordinal))
@@ -219,7 +221,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
         renderer.UseTargets([.. node.Targets]);
-        var effect = AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
+        var effect = CombatDamageTokensPartition.Render(node)
+            ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)

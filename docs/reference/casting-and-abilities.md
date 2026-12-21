@@ -455,6 +455,13 @@ Exalted requires exactly one declared attacker in the combat. The source's curre
 
 `ExileTopOfEachLibraryAndCastSpells` exiles the top card of each remaining player's library simultaneously. The trigger's controller can name the next spell to cast from that event's face-up exiled objects or stop. The shared casting pipeline checks the proposed face and any mandatory costs. Each cast can change the available targets and costs for the next offer. The permission ends with the resolution, and uncast cards stay in exile (CR 118.9, 400.7, 406.2, 608.2g, 709.3, 715.3).
 
+### Treasures counted from a combat hit
+
+A self combat hit that creates "that many" Treasures reads `QuantityDef.TriggeringCombatDamage` from that firing's
+post-prevention receipt (CR 120.4, 510.2, 603.2, 615.6). Each firing creates one batch for its controller through
+`EffectDef.CreatePredefinedTokens`, with the printed tapped state (CR 111.2, 111.10a, 603.3a, 614.16).
+The reader binds "that many" only inside this self-hit frame.
+
 ### Damage received by a permanent
 
 A typed "whenever this creature is dealt damage" frame sees one occurrence per recipient in each simultaneous combat damage step or noncombat damage instruction (CR 120.4, 510.2, 603.2). The damage funnel combines positive committed amounts for the exact permanent incarnation and captures the firing's controller at the damage event (CR 400.7, 113.7a). The individual hits still carry their sources and last known information for abilities such as Phyrexian Obliterator's. A fully prevented hit contributes no damage occurrence (CR 615.6).
@@ -485,7 +492,9 @@ A card's "attacks or blocks", "blocks a creature", "becomes blocked" and "blocks
 
 The order prompt and stack show the other creature for each block pair. They use its public name at the time of display, its last known name if it left, or a generic label for a face-down creature (CR 708.2).
 
-The six card factories have no restore program for these triggers, so a game copy reports a waiting or stacked firing as unsupported (Majik-Gaming/majik#5533). A delayed ability such a firing creates ("destroy that creature at end of combat", `EndOfCombat`) is not carried into a copy made before it triggers, and nothing reports it, until that item carries delayed abilities.
+The six card factories have no restore program for these triggers, so a game copy reports a waiting or stacked firing as unsupported (Majik-Gaming/majik#5533). A delayed ability such a firing creates ("destroy that creature at end of combat", `EndOfCombat.Do`) is reported as unsupported even before it triggers.
+
+`EndOfCombat.Exile` creates a one-shot trigger for the next end of combat (CR 511.2, 603.7b). Geist of Saint Traft and Kari Zev use it for their attacking tokens. Its program retains the creation-time fence, and a fork's binder maps the source, player and each tracked object for a registration, pending firing or stacked entry. It exiles the surviving battlefield objects together (CR 603.7c, 400.7). The registration is consumed when the event matches, so a countered firing cannot recur in another combat.
 
 Each fixed Bushido instance watches the whole blockers declaration (CR 509.3a, 509.3c, 702.45). An effect that puts a creature onto the battlefield blocking can trigger the attacker's Bushido when it first becomes blocked. Each firing records its bearer's battlefield object and applies its own +N/+N through cleanup, including when the same object leaves combat or changes controller (CR 400.7, 506.4, 514.2). Game copies carry both waiting and stacked firings. Printed numbers and their multiplicity are copiable values. Layer 6 grants add independent instances (CR 613.1f, 707.2).
 
@@ -512,6 +521,8 @@ Frontier Siege uses the linked entry choice for its two branches (CR 607.2m, 614
 A hand-cast library reveal uses the spell mana value fixed when its face and X are announced. The cast event supplies that value after payment, and the firing retains it if the original spell leaves the stack. The controller publicly reveals that many cards from the top of their library, may cast one eligible spell during resolution using a permission restricted to that revealed library object, and puts the remaining original cards on the bottom in seeded random order (CR 202.3e, 601.2i, 608.2g, 701.20a).
 
 An optional discard followed by “If you do, draw” offers one resolution payment to the firing's controller. Once that player pays by choosing and discarding a card, the typed draw runs in order (CR 118.12, 121.2, 603.5, 608.2c). The cost question belongs to the payment, and the hand choice stays private to the payer.
+
+`EffectDef.OptionalBehold` offers the firing's controller a resolution payment through `Behold.MayAsync`. A qualifying permanent they control or a qualifying card they reveal from hand pays for the typed follow-up instruction (CR 118.12, 603.5, 701.4). Other seats see the chosen hand card for the reveal window.
 
 Path of Discovery pairs `TriggerDef.ObjectEnters` with `EffectDef.ExploreTriggeringPermanent`. Each firing names one entrant's battlefield incarnation (CR 603.2c, 400.7). `ExploreAction` publishes the public library reveal before moving a land or putting a counter on the explorer. It uses the explorer's current controller or its last battlefield controller if it left (CR 701.44), and `CreatureExploredEvent.ExploredObject` names that exact incarnation.
 

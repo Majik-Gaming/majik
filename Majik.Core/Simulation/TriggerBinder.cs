@@ -62,6 +62,29 @@ internal struct TriggerBinder(
     internal TriggeredAbility? Rebind(TriggeredAbility firing) =>
         CanRebind(firing) ? (TriggeredAbility)rebinder.Rebind(firing)! : null;
 
+    internal DelayedTriggeredAbility? BindDelayedRegistration(DelayedTriggeredAbility original) =>
+        original.Program is TriggerProgram.EndOfCombatExileProgram program
+        && original.CarriesOnlyItsProgram
+        && Seat(original.BuiltFor) is { } builtFor
+        && MapExileOperands(original) is { } operands
+            ? Primitives.EndOfCombat.BuildExile(program, operands, builtFor,
+                new TriggerIdentity(original.Id, original.Timestamp, original.ReplayTriggerSlot))
+            : null;
+
+    private Primitives.EndOfCombat.ExileOperands? MapExileOperands(DelayedTriggeredAbility original)
+    {
+        if (original.Source is not ICard bearer || CopyCard(bearer) is not { } source) return null;
+        var named = original.About.Named;
+        var copied = new TrackedObject[named.Count];
+        for (var i = 0; i < named.Count; i++)
+        {
+            var item = named[i];
+            if (CopyCard(item.Card) is not Card card) return null;
+            copied[i] = item.CopyFor(card);
+        }
+        return new(source, original.About.CopyWith(copied), original.CreationSource, original.ExpiresAtCleanup);
+    }
+
     private bool CanRebindTargets(TriggeredAbility firing)
     {
         var slots = firing.HeldTargetsForChange.Slots;
@@ -81,8 +104,9 @@ internal struct TriggerBinder(
     internal TriggeredAbility? Bind(TriggeredAbility original, Guid? entryId)
     {
         if (original.Program is not { CanBuild: true } program || !original.CarriesOnlyItsProgram) return null;
-        var bearer = original.Source switch
+        object? bearer = original.Source switch
         {
+            ICard when program is TriggerProgram.EndOfCombatExileProgram => MapExileOperands((DelayedTriggeredAbility)original),
             // A typed frame builds on an ICard, including an instant's graveyard ability (CR 113.6m).
             ICard card when program is TriggerProgram.FrameProgram => CopyCard(card),
             // Storm and cascade can also have a nonpermanent bearer (CR 702.40a, 702.85a).

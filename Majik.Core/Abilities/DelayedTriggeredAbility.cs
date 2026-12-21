@@ -41,6 +41,20 @@ public class DelayedTriggeredAbility : TriggeredAbility
         SourceTransformsWhenCreated = (source as Card)?.MdfcState?.TransformCount;
     }
 
+    internal DelayedTriggeredAbility(
+        Simulation.TriggerIdentity? restored,
+        ICard source,
+        Player controller,
+        ITriggerCondition condition,
+        About about,
+        IEnumerable<IEffect> effects,
+        (ObjectRef? Object, int? Transforms) creationSource)
+        : base(restored, source, controller, condition, effects, activeZones: AllZones)
+    {
+        About = about;
+        (SourceObjectWhenCreated, SourceTransformsWhenCreated) = creationSource;
+    }
+
     /// <summary>
     /// CR 603.7 / 608.2h — the object the source was when this ability was
     /// created. It triggers and resolves as an ability of that object: if the
@@ -50,6 +64,9 @@ public class DelayedTriggeredAbility : TriggeredAbility
     private protected override ObjectRef? SourceObjectWhenCreated { get; }
 
     private protected override int? SourceTransformsWhenCreated { get; }
+
+    internal (ObjectRef? Object, int? Transforms) CreationSource =>
+        (SourceObjectWhenCreated, SourceTransformsWhenCreated);
 
     /// <summary>CR 603.7b — a delayed ability of "this turn" ("at the beginning of the next main phase
     /// this turn") that has not triggered by cleanup is gone with the turn (CR 514.2).</summary>

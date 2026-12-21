@@ -1,0 +1,14 @@
+using Majik.Core.CardText;
+
+namespace Majik.Core.Definitions;
+
+public abstract partial record QuantityDef
+{
+    /// <summary>The amount of combat damage actually dealt in this firing's event (CR 120.4, 510.2, 615.6).</summary>
+    internal sealed record TriggeringCombatDamage : QuantityDef
+    {
+        internal override int Evaluate(EffectContext context) => context.Resolution.TriggeringAmount ?? 0;
+
+        internal override string SourceIn(DefinitionSourceWriter writer) => "new QuantityDef.TriggeringCombatDamage()";
+    }
+}

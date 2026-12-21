@@ -49,6 +49,8 @@ public sealed class About
     /// <summary>The ability acts on the object named when the original ability triggered (CR 603.7c).</summary>
     internal static About Objects(TriggeringObject named) => new([TrackedObject.Of(named)], actsOnThem: true);
 
+    internal About CopyWith(IReadOnlyList<TrackedObject> named) => new(named, _actsOnThem);
+
     /// <summary>
     /// The ability waits for something to happen to <paramref name="cards"/> as
     /// the objects they are now ("when that creature dies this turn, …") and
