@@ -1,0 +1,4 @@
+card	line	proved by	text
+Font of Fertility	hash	f7b02de5efc632e5	
+Font of Fertility	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Font of Fertility	1	family:land-search-activation(tapped;{1}{G}+Sacrifice this enchantment;basic land;it)	{1}{G}, Sacrifice this enchantment: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

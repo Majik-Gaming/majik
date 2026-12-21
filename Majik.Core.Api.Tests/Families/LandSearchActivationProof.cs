@@ -16,7 +16,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// The game of one reading of <see cref="LandSearchActivationFamily"/>: the cost is paid as the ability is activated
 /// (CR 602.2b); the search, the move, the shuffle and the untap sentence happen as it resolves, in printed order
 /// (CR 701.23, 701.24a, 608.2c). Every expectation comes from the reading's own words, never from the engine's filter.
-/// A search for several takes a card offered each time.
+/// A search for several takes a card offered each time. A hand destination reveals exactly the chosen cards publicly.
 /// Its readings are played from a fixture card; only the named-card games in
 /// <see cref="LandSearchActivationProofTests"/> supply record claims.
 /// </summary>
@@ -220,6 +220,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
         // Fillers: two short of an untap line's number, otherwise enough that an untap sentence would show.
         for (var i = 0; i < (untapAt > 0 ? untapAt - 2 : 4); i++) game.Place(you, "Mountain");
         var shuffled = game.Record<LibraryShuffledEvent>();
+        var revealed = game.Record<CardRevealedEvent>();
 
         for (var turn = 1; turn <= (untapAt > 0 ? 2 : 1); turn++)
         {
@@ -237,6 +238,7 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
             var lands = you.Zones.Battlefield.GetCards().Count(c => c.HasType(Majik.Core.Cards.Types.CardType.Land));
             var hand = you.Zones.Hand.GetCards().Count();
             var seen = game.Script(you).LibraryPicksSeen.Count;
+            var revealsBefore = revealed.Count;
             var picked = new List<ICard>();
             TakeTheFirst(game, you, count, picked);
 
@@ -262,6 +264,9 @@ public sealed class LandSearchActivationProof : WholeLineProof<LandSearchActivat
             Offered(quality, count, shared, library,
                 [.. game.Script(you).LibraryPicksSeen.Skip(seen).Select(p => p.Candidates)], picked);
             shuffled.Should().HaveCount(turn).And.OnlyContain(e => e.Player == you);
+            var searchReveals = revealed.Skip(revealsBefore).ToArray();
+            searchReveals.Select(reveal => reveal.Card).Should().Equal(partition == LandSearchActivationFamily.Hand ? picked : []);
+            searchReveals.Should().OnlyContain(reveal => reveal.Player == you && reveal.From == ZoneType.Library && reveal.Viewers == null);
             you.Zones.Library.GetCards().Should().HaveCount(library.Count - picked.Count);
             foreach (var card in picked)
             {

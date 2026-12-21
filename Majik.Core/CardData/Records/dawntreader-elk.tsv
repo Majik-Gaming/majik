@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dawntreader Elk	hash	194ea537bdda00e0	
+Dawntreader Elk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elk 2/2
+Dawntreader Elk	1	family:land-search-activation(tapped;{G}+Sacrifice this creature;basic land;it)	{G}, Sacrifice this creature: Search your library for a basic land card, put it onto the battlefield tapped, then shuffle.

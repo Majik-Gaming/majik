@@ -1,0 +1,4 @@
+card	line	proved by	text
+Greenseeker	hash	5d82756a8320efbb	
+Greenseeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf Spellshaper 1/1
+Greenseeker	1	family:land-search-activation(hand;{G}+{T}+Discard a card;basic land;it)	{G}, {T}, Discard a card: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.

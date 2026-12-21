@@ -22,7 +22,9 @@ public sealed class LandSearchActivationCardsInAGameTests
     private static readonly string[] Cohort =
     [
         "Fabled Passage", "Sakura-Tribe Elder", "Wayfarer's Bauble", "Mountain Valley", "Rocky Tar Pit",
-        "Hobbit Hole", "Unexplored Territory",
+        "Hobbit Hole", "Unexplored Territory", "Dawntreader Elk", "Embodiment of Spring", "Font of Fertility",
+        "Frontier Guide", "Greenseeker", "Neverwinter Dryad", "Oashra Cultivator", "Silkwing Scout", "Urza's Cave",
+        "Wanderer's Twig",
     ];
 
     // Every kind of near miss beside what each card finds: nonbasic lands with basic land types (CR 305.6), a basic
@@ -40,6 +42,7 @@ public sealed class LandSearchActivationCardsInAGameTests
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
+    [InlineData(4)]
     public void EveryCardOfTheCohortIsPlayable_WithACompleteRecord(int seats)
     {
         CardPlayability.RefusedIn(Cohort, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
