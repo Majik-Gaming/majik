@@ -12,20 +12,17 @@ internal sealed class GroupedOpponentModalPartition : TriggeredLinePartition
 {
     internal const string Name = "grouped-opponent-modal";
     private const string Choice = ", choose one that hasn't been chosen this turn —";
-    private const string DestroyText = "Destroy target artifact that opponent controls.";
-    private const string DamageText = "This creature deals 4 damage to each other opponent.";
-
     private static readonly TriggerDef Trigger = new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(
         CardSubtype.Dragon, TriggerPlayer.AnOpponent);
     private static readonly EffectDef Exile = new EffectDef.ExileTopForPlay(1) { SaysPlayIt = true };
     private static readonly EffectDef.Modal Modes = new(1, 1, Seq.Of(
-        new ModeDef(DestroyText, Seq.Of(TargetSpec.ArtifactThatOpponentControls), new EffectDef.Destroy(new Affected.Target(0))),
-        new ModeDef(DamageText, default,
+        EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.ArtifactThatOpponentControls), new EffectDef.Destroy(new Affected.Target(0))),
+        EffectDef.Modal.CreateMode(default,
             new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, QuantityDef.Of(4))
             {
                 PrintedSource = "this creature",
             }),
-        new ModeDef(EffectDef.Modal.ModeText(Exile), default, Exile)));
+        EffectDef.Modal.CreateMode(default, Exile)));
     private static readonly string PrintedModes = Choice + string.Concat(Modes.Modes.Select(mode => $" • {mode.Text}"));
 
     internal override string Id => Name;

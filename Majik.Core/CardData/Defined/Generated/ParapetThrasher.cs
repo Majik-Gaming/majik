@@ -16,8 +16,8 @@ public static partial class ParapetThrasher
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon, TriggerPlayer.AnOpponent),
             new EffectDef.Modal(1, 1, Seq.Of(
-                new ModeDef("Destroy target artifact that opponent controls.", Seq.Of(TargetSpec.ArtifactThatOpponentControls), new EffectDef.Destroy(new Affected.Target(0))),
-                new ModeDef("This creature deals 4 damage to each other opponent.", default, new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, new QuantityDef.Fixed(4)) { PrintedSource = "this creature" }),
-                new ModeDef("Exile the top card of your library. You may play it this turn.", default, new EffectDef.ExileTopForPlay(1) { SaysPlayIt = true }))))
+                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.ArtifactThatOpponentControls), new EffectDef.Destroy(new Affected.Target(0))),
+                EffectDef.Modal.CreateMode(default, new EffectDef.DealDamage(DamagedPlayers.OpponentsExceptTriggeringPlayer, new QuantityDef.Fixed(4)) { PrintedSource = "this creature" }),
+                EffectDef.Modal.CreateMode(default, new EffectDef.ExileTopForPlay(1) { SaysPlayIt = true }))))
         { EachModeOncePerTurn = true });
 }

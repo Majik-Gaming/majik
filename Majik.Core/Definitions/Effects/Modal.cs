@@ -28,12 +28,23 @@ public abstract partial record EffectDef
 
         public Seq<ModeDef> Modes { get; }
 
-        // CR 700.2c. A generated targetless mode derives its prompt from the same typed effect that resolves.
+        // CR 700.2c. A generated mode derives its prompt from the typed effect and its own targets.
         internal static Modal ChooseOne(params EffectDef[] effects) => new(1, 1, Seq.Of(
-            effects.Select(effect => new ModeDef(ModeText(effect), default, effect)).ToArray()));
+            effects.Select(effect => CreateMode(default, effect)).ToArray()));
 
-        internal static string ModeText(EffectDef effect) =>
-            SliceInfo.Sentence(Grammar.Engine.Start().Render(NodeKind.Effect, effect)) + ".";
+        internal static ModeDef CreateMode(Seq<TargetSpec> targets, EffectDef effect) =>
+            new(ModeText(targets, effect), targets, effect);
+
+        private static string ModeText(Seq<TargetSpec> targets, EffectDef effect)
+        {
+            if (targets is [var target] && effect is Destroy
+                { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, CantBeRegenerated: false })
+                return $"Destroy {target.Description}.";
+
+            var renderer = Grammar.Engine.Start();
+            renderer.UseTargets(targets);
+            return SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect)) + ".";
+        }
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
@@ -41,7 +52,7 @@ public abstract partial record EffectDef
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
             {
-                if (mode.Effect.SourceIn(writer) is not { } source || mode.Text != ModeText(mode.Effect)) return null;
+                if (mode.Effect.SourceIn(writer) is not { } source || mode.Text != ModeText(default, mode.Effect)) return null;
                 sources.Add(source);
             }
             return $"EffectDef.Modal.ChooseOne({string.Join(", ", sources)})";
@@ -54,8 +65,9 @@ public abstract partial record EffectDef
             foreach (var mode in Modes)
             {
                 if (mode.Effect.SourceIn(writer) is not { } source
-                    || ModeTargetsSource(mode.Targets, writer) is not { } targets) return null;
-                sources.Add($"new ModeDef({DefinitionLiterals.Literal(mode.Text)}, {targets}, {source})");
+                    || ModeTargetsSource(mode.Targets, writer) is not { } targets
+                    || mode.Text != ModeText(mode.Targets, mode.Effect)) return null;
+                sources.Add($"EffectDef.Modal.CreateMode({targets}, {source})");
             }
             return $"new EffectDef.Modal(1, 1, Seq.Of(\n                {string.Join(",\n                ", sources)}))";
         }
