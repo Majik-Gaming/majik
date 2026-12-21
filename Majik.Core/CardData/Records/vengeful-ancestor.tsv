@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vengeful Ancestor	hash	27fcdfc38e193cb6	
+Vengeful Ancestor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Spirit Dragon 3/4
+Vengeful Ancestor	1	family:combat-keyword(flying)	Flying
+Vengeful Ancestor	2	family:triggered(self-entry-or-attack-goad;Whenever ~ enters or attacks^ goad target creature.)	Whenever this creature enters or attacks, goad target creature.
+Vengeful Ancestor	3	family:triggered(goaded-attacker-controller-damage;Whenever a goaded creature attacks^ it deals 1 damage to its controller.)	Whenever a goaded creature attacks, it deals 1 damage to its controller.

@@ -168,11 +168,15 @@ public abstract partial record TriggerDef : IDefinitionData
                 && LiveDefinition.Matches(filter, new LiveScope(e.Attacker, Triggers.You(ability, builtFor), e.Attacker.ActiveEffects), e.Attacker));
     }
 
-    /// <summary>"Whenever a [permanent] you control attacks" (CR 508.3a, 603.2). The declared attacker
-    /// must match at the event and is the object of this firing's "it" (CR 400.7).</summary>
-    public sealed record ObjectAttacks(ObjectFilter What) : TriggerDef
+    /// <summary>"Whenever a [permanent] you control attacks", "Whenever a goaded creature attacks" (CR 508.3a, 603.2). The
+    /// declared attacker must match at the event and is the object of this firing's "it" (CR 400.7).</summary>
+    /// <param name="What">The declared attacker.</param>
+    /// <param name="Whose">Whose attacker: the ability's controller's (<see cref="TriggerPlayer.You"/>) or any player's.</param>
+    /// <param name="Goaded">"A goaded creature": some player has goaded it as it is declared (CR 701.15, 603.2).</param>
+    public sealed record ObjectAttacks(ObjectFilter What, TriggerPlayer Whose = TriggerPlayer.You, bool Goaded = false) : TriggerDef
     {
-        internal override string Words => (CardText.Families.ObjectAttacksTriggerFamily.Subject(What) ?? "a creature you control") + " attacks";
+        internal override string Words => (Goaded ? "a goaded creature"
+            : CardText.Families.ObjectAttacksTriggerFamily.Subject(What) ?? "a creature you control") + " attacks";
 
         internal override Referent Referent => Referent.TriggeringPermanent;
 
@@ -181,7 +185,10 @@ public abstract partial record TriggerDef : IDefinitionData
             {
                 var you = Triggers.You(ability, builtFor);
                 var attacker = attack.Attacker;
-                if (!ReferenceEquals(attacker.Controller, you)) return false;
+                if (Whose == TriggerPlayer.You && !ReferenceEquals(attacker.Controller, you)) return false;
+                if (Whose == TriggerPlayer.AnOpponent && ReferenceEquals(attacker.Controller, you)) return false;
+                // CR 603.2, 701.15: asked of this declaration only. A later designation or its end changes nothing.
+                if (Goaded && Game.Game.GoadersOf(attacker) == 0) return false;
 
                 var bearer = ability.Source as Permanent;
                 var scope = new LiveScope(bearer, you, bearer?.ActiveEffects ?? attacker.ActiveEffects) { AtDeclaration = true };
