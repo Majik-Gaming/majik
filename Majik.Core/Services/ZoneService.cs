@@ -546,6 +546,10 @@ public partial class ZoneService
     /// </summary>
     internal void CommitStartingPosition(Card card, Zone destination)
     {
+        // A starting position can transfer a permanent already in play.
+        // Include removal and controller assignment in the placement checkpoint.
+        using var placement = card.Zone == ZoneType.Battlefield || destination.Type == ZoneType.Battlefield
+            ? Primitives.Fx.ChangeTogether(destination.Player) : null;
         var commit = new CommitScope(card);
         try
         {

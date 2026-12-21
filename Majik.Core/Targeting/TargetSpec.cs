@@ -85,6 +85,14 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     /// <summary>"target creature or planeswalker".</summary>
     public static TargetSpec CreatureOrPlaneswalker() => Target("target creature or planeswalker");
 
+    internal static TargetSpec PlaneswalkerThatPlayerControls { get; } =
+        new(new TriggeringPlayerPermanentSelector(CardType.Planeswalker), 1, 1, TargetRules.None)
+            { Description = "target planeswalker that player controls" };
+
+    internal static TargetSpec ArtifactThatOpponentControls { get; } =
+        new(new TriggeringPlayerPermanentSelector(CardType.Artifact), 1, 1, TargetRules.None)
+            { Description = "target artifact that opponent controls" };
+
     /// <summary>One creature or planeswalker the spell or ability's controller doesn't control.</summary>
     internal static TargetSpec CreatureOrPlaneswalkerYouDontControl { get; } = new(
         Selector.Permanents((ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker)) & ObjectFilter.OpponentControls),

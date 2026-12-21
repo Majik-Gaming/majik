@@ -587,6 +587,8 @@ Majik.Core/CardText/Families/TriggeredPartitions/**	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	exact battlefield grant and excluded linked choices
 Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Api.Tests	class	Families.AtarkaWorldRenderInAGameTests	-	the discovered Dragon attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/EntryRevealFirstLandPartition.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	the discovered reveal partition plays its own baseline and scenarios
+Majik.Core/CardText/Families/TriggeredPartitions/EntryPowerDamagePartition.cs	Majik.Core.Api.Tests	class	Families.WarstormSurgeInAGameTests	-	the discovered entrant-power damage partition plays its own baseline and scenarios
+Majik.Core/CardText/Families/TriggeredPartitions/EntryPowerDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineEntryPowerWriterTests	-	exact battlefield mandatory frame, wrong antecedents refused
 Majik.Core/CardText/Families/TriggeredPartitions/InterveningAttackFormPartition.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	the discovered attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeMonarchPartition.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	the resolving entry firing gives its captured controller the crown
 Majik.Core/CardText/Families/TriggeredPartitions/MonarchUpkeepDragonPartition.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	the upkeep firing requires the crown at both times
@@ -739,6 +741,11 @@ Majik.Core/Rules/ActionValidator.cs	Majik.Core.Api.Tests	class	CastOptionsInAGam
 Majik.Core/Rules/TimingRules.cs	Majik.Core.Api.Tests	class	Families.FlashLinesInAGameTests	-	intrinsic flash remains available through the same judge
 Majik.Core/Rules/FlashGrantRegistry.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	flash permissions follow the corresponding game copy
 Majik.Core/CardText/Families/GreenCreatureFlashPermissionFamily.cs	Majik.Core.Api.Tests	class	Families.YevaInAGameTests	-	the own printed permission is scoped and proved
+Majik.Core/CardText/Families/KickedEntryTokenFamily.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	printed kicker, named legendary token and forbidden variants
+Majik.Core/Definitions/Frames/FixedGenericKickerDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	printed kicker marker and ability on a copy
+Majik.Core/Definitions/Effects/CreateNamedLegendaryFlyingToken.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	actual token values, doubling and the legend rule
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	CR 400.7d and 707.10: the spell copy keeps its paid kicker through entry
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.PermanentGiftInAGameTests	-	spell copy entry preserves its Gift recipient
 Majik.Core/CardText/Families/PermanentGiftFamily.cs	Majik.Core.Api.Tests	class	Families.PermanentGiftInAGameTests	-	Gift and the printed entry trigger are independent
 Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Api.Tests	class	Families.PermanentGiftInAGameTests	-	commitment, recipient, entry, source and replay
 Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Gift materializes its marker and its own trigger
@@ -837,6 +844,9 @@ Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbRep
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRiderCastInAGameTests	-	committed delays and immediate modifiers use their original timing
 Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	the exact mana spend is classified before later costs are paid
 Majik.Core/Definitions/Frames/ManaRiderDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed mana riders have a structural example
+Majik.Core/Cards/Types/SubtypeNames.cs	Majik.Core.Tests	class	CardData.PrintedSubtypesGuardTests	-	#4373: round-trip every printed subtype in the embedded pool
+Majik.Core/Cards/Types/SubtypeNames.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EldraziTronLandsInAGameTests	-	#4373: printed labels preserve Tron mana
+Majik.Core/CardData/TypeLineParser.cs	Majik.Core.Tests	class	CardData.PrintedSubtypesGuardTests	-	#4373: parse every printed subtype
 Majik.Core.Api/StateSnapshotter.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: current mana colours in the client snapshot
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: basic deck shells with and without a basic type
 Majik.Core/CardData/NamedCardFactory.cs	Majik.Server.Tests	class	Decks.RealDeckLoaderBasicLandTests	3.4	#6287: both basic-land binders use the same printed-mana fallback
@@ -920,6 +930,11 @@ Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Famili
 Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Api.Tests	class	Families.AttachedLayerTransformationReplayTests	-	Restore the same target and transformation through stack and pending-draw replays
 Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh data-backed grants for relevant mutations
+Majik.Core/Effects/ContinuousEffectsService.Ascend.cs	Majik.Core.Tests	class	Players.CityBlessingTests	-	Permanent Ascend checks settled writes and survives a game copy
+Majik.Core/Players/Player.cs	Majik.Core.Tests	class	Players.CityBlessingTests	-	The city's blessing and its event bus belong to the seat
+Majik.Core/CardText/Families/PermanentAscendFamily.cs	Majik.Core.Api.Tests	class	Families.TendershootDryadInAGameTests	-	The printed Ascend keyword has a permanent's actual rules behavior
+Majik.Core/CardText/Families/BlessedSubtypeBonusFamily.cs	Majik.Core.Api.Tests	class	Families.TendershootDryadInAGameTests	-	Conditional subtype bonus uses effective control, types and designation
+Majik.Core/CardText/Families/TriggeredPartitions/EachUpkeepSaprolingPartition.cs	Majik.Core.Api.Tests	class	Families.TendershootDryadInAGameTests	-	Separate firings for every upkeep preserve the printed token and controller
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh cast-count readers after recording the cast
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Game.TurnDeathCountTests	-	Death counts reverse with the action
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Record actual nontoken deaths throughout the turn
@@ -955,6 +970,10 @@ Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Fa
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6672: new target phrases can introduce unplayed readings in other families
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	-	#6672: the counters inventory follows what the shared target reader accepts
 Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: bound counts and the canonical damage target
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineEntryPowerWriterTests	-	CR 120.7: entrant power and explicit damage source round trip
+Majik.Core/Definitions/Quantities/TriggeringCreaturePower.cs	Majik.Core.Api.Tests	class	Families.WarstormSurgeInAGameTests	-	CR 608.2h: entrant power uses the exact current or departed creature
+Majik.Core/Cards/ObjectViews.cs	Majik.Core.Api.Tests	class	Families.WarstormSurgeInAGameTests	-	CR 608.2h: live and last known entrant damage
+Majik.Core/Definitions/Quantities/TriggeringCreaturePower.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	CR 608.2h: damage source identities survive fork and replay
 Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedEntryDamageInAGameTests	-	#6296: production counted entry damage and Dragon Tempest admission
 Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Api.Tests	class	Families.CountedEntryDamagePartitionTests	-	six discovered counted entry cells and their per-card and mutation games
 Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	only the proved counted explicit-dealer frame may write
@@ -1063,3 +1082,6 @@ Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.
 Majik.Core/CardText/Families/TriggeredPartitions/ExpendArtifactControlPartition.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Optional artifact targeting and exact source duration through forks
 Majik.Core/Definitions/Effects/GainControl.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Control registration and expiry with source identity
 Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawkInAGameTests	-	Effective mana value reads and one fixed attack bonus
+Majik.Core/Targeting/**	Majik.Core.Tests	class	TargetingGuards.TriggeringPlayerTargetTests	-	CR 603.3d and 608.2b: each firing retains the player and rechecks the current controller
+Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Tests	class	CardText.Families.TargetSpecSourceTests	-	typed targets retain the triggering player when generated
+Majik.Core/CardData/Factories/QuestingBeastFactory.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatAnOpponentTests	-	Questing Beast can target only the damaged player's planeswalker

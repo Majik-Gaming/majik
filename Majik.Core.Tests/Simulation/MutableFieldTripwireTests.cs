@@ -31,6 +31,8 @@ public sealed class MutableFieldTripwireTests
             if (attribute.Rule == CopyRule.LiveOnly) liveOnly.Add(name);
         }
 
-        Assert.Equal(new[] { "Card.ZoneChanged", "CounterCollection.OnMutated", "Player._citysBlessingBus" }, liveOnly.Order());
+        Assert.Equal(new[] { "Card.ZoneChanged", "CounterCollection.OnMutated" }, liveOnly.Order());
+        Assert.Contains(CopyFields.All, field => CopyFields.Name(field) == "Player._citysBlessingBus"
+            && field.GetCustomAttribute<NotCopiedAttribute>()?.Rule == CopyRule.ItsOwn);
     }
 }

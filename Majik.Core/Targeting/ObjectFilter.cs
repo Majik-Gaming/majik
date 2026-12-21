@@ -195,6 +195,9 @@ public abstract record ObjectFilter
     /// <summary>"You're the monarch" (CR 724): a condition on the player, whatever object is asked about.</summary>
     public static ObjectFilter YouAreTheMonarch { get; } = new YouHoldTheCrown();
 
+    /// <summary>Whether the source's controller has gained the city's blessing (CR 702.131).</summary>
+    public static ObjectFilter YouHaveTheCitysBlessing { get; } = new YouHoldTheBlessing();
+
     /// <summary>You control a creature whose power ties or exceeds every other creature's effective power.</summary>
     public static ObjectFilter YouControlAGreatestPowerCreature { get; } = new ControlsGreatestPowerCreature();
 
@@ -604,6 +607,14 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             scope.View.Board.Find(scope.You) is { Poisoned: true };
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record YouHoldTheBlessing : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.Find(scope.You) is { CitysBlessing: true };
 
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }

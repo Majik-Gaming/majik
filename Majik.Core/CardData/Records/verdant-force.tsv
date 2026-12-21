@@ -1,0 +1,4 @@
+card	line	proved by	text
+Verdant Force	hash	fae7f4974e3156cc	
+Verdant Force	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G}{G} Creature — Elemental 7/7
+Verdant Force	1	family:triggered(each-upkeep-saproling;At the beginning of each upkeep^ create a 1/1 green Saproling creature token.)	At the beginning of each upkeep, create a 1/1 green Saproling creature token.

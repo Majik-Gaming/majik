@@ -174,7 +174,7 @@ public static class CreatureTypes
 
     /// <summary>The creature types written with a space (CR 205.3m: "Time
     /// Lord"); every other subtype is one word.</summary>
-    private static readonly string[] MultiWord = ["Time Lord"];
+    private static readonly string[] MultiWord = [SubtypeNames.Printed(CardSubtype.TimeLord)];
 
     internal static IEnumerable<string> Subtypes(string afterDash)
     {
@@ -242,8 +242,7 @@ public static class CreatureTypes
     /// or null when the enum has none (#4128).</summary>
     public static CardSubtype? ToSubtype(string name)
     {
-        var key = new string(name.Where(char.IsLetter).ToArray());
-        return Enum.TryParse<CardSubtype>(key, ignoreCase: true, out var st) ? st : null;
+        return SubtypeNames.TryParse(name, out var st) ? st : null;
     }
 
     /// <summary>

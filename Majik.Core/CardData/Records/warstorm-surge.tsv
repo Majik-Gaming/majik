@@ -1,0 +1,4 @@
+card	line	proved by	text
+Warstorm Surge	hash	03b460868c58a5e9	
+Warstorm Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Enchantment
+Warstorm Surge	1	family:triggered(entry-power-damage;Whenever a creature you control enters^ it deals damage equal to its power to any target.)	Whenever a creature you control enters, it deals damage equal to its power to any target.

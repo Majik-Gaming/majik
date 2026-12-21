@@ -82,6 +82,8 @@ The original spell alone moves its card on leaving the stack. Unavailable
 programs or operands appear in the stack copy report. Live splice and buyback
 casting and their fork coverage are tracked in #4868 and #4859.
 
+A kicked permanent spell, including a stack copy, gives the permanent it becomes its paid kicker stamp. A linked enters trigger checks that incarnation at the event and can read its last known stamp at resolution after it leaves. Later entries have their own cast history (CR 400.7d, 603.4, 608.2h, 702.33e, 707.10).
+
 A printed “This spell can't be countered” paragraph is a static ability of
 the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
 for the resolution instructions separately. A rules copy retains the
@@ -335,6 +337,11 @@ While the affected seat is asked, the question is part of the saved game: a snap
 and deals the damage once, a sandbox fork answers it on its own copy of the replacements and shields, and a seat that leaves
 while it waits withdraws the question and the damage is not dealt (CR 800.4a). A fixed-damage spell record is generated into
 this effect and proved in real games, beside the spell frame's proof, so no card writes this damage by hand.
+
+An entry trigger can name its entrant as the dealer and read that same object's power on resolution. Warstorm Surge
+uses the current power if the entrant is still there and its exact battlefield last known information if it left
+(CR 208.3, 608.2h). The ability keeps its own controller and chosen target. The damage keeps the entrant's source
+characteristics and goes through the damage funnel (CR 120.4, 120.7).
 
 A singular combat hit trigger names one damage source. Curious Altisaur uses a controlled creature subtype and creates
 one firing for each matching creature that actually deals combat damage to a player (CR 109.5, 510.2, 603.2c).

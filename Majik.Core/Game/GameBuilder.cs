@@ -176,6 +176,7 @@ public static class GameBuilder
         // behaviour captured becomes the copy's own.
         IReadOnlyList<Player> copies = [];
         var services = ComposeServices(() => copies, cards, source?.Services.SpellProgramCards);
+        services.Effects.RestoreAscendBoard();
         services.Registries.Randoms.RequireBinding =
             ids is KeyedIdSource || source?.Services.Registries.Randoms.RequireBinding == true;
         // Everything ambient is the copy's while it is made: a copied card
@@ -243,6 +244,7 @@ public static class GameBuilder
             var binder = new TriggerBinder(state.CardMap, state.PlayerMap, state.Rebinder, services);
             services.Triggers.CarryWaitingTriggersFrom(source.Services.Triggers, binder, entries);
         }
+        services.Effects.FinishRestoringAscendBoard(source?.Services.Effects);
         services.Triggers.ReportResolution(liveStack);
         if (source is not null && source.Services.Stack != liveStack)
             services.Triggers.ReportResolution(source.Services.Stack);
