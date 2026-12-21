@@ -1317,3 +1317,15 @@ Majik.Core/Keywords/Ninjutsu.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Combat.MyriadInAGameTests	-	CR 702.116: apply the batch's statics before assigning attacks
 Majik.Core/Services/ZoneService*.cs	Majik.Core.Tests	class	Keywords.OffspringTests	-	CR 111.12: record copied spell payments before registering arrivals
+Majik.Core/Keywords/VoteAction.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Definitions/Effects/Vote.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Definitions/Quantities/VotesFor.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Definitions/EffectContext.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/VotePolicy.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/ChoiceRequest.cs	Majik.Core.Tests	class	Keywords.VoteInAGameTests	-	Project 348769476: the public vote
+Majik.Core/Keywords/VoteAction.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/VotePolicy.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769476: the public vote
+Majik.Bot/BotPlayerAgent.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769476: the public vote
+Majik.Core/Keywords/VoteAction.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
+Majik.Core/Players/Agents/ChoiceRequest.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
+Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote

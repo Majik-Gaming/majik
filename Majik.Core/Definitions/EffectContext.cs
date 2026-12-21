@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Keywords;
 using Majik.Core.Players;
 
 namespace Majik.Core.Definitions;
@@ -28,7 +29,14 @@ public sealed class EffectContext
     }
 
     /// <summary>CR 701.57c, 608.2h. The mana value fixed after discovery for its follow-up instruction.</summary>
-    internal int? DiscoveredManaValue { get; }
+    internal int? DiscoveredManaValue { get; private init; }
+
+    /// <summary>CR 701.38a. The ballots of the vote whose outcome is being applied; null outside one.</summary>
+    internal VoteTally? Votes { get; private init; }
+
+    /// <summary>This context reading <paramref name="resolution"/>, keeping what an earlier instruction fixed.</summary>
+    private EffectContext With(ResolutionContext resolution) =>
+        new(resolution, _card, DiscoveredManaValue) { Votes = Votes };
 
     /// <summary>"You" (CR 109.5): the controller of the resolving spell or ability.</summary>
     public Player Controller => _resolution.YouOf((_card?.Controller ?? _card?.Owner)!);
@@ -95,11 +103,15 @@ public sealed class EffectContext
     }
 
     /// <summary>A locally defined X for the inner instruction (CR 107.3c, 611.2d).</summary>
-    internal EffectContext WithX(int value) => new(_resolution with { ChosenX = value }, _card, DiscoveredManaValue);
+    internal EffectContext WithX(int value) => With(_resolution with { ChosenX = value });
 
-    internal EffectContext WithDiscoveredManaValue(int? value) => new(_resolution, _card, value);
+    internal EffectContext WithDiscoveredManaValue(int? value) =>
+        new(_resolution, _card, value) { Votes = Votes };
 
-    internal EffectContext ForTargetlessPlayer(Player player) => new(_resolution.ForTargetlessPlayer(player), _card, DiscoveredManaValue);
+    internal EffectContext WithVotes(VoteTally votes) =>
+        new(_resolution, _card, DiscoveredManaValue) { Votes = votes };
+
+    internal EffectContext ForTargetlessPlayer(Player player) => With(_resolution.ForTargetlessPlayer(player));
 
     /// <summary>This context for the effect of one mode of a modal spell: a mode's
     /// targets are its own (CR 700.2c), so its slot 0 is the first of the
@@ -111,6 +123,6 @@ public sealed class EffectContext
         var own = new List<IReadOnlyList<object>>(count);
         for (var i = 0; i < count; i++)
             own.Add(offset + i < all.Count ? all[offset + i] : Array.Empty<object>());
-        return new(_resolution with { ChosenModes = new[] { mode }, ChosenTargets = own }, _card, DiscoveredManaValue);
+        return With(_resolution with { ChosenModes = new[] { mode }, ChosenTargets = own });
     }
 }
