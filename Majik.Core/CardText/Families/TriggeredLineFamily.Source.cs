@@ -64,8 +64,9 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     internal static string? SourceOf(TriggeredAbilityDef frame, DefinitionSourceWriter writer)
     {
         if (Trigger(frame.When, writer) is not { } when) return null;
-        var effect = frame is { EachModeOncePerTurn: true, Effect: EffectDef.Modal modal }
-            ? modal.TargetedSourceIn(writer) : frame.Effect.SourceIn(writer);
+        var effect = frame.CopiesTriggeringCast ? "new EffectDef.CopyTriggeringSpell()"
+            : frame is { EachModeOncePerTurn: true, Effect: EffectDef.Modal modal }
+                ? modal.TargetedSourceIn(writer) : frame.Effect.SourceIn(writer);
         if (effect is null) return null;
 
         var targets = new List<string>(frame.Targets.Count);
@@ -136,6 +137,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.Expend t => $"new TriggerDef.Expend({t.Threshold})",
         TriggerDef.BecomesTarget t => writer.Filter(t.What) is { } what ? $"new TriggerDef.BecomesTarget({what})" : null,
         TriggerDef.SpellCastFromHand => "new TriggerDef.SpellCastFromHand()",
+        TriggerDef.SpellCastOfChosenCreatureType => "new TriggerDef.SpellCastOfChosenCreatureType()",
         TriggerDef.SpellCast { Spell: { } spell } cast =>
             SpellCostReductionFamily.SourceOf(spell, writer.Namespaces) is { } castFilter
                 ? $"new TriggerDef.SpellCast(TriggerPlayer.{cast.Who}, {castFilter})" : null,

@@ -22,6 +22,8 @@ internal static class AbilitySource
             .Select(f => new Candidate(f.Id, f.GetType(), (IAbilitySourceWriter)f))
             // A frame whose line no family reads yet writes itself.
             .Append(new Candidate("frame.face-down-cast", typeof(FaceDownCastSource), new FaceDownCastSource()))
+            // Linked families share this frame while owning different printed lines.
+            .Append(new Candidate("frame.creature-type-choice", typeof(CreatureTypeChoiceSource), new CreatureTypeChoiceSource()))
             .OrderBy(candidate => candidate.Type.FullName, StringComparer.Ordinal)]);
 
     /// <summary>The families that write abilities.</summary>
