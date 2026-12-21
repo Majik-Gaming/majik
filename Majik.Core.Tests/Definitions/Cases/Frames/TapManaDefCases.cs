@@ -18,6 +18,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
             SpendOnly: CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon)),
         new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
+        new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
+            DoubleOutputIf: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
             ActivationCondition: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(default, Set: new ManaOutputSet.CouldProduce(ReflectedLands.OpponentControls, ColorsOnly: true)),

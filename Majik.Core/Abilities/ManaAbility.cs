@@ -77,11 +77,13 @@ public class ManaAbility : IManaAbility
     public bool IsDynamic { get; }
     internal ManaRead<bool>? ConditionRead => _canActivateCheck?.Target as ManaRead<bool>;
     internal ManaRead<ManaCost>? OutputRead => _manaGenerator.Target as ManaRead<ManaCost>;
+    internal PostCostManaOutput? PostCostOutput { get; }
     internal bool HasOpaqueCondition => ConditionRead == null && !ManaRead.IsCost(_canActivateCheck);
     internal bool OpaqueConditionHolds() => _canActivateCheck?.Invoke() ?? true;
-    internal bool HasOpaqueOutput => IsDynamic && OutputRead == null;
+    internal bool HasOpaqueOutput => IsDynamic && OutputRead == null && PostCostOutput == null;
     internal bool ReadsPaymentState => HasOpaqueCondition || HasOpaqueOutput
-        || ConditionRead is { From: not ManaReadFrom.FixedChoice } || OutputRead is { From: not ManaReadFrom.FixedChoice };
+        || ConditionRead is { From: not ManaReadFrom.FixedChoice } || OutputRead is { From: not ManaReadFrom.FixedChoice }
+        || PostCostOutput is not null;
 
     // Backing field for the inspection seed. For DYNAMIC abilities whose
     // generator is side-effect-FREE (chosen-color lands reading a ColorChoice
@@ -107,7 +109,7 @@ public class ManaAbility : IManaAbility
     /// </summary>
     public ManaCost ManaGenerated
     {
-        get => _livePreview is not null ? _livePreview() : _manaGenerated;
+        get => PostCostOutput?.Preview(Controller) ?? (_livePreview is not null ? _livePreview() : _manaGenerated);
         private set => _manaGenerated = value;
     }
 
@@ -200,6 +202,14 @@ public class ManaAbility : IManaAbility
     public ManaAbility(object source, Player controller, ManaCost manaGenerated, Func<bool>? canActivateCheck = null)
         : this(source, controller, manaGenerated, canActivateCheck, spendRestriction: null)
     {
+    }
+
+    internal ManaAbility(PostCostManaOutput output, Player controller)
+        : this(output.Source, controller, output.Single)
+    {
+        IsDynamic = true;
+        PostCostOutput = output;
+        RebuildFor = (copy, you) => new ManaAbility(output with { Source = copy }, you);
     }
 
     /// <summary>
@@ -495,13 +505,13 @@ public class ManaAbility : IManaAbility
         // CR 109.5, 605.3 — the activating player remains the ability's
         // controller through payment, even when a cost moves the source.
         var controller = Controller;
-        var mana = _manaGenerator();
+        var mana = PostCostOutput is null ? _manaGenerator() : null;
 
         // #4492 — CR 601.2h, 602.2b, 605.3: the costs that can be refused are
         // paid before anything else happens. A refusal reverses the
         // activation (CR 732.1): nothing tapped, sacrificed or added.
         PayDeclaredCost(controller, units);
-        ManaGenerated = mana;
+        if (mana is not null) ManaGenerated = mana;
         if (_turnUseKey is { } line && Source is Cards.Card card) card.NoteActivatedOnTurn(line, TurnNow);
 
         // Tap the source if it's a permanent AND the printed cost
@@ -531,7 +541,10 @@ public class ManaAbility : IManaAbility
             Majik.Core.Effects.DamageFunnel.Deal(controller, dmg.DamageToController, source: Source);
         }
 
-        return mana;
+        if (PostCostOutput is null) return mana!;
+        var resolved = PostCostOutput.Live(controller);
+        ManaGenerated = resolved;
+        return resolved;
     }
 
     /// <summary>The declared mana and energy (<see cref="ManaAbilityCost"/>),

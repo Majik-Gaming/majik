@@ -144,7 +144,8 @@ public sealed partial class ManaPaymentResolver
         foreach (var ability in group)
         {
             if (!ManaPaymentState.CanShowMoreLater(ability) || reads?.FixedOutput(ability) == true) continue;
-            if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { OutputRead.From: ManaReadFrom.Battlefield })
+            if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { OutputRead.From: ManaReadFrom.Battlefield }
+                && reads?.BoundsPostCostOutput(ability) != true)
                 return false;
             battlefieldReader = ability.Controller;
         }
@@ -448,12 +449,21 @@ public sealed partial class ManaPaymentResolver
             var laterReads = CharacteristicSet.None;
             var payerPowerOnly = true;
             var checksExactGrant = false;
+            var checksPostCostOutput = false;
             var activations = groups.SelectMany(g => g.Abilities);
             foreach (var ability in activations)
             {
-                if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: { Through: { } last } condition })
+                if (openingReads?.Varies(ability) == false || ManaPaymentState.BaseAbility(ability) is not ManaAbility mana)
                     continue;
-                if (openingReads?.Varies(ability) == false) continue;
+                if (mana.PostCostOutput is { } output && openingReads?.FixedOutput(ability) != true)
+                {
+                    if (!output.HasFixedInputs) return TapOrder.Distinct;
+                    laterReads |= output.Filter.Reads | CharacteristicSet.Controller;
+                    checksPostCostOutput = true;
+                    if ((output.Filter.Reads & PaymentCharacteristicStability.PowerAndToughness) != 0)
+                        payerPowerOnly &= output.ChecksMinimumCreaturePower;
+                }
+                if (mana.ConditionRead is not { Through: { } last } condition) continue;
                 var grant = condition.From == ManaReadFrom.GrantedTap;
                 // Counter changes can end a grant but never occur in the pure tap phase.
                 var inputsToCheck = grant ? tapChanges : PaymentReadInputs.All;
@@ -462,7 +472,8 @@ public sealed partial class ManaPaymentResolver
                 {
                     laterReads |= condition.Characteristics;
                     checksExactGrant |= grant;
-                    payerPowerOnly &= ManaPaymentState.CreaturePowerCondition(ability) is not null;
+                    if ((condition.Characteristics & PaymentCharacteristicStability.PowerAndToughness) != 0)
+                        payerPowerOnly &= ManaPaymentState.CreaturePowerCondition(ability) is not null;
                 }
                 checkTypes |= condition.BasicLandTypesOnly ? basicLandTypeEffects : typeEffects;
             }
@@ -470,7 +481,8 @@ public sealed partial class ManaPaymentResolver
             if (!checkTypes && !checksLaterLayers) return TapOrder.Free;
             if (departures is null) return TapOrder.Distinct;
             if (checksLaterLayers && !PaymentCharacteristicStability.IsFixed(payer, laterReads, tapChanges,
-                exactAbilities: checksExactGrant, haste: groups.Any(g => g.Source is Permanent { HasSummoningSickness: true } source
+                exactAbilities: checksExactGrant || checksPostCostOutput,
+                haste: checksPostCostOutput || groups.Any(g => g.Source is Permanent { HasSummoningSickness: true } source
                     && source.IsEffectivelyCreature() && g.Abilities.Any(a => a.TapsAsCost)), payerPowerOnly: payerPowerOnly))
                 return TapOrder.Distinct;
             // CR 605.3a, 613. Pure taps can move together even when a later
@@ -764,7 +776,8 @@ public sealed partial class ManaPaymentResolver
         string ResourceKey(ManaPaymentState state)
         {
             var key = new StringBuilder();
-            key.Append(state.HasPaidResource).Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy)
+            key.Append(state.HasPaidResource).Append('/').Append(state.HasUnprojectedMana)
+                .Append('/').Append(state.Life).Append('/').Append(state.Damage).Append('/').Append(state.Energy)
                 .Append('/').Append(state.UncertainDamage).Append(':');
             foreach (var path in state.DamagePaths) key.Append(path.Key).Append(';');
             key.Append(':');

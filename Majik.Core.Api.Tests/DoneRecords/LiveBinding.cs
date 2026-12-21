@@ -32,6 +32,7 @@ internal static class LiveBinding
 
     private static bool IsInstalledObject(Type type) => Array.Exists(OpenedInstalled, opened => opened.IsAssignableFrom(type))
         // The read a mana line asks the game (CR 106.7): its source, scope and the closure that evaluates it.
+        || type == typeof(PostCostManaOutput)
         || type.IsGenericType && type.GetGenericTypeDefinition() == typeof(ManaRead<>);
 
     internal static string? Difference(TriggeredAbility expected, TriggeredAbility live)

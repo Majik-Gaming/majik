@@ -33,6 +33,8 @@ public sealed partial class ManaPaymentResolver
     {
         private readonly Dictionary<ManaRead<bool>, bool> _conditions = [];
         private readonly HashSet<ManaRead<ManaCost>> _outputs = [];
+        private readonly Dictionary<PostCostManaOutput, ManaCost> _postCostAmounts = [];
+        private readonly HashSet<PostCostManaOutput> _boundedPostCostOutputs = [];
         internal bool HasClosedConditions => _conditions.ContainsValue(false);
         internal bool StableDepartures { get; private init; }
 
@@ -42,7 +44,16 @@ public sealed partial class ManaPaymentResolver
 
         internal bool FixedOutput(IManaAbility ability) =>
             !ManaPaymentState.HasVariableOutput(ability)
-            || ManaPaymentState.BaseAbility(ability) is ManaAbility { OutputRead: { } read } && _outputs.Contains(read);
+            || ManaPaymentState.BaseAbility(ability) is ManaAbility { OutputRead: { } read } && _outputs.Contains(read)
+            || PostCostAmount(ability) is not null;
+
+        internal ManaCost? PostCostAmount(IManaAbility ability) =>
+            ManaPaymentState.BaseAbility(ability) is ManaAbility { PostCostOutput: { } output }
+                ? _postCostAmounts.GetValueOrDefault(output) : null;
+
+        internal bool BoundsPostCostOutput(IManaAbility ability) =>
+            ManaPaymentState.BaseAbility(ability) is ManaAbility { PostCostOutput: { } output }
+                && _boundedPostCostOutputs.Contains(output);
 
         internal bool Varies(IManaAbility ability) =>
             ManaPaymentState.BaseAbility(ability) is ManaAbility { ReadsPaymentState: true } read
@@ -97,6 +108,22 @@ public sealed partial class ManaPaymentResolver
                 if (stableDeposits && ability.OutputRead is { } output && (output.ReadsStaticAbilityPresence && fixedStatics
                     || output.BoardSelection is { } selected && FixedSelection(selected, source)))
                     proof._outputs.Add(output);
+                if (!stableDeposits || ability.PostCostOutput is not { HasFixedInputs: true } postCost
+                    || source.Zone != Zones.ZoneType.Battlefield || proof._boundedPostCostOutputs.Contains(postCost))
+                    continue;
+
+                var postCostSelection = ManaRead.ControlledSelection(postCost.Filter);
+                var staysFixed = FixedSelection(postCostSelection, source, postCost.ChecksMinimumCreaturePower);
+                // Removing witnesses cannot increase a minimum-power output if the
+                // remaining creatures' characteristics and control stay fixed.
+                if (!staysFixed && !(postCost.ChecksMinimumCreaturePower
+                    && PaymentCharacteristicStability.IsFixed(payer, postCostSelection.Reads | CharacteristicSet.Controller,
+                        changes, exactAbilities: true, haste: true, departures: departures,
+                        payerPowerOnly: true, counterWrites: counterWrites)))
+                    continue;
+                if (postCost.In(ManaPaymentState.Start(payer).WithTap(source)) is not { } amount) continue;
+                proof._boundedPostCostOutputs.Add(postCost);
+                if (staysFixed) proof._postCostAmounts.Add(postCost, amount);
             }
             return proof;
 

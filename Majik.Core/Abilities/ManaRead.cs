@@ -161,44 +161,53 @@ internal static class ManaRead
         return new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
         {
             var controller = source.Controller ?? (source.Zone == ZoneType.Battlefield ? null : source.Owner);
-            if (controller is null) return false;
-            if (state is not null)
-            {
-                if (state.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
-                {
-                    var view = projected.View;
-                    if (!view.TryGet(source.Ref, out var bearer)) return false;
-                    var uncertain = !projected.IsKnown(source.Ref, CharacteristicSet.Controller);
-                    if (!uncertain)
-                    {
-                        if (bearer.Controller != state.Payer.Ref) return false;
-                        var scope = new EffectScope(view, source.Ref, bearer.Controller);
-                        foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
-                        {
-                            var known = projected.IsKnown(index, CharacteristicSet.Controller);
-                            if (known && view.Row(index).Controller != scope.You) continue;
-                            var matches = projected.Matches(filter, scope, index);
-                            if (known && matches == true) return true;
-                            uncertain |= matches is null || !known && matches == true;
-                        }
-                    }
-                    // The proof can know that an unprojected callback or grant
-                    // still gives its opening value. Use the same proof when
-                    // checking a proposed or named plan against its prefix.
-                    if (!uncertain || !state.KeepsControlledRead(source, filter)) return false;
-                }
-            }
-
-            var live = new LiveScope(source, controller, source.ActiveEffects);
-            foreach (var card in controller.Zones.Battlefield.CardsView)
-                if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
-                    return true;
-            return false;
+            return controller is not null
+                && ReadControlledPermanents(source, filter, controller, through, needsBoardFacts, state,
+                    beforeActivation: true, basicLandTypesOnly) == true;
         }, through, basicLandTypesOnly, controlledPermanent: filter, inputs: InputsOf(filter),
             boardSelection: ControlledSelection(filter), characteristics: filter.Reads | CharacteristicSet.Controller).Live;
     }
 
-    private static ViewSelector ControlledSelection(ObjectFilter filter) =>
+    internal static bool? ReadControlledPermanents(Permanent source, ObjectFilter filter, Player controller,
+        Sublayer through, bool needsBoardFacts, ManaPaymentState? state, bool beforeActivation, bool basicLandTypesOnly = false)
+    {
+        if (state?.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
+        {
+            var view = projected.View;
+            var bearerKnown = !beforeActivation || projected.IsKnown(source.Ref, CharacteristicSet.Controller);
+            if (beforeActivation && (!view.TryGet(source.Ref, out var bearer)
+                || bearerKnown && bearer.Controller != state.Payer.Ref))
+                return false;
+
+            var uncertain = !bearerKnown;
+            if (bearerKnown)
+            {
+                var scope = new EffectScope(view, source.Ref, state.Payer.Ref);
+                foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
+                {
+                    var known = projected.IsKnown(index, CharacteristicSet.Controller);
+                    if (known && view.Row(index).Controller != scope.You) continue;
+                    var matches = projected.Matches(filter, scope, index);
+                    if (known && matches == true) return true;
+                    uncertain |= matches is null || !known && matches == true;
+                }
+            }
+
+            if (!uncertain) return false;
+            // CR 613. A pre-cost condition can keep its live value through a
+            // proved prefix. Unknown post-cost amounts retain their guarantee.
+            if (!beforeActivation || controller.Ref != state.Payer.Ref || !state.KeepsControlledRead(source, filter))
+                return null;
+        }
+
+        var live = new LiveScope(source, controller, source.ActiveEffects);
+        foreach (var card in controller.Zones.Battlefield.CardsView)
+            if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
+                return true;
+        return false;
+    }
+
+    internal static ViewSelector ControlledSelection(ObjectFilter filter) =>
         (ViewSelector)Selector.Permanents(filter & ObjectFilter.YouControl);
 
     // These facts are part of the position rather than the characteristic rows.
@@ -225,4 +234,33 @@ internal static class ManaRead
 
     internal static Func<T> FixedChoice<T>(Func<T> choice) =>
         new ManaRead<T>(ManaReadFrom.FixedChoice, _ => choice()).Live;
+}
+
+/// <summary>CR 605.3b, 608.2h. One selected color, with its amount read from the
+/// activating player's battlefield after the activation's costs are paid.</summary>
+internal sealed record PostCostManaOutput(Permanent Source, ObjectFilter Filter, ManaCost Single, ManaCost Double)
+{
+    internal bool ChecksMinimumCreaturePower => Filter is ObjectFilter.And(
+        ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared { AtLeast: true });
+
+    internal bool HasFixedInputs => Filter.CanProjectMana && ManaRead.InputsOf(Filter) == PaymentReadInputs.None;
+
+    internal ManaCost Live(Player controller) => Read(controller, null)!;
+
+    internal ManaCost? In(ManaPaymentState after) => Read(after.Payer, after);
+
+    // The printed single lets the player name a color when the preview cannot
+    // settle the amount. Payment checks the units guaranteed by both amounts.
+    internal ManaCost Preview(Player controller) => Source.Zone == ZoneType.Battlefield
+        ? In(ManaPaymentState.Start(controller).WithTap(Source)) ?? Single
+        : Single;
+
+    private ManaCost? Read(Player controller, ManaPaymentState? after) =>
+        ManaRead.ReadControlledPermanents(Source, Filter, controller, Sublayer.PtSwitch, needsBoardFacts: true,
+            after, beforeActivation: false) switch
+        {
+            true => Double,
+            false => Single,
+            null => null,
+        };
 }
