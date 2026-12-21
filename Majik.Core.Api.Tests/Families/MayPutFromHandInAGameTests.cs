@@ -1,4 +1,6 @@
+using System.Text.Json;
 using FluentAssertions;
+using Majik.Core.Api.Commands;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
@@ -160,6 +162,53 @@ public sealed class MayPutFromHandInAGameTests
         table.Alice.HasLost.Should().BeTrue();
         table.Bob.HasLost.Should().BeFalse();
         moves.Should().NotContain(move => ReferenceEquals(move.Card, card) && move.ToZone == ZoneType.Battlefield);
+    }
+
+    // CR 400.2, 608.2d. While the chooser is asked, after a decline, and with nothing eligible (no prompt), neither the
+    // opponents nor a spectator learn a card of the hand from a board view or an event.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task OpponentsAndSpectatorsNeverLearnTheHand(bool eligible)
+    {
+        string[] hand = eligible ? ["Hill Giant", "Verdant Force", "Lightning Bolt"] : ["Verdant Force", "Lightning Bolt"];
+        var table = LiveTable.Create(
+            new Seat(Hand: hand, Battlefield: [GroupedDamageHandEntryInAGameTests.Scourge]), new Seat(), new Seat());
+        var facade = table.Facade;
+        var scourge = table.In(table.Alice, ZoneType.Battlefield, GroupedDamageHandEntryInAGameTests.Scourge);
+        var secrets = hand.Concat(table.Alice.Zones.Hand.CardsView.Select(card => card.InstanceId.ToString())).ToArray();
+        table.Attack.Add(scourge.InstanceId);
+        Player[] outsiders = [table.Bob, table.Carol, facade.Game.Spectator!];
+        var seen = new List<string>();
+        void See(string text) { lock (seen) seen.Add(text); }
+        using var events = facade.SubscribeEnvelopes(envelope =>
+        {
+            foreach (var viewer in outsiders)
+            {
+                var own = viewer == facade.Game.Spectator ? envelope.Spectator : envelope.PerPlayer?.GetValueOrDefault(viewer.Id);
+                See(JsonSerializer.Serialize(own ?? envelope.Public));
+            }
+        });
+        var asked = new List<Guid>();
+        table.ChoiceAnswer = prompt =>
+        {
+            if (prompt.ChoiceOptions?.Any(option => option.Label == "Hill Giant") != true) return null;
+            asked.Add(prompt.PlayerId);
+            foreach (var viewer in outsiders)
+                See(JsonSerializer.Serialize(StateSnapshotter.Snapshot(facade.GameId, 1, facade.CurrentPhase,
+                    table.Alice, facade.Seats, facade.Services.Stack, viewer)));
+            return new ChoiceCommand(prompt.ChoiceView!.Kind, []);
+        };
+
+        await table.RunAsync(_ => null);
+
+        table.Problems.Should().BeEmpty();
+        table.Bob.LifeTotal.Should().BeLessThan(20, "the Scourge hit, so its ability triggered");
+        asked.Should().Equal(eligible ? [table.Alice.Id] : []);
+        table.Alice.Zones.Hand.CardsView.Select(card => card.Name).Should().Contain(hand);
+        seen.Should().NotBeEmpty();
+        foreach (var secret in secrets)
+            seen.Should().NotContain(text => text.Contains(secret, StringComparison.OrdinalIgnoreCase), secret);
     }
 
     // CR 400.7. The chosen card left the hand and came back during the wait: it is a new object, not the one chosen.

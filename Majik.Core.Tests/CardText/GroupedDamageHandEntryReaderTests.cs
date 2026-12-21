@@ -4,6 +4,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.TestSupport;
 using Xunit;
 
@@ -46,6 +47,24 @@ public sealed class GroupedDamageHandEntryReaderTests
             new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage()));
         Assert.False(new GroupedDamageHandEntryPartition().Accepts(frame));
         Assert.Null(((IAbilitySourceWriter)new TriggeredLineFamily()).TryWriteAbility(frame, "Fixture Dragon"));
+    }
+
+    // A hand entry with another bound, or none, has no game of its own yet: no broader partition may prove it.
+    [Fact]
+    public void AHandEntryNoPartitionOwnsIsNotProved()
+    {
+        TriggerDef[] triggers =
+        [
+            new TriggerDef.EntersSelf(), new TriggerDef.AttacksSelf(),
+            new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), Another: true),
+        ];
+        foreach (var trigger in triggers)
+        foreach (var bound in new[] { null, QuantityDef.Of(3) })
+        {
+            var frame = new TriggeredAbilityDef(trigger, new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), bound));
+            Assert.Null(TriggeredLinePartition.OwnerOf(frame));
+            Assert.Null(TriggeredLineFamily.ProofOf(frame));
+        }
     }
 
     [Fact]
