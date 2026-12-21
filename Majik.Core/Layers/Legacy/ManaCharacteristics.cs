@@ -13,13 +13,31 @@ internal sealed class ManaCharacteristics
     internal readonly record struct Effect(
         Selector? Selector, ObjectRef Source, PlayerRef? Controller, ImmutableArray<ObjectRef>? Locked,
         Sublayer Layer, CharacteristicSet Writes, CharacteristicSet Reads, bool Opaque,
-        Quantity? Quantity = null, bool SwitchesPt = false)
+        Quantity? Quantity = null, bool SwitchesPt = false, AbilityChange? AbilityEdit = null)
     {
         internal bool IsFixedSwitch => SwitchesPt && Locked is not null && !Opaque;
+
+        internal AbilityUncertainty UncertainAbilities => (Writes & CharacteristicSet.Abilities) == 0
+            ? AbilityUncertainty.None
+            : AbilityEdit switch
+            {
+                AbilityChange.AddAbilities add when add.Added.All(ability => ability is AbilityDef.Keyword) =>
+                    add.Added.Any(ability => ability is AbilityDef.Keyword keyword
+                        && string.Equals(keyword.Name, "Haste", StringComparison.OrdinalIgnoreCase))
+                        ? AbilityUncertainty.Haste : AbilityUncertainty.None,
+                AbilityChange.RemoveKeywordAbility { Keyword: var keyword } =>
+                    string.Equals(keyword, "Haste", StringComparison.OrdinalIgnoreCase)
+                        ? AbilityUncertainty.Haste : AbilityUncertainty.None,
+                _ => AbilityUncertainty.NonKeyword | AbilityUncertainty.Haste,
+            };
     }
+
+    [Flags]
+    internal enum AbilityUncertainty : byte { None = 0, NonKeyword = 1, Haste = 2 }
 
     private const CharacteristicSet Pt = CharacteristicSet.Power | CharacteristicSet.Toughness;
     private readonly CharacteristicSet[]? _uncertain;
+    private readonly AbilityUncertainty[]? _uncertainAbilities;
     private CharacteristicSet _uncertainAnywhere;
 
     internal ManaCharacteristics(LegacyCapture capture, Sublayer through, IReadOnlyList<Effect> opaque)
@@ -40,6 +58,7 @@ internal sealed class ManaCharacteristics
         if (!effects.Any(effect => effect.Opaque)) return;
 
         _uncertain = new CharacteristicSet[View.Board.Objects.Length];
+        _uncertainAbilities = new AbilityUncertainty[View.Board.Objects.Length];
         // Layer 7d follows every other P/T writer. A switch with a fixed set
         // exchanges the two facts, including their certainty. When a switch
         // can itself depend on unknown characteristics, keep both possible.
@@ -53,12 +72,15 @@ internal sealed class ManaCharacteristics
             foreach (var effect in effects)
             {
                 if (fixedSwitches && effect.IsFixedSwitch) continue;
+                var abilities = effect.UncertainAbilities;
                 for (var i = 0; i < _uncertain.Length; i++)
                 {
-                    if ((effect.Writes & ~_uncertain[i]) == 0 || !CouldReach(effect, i)) continue;
+                    if (((effect.Writes & ~_uncertain[i]) == 0 && (abilities & ~_uncertainAbilities[i]) == 0)
+                        || !CouldReach(effect, i)) continue;
                     var source = effect.Source;
                     var actorUncertain = !effect.Controller.HasValue
-                        && !IsKnown(source, CharacteristicSet.Abilities | CharacteristicSet.Controller);
+                        && (!IsKnown(source, CharacteristicSet.Controller)
+                            || !AbilityIsKnown(source, AbilityUncertainty.NonKeyword));
                     var controller = ScopeController(effect);
                     var selectionUncertain = effect.Locked is null && FilterOf(effect.Selector) is { } filter
                         && FilterReadsUnknown(filter, i, source, controller);
@@ -70,6 +92,7 @@ internal sealed class ManaCharacteristics
                         && !valueUncertain) continue;
                     _uncertain[i] |= effect.Writes;
                     _uncertainAnywhere |= effect.Writes;
+                    _uncertainAbilities[i] |= abilities;
                     changed = true;
                 }
             }
@@ -103,6 +126,15 @@ internal sealed class ManaCharacteristics
     }
 
     internal bool IsKnown(int i, CharacteristicSet facts) => _uncertain is null || (_uncertain[i] & facts) == 0;
+
+    // An uncertain keyword grant can change a keyword predicate without taking
+    // away a static or activated ability already present in the projected row.
+    internal bool AbilityIsKnown(ObjectRef obj, AbilityUncertainty ability)
+    {
+        if (_uncertainAbilities is null) return true;
+        var index = View.Board.IndexOf(obj);
+        return index < 0 || (_uncertainAbilities[index] & ability) == 0;
+    }
 
     internal bool? Matches(ObjectFilter filter, EffectScope scope, int i)
     {
@@ -298,7 +330,8 @@ internal sealed class ManaCharacteristics
             }
             else if (part.Changes != CharacteristicSet.None)
                 effects.Add(new(definition.Affects, source, you, locked, part.Sublayer, part.Changes, part.Reads,
-                    Opaque: unknownSelector || part is LayerPart.Text, SwitchesPt: part is LayerPart.PtSwitch));
+                    Opaque: unknownSelector || part is LayerPart.Text, SwitchesPt: part is LayerPart.PtSwitch,
+                    AbilityEdit: (part as LayerPart.Abilities)?.Change));
 
             // Copy and grant parts can carry another object's static abilities.
             if (part is LayerPart.Copy copy && locked is { } recipients)

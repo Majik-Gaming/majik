@@ -439,8 +439,11 @@ public sealed class DefinedStaticEffect : StaticAbilityEffect, IDefinedEffect
 
     internal static Func<Permanent, bool> AtClassLevel(int level) => new ClassLevelGate(level).Holds;
 
+    internal static bool FixedGrantCondition(Func<Permanent, bool>? check) =>
+        check is null || check.Target is ClassLevelGate;
+
     internal bool HasOpaqueGrantCondition => SelfGrant is not null
-        || Grant?.While is { Target: not ClassLevelGate };
+        || !FixedGrantCondition(Grant?.While);
     internal override ZoneType StaticSourceZone { get; }
 
     internal DefinedStaticEffect(

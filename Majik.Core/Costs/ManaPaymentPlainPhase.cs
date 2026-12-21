@@ -100,25 +100,27 @@ public sealed partial class ManaPaymentResolver
     /// the board before anything is paid, #5903), and makes mana anything may
     /// be paid with. A snow unit is not plain while an {S} symbol is to be paid
     /// (CR 107.4h). When <paramref name="landsStay"/>, what lands could
-    /// produce is the same through the payment (CR 106.7).</summary>
+    /// produce is the same through the payment (CR 106.7). When
+    /// <paramref name="tapGrantsStay"/>, the search has proved that no
+    /// activation changes the characteristics granting a tap (CR 613.1f).</summary>
     internal static bool IsPlain(IReadOnlyList<IManaAbility> abilities, bool snowMatters, bool landsStay,
-        OpeningReads? openingReads = null) =>
-        abilities.All(ability => ability.TapsAsCost
-            && (IsFree(ability) && (ManaPaymentState.ReasonFor(ability) == OrderedReason.None
-                    || landsStay && ReadsReflected(ability) || openingReads?.Varies(ability) == false)
-                || ManaPaymentState.IsOrderFree(ability)
-                || ManaPaymentState.ReadsTheBoardFirst(ability))
-            && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)
-            // Of the abilities with a read, only an opaque one that just taps
-            // (activated first); an order-free one with an opaque read could
-            // see the life it pays.
-            && (ManaPaymentState.ReadsTheBoardFirst(ability)
-                || !ManaPaymentState.HasOpaqueRead(ability)
-                    && (landsStay && ReadsReflected(ability) || openingReads?.Condition(ability) == true
-                        || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }))
-            && ability is not ProjectedManaAbility { ActivationPayment: not null }
-            && ProjectedManaAbility.UnitsOf(ability).All(unit =>
-                unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow)));
+        bool tapGrantsStay = false, OpeningReads? openingReads = null) =>
+        abilities.All(ability =>
+        {
+            var fixedRead = landsStay && ReadsReflected(ability) || tapGrantsStay && ChecksTapGrant(ability)
+                || openingReads?.Varies(ability) == false;
+            return ability.TapsAsCost
+                && (IsFree(ability) && (fixedRead || ManaPaymentState.ReasonFor(ability) == OrderedReason.None)
+                    || ManaPaymentState.IsOrderFree(ability) || ManaPaymentState.ReadsTheBoardFirst(ability))
+                && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)
+                // An opaque read must be a tap that can go first.
+                && (ManaPaymentState.ReadsTheBoardFirst(ability)
+                    || !ManaPaymentState.HasOpaqueRead(ability)
+                        && (fixedRead || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead.From: not ManaReadFrom.FixedChoice }))
+                && ability is not ProjectedManaAbility { ActivationPayment: not null }
+                && ProjectedManaAbility.UnitsOf(ability).All(unit =>
+                    unit.Restriction is null && unit.Rider is null && !(snowMatters && unit.Snow));
+        });
 
     private static bool ReadsReflected(IManaAbility ability) =>
         ManaPaymentState.BaseAbility(ability) is ManaAbility { ConditionRead.From: ManaReadFrom.CouldProduce, OutputRead: null };

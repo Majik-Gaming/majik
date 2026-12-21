@@ -79,7 +79,7 @@ public sealed partial class ManaPaymentResolver
                 .All(card => card.Abilities.OfType<TreasureManaModifierStaticAbility>()
                     .All(modifier => ReferenceEquals(modifier.Source, card))));
             var stableDeposits = !game.Services.Replacements.Has<ManaAddition>()
-                && !game.Services.Effects.ManaTriggerRegistrationMayChange(departures)
+                && !game.Services.Effects.ManaTriggerRegistrationMayChange(payer, departures, changes)
                 && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(game.Players);
             var stableDepartures = fixedTypes && passiveDepartures && stableDeposits
                 && (!changes.HasFlag(PaymentReadInputs.Life) || !game.Services.Replacements.Has<DamageIntent>());

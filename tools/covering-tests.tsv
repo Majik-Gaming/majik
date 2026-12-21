@@ -885,6 +885,11 @@ Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	DeckCard
 Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourceSearchTests	-	#6199: CR 601.2g: ordered costs and available resources
 Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Subtype and power conditions in live and ordered mana payment
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Check the active mana grant and tap eligibility after prior mana costs
+Majik.Core/Abilities/SummoningSicknessTapGate.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Use effective haste and creature type in live and projected mana activation
+Majik.Core/Definitions/Frames/StaticTapManaGrant.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Counter-scoped mana grant follows current source, bearer, copies and replay
+Majik.Core/CardText/Families/CounteredCreatureManaFamily.cs	Majik.Core.Tests	class	CardText.Families.CounteredCreatureManaWriterTests	-	Exact printed static mana grant and generated definition
+Majik.Core.Tests/Definitions/Cases/Frames/StaticTapManaGrantCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	Named and copied cards materialize the typed live mana grant
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Stable threshold and Treasure reads stay compact together
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Name and pay with the exact Treasures on a board with a power requirement
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	CardData.GoldspanDragonTests	-	Treasure production follows the current static modifier
@@ -903,6 +908,11 @@ Majik.Core/CardData/Factories/InnkeepersTalentFactory.cs	Majik.Core.Api.Tests	cl
 Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Tests	class	CardData.UrzaTronTests	-	All three output reads follow the other Tron subtypes
 Majik.Core/CardData/Factories/TronLandHelper.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EldraziTronLandsInAGameTests	-	Live casts use the assembled and unassembled Tron outputs
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Fixed tap grants keep compact witnesses subject to exact projected legality
+Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Decide stable grants together beside land reads and filter costs
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Keep exact activation order when a tap changes the grant
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Follow relevant layer dependencies and bound unrelated tap and power reads
+Majik.Core.Api.Tests/Families/CounteredCreatureManaInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Bound offers, exact named plans and live payment for counter-granted taps
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
 Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Declared sacrifices leave independent taps in the plain payment phase
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Mana-added reachability follows the payer after stable type and control reads
@@ -922,6 +932,7 @@ Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	Families.Fero
 Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Unrelated hidden objects and scoped opaque effects leave paid offers intact
 Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Known witnesses and projected characteristics qualify independently
 Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	An unavailable fact changes only offers which depend on it
+Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Uncertain haste and exact granted mana ability availability are distinct reads
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected control duration follows the keeper
 Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GrantedAbilitiesFollowControlInAGameTests	-	Basic land payment still works while a control effect holds
 Majik.Core/Layers/LayerPart.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Intrinsic mana distinguishes basic land types from other type changes

@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Layers;
+using Majik.Core.Payments;
+using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
@@ -21,50 +23,11 @@ public sealed partial class ContinuousEffectsService
     /// <summary>False when no registered effect can take any permanent's abilities.</summary>
     internal bool CanTakeAbilities => _abilityTakers.Count > 0;
 
-    // Writers that can affect trigger registration even with copy, control
-    // and type stable. Intrinsic land abilities follow the proven type read.
-    internal bool ManaTriggerRegistrationMayChange(IReadOnlySet<ICard> departures) =>
-        _abilityTakers.Any(effect => DefinedEffects.RemovesAllAbilities(effect)
-            && !Payments.ManaPaymentState.UnchangedDuringPayment(effect, departures, stableTypes: true))
-        || _grantEffects.Any(effect => DefinedEffects.GrantOf(effect) is { Ability.Def: not AbilityDef.Keyword } grant
-            && !GrantStaysDuringPayment(effect, grant, departures))
-        || _effects.Any(static effect => effect.Layer == Layer.Abilities
-            && effect is not IDefinedEffect && effect.ChangesCharacteristics
-            && (effect.PaymentDefinition is not { } projected
-                || !projected.Parts.All(part => part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
-                    && add.Added.All(ability => ability is AbilityDef.Keyword))));
-
-    // Removing one bearer from a pointwise grant does not change the other bearers.
-    // PaymentTapOrder already accounts for the mana listeners on the object that leaves.
-    private static bool GrantStaysDuringPayment(ContinuousEffect effect, AbilityGrant grant, IReadOnlySet<ICard> departures)
-    {
-        if (effect is not DefinedStaticEffect { SelfGrant: null }
-            || effect is not IDefinedEffect { Def.Affects: ViewSelector selector } data
-            || data.Def.Duration is DurationDef.Conditional || grant.Reads(selector) != GrantMutation.None
-            || (selector.Reads & ~(CharacteristicSet.Types | CharacteristicSet.Controller)) != 0)
-            return false;
-        if (departures.Count == 0) return true;
-        if ((data.Anchor is { } anchor && departures.Contains(anchor))
-            || (effect.RequiredAbility is { } requirement && departures.Contains(requirement.Card))
-            || effect.TrackedCards.Any(departures.Contains))
-            return false;
-        return selector switch
-        {
-            ZoneSelector { Zone: ZoneType.Battlefield } zone => Pointwise(zone.Filter),
-            SourceSelector source => Pointwise(source.Filter),
-            AttachedToSelector attached => Pointwise(attached.Filter),
-            _ => false,
-        };
-
-        static bool Pointwise(ObjectFilter filter) => filter switch
-        {
-            ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource => true,
-            ObjectFilter.And(var a, var b) => Pointwise(a) && Pointwise(b),
-            ObjectFilter.Or(var a, var b) => Pointwise(a) && Pointwise(b),
-            ObjectFilter.Not(var inner) => Pointwise(inner),
-            _ => false,
-        };
-    }
+    // CR 605.4a. A varying activated-ability grant cannot register a mana
+    // trigger. Copy effects, removals and opaque grants can.
+    internal bool ManaTriggerRegistrationMayChange(Player payer, IReadOnlySet<ICard> departures, PaymentReadInputs changes) =>
+        !PaymentCharacteristicStability.IsFixed(payer, CharacteristicSet.None, changes,
+            departures: departures, manaTriggers: true);
 
     private void NoteAbilityTaker(ContinuousEffect effect)
     {
