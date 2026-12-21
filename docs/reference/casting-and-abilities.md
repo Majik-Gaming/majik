@@ -60,6 +60,14 @@ Primeval Bounty uses the caster and committed spell characteristics for its crea
 
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
 
+### Adventures and Omens (CR 715, 720)
+
+A card carries its inset as `Card.AdventureSpec`, cast through `AdventureAlternativeCost`. A card built from a
+definition of the Adventure layout gets the spec from its second face (`AdventureSpec.Of`) when that face has a
+`SpellDef`; the spell program, copies and forks rebind the face. `InsetKind` decides what resolution does: an
+Adventure is exiled and its caster may play it from there (a land front is played, CR 305.9); an Omen is shuffled
+into its owner's library. A countered or fizzled inset goes to the graveyard, and a copy moves no card.
+
 ### Spell programs in simulations
 
 A cast-trigger frame whose effect reads the cast spell's power keeps that spell's card incarnation and original caster. The effect reads the power of the selected spell face while it stays on the stack. When the spell leaves, its stack snapshot keeps that moment's power. Simultaneous moves capture it before any of their members move (CR 400.7, 608.2c, 608.2h). A fork needs the exact cast occurrence while its card still reads as a spell on the stack. After the card changes zones, it needs the fork’s own snapshot of that incarnation.

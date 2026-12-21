@@ -1173,6 +1173,9 @@ public sealed class TurnDriver
             // the face's; the printed card may have none (a land with Morph, CR 702.37c).
             var resolved = cast.AlternativeCost is Majik.Core.Costs.FaceDownCastCost faceDown
                 ? faceDown.Definition(castCard, actor, ctx)
+                // CR 715.3b — an inset has its own spell, and a land card has no other (CR 305.9).
+                : cast.AlternativeCost is Majik.Core.Costs.AdventureAlternativeCost inset
+                ? inset.Definition(castCard, actor, ctx)
                 : Majik.Core.Game.Casting.CastDefinitions.OrPermanent(
                     castCard, def ?? _spellDefResolver?.Invoke(castCard, actor, _stack));
             if (resolved == null)
