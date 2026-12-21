@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wildsear, Scouring Maw	hash	7e35e7c2083c3cc4	
+Wildsear, Scouring Maw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{G} Legendary Creature — Elemental Wolf 6/6
+Wildsear, Scouring Maw	1	family:combat-keyword(trample)	Trample
+Wildsear, Scouring Maw	2	family:cast-from-hand-keyword-grant(enchantment-cascade)	Enchantment spells you cast from your hand have cascade.

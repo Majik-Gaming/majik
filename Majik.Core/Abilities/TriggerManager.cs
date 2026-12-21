@@ -714,6 +714,17 @@ public class TriggerManager
         foreach (var match in matches) PublishMatch(match);
     }
 
+    /// <summary>
+    /// CR 601.2i, 603.2 — the keyword triggers an effect gave a spell as it was cast (<see cref="Rules.CastKeywordGrants"/>)
+    /// trigger on the cast itself, as the spell's own do. They are no registration of any card: each is made for this
+    /// cast, matched against it here, and is gone once it has triggered.
+    /// </summary>
+    internal void PublishCastKeywords(SpellCastEvent cast, IReadOnlyList<TriggeredAbility> granted)
+    {
+        foreach (var ability in granted)
+            if (Match(ability, cast, null) is { } match) PublishMatch(match);
+    }
+
     private void EvaluateTriggers(GameEvent gameEvent, List<TriggerMatch>? matchesAfterChange)
     {
         if (gameEvent == null)

@@ -136,7 +136,7 @@ internal abstract record TriggerProgram
     /// <param name="Value">The number of a keyword that takes one, else null.</param>
     internal sealed record KeywordProgram(string Keyword, int? Value) : TriggerProgram
     {
-        internal override bool CanBuild => Keyword is StormHelper.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword
+        internal override bool CanBuild => Keyword is StormHelper.Keyword or CascadeHelper.Keyword or PersistFactory.Keyword or EvokeFactory.Keyword
             || EquipmentEntry.PrintedToken(Keyword) is not null || KeywordTriggers.CanRestore(Keyword);
 
         internal override int Targets => Keyword == Soulshift.Keyword ? 1 : 0;
@@ -149,6 +149,8 @@ internal abstract record TriggerProgram
             return Keyword switch
             {
                 StormHelper.Keyword => StormHelper.Build((ICard)bearer, builtFor, restored),
+                // CR 702.85a: the spell's mana value as it was cast is the program's value.
+                CascadeHelper.Keyword => CascadeHelper.Build((ICard)bearer, builtFor, Value ?? throw new InvalidOperationException("Cascade needs the spell's mana value as cast."), restored),
                 PersistFactory.Keyword => ReturnOnDeath.Build((Permanent)bearer, builtFor, Keyword, Counters.CounterType.MinusOneMinusOne, null, restored),
                 EvokeFactory.Keyword => EvokeFactory.Build((Permanent)bearer, builtFor, restored),
                 _ when EquipmentEntry.PrintedToken(Keyword) is { } token =>
