@@ -14,6 +14,13 @@ never leaves fewer slots for "dotnet test".
   tools/test-slot.ps1 -Slots 1 -- dotnet test Majik.sln --no-build -m:1
   tools/test-slot.sh  -- dotnet test Majik.Core.Tests --no-build    (Git Bash)
   tools/test-slot.sh  -Timeout 3h -- dotnet test ...
+  tools/test-slot.sh  --full "<reason>" -- dotnet test Majik.Core.Tests --no-build
+
+"dotnet test" of Majik.Core.Tests or Majik.Core.Api.Tests (by project, directory,
+assembly, solution or the current directory) without --filter runs for a long
+time on a shared slot, so it is refused (exit 2) before it waits. A deliberate
+full run passes --full "<reason>" (or -Full:<reason>) before "--"; the reason is
+printed on stderr. Listing tests needs neither.
 
 Normal slots: at most 3. $env:MAJIK_TEST_SLOTS can set a lower ceiling;
 -Slots can lower the count for one call. Light slots use -Slots, else
@@ -707,24 +714,34 @@ $ownsProcess = $false   # true when this process exists to run this script
 $typed = @(Get-TypedArgument $args)
 if (-not $ownsProcess) {
     # Called from a PowerShell session: run in a process of our own, which can go
-    # into a job object without taking the session with it.
+    # into a job object without taking the session with it. Windows PowerShell
+    # turns a child's redirected stderr into an error, which "Stop" would throw.
+    $ErrorActionPreference = 'Continue'
     & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @typed
     exit $LASTEXITCODE
 }
 $slots = $null
 $timeout = $null
 $light = $false
+$fullReason = ''
 $next = 0
-while ($next -lt $typed.Count -and $typed[$next] -match '^(?:-?-(Light)|-(Slots|Timeout)(?::(.*))?)$') {
+while ($next -lt $typed.Count -and $typed[$next] -match '^(?:-?-(Light)|(?:-(Slots|Timeout)|-?-(Full))(?::(.*))?)$') {
     if ($Matches[1]) { $light = $true; $next++; continue }
-    $option = $Matches[2]
-    $value = $Matches[3]
+    $option = "$($Matches[2])$($Matches[3])"
+    $value = $Matches[4]
     if (-not $value) { $next++; $value = $typed[$next] }
-    if ($option -eq 'Slots') { $slots = $value } else { $timeout = [string]$value }
+    if ($option -eq 'Full') {
+        $fullReason = ([string]$value).Trim()
+        # From a PowerShell session "--" is consumed, so a missing reason takes the command.
+        if (-not $fullReason -or $fullReason.StartsWith('-') -or $fullReason -match '(^|[\\/])dotnet(\.\w+)?$') {
+            Stop-Usage '--full needs a reason: --full "<why the whole suite must run>"' 2
+        }
+    }
+    elseif ($option -eq 'Slots') { $slots = $value } else { $timeout = [string]$value }
     $next++
 }
 if ($next -lt $typed.Count -and $typed[$next] -eq '--') { $next++ }
-if ($next -ge $typed.Count) { Stop-Usage 'usage: test-slot.ps1 [--light] [-Slots N] [-Timeout <n>[s|m|h]] -- <command> [arguments]' 2 }
+if ($next -ge $typed.Count) { Stop-Usage 'usage: test-slot.ps1 [--light] [-Slots N] [-Timeout <n>[s|m|h]] [--full <reason>] -- <command> [arguments]' 2 }
 $name = $typed[$next]
 $rest = @($typed | Select-Object -Skip ($next + 1))
 
@@ -746,7 +763,27 @@ function Test-SolutionDirectory([string] $Directory) {
     return $projects.Count -ne 1
 }
 
-function Assert-SerializedTest([string[]] $Arguments) {
+# The large suites a "dotnet test" target runs: a project, assembly, solution or
+# a directory that holds one.
+function Get-LargeSuite([string] $Target) {
+    $names = @($Target)
+    if (Test-Path -LiteralPath $Target -PathType Container -ErrorAction SilentlyContinue) {
+        $pattern = if (Test-SolutionDirectory $Target) { '*.sln*' } else { '*.*proj' }
+        $names = @(Get-ChildItem -LiteralPath $Target -Filter $pattern -File -Force -ErrorAction SilentlyContinue |
+            ForEach-Object FullName)
+    }
+    foreach ($name in $names) {
+        $text = if ($name -match '\.sln[fx]?$') {
+            Get-Content -LiteralPath $name -Raw -ErrorAction SilentlyContinue
+        } else { ($name -split '[\\/]')[-1] }
+        [regex]::Matches([string]$text, '(?i)(?<![\w.])Majik\.Core(?:\.Api)?\.Tests(?=\.(?:csproj|dll))') |
+            ForEach-Object Value
+    }
+}
+
+# Refuses a "dotnet test" that may start several testhosts, or runs a whole large
+# suite without saying why.
+function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
     # VSTest CLI options with a separate value: a filter, logger or output name
     # can look like a project path or an MSBuild switch.
     $valueOptions = @(
@@ -760,6 +797,9 @@ function Assert-SerializedTest([string[]] $Arguments) {
     $solution = $false
     $serial = $false
     $parallel = $false
+    $filtered = $false
+    $listing = $false
+    $targets = @()
     $end = [Array]::IndexOf([object[]]$Arguments, '--')
     if ($end -lt 0) { $end = $Arguments.Count }
     # MSBuild expands these before interpreting an option's value or node count.
@@ -769,6 +809,9 @@ function Assert-SerializedTest([string[]] $Arguments) {
     for ($i = 0; $i -lt $end; $i++) {
         $argument = $Arguments[$i]
         if ($argument -in '-?', '-h', '--help', '/?') { return }
+        if ($argument -eq '--filter' -and $i + 1 -lt $end -and $Arguments[$i + 1]) { $filtered = $true }
+        if ($argument -match '^--filter[:=].') { $filtered = $true; continue }
+        if ($argument -in '-t', '--list-tests') { $listing = $true; continue }
         if ($argument -in $valueOptions) { $i++; continue }
         if ($argument -match '^(?:--?|/)(?:m|maxcpucount)(?::(.*))?$') {
             $nodes = 0
@@ -777,7 +820,8 @@ function Assert-SerializedTest([string[]] $Arguments) {
         }
         if ($argument -match '^--solution(?:[:=].*)?$') {
             $solution = $true
-            if ($argument -eq '--solution') { $i++ }
+            if ($argument -eq '--solution') { $i++; if ($i -lt $end) { $targets += $Arguments[$i] } }
+            else { $targets += $argument -replace '^--solution[:=]' }
             continue
         }
         if ($argument -eq '--project') {
@@ -791,17 +835,31 @@ function Assert-SerializedTest([string[]] $Arguments) {
         }
         if ($argument -match '\.sln[fx]?$') {
             $solution = $true
+            $targets += $argument
         } elseif (Test-Path -LiteralPath $argument -PathType Container -ErrorAction SilentlyContinue) {
             $explicit = $true
+            $targets += $argument
             if (Test-SolutionDirectory $argument) { $solution = $true }
         } elseif ($argument -match '\.(?:[a-z]*proj|dll|exe)$') {
             $explicit = $true
+            $targets += $argument
         }
     }
 
     if (($solution -or (-not $explicit -and (Test-SolutionDirectory '.'))) -and (-not $serial -or $parallel)) {
         Stop-Usage 'dotnet test on a solution requires -m:1 before -- and no conflicting MSBuild parallelism; or name one test project' 2
     }
+
+    if ($filtered -or $listing) { return }
+    if (-not $targets) { $targets = @('.') }
+    $suites = @($targets | ForEach-Object { Get-LargeSuite $_ } | Sort-Object -Unique)
+    if (-not $suites) { return }
+    if ($FullReason) {
+        [Console]::Error.WriteLine("test-slot: full run of $($suites -join ', '), reason: $FullReason")
+        return
+    }
+    Stop-Usage ("without --filter this runs the whole of $($suites -join ' and '). Add --filter `"...`", " +
+        "or for a deliberate full run put --full `"<reason>`" before --") 2
 }
 
 # A light slot is for runs that start no testhost: refuse one that plainly would.
@@ -840,7 +898,7 @@ $dotnetTest = $false
 if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
     $verbAt = Get-DotnetVerbIndex $rest
     $dotnetTest = $verbAt -ge 0 -and $rest[$verbAt] -eq 'test'
-    if ($dotnetTest) { Assert-SerializedTest @($rest | Select-Object -Skip ($verbAt + 1)) }
+    if ($dotnetTest) { Assert-TestArguments @($rest | Select-Object -Skip ($verbAt + 1)) $fullReason }
 }
 
 $DefaultLimit = 1800   # seconds

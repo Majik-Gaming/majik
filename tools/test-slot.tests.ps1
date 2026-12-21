@@ -657,6 +657,86 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
         Assert ($code -eq 3 -and $files -ceq $case[3]) "$($case[0]) uses that slot: exit $code, $files"
     }
 
+    Write-Host 'A whole large suite needs a filter or a reason'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'full-refused'
+    $large = Join-Path $work 'large checkout'
+    $small = Join-Path $work 'small checkout'
+    $coreDir = Join-Path $large 'Majik.Core.Tests'
+    $apiDir = Join-Path $large 'Majik.Core.Api.Tests'
+    $botDir = Join-Path $large 'Majik.Bot.Tests'
+    $null = New-Item -ItemType Directory $large, $small, $coreDir, $apiDir, $botDir
+    $core = Join-Path $coreDir 'Majik.Core.Tests.csproj'
+    $api = Join-Path $apiDir 'Majik.Core.Api.Tests.csproj'
+    $bot = Join-Path $botDir 'Majik.Bot.Tests.csproj'
+    Set-Content -LiteralPath $core, $api, $bot 'fixture'
+    Set-Content -LiteralPath (Join-Path $large 'Majik.sln') 'Project("x") = "Majik.Core.Tests", "Majik.Core.Tests\Majik.Core.Tests.csproj", "y"'
+    Set-Content -LiteralPath (Join-Path $large 'api.slnf') '{"solution":{"projects":["Majik.Core.Api.Tests\\Majik.Core.Api.Tests.csproj"]}}'
+    Set-Content -LiteralPath (Join-Path $small 'Small.slnx') '<Solution><Project Path="Majik.Bot.Tests/Majik.Bot.Tests.csproj" /></Solution>'
+
+    function Invoke-InDirectory([string] $Directory, [string[]] $Arguments, [string[]] $Options = @()) {
+        Push-Location -LiteralPath $Directory
+        try {
+            $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>&1
+            return @{ Code = $LASTEXITCODE; Said = ($out -join "`n") }
+        } finally { Pop-Location }
+    }
+    foreach ($case in @(
+            @('a project file', $work, @('test', $core), 'Majik\.Core\.Tests'),
+            @('the Api project file', $work, @('test', $api, '--no-build', '-c', 'Release'), 'Majik\.Core\.Api\.Tests'),
+            @('a directory', $large, @('test', 'Majik.Core.Tests'), 'Majik\.Core\.Tests'),
+            @('a directory with a slash', $large, @('test', 'Majik.Core.Api.Tests/'), 'Majik\.Core\.Api\.Tests'),
+            @('--project', $work, @('test', '--project', $coreDir), 'Majik\.Core\.Tests'),
+            @('--project=', $work, @('test', "--project=$core"), 'Majik\.Core\.Tests'),
+            @('a test assembly', $work, @('test', 'bin/Debug/Majik.Core.Tests.dll'), 'Majik\.Core\.Tests'),
+            @('the implicit project', $coreDir, @('test', '--no-build'), 'Majik\.Core\.Tests'),
+            @('a solution', $large, @('test', 'Majik.sln', '-m:1'), 'Majik\.Core\.Tests'),
+            @('a solution filter', $large, @('test', 'api.slnf', '-m:1'), 'Majik\.Core\.Api\.Tests'),
+            @('the implicit solution', $large, @('test', '-m:1'), 'Majik\.Core\.Tests'),
+            @('a solution directory', $work, @('test', $large, '-m:1'), 'Majik\.Core\.Tests'),
+            @('an empty filter', $work, @('test', $core, '--filter='), 'Majik\.Core\.Tests'),
+            @('a filter only in the run settings', $work, @('test', $core, '--', '--filter', 'A'), 'Majik\.Core\.Tests'),
+            @('a logger named like a switch', $work, @('test', $core, '--logger', '--list-tests'), 'Majik\.Core\.Tests'))) {
+        $run = Invoke-InDirectory $case[1] $case[2]
+        Assert ($run.Code -eq 2 -and $run.Said -match $case[3] -and $run.Said -match '--filter' -and $run.Said -match '--full') `
+            "$($case[0]) without a filter is refused: exit $($run.Code), $($run.Said)"
+    }
+    foreach ($options in @(@('--full'), @('--full', ''), @('--full', '  '), @('-Full:'))) {
+        $run = Invoke-InDirectory $work @('test', $core) $options
+        Assert ($run.Code -eq 2 -and $run.Said -match 'reason') "'$($options -join ' ')' gives no reason: exit $($run.Code), $($run.Said)"
+    }
+    Assert (-not (Test-Path $env:MAJIK_TEST_SLOT_DIR)) 'no slot is joined for any of them'
+
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'full-allowed'
+    foreach ($case in @(
+            @('a filter', $work, @('test', $core, '--filter', 'FullyQualifiedName~A')),
+            @('--filter=', $work, @('test', $api, '--filter=Category=Guard')),
+            @('--filter:', $work, @('test', $api, '--filter:Category=Guard')),
+            @('a filtered solution', $large, @('test', '-m:1', '--filter', 'A')),
+            @('listing', $work, @('test', $core, '--list-tests')),
+            @('listing with -t', $work, @('test', $core, '-t')),
+            @('help', $work, @('test', $core, '--help')),
+            @('a small project', $work, @('test', $bot)),
+            @('the implicit small project', $botDir, @('test')),
+            @('a small solution', $small, @('test', '-m:1')),
+            @('a build', $work, @('build', $core)))) {
+        $run = Invoke-InDirectory $case[1] $case[2]
+        Assert ($run.Code -eq 0 -and $run.Said -notmatch 'test-slot:') "$($case[0]) runs as before: exit $($run.Code), $($run.Said)"
+    }
+    foreach ($options in @(@('--full', 'CI leg fails only there'), @('-Full:CI leg fails only there'), @('-Full', 'CI leg fails only there'))) {
+        $run = Invoke-InDirectory $work @('test', $core) $options
+        Assert ($run.Code -eq 0 -and $run.Said -match 'test-slot: full run of Majik\.Core\.Tests, reason: CI leg fails only there' -and
+            $run.Said -match '(?m)^test .*Majik\.Core\.Tests\.csproj') "$($options[0]) with a reason runs and says it: exit $($run.Code), $($run.Said)"
+    }
+    Push-Location -LiteralPath $coreDir
+    try { $out = & $wrapper --full 'from a session' -- $stubDotnet test 2>&1; $code = $LASTEXITCODE } finally { Pop-Location }
+    Assert ($code -eq 0) "and --full works from a PowerShell session: exit $code, $out"
+    $out = & $wrapper --full -- $stubDotnet test $core 2>&1
+    Assert ($LASTEXITCODE -eq 2 -and "$out" -match 'needs a reason') "a session that gives no reason is refused: exit $LASTEXITCODE, $out"
+    $session = "& '$wrapper' --full r -- '$stubDotnet' test '$core' *> `$null; exit `$LASTEXITCODE"
+    & powershell -NoProfile -ExecutionPolicy Bypass -Command $session
+    Assert ($LASTEXITCODE -eq 0) "Windows PowerShell runs a full run with its output redirected: exit $LASTEXITCODE"
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
+
     Write-Host '--light is refused for a test run'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'refused'
     foreach ($refused in @(
@@ -987,6 +1067,13 @@ exit $LASTEXITCODE
 
         $null = & $gitBash $bashWrapper -Slots 1 -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>$null
         Assert ($LASTEXITCODE -eq 124) "a run over its limit exits 124 (got $LASTEXITCODE)"
+
+        # The reason for a full run passes through this wrapper too, as one argument.
+        $echoStub = Join-Path $work 'echo\dotnet.cmd'
+        $out = & $gitBash $bashWrapper --full 'a reason with spaces' -- $echoStub.Replace('\', '/') test Majik.Core.Tests.csproj 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and "$out" -match 'reason: a reason with spaces') "--full through test-slot.sh: exit $LASTEXITCODE, $out"
+        $out = & $gitBash $bashWrapper -- $echoStub.Replace('\', '/') test Majik.Core.Tests.csproj 2>&1
+        Assert ($LASTEXITCODE -eq 2) "and without it test-slot.sh refuses the whole suite: exit $LASTEXITCODE, $out"
 
         # --guards, with a stand-in for dotnet that records each call and exits as told.
         $stub = Join-Path $work 'stub'
