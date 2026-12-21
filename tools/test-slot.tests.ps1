@@ -1009,7 +1009,8 @@ exit $LASTEXITCODE
             @('other-tests', 'true', 0, @($testStub, 'test', 'Other.csproj', '--filter', 'Majik.Core.Tests')),
             @('solution', 'true', 0, @($testStub, 'test', 'Majik.sln', '-m:1', '--filter', 'A')),
             @('other', 'false', 0, @($testStub, 'build', 'Majik.Core.Tests')),
-            @('other', 'false', 3, @('cmd', '/c', 'exit 3')))
+            @('other', 'false', 3, @('cmd', '/c', 'exit 3')),
+            @('other-tests', 'true', 0, @($testStub, 'test', 'no-such-drive-4541:\Other.csproj', '--filter', 'A')))
         foreach ($case in $cases) {
             $before = @(Get-Lines $log).Count
             $command = $case[3]
@@ -1024,6 +1025,15 @@ exit $LASTEXITCODE
         Push-Location $suiteFolder
         try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test --filter A } finally { Pop-Location }
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'Core.Api.Tests' 'true' 0)) "${engine}: without a target, the current directory names the suite"
+        Push-Location $suiteFolder
+        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test . --filter A } finally { Pop-Location }
+        Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'Core.Api.Tests' 'true' 0)) "${engine}: '.' is the current directory"
+        $solutionFolder = Join-Path $work 'solutionroot'
+        [void][IO.Directory]::CreateDirectory($solutionFolder)
+        Set-Content (Join-Path $solutionFolder 'Majik.sln') ''
+        Push-Location $solutionFolder
+        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test -m:1 --filter A } finally { Pop-Location }
+        Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'solution' 'true' 0)) "${engine}: a directory that holds a solution runs the solution"
         & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- cmd /c exit 0
         Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'light' 'false' 0)) "${engine}: a light run"
         $before = @(Get-Lines $log).Count

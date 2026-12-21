@@ -1023,9 +1023,15 @@ function Get-Category {
     # Without a target, dotnet takes what is in the current directory.
     if (-not $targets) { $targets = @((Get-Location).ProviderPath) }
     foreach ($target in $targets) {
-        $leaf = ($target.TrimEnd('\', '/') -split '[\\/]')[-1] -replace '\.(csproj|dll)$'
+        # "." and ".." name a directory, so the name is taken from the full path.
+        # A target that is no usable path keeps the name it was given.
+        $full = $target
+        try { $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($target) } catch { }
+        $leaf = ($full.TrimEnd('\', '/') -split '[\\/]')[-1] -replace '\.(csproj|dll)$'
         foreach ($suite in $suiteNames) { if ($leaf -eq "Majik.$suite") { return $suite } }
         if ($leaf -match '\.sln[fx]?$') { return 'solution' }
+        try { if ((Test-Path -LiteralPath $full -PathType Container) -and (Test-SolutionDirectory $full)) { return 'solution' } }
+        catch { }
     }
     return 'other-tests'
 }
