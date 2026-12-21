@@ -8,6 +8,7 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
 {
     private const string PlayerSuffix = " deals 3 damage to that player";
     private const string CountPrefix = "it deals X damage to any target, where X is the number of ";
+    private const string PowerDamage = "it deals damage equal to its power to any target";
 
     internal static bool MayBindX(string frame) => frame.Contains(", " + CountPrefix, StringComparison.Ordinal);
 
@@ -28,10 +29,17 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
                 : null;
         }
 
-        if (phrase.Referent != Referent.TriggeringPermanent || !text.StartsWith(CountPrefix, StringComparison.Ordinal)
-            || AffectedGroupFamily.ReadBattlefieldCount(text[CountPrefix.Length..]) is not { } group) return null;
+        if (phrase.Referent != Referent.TriggeringPermanent) return null;
+        QuantityDef amount;
+        if (text == PowerDamage)
+            amount = new QuantityDef.TriggeringCreaturePower();
+        else if (text.StartsWith(CountPrefix, StringComparison.Ordinal)
+            && AffectedGroupFamily.ReadBattlefieldCount(text[CountPrefix.Length..]) is { } group)
+            amount = new QuantityDef.CountOf(group);
+        else return null;
+
         var slot = grammar.DeclareTarget(TargetSpec.AnyTarget());
-        return new(new Affected.Target(slot), new QuantityDef.CountOf(group), new Affected.TriggeringPermanent());
+        return new(new Affected.Target(slot), amount, new Affected.TriggeringPermanent());
     }
 
     public string Render(EffectDef.DealDamage node, IRenderer renderer)
@@ -41,10 +49,14 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
             return self + PlayerSuffix;
 
         if (node is { Dealer: Affected.TriggeringPermanent, Recipient: Affected.Target { JoinedSource: null, Distributive: false } target,
-                Amount: QuantityDef.CountOf { Group: var group }, Players: DamagedPlayers.None, PrintedSource: null }
-            && renderer.Target(target.Slot) == TargetSpec.AnyTarget()
-            && AffectedGroupFamily.PrintBattlefieldCount(group) is { } count)
-            return CountPrefix + count;
+                Players: DamagedPlayers.None, PrintedSource: null, TrampleExcessToController: false }
+            && renderer.Target(target.Slot) == TargetSpec.AnyTarget())
+        {
+            if (node.Amount is QuantityDef.TriggeringCreaturePower) return PowerDamage;
+            if (node.Amount is QuantityDef.CountOf { Group: var group }
+                && AffectedGroupFamily.PrintBattlefieldCount(group) is { } count)
+                return CountPrefix + count;
+        }
 
         throw new InvalidOperationException("The damage does not have a supported printed form.");
     }

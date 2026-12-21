@@ -87,9 +87,10 @@ public abstract partial record EffectDef
             if (TrampleExcessToController) return null;
             if (Dealer is not null)
                 return Recipient is Affected.Target { JoinedSource: null, Distributive: false } && Players == DamagedPlayers.None
-                    && PrintedSource is null && Recipient.SourceIn(writer) is { } target && Amount is QuantityDef.CountOf
-                    && Amount.SourceIn(writer) is { } counted && Dealer.SourceIn(writer) is { } dealer
-                    ? $"new EffectDef.DealDamage({target}, {counted}, {dealer})"
+                    && PrintedSource is null && Recipient.SourceIn(writer) is { } target
+                    && Amount is (QuantityDef.CountOf or QuantityDef.TriggeringCreaturePower)
+                    && Amount.SourceIn(writer) is { } entrantAmount && Dealer.SourceIn(writer) is { } dealer
+                    ? $"new EffectDef.DealDamage({target}, {entrantAmount}, {dealer})"
                     : null;
 
             if (Amount.SourceIn(writer) is not { } amount) return null;

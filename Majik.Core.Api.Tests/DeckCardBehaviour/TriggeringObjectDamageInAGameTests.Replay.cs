@@ -22,16 +22,17 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 public sealed partial class TriggeringObjectDamageInAGameTests
 {
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AReplayedPositionAndItsForkResolveEachEntryWithItsOwnDealer(bool counted)
+    [InlineData(null, "Grizzly Bears", Damage)]
+    [InlineData("Dragon Tempest", "Dragon Egg", 3)]
+    [InlineData("Warstorm Surge", "Grizzly Bears", 2)]
+    public async Task AReplayedPositionAndItsForkResolveEachEntryWithItsOwnDealer(string? enchantment, string creature, int amount)
     {
         const int seed = 1207;
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-        using var live = ReplayPosition(counted);
+        using var live = ReplayPosition(enchantment, creature);
         var livePrompts = Channel.CreateUnbounded<PromptDto>();
         using var subscription = live.SubscribePrompts(p => livePrompts.Writer.TryWrite(p));
-        var entrant = (Card)live.Alice.Zones.Hand.CardsView.Single(c => c.Name == (counted ? "Dragon Egg" : "Grizzly Bears"));
+        var entrant = (Card)live.Alice.Zones.Hand.CardsView.Single(c => c.Name == creature);
         var blink = live.Alice.Zones.Hand.CardsView.Single(c => c.Name == "Ephemerate");
         await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(seed));
         var prompt = await Until(live, livePrompts, await Next(livePrompts),
@@ -55,7 +56,7 @@ public sealed partial class TriggeringObjectDamageInAGameTests
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
         var replayPrompts = Channel.CreateUnbounded<PromptDto>();
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
-        using var replay = await GameFacade.FromSnapshot(saved, () => ReplayPosition(counted),
+        using var replay = await GameFacade.FromSnapshot(saved, () => ReplayPosition(enchantment, creature),
             game => game.SubscribePrompts(p => replayPrompts.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
         var restored = await Next(replayPrompts);
         while (replayPrompts.Reader.TryRead(out var later)) restored = later;
@@ -74,7 +75,6 @@ public sealed partial class TriggeringObjectDamageInAGameTests
 
         void AssertDamage(IReadOnlyList<DamageDealtEvent> damage)
         {
-            var amount = counted ? 3 : Damage;
             damage.Select(e => (e.ExplicitSource?.Object, e.TargetPlayer?.Id, e.Amount)).Should()
                 .Equal((second, live.Seats[2].Id, amount), (first, live.Bob.Id, amount));
             damage.Should().OnlyContain(e => e.SourceCard!.InstanceId == entrant.InstanceId);
@@ -87,19 +87,22 @@ public sealed partial class TriggeringObjectDamageInAGameTests
             while (game.LiveStack.Count > 0)
                 current = await Answer(game, prompts, current, new PassPriorityCommand());
             AssertDamage(damage);
-            var life = 20 - (counted ? 3 : Damage);
+            var life = 20 - amount;
             game.Seats.Select(s => s.LifeTotal).Should().Equal(20, life, life);
         }
     }
 
-    private static GameFacade ReplayPosition(bool counted)
+    private static GameFacade ReplayPosition(string? enchantment, string creature)
     {
-        if (counted)
-            return LiveTable.Create(new Seat(Hand: ["Dragon Egg", "Ephemerate"],
-                Battlefield: ["Dragon Tempest", "Dragon Egg", "Dragon Egg", "Mountain", "Wastes", "Plains", "Plains"]),
+        if (enchantment == "Dragon Tempest")
+            return LiveTable.Create(new Seat(Hand: [creature, "Ephemerate"],
+                Battlefield: [enchantment, "Dragon Egg", "Dragon Egg", "Mountain", "Wastes", "Plains", "Plains"]),
                 new Seat(), new Seat()).Facade;
+        if (enchantment is not null)
+            return LiveTable.Create(new Seat(Hand: [creature, "Ephemerate"],
+                Battlefield: [enchantment, "Forest", "Wastes", "Plains", "Plains"]), new Seat(), new Seat()).Facade;
 
-        var table = LiveTable.Create(new Seat(Hand: ["Grizzly Bears", "Ephemerate"],
+        var table = LiveTable.Create(new Seat(Hand: [creature, "Ephemerate"],
             Battlefield: ["Forest", "Wastes", "Plains", "Plains"]), new Seat(), new Seat());
         var enters = new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), Another: true);
         table.PlaceBuilt(table.Alice, TargetingBearer(table.Alice, enters));

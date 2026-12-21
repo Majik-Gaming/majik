@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -181,6 +182,16 @@ internal static class ObjectViews
         if (Of(card, reference) is ObjectSnapshot snapshot)
             return (snapshot.Status.Power, snapshot.Status.Toughness);
         return card is Permanent permanent ? permanent.CurrentCreatureBody() : (null, null);
+    }
+
+    // CR 608.2h: only the entrant's current battlefield object or its exact departure can supply its body.
+    internal static (int? Power, int? Toughness) EntrantBodyOf(TriggeringObject entrant)
+    {
+        if (entrant.HasStayedIn(ZoneType.Battlefield))
+            return CreatureBodyOf(entrant.Card, entrant.Object);
+        return entrant.Card.Memory?.Of(entrant.Object) is { Zone: ZoneType.Battlefield } last
+            ? (last.Status.Power, last.Status.Toughness)
+            : default;
     }
 
     /// <summary>"if at least N mana of a colour was spent to cast it".</summary>

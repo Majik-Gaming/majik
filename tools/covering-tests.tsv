@@ -587,6 +587,8 @@ Majik.Core/CardText/Families/TriggeredPartitions/**	Majik.Core.Api.Tests	class	F
 Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	exact battlefield grant and excluded linked choices
 Majik.Core/CardText/Families/TriggeredPartitions/AttackingSubtypeDoubleStrikePartition.cs	Majik.Core.Api.Tests	class	Families.AtarkaWorldRenderInAGameTests	-	the discovered Dragon attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/EntryRevealFirstLandPartition.cs	Majik.Core.Api.Tests	class	Families.ClifftopLookoutInAGameTests	-	the discovered reveal partition plays its own baseline and scenarios
+Majik.Core/CardText/Families/TriggeredPartitions/EntryPowerDamagePartition.cs	Majik.Core.Api.Tests	class	Families.WarstormSurgeInAGameTests	-	the discovered entrant-power damage partition plays its own baseline and scenarios
+Majik.Core/CardText/Families/TriggeredPartitions/EntryPowerDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineEntryPowerWriterTests	-	exact battlefield mandatory frame, wrong antecedents refused
 Majik.Core/CardText/Families/TriggeredPartitions/InterveningAttackFormPartition.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	the discovered attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeMonarchPartition.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	the resolving entry firing gives its captured controller the crown
 Majik.Core/CardText/Families/TriggeredPartitions/MonarchUpkeepDragonPartition.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	the upkeep firing requires the crown at both times
@@ -927,6 +929,10 @@ Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Fa
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	#6672: new target phrases can introduce unplayed readings in other families
 Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersOnTargetProofTests	-	#6672: the counters inventory follows what the shared target reader accepts
 Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	#6296: bound counts and the canonical damage target
+Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineEntryPowerWriterTests	-	CR 120.7: entrant power and explicit damage source round trip
+Majik.Core/Definitions/Quantities/TriggeringCreaturePower.cs	Majik.Core.Api.Tests	class	Families.WarstormSurgeInAGameTests	-	CR 608.2h: entrant power uses the exact current or departed creature
+Majik.Core/Cards/ObjectViews.cs	Majik.Core.Api.Tests	class	Families.WarstormSurgeInAGameTests	-	CR 608.2h: live and last known entrant damage
+Majik.Core/Definitions/Quantities/TriggeringCreaturePower.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeringObjectDamageInAGameTests	-	CR 608.2h: damage source identities survive fork and replay
 Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CountedEntryDamageInAGameTests	-	#6296: production counted entry damage and Dragon Tempest admission
 Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Api.Tests	class	Families.CountedEntryDamagePartitionTests	-	six discovered counted entry cells and their per-card and mutation games
 Majik.Core/CardText/Families/TriggeredPartitions/CountedEntryDamagePartition.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineCountedDamageWriterTests	-	only the proved counted explicit-dealer frame may write
