@@ -513,6 +513,8 @@ A hand-cast library reveal uses the spell mana value fixed when its face and X a
 
 An optional discard followed by “If you do, draw” offers one resolution payment to the firing's controller. Once that player pays by choosing and discarding a card, the typed draw runs in order (CR 118.12, 121.2, 603.5, 608.2c). The cost question belongs to the payment, and the hand choice stays private to the payer.
 
+`EffectDef.OptionalBehold` offers the firing's controller a resolution payment through `Behold.MayAsync`. A qualifying permanent they control or a qualifying card they reveal from hand pays for the typed follow-up instruction (CR 118.12, 603.5, 701.4). Other seats see the chosen hand card for the reveal window.
+
 Path of Discovery pairs `TriggerDef.ObjectEnters` with `EffectDef.ExploreTriggeringPermanent`. Each firing names one entrant's battlefield incarnation (CR 603.2c, 400.7). `ExploreAction` publishes the public library reveal before moving a land or putting a counter on the explorer. It uses the explorer's current controller or its last battlefield controller if it left (CR 701.44), and `CreatureExploredEvent.ExploredObject` names that exact incarnation.
 
 A creature's self-entry monarch trigger gives its firing's controller the crown through the shared monarch action (CR 109.5, 603.3a, 724.3). Skyline Despot creates its Dragon at that controller's upkeep only if that player is the monarch when the trigger would fire and again when it resolves (CR 603.4).
