@@ -5,6 +5,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Rules;
@@ -53,6 +54,7 @@ public sealed class TransformingGuardTests
     [InlineData(nameof(CapturedAbility))]
     [InlineData(nameof(AbilityMethodReference))]
     [InlineData(nameof(DirectTrigger))]
+    [InlineData(nameof(DirectOffspringCost))]
     public void GuardFollowsUnscopedRegistrations(string mutation) =>
         RegistrationBypass(GetType().GetMethod(mutation, Declared)!).Should().NotBeNull();
 
@@ -74,6 +76,9 @@ public sealed class TransformingGuardTests
     private static void DirectTrigger(FrameBuildContext context, ITriggeredAbility ability) =>
         context.Build.Services.Triggers.RegisterTriggeredAbility(ability);
 
+    private static void DirectOffspringCost(Card card, OffspringPayment payment) =>
+        card.AddPrintedOffspring(payment);
+
     private static void RegisterEntry(ReplacementBus bus, IReplacementEffect<ZoneMoveIntent> effect) =>
         bus.Register(effect);
 
@@ -91,7 +96,7 @@ public sealed class TransformingGuardTests
                 if (target.DeclaringType == typeof(FrameBuildContext)
                     && target.Name is nameof(FrameBuildContext.Add) or nameof(FrameBuildContext.Replace)
                         or nameof(FrameBuildContext.WhileOnBattlefield) or nameof(FrameBuildContext.AddPrintedActivation)
-                        or nameof(FrameBuildContext.AddStatic)) continue;
+                        or nameof(FrameBuildContext.AddStatic) or nameof(FrameBuildContext.PrintedOffspring)) continue;
                 // A characteristic mutation reconciles abilities from effects already
                 // registered with the service. The frame supplies no new registration here.
                 if (target.DeclaringType == typeof(ContinuousEffectsService)

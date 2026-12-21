@@ -26,7 +26,6 @@ public sealed partial class GeneratedOffspringCardsInAGameTests
     [Theory]
     [InlineData(false)]
     [InlineData(true)]
-    [Validates(Bandit, 0)]
     [Validates(Bandit, 3)]
     public async Task BanditAndItsOffspringDealSeparateFirstStrikeHits(bool pay)
     {
@@ -146,8 +145,6 @@ public sealed partial class GeneratedOffspringCardsInAGameTests
     [Theory]
     [InlineData("Intrepid Rabbit", "WWWW", "{2}{W}", CardSubtype.Rabbit, CardSubtype.Soldier, 3, ManaColor.White)]
     [InlineData("Finch Formation", "UUUUUU", "{2}{U}", CardSubtype.Bird, CardSubtype.Scout, 2, ManaColor.Blue)]
-    [Validates("Intrepid Rabbit", 0)]
-    [Validates("Finch Formation", 0)]
     public async Task TwoEntrantsChooseTwoSeparateTargets(string name, string mana, string price,
         CardSubtype first, CardSubtype second, int power, ManaColor color)
     {
@@ -186,7 +183,6 @@ public sealed partial class GeneratedOffspringCardsInAGameTests
     }
 
     [Fact]
-    [Validates("Rust-Shield Rampager", 0)]
     public async Task BothRampagersRejectPowerTwoBlockersButCanBeBlockedByPowerThree()
     {
         const string name = "Rust-Shield Rampager";

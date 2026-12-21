@@ -1,6 +1,6 @@
 card	line	proved by	text
 Prosperous Bandit	hash	ee2febdb6c95fc23	
-Prosperous Bandit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, GeneratedOffspringCardsInAGameTests.BanditAndItsOffspringDealSeparateFirstStrikeHits	{2}{R} Creature — Raccoon Rogue 2/2
+Prosperous Bandit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Raccoon Rogue 2/2
 Prosperous Bandit	1	family:printed-offspring({1})	Offspring {1}
 Prosperous Bandit	2	family:combat-keyword(first strike)	First strike
 Prosperous Bandit	3	GeneratedOffspringCardsInAGameTests.BanditAndItsOffspringDealSeparateFirstStrikeHits, family:triggered(combat-damage-predefined-tokens;Whenever ~ deals combat damage to a player^ create that many tapped Treasure tokens.)	Whenever this creature deals combat damage to a player, create that many tapped Treasure tokens.

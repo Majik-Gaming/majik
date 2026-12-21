@@ -1,6 +1,6 @@
 card	line	proved by	text
 Finch Formation	hash	eb5112717376d176	
-Finch Formation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, GeneratedOffspringCardsInAGameTests.TwoEntrantsChooseTwoSeparateTargets	{2}{U} Creature — Bird Scout 2/2
+Finch Formation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Scout 2/2
 Finch Formation	1	family:printed-offspring({3})	Offspring {3}
 Finch Formation	2	family:combat-keyword(flying)	Flying
 Finch Formation	3	family:triggered(enters;When ~ enters^ target creature you control gains flying until end of turn.)	When this creature enters, target creature you control gains flying until end of turn.
