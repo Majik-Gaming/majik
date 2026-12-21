@@ -45,9 +45,13 @@ public sealed class FrameTriggersInAForkTests
 
     private static TestGame Game() => new(alice: Seat(), bob: Seat(), carol: Seat());
 
-    private static Permanent Bearer(Player owner, TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default) =>
-        (Permanent)DefinitionBuild.Build(CardDefinition.Creature(Fixture, "", 2, 2)
-            .WithAbility(new TriggeredAbilityDef(when, effect, targets)).Build(), owner);
+    private static Permanent Bearer(Player owner, TriggerDef when, EffectDef effect, Seq<TargetSpec> targets = default)
+    {
+        var definition = CardDefinition.Creature(Fixture, "", 2, 2);
+        if (when is TriggerDef.SpellCastOfChosenCreatureType)
+            definition.WithAbility(new AsEntersChoiceDef());
+        return (Permanent)DefinitionBuild.Build(definition.WithAbility(new TriggeredAbilityDef(when, effect, targets)), owner);
+    }
 
     private static EffectDef Pump(int power, int toughness) => new EffectDef.ModifyPt(new Affected.ThisObject(),
         new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn);
@@ -177,6 +181,18 @@ public sealed class FrameTriggersInAForkTests
                 using var scope = game.Game.EnterScope();
                 Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
             }),
+        // CR 607.2d, 608.2h, 707.10: the cast read by the linked choice can leave before the firing is carried.
+        [nameof(TriggerDef.SpellCastOfChosenCreatureType)] = new(new TriggerDef.SpellCastOfChosenCreatureType(),
+            new EffectDef.CopyTriggeringSpell(), async (game, bearer) =>
+            {
+                ChosenSubtypeSpellCopyTests.ChooseType(game.Script(game.Alice), "Bear");
+                await game.EnterAsync(game.Alice, bearer);
+                var creature = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+                game.AddMana(game.Alice, "1G");
+                (await game.CastAsync(game.Alice, creature)).Should().BeTrue();
+                using var scope = game.Game.EnterScope();
+                Fx.Counter(game.Services.Stack, (Spell)game.Services.Stack.Top!);
+            }, Placed: false),
         // CR 202.3, 601.2i: the hand cast supplies a fixed amount even after the source and spell leave.
         [nameof(TriggerDef.SpellCastFromHand)] = new(new TriggerDef.SpellCastFromHand(),
             new EffectDef.GainLife(QuantityDef.Of(3)), async (game, bearer) =>
