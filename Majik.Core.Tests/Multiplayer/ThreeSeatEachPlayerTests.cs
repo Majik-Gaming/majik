@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -477,24 +478,26 @@ public class ThreeSeatEachPlayerTests
 
     [Fact]
     [ThreeSeatProof("Etali, Primal Storm", 1, Each)]
-    public async Task Etali_WhenItAttacks_ExilesTheTopCardOfEachPlayersLibrary()
+    public async Task Etali_WhenItAttacks_ExilesFromEveryLibraryAndCastsInTheChosenOrder()
     {
         var etali = (Creature)_game.Place(Alice, "Etali, Primal Storm");
         // Alice draws for her turn before she attacks: her Forest is second from the top.
         var drawn = _game.Place(Alice, "Swamp", ZoneType.Library);
-        var tops = new Dictionary<Player, Card>();
-        foreach (var player in Everyone)
-        {
-            tops[player] = _game.Place(player, "Forest", ZoneType.Library);
-            GiveLibrary(player, 2);
-        }
+        var land = _game.Place(Alice, "Forest", ZoneType.Library);
+        var bear = _game.Place(Bob, "Grizzly Bears", ZoneType.Library);
+        var giant = _game.Place(Carol, "Hill Giant", ZoneType.Library);
+        foreach (var player in Everyone) GiveLibrary(player, 2);
         _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(etali, Bob)]));
+        _game.Script(Alice).QueueChoice(cards => [cards.Single(card => ReferenceEquals(card, giant))]);
+        _game.Script(Alice).QueueChoice(cards => [cards.Single(card => ReferenceEquals(card, bear))]);
+        var casts = _game.Record<SpellCastEvent>();
 
         await _game.RunTurnAsync(Alice);
 
         drawn.Zone.Should().Be(ZoneType.Hand);
-        foreach (var player in Everyone)
-            player.Zones.Exile.GetCards().Should().Equal([tops[player]], $"the top card of {player.Name}'s library");
+        Alice.Zones.Exile.GetCards().Should().Equal([land]);
+        casts.Select(cast => cast.Spell.Card).Should().Equal(giant, bear);
+        Alice.Zones.Battlefield.CardsView.Should().Contain([bear, giant]);
     }
 
     // ── Each player can't ───────────────────────────────────────────────
