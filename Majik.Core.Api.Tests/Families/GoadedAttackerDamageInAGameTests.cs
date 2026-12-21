@@ -17,6 +17,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
@@ -273,6 +274,102 @@ public sealed class GoadedAttackerDamageInAGameTests
         Assert.Equal(kind == "infect" ? 1 : 0, game.Bob.PoisonCounters);
     }
 
+    // CR 616.1, 616.1f: the damaged player orders the doubling and the halving of each hit, and the attacker stays the source.
+    [Fact]
+    public async Task ItsControllerOrdersTheReplacementsOfEachHit()
+    {
+        using var game = new TestGame();
+        Observer(game, game.Alice);
+        game.Place(game.Alice, "Furnace of Rath");
+        game.Place(game.Bob, "Gisela, Blade of Goldnight");
+        var first = Creature(game, game.Bob, "First");
+        var second = Creature(game, game.Bob, "Second");
+        Assert.True(game.Game.Goad(game.Alice, first));
+        Assert.True(game.Game.Goad(game.Alice, second));
+        game.Script(game.Bob).QueueReplacementOrder(0);
+        game.Script(game.Bob).QueueReplacementOrder(1);
+        var hits = game.Record<DamageDealtEvent>();
+        var life = game.Bob.LifeTotal;
+
+        await Declare(game, game.Bob, (first, game.Alice), (second, game.Alice));
+        await Announce(game, game.Bob);
+        await game.ResolveAsync();
+
+        // 1 doubled then halved is 1. 1 halved, rounded up in the prevention, is 0 and there is nothing left to double.
+        Assert.Equal(2, game.Script(game.Bob).ReplacementOrdersAsked.Count);
+        Assert.Empty(game.Script(game.Alice).ReplacementOrdersAsked);
+        var hit = Assert.Single(hits);
+        Assert.Equal(1, hit.Amount);
+        Assert.Same(game.Bob, hit.TargetPlayer);
+        Assert.Contains(hit.SourceCard, new[] { first, second });
+        Assert.Equal(life - 1, game.Bob.LifeTotal);
+    }
+
+    // CR 500.8, 508.3a: each declaration is its own event, with the goad read again for each.
+    [Fact]
+    public async Task EachCombatPhaseOfATurnReadsItsOwnDeclaration()
+    {
+        var seat = new TestSeat(Deck: Enumerable.Repeat("Mountain", 5).ToArray());
+        using var game = new TestGame(seat, seat, seat);
+        Observer(game, game.Alice);
+        var always = Vigilant("Goaded for both");
+        var later = Vigilant("Goaded for the second");
+        var earlier = Vigilant("Goaded for the first");
+        Assert.True(game.Game.Goad(game.Alice, always));
+        Assert.True(game.Game.Goad(game.Alice, earlier));
+        var hits = game.Record<DamageDealtEvent>();
+        var attacks = game.Record<CreatureAttacksEvent>();
+        var plan = new CombatPlan([new(always, game.Carol), new(later, game.Carol), new(earlier, game.Carol)]);
+        game.Script(game.Bob).QueueAttackers(plan);
+        game.Script(game.Bob).QueueAttackers(plan);
+        game.Script(game.Bob).QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            AdditionalCombatRegistryProvider.Current.EnqueueAdditional();
+            Assert.True(game.Game.Goad(game.Alice, later));
+            Assert.True(game.Game.RemoveResolvedGoads(earlier));
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(game.Bob);
+
+        Assert.Equal(6, attacks.Count);
+        var own = hits.Where(hit => hit.DamageType == DamageType.Ability).ToList();
+        Assert.All(own, hit => Assert.Same(game.Bob, hit.TargetPlayer));
+        Assert.Equal(2, own.Count(hit => ReferenceEquals(hit.SourceCard, always)));
+        Assert.Single(own, hit => ReferenceEquals(hit.SourceCard, later));
+        Assert.Single(own, hit => ReferenceEquals(hit.SourceCard, earlier));
+
+        Permanent Vigilant(string name)
+        {
+            var creature = game.Place(game.Bob, (Permanent)DefinitionBuild.Build(
+                CardDefinition.Creature(name, "", 1, 1).WithKeyword("Vigilance").Build(), game.Bob));
+            creature.ClearSummoningSickness();
+            return creature;
+        }
+    }
+
+    // CR 800.4a, 800.4m: the goad outlives the goader, and the observer's waiting ability leaves with its controller.
+    [Theory]
+    [InlineData("goader")]
+    [InlineData("observer")]
+    public async Task APlayerWhoLeavesTakesOnlyTheirOwnAbilities(string leaver)
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        Observer(game, game.Alice);
+        var attacker = Creature(game, game.Bob, "Attacker");
+        Assert.True(game.Game.Goad(game.Carol, attacker));
+        var hits = game.Record<DamageDealtEvent>();
+        if (leaver == "goader") game.Game.Leave(game.Carol, LeaveReason.Conceded);
+        await Declare(game, game.Bob, (attacker, game.Alice));
+        await Announce(game, game.Bob);
+        Assert.Single(game.Services.Stack.GetAll());
+        if (leaver == "observer") game.Game.Leave(game.Alice, LeaveReason.Conceded);
+        await game.ResolveAsync();
+
+        if (leaver == "observer") Assert.Empty(hits);
+        else AssertDealt(hits, game.Bob, attacker);
+    }
+
     [Fact]
     public async Task ARecipientWhoLeftTheGameIsDealtNothing()
     {
@@ -315,11 +412,55 @@ public sealed class GoadedAttackerDamageInAGameTests
 
         await game.ResolveAsync();
         Assert.Equal(life - 1, game.Bob.LifeTotal);
-
-        SandboxGame Fork(Majik.Core.Game.Game from) => SandboxGame.From(from.Players, new GameRandom(7),
-            _ => new ScriptedAgent { PlainAnswers = true }, from.Services.Stack, from.Services.TurnState,
-            EmbeddedCardRepository.Shared);
     }
+
+    // CR 400.7, 608.2h: a copy taken after the attacker changed hands, or left and returned, keeps the same recipient.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public async Task ANestedForkKeepsTheRecipientAfterAControlChangeOrABlink(bool blinked, bool stacked)
+    {
+        using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
+        Observer(game, game.Alice);
+        var attacker = Creature(game, game.Bob, "Attacker");
+        Assert.True(game.Game.Goad(game.Alice, attacker));
+        var declared = attacker.Ref;
+        await Declare(game, game.Bob, (attacker, game.Carol));
+        if (stacked) await Announce(game, game.Bob);
+        game.Services.Effects.Register(ControlEffects.Gain(attacker, game.Carol));
+        Assert.Same(game.Carol, attacker.Controller);
+        if (blinked)
+        {
+            game.Leave(attacker, ZoneType.Exile);
+            using (game.Game.EnterScope())
+                game.Services.Zones.MoveCard(attacker, ZoneType.Exile, ZoneType.Battlefield, game.Bob);
+            Assert.Same(game.Bob, attacker.Controller);
+        }
+
+        var before = game.Players.Select(player => player.LifeTotal).ToArray();
+        var after = game.Players.Select(player => player.LifeTotal - (ReferenceEquals(player, game.Carol) ? 1 : 0)).ToArray();
+        var parent = Fork(game.Game);
+        var child = Fork(parent.Game);
+        foreach (var sandbox in new[] { child, parent })
+        {
+            Assert.True(sandbox.State.IsComplete);
+            var hits = new List<DamageDealtEvent>();
+            sandbox.Game.Services.EventBus.Subscribe<DamageDealtEvent>(hits.Add);
+            using (sandbox.UncheckedDriver.Open()) await sandbox.UncheckedDriver.PriorityRoundAsync();
+            Assert.Equal(after, sandbox.Game.Players.Select(player => player.LifeTotal));
+            Assert.Equal(declared, Assert.Single(hits).ExplicitSource?.Object);
+            Assert.Equal(before, game.Players.Select(player => player.LifeTotal));
+        }
+
+        await game.ResolveAsync();
+        Assert.Equal(after, game.Players.Select(player => player.LifeTotal));
+    }
+
+    private static SandboxGame Fork(Majik.Core.Game.Game from) => SandboxGame.From(from.Players, new GameRandom(7),
+        _ => new ScriptedAgent { PlainAnswers = true }, from.Services.Stack, from.Services.TurnState,
+        EmbeddedCardRepository.Shared);
 
     private static void StaticGoad(TestGame game, Player goader)
     {

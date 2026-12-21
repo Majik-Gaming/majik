@@ -175,8 +175,12 @@ public abstract partial record TriggerDef : IDefinitionData
     /// <param name="Goaded">"A goaded creature": some player has goaded it as it is declared (CR 701.15, 603.2).</param>
     public sealed record ObjectAttacks(ObjectFilter What, TriggerPlayer Whose = TriggerPlayer.You, bool Goaded = false) : TriggerDef
     {
-        internal override string Words => (Goaded ? "a goaded creature"
-            : CardText.Families.ObjectAttacksTriggerFamily.Subject(What) ?? "a creature you control") + " attacks";
+        internal override string Words => (Goaded ? "a goaded creature" : Whose switch
+        {
+            TriggerPlayer.You => CardText.Families.ObjectAttacksTriggerFamily.Subject(What) ?? "a creature you control",
+            TriggerPlayer.AnOpponent => "a creature an opponent controls",
+            _ => "a creature",
+        }) + " attacks";
 
         internal override Referent Referent => Referent.TriggeringPermanent;
 
