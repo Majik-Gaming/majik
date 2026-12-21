@@ -39,6 +39,8 @@ public sealed class ActivationConditionControlGuardTests
         { "Wastewood Verge", "B", "Swamp" },
         { "Bleachbone Verge", "W", "Plains" },
         { "Nimbus Maze", "W", "Island" },
+        { "Fanatic of Rhonas", "GGGG", "Shivan Dragon" },
+        { "Whisperer of the Wilds", "GG", "Shivan Dragon" },
     };
 
     public static TheoryData<string, string> BattlefieldLines => new()
@@ -81,7 +83,6 @@ public sealed class ActivationConditionControlGuardTests
         var scenarios = ManaLines.Select(row => (string)row[0])
             .Concat(BattlefieldLines.Select(row => (string)row[0]))
             .Concat(GraveyardLines.Select(row => (string)row[0]))
-            .Append("Fanatic of Rhonas")
             .Append("Falkenrath Pit Fighter")
             .Append("Sungold Sentinel")
             .Append("Skarrgan Hellkite");
@@ -108,10 +109,6 @@ public sealed class ActivationConditionControlGuardTests
         await game.ResolveAsync();
         game.Carol.LifeTotal.Should().Be(18);
     }
-
-    [Fact(Skip = "Blocked by Majik-Gaming/majik#4074")]
-    public Task FanaticOfRhonasChecksTheActivatorsCreatures() =>
-        ManaConditionFollowsControl("Fanatic of Rhonas", "GGGG", "Shivan Dragon");
 
     [Fact(Skip = "Blocked by Majik-Gaming/majik#4325")]
     public async Task FalkenrathPitFighterChecksTheActivatorsOpponents()

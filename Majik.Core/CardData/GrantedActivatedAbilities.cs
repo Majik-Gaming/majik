@@ -58,7 +58,8 @@ public static class GrantedActivatedAbilities
         var granted = new List<IAbility>();
         foreach (var card in cards)
         {
-            var oracleText = oracleLookup(card.Name)?.OracleText;
+            var entity = oracleLookup(card.Name);
+            var oracleText = entity?.OracleText;
             if (oracleText is not null) oracleText = OracleManaBinder.StripLevelBands(oracleText);
             // CR 702.178a — the printed paragraph is a static grant, not an activation
             // that the text fallback may rebuild. Only the live ability list holds its child.
@@ -70,6 +71,7 @@ public static class GrantedActivatedAbilities
             {
                 granted.Add(new ManaAbility(bearer, controller, manaCost));
             }
+            granted.AddRange(OracleManaBinder.FerociousAbilitiesOf(entity, bearer, controller));
 
             // CR 106.7 — read for the bearer's controller, as the bearer's own line.
             if (OracleManaBinder.CouldProduceSetOf(oracleText) is { } reflected)

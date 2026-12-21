@@ -4,6 +4,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Services;
@@ -275,7 +277,7 @@ public static class OracleManaBinder
         // Only the card's own abilities are re-homed (Agatha's Soul Cauldron),
         // not one it gives to something else (Joraga Treespeaker's LEVEL 5+
         // "Elves you control have …").
-        oracleText = StripQuotedGrants(oracleText);
+        oracleText = StripFerociousLines(StripQuotedGrants(oracleText));
 
         // #3949 — a line whose cost is mana and {T} is never a free ability.
         oracleText = ManaAndTapManaRegex.Replace(oracleText, string.Empty);
@@ -363,7 +365,7 @@ public static class OracleManaBinder
     private static void TryBindFromOracle(ICard card, CardEntity entity, Player controller)
     {
         if (string.IsNullOrWhiteSpace(entity.OracleText)) return;
-        var text = StripLevelBands(StripQuotedGrants(entity.OracleText));
+        var text = StripFerociousLines(StripLevelBands(StripQuotedGrants(entity.OracleText)));
         // CR 305.6 — typed lands' reminder text describes their intrinsic abilities.
         // Ordinary Oracle clauses, including a separate mana ability, still bind below.
         if (CurrentTypes.HasType(card, CardType.Land) && BasicLandManaColors.Map.Keys.Any(type => CurrentTypes.HasSubtype(card, type)))
@@ -390,9 +392,37 @@ public static class OracleManaBinder
         }
 
         text = BindRestrictedManaLines(card, text, controller);
-        if (string.IsNullOrWhiteSpace(text)) return;
-        BindManaText(card, text, controller);
+        if (!string.IsNullOrWhiteSpace(text)) BindManaText(card, text, controller);
+        foreach (var mana in FerociousAbilitiesOf(entity, card, controller)) card.AddAbility(mana);
     }
+
+    /// <summary>CR 602.5b, 605.3a. Bind the complete owned paragraph to the card or to the permanent
+    /// receiving its activated abilities. Both builds use the same projected activation condition.</summary>
+    internal static IEnumerable<ManaAbility> FerociousAbilitiesOf(CardEntity? entity, ICard bearer, Player controller)
+    {
+        return bearer is Permanent && entity?.OracleText?.Contains(FerociousManaFamily.Heading, StringComparison.Ordinal) == true
+            ? BindFerocious(entity, bearer, controller)
+            : [];
+    }
+
+    private static IEnumerable<ManaAbility> BindFerocious(CardEntity entity, ICard bearer, Player controller)
+    {
+        var family = new FerociousManaFamily();
+        foreach (var printed in PrintedLines.Of(entity))
+        {
+            if (family.Read(entity, printed) is not { } reading || family.Define(reading) is not { } frames)
+                continue;
+            foreach (var ability in ((TapManaDef)frames[0]).FixedAbilities(bearer, controller))
+                yield return ability;
+        }
+    }
+
+    // Only the whole-line reader can bind mana from these paragraphs (CR 602.5b).
+    private static string StripFerociousLines(string text) =>
+        text.Contains(FerociousManaFamily.Heading, StringComparison.Ordinal)
+            ? string.Join('\n', text.Split('\n').Where(line =>
+                !line.AsSpan().TrimStart().StartsWith(FerociousManaFamily.Heading, StringComparison.Ordinal)))
+            : text;
 
     /// <summary>
     /// #4259 — every mana line with a "Spend this mana only …" sentence (CR

@@ -397,8 +397,9 @@ public class ManaAbility : IManaAbility
 
     /// <summary>"{price}, {T}: Add [produced]." (CR 605.1a, 602.1): the one construction of a mana ability whose cost is
     /// mana and {T}, for a printed line read at binding and a definition's <see cref="Definitions.TapManaDef"/>.</summary>
-    internal static ManaAbility ForManaAndTap(Cards.Permanent source, Player controller, ManaCost produced, ManaCost price) =>
-        new(source, controller, produced, ManaRead.Cost(() => !source.IsTapped), ManaAbilityCosts.PayMana(price));
+    internal static ManaAbility ForManaAndTap(Cards.Permanent source, Player controller, ManaCost produced, ManaCost price,
+        Func<bool>? canActivateCheck = null) =>
+        new(source, controller, produced, canActivateCheck ?? ManaRead.Cost(() => !source.IsTapped), ManaAbilityCosts.PayMana(price));
 
     /// <summary>Whether the activation cost includes {T}.</summary>
     public bool TapsAsCost => _tapsAsCost;

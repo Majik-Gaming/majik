@@ -62,6 +62,30 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
 
+    internal bool KeepsControlledRead(Permanent source, ObjectFilter filter)
+    {
+        if (!ReservedByOpaqueCost.IsEmpty) return false;
+        var changes = PaymentReadInputs.None;
+        if (!Tapped.IsEmpty) changes |= PaymentReadInputs.Tapped;
+        if (!CounterChanges.IsEmpty) changes |= PaymentReadInputs.Counters;
+        if (!Pool.Equals(Payer.ManaPool)) changes |= PaymentReadInputs.UnspentMana;
+        if (Life - Damage != Payer.LifeTotal || UncertainDamage || DamagePaths.Any(path => path.LifeLost != RiderDamage))
+            changes |= PaymentReadInputs.Life;
+        var counterWrites = CounterChanges.Keys.Aggregate(CharacteristicSet.None, (writes, entry) =>
+            writes | PaymentCharacteristicStability.CounterWrites(entry.Item2));
+        return PaymentCharacteristicStability.IsFixed(Payer, filter.Reads | CharacteristicSet.Controller, changes,
+            departures: Unavailable, selection: (ViewSelector)Selector.Permanents(filter & ObjectFilter.YouControl),
+            reader: source, counterWrites: counterWrites);
+    }
+
+    internal static ManaRead<bool>? CreaturePowerCondition(IManaAbility ability) =>
+        BaseAbility(ability) is ManaAbility
+        {
+            OutputRead: null,
+            ConditionRead: { ControlledPermanent: ObjectFilter.And(
+                ObjectFilter.HasCardType { Type: CardType.Creature }, ObjectFilter.PowerCompared) } condition,
+        } && ability.TapsAsCost && ManaPaymentResolver.IsFree(ability) ? condition : null;
+
     /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
     internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
         bool intrinsicLandManaOnly = false, CardSubtype? intrinsicSubtype = null)
@@ -138,7 +162,15 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             ?? TapOrder.Free;
     }
 
-    private static bool StableTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
+    private static bool StableTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters) =>
+        HasIndependentTypeEffects(payer, departures, counters)
+        || departures.Count > 0 && PaymentCharacteristicStability.IsFixed(payer,
+            CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes | CharacteristicSet.Supertypes,
+            PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana | PaymentReadInputs.Life
+                | (counters is { Count: > 0 } ? PaymentReadInputs.Counters : PaymentReadInputs.None),
+            departures: departures);
+
+    private static bool HasIndependentTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
     {
         if (payer.Game is not { } game) return true;
         foreach (var effect in game.Services.Effects.RegisteredEffects)
@@ -420,7 +452,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     public IEnumerable<(IManaAbility Step, ManaPaymentState After)> Advance(IManaAbility ability,
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
-        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false)
+        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false,
+        ManaPaymentResolver.OpeningReads? openingReads = null)
     {
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
@@ -429,7 +462,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;
-        if (original?.ConditionRead is { } condition && !condition.In(this)) yield break;
+        if (original?.ConditionRead is { } condition && !(openingReads?.Condition(ability) ?? condition.In(this))) yield break;
         var turnLine = original?.OnceEachTurnLine;
         if (turnLine != null && UsedThisTurn.Contains((source, turnLine))) yield break;
         if (ability.TapsAsCost && Tapped.Contains(source)) yield break;
@@ -476,6 +509,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         }
 
         var production = (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
+            && openingReads?.FixedOutput(ability) != true
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
                 .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
             : Payment.ActivateFrom(Pool, ability, mana, anySource);

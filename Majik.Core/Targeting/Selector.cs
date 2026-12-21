@@ -222,7 +222,7 @@ internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSe
     internal bool IsOwnedGraveyard => Zone == ZoneType.Graveyard
         && Filter is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var noun } && IsCardNoun(noun);
 
-    private static bool IsCardNoun(ObjectFilter filter) => filter switch
+    internal static bool IsCardNoun(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype => true,
         ObjectFilter.And(var a, var b) => IsCardNoun(a) && IsCardNoun(b),

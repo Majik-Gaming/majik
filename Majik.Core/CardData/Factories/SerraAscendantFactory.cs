@@ -23,7 +23,10 @@ public static class SerraAscendantFactory
     public static Creature Create(Player owner)
     {
         var card = (Creature)CardDefinitionFactory.Build(Definition, owner);
-        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => HasLifeThreshold(ctx.You) ? BonusPower : 0));
+        card.DefinePowerToughnessModifier(PowerToughnessModifier.Each(static ctx => HasLifeThreshold(ctx.You) ? BonusPower : 0) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Life,
+        });
 
         card.AddAbility(new KeywordAbility("Lifelink", card, owner));
 

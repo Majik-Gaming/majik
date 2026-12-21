@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Mana;
+using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
@@ -17,9 +18,11 @@ namespace Majik.Core.Definitions;
 /// A <paramref name="Rider"/> is what happens when the mana the line adds is spent (CR 106.6a): each unit it makes
 /// carries it. <paramref name="SpendOnly"/> restricts the fixed outputs to casting a creature spell of a named
 /// creature type (CR 106.4).
+/// <paramref name="ActivationCondition"/> is read immediately before paying the tap cost (CR 602.5b, 605.3a).
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
-    ManaOutputSet? Set = null, ManaRiderDef? Rider = null, CostSpellFilter? SpendOnly = null) : FrameDef
+    ManaOutputSet? Set = null, ManaRiderDef? Rider = null, CostSpellFilter? SpendOnly = null,
+    ConditionDef.YouControl? ActivationCondition = null) : FrameDef
 {
     internal override void Materialize(FrameBuildContext context)
     {
@@ -29,25 +32,31 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
 
         if (Set is not null)
         {
-            if (Outputs.Count > 0 || Price is not null || DamageToController != 0 || SpendOnly is not null)
-                throw new InvalidOperationException("A tap mana frame of a set cannot carry a printed output, price, damage rider or spending restriction.");
+            if (Outputs.Count > 0 || Price is not null || DamageToController != 0 || SpendOnly is not null || ActivationCondition is not null)
+                throw new InvalidOperationException("A tap mana frame of a set cannot carry a printed output, price, damage rider, spending restriction or activation condition.");
             foreach (var ability in OutputSetMana.Abilities((Permanent)context.Card, context.Owner, Set, Rider)) context.Add(ability);
             return;
         }
 
+        foreach (var ability in FixedAbilities(context.Card, context.Owner)) context.Add(ability);
+    }
+
+    internal IEnumerable<ManaAbility> FixedAbilities(ICard source, Player controller)
+    {
         var price = Price is null ? null : ManaCost.Parse(Price.Cost);
         var damage = DamageToController > 0 ? ManaAbilityCosts.DealsDamage(DamageToController) : null;
-        var rider = Rider?.Build((Permanent)context.Card);
+        var canActivate = ActivationCondition is { } condition ? ManaRead.Controls((Permanent)source, condition.Filter) : null;
+        var rider = Rider?.Build((Permanent)source);
         var restriction = SpendOnly is { } filter ? SpendRestriction.ForCreatureSpell(filter) : null;
         foreach (var output in Outputs)
         {
             var mana = ManaCost.Parse(output);
-            var ability = price is not null ? ManaAbility.ForManaAndTap((Permanent)context.Card, context.Owner, mana, price)
-                : damage is not null ? new ManaAbility(context.Card, context.Owner, mana, canActivateCheck: null, damage)
-                : new ManaAbility(context.Card, context.Owner, mana);
+            var ability = price is not null ? ManaAbility.ForManaAndTap((Permanent)source, controller, mana, price, canActivate)
+                : damage is not null ? new ManaAbility(source, controller, mana, canActivate, damage)
+                : new ManaAbility(source, controller, mana, canActivate);
             ability.Rider = rider;
             if (restriction is not null) ability.RestrictSpending(restriction);
-            context.Add(ability);
+            yield return ability;
         }
     }
 }

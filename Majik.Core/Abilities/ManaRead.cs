@@ -31,14 +31,18 @@ internal enum PaymentReadInputs
 }
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
-    bool basicLandTypesOnly = false, bool isNever = false, PaymentReadInputs inputs = PaymentReadInputs.None,
-    CharacteristicSet characteristics = CharacteristicSet.None)
+    bool basicLandTypesOnly = false, bool isNever = false, ObjectFilter? controlledPermanent = null,
+    PaymentReadInputs inputs = PaymentReadInputs.None, bool readsStaticAbilityPresence = false,
+    ViewSelector? boardSelection = null, CharacteristicSet characteristics = CharacteristicSet.None)
 {
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
     internal bool IsNever => isNever;
+    internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal PaymentReadInputs Inputs => inputs;
+    internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
+    internal ViewSelector? BoardSelection => boardSelection;
     internal CharacteristicSet Characteristics => characteristics;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
@@ -62,8 +66,13 @@ internal static class ManaRead
     /// <summary>Reads the controller's current permanents, excluding any that
     /// the payment prefix has removed. A mana output read must retain or lose
     /// units of each type as cards are removed, so the opening output bounds it
-    /// (CR 601.2g, 605.3a).</summary>
-    internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate) =>
+    /// (CR 601.2g, 605.3a). Set <paramref name="readsStaticAbilityPresence"/>
+    /// only when the read uses which static abilities are present, independently
+    /// of taps, counters and the controller's resources. A <paramref name="readOnly"/>
+    /// filter describes every object and characteristic that the callback uses;
+    /// the callback's result must stay fixed when that selected set stays fixed.</summary>
+    internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate,
+        bool readsStaticAbilityPresence = false, ObjectFilter? readOnly = null) =>
         new ManaRead<T>(ManaReadFrom.Battlefield, state =>
         {
             // A preview of a card outside the battlefield uses its owner. In
@@ -71,7 +80,8 @@ internal static class ManaRead
             var controller = source.Controller ?? (source.Zone == Zones.ZoneType.Battlefield ? null : source.Owner);
             var cards = controller?.Zones.Battlefield.GetCards() ?? [];
             return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
-        }).Live;
+        }, readsStaticAbilityPresence: readsStaticAbilityPresence,
+            boardSelection: readOnly is null ? null : ControlledSelection(readOnly)).Live;
 
     /// <summary>CR 109.5 — a read of "your graveyard": its controller's.
     /// <paramref name="evaluate"/> must not give more for fewer cards: the
@@ -157,18 +167,25 @@ internal static class ManaRead
                 if (state.CharacteristicView(through, needsBoardFacts, intrinsicLandManaOnly: basicLandTypesOnly) is { } projected)
                 {
                     var view = projected.View;
-                    if (!projected.IsKnown(source.Ref, CharacteristicSet.Controller)
-                        || !view.TryGet(source.Ref, out var bearer)
-                        || bearer.Controller != state.Payer.Ref)
-                        return false;
-                    var scope = new EffectScope(view, source.Ref, bearer.Controller);
-                    foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
+                    if (!view.TryGet(source.Ref, out var bearer)) return false;
+                    var uncertain = !projected.IsKnown(source.Ref, CharacteristicSet.Controller);
+                    if (!uncertain)
                     {
-                        if (projected.IsKnown(index, CharacteristicSet.Controller) && view.Row(index).Controller == scope.You
-                            && projected.Matches(filter, scope, index) == true)
-                            return true;
+                        if (bearer.Controller != state.Payer.Ref) return false;
+                        var scope = new EffectScope(view, source.Ref, bearer.Controller);
+                        foreach (var index in view.Board.IndexesIn(ZoneType.Battlefield))
+                        {
+                            var known = projected.IsKnown(index, CharacteristicSet.Controller);
+                            if (known && view.Row(index).Controller != scope.You) continue;
+                            var matches = projected.Matches(filter, scope, index);
+                            if (known && matches == true) return true;
+                            uncertain |= matches is null || !known && matches == true;
+                        }
                     }
-                    return false;
+                    // The proof can know that an unprojected callback or grant
+                    // still gives its opening value. Use the same proof when
+                    // checking a proposed or named plan against its prefix.
+                    if (!uncertain || !state.KeepsControlledRead(source, filter)) return false;
                 }
             }
 
@@ -177,9 +194,12 @@ internal static class ManaRead
                 if (card is Card candidate && state?.Unavailable.Contains(card) != true && LiveDefinition.Matches(filter, live, candidate))
                     return true;
             return false;
-        }, through, basicLandTypesOnly, inputs: InputsOf(filter),
-            characteristics: filter.Reads | CharacteristicSet.Controller).Live;
+        }, through, basicLandTypesOnly, controlledPermanent: filter, inputs: InputsOf(filter),
+            boardSelection: ControlledSelection(filter), characteristics: filter.Reads | CharacteristicSet.Controller).Live;
     }
+
+    private static ViewSelector ControlledSelection(ObjectFilter filter) =>
+        (ViewSelector)Selector.Permanents(filter & ObjectFilter.YouControl);
 
     // These facts are part of the position rather than the characteristic rows.
     internal static PaymentReadInputs InputsOf(ObjectFilter filter) => filter switch

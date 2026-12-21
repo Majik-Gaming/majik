@@ -33,7 +33,10 @@ public static class DeathsShadowFactory
     public const int PrintedToughness = 13;
 
     private static readonly PowerToughnessModifier LessLifeTotal =
-        PowerToughnessModifier.Each(ctx => -Math.Max(0, ctx.You.LifeTotal));
+        PowerToughnessModifier.Each(ctx => -Math.Max(0, ctx.You.LifeTotal)) with
+        {
+            PaymentRead = PaymentCharacteristicRead.Life,
+        };
 
     public static Creature Create(Player owner)
     {

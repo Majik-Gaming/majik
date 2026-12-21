@@ -32,7 +32,10 @@ public static class MagmaticChannelerFactory
         card.SetController(owner);
         card.DefinePowerToughnessModifier(new PowerToughnessModifier(
             static ctx => IsPumpActive(ctx.You) ? PumpPower : 0,
-            static ctx => IsPumpActive(ctx.You) ? PumpToughness : 0));
+            static ctx => IsPumpActive(ctx.You) ? PumpToughness : 0)
+        {
+            PaymentRead = PaymentCharacteristicRead.Graveyard,
+        });
 
         var dig = new Effect("Exile the top two cards and choose one to play this turn",
             ctx => DigAsync(ctx.You(ctx.Source ?? source), ctx));

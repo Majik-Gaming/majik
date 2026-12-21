@@ -318,8 +318,12 @@ public sealed class ManaPaymentOrderFreePhaseTests(ITestOutputHelper output)
             .Where(group => group.Count > 0).ToList();
         (List<IManaAbility>? Found, long States) Search(bool anyWitness)
         {
+            // The offer can now use the compact solver on this board. Compare
+            // first-witness and cheapest search in the ordered fallback itself.
+            using var ordered = ManaPaymentResolver.WithoutPlainPhase();
             ManaPaymentResolver.ResetSearchStates();
-            var found = ManaPaymentResolver.FindPayment(game.Alice.ManaPool, options, manaCost, null, everySource: false,
+            var found = ManaPaymentResolver.FindOrderedPayment(game.Alice.ManaPool, options, manaCost, null,
+                everySource: false, required: -1, manual: false, keepLastLife: false, reservedLife: 0,
                 anyWitness: anyWitness);
             return (found, ManaPaymentResolver.OrderedSearchStatesTotal);
         }
