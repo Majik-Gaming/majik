@@ -71,6 +71,8 @@ internal sealed class ControlGrant
     // A simulated copy's permanent already has the controller the effects give.
     private bool _alreadyApplied;
 
+    internal Player? WithoutThisLayer => _withoutControlEffects;
+
     /// <summary>The same state for a simulated copy of the game, which rebinds
     /// the objects and players in it. Registering it there changes nothing.</summary>
     public ControlGrant ForCopy() => new()

@@ -144,10 +144,8 @@ public static class BadgermoleCubFactory
 
         card.AddAbility(etbTrigger);
 
-        var tapTrigger = new TappedForManaAbility(card, owner,
-            static (trigger, mana) => ReferenceEquals(trigger.Controller, mana.Player)
-                && mana.Source is Permanent p && p.IsEffectivelyCreature(),
-            static (_, _) => [ManaCost.OneOf(ManaColor.Green)]);
+        var tapTrigger = TappedForManaAbility.ForController(card, owner, CardType.Creature,
+            bonus: ManaCost.OneOf(ManaColor.Green));
 
         card.AddAbility(tapTrigger);
         triggers?.RegisterTriggeredAbility(tapTrigger);

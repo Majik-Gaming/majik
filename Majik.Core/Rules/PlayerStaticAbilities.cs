@@ -52,7 +52,7 @@ public static class PlayerStaticAbilities
         // Each entry pairs the source token with the protected player and the
         // chosen card type; a player has protection from a type while any
         // entry naming both survives.
-        internal readonly List<(object Token, Player Player, Cards.Types.CardType Type)> ProtectionFromCardType = new();
+        internal readonly List<(object Token, Player Player, Cards.Types.CardType Type, Cards.Permanent? Source)> ProtectionFromCardType = new();
 
         // CR 702.11d — player-level "hexproof from [quality]" (Veil of Summer's
         // "you ... gain hexproof from blue and from black"). One entry per quality.
@@ -68,8 +68,9 @@ public static class PlayerStaticAbilities
             {
                 foreach (var (token, player) in Hexproof) copy.Hexproof.Add((rebinder.Bound(token), rebinder.Bound(player)));
                 foreach (var (token, player) in Shroud) copy.Shroud.Add((rebinder.Bound(token), rebinder.Bound(player)));
-                foreach (var (token, player, type) in ProtectionFromCardType)
-                    copy.ProtectionFromCardType.Add((rebinder.Bound(token), rebinder.Bound(player), type));
+                foreach (var (token, player, type, source) in ProtectionFromCardType)
+                    copy.ProtectionFromCardType.Add((rebinder.Bound(token), rebinder.Bound(player), type,
+                        source is null ? null : rebinder.Bound(source)));
                 foreach (var (token, player, quality) in HexproofFrom)
                     copy.HexproofFrom.Add((rebinder.Bound(token), rebinder.Bound(player), rebinder.Bound(quality)));
             }
@@ -254,7 +255,10 @@ public static class PlayerStaticAbilities
     /// A single source granting protection from two different types (rare)
     /// registers two entries under the same token.
     /// </summary>
-    public static void AddProtectionFromCardType(object token, Player player, Cards.Types.CardType type)
+    public static void AddProtectionFromCardType(object token, Player player, Cards.Types.CardType type) =>
+        AddProtectionFromCardType(token, player, type, null);
+
+    internal static void AddProtectionFromCardType(object token, Player player, Cards.Types.CardType type, Cards.Permanent? source)
     {
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(player);
@@ -270,7 +274,7 @@ public static class PlayerStaticAbilities
                     return;
                 }
             }
-            store.ProtectionFromCardType.Add((token, player, type));
+            store.ProtectionFromCardType.Add((token, player, type, source));
         }
     }
 
@@ -291,7 +295,8 @@ public static class PlayerStaticAbilities
     /// <paramref name="type"/> (CR 702.16). A spell/ability whose source is of
     /// that card type can't target the player; combat/spell damage from such a
     /// source is prevented.</summary>
-    internal static bool HasProtectionFromCardType(Player player, Cards.Types.CardType type)
+    internal static bool HasProtectionFromCardType(Player player, Cards.Types.CardType type,
+        Effects.PaymentDamageView? payment = null)
     {
         if (player == null) return false;
         var store = Current;
@@ -299,7 +304,10 @@ public static class PlayerStaticAbilities
         {
             foreach (var entry in store.ProtectionFromCardType)
             {
-                if (ReferenceEquals(entry.Player, player) && entry.Type == type) return true;
+                if (!ReferenceEquals(entry.Player, player) || entry.Type != type) continue;
+                // CR 611.3b, 702.16e. Check each grant independently. A grant
+                // without a known source cannot be relied on after a departure.
+                if (payment is null || payment.GrantSurvives(entry.Source, player)) return true;
             }
             return false;
         }

@@ -22,6 +22,8 @@ using Majik.Core.Random;
 using Majik.Core.Rules;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -119,6 +121,39 @@ public sealed class TangleweaveArmorInAGameTests
             hidden.Should().ContainSingle().Which.Name.Should().Be("(hidden)");
             hidden.Should().NotContain(card => card.InstanceId == high.InstanceId);
             alice.Battlefield.Cards.Single(card => card.InstanceId == host.InstanceId).Power.Should().Be(8);
+        }
+    }
+
+    [Theory]
+    [InlineData(ZoneType.Command)]
+    [InlineData(ZoneType.Hand)]
+    [InlineData(ZoneType.Library)]
+    public async Task AProjectedPaymentCountsTheArmorBonusWithoutCapturingUnrelatedHiddenCards(ZoneType zone)
+    {
+        using var game = Partners(opponent: Ghalta);
+        var you = game.Alice;
+        var commander = game.CommandersOf(you).Single(card => card.Name == HighPartner);
+        if (zone != ZoneType.Command) game.Place(you, commander, zone);
+        var host = Put(game, you, Bears);
+        Attach(game, you, host);
+        game.Place(game.Bob, "Tarmogoyf", ZoneType.Library);
+        var first = MakeSource("First black source");
+        var second = MakeSource("Second black source");
+        var request = TestPayments.Request(you, "BB");
+        request.Proposal.Should().NotBeNull();
+        request.CheckSources([first, second]).Should().BeNull();
+        var plan = request.PlanFrom([first, second]);
+        (await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid.Should().BeTrue();
+
+        Stats(host).Should().Be((8, 8));
+        commander.Zone.Should().Be(zone);
+
+        Permanent MakeSource(string name)
+        {
+            var source = game.Place(you, new Artifact(name, ""));
+            source.AddAbility(new ManaAbility(source, you, ManaCost.Parse("B"), ManaRead.Controls(source,
+                ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(8))));
+            return source;
         }
     }
 

@@ -1,12 +1,17 @@
 using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Layers.Legacy;
 using Majik.Core.Mana;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Payments;
 
@@ -43,7 +48,11 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         ImmutableDictionary<(ICard, CounterType), int>.Empty;
     public ImmutableHashSet<(ICard, string)> UsedThisTurn { get; private init; } =
         ImmutableHashSet<(ICard, string)>.Empty;
-    public int Damage { get; private init; }
+    private int DirectDamage { get; init; }
+    public int Damage => DirectDamage + RiderDamage;
+    private int RiderDamage { get; init; }
+    internal ImmutableArray<PaymentDamagePath> DamagePaths { get; private init; } = [PaymentDamagePath.Opening];
+    internal bool UncertainDamage { get; private init; }
     /// <summary>#5903 — the part of <see cref="Damage"/> that is dealt after
     /// every payment <see cref="PaysLifeAhead"/> still to come
     /// (<see cref="DecidedAhead"/>).</summary>
@@ -52,6 +61,176 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
 
     public static ManaPaymentState Start(Player payer, ManaPool? pool = null) =>
         new(payer, pool ?? payer.ManaPool, payer.LifeTotal, payer.EnergyCounters);
+
+    /// <summary>Null keeps the live characteristic lookup when the prefix cannot change it.</summary>
+    internal ManaCharacteristics? CharacteristicView(Sublayer through, bool needsBoardFacts,
+        bool intrinsicLandManaOnly = false, CardSubtype? intrinsicSubtype = null)
+    {
+        if (Payer.Game is not { } game || Tapped.IsEmpty && Unavailable.IsEmpty && CounterChanges.IsEmpty
+            && Damage == 0 && Life == Payer.LifeTotal && Pool.Equals(Payer.ManaPool)) return null;
+        if (!needsBoardFacts && !HasTypeEffects(Payer, intrinsicLandManaOnly, intrinsicSubtype: intrinsicSubtype)) return null;
+
+        return LegacyBoard.DuringManaPayment(game, this, through);
+    }
+
+    internal static bool HasTypeEffects(Player payer, bool intrinsicLandManaOnly = false,
+        IReadOnlySet<ICard>? knownDepartures = null, CardSubtype? intrinsicSubtype = null)
+    {
+        if (payer.Game is not { } game) return false;
+        var effects = game.Services.Effects.RegisteredEffects;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            var effect = effects[i];
+            if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics) continue;
+            if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
+            if (intrinsicLandManaOnly && PreservesIntrinsicLandMana(effect, intrinsicSubtype)) continue;
+            if (knownDepartures is not null && UnchangedDuringPayment(effect, knownDepartures)) continue;
+            if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
+        }
+        return false;
+    }
+
+    internal static bool UnchangedDuringPayment(ContinuousEffect effect, IReadOnlySet<ICard> departures, bool stableTypes = false)
+    {
+        // CR 601.2g, 613. A fixed change to one object, or a static land grant
+        // that reads only Land and control, cannot see taps, counters or resources.
+        // If their surviving recipients keep the same characteristics, the caller
+        // can group their taps while the later read still sees who has left.
+        if (effect is not IDefinedEffect { Def: var definition } data
+            || definition.Duration is DurationDef.Conditional conditional
+                && conditional.Conditions.Any(term => term.State != DurationState.OnBattlefield))
+            return false;
+        var fixedSelection = effect switch
+        {
+            DefinedEffect => definition.Affects == Selector.Source,
+            DefinedStaticEffect { Grant: null, SelfGrant: null } =>
+                definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield, Filter: var filter }
+                && (ReadsOnlyLandTypeAndControl(filter) || stableTypes && filter is ObjectFilter.HasCardType),
+            _ => false,
+        };
+        if (!fixedSelection) return false;
+        foreach (var part in definition.Parts)
+            if (part.Sublayer <= Sublayer.Type && part is not (LayerPart.Type or LayerPart.Control))
+                return false;
+        if (effect is DefinedEffect { Grant: null } && data.Anchor is { } recipient && departures.Contains(recipient))
+            return true; // The writer's only recipient leaves, along with any effect on it.
+        return departures.Count == 0 || !(data.Anchor is { } anchor && departures.Contains(anchor)
+            || effect.RequiredAbility is { } requirement && departures.Contains(requirement.Card)
+            || effect.TrackedCards.Any(departures.Contains)
+            || (effect is DefinedEffect resolved
+                ? resolved.Condition?.DependsOnDepartureOf(departures) is true
+                : definition.Duration is DurationDef.Conditional));
+    }
+
+    /// <summary>CR 605.3a, 613. Surviving type and control effects stay fixed when their
+    /// sources, recipients and relevant inputs survive the declared activation costs.</summary>
+    internal static TapOrder TypePaymentOrder(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters,
+        IEnumerable<IManaAbility>? possibleActivations = null, ISet<object?>? distinguished = null) =>
+        !StableTypeEffects(payer, departures, counters) ? TapOrder.Distinct
+            : payer.Game?.Services.Triggers.PaymentTapOrder(payer, departures, possibleActivations, distinguished) ?? TapOrder.Free;
+
+    private static bool StableTypeEffects(Player payer, IReadOnlySet<ICard> departures, IReadOnlySet<ICard>? counters)
+    {
+        if (payer.Game is not { } game) return true;
+        foreach (var effect in game.Services.Effects.RegisteredEffects)
+        {
+            if (!effect.ChangesCharacteristics || effect.Layer > Layer.Type) continue;
+            if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
+            if (effect.StaticAbilityOf is { } source && source.Zone != ZoneType.Battlefield && !effect.IsLive()) continue;
+            var data = effect as IDefinedEffect;
+            var definition = data?.Def ?? effect.PaymentDefinition;
+            if (definition is null)
+            {
+                if (effect.IsLive() || effect.StaticAbilityOf is { Zone: ZoneType.Battlefield }) return false;
+                continue;
+            }
+            var sourceCard = effect.StaticAbilityOf ?? data?.Anchor ?? effect.Source;
+            var recipient = definition.Affects switch
+            {
+                SourceSelector => effect.PaymentRecipient ?? sourceCard,
+                AttachedToSelector => sourceCard?.AttachedTo,
+                _ => null,
+            };
+            if (effect is DefinedStaticEffect { Grant.While: not null } or DefinedStaticEffect { SelfGrant: not null }
+                || !Independent(definition, sourceCard, recipient, (effect as DefinedEffect)?.Condition)) return false;
+            if (departures.Count != 0 && !UnchangedDuringPayment(effect, departures)
+                && (definition.Affects is not AttachedToSelector { Filter: ObjectFilter.AnyObject }
+                    || sourceCard is null || departures.Contains(sourceCard)
+                    || effect.RequiredAbility is { } requirement && departures.Contains(requirement.Card)
+                    || effect.TrackedCards.Any(card => departures.Contains(card) && !ReferenceEquals(card, recipient))
+                    || definition.Duration is DurationDef.Conditional))
+                return false;
+        }
+        return true;
+
+        bool Independent(ContinuousEffectDef definition, ICard? source, ICard? recipient, BoundDuration? bound)
+        {
+            if (definition.Duration is DurationDef.Conditional duration &&
+                duration.Conditions.Any(term => term.State is DurationState.Tapped or DurationState.PowerAtMostOther
+                    || counters is not null && term.State == DurationState.HasCounter
+                        && (bound is null || bound.DependsOnCountersOf(counters)))) return false;
+            var filter = definition.Affects switch
+            {
+                SourceSelector self => self.Filter,
+                AttachedToSelector attached => attached.Filter,
+                ZoneSelector zone => zone.Filter,
+                _ => null,
+            };
+            if (filter is null) return false;
+            var inputs = ManaRead.InputsOf(filter);
+            if ((inputs & (PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana)) != 0
+                || counters is not null && (inputs & PaymentReadInputs.Counters) != 0
+                    && (source is null || recipient is null || CounterReadsOtherObjects(filter)
+                        || counters.Contains(source) || counters.Contains(recipient)))
+                return false;
+            foreach (var part in definition.Parts)
+            {
+                if (part.Sublayer > Sublayer.Type) continue;
+                if (part is LayerPart.Copy copy)
+                {
+                    foreach (var ability in copy.Spec.Values.Abilities)
+                        if (ability.Def is AbilityDef.Static effect && !Independent(effect.Effect, null, null, null)) return false;
+                }
+                if (part is not (LayerPart.Copy or LayerPart.Control or LayerPart.Type)) return false;
+            }
+            return true;
+        }
+    }
+
+    private static bool CounterReadsOtherObjects(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(var first, var second) => CounterReadsOtherObjects(first) || CounterReadsOtherObjects(second),
+        ObjectFilter.Or(var first, var second) => CounterReadsOtherObjects(first) || CounterReadsOtherObjects(second),
+        ObjectFilter.Not(var inner) => CounterReadsOtherObjects(inner),
+        ObjectFilter.ReadAs(_, var inner) => CounterReadsOtherObjects(inner),
+        ObjectFilter.WithAttached(var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        ObjectFilter.YouControlOne(var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        ObjectFilter.YouControlSeveral(_, var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        ObjectFilter.AnyOnTheBattlefield(var inner) => (ManaRead.InputsOf(inner) & PaymentReadInputs.Counters) != 0,
+        _ => false,
+    };
+
+    private static bool ReadsOnlyLandTypeAndControl(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.AnyObject or ObjectFilter.ControlledByYou or ObjectFilter.HasCardType { Type: CardType.Land } => true,
+        ObjectFilter.And(var left, var right) => ReadsOnlyLandTypeAndControl(left) && ReadsOnlyLandTypeAndControl(right),
+        ObjectFilter.Or(var left, var right) => ReadsOnlyLandTypeAndControl(left) && ReadsOnlyLandTypeAndControl(right),
+        ObjectFilter.Not(var inner) => ReadsOnlyLandTypeAndControl(inner),
+        _ => false,
+    };
+
+    private static bool PreservesIntrinsicLandMana(ContinuousEffect effect, CardSubtype? intrinsicSubtype)
+    {
+        if (effect.Layer != Layer.Type) return false;
+        var definition = (effect as IDefinedEffect)?.Def ?? effect.PaymentDefinition;
+        if (definition is null) return effect.PreservesIntrinsicLandMana;
+        // Bypass the pass only when every early writer preserves these fields. A creature-only
+        // change may still affect the selector of another effect that writes land types or control.
+        foreach (var part in definition.Parts)
+            if (part.Sublayer <= Sublayer.Type
+                && (part is not LayerPart.Type type || !type.Change.PreservesIntrinsicLandMana(intrinsicSubtype))) return false;
+        return true;
+    }
 
     public static IManaAbility BaseAbility(IManaAbility ability) =>
         ability switch
@@ -123,9 +302,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         if (MayRepeat(ability)) return OrderedReason.Repeatable;
         if (IsOpaque(ability)) return OrderedReason.Opaque;
         if (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource) return OrderedReason.SacrificeOrDiscard;
+        var triggeredDamage = HasTriggeredDamage(ability);
         return ability.ExtraCost switch
         {
-            not ({ Life: > 0 } or { Energy: > 0 } or { Component: not null } or { SacrificesWhenEmpty: true }) => OrderedReason.None,
+            // CR 605.3a. The resulting damage does not make a filter or counter cost order-free.
+            { Mana: not null } when triggeredDamage => OrderedReason.ManaPrice,
+            { PlacedCounter: not null } or { RemovedCounter: not null } when triggeredDamage => OrderedReason.Counter,
+            not ({ Life: > 0 } or { Energy: > 0 } or { Component: not null } or { SacrificesWhenEmpty: true }) =>
+                triggeredDamage ? OrderedReason.DamageToYou : OrderedReason.None,
             { Mana: not null } => OrderedReason.ManaPrice,
             { Component: not null } => OrderedReason.CostComponent,
             { SacrificesWhenEmpty: true } or { PlacedCounter: not null } or { RemovedCounter: not null } => OrderedReason.Counter,
@@ -142,10 +326,14 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// totals, so a payment with them is a choice of sources under a budget,
     /// with the life paid before the damage is dealt (CR 119.4, 120.3).
     /// </summary>
+    internal static bool HasTriggeredDamage(IManaAbility ability) =>
+        ability is ProjectedManaAbility { Bundle.DamageSources.Count: > 0 };
+
     internal static bool IsOrderFree(IManaAbility ability) =>
         ReasonFor(ability) is OrderedReason.PaidLife or OrderedReason.DamageToYou or OrderedReason.PaidEnergy
         && ability.TapsAsCost && !ability.CostSacrificesOrDiscards
-        && ability.ExtraCost is { Opaque: false, OnlyTaps: false };
+        && (ability.ExtraCost is { Opaque: false, OnlyTaps: false }
+            || ability.ExtraCost is null && HasTriggeredDamage(ability));
 
     /// <summary>#5903 — whether this mana ability has a read the search cannot
     /// make: a condition or an output nobody declared (<see cref="ManaRead"/>),
@@ -178,16 +366,15 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// <summary>
     /// #5903 — this state after activations decided ahead of a search: they
     /// may be ordered after any opaque read the search activates, so no
-    /// resource counts as paid before it, and when
-    /// <paramref name="damageLast"/> their damage is dealt after the search's
-    /// <see cref="PaysLifeAhead"/> payments.
+    /// resource counts as paid before it. Only <paramref name="deferredDamage"/>
+    /// is dealt after the search's <see cref="PaysLifeAhead"/> payments.
     /// </summary>
-    internal ManaPaymentState DecidedAhead(bool damageLast) =>
-        this with { HasPaidResource = false, Owed = damageLast ? Damage : 0 };
+    internal ManaPaymentState DecidedAhead(int deferredDamage) =>
+        this with { HasPaidResource = false, Owed = deferredDamage };
 
     public bool CanPayLife(int amount, bool keepLastLife) =>
         (amount == 0 || HasLife(amount, keepLastLife: false) && Rules.LifePayment.CanPay(Payer, amount))
-        && (!keepLastLife || Life - Damage - amount > 0);
+        && (!keepLastLife || !UncertainDamage && Life - Damage - amount > 0);
 
     /// <summary>CR 704.5a — whether the life left covers losing
     /// <paramref name="total"/> more, paid or dealt as damage, and leaves some
@@ -195,7 +382,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// Damage is not a payment: it is dealt to a player who can't lose life
     /// too (CR 119.8), so this does not ask whether they can.</summary>
     internal bool HasLife(int total, bool keepLastLife) =>
-        total == 0 || (keepLastLife ? Life - Damage - total > 0 : Life - Damage >= total);
+        total == 0 || !UncertainDamage && (keepLastLife ? Life - Damage - total > 0 : Life - Damage >= total);
 
     public bool CanFinish(ManaSpendContext? spend, int reservedLife = 0, bool keepLastLife = false)
     {
@@ -207,14 +394,29 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             card => IsUnavailable(card) || Tapped.Contains(card) || Reserved(spend?.Tapped, card), spend.Value.ObjectNominations);
     }
 
+    private bool KeepsIntrinsicMana(Permanent land, CardSubtype basic)
+    {
+        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false, intrinsicLandManaOnly: true, intrinsicSubtype: basic);
+        if (types is null) return true;
+        const CharacteristicSet facts = CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Subtypes;
+        if (!types.IsKnown(land.Ref, facts) || !types.View.TryGet(land.Ref, out var row)
+            || row.Controller != Payer.Ref || !row.Types.Contains(CardType.Land)) return false;
+        if (row.Subtypes.Contains(basic)) return true;
+
+        // #4479: the live and projected layers can disagree on an opening subtype.
+        // Keep the live offer when the prefix could not change the early layers.
+        return CounterChanges.IsEmpty && StableTypeEffects(Payer, Unavailable, counters: null);
+    }
+
     public IEnumerable<(IManaAbility Step, ManaPaymentState After)> Advance(IManaAbility ability,
         ManaSpendContext? spend, IReadOnlyList<ManaUnit>? mana = null, IReadOnlyList<ICard>? objects = null,
         bool keepLastLife = false, int reservedLife = 0, Func<ICard, object>? equivalent = null, int demand = 1,
-        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false)
+        IReadOnlyList<ICard>? objectPrefix = null, bool anySource = false, bool recomputeOutput = false)
     {
         if (ability.Source is not ICard source || IsUnavailable(source)) yield break;
         var price = ability.ExtraCost;
         var original = BaseAbility(ability) as ManaAbility;
+        if (original?.GivenBy is { } basic && source is Permanent land && !KeepsIntrinsicMana(land, basic)) yield break;
         if (HasPaidResource && original is { HasOpaqueCondition: true } or { HasOpaqueOutput: true })
             yield break;
         if (original is { HasOpaqueCondition: true } && !original.OpaqueConditionHolds()) yield break;
@@ -228,7 +430,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         reservedLife += spend?.ReservedLife ?? 0;
         var damage = price?.DamageToController ?? 0;
         // #5903 — damage that is dealt later does not stand against this payment.
-        var payer = Owed > 0 && PaysLifeAhead(ability) ? this with { Damage = Damage - Owed } : this;
+        var payer = Owed > 0 && PaysLifeAhead(ability) ? this with { DirectDamage = DirectDamage - Owed } : this;
         if (energy > Energy || !payer.CanPayLife(life + reservedLife, keepLastLife && life + damage + reservedLife > 0))
             yield break;
         if (keepLastLife && damage > 0 && !HasLife(damage + life + reservedLife, keepLastLife: true)) yield break;
@@ -237,7 +439,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         {
             Life = Life - life,
             Energy = Energy - energy,
-            Damage = Damage + damage,
+            DirectDamage = DirectDamage + damage,
             HasPaidResource = HasPaidResource || life + energy + damage > 0
                 || price is { PlacedCounter: not null } or { RemovedCounter: not null }
                 || ability.CostSacrificesOnlyItsSource || IsOpaque(ability),
@@ -264,7 +466,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 : next with { ReservedByOpaqueCost = next.ReservedByOpaqueCost.Add(source) };
         }
 
-        var production = HasPaidResource && original?.OutputRead is { } output
+        var production = (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
                 .SelectMany(projected => Payment.ActivateFrom(Pool, projected, mana, anySource))
             : Payment.ActivateFrom(Pool, ability, mana, anySource);
@@ -275,9 +477,66 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 var after = tap
                     ? next with { Pool = pool, Tapped = next.Tapped.Union(selected) }
                     : next with { Pool = pool, Unavailable = next.Unavailable.Union(selected), HasPaidResource = next.HasPaidResource || selected.Count > 0 };
+                // CR 605.4a. The land's mana trigger resolves before the next activation's life cost.
+                if (step is ProjectedManaAbility { Bundle.DamageSources: { Count: > 0 } damageSources })
+                {
+                    after = after.AfterTriggeredDamage(damageSources);
+                    if (keepLastLife && (after.UncertainDamage || after.Life - after.Damage <= reservedLife)) continue;
+                }
                 yield return (selected.Count == 0 ? step : ProjectedManaAbility.WithCostObjects(step, selected), after);
             }
         }
+    }
+
+    private ManaPaymentState AfterTriggeredDamage(IReadOnlyList<Card> sources)
+    {
+        var state = this;
+        foreach (var source in sources)
+        {
+            if (state.Unavailable.Contains(source)) continue;
+            var hit = DamageFunnel.IntentFor(Payer, 1, source, combat: false)!;
+            state = state.AfterHit(hit);
+        }
+        return state;
+    }
+
+    private ManaPaymentState AfterHit(DamageIntent hit)
+    {
+        const int maxPaths = 120;
+        var distinct = new Dictionary<string, PaymentDamagePath>();
+        var uncertain = UncertainDamage;
+        foreach (var path in DamagePaths)
+        {
+            var outcomes = Payer.Replacements is { } bus
+                ? bus.PreviewPaymentDamage(hit, ViewFor(path), path)
+                : [path with { LifeLost = path.LifeLost + (ReplacementBus.PaymentLifeLost(hit, Payer) ?? 0) }];
+            foreach (var outcome in outcomes)
+            {
+                if (outcome is null)
+                {
+                    uncertain = true;
+                    continue;
+                }
+                distinct.TryAdd(outcome.Key, outcome);
+                if (distinct.Count > maxPaths)
+                    return this with { UncertainDamage = true, HasPaidResource = true };
+            }
+        }
+        return this with
+        {
+            DamagePaths = [..distinct.Values.OrderBy(path => path.Key, StringComparer.Ordinal)],
+            RiderDamage = distinct.Count == 0 ? RiderDamage : distinct.Values.Max(path => path.LifeLost),
+            UncertainDamage = uncertain,
+            HasPaidResource = true,
+        };
+    }
+
+    private PaymentDamageView ViewFor(PaymentDamagePath path)
+    {
+        var prefix = this with { RiderDamage = path.LifeLost };
+        return new(Payer, prefix.Life - prefix.Damage,
+            new Lazy<ManaCharacteristics?>(() => prefix.CharacteristicView(Sublayer.Type, needsBoardFacts: true)),
+            Unavailable, !ReservedByOpaqueCost.IsEmpty);
     }
 
     private ManaPaymentState ChangeCounter(ICard source, CounterType type, int delta)

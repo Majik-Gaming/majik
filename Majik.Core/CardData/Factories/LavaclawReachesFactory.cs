@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
@@ -173,6 +174,8 @@ public static class LavaclawReachesFactory
 /// </summary>
 public sealed class LavaclawReachesAnimateEffect : ContinuousEffect
 {
+    private static readonly ContinuousEffectDef Animation = TypeEffects.AnimationRule(
+        TypeChange.Add(types: [CardType.Creature], subtypes: [CardSubtype.Elemental]));
     private readonly Permanent _target;
 
     public LavaclawReachesAnimateEffect(Permanent target)
@@ -185,6 +188,7 @@ public sealed class LavaclawReachesAnimateEffect : ContinuousEffect
     public Permanent Target => _target;
 
     public override Layer Layer => Layer.Type;
+    internal override ContinuousEffectDef PaymentDefinition => Animation;
 
     public override Permanent? Source => _target;
 
@@ -201,11 +205,7 @@ public sealed class LavaclawReachesAnimateEffect : ContinuousEffect
     public override void Apply(CreatureCharacteristics chars) =>
         Apply((PermanentCharacteristics)chars);
 
-    public override void Apply(PermanentCharacteristics chars)
-    {
-        chars.Types.Add(CardType.Creature);
-        chars.Subtypes.Add(CardSubtype.Elemental);
-    }
+    public override void Apply(PermanentCharacteristics chars) => TypeEffects.ApplyAnimation(Animation, chars);
 }
 
 /// <summary>

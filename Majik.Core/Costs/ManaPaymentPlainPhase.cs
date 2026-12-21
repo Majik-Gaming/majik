@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -5,6 +6,7 @@ using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Costs;
 
@@ -124,11 +126,48 @@ public sealed partial class ManaPaymentResolver
     /// give lands something, off the battlefield, or does something nobody
     /// declared. A Treasure sacrificing itself leaves the lands as they are.</summary>
     internal static bool MayChangeTheLands(IEnumerable<IManaAbility> abilities) =>
-        abilities.Any(ability => ManaPaymentState.IsOpaque(ability)
-            || ability.ExtraCost is { Component: not (null or ITapChoiceCost) }
-            || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource)
+        abilities.Any(ability => MayRemoveUnspecifiedObject(ability)
             || (ability.CostSacrificesOnlyItsSource || ability.ExtraCost is { SacrificesWhenEmpty: true })
                 && !OnlyMakesMana(ability.Source));
+
+    private static bool MayRemoveUnspecifiedObject(IManaAbility ability) =>
+        ManaPaymentState.IsOpaque(ability)
+        || ability.ExtraCost is { Component: not (null or ITapChoiceCost) }
+        || (ability.CostSacrificesOrDiscards && !ability.CostSacrificesOnlyItsSource);
+
+    /// <summary>Known departures whose effects and recipients must be checked (CR 601.2g, 611.3).
+    /// Null means an unspecified object could leave, so its order must be kept.</summary>
+    private static IReadOnlySet<ICard>? PossibleDepartures(SourceGroup[] groups)
+    {
+        HashSet<ICard>? departing = null;
+        foreach (var group in groups)
+        {
+            var leaves = false;
+            foreach (var ability in group.Abilities)
+            {
+                if (MayRemoveUnspecifiedObject(ability)) return null;
+                leaves |= group.Source is Permanent { Zone: ZoneType.Battlefield } source
+                    && (ability.CostSacrificesOnlyItsSource || CanRunOutOfCounters(group, source, ability));
+            }
+            if (!leaves) continue;
+            (departing ??= new(ReferenceEqualityComparer.Instance)).Add(group.Source);
+        }
+        return departing is null ? ImmutableHashSet<ICard>.Empty : departing;
+    }
+
+    private static bool CanRunOutOfCounters(SourceGroup group, Permanent source, IManaAbility ability) =>
+        ability.ExtraCost is { SacrificesWhenEmpty: true } price
+        && (price.RemovedCounter is not { } counter || source.Counters.Count(counter) <= 1
+            || !ability.TapsAsCost || group.Abilities.Any(other => !other.TapsAsCost && other.ExtraCost?.RemovedCounter == counter));
+
+    private static IReadOnlySet<ICard>? CounterSources(IEnumerable<SourceGroup> groups)
+    {
+        HashSet<ICard>? sources = null;
+        foreach (var group in groups)
+            if (group.Abilities.Any(ability => ability.ExtraCost is { PlacedCounter: not null } or { RemovedCounter: not null }))
+                (sources ??= new(ReferenceEqualityComparer.Instance)).Add(group.Source);
+        return sources;
+    }
 
     private static bool OnlyMakesMana(object source) =>
         source is Permanent permanent && !CurrentTypes.HasType(permanent, CardType.Land)
@@ -236,7 +275,7 @@ public sealed partial class ManaPaymentResolver
     private static List<IManaAbility[]> PlainFrontier(
         IReadOnlyList<IReadOnlyList<IManaAbility>> sources, ManaCost cost, bool[] named, int most,
         bool everySource, Func<IManaAbility, bool> usable, Func<IManaAbility, bool> idle, ResourceBudget funds,
-        bool searchPaysLife)
+        DamageBudget? damage, bool searchPaysLife)
     {
         var start = new PlainClass(
             new ManaCounts(cost.White, cost.Blue, cost.Black, cost.Red, cost.Green, cost.Colorless), ManaCounts.None, 0, 0);
@@ -244,7 +283,7 @@ public sealed partial class ManaPaymentResolver
         // Life paid is told apart from damage only where it can run out: among
         // these sources, or in the search over the others.
         var paidRunsOut = !funds.CountsDamage && (searchPaysLife || funds.Life < sources.Sum(abilities =>
-            abilities.Max(a => a.ExtraCost is { DamageToController: 0 } price ? price.Life : 0)));
+            abilities.Max(a => ResourcePrice(a, damage).Life)));
         foreach (var abilities in sources)
         {
             // A source that need not be used: every state so far stands.
@@ -262,9 +301,7 @@ public sealed partial class ManaPaymentResolver
                 .Where(a => a.ExtraCost is not { Life: > 0 and var life, DamageToController: 0 }
                     || Rules.LifePayment.CanPay(a.Controller, life))
                 .Select(ability => (Step: ability, Made: ProjectedManaAbility.CountsOf(ability), Idle: idle(ability),
-                    Paid: ability.ExtraCost is { DamageToController: 0 } price ? price.Life : 0,
-                    Damage: ability.ExtraCost?.DamageToController ?? 0,
-                    Energy: ability.ExtraCost?.Energy ?? 0,
+                    Price: ResourcePrice(ability, damage),
                     Spent: IsFree(ability) ? 0 : 1))
                 .ToArray();
             var dropped = false;
@@ -272,9 +309,9 @@ public sealed partial class ManaPaymentResolver
             {
                 foreach (var option in options)
                 {
-                    var paid = state.Paid + option.Paid;
-                    var taken = state.Taken + option.Paid + option.Damage;
-                    var energy = state.Energy + option.Energy;
+                    var paid = state.Paid + option.Price.Life;
+                    var taken = state.Taken + option.Price.Life + option.Price.Damage;
+                    var energy = state.Energy + option.Price.Energy;
                     if ((funds.CountsDamage ? taken : paid) > funds.Life || energy > funds.Energy) continue;
                     var reached = new PlainState(state.Class.After(option.Made, named, most, option.Idle),
                         state.Used + 1, paidRunsOut ? paid : 0, taken, energy, state.Spent + option.Spent, new(option.Step, state.Picks));

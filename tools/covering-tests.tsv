@@ -879,6 +879,35 @@ Majik.Core.Api/OfferedPriorityActions.cs	Majik.Bot.Tests	class	Search.LegalActio
 Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: current types in payment and priority
 Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourceSearchTests	-	#6199: CR 601.2g: ordered costs and available resources
 Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Subtype and power conditions in live and ordered mana payment
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping
+Majik.Core/Costs/ManaPaymentPlainPhase.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Known land departures keep independent taps grouped
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Mana-added reachability follows the payer after stable type and control reads
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Opposing mana-added triggers leave independent payments grouped
+Majik.Core/Abilities/TriggeredManaAbility.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Reachable mana-added triggers keep their own mana provenance
+Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed bonuses preserve ordered grouping and distinct producer identity
+Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Each recorded filter payment spends the exact chosen mana source
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Ability registration dependencies preserve ordered mana triggers
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	Resolved type changes preserve complete named and automatic Forest payments
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Scoped reads preserve the actual remote payment offer and named plan
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.BloodMoonInAGameTests	-	Stable opening land subtypes preserve both automatic and named payments
+Majik.Core/CardData/Factories/WerewolfPackLeaderFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	A resolved subtype change does not block a later two-Forest cast
+Majik.Core/CardData/Factories/TezzeretsTouchFactory.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	An opposing animated artifact preserves legal Forest payments
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Api.Tests	class	PromptAnswerDataTests	-	Fixed false conditions never appear as priced mana abilities
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected sources and layer quantities share the rules view
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Unrelated hidden objects and scoped opaque effects leave paid offers intact
+Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Known witnesses and projected characteristics qualify independently
+Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	An unavailable fact changes only offers which depend on it
+Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Projected control duration follows the keeper
+Majik.Core/Effects/BoundDuration.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.GrantedAbilitiesFollowControlInAGameTests	-	Basic land payment still works while a control effect holds
+Majik.Core/Layers/LayerPart.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Intrinsic mana distinguishes basic land types from other type changes
+Majik.Core/Effects/ContinuousEffect.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	An opaque creature-only animation preserves intrinsic mana
+Majik.Core.Api/RemoteAgent.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	CR 605.4a: explicit outputs and units survive the payment prompt
+Majik.Core.Api/BotReplay/BotDecisionCodec.cs	Majik.Core.Api.Tests	class	BotReplay.BotDecisionCodecTests	-	CR 106.4: recorded units match their actual activation sequence
+Majik.Core.Api/BotReplay/BotDecisionRecord.cs	Majik.Core.Api.Tests	class	BotReplay.BotDecisionCodecTests	-	CR 605.3a: replay restores each activation's input mana and reads older payment records
+Majik.Core.Api/BotReplay/BotDecisionCodec.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	CR 605.4a: recorded outputs retain each mana source
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 707.2: mana from the copied face
 Majik.Core/CardData/OracleManaBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 305.6: intrinsic provenance when the type leaves
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	exact printed scope and haste from committed Dragon payment
@@ -1210,6 +1239,17 @@ Majik.Core/CardData/Defined/Generated/GoldlustTriad.cs	Majik.Core.Api.Tests	clas
 Majik.Core.Api.Tests/Families/GoldlustTriadInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	#6820: verify the attacking-entry inventory can find the Myriad proof
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	CR 513.2 and 603.7c: return the tracked object at the next actual end step
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	NextEndStepCommandReturnVisibilityTests	-	Use the existing stack and public command-zone views
+Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	CR 513.2 and 603.7c: replay the exact return after accepting an entry offer
+Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	CR 400.7 and 903.3: keep an exact owned commander through entry and return
+Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	Replay the suspended command-zone choice and its delayed return
+Majik.Core/CardText/Families/TriggeredPartitions/OwnedCommanderEntryPartition.cs	Majik.Core.Tests	class	CardText.OwnedCommanderEntryReaderTests	-	Verify the exact entry and return wording and exclusive proof partition
+Majik.Core/CardText/Families/TriggeredPartitions/OwnedCommanderEntryPartition.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	Verify the live proof for the complete printed entry instruction
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.OwnedCommanderEntryReaderTests	-	Prove the owned commander frame reads and writes through the shared grammar
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	Prove the generated card casts and returns its commander
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	-	Measure the new entry frame when a game has no commander
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	-	Check the new flying bearer in the shared combat proofs
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Measure the optional entry choice with a commander available
+Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Check the choice reaches the controller of the resolving entry trigger
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	Restore exact delayed returns at each fork boundary
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.DelayedCombatExileForkTests	-	Preserve existing delayed exile identity and diagnostics
 Majik.Core/Primitives/EndOfCombat.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DelayedCombatExileReplayTests	-	Replay the existing typed exile after sharing delayed bindings
@@ -1224,6 +1264,8 @@ Majik.Core/CardData/Defined/Generated/ReflectionsOfLittjara.cs	Majik.Core.Api.Te
 Majik.Core/Definitions/Frames/SpellCastOfChosenCreatureType.cs	Majik.Core.Api.Tests	class	Families.LinkedCreatureTypeCopyInAGameTests	-	Qualify linked casts using the installed choice and current controller
 Majik.Core/Definitions/Effects/CopyTriggeringSpell.cs	Majik.Core.Api.Tests	class	ChosenSubtypeSpellCopyReplayTests	-	Replay both sides of the original spell leaving the stack
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.ChosenSubtypeSpellCopyTests	-	Restore the exact cast occurrence and its paid choices in nested forks
+Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Payment paths carry life, prevention and effective creatures together
+Majik.Core/Effects/PaymentDamageView.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredManaAbilitiesInAGameTests	-	Rebind explicit payment after sequential damage
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.EntersAttackingTests	-	CR 508.4: only committed creatures join combat
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Combat.DefendingPlayerGuardTests	-	CR 802.2: a destination choice belongs to one entrant
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Api.Tests	class	NinjutsuInAGameTests	-	CR 508.4: entry observers see the new attack

@@ -3,6 +3,7 @@ using Majik.Core.Decisions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -885,6 +886,49 @@ public class TriggerManager
     // ability triggering: while there are none, an ability triggering is
     // evaluated against nothing.
     internal bool HasManaAdded { get { AbilitiesSnapshot(); return _addedMana.Length != 0; } }
+
+    internal bool ManaBonusesBoundedByProduction
+    {
+        get
+        {
+            AbilitiesSnapshot();
+            return _addedMana.Length == 0 && _tappedMana.All(ability => ability.OutputBoundedByProduction);
+        }
+    }
+
+    // Call after proving that the payment preserves type and control. The typed
+    // added-mana listener only deposits a fixed bonus for its controller (CR
+    // 605.4a). Keep order if the prefix could change the chain itself.
+    internal TapOrder PaymentTapOrder(Player payer, IReadOnlySet<ICard> departures,
+        IEnumerable<IManaAbility>? possibleActivations, ISet<object?>? distinguished = null)
+    {
+        AbilitiesSnapshot();
+        if (_addedMana.Length == 0) return TapOrder.Free;
+        var tapSources = _tappedMana.Length == 0 ? null : possibleActivations?.Where(a => a.TapsAsCost)
+            .Select(a => a.Source).ToHashSet(ReferenceEqualityComparer.Instance);
+        var order = TapOrder.Free;
+        foreach (var ability in _tappedMana)
+        {
+            if (!ability.CanSeePayersTap(payer, tapSources)) continue;
+            var required = ability.PaymentOrder(departures, distinguished);
+            if (required == TapOrder.Distinct) return required;
+            if (required == TapOrder.Ordered) order = required;
+        }
+
+        var reachesPayer = false;
+        foreach (var ability in _addedMana)
+        {
+            if (ability.Controller != payer) continue;
+            reachesPayer = true;
+            if (ability.Source is ICard source && departures.Contains(source)) return TapOrder.Distinct;
+        }
+
+        if ((reachesPayer || order != TapOrder.Free) && (_sourceSuppressions.Count != 0
+            // A fixed color substitution sees only the controller and output already projected.
+            || payer.Game?.Services.Replacements.Registered<ManaAddition>().Any(r => r is not ReplaceColoredMana) == true
+            || Layers?.ManaTriggerRegistrationMayChange(departures) == true)) return TapOrder.Distinct;
+        return order;
+    }
 
     // When a reader can change a permanent's characteristics during the deposit,
     // consider even currently suppressed listeners and all prospective controllers.

@@ -8,7 +8,7 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Mana;
 
 internal sealed record ManaSelection(ObjectRef Source, Player Chooser, ManaCost Output, int? ReplacementOrder = null);
-internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices)
+internal sealed record ManaBundle(IReadOnlyList<ManaUnit> Units, IReadOnlyList<ManaSelection> Choices, IReadOnlyList<Card>? DamageSources = null)
 {
     internal ManaCost Output(ManaSpendContext? spend) => ManaCost.FromPool(Counts(spend));
 
@@ -61,8 +61,9 @@ internal static class TriggeredMana
             var mana = orders[i].Final;
             var choices = orders.Count == 1 ? Array.Empty<ManaSelection>() :
                 [new ManaSelection(ManaUnit.SourceOf(ability), player, mana, i)];
-            var initial = new ManaBundle(Services.ManaAbilityActivator.UnitsOf(ability, mana), choices);
             var firings = ForProduction(ability, player, mana);
+            var damageSources = firings.Where(firing => firing.DealsDamageToPayer).Select(firing => firing.Card!).ToArray();
+            var initial = new ManaBundle(Services.ManaAbilityActivator.UnitsOf(ability, mana), choices, damageSources);
             if (firings.Count == 0)
             {
                 // A previously nonland source could be a land after the deposit. Only
@@ -81,7 +82,7 @@ internal static class TriggeredMana
                 var fees = player.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => !p.IsTapped)
                     .Sum(p => p.Abilities.OfType<IManaAbility>().Select(a => a.ExtraCost?.Mana?.MaximumManaPayment ?? 0).DefaultIfEmpty().Max());
                 foreach (var bonus in new ManaEventGraph(firings).Payments(player, Math.Max(1, demand + fees)))
-                    yield return new ManaBundle([..initial.Units, ..bonus.Units], [..choices, ..bonus.Choices]);
+                    yield return new ManaBundle([..initial.Units, ..bonus.Units], [..choices, ..bonus.Choices], damageSources);
                 continue;
             }
             foreach (var bundle in TapOutputs(ability, compact, initial, firings)) yield return bundle;
@@ -122,7 +123,8 @@ internal static class TriggeredMana
             var prefix = prefixes[depth];
             prefixes[++depth] = new ManaBundle(firing.Recipient == ability.Controller
                 ? [..prefix.Units, ..firing.Units(output)] : prefix.Units, firing.Options.Count == 1
-                ? prefix.Choices : [..prefix.Choices, new ManaSelection(firing.Source, firing.Chooser, output)]);
+                ? prefix.Choices : [..prefix.Choices, new ManaSelection(firing.Source, firing.Chooser, output)],
+                prefix.DamageSources);
             if (depth < selected.Length) selected[depth] = previous[depth] < 0 ? 0 : selected[previous[depth]];
         }
     }

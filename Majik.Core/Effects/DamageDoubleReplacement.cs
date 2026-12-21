@@ -32,12 +32,15 @@ namespace Majik.Core.Effects;
 /// independent registrations from distinct card sources each fire once
 /// per intent.
 /// </summary>
-public sealed class DamageDoubleReplacement : IReplacementEffect<DamageIntent>, IReplacementSource
+public sealed class DamageDoubleReplacement : IReplacementEffect<DamageIntent>, IReplacementSource, IScopedDamageReplacement
 {
+    DamageReplacementScope IScopedDamageReplacement.Scope => new(RequiresCreatureSource: RequiresCreatureSource);
+
     /// <inheritdoc />
     public Majik.Core.Cards.ICard? Source { get; }
 
     private readonly Func<DamageIntent, bool> _predicate;
+    private bool RequiresCreatureSource { get; }
 
     /// <summary>
     /// Construct a doubling replacement gated by <paramref name="predicate"/>.
@@ -46,19 +49,22 @@ public sealed class DamageDoubleReplacement : IReplacementEffect<DamageIntent>, 
     /// <c>Amount &lt;= 0</c>.
     /// </summary>
     public DamageDoubleReplacement(Func<DamageIntent, bool> predicate, Majik.Core.Cards.ICard? source = null)
+        : this(predicate, source, requiresCreatureSource: false)
+    {
+    }
+
+    internal DamageDoubleReplacement(Func<DamageIntent, bool> predicate, Majik.Core.Cards.ICard? source, bool requiresCreatureSource)
     {
         Source = source;
         _predicate = predicate ?? throw new ArgumentNullException(nameof(predicate));
+        RequiresCreatureSource = requiresCreatureSource;
     }
 
     public bool OneShot => false;
     public object? Tag => this;
 
-    public bool Applies(DamageIntent intent, IReadOnlyList<object> history)
-    {
-        if (intent.Amount <= 0) return false;
-        return _predicate(intent);
-    }
+    public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
+        intent.Amount > 0 && _predicate(intent) && (!RequiresCreatureSource || intent.SourceIsCreature);
 
     public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
         => intent with { Amount = intent.Amount * 2 };

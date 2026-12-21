@@ -116,31 +116,20 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
             EffectFactory: _ => new IEffect[] { Effect.WithContext("deflecting-palm-family", rc =>
             {
                 var you = rc.YouOf(caster);
-                var onPrevent = BuildRider(riderKind, you, (object?)ctx.Card ?? you);
                 // The game this resolves in: a simulated copy of the game registers on its own bus (#5822).
-                ResolvingGame.Replacements(rc, bus).Register(new PreventNextDamageFromChosenSourceShield(you, onPrevent, ctx.Card));
+                ResolvingGame.Replacements(rc, bus).Register(BuildShield(riderKind, you, ctx.Card));
             }) });
     }
 
-    /// <summary>The one build of a shield's rider. It runs once the shield has been used up (CR 614.5, 615.5), so
-    /// the damage it deals is a new event that the shield does not see again.</summary>
-    internal static Action<int, DamageIntent>? BuildRider(string riderKind, Player caster, object spellSource) =>
-        riderKind switch
+    // The live shield and the payment preview read the same immediate consequence (CR 615.5).
+    internal static PreventNextDamageFromChosenSourceShield BuildShield(string riderKind, Player caster, ICard? spellSource) =>
+        new(caster, source: spellSource)
         {
-            RiderBounce => (amount, intent) =>
+            Aftermath = riderKind switch
             {
-                // CR 615 / 119 — the "bounce damage" rider is itself a damage
-                // event, from the spell (Deflecting Palm) to the prevented
-                // source's controller, through the one damage funnel (#3991).
-                var controller = intent.SourceController;
-                if (controller is not null && amount > 0)
-                    Majik.Core.Effects.DamageFunnel.Deal(controller, amount, spellSource);
+                RiderBounce => new PreventionAftermath.ReturnDamage((object?)spellSource ?? caster),
+                RiderGainLife => new PreventionAftermath.GainLife(),
+                _ => null,
             },
-            RiderRedBounce => null, // lossy — needs source-color introspection
-            RiderGainLife => (amount, _) =>
-            {
-                if (amount > 0) Fx.GainLife(caster, amount);
-            },
-            _ => null,
         };
 }

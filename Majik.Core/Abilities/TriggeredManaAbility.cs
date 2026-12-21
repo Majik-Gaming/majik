@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -33,12 +34,14 @@ internal abstract class TriggeredManaAbility(object source, Player controller, b
     internal static ManaCost OneOfType(ManaColor type) =>
         type == ManaColor.Colorless ? ManaCost.Parse("{C}") : ManaCost.OneOf(type);
 
-    internal static IReadOnlyList<ManaCost> AnyColor { get; } =
+    internal static ImmutableArray<ManaCost> AnyColor { get; } =
         [ManaCost.Parse("G"), ManaCost.Parse("W"), ManaCost.Parse("U"), ManaCost.Parse("B"), ManaCost.Parse("R")];
 
-    internal static IReadOnlyList<ManaCost> TwoOfAnyColors { get; } = AnyColor
-        .SelectMany((first, index) => AnyColor.Skip(index).Select(first.Combine)).ToArray();
+    internal static ImmutableArray<ManaCost> TwoOfAnyColors { get; } = AnyColor
+        .SelectMany((first, index) => AnyColor.Skip(index).Select(first.Combine)).ToImmutableArray();
 }
+
+internal enum TapOrder { Free, Ordered, Distinct }
 
 internal sealed class TappedForManaAbility(object source, Player controller,
     Func<TriggeredManaAbility, ManaProduction, bool> matches,
@@ -49,15 +52,97 @@ internal sealed class TappedForManaAbility(object source, Player controller,
     Func<TriggeredManaAbility, ManaProduction, bool>? rider = null, bool expiresAtCleanup = false)
     : TriggeredManaAbility(source, controller, expiresAtCleanup, restriction)
 {
+    private enum TapScope { Any, Controller, AttachedLand }
+    private TapScope Scope { get; init; }
+
+    // These factories describe predicates and outputs that only read the source's
+    // types or attachment, the listener's choices, and this activation's mana.
+    // A caller-supplied callback has no such guarantee.
+    private bool ReadsOnlyTapFacts { get; init; }
+
+    internal static TappedForManaAbility ForController(object source, Player controller,
+        CardType type, bool onlyTokens = false, ManaCost? bonus = null) =>
+        new(source, controller,
+            (_, tap) => tap.Source is Permanent permanent && (!onlyTokens || permanent.IsToken)
+                && CurrentTypes.HasType(permanent, type),
+            bonus is null ? static (_, tap) => OneOfProduced(tap) : (_, _) => [bonus])
+        {
+            Scope = TapScope.Controller,
+            ReadsOnlyTapFacts = true,
+        };
+
+    internal static TappedForManaAbility ForAttachedLand(object source, Player controller,
+        ImmutableArray<ManaCost> options) =>
+        new(source, controller, AttachedLand, (_, _) => options)
+        {
+            Scope = TapScope.AttachedLand,
+            ReadsOnlyTapFacts = true,
+        };
+
+    internal static TappedForManaAbility ForAttachedLand(object source, Player controller,
+        Func<TriggeredManaAbility, ManaProduction, IReadOnlyList<ManaCost>> outputs) =>
+        new(source, controller, AttachedLand, outputs) { Scope = TapScope.AttachedLand };
+
+    internal static TappedForManaAbility ForAttachedLandLinkedColor(Card source, Player controller) =>
+        new(source, controller, AttachedLand,
+            static (ability, _) => ColorChoice.LinkedColorAt((Card)ability.Source, ability.CopyEffect) is { } color
+                ? [ManaCost.OneOf(color)] : [])
+        {
+            Scope = TapScope.AttachedLand,
+            ReadsOnlyTapFacts = true,
+        };
+
+    internal static TappedForManaAbility ForLandSubtype(object source, Player controller, CardSubtype subtype,
+        ImmutableArray<ManaCost> landOptions, ImmutableArray<ManaCost> snowOptions, SpendRestriction restriction) =>
+        new(source, controller, (_, tap) => tap.Source is Permanent land
+            && CurrentTypes.HasType(land, CardType.Land) && CurrentTypes.HasSubtype(land, subtype),
+            (_, tap) => ManaUnit.IsSnowSource(tap.Source) ? snowOptions : landOptions, restriction: restriction)
+        {
+            ReadsOnlyTapFacts = true,
+        };
+
+    // CR 605.3a, 605.4a. Ask only after proving type and control stable. An
+    // Aura listens to its enchanted land, regardless of who controls the Aura.
+    internal bool CanSeePayersTap(Player payer, IReadOnlySet<object>? tapSources) =>
+        tapSources is not { Count: 0 } && (Scope switch
+        {
+            TapScope.Controller => ReferenceEquals(Controller, payer),
+            TapScope.AttachedLand => Source is Permanent { AttachedTo: { } land }
+                && ReferenceEquals(land.Controller, payer) && (tapSources is null || tapSources.Contains(land)),
+            _ => true,
+        });
+
+    // The damage depends on the number of land taps, never which identical
+    // land paid. Preserve the order relative to other actions (CR 605.4a).
+    internal bool DealsDamagePerLandTap { get; init; }
+
+    // These triggers add a fixed bonus or copy a type that was produced.
+    // Removing a unit from the production cannot unlock a new bonus.
+    internal bool OutputBoundedByProduction => ReadsOnlyTapFacts || DealsDamagePerLandTap;
+
+    internal TapOrder PaymentOrder(IReadOnlySet<ICard> departures, ISet<object?>? distinguished)
+    {
+        if (Source is ICard source && departures.Contains(source) || recipient is not null) return TapOrder.Distinct;
+        if (DealsDamagePerLandTap) return TapOrder.Ordered;
+        if (rider is not null) return TapOrder.Distinct;
+        if (ReadsOnlyTapFacts) return TapOrder.Free;
+        if (Scope != TapScope.AttachedLand || Source is not Permanent { AttachedTo: { } host }) return TapOrder.Distinct;
+        // The callback belongs to the enchanted land. Keep it out of every
+        // group, even if its current output matches another land's.
+        distinguished?.Add(host);
+        return TapOrder.Ordered;
+    }
+
     internal ManaFiring? Match(ManaProduction production)
     {
+        if (Scope == TapScope.Controller && !ReferenceEquals(Controller, production.Player)) return null;
         if (!matches(this, production)) return null;
         var options = outputs(this, production);
         if (options.Count == 0) return null;
         var player = recipient?.Invoke(this, production) ?? production.Player;
         return new ManaFiring(Controller, player, chooser?.Invoke(this, production) ?? player, Source as Card,
             Source is Card c ? c.Ref : default, options, SpendRestriction, duration,
-            rider is null ? null : () => rider(this, production));
+            rider is null ? null : () => rider(this, production), DealsDamagePerLandTap);
     }
 }
 
@@ -83,7 +168,7 @@ internal sealed record ManaProduction(Player Player, object? Source, ManaCost Ma
 internal sealed record ManaAddedEvent(Guid Player, ObjectRef Source, Guid? Controller, bool FromLand, ManaCounts Mana);
 
 internal sealed record ManaFiring(Player Controller, Player Recipient, Player Chooser, Card? Card, ObjectRef Source,
-    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider)
+    IReadOnlyList<ManaCost> Options, SpendRestriction? Restriction, ManaDuration Duration, Func<bool>? Rider, bool DealsDamageToPayer = false)
 {
     internal IReadOnlyList<ManaUnit> Units(ManaCost output) =>
         ManaUnit.Of(output, Source, Duration, Restriction, snow: ManaUnit.IsSnowSource(Card));

@@ -38,7 +38,10 @@ public static class Protection
     /// Attachment legality independently forbids self-attachment for Auras
     /// and Equipment (Rules 303.4d and 301.5c).
     /// </summary>
-    public static bool IsProtectedFrom(object? protectedObject, object? source)
+    public static bool IsProtectedFrom(object? protectedObject, object? source) =>
+        IsProtectedFrom(protectedObject, source, null);
+
+    internal static bool IsProtectedFrom(object? protectedObject, object? source, Effects.PaymentDamageView? payment)
     {
         if (protectedObject is null || source is null) return false;
         switch (protectedObject)
@@ -57,7 +60,8 @@ public static class Protection
             case Players.Player player:
                 // CR 702.16 — a player's protection from a card type (Serra's Emissary).
                 foreach (var type in ProtectionQuality.Characteristics.Types(source))
-                    if (PlayerStaticAbilities.HasProtectionFromCardType(player, type))
+                    if (PlayerStaticAbilities.HasProtectionFromCardType(player, type, payment)
+                        && payment?.RetainsType(source, type) != false)
                         return true;
                 return false;
             default:

@@ -25,15 +25,18 @@ public sealed record PtFormula(Quantity? Power, Quantity? Toughness)
 
     internal ObjectCharacteristics Set(ObjectCharacteristics row, in PartContext context) => row with
     {
-        Power = Power is null ? row.Power : Power.Evaluate(context.Scope, context.Affected.Ref),
-        Toughness = Toughness is null ? row.Toughness : Toughness.Evaluate(context.Scope, context.Affected.Ref),
+        Power = Known(Power, context) ? Power!.Evaluate(context.Scope, context.Affected.Ref) : row.Power,
+        Toughness = Known(Toughness, context) ? Toughness!.Evaluate(context.Scope, context.Affected.Ref) : row.Toughness,
     };
 
     internal ObjectCharacteristics Add(ObjectCharacteristics row, in PartContext context) => row with
     {
-        Power = Power is null ? row.Power : (row.Power ?? 0) + Power.Evaluate(context.Scope, context.Affected.Ref),
-        Toughness = Toughness is null ? row.Toughness : (row.Toughness ?? 0) + Toughness.Evaluate(context.Scope, context.Affected.Ref),
+        Power = Known(Power, context) ? (row.Power ?? 0) + Power!.Evaluate(context.Scope, context.Affected.Ref) : row.Power,
+        Toughness = Known(Toughness, context) ? (row.Toughness ?? 0) + Toughness!.Evaluate(context.Scope, context.Affected.Ref) : row.Toughness,
     };
+
+    private static bool Known(Quantity? value, in PartContext context) =>
+        value is not null && (!context.Scope.View.Board.IsManaProjection || value.CanProjectMana(context.Scope.View.Board));
 }
 
 /// <summary>
@@ -53,6 +56,8 @@ public abstract record Quantity
     /// of them the same on every row, the value is the same. An effect of the same sublayer
     /// that changes none of them cannot change it (CR 613.8a).</summary>
     internal abstract CharacteristicSet Reads { get; }
+
+    internal virtual bool CanProjectMana(BoardState board) => true;
 
     /// <summary>The number, for a quantity that is one.</summary>
     internal virtual int? Fixed => null;
@@ -101,6 +106,9 @@ public abstract record Quantity
     private static CharacteristicSet ReadsOf(Selector selector) =>
         selector is ViewSelector inView ? inView.Reads : CharacteristicSet.All;
 
+    private static bool CanProject(Selector selector, BoardState board) =>
+        selector.CanProjectMana && (!board.HasUnprojectedManaMoves || selector is not ZoneSelector { Zone: not Zones.ZoneType.Battlefield });
+
     private static Selector RequireViewSelector(Selector selector)
     {
         ArgumentNullException.ThrowIfNull(selector);
@@ -120,9 +128,23 @@ public abstract record Quantity
 
     internal sealed record CountOf(Selector Selector) : Quantity
     {
-        public override int Evaluate(EffectScope scope, ObjectRef affected) => Selector.Select(scope).Count;
+        internal ZoneSelector? PublicHiddenCount => Selector is ZoneSelector
+        {
+            Zone: Zones.ZoneType.Hand or Zones.ZoneType.Library,
+            Filter: ObjectFilter.AnyObject or ObjectFilter.OwnedByTheController,
+        } zone ? zone : null;
+
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            if (PublicHiddenCount is { } hidden
+                && scope.View.Board.HiddenZoneCounts?.TryGetValue(hidden.Zone, out var counts) == true)
+                return hidden.Filter is ObjectFilter.OwnedByTheController
+                    ? counts.GetValueOrDefault(scope.You) : counts.Values.Sum();
+            return Selector.Select(scope).Count;
+        }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector);
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
     }
 
     internal sealed record GreatestPowerOf(Selector Selector) : Quantity
@@ -140,6 +162,7 @@ public abstract record Quantity
         }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types | CharacteristicSet.Power;
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
     }
 
     internal sealed record GreatestManaValueOf(Selector Selector) : Quantity
@@ -166,6 +189,7 @@ public abstract record Quantity
         }
 
         internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types;
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
     }
 
     /// <summary>The unspent mana of one type, or of all types.</summary>
@@ -200,6 +224,7 @@ public abstract record Quantity
         }
 
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
+        internal override bool CanProjectMana(BoardState board) => !board.HasUnprojectedCommanderMoves;
     }
 
     internal sealed record Sum(Quantity A, Quantity B) : Quantity
@@ -208,12 +233,14 @@ public abstract record Quantity
             A.Evaluate(scope, affected) + B.Evaluate(scope, affected);
 
         internal override CharacteristicSet Reads => A.Reads | B.Reads;
+        internal override bool CanProjectMana(BoardState board) => A.CanProjectMana(board) && B.CanProjectMana(board);
     }
 
     internal sealed record Negated(Quantity A) : Quantity
     {
         public override int Evaluate(EffectScope scope, ObjectRef affected) => -A.Evaluate(scope, affected);
         internal override CharacteristicSet Reads => A.Reads;
+        internal override bool CanProjectMana(BoardState board) => A.CanProjectMana(board);
     }
 
     internal sealed record SourceCounterCount(CounterType Kind) : Quantity
@@ -252,5 +279,6 @@ public abstract record Quantity
 
         /// <summary>A function may read anything.</summary>
         internal override CharacteristicSet Reads => CharacteristicSet.All;
+        internal override bool CanProjectMana(BoardState board) => false;
     }
 }

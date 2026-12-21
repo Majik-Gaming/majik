@@ -144,8 +144,10 @@ public static class WorshipFactory
 /// to <c>max(0, Life - 1)</c> — leaving the controller at exactly 1 life
 /// after the caller commits the damage.
 /// </summary>
-public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>, IReplacementSource
+public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>, IReplacementSource, IScopedDamageReplacement
 {
+    DamageReplacementScope IScopedDamageReplacement.Scope => new(RequiresControllerOf: _source);
+
     Majik.Core.Cards.ICard? IReplacementSource.Source => _source;
 
     private readonly Permanent _source;
@@ -167,40 +169,37 @@ public sealed class WorshipDamageReplacement : IReplacementEffect<DamageIntent>,
         if (_source.Zone != ZoneType.Battlefield) return false;
         if (intent.Amount <= 0) return false;
 
-        var controller = _source.Controller;
-        if (controller is null) return false;
-
         // Only intercept damage to Worship's controller.
-        if (!ReferenceEquals(intent.TargetPlayer, controller)) return false;
+        if (intent.TargetPlayer is not { } controller
+            || !(intent.PaymentView?.Controls(controller, _source) ?? ReferenceEquals(controller, _source.Controller)))
+            return false;
 
         // "If you control a creature" — printed gate. No creatures => no
         // protection, lethal damage resolves normally (the famous Worship
         // play pattern — remove the creature first, then swing for game).
-        var hasCreature = controller.Zones.Battlefield.GetCards()
-            .Creatures()
-            .Any();
+        var hasCreature = intent.PaymentView?.ControlsCreature(controller)
+            ?? controller.Zones.Battlefield.GetCards().Creatures().Any();
         if (!hasCreature) return false;
 
         // "to less than 1" — only fires when the incoming damage would
         // drop life below 1. If post-damage life is already >= 1, no
         // replacement needed (also keeps history-replay idempotent).
         // Other damage of the same event takes life too (CR 120.4).
-        if (controller.LifeTotal - intent.LifeAlreadyAtStake - intent.Amount >= 1) return false;
+        if (intent.LifeBeforeDamage(controller) - intent.Amount >= 1) return false;
 
         return true;
     }
 
     public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
     {
-        var controller = _source.Controller;
-        if (controller is null) return intent;
+        if (intent.TargetPlayer is not { } controller) return intent;
 
         // Cap to whatever amount leaves the controller at exactly 1 life.
         // If they're already at or below 1, rewrite to 0 (no further
         // reduction possible). CR 119.3 — life loss commits at the caller
         // site after replacement; the cap is computed against the
         // current LifeTotal snapshot.
-        var allowed = Math.Max(0, controller.LifeTotal - intent.LifeAlreadyAtStake - 1);
+        var allowed = Math.Max(0, intent.LifeBeforeDamage(controller) - 1);
         return intent with { Amount = allowed };
     }
 }

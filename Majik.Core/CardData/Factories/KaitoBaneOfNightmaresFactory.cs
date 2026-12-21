@@ -6,6 +6,7 @@ using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
@@ -335,7 +336,7 @@ public static class KaitoBaneOfNightmaresFactory
 
             // CR 613.1d (layer 4: creature type and Ninja subtype),
             // CR 613.1f (layer 6: hexproof), CR 613.4b (layer 7b: 3/4).
-            effects.Register(new KaitoAnimateEffect(kaito, Gate));
+            effects.Register(new KaitoAnimateEffect(kaito, Gate) { UsesPrintedCondition = isControllersTurn is null });
             effects.Register(new KaitoHexproofEffect(kaito, Gate));
             effects.Register(new KaitoBecomesPTEffect(kaito, AnimatedPower, AnimatedToughness, Gate));
         }
@@ -358,6 +359,10 @@ public static class KaitoBaneOfNightmaresFactory
 /// </summary>
 public sealed class KaitoAnimateEffect : StaticAbilityEffect
 {
+    private static readonly ContinuousEffectDef PrintedAnimation = ContinuousEffectDef.Of(
+        Selector.SourceMatching(ObjectFilter.DuringYourTurn & ObjectFilter.SourceHasCounters(CounterType.Loyalty, 1)),
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Creature], subtypes: [CardSubtype.Ninja])));
+
     private readonly Permanent _kaito;
     private readonly Func<bool> _gate;
 
@@ -370,6 +375,10 @@ public sealed class KaitoAnimateEffect : StaticAbilityEffect
     public Permanent Target => _kaito;
 
     public override Layer Layer => Layer.Type;
+    internal override bool PreservesIntrinsicLandMana => true;
+    internal bool UsesPrintedCondition { get; init; }
+    internal override ContinuousEffectDef? PaymentDefinition => UsesPrintedCondition ? PrintedAnimation : null;
+    internal override ContinuousEffectDef PaymentFootprint => PrintedAnimation;
 
     public override Permanent? Source => _kaito;
 
@@ -405,6 +414,8 @@ public sealed class KaitoAnimateEffect : StaticAbilityEffect
 /// ability applies.</summary>
 public sealed class KaitoHexproofEffect : StaticAbilityEffect
 {
+    private static readonly ContinuousEffectDef Footprint = ContinuousEffectDef.Of(Selector.Source,
+        new LayerPart.Abilities(AbilityChange.AddKeywords(["Hexproof"])));
     private readonly Permanent _kaito;
     private readonly Func<bool> _gate;
 
@@ -415,6 +426,7 @@ public sealed class KaitoHexproofEffect : StaticAbilityEffect
     }
 
     public override Layer Layer => Layer.Abilities;
+    internal override ContinuousEffectDef PaymentFootprint => Footprint;
 
     public override Permanent? Source => _kaito;
 
@@ -437,6 +449,7 @@ public sealed class KaitoBecomesPTEffect : StaticAbilityEffect
 {
     private readonly Permanent _kaito;
     private readonly Func<bool> _gate;
+    private readonly ContinuousEffectDef _footprint;
 
     /// <summary>The base power Kaito becomes while animated (CR 613.7b).</summary>
     public int NewPower { get; }
@@ -450,9 +463,11 @@ public sealed class KaitoBecomesPTEffect : StaticAbilityEffect
         _gate = gate ?? throw new ArgumentNullException(nameof(gate));
         NewPower = power;
         NewToughness = toughness;
+        _footprint = ContinuousEffectDef.Of(Selector.Source, new LayerPart.PtSet(PtFormula.Of(power, toughness)));
     }
 
     public override Layer Layer => Layer.PT_SetBase;
+    internal override ContinuousEffectDef PaymentFootprint => _footprint;
 
     public override Permanent? Source => _kaito;
 

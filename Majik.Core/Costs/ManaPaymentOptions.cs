@@ -179,10 +179,9 @@ public sealed partial class ManaPaymentResolver
     /// <summary>
     /// CR 601.2g, 106.4 — why naming <paramref name="named"/> cannot pay
     /// <paramref name="cost"/>, or null when it can. Every named source must
-    /// make mana the cost still needs through an ability whose mana the
-    /// payment may spend, and together with the floating mana they must pay
-    /// the whole cost. <see cref="OptionsFor"/> lists exactly the sources the
-    /// first part accepts.
+    /// help pay the cost or enable another activation that helps pay it.
+    /// Together with the floating mana they must pay the whole cost.
+    /// <see cref="OptionsFor"/> lists the sources accepted by this rule.
     /// </summary>
     public ManaPaymentProblem? ProblemWith(Player payer, ManaCost cost, IReadOnlyList<ICard> named, ManaSpendContext? spend,
         ICard? exclude, string what)

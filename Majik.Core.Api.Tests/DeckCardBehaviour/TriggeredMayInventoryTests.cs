@@ -136,7 +136,7 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, Unmeasured,
+        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -148,6 +148,8 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"\bcopy the next\b")) return Drive.Unmeasured;
         if (Regex.IsMatch(line, @"^When(?:ever)? this(?: [a-z]+)? enters, you may behold a Dragon\."))
             return Drive.BeholdDragonOnEntry;
+        if (line == "When this creature enters, " + OwnedCommanderEntryPartition.Instruction + ".")
+            return Drive.OwnedCommanderOnEntry;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+(?: or [a-z]+)? enters\b")) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+ (?:enters or )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
@@ -180,7 +182,8 @@ public sealed class TriggeredMayInventoryTests
     private static async Task<Measure> Play(string name, Drive drive, string typeLine)
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
-        var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary or Drive.BeholdDragonOnEntry;
+        var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary
+            or Drive.BeholdDragonOnEntry or Drive.OwnedCommanderOnEntry;
         var inGraveyard = drive == Drive.DragonEntersWithGraveyardSource;
         var sourceZone = inHand ? ZoneType.Hand : inGraveyard ? ZoneType.Graveyard : ZoneType.Battlefield;
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
@@ -192,13 +195,16 @@ public sealed class TriggeredMayInventoryTests
         // CR 118.3: the sacrifice payment is only offered with a Food available.
         string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
         string[] bobHand = drive == Drive.OpponentCastCounter ? ["Ornithopter"] : ["Lightning Bolt", "Island", "Grizzly Bears"];
-        var t = LiveTable.Create(
-            new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
+        var alice = new Seat(Hand: [.. hand], Battlefield: sourceZone == ZoneType.Battlefield
                     ? [.. Lands, "Grizzly Bears", "Mind Stone", name, .. food] : [.. Lands, "Grizzly Bears", "Mind Stone"],
-                Graveyard: inGraveyard ? [.. Graveyard, name] : Graveyard, Library: library),
-            // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
-            new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
-                Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]));
+                Graveyard: inGraveyard ? [.. Graveyard, name] : Graveyard, Library: library);
+        // Bob holds cards (a look at or reveal of his hand has a nonland card) and has a flyer.
+        var bob = new Seat(Hand: bobHand, Battlefield: ["Plains", "Island", "Ornithopter"],
+            Library: ["Grizzly Bears", "Lightning Bolt", "Island", "Mountain"]);
+        var t = drive == Drive.OwnedCommanderOnEntry
+            ? LiveTable.CreateCommander(alice, "Kari Zev, Skyship Raider", bob, "Isamaru, Hound of Konda")
+            : LiveTable.Create(alice, bob);
+        var commander = drive == Drive.OwnedCommanderOnEntry ? t.Alice.Zones.Command.GetCards().Single() : null;
         var card = t.In(t.Alice, sourceZone, name);
         var bears = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Grizzly Bears");
         var stone = t.Alice.Zones.Battlefield.GetCards().First(c => c.Name == "Mind Stone");
@@ -216,6 +222,8 @@ public sealed class TriggeredMayInventoryTests
                 || offer.SourceCardName != name || !offer.Question.StartsWith($"{name}: pay {{R}}", StringComparison.Ordinal))) return;
             if (drive == Drive.ChosenTypeLibrary && (!p.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand))
                 || p.Candidates?.Count != 1)) return;
+            if (commander is not null && (p.ChoiceView is not { Kind: "PickOne", Min: 0 }
+                || p.ChoiceOptions is not { Count: 1 } choices || choices[0].Id != commander.InstanceId)) return;
             lock (asks) asks.Add(string.Join("/", p.ExpectedKinds));
         };
 
@@ -238,6 +246,7 @@ public sealed class TriggeredMayInventoryTests
         {
             case Drive.Cast:
             case Drive.BeholdDragonOnEntry:
+            case Drive.OwnedCommanderOnEntry:
                 steps.Add(() => { StackLibrary(); return isLand ? new PlayLandCommand(card.InstanceId) : LiveTable.Cast(card); });
                 break;
             case Drive.LinkedExileHit:
@@ -312,6 +321,12 @@ public sealed class TriggeredMayInventoryTests
             CreatureTypes.ChosenFor(card).Should().Be("Bear");
             resolved.Should().BeTrue("the chosen-type upkeep ability should resolve");
             asks.Should().ContainSingle("a matching card should offer one optional reveal");
+        }
+        if (drive == Drive.OwnedCommanderOnEntry)
+        {
+            t.Problems.Should().BeEmpty();
+            resolved.Should().BeTrue("casting the source must resolve its entry trigger");
+            asks.Should().ContainSingle("an owned commander in the command zone must be offered once");
         }
         return new Measure(resolved, asks.Count > 0, string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), string.Join(",", asks.Distinct()));
     }

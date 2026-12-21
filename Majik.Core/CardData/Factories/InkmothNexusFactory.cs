@@ -3,7 +3,9 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Factories;
@@ -157,6 +159,11 @@ public static class InkmothNexusFactory
 /// </summary>
 public sealed class InkmothAnimateLandEffect : ContinuousEffect
 {
+    private static readonly ContinuousEffectDef Animation = ContinuousEffectDef.Of(Selector.Source,
+        new LayerPart.Type(TypeChange.Add(types: [CardType.Artifact, CardType.Creature],
+            subtypes: [CardSubtype.Phyrexian, CardSubtype.Insect])),
+        new LayerPart.Abilities(AbilityChange.AddKeywords("Flying", "Infect")));
+
     private readonly Permanent _target;
 
     /// <summary>P/T the land's body should read as while animated (1/1).</summary>
@@ -175,6 +182,8 @@ public sealed class InkmothAnimateLandEffect : ContinuousEffect
     public Permanent Target => _target;
 
     public override Layer Layer => Layer.Type;
+    internal override bool PreservesIntrinsicLandMana => true;
+    internal override ContinuousEffectDef PaymentDefinition => Animation;
 
     public override Permanent? Source => _target;
 
