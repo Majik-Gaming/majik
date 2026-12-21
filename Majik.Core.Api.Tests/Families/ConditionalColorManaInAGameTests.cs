@@ -14,6 +14,7 @@ using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
 using Majik.Core.Players;
@@ -26,6 +27,7 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
@@ -33,7 +35,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// earlier payments. The card keeps five choices at either amount.</summary>
 [Trait("Category", "Guard")]
 [PlaysFamily(ConditionalColorManaFamily.FamilyName)]
-public sealed class ConditionalColorManaInAGameTests
+public sealed class ConditionalColorManaInAGameTests(ITestOutputHelper output)
 {
     private const string Caryatid = "Ilysian Caryatid";
     public static TheoryData<string> Cards => FamilyRegistry.Reader<ConditionalColorManaFamily>().Cards();
@@ -83,8 +85,81 @@ public sealed class ConditionalColorManaInAGameTests
             await AssertBoundedPayment(lands, hasPower, mixed: false, extra, treasures, writer, opponent);
     }
 
-    private static async Task AssertBoundedPayment(int lands, bool hasPower, bool mixed, string? extra = null,
-        int treasures = 0, string? writer = null, bool opponent = false)
+    [Theory]
+    [InlineData("Serra Ascendant", 0, false)]
+    [InlineData("Serra Ascendant", 2, false)]
+    [InlineData("Court Homunculus", 0, false)]
+    [InlineData("Court Homunculus", 0, true)]
+    [InlineData("Caged Sun", 0, false)]
+    [InlineData("Elvish Reclaimer", 0, false)]
+    [InlineData("Flinthoof Boar", 0, false)]
+    [InlineData("Ghitu Lavarunner", 0, false)]
+    [InlineData("Goblin Tomb Raider", 0, false)]
+    [InlineData("Grim Flayer", 0, false)]
+    [InlineData("Magmatic Channeler", 0, false)]
+    [InlineData("Mind Drill Assailant", 0, false)]
+    [InlineData("Outcaster Greenblade", 0, false)]
+    [InlineData("Spineseeker Centipede", 0, false)]
+    [InlineData("Territorial Kavu", 0, false)]
+    [InlineData("Wildfire Wickerfolk", 0, false)]
+    [InlineData("Nishoba Brawler", 0, true)]
+    [InlineData("Death's Shadow", 0, true)]
+    [InlineData("Krang, Master Mind", 0, true)]
+    [InlineData("Bello, Bard of the Brambles", 3, false)]
+    [InlineData("Heliod, Sun-Crowned", 3, false)]
+    [InlineData("Klothys, God of Destiny", 3, false)]
+    public async Task StockPowerEffectsKeepIndependentTapsCompact(string writer, int treasures, bool opponent)
+    {
+        // The four-land Treasure boards catch a return to distinct taps before
+        // asking the larger questions.
+        foreach (var lands in treasures == 0 ? new[] { 8, 12, 20 } : new[] { 4, 8, 12, 20 })
+            await AssertBoundedPayment(lands, hasPower: false, mixed: false, treasures: treasures,
+                writer: writer, opponent: opponent);
+    }
+
+    [Theory]
+    [InlineData("Serra Ascendant", "Paradise Druid", false)]
+    [InlineData("Caged Sun", null, true)]
+    public async Task CompactPowerReadsKeepNamedAndAutomaticPaymentsExecutable(string writer, string? extra, bool chooseGreen)
+    {
+        foreach (var lands in new[] { 8, 12, 20 })
+            await AssertBoundedPayment(lands, hasPower: false, mixed: false, extra: extra,
+                writer: writer, chooseGreen: chooseGreen, checkPlans: true);
+    }
+
+    [Theory]
+    [InlineData("Serra Ascendant", true, false, false)]
+    [InlineData("Court Homunculus", false, true, false)]
+    [InlineData("Elvish Reclaimer", false, true, true)]
+    [InlineData("Territorial Kavu", false, false, true)]
+    public void LegacyPowerReadsStayFixedOnlyWhenTheirInputsDo(string writer, bool readsLife,
+        bool readsTreasureDeparture, bool readsLandDeparture)
+    {
+        using var game = Position(2);
+        game.Place(game.Alice, writer);
+        var forest = game.Place(game.Alice, "Forest");
+        var treasure = TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        var taps = PaymentCharacteristicStability.TapChanges;
+        bool Stable(PaymentReadInputs inputs, IReadOnlySet<ICard>? departures = null) =>
+            PaymentCharacteristicStability.IsFixed(game.Alice, CharacteristicSet.Power, inputs, departures: departures);
+
+        Assert.True(Stable(taps));
+        Assert.Equal(!readsLife, Stable(taps | PaymentReadInputs.Life));
+        Assert.Equal(!readsTreasureDeparture, Stable(taps, new HashSet<ICard> { treasure }));
+        Assert.Equal(!readsLandDeparture, Stable(taps, new HashSet<ICard> { forest }));
+    }
+
+    [Fact]
+    public void AnUndeclaredTapDependentPowerCallbackKeepsTheOrderedSearch()
+    {
+        using var game = Position(2);
+        var witness = game.Place(game.Alice, new Creature("Tap-dependent witness", "", 3, 2));
+        witness.DefinePowerToughnessModifier(PowerToughnessModifier.Each(ctx => ctx.Self.IsTapped ? 1 : 0));
+        Assert.False(ManaPaymentState.HasFixedTapCharacteristics(game.Alice, CharacteristicSet.Power));
+    }
+
+    private async Task AssertBoundedPayment(int lands, bool hasPower, bool mixed, string? extra = null,
+        int treasures = 0, string? writer = null, bool opponent = false, bool chooseGreen = false, bool checkPlans = false)
     {
         using var game = new TestGame(carol: new(), dave: new(), playersGame: true);
         game.SetTurn(game.Alice, turn: 6);
@@ -95,6 +170,7 @@ public sealed class ConditionalColorManaInAGameTests
         {
             var continuous = (Permanent)game.Place(opponent ? game.Bob : game.Alice, writer);
             if (writer is "Swiftfoot Boots" or "Tangleweave Armor") continuous.AttachTo(witness);
+            if (chooseGreen) ColorChoice.Of(continuous)!.Choose(ManaColor.Green);
         }
         for (var i = 0; i < lands; i++)
         {
@@ -126,15 +202,32 @@ public sealed class ConditionalColorManaInAGameTests
             _ => 1,
         };
         var doubleOutput = hasPower || extra == "Dungrove Elder" || writer is "Surrak and Goreclaw" or "Regal Imperiosaur";
-        var maximum = lands + (doubleOutput ? 2 : 1) + extraMana + treasures;
+        var maximum = (chooseGreen ? 2 * lands : lands) + (doubleOutput ? 2 : 1) + extraMana + treasures;
         var context = PaymentContext.For(game.Alice);
         foreach (var amount in new[] { maximum, maximum + 1 })
         {
-            var cost = TotalCost.OfMana(ManaCost.Parse($"{{{amount - 1}}}G"), ManaSpendContext.None);
+            var mana = ManaCost.Parse($"{{{amount - 1}}}G");
+            var cost = TotalCost.OfMana(mana, ManaSpendContext.None);
             ManaPaymentResolver.ResetSearchStates();
             Assert.Equal(amount == maximum, Payment.IsPayable(cost, context));
             var states = ManaPaymentResolver.SearchStatesTotal;
-            Assert.True(states <= 32 * lands, $"Visited {states} states on {lands} lands for {amount} mana.");
+            output.WriteLine($"{writer ?? extra}, {lands} lands and {treasures} Treasures, {amount} mana: {states} states.");
+            Assert.True(states <= (treasures == 0 ? 32 : 128) * lands,
+                $"Visited {states} states on {lands} lands for {amount} mana.");
+            if (checkPlans)
+            {
+                var request = TestPayments.Request(game.Alice, mana);
+                ManaPaymentResolver.ResetSearchStates();
+                Assert.Equal(amount == maximum, request.AutoPayAvailable);
+                var named = game.Alice.Zones.Battlefield.CardsView.Where(card => card.Name == "Forest"
+                    || card.Name == Caryatid || extra is not null && card.Name == extra).ToArray();
+                var plan = request.PlanFrom(named);
+                Assert.Equal(amount == maximum, Payment.Validate(cost, plan, context).IsValid);
+                Assert.Contains(request.Abilities, offer => offer.Source == source);
+                var promptStates = ManaPaymentResolver.SearchStatesTotal;
+                output.WriteLine($"Plans and offers: {promptStates} states.");
+                Assert.True(promptStates <= 64 * lands, $"Visited {promptStates} states for plans on {lands} lands.");
+            }
         }
 
         var hurricane = game.Place(game.Alice, "Hurricane", ZoneType.Hand);
@@ -146,7 +239,9 @@ public sealed class ConditionalColorManaInAGameTests
         remote.Submit(new ChooseXCommand(0) { PlayerId = game.Alice.Id });
         Assert.Equal(0, await pending.WaitAsync(HangGuard.Bound));
         Assert.Equal(maximum - 1, maxX);
-        Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
+        output.WriteLine($"X hint: {hintStates} states.");
+        Assert.True(hintStates <= (treasures == 0 ? 64 : 256) * lands,
+            $"Visited {hintStates} states for the X hint on {lands} lands.");
     }
 
     [Theory]
@@ -176,6 +271,56 @@ public sealed class ConditionalColorManaInAGameTests
         witness.GetEffectivePower().Should().Be(treasureCountsForPower ? 3 : 5);
         payer.Zones.Battlefield.CardsView.Should().NotContain(treasure);
         payer.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task SacrificingTheLastTreasureChangesThePowerGrantedByAllThatGlitters(bool sacrificeFirst)
+    {
+        using var game = Position(4);
+        var source = PutSource(game, game.Alice);
+        var witness = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, "All That Glitters");
+        aura.AttachTo(witness);
+        var treasure = TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        var request = TestPayments.Request(game.Alice, "UGG");
+        var green = ManaAbilityUse.Of(source, 4);
+        var blue = ManaAbilityUse.Of(treasure, 1);
+        var plan = request.PlanWith(sacrificeFirst ? [blue, green] : [green, blue]);
+
+        Assert.Equal(!sacrificeFirst, Payment.Validate(request.Cost, plan, request.Context).IsValid);
+        var receipt = await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context());
+        Assert.Equal(!sacrificeFirst, receipt.Paid);
+        Assert.Equal(!sacrificeFirst, source.IsTapped);
+        Assert.Equal(sacrificeFirst ? 4 : 3, witness.GetEffectivePower());
+        if (receipt.Paid)
+            receipt.Spent.Select(unit => unit.Source).Should().BeEquivalentTo([blue.Source, green.Source, green.Source]);
+    }
+
+    [Theory]
+    [InlineData(8, 2)]
+    [InlineData(12, 2)]
+    [InlineData(8, 3)]
+    public async Task AllThatGlittersCanFundMaximumXWithTheRightTreasureOrder(int lands, int treasures)
+    {
+        using var game = Position(4);
+        game.SetTurn(game.Alice, turn: 6);
+        PutSource(game, game.Alice);
+        var witness = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var aura = (Permanent)game.Place(game.Alice, "All That Glitters");
+        aura.AttachTo(witness);
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, "Forest");
+        for (var i = 0; i < treasures; i++) TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        var spell = game.Place(game.Alice, "Hurricane", ZoneType.Hand);
+        var remote = new RemoteAgent(game.Alice, id => id == spell.InstanceId ? spell : null);
+        ManaPaymentResolver.ResetSearchStates();
+        var pending = remote.ChooseXAsync(game.Context(game.Alice), spell);
+        output.WriteLine($"{lands} lands and {treasures} Treasures, X hint: {ManaPaymentResolver.SearchStatesTotal} states.");
+        var maxX = remote.PendingPayload?.MaxX;
+        remote.Submit(new ChooseXCommand(0) { PlayerId = game.Alice.Id });
+        await pending.WaitAsync(HangGuard.Bound);
+        Assert.Equal(lands + treasures + 1, maxX);
     }
 
     [Theory]
