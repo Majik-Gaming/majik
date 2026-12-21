@@ -25,7 +25,7 @@ internal sealed record SpellCopyValues(
 {
     internal sealed record CardFace(
         string Name, ObjectCharacteristics Values, CardDefinition? Print, SpellFace? Announced,
-        SplitCardSpec? Split, AdventureSpec? Adventure, MdfcFace? ModalBack);
+        SplitCardSpec? Split, AdventureSpec? Adventure, MdfcFace? ModalBack, bool ModalBackUp);
 
     internal static SpellCopyValues Capture(Spell spell, ICardObservation? previousAppearance = null)
     {
@@ -53,7 +53,8 @@ internal sealed record SpellCopyValues(
         var appearance = spell.Controller.Game?.ObserveCard?.Invoke(card, ZoneType.Stack) ?? previousAppearance;
         return new(false, basis, Mana.ManaUnit.IsSnowSource(card), appearance, permanent,
             new(card.Name, values, selected?.Definition, physical?.CastFace, physical?.SplitSpec,
-                physical?.AdventureSpec, (physical?.BackFaceOf ?? physical)?.MdfcState?.CastableBackFace));
+                physical?.AdventureSpec, (physical?.BackFaceOf ?? physical)?.MdfcState?.CastableBackFace,
+                physical?.MdfcState?.IsBackFace == true));
     }
 
     internal static CopyEffects.Snapshot? PermanentOf(ICard card) =>
@@ -78,7 +79,11 @@ internal sealed record SpellCopyValues(
         card.SetTokenColors([.. values.Colors]);
         card.AdventureSpec = face.Adventure;
         if (face.ModalBack is { } back)
-            card.MdfcState = new MdfcState(face.Name, back.Name, back, backFaceCharacteristics: null);
+        {
+            var state = new MdfcState(face.Name, back.Name, back, backFaceCharacteristics: null);
+            if (face.ModalBackUp) state.TurnBackFaceUpToEnter();
+            card.MdfcState = state;
+        }
         foreach (var ability in values.Abilities)
             if (ability.Def is AbilityDef.Keyword keyword)
                 card.AddAbility(new KeywordAbility(keyword.Name, card, controller, keyword.Value));
@@ -99,6 +104,7 @@ internal sealed record SpellCopyValues(
     {
         Appearance = (ICardObservation?)rebinder.Rebind(Appearance),
         Permanent = (CopyEffects.Snapshot?)rebinder.Rebind(Permanent),
+        Face = (CardFace?)rebinder.Rebind(Face),
     };
 
     // They live only under a stack spell and use the existing no-zone card

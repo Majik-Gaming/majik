@@ -1,4 +1,6 @@
+using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Events;
 using Majik.Core.Costs;
 using Majik.Core.Players.Agents;
@@ -13,6 +15,38 @@ namespace Majik.Core.Tests.Simulation;
 
 public sealed class ComposedSpellForkTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task RetainingAModalBackSpellKeepsItsFaceAndTargetLegality(bool departed)
+    {
+        using var game = new TestGame(carol: new());
+        var birgi = game.Place(game.Alice, "Birgi, God of Storytelling", ZoneType.Hand);
+        game.AddMana(game.Alice, "4R");
+        Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(birgi, [], MdfcBackFace: true)));
+        var stack = game.Services.Stack;
+        var original = Assert.IsType<Spell>(stack.Top);
+        var announcedCost = original.Card.ManaCost;
+        SpellCopier.RetainCast(original);
+        using (game.Game.EnterScope())
+        {
+            if (departed) Assert.True(OracleSpellBinder.CounterSpell(stack, original));
+            SpellCopier.PushCopyOfTopSpell(stack, original, game.Alice);
+        }
+
+        var copy = Assert.IsType<Spell>(stack.Top);
+        Assert.Equal("Harnfel, Horn of Bounty", copy.Card.Name);
+        Assert.Equal(announcedCost, copy.Card.ManaCost);
+        Assert.True(copy.Card.HasType(CardType.Artifact));
+        Assert.False(copy.Card.HasType(CardType.Creature));
+
+        var scatter = game.Place(game.Bob, "Essence Scatter", ZoneType.Hand);
+        var negate = game.Place(game.Bob, "Negate", ZoneType.Hand);
+        game.AddMana(game.Bob, "UU");
+        Assert.False(await game.CastAsync(game.Bob, scatter, copy));
+        Assert.True(await game.CastAsync(game.Bob, negate, copy));
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

@@ -257,7 +257,16 @@ public sealed class KeywordTriggerForkTests
             var input = firing.Firing.CastSpell!;
             input.Should().NotBeSameAs(spell);
             input.Card.Should().BeSameAs(copy.Of(grapeshot));
-            ((Majik.Core.Spells.Spell)input).RetainedCopyValues.Should().Be(departed ? spell.RetainedCopyValues : null);
+            var retained = ((Majik.Core.Spells.Spell)input).RetainedCopyValues;
+            if (departed)
+            {
+                var expected = spell.RetainedCopyValues!;
+                retained.Should().NotBeNull();
+                retained!.Face!.Name.Should().Be(expected.Face!.Name);
+                retained.ManaValueBasis.Should().Be(expected.ManaValueBasis);
+                GameGraph.Of(retained).SharedWith(GameGraph.Of(expected)).Should().BeEmpty();
+            }
+            else retained.Should().BeNull();
             copy.Services.Stack.GetAll().Contains(input).Should().Be(!departed);
             copy.Script(caster).QueueTargets([]);
             await copy.ResolveAsync();
