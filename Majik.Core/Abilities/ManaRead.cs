@@ -121,6 +121,21 @@ internal static class ManaRead
         : (reads & (CharacteristicSet.Types | CharacteristicSet.Subtypes | CharacteristicSet.Supertypes)) != 0 ? Sublayer.Type
         : (reads & CharacteristicSet.Name) != 0 ? Sublayer.Text : Sublayer.Control;
 
+    /// <summary>CR 605.3a, 613.1f. A preceding mana activation can take away the source of a grant
+    /// or change whether its bearer receives it. The live permission check already sees the bearer's actual ability.</summary>
+    internal static Func<bool> GrantedTap(Permanent granter, Permanent bearer, AbilityDef granted) =>
+        new ManaRead<bool>(ManaReadFrom.Battlefield, state =>
+        {
+            if (granter.Zone != ZoneType.Battlefield) return false;
+            if (state is null) return true;
+            if (state.IsUnavailable(granter)) return false;
+            if (state.CharacteristicView(Sublayer.Abilities, needsBoardFacts: true) is not { } projected) return true;
+            return projected.IsKnown(bearer.Ref, CharacteristicSet.Controller | CharacteristicSet.Types | CharacteristicSet.Abilities)
+                && projected.View.TryGet(bearer.Ref, out var row) && row.Controller == state.Payer.Ref
+                && row.Abilities.Any(instance => instance.IsGranted && ReferenceEquals(instance.Def, granted))
+                && SummoningSicknessTapGate.CanTapForAbility(bearer, row);
+        }, Sublayer.Abilities).Live;
+
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false)
     {

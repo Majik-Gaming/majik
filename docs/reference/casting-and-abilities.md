@@ -217,6 +217,8 @@ Payment commands echo the option number from the prompt. A distinct number ident
 
 Bot payment records keep the units spent on each mana activation as well as the final assignment (CR 106.4, 605.3a). Each input names its position in the pool immediately before that activation, where a unit may already have been floating or just produced by an earlier activation. Replay rebinds those positions to the current projected pool and uses the normal payment checks. Earlier records without activation inputs still infer those choices from their final assignments.
 
+A static grant of a fixed tap-mana ability belongs to each creature in its current group. Rishkar reads creatures its controller controls with any counter (CR 109.5, 122.1, 611.3a, 613.1f). A mana payment checks the grant instance and tap eligibility against the projected layers after earlier activations. Mana already added to the pool remains when a later activation removes the grant (CR 106.4, 302.6, 605.3a).
+
 An unrestricted fixed-mana self pump uses the same activation pipeline each time its controller has priority
 (CR 602.2). The resolving instruction applies to the exact battlefield object referenced by the activation
 (CR 400.7, 611.2c). Its fixed power and toughness modifiers apply in layer 7c and end at cleanup (CR 613.4c, 514.2).

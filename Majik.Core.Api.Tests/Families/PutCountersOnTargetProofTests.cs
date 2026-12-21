@@ -92,7 +92,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Aeronaut Cavalry", "Angelic Quartermaster", "Baleful Ammit", "Basri's Acolyte",
         "Crocodile of the Crossing", "Cultbrand Cinder", "Earth Kingdom Soldier", "Felidar Savior",
         "Gavony Silversmith", "Jade Bearer", "Jade Guardian", "Keen-Eyed Raven", "Kujar Seedsculptor",
-        "Ornery Kudu", "Pileated Provisioner", "Pith Driller", "Sanguine Glorifier", "Simian Simulacrum",
+        "Ornery Kudu", "Pileated Provisioner", "Pith Driller", "Rishkar, Peema Renegade", "Sanguine Glorifier", "Simian Simulacrum",
         "Skinrender", "Sterling Supplier", "Stromkirk Mentor", "Teyo's Lightshield", "Virtuous Variant",
         "Will Riker, Assuming Command",
     ];
@@ -104,7 +104,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Duskfang Mentor", "Exemplar of Strength", "Fire Nation Salvagers", "Frillscare Mentor", "Hornbash Mentor", "Jukai Preserver", "Keensight Mentor", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental", "Plague Belcher",
-        "Pridemalkin", "Rayblade Trooper", "Rishkar, Peema Renegade", "Roalesk, Apex Hybrid",
+        "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
         "Weftblade Enhancer", "Wingspan Mentor",
     ];

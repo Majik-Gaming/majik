@@ -880,6 +880,11 @@ Majik.Core/Effects/EffectiveManaAbilities.cs	Majik.Core.Api.Tests	class	DeckCard
 Majik.Core/Costs/ManaPayment*.cs	Majik.Core.Tests	class	Costs.ManaPaymentResourceSearchTests	-	#6199: CR 601.2g: ordered costs and available resources
 Majik.Core/Payments/*.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.IntrinsicManaAtPriorityInAGameTests	4.0	#6199: CR 601.2g: named-source payment after a type change
 Majik.Core/Abilities/ManaRead.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Subtype and power conditions in live and ordered mana payment
+Majik.Core/Abilities/ManaRead.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Check the active mana grant and tap eligibility after prior mana costs
+Majik.Core/Abilities/SummoningSicknessTapGate.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Use effective haste and creature type in live and projected mana activation
+Majik.Core/Definitions/Frames/StaticTapManaGrant.cs	Majik.Core.Api.Tests	class	Families.CounteredCreatureManaInAGameTests	-	Counter-scoped mana grant follows current source, bearer, copies and replay
+Majik.Core/CardText/Families/CounteredCreatureManaFamily.cs	Majik.Core.Tests	class	CardText.Families.CounteredCreatureManaWriterTests	-	Exact printed static mana grant and generated definition
+Majik.Core.Tests/Definitions/Cases/Frames/StaticTapManaGrantCases.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	Named and copied cards materialize the typed live mana grant
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Departure, tap, counters and reserved witnesses are distinct
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.CharacteristicManaPaymentTests	-	Named source search preserves activation order when a tap changes power
 Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed type and control effects preserve independent source grouping

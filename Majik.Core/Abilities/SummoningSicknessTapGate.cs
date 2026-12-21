@@ -1,5 +1,7 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Layers;
 
 namespace Majik.Core.Abilities;
 
@@ -36,21 +38,11 @@ public static class SummoningSicknessTapGate
     /// still has summoning sickness and lacks haste. Non-creature sources
     /// (lands, artifacts, …) are always allowed — the rule is creature-only.
     /// </summary>
-    public static bool CanTapForAbility(object source)
-    {
-        // CR 302.6 gates creatures only, by what the permanent is now: an
-        // uncrewed Vehicle is not one, a crewed one or an animated land is.
-        if (source is not Permanent creature || !creature.IsEffectivelyCreature())
-        {
-            return true;
-        }
+    public static bool CanTapForAbility(object source) => source is not Permanent permanent
+        || !NeedsHaste(permanent, permanent.IsEffectivelyCreature()) || CombatAbilities.HasHaste(permanent);
 
-        if (!creature.HasSummoningSickness)
-        {
-            return true;
-        }
+    internal static bool CanTapForAbility(Permanent permanent, ObjectCharacteristics projected) =>
+        !NeedsHaste(permanent, projected.Is(CardType.Creature)) || projected.HasKeyword("Haste");
 
-        // Summoning sick — only haste (CR 702.10) lifts the restriction.
-        return CombatAbilities.HasHaste(creature);
-    }
+    private static bool NeedsHaste(Permanent permanent, bool isCreature) => isCreature && permanent.HasSummoningSickness;
 }
