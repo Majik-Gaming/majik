@@ -305,6 +305,128 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         Assert.True(hintStates <= 64 * lands, $"Visited {hintStates} states for the X hint on {lands} lands.");
     }
 
+    // CR 601.2g, 605.3a, 613. The read changes with the tokens that have left
+    // or with what the Tower takes, so equal Treasures are counted, not listed.
+    [Theory]
+    [InlineData("Shivan Dragon", Whisperer, null, 4)]
+    [InlineData("Shivan Dragon", "Elvish Mystic", null, 3)]
+    [InlineData("Hill Giant", Whisperer, null, 3)]
+    [InlineData("Glitters", Whisperer, null, 2)]
+    [InlineData("Glitters", "Elvish Mystic", null, 1)]
+    [InlineData("Glitters on Shivan Dragon", Whisperer, null, 2)]
+    [InlineData("Glitters", Whisperer, "Springleaf Drum", 3)]
+    [InlineData("Glitters", Whisperer, "Karplusan Forest", 3)]
+    [InlineData("Glitters", Whisperer, "Gruul Signet", 3)]
+    [InlineData("Glitters", Whisperer, "Chromatic Star", 2)]
+    [InlineData("Shivan Dragon", Whisperer, "Gruul Signet", 5)]
+    [InlineData("Shivan Dragon", Whisperer, "Springleaf Drum", 5)]
+    public async Task EqualTreasuresAreCountedWhileTheBoardChanges(string witness, string creature, string? extra, int beyond)
+    {
+        foreach (var lands in new[] { 8, 12, 20 })
+        {
+            // Beside the Tower, a second outlet or a Giant that never has the power leaves more to rule out.
+            var bound = (witness == "Hill Giant" || witness == "Shivan Dragon" && extra == "Springleaf Drum" ? 128 : 64) * lands;
+            var fewest = 0L;
+            foreach (var treasures in new[] { 3, 5, 7 })
+            {
+                using var game = ChangingBoard(witness, creature, extra, lands, treasures, out _);
+                var maximum = lands + treasures + beyond;
+                long states = 0;
+                foreach (var amount in new[] { maximum, maximum + 1 })
+                {
+                    var cost = TotalCost.OfMana(ManaCost.Parse($"{{{amount - 1}}}G"), ManaSpendContext.None);
+                    ManaPaymentResolver.ResetSearchStates();
+                    Assert.Equal(amount == maximum, Payment.IsPayable(cost, PaymentContext.For(game.Alice)));
+                    states = Math.Max(states, ManaPaymentResolver.SearchStatesTotal);
+                    Assert.True(states <= bound, $"Visited {states} states on {lands} lands for {amount} mana.");
+                }
+
+                var hurricane = game.Place(game.Alice, "Hurricane", ZoneType.Hand);
+                var remote = new RemoteAgent(game.Alice, id => id == hurricane.InstanceId ? hurricane : null);
+                ManaPaymentResolver.ResetSearchStates();
+                var pending = remote.ChooseXAsync(game.Context(game.Alice), hurricane);
+                var maxX = remote.PendingPayload?.MaxX;
+                var hint = ManaPaymentResolver.SearchStatesTotal;
+                remote.Submit(new ChooseXCommand(0) { PlayerId = game.Alice.Id });
+                await pending.WaitAsync(HangGuard.Bound);
+                Assert.Equal(maximum - 1, maxX);
+                Assert.True(hint <= bound, $"Visited {hint} states for the X hint on {lands} lands.");
+                output.WriteLine($"{lands} Forests, {treasures} Treasures: {states} states, X hint {hint}");
+                if (treasures == 3) fewest = states;
+                Assert.True(states <= 5 * fewest, $"{fewest} states with 3 Treasures became {states} with {treasures}.");
+            }
+        }
+    }
+
+    // CR 106.6, 601.2g. Naming every source is one question about all of them.
+    [Theory]
+    [InlineData("Shivan Dragon", null, 2)]
+    [InlineData("Shivan Dragon", "Gruul Signet", 3)]
+    [InlineData("Glitters", null, 2)]
+    [InlineData("Glitters", "Gruul Signet", 3)]
+    public async Task NamingEverySourceCountsEqualTreasures(string witness, string? extra, int beyond)
+    {
+        foreach (var treasures in new[] { 3, 5, 7 })
+        {
+            const int lands = 8;
+            using var game = ChangingBoard(witness, Whisperer, extra, lands, treasures, out var sources);
+            var payer = game.Alice;
+            var total = lands + treasures + beyond;
+            if (witness == "Shivan Dragon")
+            {
+                // The player answers the Tower's sacrifice separately, so only the question is asked with it.
+                var all = TestPayments.Request(payer, $"{total + 1}G");
+                ManaPaymentResolver.ResetSearchStates();
+                Assert.NotNull(all.PlanFrom(sources));
+                var asked = ManaPaymentResolver.SearchStatesTotal;
+                output.WriteLine($"Tower {extra}: {treasures} Treasures named, {asked} states");
+                Assert.InRange(asked, 1, 128 * lands);
+            }
+            var named = sources.Where(source => source.Name != "Phyrexian Tower").ToList();
+            var spell = game.Place(payer, "Hurricane", ZoneType.Hand);
+            var request = TestPayments.Request(payer, $"{total - 1}G", spell);
+            ManaPaymentResolver.ResetSearchStates();
+            Assert.NotNull(request.PlanFrom(named));
+            var states = ManaPaymentResolver.SearchStatesTotal;
+            output.WriteLine($"{witness} {extra}: {treasures} Treasures named, {states} states");
+            Assert.True(states <= 128 * lands, $"Visited {states} states for {named.Count} named sources.");
+            var remote = new RemoteAgent(payer, id => named.Find(source => source.InstanceId == id));
+            var pending = remote.ChoosePaymentAsync(game.Context(payer), request);
+            remote.Submit(new ChooseManaCommand(named.Select(source => source.InstanceId).ToArray()) { PlayerId = payer.Id });
+            var answer = await pending.WaitAsync(HangGuard.Bound);
+            request.Check(answer).Should().BeNull();
+            var plan = Assert.IsType<PaymentPlan>(answer.Plan);
+            Assert.True((await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context(payer))).Paid);
+            Assert.All(named.OfType<Permanent>().Where(source => source.IsToken),
+                token => Assert.NotEqual(ZoneType.Battlefield, token.Zone));
+        }
+    }
+
+    private static TestGame ChangingBoard(string witness, string creature, string? extra, int lands, int treasures,
+        out List<Card> sources)
+    {
+        var game = new TestGame(carol: new(), dave: new(), playersGame: true);
+        var payer = game.Alice;
+        game.SetTurn(payer, turn: 6);
+        sources = [];
+        if (witness.StartsWith("Glitters", StringComparison.Ordinal))
+        {
+            var bearer = (Permanent)game.Place(payer, witness == "Glitters" ? "Grizzly Bears" : "Shivan Dragon");
+            ((Permanent)game.Place(payer, "All That Glitters")).AttachTo(bearer);
+        }
+        else
+        {
+            game.Place(payer, witness);
+            sources.Add(game.Place(payer, "Phyrexian Tower"));
+        }
+        sources.Add(game.Place(payer, creature));
+        ((Permanent)sources[^1]).ClearSummoningSickness();
+        for (var i = 0; i < lands; i++) sources.Add(game.Place(payer, "Forest"));
+        if (extra is not null) sources.Add(game.Place(payer, extra));
+        for (var i = 0; i < treasures; i++) sources.Add(TokenFactory.CreateTreasure(payer, game.Services.Zones));
+        return game;
+    }
+
     [Theory]
     [InlineData("Oakenform", false)]
     [InlineData("Oakenform", true)]

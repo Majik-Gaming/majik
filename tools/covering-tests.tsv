@@ -919,6 +919,18 @@ Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPayment
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Opposing mana-added triggers leave independent payments grouped
 Majik.Core/Abilities/TriggeredManaAbility.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Reachable mana-added triggers keep their own mana provenance
 Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed bonuses preserve ordered grouping and distinct producer identity
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenDifferentialTests	-	Counted equal tokens agree with each token and with live activation
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	A token with something of its own is never exchanged for another
+Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenDifferentialTests	-	Counted equal tokens agree with each token and with live activation
+Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	A token with something of its own is never exchanged for another
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenDifferentialTests	-	Counted equal tokens agree with each token and with live activation
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	A token with something of its own is never exchanged for another
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Changing power reads stay compact beside several Treasures
+Majik.Core/Cards/PermanentState.cs	Majik.Core.Tests	class	Costs.ExchangeableTokenStateTests	-	A new member of an object's state is asked about before two tokens are exchanged
+Majik.Core/Cards/ObjectState.cs	Majik.Core.Tests	class	Costs.ExchangeableTokenStateTests	-	A new member of an object's state is asked about before two tokens are exchanged
+Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	What refers to or describes a token keeps it apart in a payment
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	What refers to or describes a token keeps it apart in a payment
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	What refers to or describes a token keeps it apart in a payment
 Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Each recorded filter payment spends the exact chosen mana source
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Ability registration dependencies preserve ordered mana triggers
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	Resolved type changes preserve complete named and automatic Forest payments

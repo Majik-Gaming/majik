@@ -54,6 +54,11 @@ internal sealed class ObjectState
 
     /// <summary>How often <paramref name="key"/> was done on turn
     /// <paramref name="turn"/> (<see cref="TurnUses"/>).</summary>
+    /// <summary>CR 400.7 — it was not cast, and nothing was chosen, revealed,
+    /// permitted, used or done with it (<see cref="PermanentState.IsUnmarked"/>).</summary>
+    public bool IsUnmarked => Cast is null && Spell is null && Reveals is null && Permissions is null && Exile is null
+        && Choices is null && TurnUses is null && AttackedOnTurn is null && Permanent?.IsUnmarked != false;
+
     public int TimesUsedOnTurn(AbilityUseKey key, int turn) =>
         TurnUses is { } uses && uses.TryGetValue(key, out var last) && last.Turn == turn ? last.Times : 0;
 
