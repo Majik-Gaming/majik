@@ -20,11 +20,15 @@ public sealed class EffectContext
 
     internal ResolutionContext Resolution => _resolution;
 
-    internal EffectContext(ResolutionContext resolution, ICard? card)
+    internal EffectContext(ResolutionContext resolution, ICard? card, int? discoveredManaValue = null)
     {
         _resolution = resolution ?? throw new ArgumentNullException(nameof(resolution));
         _card = card;
+        DiscoveredManaValue = discoveredManaValue;
     }
+
+    /// <summary>CR 701.57c, 608.2h. The mana value fixed after discovery for its follow-up instruction.</summary>
+    internal int? DiscoveredManaValue { get; }
 
     /// <summary>"You" (CR 109.5): the controller of the resolving spell or ability.</summary>
     public Player Controller => _resolution.YouOf((_card?.Controller ?? _card?.Owner)!);
@@ -91,9 +95,11 @@ public sealed class EffectContext
     }
 
     /// <summary>A locally defined X for the inner instruction (CR 107.3c, 611.2d).</summary>
-    internal EffectContext WithX(int value) => new(_resolution with { ChosenX = value }, _card);
+    internal EffectContext WithX(int value) => new(_resolution with { ChosenX = value }, _card, DiscoveredManaValue);
 
-    internal EffectContext ForTargetlessPlayer(Player player) => new(_resolution.ForTargetlessPlayer(player), _card);
+    internal EffectContext WithDiscoveredManaValue(int? value) => new(_resolution, _card, value);
+
+    internal EffectContext ForTargetlessPlayer(Player player) => new(_resolution.ForTargetlessPlayer(player), _card, DiscoveredManaValue);
 
     /// <summary>This context for the effect of one mode of a modal spell: a mode's
     /// targets are its own (CR 700.2c), so its slot 0 is the first of the
@@ -105,6 +111,6 @@ public sealed class EffectContext
         var own = new List<IReadOnlyList<object>>(count);
         for (var i = 0; i < count; i++)
             own.Add(offset + i < all.Count ? all[offset + i] : Array.Empty<object>());
-        return new(_resolution with { ChosenModes = new[] { mode }, ChosenTargets = own }, _card);
+        return new(_resolution with { ChosenModes = new[] { mode }, ChosenTargets = own }, _card, DiscoveredManaValue);
     }
 }

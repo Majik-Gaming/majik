@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hit the Mother Lode	hash	0751e641b920face	
+Hit the Mother Lode	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R}{R} Sorcery
+Hit the Mother Lode	1	family:discover-treasure-shortfall(10)	Discover 10. If the discovered card's mana value is less than 10, create a number of tapped Treasure tokens equal to the difference.

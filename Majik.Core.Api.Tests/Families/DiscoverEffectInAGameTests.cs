@@ -163,7 +163,7 @@ public sealed class DiscoverEffectInAGameTests
         result.Amount.Should().Be(amount);
         result.Discovered.Should().Be(new DiscoveredCard(original with { Incarnation = original.Incarnation + 1 }, 3));
         result.Outcome.Should().Be(DiscoverOutcome.Cast);
-        result.Cast.Should().Be(new DiscoverCast(spell.Id, ((Card)spell.Card).Ref));
+        result.Cast.Should().Be(new DiscoverCast(spell.Id, ((Card)spell.Card).Ref, amount));
     }
 
     [Fact]

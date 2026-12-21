@@ -49,6 +49,12 @@ Majik.Core.Tests/CardText/Families/DiscoverEffectReaderTests.cs	Majik.Core.Tests
 Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover record case registration
 Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Discover record equality and constructor constraints
 Majik.Core.Api.Tests/Families/DiscoverEffectInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	In-game resolution and replacement tests
+Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Use the exact discovered card and its chosen face in the follow-up
+Majik.Core/Definitions/EffectContext.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Keep the Discover result in its own instruction alongside announced X
+Majik.Core/CardText/Families/DiscoverTreasureSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverTreasureSpellWriterTests	-	Round-trip the complete spell and its shared threshold
+Majik.Core/CardData/Defined/Generated/HitTheMotherLode.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Prove the generated spell in real games
+Majik.Core/Definitions/Quantities/DiscoveredManaValueShortfall.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Verify the Discover quantity record and its bound
+Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Replay from the suspended choice through the complete follow-up
 Majik.Core.Api.Tests/CastPermissionGuardTests.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Review the listed resolving cast callers
 
 Majik.Core/CardText/Families/GraveyardCreatureKeywordGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardCreatureKeywordGrantWriterTests	-	owned graveyard grant syntax and generated frame

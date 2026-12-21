@@ -19,14 +19,15 @@ public sealed class DiscoverEffectFamily : INodeFamily<EffectDef.Discover>
         // The shared ability readers also ask for effect nodes. Admit spell
         // syntax here while the activated and triggered Discover hosts await proof.
         if (phrase.Card is { } card && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")) return null;
-        var amount = phrase.Text.AsSpan(Prefix.Length);
-        if (amount.SequenceEqual("10")) return new(new QuantityDef.Fixed(10));
-        return amount.Length == 1 && amount[0] is >= '1' and <= '9'
-            ? new(new QuantityDef.Fixed(amount[0] - '0')) : null;
+        return ReadAmount(phrase.Text.AsSpan(Prefix.Length)) is { } amount
+            ? new(new QuantityDef.Fixed(amount)) : null;
     }
 
+    internal static int? ReadAmount(ReadOnlySpan<char> amount) => amount.SequenceEqual("10") ? 10
+        : amount.Length == 1 && amount[0] is >= '1' and <= '9' ? amount[0] - '0' : null;
+
     public string Render(EffectDef.Discover node, IRenderer renderer) =>
-        node.Amount.Printed is { } amount
+        node is { Amount.Printed: { } amount, Then: null }
             ? Prefix + amount.ToString(CultureInfo.InvariantCulture)
-            : throw new InvalidOperationException("Discover's effect grammar requires a printed number.");
+            : throw new InvalidOperationException("Discover's effect grammar requires a standalone instruction with a printed number.");
 }
