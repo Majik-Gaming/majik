@@ -240,6 +240,56 @@ public sealed class ConditionalModeCountInAGameTests
         (game.Alice.LifeTotal, game.Alice.Zones.Library.Count).Should().Be((life + 3, library - (commander ? 1 : 0)));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AnOpponentsCard_AsksWhoCastsIt_NotWhoOwnsIt(bool casterHasTheCommander)
+    {
+        using var game = Game();
+        ControlCommander(game, casterHasTheCommander ? game.Alice : game.Bob);
+        var spell = InHand(game, Rally(), game.Bob);
+        game.Services.Zones.MoveCard(spell, ZoneType.Hand, ZoneType.Exile, game.Bob);
+        spell.GrantRuntimeExileCast(game.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
+        if (casterHasTheCommander) game.Script(game.Alice).QueueModes(0, 1);
+        else game.Script(game.Alice).QueueMode(0);
+        var (life, library) = (game.Alice.LifeTotal, game.Alice.Zones.Library.Count);
+        game.SetTurn(game.Alice);
+        var way = PlayPermissions.Casts(game.Alice, game.Players, game.Alice, game.Context().TurnNumber)
+            .Single(permitted => permitted.Card == spell).Cost;
+
+        // CR 109.5: "you" is the spell's controller, who casts it.
+        var cast = await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [], AlternativeCost: way));
+        cast.Should().BeTrue(string.Join("; ", game.Script(game.Alice).ActionsReversed));
+        await game.ResolveAsync();
+
+        (game.Alice.LifeTotal, game.Alice.Zones.Library.Count)
+            .Should().Be((life + 3, library - (casterHasTheCommander ? 1 : 0)));
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ALimitOfTwoOfThreeModes_RefusesTheThird(bool commander)
+    {
+        using var game = Game();
+        if (commander) ControlCommander(game);
+        var spell = InHand(game, CardDefinition.Sorcery("Fixture Trio", "{0}")
+            .Spell(static t => { }, new EffectDef.Modal(1, 3, Seq.Of(
+                new ModeDef("You gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3))),
+                new ModeDef("You gain 5 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(5))),
+                new ModeDef("Draw a card.", default, new EffectDef.Draw(new QuantityDef.Fixed(1)))),
+                new ModeLimit(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 2)))
+            .Build());
+        game.Script(game.Alice).QueueModes(0, 1, 2);
+        var (life, library) = (game.Alice.LifeTotal, game.Alice.Zones.Library.Count);
+
+        // Three modes is no legal answer without the commander, and the seat's fallback names no more than two.
+        await Cast(game, spell);
+        await game.ResolveAsync();
+
+        (game.Alice.LifeTotal, game.Alice.Zones.Library.Count).Should().Be((life + 8, library - (commander ? 1 : 0)));
+    }
+
     // ---- what is offered ----
 
     public enum Where { Nowhere, CommandZone, Hand, Graveyard, Battlefield, BobsUnderAlice, AlicesUnderBob }
