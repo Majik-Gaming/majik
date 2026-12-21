@@ -2,12 +2,10 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
-using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Primitives;
 using Majik.Core.Services;
-using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 
@@ -184,21 +182,8 @@ public static class EntersAttacking
     private static void ExileAtEndOfCombat(ResolutionContext ctx, ICard source, Player controller, About created,
         TriggerManager? built = null)
     {
-        if (ResolvingGame.Triggers(ctx, built) is not { } triggers) return;
-        // CR 603.7c / 400.7 — "those tokens" are these objects.
-        triggers.RegisterDelayed(new DelayedTriggeredAbility(
-            source: source,
-            controller: controller,
-            about: created,
-            condition: new EventTriggerCondition<StepStartedEvent>(
-                (e, _) => e.StepType == StepStateType.EndOfCombat),
-            effects: new IEffect[]
-            {
-                new Effect($"{source.Name}: exile the token at end of combat", async rc =>
-                {
-                    await Fx.MoveToExileAsync(created.StillThere.Where(card => card.Zone == ZoneType.Battlefield).ToList<ICard>(), rc).ConfigureAwait(false);
-                }),
-            }));
+        if (ResolvingGame.Triggers(ctx, built) is { } triggers)
+            EndOfCombat.Exile(ctx, source, controller, triggers, created);
     }
 
     private static async ValueTask JoinAsync(

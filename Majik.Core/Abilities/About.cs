@@ -53,6 +53,8 @@ public sealed class About
     internal static About Objects(IEnumerable<TriggeringObject> named) =>
         new(named.Select(TrackedObject.Of).ToList(), actsOnThem: true);
 
+    internal About CopyWith(IReadOnlyList<TrackedObject> named) => new(named, _actsOnThem);
+
     /// <summary>
     /// The ability waits for something to happen to <paramref name="cards"/> as
     /// the objects they are now ("when that creature dies this turn, …") and

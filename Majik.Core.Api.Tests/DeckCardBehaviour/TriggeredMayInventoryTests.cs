@@ -133,7 +133,11 @@ public sealed class TriggeredMayInventoryTests
             .Select(c => (c.Name, c.Lines.FirstOrDefault(l => !IsPermissionOnly(l)) ?? "permission:" + c.Lines[0]));
     }
 
-    private enum Drive { Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter, EquipmentEnters, DragonEntersWithGraveyardSource, Unmeasured }
+    private enum Drive
+    {
+        Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
+        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, Unmeasured,
+    }
 
     private const string ReturnForRedAfterDragon =
         "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.";
@@ -142,6 +146,8 @@ public sealed class TriggeredMayInventoryTests
     {
         // The choice is made later, when the copy is made (CR 707.10c), not as this ability resolves.
         if (Regex.IsMatch(line, @"\bcopy the next\b")) return Drive.Unmeasured;
+        if (Regex.IsMatch(line, @"^When(?:ever)? this(?: [a-z]+)? enters, you may behold a Dragon\."))
+            return Drive.BeholdDragonOnEntry;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When you cast this spell")) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+(?: or [a-z]+)? enters\b")) return Drive.Cast;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?When(?:ever)? this [a-z]+ (?:enters or )?(?:dies|is put into a graveyard from the battlefield)")) return Drive.Dies;
@@ -174,13 +180,13 @@ public sealed class TriggeredMayInventoryTests
     private static async Task<Measure> Play(string name, Drive drive, string typeLine)
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
-        var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary;
+        var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary or Drive.BeholdDragonOnEntry;
         var inGraveyard = drive == Drive.DragonEntersWithGraveyardSource;
         var sourceZone = inHand ? ZoneType.Hand : inGraveyard ? ZoneType.Graveyard : ZoneType.Battlefield;
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
-        if (inGraveyard) hand.Add("Dragon Whelp");
+        if (inGraveyard || drive == Drive.BeholdDragonOnEntry) hand.Add("Dragon Whelp");
         var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : LibraryFor.GetValueOrDefault(name, Library);
         // CR 118.3: the sacrifice payment is only offered with a Food available.
@@ -231,6 +237,7 @@ public sealed class TriggeredMayInventoryTests
         switch (drive)
         {
             case Drive.Cast:
+            case Drive.BeholdDragonOnEntry:
                 steps.Add(() => { StackLibrary(); return isLand ? new PlayLandCommand(card.InstanceId) : LiveTable.Cast(card); });
                 break;
             case Drive.LinkedExileHit:

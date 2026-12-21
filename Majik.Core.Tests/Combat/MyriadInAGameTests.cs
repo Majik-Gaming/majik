@@ -293,48 +293,85 @@ public sealed class MyriadInAGameTests
 
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task ForkLosesTheDelayedExile_KnownGap5533(bool stacked)
+    [InlineData(true, false)]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    public async Task ForkKeepsTheDelayedExile(bool registered, bool stacked)
     {
-        using var table = Table(3);
+        using var table = Table(4);
         var alice = table.Alice;
         var patrol = (Permanent)table.Place(alice, Patrol);
         var script = table.Script(alice);
         script.QueueAttackers(new CombatPlan([new(patrol, table.Bob)]));
         script.QueueYesNo(true);
-        ObjectRef? liveCopy = null;
-        var step = stacked ? StepStateType.EndOfCombat : StepStateType.DeclareBlockers;
-        script.QueuePriorityAt(step, _ =>
+        script.QueueYesNo(true);
+        var moves = table.Record<CardMovedEvent>();
+        ObjectRef[] liveCopies = [];
+
+        void CheckFork(DelayedTriggeredAbility original)
         {
-            var token = Assert.Single(alice.Zones.Battlefield.GetCards().OfType<Permanent>(), card => card.IsToken);
-            liveCopy = token.Ref;
-            if (stacked)
-                Assert.IsType<DelayedTriggeredAbility>(Assert.Single(table.Services.Stack.GetAll()));
-            else
-                Assert.IsType<DelayedTriggeredAbility>(Assert.Single(table.Services.Triggers.WaitingOrDelayed));
+            var tokens = alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken).ToArray();
+            Assert.Equal(2, tokens.Length);
+            liveCopies = tokens.Select(token => token.Ref).ToArray();
+            Assert.Equal(registered, table.Services.Triggers.Registered.Contains(original));
+            Assert.Equal(!registered && !stacked ? 1 : 0, table.Services.Triggers.PendingCount);
 
             var fork = SandboxGame.From(table.Players, new GameRandom(1),
-                _ => new ScriptedAgent { PlainAnswers = true }, table.Services.Stack);
-            if (stacked) Assert.False(fork.State.IsComplete);
-            Assert.Empty(fork.Game.Services.Triggers.WaitingOrDelayed);
-            var local = fork.State.CopyOf(token);
+                _ => new ScriptedAgent { PlainAnswers = true }, table.Services.Stack,
+                table.Services.TurnState, table.Services.Cards);
+            Assert.True(fork.State.IsComplete);
+            var carried = Assert.IsType<DelayedTriggeredAbility>(stacked
+                ? fork.Game.Services.Stack.Top : Assert.Single(fork.Game.Services.Triggers.WaitingOrDelayed));
+            Assert.NotSame(original, carried);
+            Assert.Equal(original.Id, carried.Id);
+            var local = tokens.Select(token => fork.State.CopyOf(token)).ToArray();
+            Assert.All(local, token => Assert.Contains(carried.About.Named, named => ReferenceEquals(token, named.Current)));
+            var exiles = new List<CardMovedEvent>();
+            fork.Bus.Subscribe<CardMovedEvent>(move =>
+            {
+                if (move.ToZone == ZoneType.Exile) exiles.Add(move);
+            });
+
             Task.Run(async () =>
             {
-                var driver = fork.UncheckedDriver;
+                var driver = fork.Driver;
                 using var scope = driver.Open();
-                if (!stacked) driver.BeginStep(StepStateType.EndOfCombat);
+                driver.SetPosition(fork.Game.Players[0], table.Game.TurnNumber,
+                    registered ? StepStateType.DeclareBlockers : StepStateType.EndOfCombat);
+                if (registered) driver.BeginStep(StepStateType.EndOfCombat);
                 await driver.PriorityRoundAsync();
             }).GetAwaiter().GetResult();
-            Assert.Equal(ZoneType.Battlefield, local.Zone);
-            return PriorityAction.Pass;
-        });
-        var moves = table.Record<CardMovedEvent>();
+            Assert.Equal(local.Length, exiles.Count);
+            Assert.All(local, token => Assert.Single(exiles, move => ReferenceEquals(move.Card, token)));
+            Assert.All(liveCopies, reference => Assert.Single(exiles, move => move.ObjectThatLeft == reference));
+            Assert.All(tokens, token => Assert.Equal(ZoneType.Battlefield, token.Zone));
+            Assert.DoesNotContain(moves, move => move.ToZone == ZoneType.Exile);
+        }
+
+        if (registered || stacked)
+        {
+            var step = registered ? StepStateType.DeclareBlockers : StepStateType.EndOfCombat;
+            script.QueuePriorityAt(step, _ =>
+            {
+                CheckFork(Assert.IsType<DelayedTriggeredAbility>(stacked
+                    ? table.Services.Stack.Top : Assert.Single(table.Services.Triggers.WaitingOrDelayed)));
+                return PriorityAction.Pass;
+            });
+        }
+        else
+        {
+            table.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(raised =>
+            {
+                if (raised.Ability is DelayedTriggeredAbility delayed) CheckFork(delayed);
+            });
+        }
 
         await table.PlayOnAsync(alice, turn: 2, lastTurn: 2);
 
-        Assert.NotNull(liveCopy);
-        Assert.Equal(liveCopy, Assert.Single(moves, e => e.ToZone == ZoneType.Exile).ObjectThatLeft);
+        Assert.Equal(2, liveCopies.Length);
+        var liveExiles = moves.Where(move => move.ToZone == ZoneType.Exile).ToArray();
+        Assert.Equal(liveCopies.Length, liveExiles.Length);
+        Assert.All(liveCopies, reference => Assert.Single(liveExiles, move => move.ObjectThatLeft == reference));
     }
 
     [Theory]

@@ -194,12 +194,17 @@ public sealed class StackForkKnownGapsTests
         (await live.CastAsync(live.Alice, spell, bear)).Should().BeTrue();
         await live.ResolveAsync();
         bear.Zone.Should().Be(ZoneType.Exile);
+        var waiting = Assert.Single(live.Services.Triggers.WaitingOrDelayed);
         var fork = Fork(live.Game);
 
-        using (fork.Driver.Open())
+        fork.State.OccurrenceIssues.Should().Equal(
+            new TriggerOccurrenceIssue(TriggerOccurrenceLocation.DelayedRegistration, 0, waiting.Id,
+                null, StackCopyReason.UnsupportedTrigger));
+        Assert.Throws<IncompleteStackCopyException>(() => _ = fork.Driver);
+        using (fork.UncheckedDriver.Open())
         {
-            fork.Driver.BeginStep(StepStateType.End);
-            await fork.Driver.PriorityRoundAsync();
+            fork.UncheckedDriver.BeginStep(StepStateType.End);
+            await fork.UncheckedDriver.PriorityRoundAsync();
         }
         fork.State.CardMap[bear.InstanceId].Zone.Should().Be(ZoneType.Exile);
         bear.Zone.Should().Be(ZoneType.Exile);

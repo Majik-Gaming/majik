@@ -43,7 +43,7 @@ internal sealed class ObjectState
     /// <summary>What the object has done in a turn, under a key of the
     /// ability's printed line: the turn it was last done and how often in that
     /// turn. CR 602.5b "activate only once each turn", CR 603.2 "this ability
-    /// triggers only once each turn" and a card's "for the first time each
+    /// triggers only once each turn", CR 700.2b modes chosen this turn, and a card's "for the first time each
     /// turn". Nothing resets it: a later turn number does not match, and a new
     /// object has done nothing (CR 400.7).</summary>
     public Dictionary<AbilityUseKey, (int Turn, int Times)>? TurnUses;
@@ -59,6 +59,9 @@ internal sealed class ObjectState
 
     public void NoteUsedOnTurn(AbilityUseKey key, int turn) =>
         (TurnUses ??= new())[key] = (turn, TimesUsedOnTurn(key, turn) + 1);
+
+    /// <summary>A fork's copy of the turn history held by a firing whose source has left (CR 400.7, 113.7a).</summary>
+    internal ObjectState CopyTurnLedger() => new() { TurnUses = TurnUses is null ? null : new(TurnUses) };
 
     /// <summary>CR 732.1 — what was done is undone.</summary>
     public void ForgetUseOnTurn(AbilityUseKey key, int turn)

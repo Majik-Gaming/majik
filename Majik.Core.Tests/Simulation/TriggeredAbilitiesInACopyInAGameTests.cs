@@ -10,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
@@ -393,9 +394,8 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         Alice.Speed.Should().Be(1);
     }
 
-    /// <summary>"Whenever you attack this turn" is a delayed triggered ability (CR 603.7a, 603.7c),
-    /// not a standing one: a copy does not keep it into a later turn. Carrying it within the turn
-    /// it was made in is #5533's.</summary>
+    /// <summary>A fork reports the unsupported attack registration until the live cleanup
+    /// expires it (CR 603.7a, 603.7c, 514.2). A later fork can play the next attack.</summary>
     [Fact]
     public async Task Rule603_7c_AThisTurnAttackTriggerDoesNotOutliveItsTurnInTheCopy()
     {
@@ -406,6 +406,14 @@ public sealed class TriggeredAbilitiesInACopyInAGameTests : IDisposable
         var grant = camp.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility);
         (await _game.ActivateAsync(Alice, grant)).Should().BeTrue();
         await _game.ResolveAsync();
+        var waiting = Assert.Single(_game.Services.Triggers.WaitingOrDelayed);
+        var incomplete = Assert.Throws<IncompleteStackCopyException>(() => new GameCopy(_game));
+        incomplete.Occurrences.Should().Equal(
+            new TriggerOccurrenceIssue(TriggerOccurrenceLocation.DelayedRegistration, 0, waiting.Id,
+                null, StackCopyReason.UnsupportedTrigger));
+
+        await _game.RunTurnAsync(Alice);
+        _game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty();
         using var copy = new GameCopy(_game);
         copy.Script(Alice).QueueAttackers(_ => new CombatPlan([new((Permanent)copy.Of(memnite), copy.Of(Bob))]));
 

@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+using System.Globalization;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Players;
@@ -132,6 +134,17 @@ internal abstract record TriggerProgram
     /// holds beyond them was chosen for the firing, and is not the program's.</summary>
     internal abstract int Targets { get; }
 
+    // CR 603.7b-c, 511.2: the condition has a creation fence. The delayed ability holds the
+    // objects it names, which the binder supplies for the game where it builds this program.
+    internal sealed record EndOfCombatExileProgram(DateTime Created, string Text) : TriggerProgram
+    {
+        internal override bool CanBuild => true;
+        internal override int Targets => 0;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            Primitives.EndOfCombat.BuildExile(this, (Primitives.EndOfCombat.ExileOperands)bearer, builtFor, identity);
+    }
+
     /// <summary>A keyword whose builder in <see cref="KeywordTriggers"/> made the ability.</summary>
     /// <param name="Keyword">The keyword.</param>
     /// <param name="Value">The number of a keyword that takes one, else null.</param>
@@ -231,7 +244,22 @@ internal abstract record TriggerProgram
         internal override bool HasInterveningIf => Frame.If is not null;
 
         internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
-            Frame.Build((ICard)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)), Optional);
+            Frame.Build((ICard)bearer, builtFor, identity ?? throw new ArgumentNullException(nameof(identity)), this);
+    }
+
+    // CR 603.3c, 700.2b: keys belong to the registered ability and each mode's printed position.
+    // Firings, including ones rebuilt in a fork, keep the registration's keys.
+    internal sealed record ModeHistoryFrameProgram : FrameProgram
+    {
+        internal ImmutableArray<AbilityUseKey> ModeKeys { get; }
+
+        internal ModeHistoryFrameProgram(Definitions.TriggeredAbilityDef frame, Guid ability, int modes) : base(frame)
+        {
+            var keys = ImmutableArray.CreateBuilder<AbilityUseKey>(modes);
+            for (var index = 0; index < modes; index++)
+                keys.Add(new AbilityUseKey("Trigger mode " + index.ToString(CultureInfo.InvariantCulture), Ability: ability));
+            ModeKeys = keys.MoveToImmutable();
+        }
     }
 
     // CR 603.5: keep the original question in the program when this firing is restored.
