@@ -1,13 +1,26 @@
+using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Adventures;
 
+/// <summary>What the inset of an adventurer-layout card is: it decides what the spell does with its
+/// card as it resolves (CR 715.3d, 720.3).</summary>
+public enum InsetKind
+{
+    /// <summary>CR 715 — the card is exiled, and its caster may play it from there.</summary>
+    Adventure,
+
+    /// <summary>CR 720 — the card is shuffled into its owner's library.</summary>
+    Omen,
+}
+
 /// <summary>
-/// CR 715 — alternative-characteristics descriptor for the Adventure half
-/// of an adventurer card. Attached to the underlying <see cref="Cards.Card"/>
+/// CR 715, 720 — alternative-characteristics descriptor for the inset (an Adventure or an Omen)
+/// of an adventurer-layout card. Attached to the underlying <see cref="Cards.Card"/>
 /// via <see cref="Cards.Card.AdventureSpec"/>; consumed by
 /// <see cref="Costs.AdventureAlternativeCost"/> and
 /// <see cref="Game.SpellCastFlow"/> to drive the cast-as-Adventure path.
@@ -25,11 +38,8 @@ namespace Majik.Core.CardData.Adventures;
 ///     The closure receives the caster + a target resolver so it can build
 ///     the resolution effects without knowing about the engine plumbing.
 ///
-/// Deferred (v1): full Layer-system swap of card characteristics while on
-/// the stack as Adventure (subtypes/types/colour-identity per CR 715.2b).
-/// The cast pipeline routes through alt-cost + Spell.PostResolutionZoneOverride,
-/// so the engine never needs to re-interpret the card's printed type during
-/// resolution — it just exiles per CR 715.3d.
+/// A spec made from a definition's inset face (<see cref="Of"/>) also has the <see cref="Face"/>
+/// itself, which the cost binds to the card being cast.
 /// </summary>
 public sealed record AdventureSpec(
     string Name,
@@ -39,4 +49,30 @@ public sealed record AdventureSpec(
 {
     /// <summary>Is the Adventure half a sorcery (vs an instant)?</summary>
     public bool IsSorcery => AdventureType == CardType.Sorcery;
+
+    /// <summary>Adventure or Omen.</summary>
+    public InsetKind Kind { get; init; }
+
+    /// <summary>The definition's inset face, when the card was built from a definition.</summary>
+    public FaceDef? Face { get; init; }
+
+    /// <summary>CR 715.3b, 720.3 — the characteristics the card has as this spell.</summary>
+    internal SpellFace SpellFace => (Face is { } face
+        ? new SpellFace(Name, ManaCost, [AdventureType], face.Printed.Subtypes)
+        : SpellFace.Spell(Name, ManaCost, AdventureType)) with { Selection = FaceSelection.Back };
+
+    /// <summary>The spec of a definition's inset face, which has a <see cref="FaceDef.Spell"/>. Two specs
+    /// of one face are equal.</summary>
+    internal static AdventureSpec Of(FaceDef inset)
+    {
+        ArgumentNullException.ThrowIfNull(inset);
+        var printed = inset.Printed;
+        return new AdventureSpec(printed.Name, ManaCost.Parse(printed.ManaCost),
+            printed.Types.Contains(CardType.Instant) ? CardType.Instant : CardType.Sorcery,
+            inset.InsetSpell)
+        {
+            Kind = printed.Subtypes.Contains(CardSubtype.Omen) ? InsetKind.Omen : InsetKind.Adventure,
+            Face = inset,
+        };
+    }
 }
