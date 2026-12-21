@@ -30,7 +30,7 @@ public sealed class CastFromHandKeywordGrantFamily : WholeLineFamily, IAbilitySo
         : base(FamilyName, "CR 601.2i", "CR 604.1", "CR 109.5", "CR 702.85a", "CR 702.85c", "CR 707.10") =>
         Info = Info with
         {
-            Item = "Majik-Gaming/majik.project#349503720",
+            Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349503720",
             Form = ProofForm.Scenarios,
             Exclusions =
             [
