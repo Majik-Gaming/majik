@@ -590,6 +590,12 @@ Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv	Majik.Core.Ap
 Majik.Core.Api.Tests/Families/TriggeredLineGames.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	real games of every triggered line
 Majik.Core/CardText/Families/TriggeredLinePartition.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	discovered partitions stay paired with their own games
 Majik.Core/CardText/Families/TriggeredPartitions/**	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	reserved trigger shapes and mutations still use the shared audit
+Majik.Core/CardText/Families/TargetedGoadEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.TargetedGoadReaderTests	-	Exact embedded wording and trigger source writer
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackGoadPartition.cs	Majik.Core.Tests	class	CardText.Families.TargetedGoadReaderTests	-	Rejects unproved frame variants
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackGoadPartition.cs	Majik.Core.Api.Tests	class	Families.TargetedGoadInAGameTests	-	Real entry and declarations with ordinary target legality
+Majik.Core/Definitions/Effects/Goad.cs	Majik.Core.Api.Tests	class	Families.TargetedGoadInAGameTests	-	Goad only the chosen target in the firing
+Majik.Core/Definitions/Effects/Goad.cs	Majik.Core.Api.Tests	class	GoadReplayTests	-	Replay preserves the target and goader
+Majik.Core.Tests/Definitions/Cases/EffectDefGoadCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discovered targeted goad record case
 Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageTokensReaderTests	-	the scoped combat hit is the antecedent of the counted token effect
 Majik.Core/CardText/Families/TriggeredPartitions/CombatDamageTokensPartition.cs	Majik.Core.Tests	class	CardText.Families.CombatDamageTokensReaderTests	-	read and write both printed damage-counted Treasure lines
 Majik.Core/CardText/Families/TriggeredPartitions/CombatDamageTokensPartition.cs	Majik.Core.Api.Tests	class	Families.CombatDamageTokensInAGameTests	6.558	damage-counted Treasure partition proof games
