@@ -1,4 +1,4 @@
 card	line	proved by	text
 Temple of the False God	hash	6cb0e21c42cbbbe3	
-Temple of the False God	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost, LandCountManaInAGameTests.OnlyAFifthControlledLandEnablesThePrintedActivation	(no mana cost) Land
+Temple of the False God	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Temple of the False God	1	LandCountManaInAGameTests.OnlyAFifthControlledLandEnablesThePrintedActivation, family:land-count-mana(CC;5)	{T}: Add {C}{C}. Activate only if you control five or more lands.

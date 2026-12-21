@@ -37,7 +37,6 @@ public sealed class LandCountManaInAGameTests(ITestOutputHelper output)
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    [Validates(Temple, 0)]
     [Validates(Temple, 1)]
     public async Task OnlyAFifthControlledLandEnablesThePrintedActivation(int seats)
     {
