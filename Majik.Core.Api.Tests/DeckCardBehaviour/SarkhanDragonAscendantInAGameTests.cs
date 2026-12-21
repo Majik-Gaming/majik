@@ -31,7 +31,6 @@ public sealed class SarkhanDragonAscendantInAGameTests
     [Theory]
     [InlineData(true)]
     [InlineData(false)]
-    [Validates(Sarkhan, 0)]
     [Validates(Sarkhan, 1)]
     public async Task CastingSarkhanCanBeholdOneDragonFromEitherZone(bool revealHand)
     {

@@ -134,8 +134,10 @@ public sealed class EntersTriggerLookBackInventoryTests
             .Any(line => counters.ParametersOf(row, line.RecordText)?.StartsWith(
                 PutCountersOnTargetFamily.EntersFiltered + ";", StringComparison.Ordinal) == true);
         string[] board = needsExtraTarget ? [.. Lands, .. Board, "Universal Automaton"] : [.. Lands, .. Board];
+        string[] hand = row.OracleText?.Contains("you may behold a Dragon.", StringComparison.Ordinal) == true
+            ? [name, Bounce, .. Hand, "Dragon Whelp"] : [name, Bounce, .. Hand];
         var t = LiveTable.Create(
-            new Seat(Hand: [name, Bounce, .. Hand], Battlefield: board, Graveyard: Graveyard, Library: Library),
+            new Seat(Hand: hand, Battlefield: board, Graveyard: Graveyard, Library: Library),
             new Seat(Hand: Hand, Battlefield: [.. Lands, .. Board], Graveyard: Graveyard, Library: Library));
         var card = t.In(t.Alice, ZoneType.Hand, name);
         var bounce = t.In(t.Alice, ZoneType.Hand, Bounce);
