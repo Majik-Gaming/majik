@@ -115,7 +115,10 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification
             ? $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)}) {{ While = {qualification} }}" : null,
-        TriggerDef.ObjectAttacks t => writer.Filter(t.What) is { } attacker ? $"new TriggerDef.ObjectAttacks({attacker})" : null,
+        TriggerDef.ObjectAttacks t => writer.Filter(t.What) is { } attacker
+            ? t is { Whose: TriggerPlayer.You, Goaded: false } ? $"new TriggerDef.ObjectAttacks({attacker})"
+                : $"new TriggerDef.ObjectAttacks({attacker}, TriggerPlayer.{t.Whose}, Goaded: {(t.Goaded ? "true" : "false")})"
+            : null,
         TriggerDef.EntersOrDiesSelf t => $"new TriggerDef.EntersOrDiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.EntersOrAttacksSelf t => $"new TriggerDef.EntersOrAttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksOrBlocksSelf t => $"new TriggerDef.AttacksOrBlocksSelf({writer.Self(t.PrintedReference)})",
