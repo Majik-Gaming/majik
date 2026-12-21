@@ -1,5 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Layers;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -10,6 +12,39 @@ namespace Majik.Core.Tests.TargetingGuards;
 
 public sealed class TriggeringPlayerTargetTests
 {
+    [Theory]
+    [InlineData("Karn, Scion of Urza", true)]
+    [InlineData("Sol Ring", false)]
+    public void TypeLossExcludesThePermanentFromBothOffersAndResolution(string name, bool walker)
+    {
+        using var game = new TestGame();
+        var card = (Permanent)game.Place(game.Bob, name);
+        var spec = walker ? TargetSpec.PlaneswalkerThatPlayerControls : TargetSpec.ArtifactThatOpponentControls;
+        var chooser = new TargetChooser(game.Alice) { ThatPlayer = game.Bob };
+        var context = game.Context(game.Alice);
+        TargetEvaluator.Candidates(spec, context, chooser).Should().Equal(card);
+        var held = HeldTarget.Take(card);
+
+        // CR 613.1d, 608.2b. The same permanent is now just an Elk.
+        game.Services.Effects.Register(new DefinedEffect(
+            ContinuousEffectDef.Of(Selector.Source, new LayerPart.Type(TypeChange.SetCreatureForm(CardSubtype.Elk))),
+            Layer.Type, card));
+        CurrentTypes.HasType(card, CardType.Creature).Should().BeTrue();
+        TargetEvaluator.Candidates(spec, context, chooser).Should().BeEmpty();
+        TargetEvaluator.StillLegal(spec, held, context, chooser).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ATransformedPlaneswalkerIsEligible()
+    {
+        using var game = new TestGame();
+        var ral = (Creature)game.Place(game.Bob, "Ral, Monsoon Mage // Ral, Leyline Prodigy");
+        ral.MdfcState!.Transform();
+        var chooser = new TargetChooser(game.Alice) { ThatPlayer = game.Bob };
+        TargetEvaluator.Candidates(TargetSpec.PlaneswalkerThatPlayerControls, game.Context(game.Alice), chooser)
+            .Should().Equal(ral);
+    }
+
     [Fact]
     public void EachFiringOffersOnlyTheDamagedPlayersArtifacts()
     {
