@@ -113,6 +113,19 @@ internal static class EarlierRecordCases
     internal sealed class EffectDefModalCase : RecordCase<EffectDef.Modal>
     {
         protected override EffectDef.Modal Make() => new EffectDef.Modal(1, 1, Seq.Of(Mode("a"), Mode("b", "target Pirate")));
+
+        internal override IEnumerable<object> Different() =>
+            [new EffectDef.Modal(1, 2, Seq.Of(Mode("a"), Mode("b", "target Pirate"))),
+             new EffectDef.Modal(1, 2, Seq.Of(Mode("a"), Mode("b", "target Pirate")), new ModeLimit(new ConditionDef.MaxSpeed(), 1))];
+    }
+
+    internal sealed class ModeLimitCase : RecordCase<ModeLimit>
+    {
+        protected override ModeLimit Make() => new(new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant)), 1);
+
+        internal override IEnumerable<object> Different() =>
+            [new ModeLimit(new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant)), 2),
+             new ModeLimit(new ConditionDef.MaxSpeed(), 1)];
     }
 
     internal sealed class AffectedThisObjectCase : RecordCase<Affected.ThisObject>

@@ -130,6 +130,14 @@ for the resolution instructions separately. A rules copy retains the
 printed protection (CR 707.10). A grant consumed by the next successful cast
 or paid for during casting applies only to the original spell.
 
+A typed modal spell whose largest number of modes depends on the game ("If you control a
+commander as you cast this spell, you may choose both instead") holds a `ModeLimit`: a condition
+and the most that can be chosen while it does not hold. `AnnounceChoices` judges it once, for the
+caster, as the modes are announced (CR 601.2b, 700.2); `SpellDefinition.MaxModes` stays the printed
+maximum. A spell being cast is no permanent, so the condition is asked with
+`ConditionDef.HoldsFor(player, spell)`. A kind of condition that asks only about players and what
+they control says so with `AsksOnlyPlayers`; any other is refused when the definition is built.
+
 At resolution, `ChosenModes.InPrintedOrder` selects the announced modes that count
 and returns them in printed order (CR 608.2c, 700.2d). The spell program retains the
 announced mode indices, and each occurrence keeps the corresponding target positions

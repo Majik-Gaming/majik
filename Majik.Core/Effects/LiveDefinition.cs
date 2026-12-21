@@ -58,6 +58,19 @@ internal static class LiveDefinition
     /// not "another" with only such kinds (#6301).</summary>
     public static bool ReadsTheSource(ObjectFilter filter) => !ReadsNoSource(filter) && !LeavesTheSourceOut(filter);
 
+    /// <summary>Whether a filter can be read where there is no source object at all, only a player: it reads nothing of a
+    /// source, not even that an object is "another".</summary>
+    public static bool NeedsNoSource(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And f => NeedsNoSource(f.A) && NeedsNoSource(f.B),
+        ObjectFilter.Or f => NeedsNoSource(f.A) && NeedsNoSource(f.B),
+        ObjectFilter.Not f => NeedsNoSource(f.A),
+        ObjectFilter.WithAttached f => NeedsNoSource(f.Attachment),
+        ObjectFilter.IsCommander or ObjectFilter.OwnedByTheController or ObjectFilter.ControlledByYou
+            or ObjectFilter.ControlledByAnOpponent => true,
+        _ => ReadsNoSource(filter),
+    };
+
     // Whether what a filter says of an object is the same whichever effect's source is asking. A kind not listed here is
     // taken to read the source.
     private static bool ReadsNoSource(ObjectFilter filter) => filter switch
