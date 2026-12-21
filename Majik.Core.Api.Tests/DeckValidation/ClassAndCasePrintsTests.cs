@@ -6,6 +6,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Tokens;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -52,6 +53,7 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
                 wrong.AddRange(structure.FacesNotBuilt.Select(f => $"{row.Name}: no face {f}"));
 
                 var face = card.PrintedDefinition!.Faces.Single();
+                Check(card.PrintedDefinition.Layout == row.Print.Layout, "layout differs");
                 var printed = face.Printed.OracleText!.Split('\n')
                     .Select(l => Reminder().Replace(l, "").Trim()).Where(l => l.Length > 0).ToArray();
                 // The definition's lines, each with the section it is in: "" is the top section.
@@ -88,6 +90,8 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
 
                 if (row.Layout == "class")
                 {
+                    Check(data.Select(d => d.Frame.SourceParagraph!.Value.Number).SequenceEqual(Enumerable.Range(1, printed.Length)),
+                        "source paragraph numbers differ");
                     var levels = face.Abilities.OfType<ClassLevelDef>().ToArray();
                     Check(levels.Select(l => l.Level).SequenceEqual([2, 3]), "levels differ");
                     var state = card.ClassState!;
@@ -107,6 +111,21 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
                 }
 
                 var abilities = data.Where(d => d.Frame is not ClassLevelDef).ToArray();
+                var triggers = abilities.Where(d => d.Frame is TriggeredAbilityDef).ToArray();
+                if (row.Name == "Alchemist's Talent")
+                {
+                    Check(triggers is [{ Section: "", Frame: TriggeredAbilityDef
+                    {
+                        When: TriggerDef.EntersSelf { PrintedReference: "this Class" },
+                        Effect: EffectDef.CreatePredefinedTokens
+                        {
+                            Count: QuantityDef.Fixed { Value: 2 }, Tapped: true, Investigate: false,
+                        } tokens,
+                        SourceParagraph: { Number: 1 },
+                    } }] && tokens.Token == PredefinedToken.Treasure, "printed Treasure entry differs");
+                }
+                else
+                    Check(triggers.Length == 0, "unexpected newly read section trigger");
                 var unread = abilities.Count(d => d.Frame is UnreadSectionLineDef or CaseToSolveDef { Condition: null });
                 lines += abilities.Length;
                 read += abilities.Length - unread;
