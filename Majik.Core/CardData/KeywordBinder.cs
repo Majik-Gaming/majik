@@ -146,14 +146,17 @@ public static class KeywordBinder
         foreach (var name in listed)
         {
             if (KeywordNames.TryCanonical(name, out var printed)
-                && !IsBoundByNumber(printed) && !BloodthirstReplacement.IsKeyword(printed))
+                && !NeedsPrintedDetails(printed))
                 result.Add(new PrintedKeyword(printed, null, null));
         }
         // The keyword-name list has neither the number nor reliable occurrence counts.
         result.AddRange(PrintedKeywordLines.Parse(entity.OracleText)
-            .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k)));
+            .Where(k => IsBoundByNumber(k.Name) || IsBloodthirst(k) || k is { Name: Myriad.Keyword, Parameter: null }));
         return result;
     }
+
+    private static bool NeedsPrintedDetails(string name) =>
+        IsBoundByNumber(name) || BloodthirstReplacement.IsKeyword(name) || name == Myriad.Keyword;
 
     public static void Bind(ICard card, CardEntity entity, Player controller,
         ContinuousEffectsService? effects = null)
@@ -172,6 +175,7 @@ public static class KeywordBinder
         List<PrintedKeyword>? numbered = null;
         if (card is Permanent permanent) BindBloodthirst(permanent, printedKeywords, controller);
         var prowessCount = 0;
+        var myriadCount = 0;
         foreach (var kw in printedKeywords)
         {
             // CR 702.178a — the printed paragraph is the static grant that builds
@@ -221,7 +225,16 @@ public static class KeywordBinder
             // of Nightmares is a planeswalker).
             if (card is Permanent ninja) BindNinjutsu(ninja, controller, kw);
 
-            if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
+            if (kw.Name == Myriad.Keyword) myriadCount += kw.Parameter is null ? 1 : 0;
+            else if (kw.Name != ProwessFactory.Keyword) BindKeywordTrigger(card, kw, controller);
+        }
+        if (myriadCount > 0 && BuiltCard.AsCreature(card) is { } myriadBearer)
+        {
+            // CR 702.116b. Each printed instance is a separate ability.
+            if (myriadBearer.Controller is null) myriadBearer.SetController(controller);
+            var existing = card.Abilities.OfType<TriggeredAbility>().Count(t => t.KeywordName == Myriad.Keyword);
+            for (var i = existing; i < myriadCount; i++)
+                card.AddAbility(KeywordTriggers.Build(Myriad.Keyword, myriadBearer, controller));
         }
         if (numbered is not null && card is Permanent numberedBearer)
             BindNumbered(numberedBearer, numbered, controller, effects, bindMarkers: true);
