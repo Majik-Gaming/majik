@@ -162,6 +162,11 @@ public partial class ZoneService
         Player? controller = null, bool entersTapped = false, (CounterType Type, int Amount)? entersWith = null, AuraEntry? auraEntry = null, bool entersFlipped = false) =>
         MoveCardAsync(card, fromZone, toZone, ctx, controller, entersTapped, entersWith, auraEntry, entersFlipped, castX: null);
 
+    internal ValueTask MoveWithCommittedEntryAsync(Permanent card, ZoneType fromZone, ObjectRef origin, ResolutionContext ctx,
+        Player controller, bool tapped, Action<Permanent, ObjectRef>? onCommittedEntry) =>
+        MoveCardAsync(card, fromZone, ZoneType.Battlefield, ctx, controller, tapped, entersWith: null,
+            auraEntry: null, entersFlipped: false, castX: null, onCommittedEntry, origin);
+
     internal ValueTask MoveResolvedSpellAsync(Spells.ISpell spell, ZoneType destination, ResolutionContext ctx, AuraEntry? attachment) =>
         MoveCardAsync(spell.Card, spell.Card.Zone, destination, ctx,
             destination == ZoneType.Battlefield ? spell.Controller : null, false, null, attachment, false,
@@ -171,7 +176,7 @@ public partial class ZoneService
     private ValueTask MoveCardAsync(
         ICard card, ZoneType fromZone, ZoneType toZone, ResolutionContext ctx,
         Player? controller, bool entersTapped, (CounterType Type, int Amount)? entersWith, AuraEntry? auraEntry, bool entersFlipped,
-        int? castX, Action<Permanent, ObjectRef>? onCommittedEntry = null)
+        int? castX, Action<Permanent, ObjectRef>? onCommittedEntry = null, ObjectRef? origin = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         card = Revealed(card);
@@ -182,7 +187,8 @@ public partial class ZoneService
             EntersFlipped = entersFlipped,
             CastX = castX,
         }, fromZone);
-        return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync([new(intent) { OnCommittedEntry = onCommittedEntry }], ctx);
+        return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync(
+            [new(intent) { OnCommittedEntry = onCommittedEntry }], ctx, singleOrigin: origin);
     }
 
     private ZoneMoveIntent? IntentFor(ZoneMove move, ZoneType from, bool completingLibraryCast = false)

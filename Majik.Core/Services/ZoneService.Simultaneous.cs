@@ -236,12 +236,12 @@ public partial class ZoneService
     /// them commit, are announced as one event, and the returns that event causes are made.
     /// </summary>
     private async ValueTask MoveTogetherAsync(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx,
-        bool returning = false, Action? beforeCommit = null, MoveReports? reports = null)
+        bool returning = false, Action? beforeCommit = null, MoveReports? reports = null, ObjectRef? singleOrigin = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (_simultaneous is { Batch: not null } preparing)
         {
-            preparing.Include(moves, ctx, beforeCommit);
+            preparing.Include(moves, ctx, beforeCommit, singleOrigin: singleOrigin);
             return;
         }
         if (_simultaneous is not null)
@@ -256,7 +256,8 @@ public partial class ZoneService
             return;
         }
 
-        var stamps = reports?.Originals ?? StampsOf(moves);
+        // A single offered entry can already name its object before any owed returns drain (CR 400.7).
+        var stamps = reports?.Originals ?? (singleOrigin is { } held ? [held] : StampsOf(moves));
         var answers = new EntryAnswers();
         while (true)
         {
@@ -613,7 +614,7 @@ public partial class ZoneService
         // CR 614.6. A replacement can add objects whose own entry choices cannot be known
         // by the original producer. Prepare those inputs on the same board before matching.
         public void Include(IReadOnlyList<PlannedMove> moves, ResolutionContext ctx, Action? prepared, bool synchronous = false,
-            IReadOnlyCollection<Player>? faceDownLookers = null)
+            IReadOnlyCollection<Player>? faceDownLookers = null, ObjectRef? singleOrigin = null)
         {
             var parent = Batch!.Preparing;
             var stamps = new ObjectRef?[moves.Count];
@@ -621,7 +622,7 @@ public partial class ZoneService
             {
                 var physical = MoveIdentity(moves[i].Intent.Card);
                 Batch.ValidateContribution(physical);
-                stamps[i] = (physical as Card)?.Ref;
+                stamps[i] = singleOrigin ?? (physical as Card)?.Ref;
             }
             var first = Batch.AddContributions(parent.Contribution, Math.Max(1, moves.Count), synchronous, faceDownLookers);
             var input = new Contribution(moves, stamps, ctx, parent, first, prepared);

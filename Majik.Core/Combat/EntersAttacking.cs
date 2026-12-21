@@ -88,7 +88,7 @@ public static class EntersAttacking
                     var legal = CombatDeclarationRules.LegalDefenders(copy.Controller, [opponent], includeBattles: false);
                     if (legal.Count == 0) continue;
                     var offered = legal.ToDictionary(candidate => candidate, candidate => AttackTarget.From(candidate)!.Value);
-                    var choice = await ChooseDefenderAsync(ctx, copy.Controller, copy.Token, legal).ConfigureAwait(false);
+                    var choice = await ChooseDefenderAsync(ctx, copy.Controller, copy.Token.Name, legal).ConfigureAwait(false);
                     defenders.Add(copy.Token, new(opponent, choice, offered[choice]));
                 }
             }
@@ -111,6 +111,63 @@ public static class EntersAttacking
         if (committed.Count > 0)
             ExileAtEndOfCombat(ctx, source, controller, About.Objects(committed));
     }
+
+    /// <summary>CR 508.4. Move an existing object through the awaited entry pipeline and join
+    /// combat at commitment, before entry observers read the creature's state.</summary>
+    internal static async ValueTask PutAsync(ResolutionContext ctx, Permanent card, ZoneType from,
+        Player controller, bool tapped = true, object? defender = null)
+    {
+        var origin = card.Ref;
+        var zones = ResolvingGame.Zones(ctx, ZoneServiceRegistry.Get(controller));
+        if (zones is null || from == ZoneType.Battlefield || !CanMove()) return;
+
+        Action<Permanent, ObjectRef>? onEntry = null;
+        if (CombatStatus.Of(controller) is { } combat && combat.AttackingPlayerId == controller.Id)
+        {
+            var validator = new CombatValidator();
+            var chosen = defender is null ? await ChooseAsync().ConfigureAwait(false) : DestinationOf(defender);
+            if (chosen is { } destination)
+                onEntry = (entrant, _) =>
+                {
+                    if (ReferenceEquals(CombatStatus.Of(entrant), combat) && CanJoin(entrant, combat)
+                        && DestinationOf(destination.Defender) == destination)
+                        combat.PutAttacking(entrant, destination.Target);
+                };
+
+            async ValueTask<EntryDestination?> ChooseAsync()
+            {
+                while (CanMove() && ReferenceEquals(CombatStatus.Of(controller), combat))
+                {
+                    var offered = new Dictionary<object, EntryDestination>(ReferenceEqualityComparer.Instance);
+                    foreach (var candidate in CombatDeclarationRules.LegalDefenders(controller, combat.Game.Players))
+                        if (DestinationOf(candidate) is { } target) offered.Add(candidate, target);
+                    if (offered.Count == 0) return null;
+
+                    // Only the deciding player needs the context for an entry from a private zone.
+                    var choice = await ChooseDefenderAsync(ctx, controller, "The entering creature", offered.Keys.ToArray())
+                        .ConfigureAwait(false);
+                    if (offered.TryGetValue(choice, out var held) && DestinationOf(choice) == held) return held;
+                }
+                return null;
+            }
+
+            EntryDestination? DestinationOf(object choice)
+            {
+                if (DefendingPlayerOf(choice) is not { } opponent || !combat.Game.Players.Contains(opponent)
+                    || !validator.CanAttackPlayer(opponent, controller)) return null;
+                if (choice is Permanent permanent && (permanent.Zone != ZoneType.Battlefield
+                    || (!permanent.IsBattle && !validator.CanAttackPlaneswalker(permanent, controller)))) return null;
+                return AttackTarget.From(choice) is { } target ? new EntryDestination(choice, target) : null;
+            }
+        }
+
+        if (CanMove())
+            await zones.MoveWithCommittedEntryAsync(card, from, origin, ctx, controller, tapped, onEntry).ConfigureAwait(false);
+
+        bool CanMove() => !controller.HasLost && card.Zone == from && TrackedObject.StillNames(card, origin);
+    }
+
+    private readonly record struct EntryDestination(object Defender, AttackTarget Target);
 
     private readonly record struct ChosenDefender(Player Opponent, object Choice, AttackTarget Target)
     {
@@ -206,7 +263,7 @@ public static class EntersAttacking
         }
         else if (legal.Count > 0)
         {
-            defender = await ChooseDefenderAsync(ctx, attackingPlayer, permanent, legal)
+            defender = await ChooseDefenderAsync(ctx, attackingPlayer, permanent.Name, legal)
                 .ConfigureAwait(false);
         }
         if (AttackTarget.From(defender) is not { } target) return;
@@ -221,7 +278,7 @@ public static class EntersAttacking
         CreatureAttacksEvent.DefendingPlayerOf(defender);
 
     private static async ValueTask<object> ChooseDefenderAsync(
-        ResolutionContext ctx, Player controller, Permanent permanent, IReadOnlyList<object> legal)
+        ResolutionContext ctx, Player controller, string entrant, IReadOnlyList<object> legal)
     {
         if (legal.Count == 1 || ctx.DecisionsOf(controller) is not { } decisions) return legal[0];
         var chosen = await decisions.Ask(
@@ -230,7 +287,7 @@ public static class EntersAttacking
                 ctx.Game,
                 new ChoiceRequest(
                     ChoiceKind.PickOne,
-                    $"{permanent.Name} enters attacking: choose what it attacks",
+                    $"{entrant} enters attacking: choose what it attacks",
                     Min: 1, Max: 1, Candidates: legal)),
             ctx.Ct).ConfigureAwait(false);
         return chosen[0];
