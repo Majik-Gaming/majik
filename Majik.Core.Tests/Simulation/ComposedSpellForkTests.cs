@@ -14,6 +14,7 @@ using Spell = Majik.Core.Spells.Spell;
 
 namespace Majik.Core.Tests.Simulation;
 
+[Trait("Category", "Guard")]
 public sealed class ComposedSpellForkTests
 {
     [Theory]
