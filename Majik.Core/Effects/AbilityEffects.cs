@@ -152,11 +152,13 @@ public static class AbilityEffects
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(ability);
         // CR 400.7a: these grants to a permanent spell follow it onto the battlefield.
-        var tracking = target.Zone == Zones.ZoneType.Stack
-            && ability.Def is AbilityDef.Keyword keyword
-            && (BloodthirstReplacement.IsKeyword(keyword.Name) || UnleashReplacement.IsKeyword(keyword.Name)
-                || RiotReplacement.IsKeyword(keyword.Name))
-            ? ObjectTracking.NextBattlefieldObject : ObjectTracking.ThisObject;
+        var tracking = ObjectTracking.ThisObject;
+        if (target.Zone == Zones.ZoneType.Stack && ability.Def is AbilityDef.Keyword keyword)
+        {
+            if (RiotReplacement.IsKeyword(keyword.Name)) tracking = ObjectTracking.CommittedSpell;
+            else if (BloodthirstReplacement.IsKeyword(keyword.Name) || UnleashReplacement.IsKeyword(keyword.Name))
+                tracking = ObjectTracking.NextBattlefieldObject;
+        }
         return Gains(target, new AbilityGrant(ability) { Triggers = triggers }, untilEndOfTurn, tracking);
     }
 

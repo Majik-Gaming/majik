@@ -218,6 +218,7 @@ public sealed partial class SkarrganHellkiteInAGameTests
         game.Services.Effects.Register(committed
             ? AbilityEffects.GrantUntilEndOfTurn(creature, "Riot", ObjectTracking.CommittedSpell)
             : AbilityEffects.Gains(creature, GrantedAbility.Keyword("Riot"), untilEndOfTurn: false));
+        Assert.True(creature.HasEffectiveKeyword("Riot"));
         bool[] choices = second is bool value ? [first, value] : [first];
         foreach (var choice in choices)
             game.Script(you).QueueYesNo(choice);
@@ -250,6 +251,36 @@ public sealed partial class SkarrganHellkiteInAGameTests
         Assert.Equal(copyChoices, answers);
         Assert.Equal(hasPrintedRiot, creature.HasEffectiveKeyword("Riot"));
         Assert.False(CombatAbilities.HasHaste(creature));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GrantedRiotIsVisibleBesideOrbHasteOnTheStackAndAppliesOnEntry(bool committed)
+    {
+        using var game = new TestGame(playersGame: true);
+        var you = game.Alice;
+        var orb = (Permanent)game.Place(you, "Carnelian Orb of Dragonkind");
+        await CarnelianOrbInAGameTests.Tap(game, you, orb);
+        var creature = (Permanent)game.Place(you, "Universal Automaton", ZoneType.Hand);
+        Assert.True(await game.CastAsync(you, creature));
+        var spell = Assert.Single(game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>());
+        Assert.Contains(spell.ManaSpent.Units, unit => unit.Source == orb.Ref);
+        Assert.False(creature.HasEffectiveKeyword("Riot"));
+        if (committed)
+            EffectDef.GrantKeywords.GrantToCommittedSpell(game.Services.Effects, creature, "Riot");
+        else
+            game.Services.Effects.Register(AbilityEffects.Gains(creature, GrantedAbility.Keyword("Riot"), untilEndOfTurn: false));
+
+        var keywords = StateSnapshotter.SnapshotStackObjectCore(spell, game.Bob).Card!.KeywordDetails!;
+        Assert.Contains(keywords, keyword => keyword.Name == "Haste");
+        Assert.Contains(keywords, keyword => keyword.Name == "Riot");
+        Assert.True(creature.HasEffectiveKeyword("Riot"));
+        game.Script(you).QueueYesNo(true);
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, creature.Zone);
+        Assert.Equal(1, creature.Counters.Count(CounterType.PlusOnePlusOne));
+        Assert.True(CombatAbilities.HasHaste(creature));
     }
 
     [Theory]
