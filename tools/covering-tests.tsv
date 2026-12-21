@@ -931,6 +931,12 @@ Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Defi
 Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	Rebuild the retained color when a permanent or token copies the source
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay an action that copies an announced trigger
+Majik.Core/Game/ModalTargetLayout.cs	Majik.Core.Tests	class	CardData.SpellTemplates.ModalChooseOneTargetSlotTests	-	CR 700.2c: spell target slots retain their printed positions
+Majik.Core/Game/ModalTargetLayout.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	Project 349587960: independent requests and empty slots for unchosen modes
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TerritorialKavuInAGameTests	-	CR 603.3c: preserve the legacy modal trigger target slot
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 603.3d: fork the targets of the exact announced mode
+Majik.Core/Targeting/TargetChange.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 707.10c: permitted retarget uses the copy's chosen mode
+Majik.Core/Targeting/TargetEvaluator.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 608.2b: recheck targets in the chosen mode's slots
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader

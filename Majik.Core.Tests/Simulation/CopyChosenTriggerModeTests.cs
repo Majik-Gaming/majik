@@ -1,15 +1,19 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Stack;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -18,6 +22,274 @@ namespace Majik.Core.Tests.Simulation;
 
 public sealed class CopyChosenTriggerModeTests
 {
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task WaitingCombatTriggersChooseAndRecheckTargetsForTheirOwnDamagedPlayer(bool reverse)
+    {
+        using var game = NewGame(fourthSeat: true);
+        var bobRing = (Permanent)game.Place(game.Bob, "Sol Ring");
+        var carolRing = (Permanent)game.Place(game.Carol, "Sol Ring");
+        var source = PlaceCombatSource(game);
+        (Player Player, int Amount, Permanent Ring)[] hits =
+            [(game.Bob, 3, bobRing), (game.Carol, 7, carolRing)];
+        if (reverse) Array.Reverse(hits);
+        var targeted = game.Record<TargetsChosenEvent>();
+        using (game.Game.EnterScope())
+        {
+            foreach (var (player, amount, ring) in hits)
+            {
+                game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, player, amount));
+                game.Script(game.Alice).QueueMode(1);
+                game.Script(game.Alice).QueueTargets([ring]);
+            }
+        }
+        await Announce(game);
+
+        var entries = game.Services.Stack.TargetableEntries().OfType<StackEntry>().ToArray();
+        entries.Should().HaveCount(2);
+        targeted.Select(e => ((Target)e.Targets.Single()).TargetObject).Should().Equal(hits.Select(hit => hit.Ring));
+        for (var i = 0; i < entries.Length; i++)
+        {
+            var firing = (TriggeredAbility)entries[i].Object;
+            firing.TriggeringAmount.Should().Be(hits[i].Amount);
+            firing.TriggeringPlayer.Should().BeSameAs(hits[i].Player);
+            firing.ModeOfEntry(entries[i].Id)!.Value.Choice.Should().Equal(1);
+            var slots = firing.HeldTargetsForChange.Slots;
+            slots.Should().HaveCount(3);
+            slots[0].Should().BeEmpty();
+            slots[1].Should().ContainSingle().Which.Chosen.Should().BeSameAs(hits[i].Ring);
+            slots[2].Should().BeEmpty();
+            targeted[i].StackObject.Should().BeSameAs(firing);
+            var prompt = game.Script(game.Alice).TargetRequestsSeen[i];
+            prompt.LegalCandidates.Should().Equal(hits[i].Ring);
+            prompt.RequirementCount.Should().Be(1);
+        }
+        var wrongEntry = new StackEntry(entries[0].Object, entries[1].Id);
+        var copyWrongEntry = () => OntoTheStack.CopyTriggeredMode(game.Services.Stack, wrongEntry, game.Alice, game.Services.EventBus);
+        copyWrongEntry.Should().Throw<InvalidOperationException>();
+        TriggerProgram.Select((TriggeredAbility)wrongEntry.Object, TriggerSite.StackSupplied, wrongEntry.Id)
+            .Should().Be(TriggerCarry.Unsupported);
+
+        game.Services.Effects.Register(ControlEffects.Gain(carolRing, game.Bob));
+        await game.ResolveAsync();
+        bobRing.Zone.Should().Be(ZoneType.Graveyard);
+        carolRing.Zone.Should().Be(ZoneType.Battlefield);
+        targeted.Should().HaveCount(2);
+        Outcome(game.Alice).Should().Be((20, 0));
+    }
+
+    [Theory]
+    [InlineData(false, 1, 0)]
+    [InlineData(true, 0, 0)]
+    [InlineData(true, 1, 1)]
+    public async Task AnEntryModeOffersOnlyLegalModesAndCollectsOnlyTheChosenTargets(bool artifact, int mode, int targetCount)
+    {
+        using var game = NewGame();
+        var ring = artifact ? game.Place(game.Bob, "Sol Ring") : null;
+        var source = await EnterWithModes(game, new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Put a +1/+1 counter on this creature.", default,
+                new EffectDef.PutCounters(new Affected.ThisObject(), CounterType.PlusOnePlusOne, 1)),
+            DestroyArtifact(TargetSpec.Artifact()))));
+        var script = game.Script(game.Alice);
+        script.QueueMode(mode);
+        if (targetCount > 0) script.QueueTargets([ring!]);
+        var targeted = game.Record<TargetsChosenEvent>();
+        await Announce(game);
+
+        var firing = (TriggeredAbility)game.Services.Stack.Top!;
+        firing.ModeOfEntry(firing.Id)!.Value.Choice.Should().Equal(targetCount);
+        firing.HeldTargetsForChange.Slots.Select(slot => slot.Count).Should().Equal(0, targetCount);
+        script.TargetRequestsSeen.Should().HaveCount(targetCount);
+        targeted.Should().HaveCount(targetCount);
+        await game.ResolveAsync();
+
+        source.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1 - targetCount);
+        if (ring is not null) ring.Zone.Should().Be(targetCount == 1 ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task NoLegalModeLeavesNoFiringOrTargetAnnouncement()
+    {
+        using var game = NewGame();
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(DestroyArtifact(TargetSpec.Artifact()),
+            new ModeDef("Destroy target land.", Seq.Of(TargetSpec.Land()), new EffectDef.Destroy(new Affected.Target(0)))));
+        await EnterWithModes(game, modes);
+        var added = game.Record<StackObjectAddedEvent>();
+        var targeted = game.Record<TargetsChosenEvent>();
+        await Announce(game);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
+        game.Services.Triggers.PendingCount.Should().Be(0);
+        game.Script(game.Alice).TargetRequestsSeen.Should().BeEmpty();
+        added.Should().BeEmpty();
+        targeted.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task ChoosingZeroOptionalTargetsStillResolvesTheMode()
+    {
+        using var game = NewGame();
+        game.Place(game.Bob, "Sol Ring");
+        var optional = new ModeDef("Destroy up to one target artifact, then draw a card.",
+            Seq.Of(TargetSpec.Artifact().UpTo(1)),
+            new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Destroy(new Affected.Target(0)), Choice().Modes[1].Effect)));
+        await EnterWithModes(game, new EffectDef.Modal(1, 1, Seq.Of(Choice().Modes[0], optional)));
+        game.Script(game.Alice).QueueMode(1);
+        game.Script(game.Alice).QueueTargets([]);
+        var targeted = game.Record<TargetsChosenEvent>();
+        await Announce(game);
+        var firing = (TriggeredAbility)game.Services.Stack.Top!;
+        firing.HeldTargetsForChange.Slots.Select(slot => slot.Count).Should().Equal(0, 0);
+        targeted.Should().BeEmpty();
+        await game.ResolveAsync();
+        Outcome(game.Alice).Should().Be((20, 1));
+    }
+
+    [Fact]
+    public async Task AModeKeepsEachIndependentRequirementInItsOwnSlot()
+    {
+        using var game = NewGame();
+        var ring = game.Place(game.Bob, "Sol Ring");
+        var creature = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var both = new ModeDef("Destroy target artifact and target creature.", Seq.Of(TargetSpec.Artifact(), TargetSpec.Creature()),
+            new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Destroy(new Affected.Target(0)),
+                new EffectDef.Destroy(new Affected.Target(1)))));
+        await EnterWithModes(game, new EffectDef.Modal(1, 1, Seq.Of(Choice().Modes[0], both, Choice().Modes[1])));
+        var script = game.Script(game.Alice);
+        script.QueueMode(1);
+        script.QueueTargets([ring]);
+        script.QueueTargets([creature]);
+        await Announce(game);
+        script.TargetRequestsSeen.Select(r => (r.RequirementIndex, r.RequirementCount)).Should().Equal((0, 2), (1, 2));
+        var firing = (TriggeredAbility)game.Services.Stack.Top!;
+        firing.HeldTargetsForChange.Slots.Select(slot => slot.Count).Should().Equal(0, 1, 1, 0);
+
+        game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(creature, "Hexproof"));
+        await game.ResolveAsync();
+        ring.Zone.Should().Be(ZoneType.Graveyard);
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task CopiesKeepOrChangeTheTargetAndCarryTheExactChoiceThroughNestedForks(bool supplied)
+    {
+        using var game = NewGame(fourthSeat: true);
+        var ring = game.Place(game.Bob, "Sol Ring");
+        var other = game.Place(game.Bob, "Sol Ring");
+        game.Place(game.Carol, "Sol Ring");
+        var source = PlaceCombatSource(game);
+        var sourceObject = source.Ref;
+        using (game.Game.EnterScope())
+            game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, game.Bob, 7));
+        game.Services.Effects.Register(ControlEffects.Gain(source, game.Players[3]));
+        game.Script(game.Alice).QueueMode(1);
+        game.Script(game.Alice).QueueTargets([ring]);
+        await Announce(game);
+        game.Leave(source, ZoneType.Graveyard);
+
+        var stack = game.Services.Stack;
+        var original = stack.TargetableEntries().OfType<StackEntry>().Single();
+        var targeted = game.Record<TargetsChosenEvent>();
+        var kept = OntoTheStack.CopyTriggeredMode(stack, original, game.Carol, game.Services.EventBus);
+        var script = game.Script(game.Players[3]);
+        script.QueueTargets([other]);
+        var changed = await OntoTheStack.CopyTriggeredModeAsync(stack, original, game.Players[3], game.Services.EventBus,
+            game.Context(), AgentDecisions.Of(script));
+        script.TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().BeEquivalentTo([ring, other]);
+        targeted.Select(e => ((Target)e.Targets.Single()).TargetObject).Should().Equal(ring, other);
+        ((TriggeredAbility)original.Object).HeldTargetsForChange.Slots[1].Single().Chosen.Should().BeSameAs(ring);
+        original.Controller.Should().BeSameAs(game.Alice);
+
+        var fork = Fork(game.Game, supplied);
+        var child = Fork(fork.Game, !supplied);
+        foreach (var branch in new[] { fork, child })
+        {
+            branch.State.IsComplete.Should().BeTrue();
+            var entries = branch.Game.Services.Stack.TargetableEntries().OfType<StackEntry>().ToArray();
+            entries.Select(entry => entry.Id).Should().Equal(original.Id, kept.Id, changed.Id);
+            entries.Select(entry => entry.Controller.Id).Should().Equal(game.Alice.Id, game.Carol.Id, game.Players[3].Id);
+            var firings = entries.Select(entry => (TriggeredAbility)entry.Object).ToArray();
+            firings.Should().OnlyContain(firing => firing.TriggeringAmount == 7 && firing.TriggeringPlayer == branch.Game.Players[1]);
+            firings.Select(firing => firing.SourceObjectOf(firing.Id)).Should().OnlyContain(sourceRef => sourceRef == sourceObject);
+            firings.Select(firing => firing.ModeOfEntry(firing.Id)!.Value.Choice.Single()).Should().Equal(1, 1, 1);
+            firings.Select(firing => firing.HeldTargetsForChange.Slots[1].Single().Chosen).Should().Equal(
+                branch.State.CardMap[ring.InstanceId], branch.State.CardMap[ring.InstanceId], branch.State.CardMap[other.InstanceId]);
+        }
+
+        using (child.Driver.Open()) await child.Driver.PriorityRoundAsync();
+        child.State.CardMap[ring.InstanceId].Zone.Should().Be(ZoneType.Graveyard);
+        child.State.CardMap[other.InstanceId].Zone.Should().Be(ZoneType.Graveyard);
+        ring.Zone.Should().Be(ZoneType.Battlefield);
+        other.Zone.Should().Be(ZoneType.Battlefield);
+        await game.ResolveAsync();
+        ring.Zone.Should().Be(ZoneType.Graveyard);
+        other.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACopyCanKeepAStaleTargetWithoutAnnouncingAnObjectThatLeft(bool concede)
+    {
+        using var game = NewGame(fourthSeat: true);
+        var ring = (Permanent)game.Place(game.Bob, "Sol Ring");
+        var originalRef = ring.Ref;
+        var source = PlaceCombatSource(game);
+        using (game.Game.EnterScope())
+            game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, game.Bob, 3));
+        game.Script(game.Alice).QueueMode(1);
+        game.Script(game.Alice).QueueTargets([ring]);
+        await Announce(game);
+        var stack = game.Services.Stack;
+        var original = stack.TargetableEntries().OfType<StackEntry>().Single();
+        if (concede) game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        else
+        {
+            game.Leave(ring, ZoneType.Exile);
+            await game.EnterAsync(game.Bob, ring);
+        }
+
+        var targeted = game.Record<TargetsChosenEvent>();
+        var copy = OntoTheStack.CopyTriggeredMode(stack, original, game.Carol, game.Services.EventBus);
+        copy.HeldTargetsForChange.Slots[1].Single().Object.Should().Be(originalRef);
+        targeted.Should().BeEmpty();
+        await game.ResolveAsync();
+        if (!concede) ring.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task AReentrantCopyPublishesItsTargetsAgainstItsOwnEntry()
+    {
+        using var game = NewGame(fourthSeat: true);
+        var ring = game.Place(game.Bob, "Sol Ring");
+        var source = PlaceCombatSource(game);
+        using (game.Game.EnterScope())
+            game.Services.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, game.Bob, 3));
+        game.Script(game.Alice).QueueMode(1);
+        game.Script(game.Alice).QueueTargets([ring]);
+        await Announce(game);
+
+        var stack = game.Services.Stack;
+        var original = stack.TargetableEntries().OfType<StackEntry>().Single();
+        var targeted = game.Record<TargetsChosenEvent>();
+        TriggeredAbility? nested = null;
+        game.Services.EventBus.Subscribe<StackObjectAddedEvent>(added =>
+        {
+            if (added.StackObject.Controller == game.Carol)
+                nested = OntoTheStack.CopyTriggeredMode(stack, new StackEntry(added.StackObject, added.EntryId!.Value),
+                    game.Players[3], game.Services.EventBus);
+        });
+        var copy = OntoTheStack.CopyTriggeredMode(stack, original, game.Carol, game.Services.EventBus);
+
+        nested.Should().NotBeNull();
+        targeted.Select(e => (e.TargetingEntry!.Id, ((Target)e.Targets.Single()).TargetObject))
+            .Should().Equal((nested!.Id, ring), (copy.Id, ring));
+        await game.ResolveAsync();
+        ring.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
     [Theory]
     [InlineData(0, false)]
     [InlineData(1, false)]
@@ -393,6 +665,26 @@ public sealed class CopyChosenTriggerModeTests
     private static EffectDef.Modal Choice() => new(1, 1, Seq.Of(
         new ModeDef("Gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3))),
         new ModeDef("Draw a card.", default, new EffectDef.Draw(new QuantityDef.Fixed(1)))));
+
+    private static Permanent PlaceCombatSource(TestGame game)
+    {
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(Choice().Modes[0],
+            new ModeDef("Destroy target artifact that opponent controls.",
+                Seq.Of(TargetSpec.ArtifactThatOpponentControls), new EffectDef.Destroy(new Affected.Target(0))),
+            Choice().Modes[1]));
+        return game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Combat Bearer", "{1}", 2, 2)
+                .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), modes))
+                .Build(), game.Alice));
+    }
+
+    private static ModeDef DestroyArtifact(TargetSpec spec) =>
+        new($"Destroy {spec.Description}.", Seq.Of(spec), new EffectDef.Destroy(new Affected.Target(0)));
+
+    private static Task<Permanent> EnterWithModes(TestGame game, EffectDef.Modal modes) =>
+        game.EnterAsync(game.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Entry Bearer", "{1}", 2, 2)
+                .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), modes)).Build(), game.Alice));
 
     private static Permanent PlaceSource(TestGame game, EffectDef.Modal? mode = null) => game.Place(game.Alice,
         (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Bearer", "{1}", 2, 2)

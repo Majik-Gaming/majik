@@ -221,7 +221,7 @@ public static class TargetEvaluator
 
     /// <summary>CR 601.2d, 608.2b. The divided slot keeps its announced positions, including illegal targets.</summary>
     internal static (IReadOnlyList<IReadOnlyList<object>> Legal, bool Resolves) Recheck(
-        IReadOnlyList<TargetRequest> requests,
+        IReadOnlyList<TargetRequest?> requests,
         HeldTargets chosen,
         GameContext? game,
         TargetChooser chooser,
@@ -244,7 +244,8 @@ public static class TargetEvaluator
                 // The object it is now (CR 708.8: a card other than the one
                 // chosen, for a permanent turned face up), if still legal.
                 // A slot with no requirement recorded has nothing else to be judged by.
-                if (target.Current is { } now && (i >= requests.Count || StillLegal(requests[i].Spec, now, game, chooser)))
+                if (target.Current is { } now && (i >= requests.Count
+                    || requests[i] is { } request && StillLegal(request.Spec, now, game, chooser)))
                 {
                     kept.Add(now);
                     anyLegal = true;

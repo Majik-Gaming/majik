@@ -319,13 +319,14 @@ public sealed class TargetlessTriggerModesTests
         var bearer = Bearer(game);
         var when = new TriggerDef.DiesSelf();
         var modal = ChooseOne();
-        var targeted = new ModeDef("Destroy target creature.", Seq.Of(TargetSpec.Creature()),
-            new EffectDef.Destroy(new Affected.Target(0)));
+        var dependent = new ModeDef("Destroy target creature and another target creature.",
+            Seq.Of(TargetSpec.Creature(), TargetSpec.Creature().DistinctFrom(0)),
+            new EffectDef.Destroy(new Affected.Target(1)));
         TriggeredAbilityDef[] unsupported =
         [
             new(when, new EffectDef.Modal(1, 2, modal.Modes)),
             new(when, modal, Seq.Of(TargetSpec.Creature())),
-            new(when, new EffectDef.Modal(1, 1, Seq.Of(targeted, modal.Modes[1]))),
+            new(when, new EffectDef.Modal(1, 1, Seq.Of(dependent, modal.Modes[1]))),
             new(when, modal) { Optional = true },
             new(when, modal) { If = new ConditionDef.YouControl(ObjectFilter.Any) },
             new(when, new EffectDef.Modal(1, 1, Seq.Of(new ModeDef("Choose again.", default, modal), modal.Modes[1]))),
