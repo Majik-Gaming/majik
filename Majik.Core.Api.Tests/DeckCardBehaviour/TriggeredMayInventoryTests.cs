@@ -8,6 +8,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
@@ -132,7 +133,7 @@ public sealed class TriggeredMayInventoryTests
             .Select(c => (c.Name, c.Lines.FirstOrDefault(l => !IsPermissionOnly(l)) ?? "permission:" + c.Lines[0]));
     }
 
-    private enum Drive { Cast, Dies, OtherDies, Battlefield, LinkedExileHit, OpponentCastCounter, EquipmentEnters, DragonEntersWithGraveyardSource, Unmeasured }
+    private enum Drive { Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter, EquipmentEnters, DragonEntersWithGraveyardSource, Unmeasured }
 
     private const string ReturnForRedAfterDragon =
         "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.";
@@ -147,6 +148,7 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^Whenever (?:a|an|another) [^,]*(?:dies|is put into a graveyard from the battlefield)")) return Drive.OtherDies;
         if (line.EndsWith(", if there are cards exiled with it, you may play one of them without paying its mana cost.", StringComparison.Ordinal))
             return Drive.LinkedExileHit;
+        if (line == LinkedCreatureTypeLibraryFamily.Look) return Drive.ChosenTypeLibrary;
         if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?creature (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line.EndsWith(", " + GroupedDamageHandEntryPartition.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
@@ -171,14 +173,14 @@ public sealed class TriggeredMayInventoryTests
     private static async Task<Measure> Play(string name, Drive drive, string typeLine)
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
-        var inHand = drive is Drive.Cast or Drive.LinkedExileHit;
+        var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary;
         var inGraveyard = drive == Drive.DragonEntersWithGraveyardSource;
         var sourceZone = inHand ? ZoneType.Hand : inGraveyard ? ZoneType.Graveyard : ZoneType.Battlefield;
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
         if (inGraveyard) hand.Add("Dragon Whelp");
-        var library = drive == Drive.LinkedExileHit ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
+        var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : LibraryFor.GetValueOrDefault(name, Library);
         // CR 118.3: the sacrifice payment is only offered with a Food available.
         string[] food = name == "Bristlebud Farmer" ? ["Gingerbrute"] : [];
@@ -205,6 +207,8 @@ public sealed class TriggeredMayInventoryTests
             if (p.PlayerId != t.Alice.Id || !IsAQuestion(p) || !Mine(t.Facade.LiveStack.CurrentlyResolving)) return;
             if (inGraveyard && (p.YesNoView is not { } offer
                 || offer.SourceCardName != name || !offer.Question.StartsWith($"{name}: pay {{R}}", StringComparison.Ordinal))) return;
+            if (drive == Drive.ChosenTypeLibrary && (!p.ExpectedKinds.Contains(nameof(ChooseLibraryPickCommand))
+                || p.Candidates?.Count != 1)) return;
             lock (asks) asks.Add(string.Join("/", p.ExpectedKinds));
         };
 
@@ -234,6 +238,12 @@ public sealed class TriggeredMayInventoryTests
                 t.AttackAnswer = prompt => prompt.PlayerId == t.Alice.Id
                     && card is Permanent { Zone: ZoneType.Battlefield, HasSummoningSickness: false }
                     ? new DeclareAttackersCommand([new(card.InstanceId, t.Bob.Id)]) : null;
+                break;
+            case Drive.ChosenTypeLibrary:
+                t.KeepOpeningHands = true;
+                t.ChoiceAnswer = p => p.ChoiceOptions?.SingleOrDefault(option => option.Label == "Bear") is { } bear
+                    ? new ChoiceCommand(p.ChoiceView!.Kind, [bear.Id]) : null;
+                steps.Add(() => { StackLibrary(); return LiveTable.Cast(card); });
                 break;
             case Drive.Dies:
                 t.PreferTargets.Add(card.InstanceId);
@@ -274,7 +284,7 @@ public sealed class TriggeredMayInventoryTests
             }, firstPlayerSlot: 1);
         }
         else
-            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.LinkedExileHit ? 3 : 1);
+            await t.RunAsync(t.InMain([.. steps]), maxTurns: drive is Drive.Battlefield or Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? 3 : 1);
         if (drive == Drive.LinkedExileHit)
         {
             t.Problems.Should().BeEmpty();
@@ -287,6 +297,13 @@ public sealed class TriggeredMayInventoryTests
             resolved.Should().BeTrue("the Dragon must make the graveyard ability resolve");
             asks.Should().ContainSingle("the resolving graveyard ability should offer its red mana payment once");
             card.Zone.Should().Be(ZoneType.Hand, "accepting the resolution payment returns the original graveyard card");
+        }
+        if (drive == Drive.ChosenTypeLibrary)
+        {
+            t.Problems.Should().BeEmpty();
+            CreatureTypes.ChosenFor(card).Should().Be("Bear");
+            resolved.Should().BeTrue("the chosen-type upkeep ability should resolve");
+            asks.Should().ContainSingle("a matching card should offer one optional reveal");
         }
         return new Measure(resolved, asks.Count > 0, string.Join(" / ", t.Problems).Replace('\t', ' ').Replace('\n', ' '), string.Join(",", asks.Distinct()));
     }

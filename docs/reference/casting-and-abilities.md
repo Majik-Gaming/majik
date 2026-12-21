@@ -540,4 +540,6 @@ over `ActivationTargetPreview`, names that bearer (#3895).
 
 Spell-local generic reductions read the caster’s current board or all live seats as specified by the printed ability. Affinity and undaunted each contribute once per printed occurrence (CR 601.2f, 702.41, 702.125).
 
+A creature type chosen as an artifact enters can link a spell discount and an upkeep look (CR 205.3m, 607.2d, 614.12). The exact object and copy of its abilities supply the choice, including the last known choice for an ability already on the stack (CR 400.7, 608.2h, 607.5a). Only creature spells qualify for the discount. The upkeep look shows just the top card to its controller, and an accepted matching creature card is revealed publicly before moving to hand (CR 601.2f, 701.20).
+
 An attack bound to the greatest mana value among controlled artifacts reads their effective types and mana values once at resolution. The resulting power bonus expires during cleanup (CR 514.2). Expend can announce an optional artifact target while putting the ability on the stack. A conditional control grant tracks the exact source and its firing controller, so the grant ends if that player loses control and cannot return with a new source incarnation (CR 202.3, 603.3d, 608.2h, 611.2b, 611.2d, 700.14).

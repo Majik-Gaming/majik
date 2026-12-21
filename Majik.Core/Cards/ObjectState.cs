@@ -265,6 +265,9 @@ internal sealed class ChoiceSlots
     /// <summary>A creature type (CR 205.3m): Cavern of Souls, Plague Engineer.</summary>
     public string? CreatureType;
 
+    /// <summary>CR 607.5. The copy effect that supplied the abilities linked to the creature type.</summary>
+    public Layers.Timestamp CreatureTypeCopyEffect;
+
     /// <summary>A card name (CR 201.3): Pithing Needle, Meddling Mage.</summary>
     public string? CardName;
 
