@@ -8,8 +8,9 @@ The test projects, the commands, the harness and the rules for tests. The rules 
 dotnet build Majik.sln
 tools/test-slot.sh --guards                # every guard and inventory test; CI runs it in legs, locally to diagnose
 tools/test-slot.sh --guards --project Majik.Core.Api.Tests --shard families   # one CI leg
-tools/test-slot.sh -- dotnet test Majik.sln -m:1
-tools/test-slot.sh -- dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj
+tools/test-slot.sh --full "why every test must run here" -- dotnet test Majik.sln -m:1
+tools/test-slot.sh --full "why every test must run here" -- dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj
+tools/test-slot.sh -- dotnet test Majik.Bot.Tests
 tools/test-slot.sh -- dotnet test Majik.Core.Tests --filter "FullyQualifiedName~StateBasedActionsTests.LegendRule"
 tools/test-slot.sh -- dotnet test Majik.Core.Tests --filter "FullyQualifiedName=Majik.Core.Tests.Rules.LegendRuleTests.LegendRule_AppliesOnlyToCreaturesAndPlaneswalkers"
 
@@ -81,6 +82,16 @@ A solution can start a testhost per test project. For a direct `dotnet test` aga
 A wrapped run ends everything it started, and stops when the shell that called it exits (#5244). For a long run use your tool's background mode, which keeps that shell waiting; never detach the wrapper with `&`, `nohup` or `Start-Process`.
 
 On Windows, either wrapper runs a `.sh` command with Git Bash and returns the script's exit code. Git for Windows must be on `PATH`.
+
+### Whole runs of the large suites
+
+A `dotnet test` without `--filter` that would run all of `Majik.Core.Tests` or `Majik.Core.Api.Tests` is refused with exit **2** before it joins the slot queue: an accidental full run holds a shared slot for a long time. This covers a project, its directory or assembly, a solution or solution filter that lists one, and the current directory when no input is named. CI is the full run, so a local one is for diagnosis. A deliberate one gives its reason before `--`, and the wrapper prints it on stderr:
+
+```bash
+tools/test-slot.sh --full "guards-api leg fails only as a whole suite" -- dotnet test Majik.Core.Api.Tests --no-build
+```
+
+In PowerShell, `tools/test-slot.ps1` takes `--full "<reason>"` or `-Full:"<reason>"`. An empty reason is refused. Filtered runs, `--list-tests`, `--guards` and its shards, and the other test projects need nothing. The filter must be `dotnet test`'s own `--filter`: one in a run settings file or after `--` is not read. A checkout whose wrapper has no `--full` fails on the option; merge `main` into it.
 
 ### Light runs
 
