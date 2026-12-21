@@ -202,10 +202,10 @@ public sealed class PredefinedTokenLinesInAGameTests
     public async Task ACreatureWhoseLineCreatesThem_CreatesNoneWhenItsDamageIsDealtToACreature(string card, int line)
     {
         _ = line;
-        var t = LiveTable.Create(new Seat(Battlefield: [card]), new Seat(Battlefield: ["Colossal Dreadmaw"]));
+        var t = LiveTable.Create(new Seat(Battlefield: [card]), new Seat(Battlefield: ["Giant Spider"]));
         var attacker = t.In(t.Alice, ZoneType.Battlefield, card).InstanceId;
         t.Attack.Add(attacker);
-        t.Blocks.Add((t.In(t.Bob, ZoneType.Battlefield, "Colossal Dreadmaw").InstanceId, attacker));
+        t.Blocks.Add((t.In(t.Bob, ZoneType.Battlefield, "Giant Spider").InstanceId, attacker));
 
         await t.RunAsync(_ => null);
 
