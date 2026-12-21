@@ -62,7 +62,7 @@ public static class EntersAttacking
     /// <summary>CR 702.116a. Each accepted opponent's token creation is replaced for that
     /// opponent, then all the resulting copies from this firing enter together.</summary>
     internal static async ValueTask CreateMyriadCopiesAsync(ResolutionContext ctx, CombatState combat,
-        Permanent source, Player controller, IReadOnlyList<Player> opponents)
+        Permanent source, Player controller, IReadOnlySet<Player> opponents)
     {
         if (controller.HasLost) return;
         var zones = combat.Game.Services.Zones;
@@ -74,9 +74,9 @@ public static class EntersAttacking
         var validator = new CombatValidator();
         try
         {
-            foreach (var opponent in opponents)
+            foreach (var opponent in ApnapOrdering.Players(combat.Game.Players, controller))
             {
-                if (opponent.HasLost) continue;
+                if (!opponents.Contains(opponent) || opponent.HasLost) continue;
                 var group = await TokenFactory.PrepareCopiesAsync(copied, controller, 1, zones, ctx).ConfigureAwait(false);
                 prepared.AddRange(group);
                 foreach (var copy in group)

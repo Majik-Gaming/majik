@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Combat;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Simulation;
 using Majik.Core.Zones;
 
@@ -34,11 +35,11 @@ public static class Myriad
 
         // CR 508.5, 702.116a. The declaration names the excluded player, even if the
         // original attack was on a planeswalker or battle and that permanent has since left.
-        List<Player>? accepted = null;
-        foreach (var opponent in combat.DefendingPlayers)
+        HashSet<Player>? accepted = null;
+        foreach (var opponent in ApnapOrdering.Players(combat.Game.Players, controller))
         {
             if (controller.HasLost) return;
-            if (opponent.Id == defender.Id || opponent.HasLost) continue;
+            if (opponent.Id == defender.Id || opponent.HasLost || !combat.Game.AreOpponents(controller.Id, opponent.Id)) continue;
             if (await ctx.Decisions.MayAsync(controller, ctx.Game, $"Create a myriad copy for {opponent.Name}?",
                 BotIntent.Token, source.Name, ctx.Ct).ConfigureAwait(false))
                 (accepted ??= []).Add(opponent);
