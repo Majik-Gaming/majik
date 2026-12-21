@@ -267,12 +267,28 @@ public sealed class ConditionalModeCountInAGameTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public async Task ALimitOfTwoOfThreeModes_RefusesTheThird(bool commander)
+    [InlineData(true, 3)]
+    [InlineData(false, 2)]
+    public async Task ALimitOfTwoOfThreeModes_AllowsTwoWithoutTheCondition(bool commander, int modes)
     {
         using var game = Game();
         if (commander) ControlCommander(game);
+
+        (await CastTrio(game, modes)).Should().Be((8, commander ? 1 : 0));
+    }
+
+    [Fact]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseOption))]
+    public async Task ALimitOfTwoOfThreeModes_RefusesThreeWithoutTheCondition()
+    {
+        using var game = Game();
+
+        (await CastTrio(game, 3)).Drawn.Should().Be(0, "three modes is no legal answer (CR 700.2), so the last does not happen");
+    }
+
+    /// <summary>"You gain 3 life." / "You gain 5 life." / "Draw a card.": up to three, two without a commander.</summary>
+    private static async Task<(int Gained, int Drawn)> CastTrio(TestGame game, int modes)
+    {
         var spell = InHand(game, CardDefinition.Sorcery("Fixture Trio", "{0}")
             .Spell(static t => { }, new EffectDef.Modal(1, 3, Seq.Of(
                 new ModeDef("You gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3))),
@@ -280,14 +296,11 @@ public sealed class ConditionalModeCountInAGameTests
                 new ModeDef("Draw a card.", default, new EffectDef.Draw(new QuantityDef.Fixed(1)))),
                 new ModeLimit(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 2)))
             .Build());
-        game.Script(game.Alice).QueueModes(0, 1, 2);
+        game.Script(game.Alice).QueueModes(Enumerable.Range(0, modes).ToArray());
         var (life, library) = (game.Alice.LifeTotal, game.Alice.Zones.Library.Count);
-
-        // Three modes is no legal answer without the commander, and the seat's fallback names no more than two.
         await Cast(game, spell);
         await game.ResolveAsync();
-
-        (game.Alice.LifeTotal, game.Alice.Zones.Library.Count).Should().Be((life + 8, library - (commander ? 1 : 0)));
+        return (game.Alice.LifeTotal - life, library - game.Alice.Zones.Library.Count);
     }
 
     // ---- what is offered ----
