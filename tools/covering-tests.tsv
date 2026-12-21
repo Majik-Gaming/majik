@@ -1210,6 +1210,17 @@ Majik.Core/CardData/Defined/Generated/GoldlustTriad.cs	Majik.Core.Api.Tests	clas
 Majik.Core.Api.Tests/Families/GoldlustTriadInAGameTests.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.PutAttackingGuardTests	7.021	#6820: verify the attacking-entry inventory can find the Myriad proof
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	CR 513.2 and 603.7c: return the tracked object at the next actual end step
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	NextEndStepCommandReturnVisibilityTests	-	Use the existing stack and public command-zone views
+Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	CR 513.2 and 603.7c: replay the exact return after accepting an entry offer
+Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	CR 400.7 and 903.3: keep an exact owned commander through entry and return
+Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	Replay the suspended command-zone choice and its delayed return
+Majik.Core/CardText/Families/TriggeredPartitions/OwnedCommanderEntryPartition.cs	Majik.Core.Tests	class	CardText.OwnedCommanderEntryReaderTests	-	Verify the exact entry and return wording and exclusive proof partition
+Majik.Core/CardText/Families/TriggeredPartitions/OwnedCommanderEntryPartition.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	Verify the live proof for the complete printed entry instruction
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.OwnedCommanderEntryReaderTests	-	Prove the owned commander frame reads and writes through the shared grammar
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	Prove the generated card casts and returns its commander
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	-	Measure the new entry frame when a game has no commander
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordCells	-	Check the new flying bearer in the shared combat proofs
+Majik.Core/CardData/Defined/Generated/HellkiteCourser.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Measure the optional entry choice with a commander available
+Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Check the choice reaches the controller of the resolving entry trigger
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	Restore exact delayed returns at each fork boundary
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Tests	class	Simulation.DelayedCombatExileForkTests	-	Preserve existing delayed exile identity and diagnostics
 Majik.Core/Primitives/EndOfCombat.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.DelayedCombatExileReplayTests	-	Replay the existing typed exile after sharing delayed bindings

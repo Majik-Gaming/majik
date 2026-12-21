@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hellkite Courser	hash	78022e80e5b110ee	
+Hellkite Courser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dragon 6/5
+Hellkite Courser	1	family:combat-keyword(flying)	Flying
+Hellkite Courser	2	family:triggered(owned-commander-entry;When ~ enters^ you may put a commander you own from the command zone onto the battlefield. It gains haste. Return it to the command zone at the beginning of the next end step.)	When this creature enters, you may put a commander you own from the command zone onto the battlefield. It gains haste. Return it to the command zone at the beginning of the next end step.
