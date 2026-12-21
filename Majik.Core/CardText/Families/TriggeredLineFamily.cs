@@ -93,7 +93,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return frame is
             {
                 When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
-                Effect: EffectDef.ExileTopForPlay { Count: 1, Expiry: ExilePlayExpiry.EndOfTurn, SaysPlayIt: false },
+                Effect: EffectDef.ExileTopForPlay
+                {
+                    Count: QuantityDef.Fixed { Value: 1 }, Expiry: ExilePlayExpiry.EndOfTurn,
+                    Words: { Pronoun: false, DurationElsewhere: false },
+                },
                 If: null, Optional: false, Word: null, Targets.Count: 0,
             };
 
