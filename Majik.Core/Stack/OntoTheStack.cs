@@ -54,16 +54,37 @@ internal static class OntoTheStack
         return PutActivationCopy(stack, copy, events);
     }
 
-    /// <summary>CR 700.2g, 707.10: put a copy of this entry's announced targetless typed mode on the stack.</summary>
-    internal static TriggeredAbility CopyTriggeredMode(Stack stack, StackEntry original, Players.Player controller, IEventBus? events)
+    /// <summary>CR 700.2g, 707.10: copy the mode and targets of this exact trigger entry.</summary>
+    internal static TriggeredAbility CopyTriggeredMode(Stack stack, StackEntry original, Player controller, IEventBus? events) =>
+        PutTriggeredModeCopy(stack, PrepareTriggeredModeCopy(stack, original, controller), events);
+
+    /// <summary>CR 707.10c. If permitted, choose new targets for the copy before it is announced.</summary>
+    internal static async ValueTask<TriggeredAbility> CopyTriggeredModeAsync(Stack stack, StackEntry original,
+        Player controller, IEventBus? events, Game.GameContext game, Decisions.IDecisions? retarget,
+        CancellationToken ct = default)
+    {
+        var copy = PrepareTriggeredModeCopy(stack, original, controller);
+        if (retarget is not null)
+            await new TargetChange(copy, game).ChooseAsync(controller, retarget, isCopy: true, ct).ConfigureAwait(false);
+        return PutTriggeredModeCopy(stack, copy, events);
+    }
+
+    private static TriggeredAbility PrepareTriggeredModeCopy(Stack stack, StackEntry original, Player controller)
     {
         ArgumentNullException.ThrowIfNull(stack);
         ArgumentNullException.ThrowIfNull(original);
         ArgumentNullException.ThrowIfNull(controller);
         if (original.Object is not TriggeredAbility trigger || !stack.Contains(original))
             throw new InvalidOperationException("Only a triggered ability entry on the stack can be copied.");
-        var copy = trigger.CopyModeOnStack(original.EntryId, controller);
-        Put(stack, copy, events, targetsForAnnouncement: []);
+        return trigger.CopyModeOnStack(original.EntryId, controller);
+    }
+
+    private static TriggeredAbility PutTriggeredModeCopy(Stack stack, TriggeredAbility copy, IEventBus? events)
+    {
+        // CR 400.7, 707.10c. A kept target that left does not become a target again.
+        var slots = copy.HeldTargetsForChange.Slots;
+        Put(stack, copy, events, targetsForAnnouncement: slots.Count == 0
+            ? [] : slots.SelectMany(slot => slot).Select(target => target.Current).OfType<object>().ToArray());
         return copy;
     }
 
@@ -107,8 +128,8 @@ internal static class OntoTheStack
     {
         ArgumentNullException.ThrowIfNull(stack);
         ArgumentNullException.ThrowIfNull(stackObject);
-        stack.Push(stackObject);
-        Announce(events, stackObject, targetsForAnnouncement ?? TargetsOf(stackObject), stack.TopEntryId);
+        var entryId = stack.Push(stackObject, default);
+        Announce(events, stackObject, targetsForAnnouncement ?? TargetsOf(stackObject), entryId);
     }
 
     /// <summary>
@@ -125,8 +146,7 @@ internal static class OntoTheStack
         ArgumentNullException.ThrowIfNull(stack);
         ArgumentNullException.ThrowIfNull(stackObject);
         ArgumentNullException.ThrowIfNull(asItIsPut);
-        stack.Push(stackObject, libraryTopSight);
-        var entryId = stack.TopEntryId;
+        var entryId = stack.Push(stackObject, libraryTopSight);
         events?.Publish(asItIsPut);
         if (events is null) return;
 

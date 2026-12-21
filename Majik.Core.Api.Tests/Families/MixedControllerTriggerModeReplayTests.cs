@@ -7,10 +7,12 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Primitives;
 using Majik.Core.Random;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -208,6 +210,84 @@ public sealed class MixedControllerTriggerModeReplayTests
         seven.SetTriggeringPlayer(game.Bob);
         game.Triggers.EnqueuePending(swap ? seven : three);
         game.Triggers.EnqueuePending(swap ? three : seven);
+        return game;
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ReplayKeepsEachModalTargetWithItsFiring(bool saveDuringTargetOffer)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var live = TargetedCombatFirings();
+        using var subscription = live.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt));
+        await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(Seed)).WaitAsync(HangGuard.Bound);
+        var offer = await Next(prompts);
+        while (offer.TriggerOptions is null)
+            offer = await Answer(live, prompts, offer, SnapshotReplayTests.NextCommand(live, offer));
+
+        var order = offer.TriggerOptions.Select(option => option.TriggerId).Reverse().ToArray();
+        Assert.Equal(2, order.Length);
+        var carolMode = await Answer(live, prompts, offer, new OrderTriggersCommand(order));
+        var carolTargets = await Answer(live, prompts, carolMode, new ChooseModeCommand(1));
+        var bobMode = await ChooseRing(live, prompts, carolTargets, live.Seats[2]);
+        var bobTargets = await Answer(live, prompts, bobMode, new ChooseModeCommand(1));
+
+        var checkpoint = saveDuringTargetOffer ? live.SaveSnapshot() : null;
+        var priority = await ChooseRing(live, prompts, bobTargets, live.Bob);
+        checkpoint ??= live.SaveSnapshot();
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(checkpoint))!;
+        var fingerprint = StackFingerprint(live);
+        await PassTriggers(live, prompts, priority);
+        AssertRingsDestroyed(live);
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        var replayPrompts = Channel.CreateUnbounded<PromptDto>();
+        using var replay = await GameFacade.FromSnapshot(saved, TargetedCombatFirings,
+            facade => facade.SubscribePrompts(prompt => replayPrompts.Writer.TryWrite(prompt))).WaitAsync(HangGuard.Bound);
+        var restored = await Next(replayPrompts);
+        while (replayPrompts.Reader.TryRead(out var later)) restored = later;
+        if (saveDuringTargetOffer) restored = await ChooseRing(replay, replayPrompts, restored, replay.Bob);
+        Assert.Equal(fingerprint, StackFingerprint(replay));
+        await PassTriggers(replay, replayPrompts, restored);
+        AssertRingsDestroyed(replay);
+
+        static Task<PromptDto> ChooseRing(GameFacade game, Channel<PromptDto> prompts, PromptDto offer, Majik.Core.Players.Player owner)
+        {
+            var ring = Assert.Single(owner.Zones.Battlefield.GetCards(), card => card.Name == "Sol Ring");
+            Assert.Equal(ring.InstanceId, Assert.Single(offer.Candidates!).InstanceId);
+            Assert.Equal(new TargetsViewDto(1, 1, 0, 1), offer.TargetsView);
+            return Answer(game, prompts, offer, new ChooseTargetsCommand([ring.InstanceId]));
+        }
+
+        static string StackFingerprint(GameFacade game) =>
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount, includeStackIdentity: true);
+
+        static void AssertRingsDestroyed(GameFacade game)
+        {
+            Assert.Contains(game.Bob.Zones.Graveyard.GetCards(), card => card.Name == "Sol Ring");
+            Assert.Contains(game.Seats[2].Zones.Graveyard.GetCards(), card => card.Name == "Sol Ring");
+        }
+    }
+
+    private static GameFacade TargetedCombatFirings()
+    {
+        var game = LiveTable.Create(new Seat(), new Seat(Battlefield: ["Sol Ring"]),
+            new Seat(Battlefield: ["Sol Ring"]), new Seat()).Facade;
+        var modes = new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Gain 3 life.", default, new EffectDef.GainLife(new QuantityDef.Fixed(3))),
+            new ModeDef("Destroy target artifact that opponent controls.", Seq.Of(TargetSpec.ArtifactThatOpponentControls),
+                new EffectDef.Destroy(new Affected.Target(0)))));
+        var definition = CardDefinition.Creature("Fixture Targeted Combat Source", "{1}", 1, 1)
+            .WithAbility(new TriggeredAbilityDef(new TriggerDef.CombatDamageSelf(TriggerPlayer.AnOpponent), modes)).Build();
+        var source = (Permanent)DefinitionBuild.Build(definition, game.Alice);
+        game.Place(game.Alice, source, ZoneType.Battlefield);
+        using (game.Game.EnterScope())
+        {
+            game.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, game.Bob, 3));
+            game.Triggers.EvaluateTriggers(new CombatDamageDealtEvent(source, game.Seats[2], 7));
+        }
         return game;
     }
 

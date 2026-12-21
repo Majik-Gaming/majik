@@ -232,7 +232,6 @@ Enduring Tenacity	TriggerManager	Factory:owner/name/args	-	-
 Enduring Tenacity	ZoneService	Factory:owner/name/args	-	-
 Engineered Plague	ContinuousEffectsService	Factory:owner/name/args	-	-
 Esper Sentinel	TriggerManager	Factory:owner/name/args	-	handler:TurnStartedEvent
-Etali, Primal Storm	TriggerManager	Factory:owner/name/args	-	-
 Etched Oracle	ReplacementBus	Factory:owner/name/args	-	-
 Eternal Witness	TriggerManager	Factory:owner/name/args	-	-
 Eternal Witness	ZoneService	Factory:owner/name/args	-	-

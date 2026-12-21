@@ -604,6 +604,16 @@ Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBasicLandSearchPartition.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	the entry search partition proves the basic filter, tapped entry and shuffle
 Majik.Core/Definitions/Effects/ReturnSelfToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	return the source to its owner before state-based token cleanup
 Majik.Core/Definitions/Effects/SearchForLands.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	entry land searches await the simultaneous moves and shuffle once
+Majik.Core.Api.Tests/Families/BreachingDragonstormInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	bounded casts and hand fallback through the named card, strict admission and replay
+Majik.Core.Api.Tests/Families/TriggeredPartitions/EntryBoundedFreeCastGame.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	discovered proof checks both sides of the printed bound
+Majik.Core.Api.Tests/Families/DragonstormEntryInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	other Dragonstorm entry effects, tapped land choices and the shared return
+Majik.Core.Tests/CardText/Families/BreachingDragonstormReaderTests.cs	Majik.Core.Tests	class	CardText.Families.BreachingDragonstormReaderTests	-	exact trigger ownership and complete wording round-trip
+Majik.Core.Tests/Definitions/Cases/EffectDefExileUntilNonlandCastOrHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	discovery and validation of the bounded cast record
+Majik.Core/CardText/Families/TriggeredPartitions/EntryBoundedFreeCastPartition.cs	Majik.Core.Tests	class	CardText.Families.BreachingDragonstormReaderTests	-	only the complete owned entry frame writes a definition
+Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	ordered exile, the shared cast pipeline and exact-card fallback
+Majik.Core/Definitions/Effects/ExileUntilNonlandCastOrHand.cs	Majik.Core.Tests	class	Zones.SimultaneousMoveGuardTests	5.878	#6797: check the tracked sequential move through the first exiled nonland
+Majik.Core.Tests/Zones/one-by-one-move-sites.tsv	Majik.Core.Tests	class	Zones.SimultaneousMoveGuardTests	5.878	check the tracked one-by-one move sites
+Majik.Core/CardData/Defined/Generated/BreachingDragonstorm.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	79.134	#6797: check the inventory when Breaching Dragonstorm gains its enters ability
 Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.MandatoryCastCountersInAGameTests	-	mandatory cast counter placement, replacement, and deck admission
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Tests	class	CardText.TriggeredFrameFamilyTests	-	typed spell filters and whole owned cast-trigger wording
 Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.FirespitterWhelpInAGameTests	-	overlapping alternative spell matches fire once and damage each opponent
@@ -759,6 +769,16 @@ Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Mul
 Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Tests	class	Spells.GiftMechanicTests	-	legacy spell-only Gift path
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed permission is rebuilt on the copy
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed permission materializes its ability
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 601.2i: the grant is read as the spell becomes cast, after costs
+Majik.Core/Rules/CastKeywordGrants.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 604.1, 109.5: the grants the caster's permanents have as the spell is cast
+Majik.Core/Keywords/CascadeHelper.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 702.85a: the granted cascade trigger resolves, captures the mana value and survives in forks
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 603.3b: granted cast triggers publish and order with the spell's own
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 608.2h: the cascade keyword program is rebuilt in a fork
+Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 608.2h: the cascade trigger's spell bearer is bound in a fork
+Majik.Core/CardText/Families/CastFromHandKeywordGrantFamily.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	the printed grant is read, proved in games and mutated
+Majik.Core/Definitions/Frames/StaticSpellKeywordGrantDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed grant is rebuilt on the copy
+Majik.Core/Definitions/Frames/StaticSpellKeywordGrantDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed grant materializes its ability
+Majik.Core.Tests/Definitions/Cases/Frames/StaticSpellKeywordGrantDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed grant's frame case is built and copied
 Majik.Core/Rules/Sba/**	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Rules.SbaStrategyTests	0.089	#5807: the dungeon check must stay in rule 704 order
 Majik.Core/Services/EntryBatch.cs	Majik.Core.Tests	class	Effects.ReplacementBoundaryReviewTests	-	APNAP entry choices and retained replacements across retries
@@ -938,6 +958,13 @@ Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Defi
 Majik.Core/Definitions/Frames/StaticRetainManaDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	Rebuild the retained color when a permanent or token copies the source
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	#6586: copy the exact announced trigger entry
 Majik.Core/Stack/OntoTheStack.cs	Majik.Core.Api.Tests	class	Families.TargetlessTriggerModeReplayTests	-	#6586: replay an action that copies an announced trigger
+Majik.Core/Game/ModalTargetLayout.cs	Majik.Core.Tests	class	CardData.SpellTemplates.ModalChooseOneTargetSlotTests	-	CR 700.2c: spell target slots retain their printed positions
+Majik.Core/Game/ModalTargetLayout.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	Project 349587960: independent requests and empty slots for unchosen modes
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TerritorialKavuInAGameTests	-	CR 603.3c: preserve the legacy modal trigger target slot
+Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Abilities.TriggerTargetLegalityGuardTests	-	CR 603.3d: discard an impossible trigger before pushing it
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 603.3d: fork the targets of the exact announced mode
+Majik.Core/Targeting/TargetChange.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 707.10c: permitted retarget uses the copy's chosen mode
+Majik.Core/Targeting/TargetEvaluator.cs	Majik.Core.Tests	class	Simulation.CopyChosenTriggerModeTests	-	CR 608.2b: recheck targets in the chosen mode's slots
 Majik.Core/Stack/ForkEntryIndex.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 707.10: a fork cannot substitute a copy of the cast spell
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: test-only power reader
 Majik.TestSupport/CastSpellPowerProbe.cs	Majik.Core.Api.Tests	class	CastSpellPowerReplayTests	-	CR 608.2h: replay of the test-only power reader
@@ -1077,5 +1104,13 @@ Majik.Core/Layers/PtFormula.cs	Majik.Core.Api.Tests	class	Families.PyreswipeHawk
 Majik.Core/Targeting/**	Majik.Core.Tests	class	TargetingGuards.TriggeringPlayerTargetTests	-	CR 603.3d and 608.2b: each firing retains the player and rechecks the current controller
 Majik.Core/CardText/TargetSpecSource.cs	Majik.Core.Tests	class	CardText.Families.TargetSpecSourceTests	-	typed targets retain the triggering player when generated
 Majik.Core/CardData/Factories/QuestingBeastFactory.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatAnOpponentTests	-	Questing Beast can target only the damaged player's planeswalker
+Majik.Core.Api.Tests/Families/EtaliFreeCastsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Ordered casts from this exile event, including departure and replay
+Majik.Core.Api.Tests/Families/TriggeredPartitions/AttackExileEachFreeCastsGame.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Discovered attack trigger proof and its mutations
+Majik.Core.Tests/Definitions/Cases/EffectDefExileTopOfEachLibraryAndCastSpellsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discovery of the simultaneous exile and cast effect record
+Majik.Core/CardText/Families/TriggeredPartitions/AttackExileEachFreeCastsPartition.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Admits the complete self-attack trigger
+Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Simultaneous exile and immediate casts from the committed objects
+Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Exact whole effect and generated trigger rule
+Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
+Majik.Core/Costs/SplitCardCastCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned split half
 Majik.Core/Abilities/Myriad.cs	Majik.Core.Tests	class	Services.ApnapOrderGuardTests	-	CR 101.4: order the Myriad offers using the game's player order
 Majik.Core/Combat/EntersAttacking.cs	Majik.Core.Tests	class	Services.ApnapOrderGuardTests	-	CR 101.4: order the replacement and destination choices for accepted opponents
