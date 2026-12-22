@@ -92,6 +92,40 @@ public sealed class PutCountersEffectFamilyTests
         session.Targets.Should().BeEmpty();
     }
 
+    // CR 608.2c: a group is picked as the effect resolves, so it declares no target.
+    [Theory]
+    [InlineData("put a +1/+1 counter on each creature you control", 1)]
+    [InlineData("put a +1/+1 counter on each other creature you control", 1)]
+    [InlineData("put two +1/+1 counters on each creature you control", 2)]
+    [InlineData("put a +1/+1 counter on each Goblin you control", 1)]
+    [InlineData("put a +1/+1 counter on each attacking creature", 1)]
+    public void AGroup_IsReadRenderedBack_AndWrittenAsAnEqualRecord(string phrase, int count)
+    {
+        var (node, targets, written) = Read(phrase);
+
+        node.Should().NotBeNull();
+        node!.Counter.Should().Be(CounterType.PlusOnePlusOne);
+        node.Count.Should().Be(count);
+        node.Who.Should().BeOfType<Affected.Each>().Which.Distributive.Should().BeTrue();
+        targets.Should().BeEmpty();
+        written.Should().Be(phrase);
+        var writer = new DefinitionSourceWriter("Fixture");
+        node.SourceIn(writer).Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("put a +1/+1 counter on enchanted creature", Attachment.Enchanted)]
+    [InlineData("put two +1/+1 counters on equipped creature", Attachment.Equipped)]
+    public void AnAttachedCreature_IsReadAndRenderedBack(string phrase, Attachment attachment)
+    {
+        var (node, targets, written) = Read(phrase);
+
+        node.Should().NotBeNull();
+        node!.Who.Should().Be(new Affected.AttachedHost(attachment));
+        targets.Should().BeEmpty();
+        written.Should().Be(phrase);
+    }
+
     [Theory]
     [InlineData("put a -1/-1 counter on target creature", false, 1)]
     [InlineData("put three -1/-1 counters on each of up to two target creatures", true, 3)]
@@ -160,7 +194,14 @@ public sealed class PutCountersEffectFamilyTests
     [InlineData("put a +1/+1 counter")]
     [InlineData("put a +1/+1 counter on")]
     [InlineData("put a +1/+1 counter on this creature")]
-    [InlineData("put a +1/+1 counter on each creature you control")]
+    [InlineData("put a -1/-1 counter on each creature you control")]
+    [InlineData("put a flying counter on each creature you control")]
+    [InlineData("put a +1/+1 counter on creatures you control")]
+    [InlineData("put a +1/+1 counter on all creatures you control")]
+    [InlineData("put a +1/+1 counter on each creature you control and draw a card")]
+    [InlineData("put a flying counter on enchanted creature")]
+    [InlineData("put a +1/+1 counter on that creature")]
+    [InlineData("put a +1/+1 counter on each of creatures you control")]
     [InlineData("put a +1/+1 counter on up to two target creatures")]
     [InlineData("put a +1/+1 counter on each of up to two  target creatures")]
     [InlineData("put a +1/+1 counter on each of target creature")]

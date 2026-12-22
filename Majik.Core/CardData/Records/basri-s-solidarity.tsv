@@ -1,0 +1,4 @@
+card	line	proved by	text
+Basri's Solidarity	hash	57fb10869a796f97	
+Basri's Solidarity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Basri's Solidarity	1	family:put-counters-spell(1;each creature you control)	Put a +1/+1 counter on each creature you control.
