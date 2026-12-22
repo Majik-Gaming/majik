@@ -38,6 +38,10 @@ public abstract partial record ConditionDef : IDefinitionData
     /// reads the live card only where no last known information is needed, so a family refuses these (#6301 step 1).</summary>
     internal virtual bool AsksTheSource => false;
 
+    /// <summary>Whether the condition asks a fact of the attack declaration that made a firing, which only an attack
+    /// trigger carries. A reader of any other line leaves it unread.</summary>
+    internal virtual bool AsksTheAttack => false;
+
     /// <summary>Whether the condition has a meaning for a player alone, with no permanent: it asks about players, their zones
     /// and the battlefield, and nothing of an object the ability is from. A kind says so itself; one that does not is refused
     /// where only a player can be asked (<see cref="HoldsFor"/>).</summary>

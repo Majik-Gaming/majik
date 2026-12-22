@@ -1,0 +1,5 @@
+card	line	proved by	text
+Minion of the Mighty	hash	445edd5215560711	
+Minion of the Mighty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Kobold 0/1
+Minion of the Mighty	1	family:combat-keyword(menace)	Menace
+Minion of the Mighty	2	family:triggered(attacking-hand-entry;Pack tactics — Whenever ~ attacks^ if you attacked with creatures with total power 6 or greater this combat^ you may put a Dragon creature card from your hand onto the battlefield tapped and attacking.)	Pack tactics — Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, you may put a Dragon creature card from your hand onto the battlefield tapped and attacking.

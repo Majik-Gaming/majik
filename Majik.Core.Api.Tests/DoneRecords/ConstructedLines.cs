@@ -129,6 +129,8 @@ internal static class ConstructedLines
     {
         if (family.Read(row, line) is not { } reading || family.Cite(reading) != citation) return default;
         var (abilities, spell) = DefinitionGenerator.DefineReading(row, line, family, reading);
+        // A face of an adventurer card is read alone, so its reading renders the face's text without its name.
+        if (row.Layout == "adventure") text = line.Text;
         if (abilities.Count == 0)
             return new(true, [], spell is not null && ComparesSpell(family)
                 && family.Uncite(citation, row, line) == reading && family.TryRender(reading) == text ? spell : null);

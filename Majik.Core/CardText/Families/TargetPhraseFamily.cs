@@ -32,6 +32,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     public TargetSpec? Read(Phrase phrase, IGrammar grammar)
     {
         var text = SliceInfo.Lower(phrase.Text);
+        // CR 115.1 — one player, or one opponent: no characteristic filter, so the phrase itself is the requirement.
+        if (PlayerTarget(text) is { } player) return player;
         var target = text.IndexOf("target ", StringComparison.Ordinal);
         if (target < 0) return null;
         var prefix = text[..target];
@@ -48,6 +50,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             Description = text,
         };
     }
+
+    private static TargetSpec? PlayerTarget(string text) => text switch
+    {
+        "target player" => TargetSpec.Player(),
+        "target opponent" => TargetSpec.Opponent(),
+        _ => null,
+    };
 
     private static (int Min, int Max, bool Other)? ReadCount(string prefix)
     {
@@ -90,6 +99,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
 
     internal static string Print(TargetSpec node)
     {
+        if (node == TargetSpec.Player() || node == TargetSpec.Opponent()) return node.Description;
         if (node.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector
             || node.Rules.DistinctFromRequest is not null || node.Rules.ControlledByRequest is not null)
             throw new InvalidOperationException("Expected a single independent battlefield target.");

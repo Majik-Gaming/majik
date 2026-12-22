@@ -294,6 +294,17 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Contains(UnexpectedText(source), problem => problem.Contains(issue, StringComparison.Ordinal));
 
     [Fact]
+    public void EachFaceOfAnAdventurerCardIsNamedByItsOwnFace()
+    {
+        var row = WriterTestKit.Pool("Faerie Guidemother // Gift of the Fae");
+        var written = WriterTestKit.FileOf(row);
+
+        Assert.Empty(UnexpectedWriter(written, row));
+        Assert.Contains(UnexpectedWriter(written.Replace("\"Gift of the Fae\"", "\"Draw a card.\"", StringComparison.Ordinal), row),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void AnActivationTakesItsPrintedFlavorWordInTheFlavorWordField()
     {
         const string source = """

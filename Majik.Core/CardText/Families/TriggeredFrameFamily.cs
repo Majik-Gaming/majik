@@ -109,7 +109,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionPhrases.Condition(rest[..cut], phrase.Card) is not { } condition
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card, onAttack: true) is not { } condition
                 || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
@@ -134,6 +134,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (AttackingHandEntryPartition.Read(trigger, effect, word, condition) is { } attacking) return (attacking, []);
+        // Pack tactics is proved with the attacking hand entry only.
+        if (condition is { AsksTheAttack: true }) return null;
         if (effect == NotPutWithHandEntryPartition.Instruction)
             return word is null && NotPutWithHandEntryPartition.FrameOf(trigger) is { } entry ? (entry, []) : null;
         if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
@@ -250,6 +253,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (NotPutWithHandEntryPartition.Matches(node) ? NotPutWithHandEntryPartition.Instruction : null)
+            ?? AttackingHandEntryPartition.Render(node)
             ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
             ?? EntryBecomeCopyPartition.Render(node)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)

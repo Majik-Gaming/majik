@@ -20,6 +20,8 @@ internal static class TargetSpecSource
             return "TargetSpec.OpposingNonlandPermanentWithinCastManaValue";
         if (spec == TargetSpec.CreaturePermanent) return "TargetSpec.CreaturePermanent";
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
+        if (spec == TargetSpec.Player()) return "TargetSpec.Player()";
+        if (spec == TargetSpec.Opponent()) return "TargetSpec.Opponent()";
         if (spec == TargetSpec.CreaturePermanentYouDontControl) return "TargetSpec.CreaturePermanentYouDontControl";
         if (spec == TargetSpec.CreatureOrPlaneswalkerYouDontControl) return "TargetSpec.CreatureOrPlaneswalkerYouDontControl";
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)

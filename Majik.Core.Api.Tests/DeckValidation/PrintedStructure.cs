@@ -364,7 +364,7 @@ public static class PrintedStructure
         if (card is not Card c) return faces;
         if (c.AdventureSpec is { } adventure)
             faces.Add(new FaceChars(adventure.Name, Normalise(adventure.ManaCost.ToBraceString()),
-                Ordered(ColoursOf(Normalise(adventure.ManaCost.ToBraceString()))), [], [adventure.AdventureType.ToString()], ["Adventure"], "", "", ""));
+                Ordered(ColoursOf(Normalise(adventure.ManaCost.ToBraceString()))), [], [adventure.AdventureType.ToString()], [adventure.Kind.ToString()], "", "", ""));
         if (c.MdfcState?.CastableBackFace is { } back)
             faces.Add(OfCard(back.BuildCard(owner ?? throw new ArgumentNullException(nameof(owner), "a modal double-faced card's back face is built for an owner"))));
         // A card built from its definition carries its second face there.

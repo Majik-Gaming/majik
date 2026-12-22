@@ -1,6 +1,7 @@
 using System.Reflection;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -109,7 +110,7 @@ public static class FamilyLines
     public static bool WouldClaim(this WholeLineFamily family, CardEntity card, PrintedLine line)
     {
         var play = PlayOf(family);
-        return family.Read(card, line) is not null
+        return family.Read(card, line) is not null && CanBePlayedWhole(family, card)
             && (play.Line?.Invoke(card, line) ?? true) && (play.Card?.Invoke(card) ?? true);
     }
 
@@ -136,12 +137,23 @@ public static class FamilyLines
             if (read.Count == 0) continue;
             if (play.Card is not null ? !play.Card(card) : !rows!.Contains(card.Name)) continue;
             // A card another rule refuses cannot be played: no game proves it.
-            if (!CardImplementation.IsImplementedInFull(card.Name, out _)) continue;
+            if (!CardImplementation.IsImplementedInFull(card.Name, out _) || !CanBePlayedWhole(family, card)) continue;
             found.AddRange(read.Select(hit => new FoundLine(card.Name, hit.Line.Number, hit.Line.RecordText, hit.Reading!)
                 { IsModal = hit.Line.IsModal }));
         }
         return [.. found.OrderBy(l => l.Card, StringComparer.Ordinal).ThenBy(l => l.Line)];
     }
+
+    // CR 715.3, 720.3. A game of an adventurer card built without its inset is not a game of the card: the committed
+    // table of faces not built says which those are (PrintedStructureTests keeps it current). A family that reads one
+    // face alone also needs the card's definition: its plays do not yet cast a hand-built card face by face.
+    private static readonly Lazy<HashSet<string>> FacesNotBuilt = new(() => Ratchet.Rows(
+        Ratchet.Working.Read("Majik.Core.Api.Tests/DeckValidation/missing-faces.tsv")
+            ?? throw new FileNotFoundException("missing-faces.tsv")).Select(row => row[0]).ToHashSet(StringComparer.Ordinal));
+
+    private static bool CanBePlayedWhole(WholeLineFamily family, CardEntity card) =>
+        card.Layout != "adventure" || !FacesNotBuilt.Value.Contains(card.Name)
+        && (!family.ReadsFacesAlone || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
 
     /// <summary>What a done record's line says.</summary>
     public static string Citation(this WholeLineFamily family, FoundLine line) => family.Cite(line.Reading);
