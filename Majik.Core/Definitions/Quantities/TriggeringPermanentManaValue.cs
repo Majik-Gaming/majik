@@ -14,8 +14,7 @@ public abstract partial record QuantityDef
         internal override int Evaluate(EffectContext context)
         {
             if (context.Resolution.TriggeringObject is not { } entered) return 0;
-            if (entered.HasStayedIn(ZoneType.Battlefield) && entered.Card is Permanent permanent)
-                return permanent.GetEffectiveManaValue();
+            if (entered.OnTheBattlefield is { } permanent) return permanent.GetEffectiveManaValue();
             return entered.Card.Memory?.Of(entered.Object) is { Zone: ZoneType.Battlefield } last
                 ? last.DamageCharacteristics?.ManaValue ?? 0
                 : 0;

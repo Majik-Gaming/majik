@@ -94,6 +94,40 @@ public sealed class TriggeringPermanentManaValueInAGameTests
         offers[1].Select(card => card.Name).Should().BeEquivalentTo(["Forest", "Elvish Mystic"]);
     }
 
+    // CR 708.8, 608.2h. A face-down permanent turned face up before the ability resolves is the same permanent: its mana
+    // value and its power are the card's, also once it has died.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task APermanentTurnedFaceUpCountsAsTheCardItIs(bool dies)
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        Source(game);
+        var gains = new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Any, Another: true),
+            new EffectDef.GainLife(new QuantityDef.TriggeringCreaturePower()));
+        game.Place(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture Healer", "", 6, 6).WithAbility(gains).Build(), game.Alice));
+        foreach (var name in new[] { "Forest", "Grizzly Bears", "Craw Wurm", "Verdant Force" })
+            game.Place(game.Alice, name, ZoneType.Hand);
+        var offers = Offers(game, _ => null);
+        var life = game.Alice.LifeTotal;
+        foreach (var other in game.Alice.Zones.Library.GetCards().ToArray())
+            game.Services.Zones.MoveCard(other, ZoneType.Library, ZoneType.Exile);
+        var wurm = game.Place(game.Alice, "Craw Wurm", ZoneType.Library);
+        ManifestedCreature arrived;
+        using (game.Game.EnterScope()) arrived = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
+        arrived.UnderlyingCard.Should().BeSameAs(wurm);
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        using (game.Game.EnterScope()) arrived.TryTurnFaceUp(game.Services.Zones).Should().BeSameAs(wurm);
+        if (dies) ScenarioKit.Leave(game, wurm);
+
+        await game.ResolveAsync();
+
+        offers.Should().ContainSingle();
+        offers[0].Select(card => card.Name).Should().BeEquivalentTo(["Forest", "Grizzly Bears", "Craw Wurm"]);
+        game.Alice.LifeTotal.Should().Be(life + 6);
+    }
+
     private static void Source(TestGame game)
     {
         var frame = new TriggeredAbilityDef(new TriggerDef.ObjectEnters(TriggerPlayer.You, ObjectFilter.Any, Another: true),

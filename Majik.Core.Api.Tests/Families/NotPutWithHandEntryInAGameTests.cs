@@ -213,6 +213,31 @@ public sealed class NotPutWithHandEntryInAGameTests
         next.Zone.Should().Be(ZoneType.Battlefield);
     }
 
+    // CR 707.2. A permanent that becomes a copy of Kodama a second time has another ability than the one its first copy effect
+    // gave it, on the same object: what the old trigger puts triggers it.
+    [Fact]
+    public async Task AnotherCopyEffectGivesAnotherAbility()
+    {
+        using var game = Table.New(deck: ScenarioKit.Library);
+        var kodama = (Permanent)game.Place(game.Bob, Kodama);
+        var bear = (Permanent)game.Place(game.Alice, "Runeclaw Bear");
+        var card = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        var next = game.Place(game.Alice, "Elvish Mystic", ZoneType.Hand);
+        var offers = Offers(game, game.Alice, options => options[0], times: 3);
+        using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, bear, kodama);
+        game.Enter(game.Alice, "Runeclaw Bear");
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+        var before = bear.Ref;
+        using (game.Game.EnterScope()) CopyEffects.RegisterCopy(game.Services.Effects, bear, kodama);
+        bear.Ref.Should().Be(before);
+
+        await game.ResolveAsync();
+
+        offers.Should().HaveCount(2);
+        card.Zone.Should().Be(ZoneType.Battlefield);
+        next.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     // K6, CR 603.3a. Control changes with the trigger on the stack: its controller chooses from their own hand, the put is
     // still with this ability, and later entries follow the new controller.
     [Fact]
@@ -503,13 +528,16 @@ public sealed class NotPutWithHandEntryInAGameTests
 
     // K17. A copy of the game resolves the trigger without changing the live one, and its put does not trigger there either.
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public async Task AForkResolvesTheTriggerAsTheOriginalDoes(bool stacked)
+    [InlineData(false, false)]
+    [InlineData(true, false)]
+    [InlineData(false, true)]
+    [InlineData(true, true)]
+    public async Task AForkResolvesTheTriggerAsTheOriginalDoes(bool stacked, bool tokenCopy)
     {
         using var game = Table.New(deck: ScenarioKit.Library, atLeast: 4);
         game.SetTurn(game.Alice);
-        game.Place(game.Alice, Kodama);
+        if (tokenCopy) CopyOf(game, (Permanent)game.Place(game.Bob, Kodama), game.Alice);
+        else game.Place(game.Alice, Kodama);
         var card = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
         game.Place(game.Alice, "Elvish Mystic", ZoneType.Hand);
         game.Enter(game.Alice, "Runeclaw Bear");
