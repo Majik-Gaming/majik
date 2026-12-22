@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Sagas;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -299,6 +300,8 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
                 string.Equals(marker.Keyword, installed.Keyword, StringComparison.OrdinalIgnoreCase) && marker.Arg == installed.Arg
                 && ReferenceEquals(installed.Source, card) && ReferenceEquals(installed.Controller, card.Owner),
             (TriggeredAbility trigger, TriggeredAbility installed) => LiveBinding.Difference(trigger, installed) is null,
+            // CR 702.155: read ahead holds nothing, so the one on the card's face is the one the line declares.
+            (ReadAhead, ReadAhead) => true,
             _ => LiveBinding.Same(expected, live),
         };
     }

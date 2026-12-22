@@ -34,10 +34,14 @@ public sealed class SagaState(Permanent source)
         && LoreCounters >= final && !ChapterTriggerOnStack;
 
     internal static ITriggeredAbility Chapter(Permanent saga, Player owner, int number,
-        Func<int, ResolutionContext, ValueTask> resolve, IEnumerable<TargetRequest>? targetRequests = null) =>
-        new TriggeredAbility(saga, owner, new SagaChapter(number),
-            effects: [new Effect($"Saga chapter {number} ({saga.PrintedName})", rc => resolve(number, rc))],
-            activeZones: [ZoneType.Battlefield], targetRequests: targetRequests);
+        Func<int, ResolutionContext, ValueTask> resolve, IEnumerable<TargetRequest>? targetRequests = null,
+        Simulation.TriggerIdentity? restored = null, Simulation.TriggerProgram? program = null) =>
+        new TriggeredAbility(restored, saga, owner, new SagaChapter(number),
+            [new Effect($"Saga chapter {number} ({saga.PrintedName})", rc => resolve(number, rc))],
+            activeZones: [ZoneType.Battlefield], targetRequests: targetRequests)
+        {
+            Program = program,
+        };
 }
 
 /// <summary>CR 714.2b and 702.155a. A chapter sees the actual lore placement.</summary>

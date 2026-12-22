@@ -85,15 +85,16 @@ public sealed partial class SagaPrintsTests(ITestOutputHelper output)
                         "unread chapters differ");
                     var printsReadAhead = text.Split('\n').Any(l => l.StartsWith("Read ahead", StringComparison.Ordinal));
                     Check(abilities.OfType<ReadAhead>().Any() == printsReadAhead, "read ahead differs");
-                    // CR 702.155 — read ahead no longer refuses a Saga; an unproved line still does. Asked by name, as a
-                    // player's game asks: a proving game plays a card whose every chapter is read and not yet proved.
+                    // CR 702.155 — read ahead no longer refuses a Saga; an unread or unproved line still does. Asked by
+                    // name, as a player's game asks: a proving game plays a card whose chapters are read and not yet proved.
                     if (printsReadAhead)
                     {
                         CardImplementation.IsImplementedInFull(card, out var built);
                         var why = CardImplementation.RefusalOf(row.Name)?.Reason;
-                        Check(why is not null && !why.Contains("#4801", StringComparison.Ordinal)
+                        Check((why is not null || data.All(line => line.Effect is not null))
+                                && why?.Contains("#4801", StringComparison.Ordinal) != true
                                 && built?.Contains("#4801", StringComparison.Ordinal) != true,
-                            "a read-ahead Saga is admitted, or still refused for read ahead");
+                            "a read-ahead Saga with an unread chapter is admitted, or one is still refused for read ahead");
                     }
                 }
                 if (allRead) whole++;
