@@ -194,7 +194,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
     }
 
     private static (EffectDef First, EffectDef.RestrictCombat Restriction)? BesideParts(EffectDef.Sequence sequence) =>
-        sequence.Steps is [var first, EffectDef.RestrictCombat restriction]
+        sequence.Steps is [var first, EffectDef.RestrictCombat { Duration: null } restriction]
         && SubjectOf(first) == restriction.Who
         && restriction.Who is (Affected.ThisObject or Affected.Target { Slot: 0, JoinedSource: null })
             ? (first, restriction) : null;
@@ -224,7 +224,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
             || spell.Effect is not (EffectDef.RestrictCombat or EffectDef.Sequence)) return null;
         var restriction = spell.Effect as EffectDef.RestrictCombat
             ?? BesideParts((EffectDef.Sequence)spell.Effect)?.Restriction;
-        if (restriction?.Who != new Affected.Target(0, target.Max > 1)) return null;
+        if (restriction is not { Duration: null } || restriction.Who != new Affected.Target(0, target.Max > 1)) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal)
         {
             "Majik.Core.CardText.Families", "Majik.Core.Cards.Types", "Majik.Core.Targeting", "Majik.Core.Effects",
@@ -236,7 +236,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
 
     private static string? WriteEffect(EffectDef effect, string cardName, SortedSet<string> namespaces)
     {
-        if (effect is EffectDef.RestrictCombat restriction && WriteSubject(restriction.Who, cardName) is { } subject)
+        if (effect is EffectDef.RestrictCombat { Duration: null } restriction && WriteSubject(restriction.Who, cardName) is { } subject)
         {
             var verbs = string.Join(", ", restriction.Restrictions.Select(r => $"CombatRestriction.{r}"));
             return $"new EffectDef.RestrictCombat({subject}, Seq.Of({verbs}))";
