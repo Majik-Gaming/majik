@@ -193,6 +193,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
 | `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
 | `DISK <free> GiB free ...` | Still below 10 GiB after the prune: free space |
+| `COMMANDER-REFRESH <what>` | The [timed refresh](../docs/reference/proofs.md#the-status-pages-commander-figures) of the status page's Commander figures has had no success for over a day (read its `refresh.log`) or needs the recorded games. `cleared: ...` when it succeeds again |
 | `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
 | `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |

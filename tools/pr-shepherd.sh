@@ -244,6 +244,9 @@
 #                            the first read that worked after a PAUSED; once
 #   OK <what>                it can be read again
 #   DISK <what>              free space is still low after the prune check
+#   COMMANDER-REFRESH <what> the timed refresh of the status page's Commander figures
+#                            has had no success for over a day, or needs a person; and
+#                            "cleared" once it succeeds. From its local health file
 #   STOPPED (exit <n>)       the loop ended
 # A session starts `tools/pr-shepherd.sh --loop` in the background once and
 # follows the file (`tail -n 0 -F DIR/events`). Agents never poll GitHub.
@@ -346,6 +349,7 @@ RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull reque
 MAX_TRIES=3
 KEEP_STATE=259200
 DISK_EVERY=3600      # a prune, and a DISK wake, at most this often
+COMMANDER_STALE=86400 # a timed Commander refresh with no success for longer is reported
 KEEP_QUIET=2592000   # first-seen and cleared timestamps for quiet timers
 EVENT_BYTES=1048576  # rotate at 1 MiB and keep one previous file
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
@@ -494,6 +498,47 @@ check_disk() {
     return 0
 }
 
+# ---- the timed Commander refresh ------------------------------------------------
+
+# Its health file (tools/status-page/refresh-commander.mjs --timed) is local: no
+# GitHub call, and the event holds fixed text only. One event when the run stops
+# succeeding or needs a person, one when that is over; the state file keeps what was
+# last said, so a restart does not repeat it. No file: no timed run here.
+check_commander() {
+    local file=${MAJIK_COMMANDER_STATE:-$HOME/.majik/commander-refresh}/health
+    local is=ok was succeeded='' person='' key value text
+    if [[ -f $file ]]; then
+        while read -r key value; do
+            value=${value%$'\r'}
+            case $key in
+                succeeded) succeeded=$value ;;
+                person) person=$value ;;
+            esac
+        done 2>/dev/null <"$file"
+        [[ $succeeded =~ ^[0-9]{1,12}$ ]] || return 0 # read as it was being written
+        if (($(now) - succeeded > COMMANDER_STALE)); then
+            is=stale
+        elif [[ $person == 1 ]]; then
+            is=person
+        fi
+    fi
+    was=$(awk '$1 ~ /^commander:/ { last = $1 } END { print substr(last, 11) }' "$STATE" 2>/dev/null)
+    [[ $is != "${was:-ok}" ]] || return 0
+    case $is in
+        stale) text="the timed run has not succeeded since $(stamp_of "$succeeded"): see refresh.log in its state folder" ;;
+        person) text="needs a person: the four priority decks are admitted and their games must be recorded (docs/reference/proofs.md)" ;;
+        ok) text="cleared: the timed run succeeded again" ;;
+    esac
+    if [[ $MODE != loop ]]; then
+        echo "COMMANDER-REFRESH $text"
+    elif [[ $DRY_RUN == 1 ]]; then
+        emit_once "commander:$is" COMMANDER-REFRESH "$text"
+    else
+        emit COMMANDER-REFRESH "$text" || return 0
+        state_put "commander:$is"
+    fi
+}
+
 # ---- the state file: "<key> <epoch>" per line ---------------------------------
 
 state_put() { state_put_at "$1" "$(now)"; }
@@ -506,7 +551,7 @@ state_prune() {
     local cutoff quiet tmp=$STATE.$$
     cutoff=$(($(now) - KEEP_STATE))
     quiet=$(($(now) - KEEP_QUIET))
-    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
+    awk -v cutoff="$cutoff" -v quiet="$quiet" '$1 ~ /^(commander|track|over|open|ready|contract|draft-red|draft-conflict|draft-excluded|draft-wake|draft-published|dpend|hseen|hhead|hclear|tstart|quiet|held|held-head|watch|review-started|reviewed|review-unknown|review-labels-unknown|enqueued|approval-note|try:approve):/ || $2 + 0 >= ($1 ~ /^(needs|cleared):/ ? quiet : cutoff)' "$STATE" >"$tmp" && mv "$tmp" "$STATE"
 }
 
 # ---- events, processes --------------------------------------------------------
@@ -3003,6 +3048,7 @@ main() {
         state_prune
         code=0
         check_disk || code=$?
+        check_commander
         ((STOP == 0)) || break
         if ((code == 0)); then
             pass

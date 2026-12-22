@@ -196,6 +196,7 @@ export PATH="$T/bin:$PATH" FAKE_GH=$T/gh
 export SHEPHERD_REFRESH=$T/bin/pr-refresh SHEPHERD_SLEEP=$T/bin/sleepstub SHEPHERD_STATE=$T/state
 export SHEPHERD_PRUNE_GIB=0 SHEPHERD_WAKE_GIB=0
 export SHEPHERD_DIR=$T/dir
+export MAJIK_COMMANDER_STATE=$T/commander # never this machine's own refresh
 NOW=1800000000
 
 # world <spec> [main] — the pull requests GraphQL answers, from a JSON list. Each entry:
@@ -277,7 +278,7 @@ PY=$(command -v python || command -v python3)
 world() { printf '%s' "$1" | "$PY" "$T/world.py" "$NOW" "${2-bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb}" >"$FAKE_GH/graphql.json"; }
 
 # fresh — nothing recorded, nothing answered
-fresh() { rm -rf "$FAKE_GH" "$T/state" "$T/dir"; mkdir -p "$FAKE_GH/seq" "$FAKE_GH/lookup-seq" "$FAKE_GH/on-sleep"; }
+fresh() { rm -rf "$FAKE_GH" "$T/state" "$T/dir" "$T/commander"; mkdir -p "$FAKE_GH/seq" "$FAKE_GH/lookup-seq" "$FAKE_GH/on-sleep"; }
 # shep <args> — one run of the script; OUT and CODE
 shep() {
     OUT=$(SHEPHERD_NOW=$NOW bash "$here/pr-shepherd.sh" "$@" 2>"$T/stderr")
@@ -4763,6 +4764,61 @@ red_pass 2760 "$(draft 521 "$RED_ALL")"
 check "a red draft left alone after its RED still wakes as quiet" events_are \
     "RED 521 $JOBS|WAKE 521 red draft, no activity for 46 min"
 now_is 1800000000
+
+# ---- the timed Commander refresh ---------------------------------------------------------------
+
+now_is 1800000000
+# refreshed <seconds ago it last succeeded> <needs a person>
+refreshed() {
+    mkdir -p "$T/commander"
+    printf 'succeeded %s\nperson %s\n' "$((NOW - $1))" "$2" >"$T/commander/health"
+}
+commander() { event_count COMMANDER-REFRESH; }
+
+fresh
+world '[]'
+loop 2
+check "no health file, no timed run here: nothing said" test "$(commander)" == 0
+refreshed 86400 0
+loop 1
+check "a success a day ago is still in time" test "$(commander)" == 0
+
+refreshed 86401 0
+loop 3
+check "no success for over a day is said once" test "$(commander)" == 1
+check "with when it last succeeded and no local path" events_are \
+    "COMMANDER-REFRESH the timed run has not succeeded since $(stamp_at=$((NOW - 86401)); date -u -d "@$stamp_at" +%Y-%m-%dT%H:%M:%SZ): see refresh.log in its state folder"
+loop 1
+check "a restart does not say it again" test "$(commander)" == 1
+refreshed 60 0
+loop 2
+check "a later success clears it, once" test "$(commander)" == 2
+check "the cleared event" test "$(event_count 'COMMANDER-REFRESH cleared')" == 1
+refreshed 90000 0
+loop 1
+check "stale again after a clear is said again" test "$(commander)" == 3
+
+fresh
+world '[]'
+refreshed 60 1
+loop 2
+check "a run that needs a person is said at once, once" test "$(event_count 'COMMANDER-REFRESH needs a person')" == 1
+refreshed 60 0
+loop 1
+check "and cleared" test "$(event_count 'COMMANDER-REFRESH cleared')" == 1
+
+fresh
+world '[]'
+refreshed 90000 0
+printf 'succeeded \n' >"$T/commander/health"
+loop 1
+check "a file read half written says nothing" test "$(commander)" == 0
+refreshed 90000 0
+shep --once
+check "--once prints it" has "COMMANDER-REFRESH the timed run has not succeeded"
+check "and the pull requests are still read" last_is QUIET
+loop 3 --dry-run
+check "a dry loop prints it once" test "$(grep -c ' COMMANDER-REFRESH ' <<<"$OUT")" == 1
 
 
 if ((failures)); then

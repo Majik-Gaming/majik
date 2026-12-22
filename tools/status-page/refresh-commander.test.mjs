@@ -31,7 +31,8 @@ const acceptanceFor = (rows, revision = head) => ({
 });
 
 /** A world: what main publishes, what the engine now measures, and what the commands were asked. */
-function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n', fail = {}, audit = 1, state } = {}) {
+function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n', fail = {}, audit = 1, state,
+  main = current } = {}) {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'refresh-commander-'));
   const stateDir = path.join(root, 'state');
   const fixtures = path.join(root, 'fixtures');
@@ -40,7 +41,7 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
   for (const name of ['majik-four-precons-full-lists.json', 'majik-selected-40-local-fixture.json'])
     fs.writeFileSync(path.join(fixtures, name), '[]');
   if (state) fs.writeFileSync(path.join(stateDir, 'state.json'), JSON.stringify(state));
-  const rows = measuredRows(current());
+  const rows = measuredRows(main());
   edit(rows);
   const calls = [];
   const said = [];
@@ -56,7 +57,7 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     if (command === 'git') {
       if (args.includes('rev-parse')) return ok(head);
       if (args.includes('merge-base')) return ok();
-      if (args.includes('show')) return ok(JSON.stringify(current()));
+      if (args.includes('show')) return ok(JSON.stringify(main()));
       if (args.includes('diff')) return ok(diff);
       if (args.includes('worktree') && args.includes('add'))
         fs.mkdirSync(path.join(args.at(-2), 'tools', 'status-page'), { recursive: true });
@@ -258,21 +259,106 @@ test('refuses a revision mismatch and a disagreement with the stock acceptance r
   assert.throws(() => assemble({ ...inputs, acceptance: short }), /disagrees/);
 });
 
-test('admitted decks fail with the command for the recorded games, once a day', () => {
+const clear = rows => {
+  for (const row of rows.filter(r => priorityNames.includes(r.name)))
+    row.twoSeats = row.fourSeats = { refusedCards: 0, deckProblems: 0, problems: 0 };
+};
+/** Admitted decks, and one refused card fewer in one of the other 36. */
+const otherMoved = rows => { clear(rows); oneFewer(current().other.decks[0].name)(rows); };
+const published18 = () => {
+  const progress = current();
+  for (const deck of progress.priority.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+  progress.priority.games = { outcome: 'Verified', observedGames: 18 };
+  return progress;
+};
+const health = w => fs.readFileSync(path.join(w.stateDir, 'health'), 'utf8');
+
+test('admitted decks without recorded games still publish the other 36 and ask for the games', () => {
+  const w = world({ audit: 0, edit: otherMoved });
+  assert.equal(w.run(['--timed']), 0, w.text());
+  assert.match(w.text(), new RegExp(`tools/commander-acceptance\\.ps1 -ExpectedRevision ${head}`));
+  const written = JSON.parse(w.committed());
+  assert.deepEqual(written.priority, current().priority, 'the published group, with its own revision and date');
+  assert.equal(written.other.revision, head);
+  assert.equal(written.other.measured, '2030-01-02');
+  assert.match(w.body(), /on 2030-01-02\. Counts only/);
+  assert.match(w.body(), /keep their published figures/);
+  assert.equal(w.ran('commander-acceptance-evidence'), 0);
+  assert.equal(health(w), `succeeded ${now / 1000}\nperson 1\n`);
+  // The next merge is measured again: no day's wait.
+  assert.equal(w.run(['--timed'], now + 2 * hour), 0, w.text());
+  assert.equal(w.ran('dotnet build'), 2);
+});
+
+test('after a published Verified result a timed run publishes the other 36 and asks for nothing', () => {
+  const w = world({ audit: 0, edit: otherMoved, main: published18 });
+  assert.equal(w.run(['--timed']), 0, w.text());
+  assert.doesNotMatch(w.text(), /commander-acceptance/);
+  assert.deepEqual(JSON.parse(w.committed()).priority, published18().priority);
+  assert.equal(JSON.parse(w.committed()).other.revision, head);
+  assert.doesNotMatch(w.body(), /keep their published figures/);
+  assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\n`);
+});
+
+test('a priority deck refused again after Verified is published as blocked', () => {
+  const w = world({ audit: 1, edit: oneFewer('Temur Roar') });
+  w.run(['--timed']);
+  assert.equal(JSON.parse(w.committed()).priority.games.outcome, 'AdmissionBlocked');
+});
+
+test('refuses a measurement that disagrees with a passing audit', () => {
   const w = world({ audit: 0 });
   assert.equal(w.run(), 2);
-  assert.match(w.text(), new RegExp(`tools/commander-acceptance\\.ps1 -ExpectedRevision ${head}`));
+  assert.match(w.text(), /disagrees with the stock admission audit/);
   assert.equal(w.ran('gh pr create'), 0);
-  assert.equal(w.run([], now + 2 * hour), 0);
-  assert.match(w.said.at(-1), /needs a person/);
-  assert.equal(w.ran('dotnet build'), 1);
+});
+
+test('a timed run that fails leaves its last success to grow old, and a later one renews it', () => {
+  const failing = world({ fail: { 'dotnet build': 1 } });
+  assert.equal(failing.run(['--timed']), 2);
+  assert.equal(health(failing), `succeeded ${now / 1000}\nperson 0\n`, 'armed by the first run');
+  assert.equal(failing.run(['--timed'], now + 30 * 60 * 1000), 0);
+  assert.equal(failing.run(['--timed'], now + 30 * hour), 2);
+  assert.equal(health(failing), `succeeded ${now / 1000}\nperson 0\n`, 'neither a failure nor the hour wait renews it');
+
+  const w = world({ diff: '' });
+  fs.writeFileSync(path.join(w.stateDir, 'health'), 'succeeded 1\nperson 0\n');
+  assert.equal(w.run(), 0, w.text());
+  assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\n`, 'also a run by hand, or with nothing to do');
+});
+
+test('a run with nothing to do keeps the need for a person until the result is published', () => {
+  for (const [main, person] of [[current, 1], [published18, 0]]) {
+    const w = world({ diff: '', main });
+    fs.writeFileSync(path.join(w.stateDir, 'health'), 'succeeded 1\nperson 1\n');
+    assert.equal(w.run(['--timed']), 0, w.text());
+    assert.equal(health(w), `succeeded ${now / 1000}\nperson ${person}\n`);
+  }
+});
+
+test('only a timed run arms the report, also when it cannot start', () => {
+  const byHand = world({ diff: '' });
+  assert.equal(byHand.run(), 0);
+  assert.ok(!fs.existsSync(path.join(byHand.stateDir, 'health')));
+  const w = world();
+  assert.equal(w.run(['--timed'], now, { MAJIK_COMMANDER_STATE: w.stateDir }), 2);
+  assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\n`);
+});
+
+test('the report of games played before a published refresh keeps the newer figures of the other 36', () => {
+  const played = 'a'.repeat(40);
+  const rows = measuredRows(current());
+  const w = world({ audit: 0, edit: otherMoved,
+    fail: { [`merge-base --is-ancestor ${current().other.revision}`]: 1 } });
+  otherMoved(rows);
+  const report = path.join(w.root, 'report.json');
+  fs.writeFileSync(report, JSON.stringify({ ...acceptanceFor(rows, played), outcome: 'Verified', observedGames: 18 }));
+  assert.equal(w.run(['--acceptance', report]), 0, w.text());
+  assert.equal(JSON.parse(w.committed()).priority.revision, played);
+  assert.deepEqual(JSON.parse(w.committed()).other, current().other);
 });
 
 test('the report of the recorded games publishes the full-game outcome', () => {
-  const clear = rows => {
-    for (const row of rows.filter(r => priorityNames.includes(r.name)))
-      row.twoSeats = row.fourSeats = { refusedCards: 0, deckProblems: 0, problems: 0 };
-  };
   const rows = measuredRows(current());
   clear(rows);
   const w = world({ edit: clear, audit: 0 });
