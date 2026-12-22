@@ -56,6 +56,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
             ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
             ObjectFilter.IsAToken => "ObjectFilter.Token",
+            ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
             ObjectFilter.Blocking => "new ObjectFilter.Blocking()",
             ObjectFilter.IsBlockedNow => "ObjectFilter.Blocked",
             ObjectFilter.WithKeyword k => $"ObjectFilter.HasKeyword({DefinitionLiterals.Literal(k.Keyword)})",
