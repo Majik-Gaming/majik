@@ -431,9 +431,6 @@ new Player	CardData/Factories/CoastalTowerFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/CoastalTowerFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoercionFactoryTests.cs	3
 new Player	CardData/Factories/CoercionFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CogworkWrestlerFactoryTests.cs	5
-new ContinuousEffectsService	CardData/Factories/CogworkWrestlerFactoryTests.cs	4
-new Player	CardData/Factories/CogworkWrestlerFactoryTests.cs	5
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoilingOracleFactoryTests.cs	4
 new Player	CardData/Factories/CoilingOracleFactoryTests.cs	6
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoilingRebirthTests.cs	7

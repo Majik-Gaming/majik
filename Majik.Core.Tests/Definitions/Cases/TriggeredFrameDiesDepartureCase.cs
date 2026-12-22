@@ -9,6 +9,7 @@ internal sealed class TriggeredFrameDiesDepartureCase : DepartureCase.Named
         new("Death's-Head Buzzard", DepartureFirings.Dies),
         new("Disease Carriers", DepartureFirings.Dies),
         new("Festering Goblin", DepartureFirings.Dies),
+        new("Front Porch Sentries", DepartureFirings.Dies),
         new("Havoc Demon", DepartureFirings.Dies),
         new("Hornet Harasser", DepartureFirings.Dies),
         new("Marker Beetles", DepartureFirings.Dies),

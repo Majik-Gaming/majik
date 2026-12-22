@@ -524,9 +524,6 @@ non-static card lambda	CardData/Factories/CloudshiftFactory.cs	2
 non-static card lambda	CardData/Factories/CoalitionRelicFactory.cs	3
 non-static card lambda	CardData/Factories/CodexShredderFactory.cs	2
 non-static card lambda	CardData/Factories/CoercionFactory.cs	2
-PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/CogworkWrestlerFactory.cs	1
-class test: Creature	CardData/Factories/CogworkWrestlerFactory.cs	1
-non-static card lambda	CardData/Factories/CogworkWrestlerFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/CoilingOracleFactory.cs	1
 non-static card lambda	CardData/Factories/CoilingOracleFactory.cs	1
 class test: Creature	CardData/Factories/CoilingRebirthFactory.cs	1
