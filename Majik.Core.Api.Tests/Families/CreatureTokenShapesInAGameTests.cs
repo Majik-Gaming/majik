@@ -1,6 +1,8 @@
 using System.Globalization;
+using System.Text.Json;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -9,6 +11,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
@@ -234,6 +237,111 @@ public sealed class CreatureTokenShapesInAGameTests(ITestOutputHelper output)
         token.GetEffectiveColors().Should().BeEquivalentTo([ManaColor.White, ManaColor.Black]);
         CurrentTypes.Types(token).Should().Contain(CardType.Artifact);
     }
+
+    // CR 702.4b, 702.2b, 702.15b, 702.19b, 702.20b: each keyword does its work in a combat of the token.
+    [Theory]
+    [InlineData("Create a 3/3 white Knight creature token with double strike.", null, 6, 0)]
+    [InlineData("Create a 1/1 black Rat creature token with deathtouch.", "Hill Giant", 0, 0)]
+    [InlineData("Create a 2/2 white Vampire creature token with lifelink.", null, 2, 2)]
+    [InlineData("Create a 5/5 green Wurm creature token with trample.", "Hill Giant", 2, 0)]
+    [InlineData("Create a 2/2 white Knight creature token with vigilance.", null, 2, 0)]
+    public async Task ACombatKeywordWorksOnTheToken(string sentence, string? blocker, int damage, int gained)
+    {
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
+        var token = Assert.Single(await Make(game, game.Alice, sentence));
+        var giant = blocker is null ? null : (Permanent)game.Place(game.Bob, blocker);
+        var (mine, theirs) = (game.Alice.LifeTotal, game.Bob.LifeTotal);
+
+        token.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(new CombatPlan([new(token, game.Bob)]));
+        if (giant is not null) game.Script(game.Bob).QueueBlockers(new BlockPlan([new(giant, token)]));
+        await game.RunTurnAsync(game.Alice);
+
+        game.Bob.LifeTotal.Should().Be(theirs - damage);
+        game.Alice.LifeTotal.Should().Be(mine + gained);
+        if (giant is not null) giant.Zone.Should().NotBe(ZoneType.Battlefield);
+        if (token.Zone == ZoneType.Battlefield)
+            token.IsTapped.Should().Be(!sentence.Contains("vigilance", StringComparison.Ordinal));
+    }
+
+    // CR 702.111b, 702.17b.
+    [Fact]
+    public async Task MenaceAndReachDecideTheBlocks()
+    {
+        using var game = new TestGame();
+        var menace = Assert.Single(await Make(game, game.Alice, "Create a 2/2 red Goblin creature token with menace."));
+        var reach = Assert.Single(await Make(game, game.Alice, "Create a 2/4 green Spider creature token with reach."));
+        var plain = Assert.Single(await Make(game, game.Alice, "Create a 2/2 green Bear creature token."));
+        var flyer = (Permanent)game.Place(game.Bob, "Wind Drake");
+
+        Combat.BlockLegality.MenaceSatisfied(menace, 1).Should().BeFalse();
+        Combat.BlockLegality.MenaceSatisfied(menace, 2).Should().BeTrue();
+        Combat.BlockLegality.CanBlock(reach, flyer, out _).Should().BeTrue();
+        Combat.BlockLegality.CanBlock(plain, flyer, out _).Should().BeFalse();
+    }
+
+    // CR 702.11b, 702.12b.
+    [Fact]
+    public async Task HexproofIsNoTargetForAnOpponentAndIndestructibleIsNotDestroyed()
+    {
+        using var game = new TestGame();
+        await Make(game, game.Alice, "Create a 3/3 green Beast creature token with hexproof.");
+        var murder = game.Place(game.Bob, "Murder", ZoneType.Hand);
+        game.AddMana(game.Bob, "1BB");
+        (await game.CastAsync(game.Bob, murder)).Should().BeFalse("the only creature has hexproof");
+
+        var golem = Assert.Single(await Make(game, game.Alice, "Create a 3/3 colorless Golem artifact creature token with indestructible."));
+        await ScenarioKit.Cast(game, game.Bob, "Murder", "1BB", golem);
+        await game.ResolveAsync();
+        golem.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    // CR 702.73a: every creature type, so a lord of a type the sentence does not name counts it.
+    [Fact]
+    public async Task AChangelingTokenIsEveryCreatureTypeAndIsNamedForItsPrintedOne()
+    {
+        using var game = new TestGame();
+        await ScenarioKit.PutReplacement(game, game.Alice, "Goblin King");
+        var token = Assert.Single(await Make(game, game.Alice, "Create a 1/1 blue Shapeshifter creature token with changeling."));
+
+        token.Name.Should().Be("Shapeshifter Token");
+        token.GetEffectiveSubtypes().Should().Contain([CardSubtype.Goblin, CardSubtype.Elf, CardSubtype.Shapeshifter]);
+        (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((2, 2));
+    }
+
+    // The saved commands make the same tokens again.
+    [Fact]
+    public async Task ASavedGameComesBackWithTheTokens()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(6917));
+        var table = SavedPosition();
+        using var facade = table.Facade;
+        var call = table.In(table.Alice, ZoneType.Hand, "Master's Call");
+        GameSnapshot? snapshot = null;
+        table.Observe = prompt =>
+        {
+            if (snapshot is null && call.Zone == ZoneType.Graveyard && table.StackCount == 0) snapshot = facade.SaveSnapshot();
+        };
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(call)), maxTurns: 1);
+        table.Problems.Should().BeEmpty();
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(Assert.IsType<GameSnapshot>(snapshot)))!;
+
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(6917));
+        using var restored = await GameFacade.FromSnapshot(saved, () => SavedPosition().Facade).WaitAsync(HangGuard.Bound);
+        var tokens = restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(card => card.IsToken).ToArray();
+        tokens.Should().HaveCount(2);
+        tokens.Select(token => token.InstanceId).Should().Equal(table.Alice.Zones.Battlefield.GetCards()
+            .OfType<Permanent>().Where(card => card.IsToken).Select(card => card.InstanceId));
+        foreach (var token in tokens)
+        {
+            token.Name.Should().Be("Myr Token");
+            token.GetEffectiveColors().Should().BeEmpty();
+            CurrentTypes.Types(token).Should().BeEquivalentTo([CardType.Artifact, CardType.Creature]);
+        }
+    }
+
+    private static LiveTable SavedPosition() => LiveTable.Create(
+        new Seat(Hand: ["Master's Call"], Battlefield: ["Plains", "Plains", "Plains"]), new Seat());
 
     // One event of many tokens, doubled twice: the work each token costs does not grow with their number.
     [Fact]

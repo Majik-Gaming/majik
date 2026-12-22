@@ -146,6 +146,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     internal static bool IsFixedWithOptionalFlying(EffectDef.CreateCreatureTokens node) =>
         node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, Subtypes.Count: 1, Keywords: [] or ["Flying"], Abilities.Count: 0 }
         && IsOneColorToken(node);
+
     /// <summary>The one ability in quotes a token can be written with: "{cost}: This token gets +P/+T until end of turn."
     /// (CR 602.1, 514.2).</summary>
     internal static bool IsTokenActivation(FrameDef frame) => frame is ActivatedAbilityDef activated
