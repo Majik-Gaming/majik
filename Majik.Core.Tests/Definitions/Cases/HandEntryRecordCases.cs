@@ -18,5 +18,7 @@ internal sealed class EffectDefMayPutFromHandCase : RecordCase<EffectDef.MayPutF
         new EffectDef.MayPutFromHand(new CostSpellFilter.Type(CardType.Creature), new QuantityDef.TriggeringCombatDamage()),
         new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard()),
         new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), QuantityDef.Of(0)),
+        new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())
+            { StampsEntry = true },
     ];
 }

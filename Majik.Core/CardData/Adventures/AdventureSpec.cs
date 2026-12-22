@@ -58,7 +58,7 @@ public sealed record AdventureSpec(
 
     /// <summary>CR 715.3b, 720.3 — the characteristics the card has as this spell.</summary>
     internal SpellFace SpellFace => (Face is { } face
-        ? new SpellFace(Name, ManaCost, [AdventureType], face.Printed.Subtypes)
+        ? new SpellFace(Name, ManaCost, [AdventureType], face.Printed.Subtypes) { HasFlash = face.HasFlash }
         : SpellFace.Spell(Name, ManaCost, AdventureType)) with { Selection = FaceSelection.Back };
 
     /// <summary>The spec of a definition's inset face, which has a <see cref="FaceDef.Spell"/>. Two specs

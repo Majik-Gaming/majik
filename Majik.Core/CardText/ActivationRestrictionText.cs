@@ -28,7 +28,7 @@ internal static class ActivationRestrictionText
     };
 
     /// <summary>The window and the limit, and a condition the printed way when the sentence has one (CR 602.5b). The condition's words
-    /// are read by the condition families, and kept only if they print back as they were (<see cref="ConditionalCombatRestrictionFamily.Condition"/>).
+    /// are read by the condition families, and kept only if they print back as they were (<see cref="ConditionPhrases.Condition"/>).
     /// A sentence with a clause it does not read, a clause twice, or the condition between the others is not read.</summary>
     internal static TimingDef? Read(string rider, CardEntity? card)
     {
@@ -39,7 +39,7 @@ internal static class ActivationRestrictionText
         var rest = string.Join(AndOnly, clauses.Where((_, i) => i != at));
         if (rest.Contains(IfPrefix, StringComparison.Ordinal)) return null;
         var plain = rest.Length == 0 ? TimingDef.AnyTime : Read(rest);
-        if (plain is null || ConditionalCombatRestrictionFamily.Condition(clauses[at][IfPrefix.Length..], card) is not { } condition) return null;
+        if (plain is null || ConditionPhrases.Condition(clauses[at][IfPrefix.Length..], card) is not { } condition) return null;
         return TimingDef.Of(plain.Window, plain.Limit, condition, conditionFirst: at == 0);
     }
 

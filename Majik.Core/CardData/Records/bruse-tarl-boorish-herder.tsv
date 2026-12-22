@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bruse Tarl, Boorish Herder	hash	f1ba39b525e675b2	
+Bruse Tarl, Boorish Herder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{W} Legendary Creature — Human Ally 3/3
+Bruse Tarl, Boorish Herder	1	family:triggered(enters-or-attacks;Whenever ~ enters or attacks^ target creature you control gains double strike and lifelink until end of turn.)	Whenever Bruse Tarl enters or attacks, target creature you control gains double strike and lifelink until end of turn.
+Bruse Tarl, Boorish Herder	2	family:partner(this)	Partner

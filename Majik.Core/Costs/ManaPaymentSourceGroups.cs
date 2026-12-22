@@ -26,18 +26,20 @@ public sealed partial class ManaPaymentResolver
     /// an ability of theirs (CR 106.6). None another cost chooses, takes or
     /// names (<paramref name="chosenFromElsewhere"/>). A self-sacrificing token
     /// can share a group when the search has proved that no remaining read
-    /// distinguishes which token left. The selected step always has its
+    /// distinguishes which token left, or when <paramref name="tokens"/> finds
+    /// it equal to the other in all a read could ask. The selected step always has its
     /// original source and its own activation payment.
     /// </summary>
     private static Dictionary<ICard, int> GroupAlike(SourceGroup[] groups, ManaPool opening,
-        HashSet<object?> chosenFromElsewhere, OpeningReads? openingReads, bool exchangeDepartures)
+        HashSet<object?> chosenFromElsewhere, OpeningReads? openingReads, bool exchangeDepartures, ExchangeableTokens? tokens, out bool byIdentity)
     {
+        byIdentity = false;
         var alike = new Dictionary<ICard, int>();
-        if (groups.Length < 2 || GroupingOff.Value) return alike;
+        if (groups.Length < 2 || NoGrouping) return alike;
         var candidates = groups.Where(group => !group.Repeated && !chosenFromElsewhere.Contains(group.Source)
             && (group.Abilities.All(a => IsGroupable(a, openingReads, sacrificesSource: false))
-                || exchangeDepartures && group.Source is Permanent { IsToken: true }
-                    && group.Abilities.All(a => IsGroupable(a, openingReads, sacrificesSource: true)))).ToArray();
+                || (exchangeDepartures || tokens is not null) && group.Source is Permanent { IsToken: true }
+                    && group.Abilities.All(a => IsGroupable(a, openingReads, sacrificesSource: true, byIdentity: !exchangeDepartures)))).ToArray();
         if (candidates.Length < 2) return alike;
         var names = candidates.GroupBy(group => group.Source.Name, StringComparer.Ordinal)
             .Where(named => named.Skip(1).Any()).SelectMany(named => named).ToArray();
@@ -53,9 +55,16 @@ public sealed partial class ManaPaymentResolver
         var riders = new List<ManaRider>();
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var members = new Dictionary<int, List<ICard>>();
+        var identified = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
         foreach (var group in names)
         {
             if (Signature(group, restrictions, riders) is not { } signature) continue;
+            if (!exchangeDepartures && group.Abilities.Any(ability => ability.CostSacrificesOnlyItsSource))
+            {
+                if (tokens?.KeyOf(group) is not { } kind) continue;
+                signature = $"{signature}|k{kind}";
+                identified.Add(group.Source);
+            }
             if (!ids.TryGetValue(signature, out var id)) ids.Add(signature, id = ids.Count);
             if (!members.TryGetValue(id, out var sources)) members.Add(id, sources = []);
             sources.Add(group.Source);
@@ -63,18 +72,20 @@ public sealed partial class ManaPaymentResolver
         foreach (var (id, sources) in members)
         {
             if (sources.Count < 2) continue;
+            byIdentity |= identified.Contains(sources[0]);
             foreach (var source in sources) alike.Add(source, id);
         }
         return alike;
     }
 
-    private static bool IsGroupable(IManaAbility ability, OpeningReads? openingReads, bool sacrificesSource) =>
+    // A token matched by identity may read what changes: its equal reads the same.
+    private static bool IsGroupable(IManaAbility ability, OpeningReads? openingReads, bool sacrificesSource, bool byIdentity = false) =>
         (sacrificesSource ? ability.CostSacrificesOnlyItsSource : ability.TapsAsCost && !ability.CostSacrificesOrDiscards)
         && ability.CostSacrificesOnlyItsSource == sacrificesSource
         && !ManaPaymentState.IsOpaque(ability)
-        && (!ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)
+        && (byIdentity || !ManaPaymentState.HasVariableOutput(ability) || openingReads?.FixedOutput(ability) == true)
         && !ManaPaymentState.HasOpaqueRead(ability)
-        && (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null }
+        && (byIdentity || ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: not null }
             || openingReads?.Condition(ability) == true)
         && ManaPaymentState.BaseAbility(ability) is not ManaAbility { OnceEachTurnLine: not null }
         // WithEffect also declares an ExtraCost. A further effect is not
@@ -126,7 +137,11 @@ public sealed partial class ManaPaymentResolver
         return key.ToString();
     }
 
-    private static readonly AsyncLocal<bool> GroupingOff = new();
+    private enum Ungrouped { Nothing, EqualTokens, Everything }
+
+    private static readonly AsyncLocal<Ungrouped> GroupingOff = new();
+
+    private static bool NoGrouping => GroupingOff.Value == Ungrouped.Everything;
 
     /// <summary>Tests only: search each source and each unit of mana on its
     /// own, with no bound on the net, on the current flow until disposed, to
@@ -134,7 +149,7 @@ public sealed partial class ManaPaymentResolver
     internal static IDisposable WithoutGrouping()
     {
         var previous = GroupingOff.Value;
-        GroupingOff.Value = true;
+        GroupingOff.Value = Ungrouped.Everything;
         return new Restore(() => GroupingOff.Value = previous);
     }
 

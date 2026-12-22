@@ -28,6 +28,8 @@ public partial class Card : ICard
 
     private protected ObjectState CurrentObject => _object ??= new ObjectState();
     internal PermanentState? ExistingPermanentState => _object?.Permanent;
+    /// <summary>Whether nothing tells this object from a new one of its kind (<see cref="ObjectState.IsUnmarked"/>).</summary>
+    internal bool HasUnmarkedObject => _object?.IsUnmarked != false && Intensity == 0 && DefaultChosenColor is null && !IsCardCopy;
     private CastStamps CastWrite => CurrentObject.Cast ??= new CastStamps();
     private SpellStamps SpellWrite => CurrentObject.Spell ??= new SpellStamps();
     private CastPermissions PermissionWrite => CurrentObject.Permissions ??= new CastPermissions();

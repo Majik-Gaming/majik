@@ -261,6 +261,10 @@ public abstract partial record TriggerDef : IDefinitionData
         /// <summary>Whether a single entry is introduced with "When" in the printed line.</summary>
         public bool SaysWhen { get; init; }
 
+        /// <summary>"... if it wasn't put onto the battlefield with this ability" (CR 603.4): an entry this ability made
+        /// does not trigger it. How a permanent entered never changes, so the check on resolution always agrees.</summary>
+        public bool NotPutWithThisAbility { get; init; }
+
         /// <summary>"Whenever a land you control enters": landfall, the record of the pool's thirty landfall lines.</summary>
         public static ObjectEnters Landfall { get; } = new(TriggerPlayer.You, ObjectFilter.Is(CardType.Land));
 
@@ -282,6 +286,10 @@ public abstract partial record TriggerDef : IDefinitionData
         private bool Matches(CardMovedEvent e, ITriggeredAbility ability, ICard source, Player builtFor)
         {
             if (e.ToZone != ZoneType.Battlefield || e.Card is not Card entered) return false;
+            // The ability is this source object with its copy effect (CR 400.7, 707.2): the source's current object, as
+            // its firing's object is not named yet.
+            if (NotPutWithThisAbility && e.PutWith is { } put && ability is TriggeredAbility asked
+                && asked.Source is Card asking && put.Source == asking.Ref && put.CopyEffect == asked.CopyEffect) return false;
             var isSource = ReferenceEquals(entered, source);
             if (!(OrSelf && isSource))
             {

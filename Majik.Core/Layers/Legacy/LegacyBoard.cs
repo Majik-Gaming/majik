@@ -106,6 +106,10 @@ internal static class LegacyBoard
         return new ManaCharacteristics(captured, through, captured.Uncertain);
     }
 
+    /// <summary>The row a mana payment starts <paramref name="permanent"/> from, before any effect.</summary>
+    internal static BoardObject PaymentRow(Permanent permanent, Player payer, ContinuousEffectsService layers) =>
+        Captured.Of(permanent, ZoneType.Battlefield, payer, layers, null).ToBoardObject(null);
+
     private sealed class TypeOrigins
     {
         internal readonly Dictionary<AbilityDef, ContinuousEffect> Statics = new(ReferenceEqualityComparer.Instance);
