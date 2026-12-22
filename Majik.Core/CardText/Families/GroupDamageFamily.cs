@@ -27,9 +27,6 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
     private const string Fixed = "fixed";
     private const string Announced = "announced-x";
     private const string Counted = "counted-x";
-    private const string EachPlayer = " and each player";
-    private const string EachOpponent = " and each opponent";
-    private const string Join = " and each ";
 
     private static readonly Regex Line = new(
         @"^(?<self>.+?) deals (?<amount>X|[1-9]\d*) damage to (?<to>each [^.]+?)(?:, where X is the number of (?<count>[^.,]+))?\.$",
@@ -99,7 +96,7 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
         if (spell.Targets.Count != 0
             || spell.Effect is not EffectDef.DealDamage { Recipient: Affected.Each { ManaValue: null } group } damage
             || group != new Affected.Each(group.Filter, distributive: true)
-            || group.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector || !IsReadGroup(selector.Filter)
+            || group.Filter is not ZoneSelector { Zone: Zones.ZoneType.Battlefield } selector || !GroupDamagePhrase.IsReadGroup(selector.Filter)
             || !IsReadAmount(damage.Amount)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         return damage.SourceIn(writer) is { } effect
@@ -112,12 +109,6 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
         amount == QuantityDef.AnnouncedX || amount.Printed > 0
         || amount is QuantityDef.CountOf { Group: var counted } && AffectedGroupFamily.PrintBattlefieldCount(counted) is { } words
             && AffectedGroupFamily.ReadBattlefieldCount(words) == counted;
-
-    // A group of one part, or parts joined by "and each", each one a group this family reads.
-    private static bool IsReadGroup(ObjectFilter filter) =>
-        AffectedGroupFamily.PrintSweepGroup(new Affected.Each(Selector.Permanents(filter), distributive: true)) is { } words
-        && ReadPart(words)?.Filter == Selector.Permanents(filter)
-        || filter is ObjectFilter.Or(var left, var right) && IsReadGroup(left) && IsReadGroup(right);
 
     private static SpellDef? FrameOf(LineReading reading)
     {
@@ -141,37 +132,7 @@ public sealed class GroupDamageFamily : WholeLineFamily, IAbilitySourceWriter
                 return null;
         }
 
-        var players = DamagedPlayers.None;
-        if (to.EndsWith(EachPlayer, StringComparison.Ordinal))
-            (players, to) = (DamagedPlayers.Each, to[..^EachPlayer.Length]);
-        else if (to.EndsWith(EachOpponent, StringComparison.Ordinal))
-            (players, to) = (DamagedPlayers.Opponents, to[..^EachOpponent.Length]);
-
-        ObjectFilter? filter = null;
-        var parts = to.Split(Join);
-        for (var i = 0; i < parts.Length; i++)
-        {
-            if (ReadPart(i == 0 ? parts[i] : "each " + parts[i]) is not { Filter: ZoneSelector selector }) return null;
-            filter = filter is null ? selector.Filter : filter | selector.Filter;
-        }
-
-        var recipients = new Affected.Each(Selector.Permanents(filter!), distributive: true);
+        if (GroupDamagePhrase.Read(to) is not var (recipients, players)) return null;
         return new(Seq<TargetSpec>.Empty, new EffectDef.DealDamage(recipients, amount) { Players = players });
     }
-
-    // One "each [group]" of permanents that can all be dealt damage.
-    private static Affected.Each? ReadPart(string words) =>
-        AffectedGroupFamily.ReadSweepGroup(words) is { Distributive: true, ManaValue: null, Filter: ZoneSelector selector } group
-        && CanBeDealtDamage(selector.Filter)
-            ? group : null;
-
-    // CR 120.1 — only creatures, planeswalkers and battles are dealt damage: every permanent the filter picks is one.
-    private static bool CanBeDealtDamage(ObjectFilter filter) => filter switch
-    {
-        ObjectFilter.And(var left, var right) => CanBeDealtDamage(left) || CanBeDealtDamage(right),
-        ObjectFilter.Or(var left, var right) => CanBeDealtDamage(left) && CanBeDealtDamage(right),
-        ObjectFilter.HasCardType { Type: CardType.Creature or CardType.Planeswalker or CardType.Battle } => true,
-        _ => false,
-    };
-
 }

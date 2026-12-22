@@ -4,7 +4,9 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Damage that names the triggering event's player or uses its permanent as the dealer (CR 120.7, 608.2h).</summary>
+/// <summary>Damage that names the triggering event's player or uses its permanent as the dealer (CR 120.7, 608.2h), and
+/// the source's damage to a group and to players (<see cref="GroupDamageEffect"/>): the one family of
+/// <see cref="EffectDef.DealDamage"/> as an effect.</summary>
 public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDamage>
 {
     private const string PlayerSuffix = " deals 3 damage to that player";
@@ -33,6 +35,7 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
                 : null;
         }
 
+        if (phrase.Referent == Referent.None) return GroupDamageEffect.Read(text);
         if (phrase.Referent == Referent.Source) return ReadDefenderDamage(text, grammar);
         if (phrase.Referent != Referent.TriggeringPermanent) return null;
         if (ReadControllerDamage(text) is { } own) return own;
@@ -72,6 +75,8 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
 
     public string Render(EffectDef.DealDamage node, IRenderer renderer)
     {
+        if (GroupDamageEffect.Print(node) is { } swept) return swept;
+
         if (node is { Dealer: Affected.TriggeringPermanent, Recipient: Affected.TriggeringPermanentController,
                 Amount: QuantityDef.Fixed { Value: > 0 } dealt, Players: DamagedPlayers.None, PrintedSource: null,
                 TrampleExcessToController: false })

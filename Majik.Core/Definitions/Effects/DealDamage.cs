@@ -6,6 +6,7 @@ using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
 using Majik.Core.Services;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -44,6 +45,10 @@ public abstract partial record EffectDef
             Players = players;
             Amount = amount;
         }
+        // Every creature and each opponent.
+        internal override bool HasChapterGame => Players == DamagedPlayers.Opponents && Amount is QuantityDef.Fixed
+            && Recipient == new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), distributive: true);
+
         /// <summary>The printed words for the ability's source, for rendering (CR 201.5).</summary>
         public string? PrintedSource { get; init; }
 

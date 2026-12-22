@@ -19,18 +19,18 @@ public sealed class ChapterLineProofTests
 {
     private const string F = "line." + ChapterLineFamily.FamilyName;
 
-    public static TheoryData<string> Readings()
+    public static TheoryData<string, string?> Readings()
     {
-        var data = new TheoryData<string>();
-        foreach (var reading in new ChapterLineProof().PoolReadings) data.Add(reading.Parameters);
+        var data = new TheoryData<string, string?>();
+        foreach (var reading in new ChapterLineProof().PoolReadings) data.Add(reading.Parameters, reading.Self);
         return data;
     }
 
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingTriggersAtItsLoreCountAndMakesItsTokens(string parameters) =>
-        ProofRunner.For(new ChapterLineProof()).Baseline(new LineReading(ChapterLineFamily.FamilyName, parameters));
+    public Task Baseline_EveryReadingTriggersAtItsLoreCountAndDoesItsEffect(string parameters, string? self) =>
+        ProofRunner.For(new ChapterLineProof()).Baseline(new LineReading(ChapterLineFamily.FamilyName, parameters, self));
 
     // CR 109.5, 714.3: the new controller's turn advances it, and the chapter's "you" is theirs.
     [Fact]
