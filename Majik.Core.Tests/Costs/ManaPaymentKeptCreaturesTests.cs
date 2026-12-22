@@ -123,6 +123,8 @@ public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
             var total = TotalCost.OfMana(cost, spend);
             Payment.Validate(total, Payment.PlanFrom(total, context, now.Sources), context).Problem.Should().BeNull(board);
             if (now.Steps is not { } steps || was.Steps is not { } old) continue;
+            // The prompt's notes are about the payment that is made (#4075).
+            search.AutoPayCosts(you, cost, spend, exclude: null).Should().HaveCount(Prices(steps).Count, board);
             Prices(steps).Zip(Prices(old)).All(pair => pair.First <= pair.Second).Should().BeTrue(board);
             Prices(steps).Count.Should().BeLessThanOrEqualTo(Prices(old).Count, board);
             steps.Count(a => a.CostSacrificesOrDiscards).Should().BeLessThanOrEqualTo(old.Count(a => a.CostSacrificesOrDiscards), board);
@@ -159,6 +161,45 @@ public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
             ? search.TryAutoSelectSources(you, cost, SourceChoice.Empty, out selected, exclude: null, spend)
             : search.TryAutoSelectSources(you, cost, out selected, exclude: null, spend);
         return found ? selected : null;
+    }
+
+    // A creature that makes two mana of any one color makes as much of {W} or {U} as a Plains and an Island, but not {W}{U}.
+    [Fact]
+    public void TwoColorsOfOneSourceAreNotTwoSources()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var sage = game.Place(you, new Creature("Sage", "{2}", 1, 1));
+        foreach (var mana in new[] { "{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}" })
+            sage.AddAbility(new ManaAbility(sage, you, ManaCost.Parse(mana)));
+        sage.ClearSummoningSickness();
+        game.Place(you, "Plains");
+        game.Place(you, "Island");
+        game.SetTurn(you);
+
+        PaymentContext.For(you).Search.TryAutoSelectSources(you, ManaCost.Parse("{2}"), SourceChoice.Empty, out var paid,
+            exclude: null, ManaSpendContext.None).Should().BeTrue();
+
+        paid.Sources.Should().Equal(sage);
+    }
+
+    // Two sources of {R} cost one damage each: the note names the one that pays beside the Wastes.
+    [Fact]
+    public void TheCostNotesNameTheSourceThatPays()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        foreach (var name in new[] { "Llanowar Elves", "Battlefield Forge", "Karplusan Forest", "Wastes" })
+            ((Permanent)game.Place(you, name)).ClearSummoningSickness();
+        game.SetTurn(you);
+        var search = PaymentContext.For(you).Search;
+        var cost = ManaCost.Parse("{1}{R}");
+
+        search.TryAutoSelectSources(you, cost, SourceChoice.Empty, out var paid, exclude: null, ManaSpendContext.None).Should().BeTrue();
+
+        paid.Sources.Select(source => source.Name).Should().BeEquivalentTo("Karplusan Forest", "Wastes");
+        search.AutoPayCosts(you, cost, ManaSpendContext.None, exclude: null).Should().ContainSingle()
+            .Which.Should().Contain("Karplusan Forest");
     }
 
     // CR 508.1a, 509.1a, 702.3b, 702.10b — what a creature could still do, in the states a payment is made in.

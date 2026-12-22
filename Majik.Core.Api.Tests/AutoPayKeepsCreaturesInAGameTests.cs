@@ -233,6 +233,42 @@ public sealed class AutoPayKeepsCreaturesInAGameTests
         forest.IsTapped.Should().BeFalse();
     }
 
+    // Each color is still made as often, but not two together: the creature stays tapped, so the lands pay a second cost.
+    // {1}{G}: a Forest and a Mountain pay {R}{G} later, a Taiga and a Manakin do not.
+    // {3}: a Gruul Turf and a Wastes pay {1}{R}{G}, Birds and a Palladium Myr do not.
+    [Theory]
+    [InlineData("Manakin;Taiga;Forest;Mountain", "Grizzly Bears", "Manakin;Taiga", "{R}{G}")]
+    [InlineData("Birds of Paradise;Palladium Myr;Gruul Turf;Wastes", "Palladium Myr", "Birds of Paradise;Palladium Myr", "{1}{R}{G}")]
+    public async Task LandsThatPayTwoColorsTogetherAreNotTappedToKeepACreature(string board, string spell, string tapped, string later)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var sources = board.Split(';').Select(name => Ready(game, you, name)).ToList();
+        game.SetTurn(you);
+
+        await Cast(game, you, spell);
+
+        sources.Where(source => source.IsTapped).Select(source => source.Name).Should().Equal(tapped.Split(';'));
+        PaymentContext.For(you).Search.CanAutoPay(you, ManaCost.Parse(later)).Should().BeTrue();
+    }
+
+    // CR 106.6 — the Halfling's mana makes a legendary spell uncounterable (#4384): keeping it untapped would lose that.
+    [Fact]
+    public async Task ACreatureWhoseManaAffectsTheSpellStillPays()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var halfling = Ready(game, you, "Delighted Halfling");
+        game.Place(you, "Plains");
+        var wastes = (Permanent)game.Place(you, "Wastes");
+        game.SetTurn(you);
+
+        await Cast(game, you, "Thalia, Guardian of Thraben");
+
+        halfling.IsTapped.Should().BeTrue();
+        wastes.IsTapped.Should().BeFalse();
+    }
+
     // CR 601.2g — keeping a creature never costs a sacrifice the payment did not already make.
     [Fact]
     public void KeepingACreatureSacrificesNoTreasure()
