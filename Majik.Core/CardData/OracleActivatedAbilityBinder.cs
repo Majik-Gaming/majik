@@ -1539,6 +1539,12 @@ public static class OracleActivatedAbilityBinder
                 permanent.AddAbility(artifactDraw.Bind(permanent, controller, line));
                 continue;
             }
+            // CR 602.2b, 701.20: a look at the top cards that takes one of a kind to hand.
+            if (CardText.Families.LookAndTakeActivationFamily.Frame(entity, line) is { } look)
+            {
+                permanent.AddAbility(look.Bind(permanent, controller, line));
+                continue;
+            }
             var restricted = line.StartsWith(Keywords.BoastAbility.Keyword + " — ", StringComparison.Ordinal)
                 || line.StartsWith(Keywords.SpeedRules.MaxSpeedPrefix, StringComparison.Ordinal);
             var frame = CardText.Families.PumpUntilEndOfTurnFamily.ReadFrame(entity, printed)
