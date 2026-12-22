@@ -47,6 +47,13 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Tameshi, Reality Architect"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
     };
 
+    /// <summary>Playable cards the text search names although no Saga can take their route, and why.</summary>
+    private static readonly IReadOnlyDictionary<string, string> HarmlessText = new Dictionary<string, string>
+    {
+        ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
+        ["Esika's Chariot"] = "copies a token, by the awaited copy effect; no playable card makes a token of a noncreature enchantment",
+    };
+
     [Fact]
     public void NoPlayableFactoryMovesAnExistingCardSynchronously()
     {
@@ -68,16 +75,28 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     }
 
     [Fact]
+    // Building the named cards reports a flashback cost the engine cannot pay; such a card is refused anyway.
+    [ExpectsContainedFault]
     public void EveryPlayableRouteThatReachesANoncreatureEnchantmentIsProved()
     {
         var repo = EmbeddedCardRepository.Shared;
-        var names = repo.Search(null, false, int.MaxValue).Where(c => Reaches(c.OracleText)).Select(c => c.Name).ToArray();
+        var names = repo.Search(null, false, int.MaxValue).Where(c => Texts(c).Any(Reaches)).Select(c => c.Name).ToArray();
         var refused = CardPlayability.RefusedIn(names, repo).Select(r => r.Name).ToHashSet(StringComparer.Ordinal);
         var playable = names.Where(n => !refused.Contains(n)).Order(StringComparer.Ordinal).ToArray();
         output.WriteLine(string.Join("; ", playable));
 
-        playable.Should().BeEquivalentTo(AwaitedRoutes.Keys,
+        playable.Should().BeEquivalentTo(AwaitedRoutes.Keys.Concat(HarmlessText.Keys),
             "a new route needs a real game showing that it asks for the chapter (CR 702.155)");
+    }
+
+    /// <summary>A double-faced card has no text of its own: its text is on its faces.</summary>
+    [Fact]
+    public void TheTextOfADoubleFacedCardIsRead()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Sheoldred // The True Scriptures")!;
+
+        card.OracleText.Should().BeNull();
+        Texts(card).Should().Contain(t => t.Contains("transformed", StringComparison.Ordinal));
     }
 
     [Theory]
@@ -87,10 +106,19 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     [InlineData("Exile target permanent until this enchantment leaves the battlefield.", true)]
     [InlineData("Exile target permanent, then return that card to the battlefield.", true)]
     [InlineData("Return all cards exiled with this to the battlefield.", true)]
+    [InlineData("When this creature enters, exile another target permanent. Return that card to the battlefield under its owner's control.", true)]
+    [InlineData("Choose up to two target permanent cards in your graveyard. Return them to the battlefield tapped.", true)]
+    [InlineData("Destroy all enchantments, then return all cards in your graveyard destroyed this way to the battlefield.", true)]
+    [InlineData("Exile any number of nonland permanents you control. Return those cards to the battlefield.", true)]
+    [InlineData("Choose target enchantment. Create a token that's a copy of it.", true)]
+    [InlineData("Create a token that's a copy of target token you control.", true)]
+    [InlineData("Copy target permanent spell you control.", true)]
     [InlineData("Put a creature card from your hand onto the battlefield.", false)]
     [InlineData("Search your library for a land card, put it onto the battlefield, then shuffle.", false)]
     [InlineData("Destroy target permanent.", false)]
     [InlineData("Return this card from your graveyard to the battlefield.", false)]
+    [InlineData("Whenever another permanent you control leaves the battlefield, draw a card.", false)]
+    [InlineData("Exile target creature. Return that card to the battlefield under its owner's control.", false)]
     public void TheTextPredicateFindsARouteThatReachesANoncreatureEnchantment(string text, bool reaches) =>
         Reaches(text).Should().Be(reaches);
 
@@ -119,16 +147,21 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
             .Where(type =>
             {
                 var cards = factories[type].SelectMany(c => c).ToArray();
-                return CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared).Count < cards.Length;
+                // A file whose cards cannot be told is named, not passed over.
+                return cards.Length == 0 || CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared).Count < cards.Length;
             })
             .ToList();
     }
 
-    /// <summary>Whether a sentence of <paramref name="text"/> can put onto the battlefield, or copy there,
-    /// an object that may be a noncreature enchantment.</summary>
-    private static bool Reaches(string? text) => text is not null
-        && Sentence().Split(Reminder().Replace(text, ""))
-            .Any(s => Enters().IsMatch(s) && AnyEnchantment().IsMatch(s));
+    /// <summary>The card's own text and that of each face.</summary>
+    private static IEnumerable<string> Texts(CardEntity card) =>
+        new[] { card.OracleText }.Concat(card.Print?.Faces.Select(f => f.Printed.OracleText) ?? []).OfType<string>();
+
+    /// <summary>Whether one paragraph of <paramref name="text"/> puts onto the battlefield, or copies, an object
+    /// that may be a noncreature enchantment. A paragraph, not a sentence: "Exile target permanent. Return that
+    /// card to the battlefield." names the object in one sentence and moves it in the next.</summary>
+    private static bool Reaches(string text) =>
+        Reminder().Replace(text, "").Split('\n').Any(p => Enters().IsMatch(p) && AnyEnchantment().IsMatch(p));
 
     [GeneratedRegex(@"Factories/(\w+)\.cs\)")]
     private static partial Regex FactoryFile();
@@ -136,13 +169,11 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     [GeneratedRegex(@"\([^()]*\)")]
     private static partial Regex Reminder();
 
-    [GeneratedRegex(@"(?<=\.)\s+|\n")]
-    private static partial Regex Sentence();
-
-    [GeneratedRegex(@"(on)?to the battlefield|leaves the battlefield|cop(y|ies) of|as a copy", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"\b(put|return)s?\b(?! this)[^.]*\bto the battlefield|\bonto the battlefield|\buntil\b[^.]*\bleaves the battlefield|\bcop(y|ies) of\b|\bas a copy\b|\bcopy (that|target|it)\b|\bconjure",
+        RegexOptions.IgnoreCase)]
     private static partial Regex Enters();
 
-    [GeneratedRegex(@"\b(permanent cards?|enchantment (cards?|permanent)|artifact or enchantment|nonland (permanent|card)|target permanent|permanent you|cards exiled)\b|\bcopy of (target |that |a )?(permanent|enchantment)",
+    [GeneratedRegex(@"(?<!\b(this|enchant|creature|artifact) )\b(permanents?|enchantments?|sagas?)\b|\bartifact (and|or|and/or) enchantment|\b(nonland|noncreature|historic) cards?\b|\bcards? exiled\b|\bexiled cards?\b|\bcop(y|ies) of[^.]*\btokens?\b|\bshares? a (card|permanent) type",
         RegexOptions.IgnoreCase)]
     private static partial Regex AnyEnchantment();
 }

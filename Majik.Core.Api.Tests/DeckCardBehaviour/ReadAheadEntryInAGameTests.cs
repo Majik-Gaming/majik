@@ -1,9 +1,21 @@
+using System.Text.Json;
+using System.Threading.Channels;
 using FluentAssertions;
+using Majik.Bot;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Events;
+using Majik.Core.Game;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Random;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -181,6 +193,167 @@ public sealed class ReadAheadEntryInAGameTests
 
         table.Problems.Should().BeEmpty();
         asked.Should().Equal([table.Alice.Id]);
+    }
+
+    /// <summary>CR 101.4, 610.3, 614.12, 702.155a. One sweep ends both exiles, so the Sagas of two players come
+    /// back in one event: each player is asked for their own Saga, in turn order, whatever was exiled first.</summary>
+    [Theory]
+    [InlineData(3)]
+    [InlineData(4)]
+    public async Task TwoSagasOfTwoPlayersReturningTogether_AskEachPlayerInTurnOrder(int seats)
+    {
+        var alice = new Seat(Hand: ["Sheltered by Ghosts", "Sheltered by Ghosts", "Wrath of God"],
+            Battlefield: ["Grizzly Bears", .. Enumerable.Repeat("Plains", 8)]);
+        var table = seats == 3
+            ? LiveTable.Create(alice, new Seat(Battlefield: [War]), new Seat(Battlefield: [War]))
+            : LiveTable.Create(alice, new Seat(Battlefield: [War]), new Seat(), new Seat(Battlefield: [War]));
+        var first = table.Bob;
+        var last = table.Facade.Seats[^1];
+        var firstWar = (Permanent)table.In(first, ZoneType.Battlefield, War);
+        var lastWar = (Permanent)table.In(last, ZoneType.Battlefield, War);
+        var bears = table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        var asked = new List<Guid>();
+        table.Observe = p =>
+        {
+            if (p.Label?.Contains("Read ahead", StringComparison.Ordinal) != true) return;
+            asked.Add(p.PlayerId);
+            table.ModeAnswer = p.PlayerId == first.Id ? 0 : 1;
+        };
+        GameCommand Shelter(Permanent war)
+        {
+            table.PreferTargets.Clear();
+            table.PreferTargets.AddRange([bears.InstanceId, war.InstanceId]);
+            return Cast(table, "Sheltered by Ghosts");
+        }
+
+        await table.RunAsync(table.InMain(() => Shelter(lastWar), () => Shelter(firstWar), () =>
+        {
+            firstWar.Zone.Should().Be(ZoneType.Exile);
+            lastWar.Zone.Should().Be(ZoneType.Exile);
+            return Cast(table, "Wrath of God");
+        }));
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Equal(first.Id, last.Id);
+        firstWar.SagaState!.LoreCounters.Should().Be(1);
+        lastWar.SagaState!.LoreCounters.Should().Be(2);
+    }
+
+    /// <summary>CR 702.155a. In a fork, and a fork of it, the seat's own agent is asked: a scripted one starts at
+    /// II, a bot at the final chapter, after which the Saga is sacrificed (CR 714.4). The live game is untouched.</summary>
+    [Fact]
+    public async Task AForkAsksTheForksAgent()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Kodama of the East Tree");
+        var war = game.Place(game.Alice, War, ZoneType.Hand);
+        await game.EnterAsync(game.Alice, "Hill Giant");
+        game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
+
+        var scripted = Fork(game.Game, _ => Scripted());
+        var nested = Fork(scripted.Game, _ => Scripted());
+        var bot = Fork(game.Game, seat => new BotPlayerAgent(seat, new BotConfig("Burn", RandomSeed: 1, PrioritySearchEnabled: false)));
+        var botStarts = new List<int>();
+        bot.Bus.Subscribe<CounterAddedEvent>(e => botStarts.Add(e.Amount));
+        foreach (var fork in new[] { nested, scripted, bot })
+            using (fork.UncheckedDriver.Open()) await fork.UncheckedDriver.PriorityRoundAsync();
+
+        war.Zone.Should().Be(ZoneType.Hand);
+        var once = (Permanent)scripted.State.CardMap[war.InstanceId];
+        foreach (var saga in new[] { once, (Permanent)nested.State.CardMap[once.InstanceId] })
+        {
+            saga.Zone.Should().Be(ZoneType.Battlefield);
+            saga.SagaState!.LoreCounters.Should().Be(2);
+        }
+        botStarts.Should().Equal(3);
+        bot.State.CardMap[war.InstanceId].Zone.Should().Be(ZoneType.Graveyard);
+
+        static SandboxGame Fork(Majik.Core.Game.Game from, Func<Player, IPlayerAgent> agents)
+        {
+            var fork = SandboxGame.From(from.Players, new GameRandom(ReplaySeed), agents,
+                from.Services.Stack, from.Services.TurnState, EmbeddedCardRepository.Shared);
+            fork.State.IsComplete.Should().BeTrue();
+            return fork;
+        }
+
+        static ScriptedAgent Scripted()
+        {
+            var agent = new ScriptedAgent { PlainAnswers = true };
+            agent.QueueYesNo(true);
+            agent.QueueFromHand(hand => hand.Single(c => c.Name == War));
+            agent.QueueMode(1);
+            return agent;
+        }
+    }
+
+    private const int ReplaySeed = 348925261;
+
+    /// <summary>A game saved while the chapter is asked, and one saved after it, replay to the same game.</summary>
+    [Fact]
+    public async Task ASaveAtTheQuestion_AndOneAfterIt_ReplayToTheSameGame()
+    {
+        static GameFacade Position() =>
+            Table(new Seat(Hand: [War, "Hill Giant"], Battlefield: ["Kodama of the East Tree", .. Mountains])).Facade;
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
+        using var live = Position();
+        var giant = live.Alice.Zones.Hand.CardsView.Single(c => c.Name == "Hill Giant");
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var subscription = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 1, rng: new GameRandom(ReplaySeed));
+        var prompt = await Next(prompts);
+        while (prompt.LegalActions?.CastableCardIds.Contains(giant.InstanceId) != true)
+            prompt = await Answer(live, prompts, prompt);
+        prompt = await Answer(live, prompts, prompt, LiveTable.Cast(giant));
+        while (!IsChapter(prompt)) prompt = await Answer(live, prompts, prompt);
+
+        var saves = new List<GameSnapshot> { Save(live) };
+        prompt = await Answer(live, prompts, prompt);
+        saves.Add(Save(live));
+        var expected = Finish(live);
+
+        foreach (var save in saves)
+        {
+            var replayed = Channel.CreateUnbounded<PromptDto>();
+            using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(ReplaySeed));
+            using var replay = await GameFacade.FromSnapshot(save, Position,
+                facade => facade.SubscribePrompts(p => replayed.Writer.TryWrite(p))).WaitAsync(HangGuard.Bound);
+            var restored = await Next(replayed);
+            while (replayed.Reader.TryRead(out var later)) restored = later;
+            if (ReferenceEquals(save, saves[0]))
+            {
+                IsChapter(restored).Should().BeTrue();
+                await Answer(replay, replayed, restored);
+            }
+            Finish(replay).Should().Be(expected);
+        }
+
+        static bool IsChapter(PromptDto p) => p.Label?.Contains("Read ahead", StringComparison.Ordinal) == true;
+
+        static GameSnapshot Save(GameFacade facade) =>
+            JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(facade.SaveSnapshot()))!;
+
+        static string Finish(GameFacade facade)
+        {
+            var war = facade.Alice.Zones.Battlefield.CardsView.OfType<Permanent>().Single(c => c.Name == War);
+            war.SagaState!.LoreCounters.Should().Be(2);
+            return StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount, includeStackIdentity: true);
+        }
+
+        static Task<PromptDto> Next(Channel<PromptDto> from) => from.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+        static async Task<PromptDto> Answer(GameFacade facade, Channel<PromptDto> from, PromptDto p, GameCommand? answer = null)
+        {
+            answer ??= IsChapter(p) ? new ChooseModeCommand(1)
+                : p.ExpectedKinds.Contains(nameof(ChooseYesNoCommand)) ? new ChooseYesNoCommand(true)
+                : p.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : p.ExpectedKinds.Contains(nameof(ChoiceCommand)) && p.ChoiceView is { } view
+                    ? view.Kind == "YesNo" ? new ChoiceCommand(view.Kind, [], YesNo: true)
+                        : new ChoiceCommand(view.Kind, [p.ChoiceOptions?.First().Id ?? p.Candidates!.First().InstanceId])
+                : SnapshotReplayTests.NextCommand(facade, p);
+            await facade.SubmitAsync(answer with { PlayerId = p.PlayerId }).WaitAsync(HangGuard.Bound);
+            return await Next(from);
+        }
     }
 
     private static LiveTable Table(Seat alice) => LiveTable.Create(alice, new Seat());

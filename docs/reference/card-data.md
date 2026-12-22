@@ -139,8 +139,8 @@ An awaited entry asks for the starting chapter when the Saga has read ahead.
 A synchronous entry cannot ask and throws. The ten printed read-ahead Sagas are
 not refused for it: `SagaEntryRouteGuardTests` fails when a playable card can
 reach one through a synchronous site, or has text that reaches a noncreature
-enchantment with no game proving that its route asks. They stay refused while a
-chapter is unproved. Barbara Wright, which grants read ahead to Saga creatures
-too, stays refused (#4801). Replay requires the original engine build. Snapshots and standalone log
+enchantment with neither a game proving that its route asks nor a reason why no
+Saga can take it. They stay refused while a chapter is unproved. Barbara Wright,
+which grants read ahead to Saga creatures too, stays refused (#4801). Replay requires the original engine build. Snapshots and standalone log
 recovery check the saved module identities of the engine and its API before
 creating a game, including when the log is empty.
