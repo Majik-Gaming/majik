@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blur of Heroism	hash	6b21232a547b3aee	
+Blur of Heroism	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Blur of Heroism	1	family:enters-draw(1)	When this enchantment enters, draw a card.
+Blur of Heroism	2	family:flash-permission(Hero)	You may cast Hero spells as though they had flash.

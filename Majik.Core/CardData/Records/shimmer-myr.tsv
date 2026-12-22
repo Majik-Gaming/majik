@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shimmer Myr	hash	1b59f0694bf62b2c	
+Shimmer Myr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Myr 2/2
+Shimmer Myr	1	family:flash(this)	Flash
+Shimmer Myr	2	family:flash-permission(artifact)	You may cast artifact spells as though they had flash.
