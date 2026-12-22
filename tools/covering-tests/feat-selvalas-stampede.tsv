@@ -1,0 +1,9 @@
+# Selvala's Stampede: vote-counted reveal and hand entry (Project 348769476).
+Majik.Core/CardText/Families/VoteSpellFamily.cs	Majik.Core.Api.Tests	class	Families.VoteSpellInAGameTests	-	CR 701.38, 701.24d: the vote spell, its reveal and its hand entry in real games
+Majik.Core/Definitions/Effects/RevealCreaturesToBattlefieldThenShuffle.cs	Majik.Core.Api.Tests	class	Families.VoteSpellInAGameTests	-	CR 701.38, 701.24d: the vote spell, its reveal and its hand entry in real games
+Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.VoteSpellInAGameTests	-	CR 701.38, 701.24d: the vote spell, its reveal and its hand entry in real games
+Majik.Core/CardText/Families/VoteSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.VoteSpellWriterTests	-	Read, render, write and near misses
+Majik.Core/CardText/Families/VoteSpellFamily.cs	Majik.Core.Tests	class	Multiplayer.SelvalasStampedeThreeSeatTests	-	Three-seat vote proof
+Majik.Core/Players/Agents/HandEntryPolicy.cs	Majik.Bot.Tests	class	BotHandEntryTests	-	Both bots take the costliest hand cards up to the count
+Majik.Bot/BotPlayerAgent.cs	Majik.Bot.Tests	class	BotHandEntryTests	-	Both bots take the costliest hand cards up to the count
+Majik.Core/Players/Agents/HeuristicBotAgent.cs	Majik.Bot.Tests	class	BotHandEntryTests	-	Both bots take the costliest hand cards up to the count

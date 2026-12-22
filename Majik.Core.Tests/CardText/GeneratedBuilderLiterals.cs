@@ -24,7 +24,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
-        CardMana, ManaCost, ManaOutput, PrintedTokenName,
+        CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord,
     }
 
     private static readonly FrozenDictionary<string, Call[]> Constructors = new[]
@@ -55,6 +55,8 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         Constructor(typeof(EffectDef.CreateCreatureTokens), nameof(EffectDef.CreateCreatureTokens.Keywords), Rule.KeywordSequence),
         Constructor(typeof(EffectDef.CreateNamedLegendaryFlyingToken),
             nameof(EffectDef.CreateNamedLegendaryFlyingToken.Name), Rule.PrintedTokenName),
+        Constructor(typeof(EffectDef.Vote), nameof(EffectDef.Vote.Options), Rule.VoteSequence),
+        Constructor(typeof(QuantityDef.VotesFor), nameof(QuantityDef.VotesFor.Option), Rule.VoteWord),
         Constructor(typeof(EffectDef.AnimateSelf), nameof(EffectDef.AnimateSelf.Keywords), Rule.KeywordSequence),
         Constructor(typeof(CopyExceptionsDef), nameof(CopyExceptionsDef.AddKeywords), Rule.KeywordSequence),
         Constructor(typeof(EffectDef.BecomeCreatureForm),
@@ -126,6 +128,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.ManaCost => IsManaCost(value),
             Rule.ManaOutput => ProducedMana().IsMatch(value),
             Rule.PrintedTokenName => IsPrintedTokenName(literal, value),
+            Rule.VoteWord => IsPrintedVoteWord(literal, value),
             _ => false,
         };
     }
@@ -190,6 +193,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         {
             Rule.KeywordSequence => Rule.PlainKeyword,
             Rule.ManaSequence => Rule.ManaOutput,
+            Rule.VoteSequence => Rule.VoteWord,
             _ => Rule.Refuse,
         };
     }
@@ -275,6 +279,14 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return PrintedLines.Of(card).Any(line => reader.Read(card, line) is { } reading
             && reader.Define(reading) is { } abilities && abilities.OfType<TriggeredAbilityDef>()
                 .Any(trigger => trigger.Effect is EffectDef.CreateNamedLegendaryFlyingToken { Name: var name } && name == value));
+    }
+
+    /// <summary>A choice of a printed vote, as the vote reader takes it from the card.</summary>
+    private bool IsPrintedVoteWord(SyntaxNode location, string value)
+    {
+        if (CardAt(location) is not { } card) return false;
+        var reader = new VoteSpellFamily();
+        return PrintedLines.Of(card).Any(line => reader.Read(card, line)?.Parameters.Split('/').Contains(value) == true);
     }
 
     private bool PrintedLabel(SyntaxNode location, string value) => CardAt(location) is { } card
@@ -403,7 +415,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
 
         private static bool MatchesType(Type type, bool isParams, Rule rule) => rule switch
         {
-            Rule.KeywordSequence or Rule.ManaSequence => type == typeof(Seq<string>),
+            Rule.KeywordSequence or Rule.ManaSequence or Rule.VoteSequence => type == typeof(Seq<string>),
             Rule.SequenceItem => isParams && type.IsArray && type.GetElementType() is { IsGenericParameter: true },
             Rule.TargetsLambda => type == typeof(Action<TargetListBuilder>),
             Rule.CostsLambda => type == typeof(Action<CostListBuilder>),
