@@ -11,8 +11,8 @@ using Xunit.Abstractions;
 
 namespace Majik.Bot.Tests;
 
-/// <summary>CR 605.1a, 611.3a — a bot is given the spells the granted mana pays for, its payment taps the lands before
-/// the creatures of the group, and its games with such cards go on.</summary>
+/// <summary>CR 605.1a, 611.3a — a bot is given the spells the granted mana pays for, its payment can come from the
+/// creatures of the group, and its games with such cards go on.</summary>
 [Trait("NotAGuard", "plays its own games")]
 public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
 {
@@ -39,7 +39,7 @@ public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
 
         (await game.ActAsync(you, casts.First(cast => ReferenceEquals(cast.Card, elves)))).Should().BeTrue();
         output.WriteLine($"one mana: forest {forest.IsTapped}, creatures {fungus.IsTapped}/{spare.IsTapped}");
-        forest.IsTapped.Should().BeTrue("a land pays before a creature that could still block");
+        forest.IsTapped.Should().BeTrue("free sources pay in battlefield order, and the Forest is first");
         fungus.IsTapped.Should().BeFalse();
         spare.IsTapped.Should().BeFalse();
         // With priority again the bot casts the two-mana spell itself; only the two Fungi are left to pay with.
