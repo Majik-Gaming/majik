@@ -120,6 +120,16 @@ public sealed class TurnState
         return most;
     }
 
+    /// <summary>CR 120.3, 608.2h — the damage dealt this turn to <paramref name="recipient"/> (an object, CR 400.7) by sources
+    /// <paramref name="controller"/> controlled as each dealt it.</summary>
+    internal int DamageDealtToBy(ObjectRef recipient, Guid controller)
+    {
+        var total = 0;
+        foreach (var row in _damage)
+            if (row.Object == recipient && row.SourceController == controller) total = checked(total + row.Amount);
+        return total;
+    }
+
     /// <summary>Whether <paramref name="source"/> (an object, CR 400.7) has dealt
     /// <paramref name="player"/> damage this turn: combat damage (CR 510) or noncombat.</summary>
     public bool WasDealtDamageBy(Player player, ObjectRef source, bool combat)
@@ -627,10 +637,10 @@ public sealed class TurnState
             _attackersDeclaredBy[idRemap.TryGetValue(origId, out var copiedId) ? copiedId : origId] = new HashSet<ObjectRef>(attackers);
         // An ObjectRef is the same in a copy (ObjectRef.CardId); only the player ids differ.
         foreach (var row in src._damage)
-            _damage.Add(row.Player is { } damaged && idRemap.TryGetValue(damaged, out var copied)
-                ? row with { Player = copied }
-                : row);
+            _damage.Add(row with { Player = Copied(row.Player), SourceController = Copied(row.SourceController) });
         PermanentsLeftBattlefieldThisTurn = src.PermanentsLeftBattlefieldThisTurn;
+
+        Guid? Copied(Guid? seat) => seat is { } id && idRemap.TryGetValue(id, out var clone) ? clone : seat;
 
         // ── Guid-keyed counter dictionaries — remap keys ─────────────────────
         CopyRemapCounters(src._creatureExitsByController,  _creatureExitsByController,  idRemap);
@@ -790,6 +800,10 @@ public sealed class TurnState
 public readonly record struct DamageDealt(ObjectRef Source, Guid? Player, ObjectRef? Object, int Amount, bool Combat)
 {
     internal bool UnknownSource { get; init; }
+
+    /// <summary>The <see cref="Players.Player.Id"/> of the source's controller as the damage was dealt (CR 109.5, 608.2h);
+    /// null for a source with none.</summary>
+    public Guid? SourceController { get; init; }
 }
 
 /// <summary>One spell cast this turn (CR 601.2i), as it was cast.</summary>

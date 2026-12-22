@@ -54,6 +54,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
         if (HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
+        if (LeavesDamageDrawPartition.Read(phrase.Text, phrase.Card) is { } leaving) return leaving;
         var body = m.Groups["body"].Value;
         var hasX = VariableX().IsMatch(body);
         if (hasX)
@@ -249,6 +250,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         if (GroupedOpponentModalPartition.Render(node, renderer) is { } modal) return modal;
         if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
+        if (LeavesDamageDrawPartition.Render(node) is { } leaving) return leaving;
         renderer.UseTargets([.. node.Targets]);
         var effect = CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)

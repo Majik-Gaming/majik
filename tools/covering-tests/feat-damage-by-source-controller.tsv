@@ -1,0 +1,5 @@
+Majik.Core/Definitions/Quantities/DamageDealtToSourceByThatPlayer.cs	Majik.Core.Api.Tests	class	Families.DamageByControllerInAGameTests	-	Project 350774140: each player draws by the damage their sources dealt
+Majik.Core/CardText/Families/TriggeredPartitions/LeavesDamageDrawPartition.cs	Majik.Core.Api.Tests	class	Families.DamageByControllerInAGameTests	-	Project 350774140: the line read, rendered and played
+Majik.Core/Definitions/Effects/PlayersDraw.cs	Majik.Core.Api.Tests	class	Families.DamageByControllerInAGameTests	-	Project 350774140: a number of its own for each drawer
+Majik.Core/Game/TurnState.cs	Majik.Core.Api.Tests	class	Families.DamageByControllerInAGameTests	-	Project 350774140: the source controller on each damage row
+Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.DamageByControllerInAGameTests	-	Project 350774140: the source controller as damage is dealt
