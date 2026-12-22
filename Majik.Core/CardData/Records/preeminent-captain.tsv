@@ -1,0 +1,5 @@
+card	line	proved by	text
+Preeminent Captain	hash	84654aa5caaf8027	
+Preeminent Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Kithkin Soldier 2/2
+Preeminent Captain	1	family:combat-keyword(first strike)	First strike
+Preeminent Captain	2	family:triggered(attacking-hand-entry;Whenever ~ attacks^ you may put a Soldier creature card from your hand onto the battlefield tapped and attacking.)	Whenever this creature attacks, you may put a Soldier creature card from your hand onto the battlefield tapped and attacking.
