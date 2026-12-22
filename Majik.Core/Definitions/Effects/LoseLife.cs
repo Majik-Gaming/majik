@@ -59,6 +59,8 @@ public abstract partial record EffectDef
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return ValueTask.CompletedTask;
+            // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
+            using var change = Fx.ChangeTogether(context.Controller);
             if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
             else if (Who == LifeLosers.Target)
                 foreach (var target in context.Targets(Slot))
