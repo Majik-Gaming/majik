@@ -102,7 +102,7 @@ public class ActionValidator
     /// mana value N or less") judges it with the X announced.</summary>
     private static ValidationResult? CheckPermissionGate(
         ICard card, Player? player, IAlternativeCost? alternative, int announcedX) =>
-        player is not null && (alternative is FaceDownCastCost morph ? morph.Grant?.Cost : alternative)
+        player is not null && (alternative is FaceDownCastCost morph ? morph.Grant?.Cost : alternative?.PermissionCost)
             is GraveyardCastAlternativeCost graveyard && !graveyard.AllowsAnnouncement(card, player, announcedX)
             ? ValidationResult.Invalid(
                 $"Cannot cast {card.Name}: its graveyard permission does not allow this spell (CR 601.2e).",

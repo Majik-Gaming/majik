@@ -88,6 +88,10 @@ internal static class LegalActionEnumerator
                 if (!ReferenceEquals(c.RuntimeExileCastAllowedCaster, self)) continue;
                 if (c.RuntimeExileCastCost is not { } exileCost) continue;
                 if (c is Land) continue;
+                // CR 709.3 — the engine prices a split card's cast from exile for the half cast (its left
+                // half here), no longer for both halves.
+                if (c.RuntimeExileCastChargesItsManaCost && Majik.Core.Game.SplitCards.For(c) is { } split)
+                    exileCost = split.Left.Cost;
 
                 var instantSpeed = IsInstantSpeed(c);
                 if (!instantSpeed && !sorceryWindow) continue;

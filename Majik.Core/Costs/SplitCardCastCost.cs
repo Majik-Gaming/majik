@@ -30,8 +30,16 @@ public sealed class SplitCardCastCost : IFaceCastCost
 
     public string Description => Fused ? $"Fuse {Spec.FusedCost}" : $"Cast {Spec.Right.Name}";
 
-    public ManaCost AlternativeManaCost =>
-        WithoutPayingManaCost ? ManaCost.Zero : Fused ? Spec.FusedCost : Spec.Right.Cost;
+    public ManaCost AlternativeManaCost => Permission?.AlternativeManaCost
+        ?? (WithoutPayingManaCost ? ManaCost.Zero : Fused ? Spec.FusedCost : Spec.Right.Cost);
+
+    /// <summary>The priced permission the half is cast under (CR 601.3, 709.3),
+    /// at its price for that half.</summary>
+    internal IAlternativeCost? Permission { get; init; }
+
+    IAlternativeCost IAlternativeCost.PermissionCost => Permission ?? this;
+    bool IFaceCastCost.UsesFaceManaCost => Permission is null && !WithoutPayingManaCost;
+    public bool ChargesItsManaCost(ICard card) => Permission?.ChargesItsManaCost(card) ?? false;
 
     /// <summary>The right half as an effect casts it without paying its mana
     /// cost (CR 118.9a).</summary>
@@ -45,7 +53,8 @@ public sealed class SplitCardCastCost : IFaceCastCost
     // zone is CastFrom's question (CR 601.3), which also keeps a fused cast
     // (CR 702.102a) to the hand.
     public bool CanCastFor(ICard card, Player caster) =>
-        ConditionsHold(card, caster) && ReferenceEquals(card.Owner, caster);
+        ConditionsHold(card, caster)
+        && (Permission?.CanCastFor(card, caster) ?? ReferenceEquals(card.Owner, caster));
 
     // An effect can cast a split card that another player owns (CR 608.2g, 709.3).
     public bool ConditionsHold(ICard card, Player caster) =>

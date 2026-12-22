@@ -415,6 +415,7 @@ public partial class ZoneService
         {
             face.EndCommit();
         }
+        face.TakePermissionsOf(card);
     }
 
     /// <summary>CR 732.1 — undo <see cref="StandInFace"/> for a face object
