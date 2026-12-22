@@ -272,10 +272,12 @@ public sealed partial class PumpActivationProofTests
         game.Script(game.Alice).QueuePriorityAt(StepStateType.DeclareBlockers, _ =>
         {
             game.AddMana(game.Alice, mana);
-            return new PriorityAction.ActivateAbility(Pump(source), [giant]);
+            game.Script(game.Alice).QueueTargets([giant]);
+            return new PriorityAction.ActivateAbility(Pump(source), []);
         });
         await game.RunTurnAsync(game.Alice);
         game.Alice.HasLost.Should().BeFalse();
+        game.Script(game.Alice).CombatDamageAsked.Should().HaveCount(name == Herder ? 1 : 0);
         blocker.Zone.Should().Be(ZoneType.Graveyard);
         game.Bob.LifeTotal.Should().Be(life);
     }
