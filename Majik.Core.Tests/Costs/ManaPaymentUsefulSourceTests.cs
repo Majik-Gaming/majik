@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -13,6 +14,7 @@ using Majik.Core.Rules;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.TestSupport;
@@ -234,7 +236,12 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     [InlineData("some", 13)]
     [InlineData("counted", 14)]
     [InlineData("only", 15)]
-    public void OnRandomBoardsWithGrantedTreasures_TheListIsExactlyTheExhaustiveOne(string grant, int seed)
+    // A check land beside the grant, its condition met on some boards.
+    [InlineData("dragon", 16, true)]
+    [InlineData("some", 17, true)]
+    [InlineData("talent", 16, true)]
+    public async Task OnRandomBoardsWithGrantedTreasures_TheListIsExactlyTheExhaustiveOne(
+        string grant, int seed, bool verge = false)
     {
         var random = new System.Random(seed);
         int listed = 0, unlisted = 0;
@@ -243,7 +250,12 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
             using var game = new TestGame(new TestSeat(Life: new[] { 1, 3, 20 }[random.Next(3)]));
             foreach (var treasure in Treasures(game, random.Next(1, 4)))
                 if (random.Next(2) == 0) Mark(treasure);
-            Grant(game, grant);
+            if (grant == "talent") await Talent(game);
+            else Grant(game, grant);
+            if (verge) Put(game, "Bleachbone Verge");
+            if (verge && random.Next(2) == 0) Put(game, "Swamp");
+            game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.Name == "Treasure")
+                .Should().OnlyContain(t => Outputs(t, 2) > 0 || grant == "some" || grant == "counted");
             Put(game, new[] { "Gruul Signet", "Dimir Signet", "Fire-Lit Thicket" }[random.Next(3)]);
             var others = random.Next(0, 3);
             for (var i = 0; i < others; i++) Put(game, RandomSources[random.Next(RandomSources.Length)]);
@@ -400,6 +412,101 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
 
         listed.Should().Equal(candidates.Where((c, i) => ManaPaymentResolver.FindPayment(alice.ManaPool, options, cost,
             spend, everySource: false, required: i, manual: true) != null).Select(c => c.Card));
+    }
+
+    // ── A check land beside the grant ───────────────
+
+    // The Class at level 2 gives its controller's Treasures the
+    // Dragon's ability.
+    private static async Task Talent(TestGame game)
+    {
+        var before = game.Alice.Zones.Battlefield.GetCards().ToHashSet();
+        var talent = await game.EnterAsync(game.Alice, (Permanent)DefinitionBuild.Build(
+            EmbeddedCardRepository.Shared.GetByName("Alchemist's Talent")!.Print, game.Alice));
+        await game.ResolveAsync();
+        foreach (var token in game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
+                     .Where(card => card.IsToken && !before.Contains(card)).ToArray())
+            game.Leave(token, Majik.Core.Zones.ZoneType.Graveyard);
+        game.AddMana(game.Alice, "1R");
+        var bar = talent.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == "{1}{R}: Level 2");
+        (await game.ActivateAsync(game.Alice, bar)).Should().BeTrue();
+        await game.ResolveAsync();
+    }
+
+    // A Treasure sacrificed for mana is no Swamp, whatever mana ability it was
+    // given, so the Verge's condition is proved to stay. The counts ascend: a
+    // board that is not proved fails on a small one, before a large search.
+    // Searching every subset is too slow past three Treasures: there, no
+    // question is cut and equal Treasures change nothing in the list.
+    [Theory]
+    [InlineData("dragon", false)]
+    [InlineData("dragon", true)]
+    [InlineData("talent", false)]
+    [InlineData("talent", true)]
+    public async Task GrantedTreasuresBesideACheckLand_AreListedWithFewStates(string grantor, bool swamp)
+    {
+        List<string> three = [];
+        foreach (var treasures in new[] { 1, 3, 5, 7 })
+        {
+            using var game = new TestGame();
+            if (grantor == "talent") await Talent(game);
+            else Grant(game, grantor);
+            var made = Treasures(game, treasures);
+            foreach (var name in new[] { "Dimir Signet", "Island", "Fire-Lit Thicket", "Bleachbone Verge" })
+                Put(game, name);
+            if (swamp) Put(game, "Swamp");
+            Outputs(made[0], 2).Should().Be(5);
+            var board = $"{grantor}, {treasures} Treasures, Swamp {swamp}";
+
+            var (options, states) = List(game, "{R}");
+
+            states.Should().BeLessThan(1_000, board);
+            var others = options.Sources.Select(s => s.Source.Name).Where(name => name != "Treasure").ToList();
+            options.Sources.Count(s => s.Source.Name == "Treasure").Should().Be(treasures, board);
+            if (treasures <= 3) Compare(game, "{R}");
+            if (treasures == 3) three = others;
+            if (treasures > 3) others.Should().Equal(three, board);
+        }
+    }
+
+    // Only activated and mana abilities are known to give no subtype.
+    [Theory]
+    [InlineData("mana", true)]
+    [InlineData("activated", true)]
+    [InlineData("changeling", false)]
+    [InlineData("mana and changeling", false)]
+    [InlineData("static", false)]
+    [InlineData("unknown", false)]
+    public void AGrantToTheDepartingPermanents_KeepsTheSubtypeInDoubt_UnlessItIsOnlyActivatedOrMana(
+        string grant, bool fixedSubtypes)
+    {
+        using var game = new TestGame();
+        var alice = game.Alice;
+        var treasures = Treasures(game, 2);
+        var verge = (Permanent)game.Place(alice, "Bleachbone Verge");
+        AbilityDef mana = StaticTapManaGrant.TwoOfAnyColorForTreasures.Granted;
+        AbilityDef changeling = new AbilityDef.Keyword("Changeling");
+        AbilityDef[] added = grant switch
+        {
+            "mana" => [mana],
+            "activated" => [new AbilityDef.Activated("{T}: Draw a card.")],
+            "changeling" => [changeling],
+            "mana and changeling" => [mana, changeling],
+            "static" => [new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Source,
+                new LayerPart.Abilities(AbilityChange.RemoveKeyword("Flying"))))],
+            _ => [new AbilityDef.Other("Something.")],
+        };
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardSubtype.Treasure)),
+                new LayerPart.Abilities(new AbilityChange.AddAbilities([.. added]))),
+            Layer.Abilities, (Permanent)game.Place(alice, "Darksteel Ingot")));
+        var swamps = Selector.Permanents(ObjectFilter.Is(CardSubtype.Swamp) & ObjectFilter.YouControl);
+
+        PaymentCharacteristicStability.IsFixed(alice, CharacteristicSet.Subtypes | CharacteristicSet.Controller,
+                PaymentReadInputs.Tapped | PaymentReadInputs.UnspentMana,
+                departures: new HashSet<ICard>(treasures, ReferenceEqualityComparer.Instance),
+                selection: (ViewSelector)swamps, reader: verge)
+            .Should().Be(fixedSubtypes);
     }
 
     // ── The bounds ──────────────────────────────────────────────────────
