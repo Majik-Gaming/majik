@@ -144,6 +144,19 @@ public sealed class WatchedDeathLastKnownInAGameTests
         FiringsOf(game, Put(game, game.Alice, Bear)).Should().Be(getsThemBack ? 1 : 0);
     }
 
+    // CR 109.5, 603.3a: "you" is the player who controls the watcher as the creature dies, not its owner.
+    [Theory]
+    [InlineData(Mob, true)]
+    [InlineData("Malakir Cullblade", false)] // Whenever a creature an opponent controls dies
+    public void YouIsTheStolenWatchersController(string name, bool watchesItsControllers)
+    {
+        using var game = new TestGame();
+        var watcher = Put(game, game.Alice, name);
+        game.Services.Effects.Register(ControlEffects.Gain(watcher, game.Bob));
+        FiringsOf(game, Put(game, game.Bob, Bear)).Should().Be(watchesItsControllers ? 1 : 0);
+        FiringsOf(game, Put(game, game.Alice, Bear)).Should().Be(watchesItsControllers ? 0 : 1);
+    }
+
     // CR 700.4: "dies" is said of any permanent, and the wider nouns name noncreature permanents.
     [Theory]
     [InlineData("Rising Populace", "Jace Beleren", true)]
