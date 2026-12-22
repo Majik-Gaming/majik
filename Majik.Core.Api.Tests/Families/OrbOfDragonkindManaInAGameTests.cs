@@ -302,6 +302,36 @@ public sealed class OrbOfDragonkindManaInAGameTests
             "the ability is one of a Dragon (CR 608.2h), so the restricted mana pays two of the three");
     }
 
+    // The units a plan names are spent without being asked again, so the read of a departed source is proved here at the
+    // spend itself, where the engine asks when it has to choose other units (CR 113.7a, 608.2h).
+    [Theory]
+    [InlineData(null)]
+    [InlineData("{T}: Add {R}. Spend this mana only to activate abilities of Dragons.")]
+    [InlineData("{T}: Add {R}. Spend this mana only to activate abilities of Dragon sources.")]
+    public void ADepartedSource_IsReadAsItLastWas_NotAsTheCardInTheGraveyard(string? printed)
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var restriction = printed is null ? Makes(orb, "RR").SpendRestriction!
+            : PrintedSpendRestriction.Parse(printed, orb)!.Restriction;
+        var madeDragon = (Permanent)game.Place(game.Alice, "Jousting Dummy");
+        MakeDragon(game, madeDragon);
+        var noLongerDragon = (Permanent)game.Place(game.Alice, "Shivan Dragon");
+        using var scope = game.Game.EnterScope();
+        game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(noLongerDragon));
+        var ofDummy = ManaSpendContext.ForAbilityCost(madeDragon);
+        var ofDragon = ManaSpendContext.ForAbilityCost(noLongerDragon);
+        ofDummy.Permits(restriction).Should().BeTrue();
+        ofDragon.Permits(restriction).Should().BeFalse();
+
+        foreach (var permanent in new[] { madeDragon, noLongerDragon })
+            game.Services.Zones.MoveCard(permanent, ZoneType.Battlefield, ZoneType.Graveyard);
+
+        madeDragon.Zone.Should().Be(ZoneType.Graveyard);
+        ofDummy.Permits(restriction).Should().BeTrue("it was a Dragon as it left");
+        ofDragon.Permits(restriction).Should().BeFalse("it was no Dragon as it left, whatever the card in the graveyard is");
+    }
+
     [Fact]
     public async Task OneOrbsMana_DoesNotPayTheOthersPrice()
     {
