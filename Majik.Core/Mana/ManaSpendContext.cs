@@ -1,7 +1,9 @@
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Effects;
 using Majik.Core.Payments;
 using Majik.Core.Spells;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Mana;
@@ -52,6 +54,17 @@ public readonly struct ManaSpendContext
     /// the mana is paid (CR 601.2h).
     /// </summary>
     public bool AbilitySourceIsPermanent { get; }
+
+    /// <summary>The object the source was as the activation began.</summary>
+    private readonly ObjectRef _abilitySourceRef;
+
+    /// <summary>CR 608.2h — the characteristics the source last had as a permanent, once it has left the battlefield
+    /// after the activation began (sacrificed for a cost or for mana); null while it is still that permanent, or for a
+    /// source that never was one. A source that stays is read as it is now.</summary>
+    private DamageSourceCharacteristics? DepartedSource =>
+        AbilitySourceIsPermanent && AbilitySource is Card card
+            && (card.Zone != ZoneType.Battlefield || card.Ref != _abilitySourceRef)
+            ? card.Memory?.Of(_abilitySourceRef)?.DamageCharacteristics : null;
 
     /// <summary>
     /// <c>true</c> when this is an ability-cost spend (even if
@@ -177,6 +190,7 @@ public readonly struct ManaSpendContext
         Spell = spell;
         AbilitySource = abilitySource;
         AbilitySourceIsPermanent = abilitySource?.Zone == ZoneType.Battlefield;
+        _abilitySourceRef = AbilitySourceIsPermanent && abilitySource is Card card ? card.Ref : default;
         IsAbilitySpend = isAbilitySpend;
         SpendsAsAnyColor = spendsAsAnyColor;
     }
@@ -272,17 +286,24 @@ public readonly struct ManaSpendContext
         return restriction.SatisfiedBy(Spell);
     }
 
-    /// <summary>Convenience: does the ability source carry
-    /// <paramref name="type"/>? <c>false</c> when this isn't an ability spend or
-    /// the source is null. Used by restriction ability-predicates (Sunken
-    /// Citadel "land sources").</summary>
-    public bool SourceHasType(CardType type) =>
-        AbilitySource is not null && CurrentTypes.HasType(AbilitySource, type);
+    /// <summary>Whether the ability source has <paramref name="type"/>, as it is or as it last existed
+    /// (CR 608.2h). <c>false</c> when this isn't an ability spend or the source is null.</summary>
+    public bool SourceHasType(CardType type) => DepartedSource is { } was
+        ? was.Types.Contains(type)
+        : AbilitySource is not null && CurrentTypes.HasType(AbilitySource, type);
 
-    /// <summary>Convenience: does the ability source carry
-    /// <paramref name="subtype"/>? <c>false</c> when this isn't an ability spend
-    /// or the source is null. Used by restriction ability-predicates (Eldrazi
-    /// Temple "abilities of Eldrazi").</summary>
-    public bool SourceHasSubtype(CardSubtype subtype) =>
-        AbilitySource is not null && CurrentTypes.HasSubtype(AbilitySource, subtype);
+    /// <summary><see cref="SourceHasType"/> for a subtype.</summary>
+    public bool SourceHasSubtype(CardSubtype subtype) => DepartedSource is { } was
+        ? was.Subtypes.Contains(subtype)
+        : AbilitySource is not null && CurrentTypes.HasSubtype(AbilitySource, subtype);
+
+    /// <summary><see cref="SourceHasType"/> for a supertype.</summary>
+    internal bool SourceHasSupertype(CardSupertype supertype) => DepartedSource is { } was
+        ? was.Supertypes.Contains(supertype)
+        : AbilitySource is not null && AbilitySource.HasSupertype(supertype);
+
+    /// <summary>The number of colours of the ability source (CR 105.2), read as <see cref="SourceHasType"/>.</summary>
+    internal int SourceColorCount => DepartedSource is { } was
+        ? was.Colors.Count
+        : AbilitySource is null ? 0 : CardColors.GetColors(AbilitySource).Count;
 }

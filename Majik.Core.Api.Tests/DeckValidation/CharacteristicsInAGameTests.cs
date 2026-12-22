@@ -119,6 +119,16 @@ public sealed class CharacteristicsInAGameTests
     public Task PrintedLandSubtypeMatchesTheDeckBuiltSnapshot(string name) =>
         EveryCard_HasItsPrintedCharacteristics_AndCost(name);
 
+    // The adventurer cards a game builds with their insets. No record claims one yet, so the pool theory plays none.
+    [Theory]
+    [InlineData("Bonecrusher Giant // Stomp")]
+    [InlineData("Brazen Borrower // Petty Theft")]
+    [InlineData("Embereth Shieldbreaker // Battle Display")]
+    [InlineData("Lovestruck Beast // Heart's Desire")]
+    [InlineData("Mosswood Dreadknight // Dread Whispers")]
+    [InlineData("Murderous Rider // Swift End")]
+    public Task AnAdventurerCardIsCastAsEachFace(string name) => EveryCard_HasItsPrintedCharacteristics_AndCost(name);
+
     public static TheoryData<string> Cards()
     {
         var data = new TheoryData<string>();
@@ -159,6 +169,14 @@ public sealed class CharacteristicsInAGameTests
                 if (WrongMana(printed) is { } wrong)
                     await NotCastable(printed, WithoutAlternative(printed, wrong), "the right amount of unsuitable mana");
             }
+        }
+        if (printed.Inset is { } inset)
+        {
+            await CastInsetForExactlyItsCost(printed, inset);
+            // With X, one mana short still pays X = 0 (CR 107.3).
+            if (inset.XSymbols == 0) await InsetNotCastable(printed, inset, OneShort(inset), "one mana short");
+            if (WrongMana(inset) is { } wrongInset)
+                await InsetNotCastable(printed, inset, wrongInset, "the right amount of unsuitable mana");
         }
         if (printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
@@ -237,7 +255,7 @@ public sealed class CharacteristicsInAGameTests
             if (first.Cast(t) is { } before) return before;
             if (!sent && t.StackCount == first.StackBefore)
             {
-                offered = p.LegalActions?.CastableCardIds?.Contains(card.InstanceId) == true;
+                offered = IsOffered(p, card, printed);
                 sent = true;
                 return LiveTable.Cast(card, x);
             }
@@ -285,6 +303,11 @@ public sealed class CharacteristicsInAGameTests
         return (ZoneType.Graveyard, $"{printed.Name} is an instant or sorcery and goes to the graveyard (CR 608.2n)");
     }
 
+    // An adventurer card is castable when its inset alone is, so its front is asked for by its own option (CR 715.3, 720.3).
+    private static bool IsOffered(PromptDto p, ICard card, Printed printed) => printed.Inset is null
+        ? p.LegalActions?.CastableCardIds?.Contains(card.InstanceId) == true
+        : p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == card.InstanceId && o.Kind == "Normal") == true;
+
     private static async Task NotCastable(Printed printed, IReadOnlyList<string> lands, string why)
     {
         var t = Table(printed, lands);
@@ -301,7 +324,7 @@ public sealed class CharacteristicsInAGameTests
             if (first.Cast(t) is { } before) return before;
             if (sent || t.StackCount != first.StackBefore) return null;
             sent = true;
-            offered = p.LegalActions?.CastableCardIds?.Contains(card.InstanceId) == true;
+            offered = IsOffered(p, card, printed);
             return LiveTable.Cast(card, x);
         }, maxTurns: 1);
 
@@ -376,6 +399,69 @@ public sealed class CharacteristicsInAGameTests
 
     private static CastOptionDto? HalfOption(PromptDto p, ICard card, Printed half) =>
         p.LegalActions?.CastOptions?.FirstOrDefault(o => o.CardInstanceId == card.InstanceId && o.Label == $"Cast {half.Name}");
+
+    // ── adventurer cards (CR 715, 720) ──────────────────────────────────
+
+    // CR 715.3b, 720.3b. The spell has only the inset's characteristics.
+    private static async Task CastInsetForExactlyItsCost(Printed front, Printed inset)
+    {
+        var t = Table(front, PayingLands(inset), "Grizzly Bears");
+        var card = t.In(t.Alice, ZoneType.Hand, front.Name);
+        CastOptionDto? option = null;
+        CardSnapshotDto? onStack = null;
+        var sent = false;
+
+        GameCommand? Alice(PromptDto p)
+        {
+            if (!t.AliceTurn || !t.IsMain) return null;
+            if (!sent && t.StackCount == 0)
+            {
+                sent = true;
+                option = InsetOption(p, card, inset);
+                return option is null ? null : new CastSpellCommand(card.InstanceId, Array.Empty<Guid>(), null, null, option.Id);
+            }
+            if (onStack is null && t.StackCount > 0)
+                onStack = t.Facade.GetStateFor(t.Alice.Id)!.Stack.FirstOrDefault(s => s.Card?.InstanceId == card.InstanceId)?.Card;
+            return null;
+        }
+
+        await t.RunAsync(Alice, maxTurns: 1);
+
+        t.Problems.Should().BeEmpty($"{inset.Name} is cast for exactly its printed cost");
+        option.Should().NotBeNull($"{inset.Name} is offered with lands that make {inset.ManaCost}");
+        onStack.Should().NotBeNull($"{inset.Name} was on the stack");
+        Matches(onStack!, inset, stackX: null, where: "on the stack (the inset, CR 715.3b, 720.3b)");
+        // As it resolves an Omen is shuffled into its owner's library and an Adventure is exiled (CR 720.3, 715.3d).
+        var (zone, player) = (card.Zone, t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id));
+        if (inset.Subtypes.Contains("Omen"))
+        {
+            zone.Should().Be(ZoneType.Library, $"{inset.Name} is an Omen");
+            return;
+        }
+        zone.Should().Be(ZoneType.Exile, $"{inset.Name} is an Adventure");
+        Matches(player.Exile.Cards.Single(c => c.InstanceId == card.InstanceId), front, stackX: null, where: "in exile (the front, CR 715.4)");
+    }
+
+    private static async Task InsetNotCastable(Printed front, Printed inset, IReadOnlyList<string> lands, string why)
+    {
+        var t = Table(front, lands, "Grizzly Bears");
+        var card = t.In(t.Alice, ZoneType.Hand, front.Name);
+        bool? offered = null;
+
+        await t.RunAsync(p =>
+        {
+            if (offered is not null || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            offered = InsetOption(p, card, inset) is not null;
+            return null;
+        }, maxTurns: 1);
+
+        offered.Should().BeFalse($"{inset.Name} is not offered: {why} ({string.Join(", ", lands)} for {inset.ManaCost})");
+        t.Problems.Should().BeEmpty();
+    }
+
+    private static CastOptionDto? InsetOption(PromptDto p, ICard card, Printed inset) =>
+        p.LegalActions?.CastOptions?.FirstOrDefault(o => o.CardInstanceId == card.InstanceId
+            && o.Label.StartsWith($"Cast {inset.Name} (", StringComparison.Ordinal));
 
     // ── lands ───────────────────────────────────────────────────────────
 
@@ -466,7 +552,8 @@ public sealed class CharacteristicsInAGameTests
     private static LiveTable Table(Printed printed, IReadOnlyList<string> lands, params string[] bobAlso)
     {
         var card = Repo.GetByName(printed.Name);
-        var text = card?.OracleText ?? "";
+        // An adventurer card's row has no text of its own: its faces have it.
+        var text = card is { Layout: "adventure" } ? string.Join('\n', card.Faces.Select(f => f.OracleText)) : card?.OracleText ?? "";
         var shrinksEnchantedCreature = printed.Subtypes.Contains("Aura", StringComparer.Ordinal)
             && card is not null && PrintedLines.Of(card).Any(line =>
                 FamilyRegistry.LineFamily("static-bonus").Read(card, line) is { } bonus
@@ -711,6 +798,8 @@ public sealed class CharacteristicsInAGameTests
     {
         /// <summary>A split card's halves (CR 709.1); null for any other card.</summary>
         public IReadOnlyList<Printed>? Faces { get; init; }
+        /// <summary>An adventurer card's inset (CR 715.2b, 720.2b), the spell it may be cast as; null for any other card.</summary>
+        public Printed? Inset { get; init; }
         public bool IsFlip { get; init; }
 
         /// <summary>The printed power or toughness holds a "*" (CR 208.2a).</summary>
@@ -746,6 +835,10 @@ public sealed class CharacteristicsInAGameTests
                     Loyalty = top.Loyalty,
                 }) with { IsFlip = true };
 
+            // CR 715.4, 720.4. In every zone but the stack an adventurer card has only its front's characteristics.
+            if (e.Layout == "adventure" && e.Faces is [var main, var inset])
+                return OfFace(main) with { Inset = OfFace(inset) };
+
             if (!e.Name.Contains(" // ", StringComparison.Ordinal))
                 return Face(e.Name, e.ManaCost ?? "", e.TypeLine, e);
 
@@ -767,6 +860,24 @@ public sealed class CharacteristicsInAGameTests
                 Subtypes = faces.SelectMany(f => f.Subtypes).Distinct().ToList(),
                 Faces = faces,
             };
+        }
+
+        // The card data gives an adventurer card's colours for the front only, so a face's come from its own cost
+        // and colour indicator (CR 105.2, 202.2, 204.1).
+        private static Printed OfFace(CardEntityFace face)
+        {
+            var pips = System.Text.RegularExpressions.Regex.Matches(face.ManaCost ?? "", @"\{([^}]+)\}")
+                .Select(m => m.Groups[1].Value).ToList();
+            return Face(face.Name, face.ManaCost ?? "", face.TypeLine ?? "", new CardEntity
+            {
+                Cmc = pips.Sum(PipValue),
+                Colors = JsonSerializer.Serialize(face.Colors ?? pips.SelectMany(pip => pip.Split('/')).Concat(face.ColorIndicator ?? [])
+                    .Where(ColourName.ContainsKey).Distinct()),
+                OracleText = face.OracleText,
+                Power = face.Power,
+                Toughness = face.Toughness,
+                Loyalty = face.Loyalty,
+            });
         }
 
         private static int PipValue(string pip) =>

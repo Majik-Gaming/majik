@@ -1,0 +1,60 @@
+using Majik.Core.CardText;
+using Majik.Core.CardData;
+using Majik.Core.Players;
+using Majik.Core.Services;
+
+namespace Majik.Core.Definitions;
+
+/// <summary>Who a draw instruction names when it is not "you" alone: a chosen player, or each player of a group
+/// (CR 109.5, 115.1, 121.2c). The players are picked as the instruction resolves, and a player who has left the game is
+/// none of them (CR 800.4a). <see cref="EffectDef.Draw"/> stays the instruction for "you draw".</summary>
+public abstract record Drawers : IDefinitionData
+{
+    private protected Drawers() { }
+
+    /// <summary>The players, in turn order starting with the active player (CR 121.2c).</summary>
+    internal IReadOnlyList<Player> Resolve(EffectContext context)
+    {
+        var seats = ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]);
+        return [.. Named(context, seats).Where(static player => !player.HasLost)];
+    }
+
+    private protected abstract IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats);
+
+    internal abstract string? SourceIn(DefinitionSourceWriter writer);
+
+    /// <summary>"Target player", "target opponent": the players chosen for target slot <paramref name="Slot"/> who are
+    /// still legal as the instruction resolves (CR 608.2b). The slot's requirement says which players may be chosen.</summary>
+    public sealed record Target(int Slot) : Drawers
+    {
+        private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats)
+        {
+            var picks = context.Targets(Slot).OfType<Player>().ToList();
+            // A context with no game has no turn order to read: the players as chosen.
+            return seats.Count == 0 ? picks : seats.Where(picks.Contains);
+        }
+
+        internal override string SourceIn(DefinitionSourceWriter writer) =>
+            $"new Drawers.Target({DefinitionLiterals.Number(Slot)})";
+    }
+
+    /// <summary>"Each player", "each opponent" (CR 102.2). Neither targets anybody (CR 115.1).</summary>
+    public sealed record Each : Drawers
+    {
+        public Each(DamagedPlayers Group)
+        {
+            this.Group = Group is DamagedPlayers.Each or DamagedPlayers.Opponents
+                ? Group
+                : throw new ArgumentOutOfRangeException(nameof(Group), Group, "Each player or each opponent draws.");
+        }
+
+        /// <summary>The group, shared with the damage instructions that name the same players.</summary>
+        public DamagedPlayers Group { get; }
+
+        private protected override IEnumerable<Player> Named(EffectContext context, IReadOnlyList<Player> seats) =>
+            Group == DamagedPlayers.Each ? seats : ContextOpponents.Of(seats, context.Controller);
+
+        internal override string SourceIn(DefinitionSourceWriter writer) =>
+            $"new Drawers.Each(DamagedPlayers.{Group})";
+    }
+}

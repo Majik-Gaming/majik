@@ -49,7 +49,13 @@ public class Creature : Permanent
 
     /// <inheritdoc/>
     public override (int Power, int Toughness)? CardPowerAndToughness() =>
-        UpBackFace is { IsCreature: false } || SelectedPrint is { IsFlip: true, Stats: null } ? null : (Power, Toughness);
+        UpBackFace is { IsCreature: false } || SelectedPrint is { IsFlip: true, Stats: null } || IsCastAsABodilessFace
+            ? null : (Power, Toughness);
+
+    // CR 715.3b, 720.3b, 712.8: a spell cast as a noncreature face has that face's characteristics only. A face that
+    // prints power and toughness without being a creature (a Vehicle) keeps them.
+    private bool IsCastAsABodilessFace =>
+        CastFace is { } face && !face.CardTypes.Contains(CardType.Creature) && SelectedPrint?.Stats is null;
 
     /// <inheritdoc/>
     public override void SetPrintedPowerToughness(int power, int toughness)

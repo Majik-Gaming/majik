@@ -1,3 +1,4 @@
+using Majik.Core.CardData.SpellTemplates.Templates.Resource;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.SpellTemplates;
@@ -271,14 +272,13 @@ public sealed class PutTargetOnBottomOfLibraryTemplate : ISpellTemplate
 }
 
 /// <summary>
-/// "Target player draws X cards" — Stroke of Genius, Blue Sun's
-/// Zenith (lossy on shuffle-self), Mind Spring. Variable-X draw with
-/// player target. v1 uses the spell's X for the count.
+/// "Target player draws X cards" / "Target opponent draws X cards" — Braingeyser, Stroke of Genius. X is the spell's
+/// announced X (CR 107.3a); the target word printed decides who may be chosen.
 /// </summary>
 public sealed class TargetPlayerDrawsXTemplate : ISpellTemplate
 {
     private static readonly Regex Pattern = new(
-        @"target\s+(?:player|opponent)\s+draws\s+x\s+cards?",
+        @"target\s+(?<who>player|opponent)\s+draws\s+x\s+cards?",
         RegexOptions.IgnoreCase);
 
     public int Priority => 80;
@@ -288,27 +288,16 @@ public sealed class TargetPlayerDrawsXTemplate : ISpellTemplate
     public SpellDefinition? TryBind(SpellBindContext ctx) =>
         SpellTemplateBindHelper.DefaultTryBind(this, ctx);
 
-    public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText) =>
-        Pattern.IsMatch(oracleText) ? EmptyParams.Instance : null;
-
-    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
+    public IReadOnlyDictionary<string, string>? TryExtractParams(string oracleText)
     {
-        var resolver = ctx.Resolver;
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: true,
-            TargetRequests: new[] { TargetRequest.For(TargetSpec.Player()) },
-            EffectFactory: p =>
-            {
-                var target = resolver(p.Targets[0][0]);
-                var x = p.X ?? 0;
-                return new IEffect[] { new Effect($"draw X={x}", async rc =>
-                {
-                    if (target is not Player pl) return;
-                    await Fx.DrawCardsAsync(pl, x, rc).ConfigureAwait(false);
-                }) };
-            });
+        var m = Pattern.Match(oracleText);
+        return m.Success
+            ? new Dictionary<string, string> { ["who"] = m.Groups["who"].Value.ToLowerInvariant() }
+            : null;
     }
+
+    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
+        PlayersDrawSpell.Bind(ctx, @params["who"], "x");
 }
 
 /// <summary>
@@ -626,14 +615,13 @@ public sealed class DestroyAllBasicLandTypeTemplate : ISpellTemplate
 }
 
 /// <summary>
-/// "Target player draws N cards" — Inspiration (2), Opportunity (4),
-/// Tidings (4). Fixed-numeric variant (X form lives in
-/// TargetPlayerDrawsXTemplate).
+/// "Target player draws N cards" / "Target opponent draws a card" — Inspiration, Tidings, Bargain. The target word
+/// printed decides who may be chosen. (The X form is TargetPlayerDrawsXTemplate.)
 /// </summary>
 public sealed class TargetPlayerDrawsNTemplate : ISpellTemplate
 {
     private static readonly Regex Pattern = new(
-        @"target\s+(?:player|opponent)\s+draws\s+(?<n>\d+|one|two|three|four|five|six|seven)\s+cards?",
+        @"target\s+(?<who>player|opponent)\s+draws\s+(?<n>\d+|a|one|two|three|four|five|six|seven)\s+cards?",
         RegexOptions.IgnoreCase);
 
     public int Priority => 60;
@@ -647,28 +635,12 @@ public sealed class TargetPlayerDrawsNTemplate : ISpellTemplate
     {
         var m = Pattern.Match(oracleText);
         return m.Success
-            ? new Dictionary<string, string> { ["n"] = m.Groups["n"].Value }
+            ? new Dictionary<string, string> { ["who"] = m.Groups["who"].Value.ToLowerInvariant(), ["n"] = m.Groups["n"].Value }
             : null;
     }
 
-    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx)
-    {
-        var n = SpellTemplateHelpers.WordToInt(@params["n"]);
-        var resolver = ctx.Resolver;
-        return new SpellDefinition(
-            Modes: Array.Empty<string>(),
-            HasVariableX: false,
-            TargetRequests: new[] { TargetRequest.For(TargetSpec.Player()) },
-            EffectFactory: p =>
-            {
-                var target = resolver(p.Targets[0][0]);
-                return new IEffect[] { new Effect($"draw {n}", async rc =>
-                {
-                    if (target is not Player pl) return;
-                    await Fx.DrawCardsAsync(pl, n, rc).ConfigureAwait(false);
-                }) };
-            });
-    }
+    public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
+        PlayersDrawSpell.Bind(ctx, @params["who"], @params["n"]);
 }
 
 /// <summary>

@@ -392,6 +392,7 @@ Veteran Explorer	1	each player	ThreeSeatLegacyCardsTests.VeteranExplorer_EachOfT
 Vexing Devil	1	an opponent	ThreeSeatAnOpponentTests.VexingDevil_AnyOpponentMayTakeTheDamage	When this creature enters, any opponent may have it deal 4 damage to them. If a player does, sacrifice this creature.
 Vindictive Vampire	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever another creature you control dies, this creature deals 1 damage to each opponent and you gain 1 life.
 Vines of Vastwood	2	an opponent	ThreeSeatAnOpponentControlsTests.VinesOfVastwood_NeitherOpponentTargetsTheCreature	Target creature can't be the target of spells or abilities your opponents control this turn. If this spell was kicked, that creature gets +4/+4 until end of turn.
+Vision Skeins	1	each player	ThreeSeatEachPlayerTests.VisionSkeins_EachPlayerDraws	Each player draws two cards.
 Vito, Thorn of the Dusk Rose	1	target opponent	ThreeSeatTargetOpponentTests.WhenYouGainLife_TheTargetedOpponentLosesThatMuch	Whenever you gain life, target opponent loses that much life.
 Vivien's Stampede	2	each player	ThreeSeatEachPlayerTests.ViviensStampede_DrawsForTheThirdSeatDealtCombatDamageToo	At the beginning of the next main phase this turn, draw a card for each player who was dealt combat damage this turn.
 Vizier of the True	2	an opponent	ThreeSeatAnOpponentControlsTests.VizierOfTheTrue_WheneverYouExertACreature_TapsACreatureOfEitherOpponent	Whenever you exert a creature, tap target creature an opponent controls.

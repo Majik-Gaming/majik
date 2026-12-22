@@ -39,6 +39,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
         ["Helga, Skittish Seer"] = 1,
         ["Lupinflower Village"] = 1,
         ["Mishra's Workshop"] = 1,
+        [Orb] = 1,
         ["Pillar of Origins"] = 2,
         ["Pillar of the Paruns"] = 2,
         ["Plaza of Heroes"] = 1,
@@ -50,6 +51,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
 
     private const string Equipment = "Sword of Fire and Ice"; // Equip {2}: an artifact's ability
     private const string Haven = "Haven of the Spirit Dragon";
+    private const string Orb = "Orb of Dragonkind"; // {1}, {T}: a Forest pays the {1}
 
     public static TheoryData<string> Sources()
     {
@@ -60,7 +62,7 @@ public sealed class ManaRestrictionPaymentMatrixInAGameTests(ITestOutputHelper o
 
     private static string[] Board(string source, params string[] others) =>
         [.. Enumerable.Repeat(source, Copies[source]), .. (source == "Snowfall" ? new[] { "Snow-Covered Island" } : []),
-            .. others];
+            .. (source == Orb ? new[] { "Forest" } : []), .. others];
 
     private static string[] Fuel(string source) =>
         source == "Castle Garenbrig" ? ["Forest", "Forest", "Forest", "Forest"] : [];

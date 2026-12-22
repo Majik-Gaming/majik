@@ -1,6 +1,8 @@
 # Which tests cover a diff (Majik-Gaming/majik#6171). Read by tools/covering-tests.sh; checked by
 # `python3 scripts/covering-tests.py --self-test`, which CI runs. How to change it: tools/README.md.
 #
+# FROZEN: add no rows to this file. A new row goes in a file of tools/covering-tests/ named for your
+# branch; `tools/covering-tests.sh --move-rows` moves rows you added here. Removing a stale row is fine.
 # One selector per line, tab-separated, LF, blank lines and # lines ignored:
 #   path      @always, or a repo-relative, case-sensitive glob: * and ? within a segment, ** a whole
 #             segment standing for zero or more segments. A diff that has any changed path at all selects every @always row.
@@ -15,8 +17,9 @@
 #
 # @always holds cheap source, syntax, assembly and inventory scans with no game in them.
 # Mixed scan and game classes and focused behaviour are selected by path.
-# A new miss (a head that went red in CI on a test the selection did not name) is added as a row with its pull request
-# and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
+# A new miss (a head that went red in CI on a test the selection did not name) is added as a row, in that folder,
+# with its pull request and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
+#
 #
 # path	project	kind	target	seconds	evidence
 Majik.Bot.Tests/FullGameGate/GateAllowListPolicy.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	Project draft status and legacy issue precedence
@@ -24,6 +27,10 @@ Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectPilot.cs	Majik.Bot.Tests	cl
 Majik.Bot.Tests/Majik.Bot.Tests.csproj	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: verified pilot alias resource inclusion
 Majik.Bot.Tests/FullGameGate/project-gate-pilot-aliases.json	Majik.Bot.Tests	class	FullGameGate.GateProjectPilotTests	-	Project 348697165: exact embedded pilot mapping
 Majik.Bot.Tests/FullGameGate/GitHubIssueState.ProjectDrafts.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	exact Project draft identity and status
+Majik.Core/CardText/Families/AttackedWithTotalPowerFamily.cs	Majik.Core.Tests	class	CardText.AttackingHandEntryReaderTests	-	Exact attacking hand entry wording; rejects unproved variants
+Majik.Core/CardText/Families/AttackedWithTotalPowerFamily.cs	Majik.Core.Api.Tests	class	Families.AttackingHandEntryInAGameTests	-	CR 508.3a, 508.4: an attack trigger puts a creature from hand tapped and attacking
+Majik.Core/CardText/Families/TriggeredPartitions/AttackingHandEntryPartition.cs	Majik.Core.Tests	class	CardText.AttackingHandEntryReaderTests	-	Exact attacking hand entry wording; rejects unproved variants
+Majik.Core/CardText/Families/TriggeredPartitions/AttackingHandEntryPartition.cs	Majik.Core.Api.Tests	class	Families.AttackingHandEntryInAGameTests	-	CR 508.3a, 508.4: an attack trigger puts a creature from hand tapped and attacking
 Majik.Core/CardText/LineSplitter.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph numbering, face boundaries and scope
 Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Tests	class	CardData.ScryfallCardFactoryTests	-	reminder text and missing entry replacements give different shell verdicts
 Majik.Core/CardData/VanillaShellClassifier.cs	Majik.Core.Api.Tests	class	Families.TappedEntryCreatureProofTests	-	actual snow payment and tapped entry for deck-built creatures
@@ -31,32 +38,6 @@ Majik.Core/Definitions/Frames/EntersTappedDef.cs	Majik.Core.Api.Tests	class	Fami
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
-# Discover effect and resolving action (Project 349775503).
-Majik.Core.Api.Tests/Families/DiscoverInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
-Majik.Core/Game/CastCheckpoint.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Discover cast permission and reversal use the offered exile object
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	CR 701.57: committed exile, bounded cast, hand fallback and random bottom
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	Compare resolving cast and hand fallback at the printed bound
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Compare casting from committed exile objects
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	Compare the resolving cast and random bottom
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Tests	class	Keywords.CascadeActionTests	-	Shared library ordering stream and exclusive cascade bound
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Use the shared resolving cast permission
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	The typed effect resolves through the shared action
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	The definition frames build their effects
-Majik.Core/CardText/Families/DiscoverEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverEffectReaderTests	-	Canonical numeric syntax, source writing and compound-line refusal
-Majik.Core/CardText/Families/DiscoverEffectFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	The effect reader supplies no whole-line proof
-Majik.Core.Tests/CardText/Families/DiscoverEffectReaderTests.cs	Majik.Core.Tests	class	CardText.Families.DiscoverEffectReaderTests	-	Fixed-amount effect tests
-Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover record case registration
-Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Discover record equality and constructor constraints
-Majik.Core.Api.Tests/Families/DiscoverEffectInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	In-game resolution and replacement tests
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Use the exact discovered card and its chosen face in the follow-up
-Majik.Core/Definitions/EffectContext.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Keep the Discover result in its own instruction alongside announced X
-Majik.Core/CardText/Families/DiscoverTreasureSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverTreasureSpellWriterTests	-	Round-trip the complete spell and its shared threshold
-Majik.Core/CardData/Defined/Generated/HitTheMotherLode.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Prove the generated spell in real games
-Majik.Core/Definitions/Quantities/DiscoveredManaValueShortfall.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Verify the Discover quantity record and its bound
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Replay from the suspended choice through the complete follow-up
-Majik.Core.Api.Tests/CastPermissionGuardTests.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Review the listed resolving cast callers
-
 Majik.Core/CardText/Families/GraveyardCreatureKeywordGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardCreatureKeywordGrantWriterTests	-	owned graveyard grant syntax and generated frame
 Majik.Core/Definitions/Frames/GraveyardCreatureKeywordGrantDef.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	real attacks and tap costs from an owner's graveyard
 Majik.Core/Cards/BattlefieldRegistrations.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	individual graveyard entry and departure, copy and replay
@@ -1073,6 +1054,7 @@ Majik.Core/Effects/DamageFunnel.cs	Majik.Core.Api.Tests	class	Families.GroupedDa
 Majik.Core/Events/RoomDoorUnlocked.cs	Majik.Core.Tests	class	Multiplayer.InitiativeTests	-	CR 510.2: existing combat-hit groups still carry the initiative
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.GroupedDamageHandEntryReplayTests	-	CR 400.2 and 608.2d: private resolution choice survives four-seat replay
 Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.MayPutFromHandInAGameTests	-	CR 608.2d: the shared hand entry instruction, its filter and its bound
+Majik.Core/Definitions/Effects/MayPutFromHand.cs	Majik.Core.Api.Tests	class	Families.AttackingHandEntryInAGameTests	-	CR 508.3a, 508.4: an attack trigger puts a creature from hand tapped and attacking
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Tests	class	CardText.Families.TriggeredLineSubtypeCombatHitWriterTests	-	CR 510.2: whole combat-hit frame and exact subtype wording
 Majik.Core/CardText/Families/Triggers/YourCreatureSubtypeHitsAPlayerTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurInAGameTests	-	CR 603.2c: each qualifying combat hit draws independently
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Api.Tests	class	Families.CuriousAltisaurReplayTests	-	CR 400.7: replay keeps the exact object that dealt combat damage

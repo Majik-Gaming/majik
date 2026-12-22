@@ -104,6 +104,18 @@ public class ThreeSeatEachPlayerTests
         EveryoneIsAt(17);
     }
 
+    // CR 121.2c — every seat draws all of its cards, Carol's included.
+    [Fact]
+    [ThreeSeatProof("Vision Skeins", 1, Each)]
+    public async Task VisionSkeins_EachPlayerDraws()
+    {
+        foreach (var player in Everyone) GiveLibrary(player, 3);
+
+        await CastAsync("Vision Skeins", "1U");
+
+        foreach (var player in Everyone) player.Zones.Hand.GetCards().Should().HaveCount(2, $"{player.Name} is a player too");
+    }
+
     [Fact]
     [ThreeSeatProof("Earthquake", 1, Each)]
     public async Task Earthquake_DamagesEachPlayerAndEachCreatureWithoutFlying()

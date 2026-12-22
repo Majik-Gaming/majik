@@ -57,7 +57,38 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
     /// </summary>
     public Func<ManaSpendContext, bool>? AbilityPredicate { get; }
     internal Func<ManaSpendContext, bool>? ResolutionPredicate { get; private init; }
-    internal CostSpellFilter? SpellFilter { get; private init; }
+    /// <summary>What a restriction built from data restricts to: restrictions of equal data are equal, so the mana of
+    /// two such sources groups together in a payment search.</summary>
+    private SpendOnlyDef? Data { get; init; }
+    internal CostSpellFilter? SpellFilter => Data is { AbilitiesOf: null } ? Data.Spells : null;
+
+    internal static SpendRestriction For(SpendOnlyDef only)
+    {
+        if (only.AbilitiesOf is not { } of) return ForCreatureSpell(only.Spells);
+        Func<ManaSpendContext, bool> source = of switch
+        {
+            CostSpellFilter.Subtype(var subtype) => spend => spend.SourceHasSubtype(subtype),
+            CostSpellFilter.Type(var type) => spend => spend.SourceHasType(type),
+            _ => throw new ArgumentException("Abilities are of a card type or a subtype.", nameof(only)),
+        };
+        return new SpendRestriction($"{Named(only.Spells)} spells or abilities of {Named(of)}s",
+            spell => Matches(only.Spells, spell),
+            // CR 109.2 — an ability of a Dragon is one of a permanent.
+            spend => spend.AbilitySourceIsPermanent && source(spend)) { Data = only };
+
+        static string Named(CostSpellFilter filter) => filter switch
+        {
+            CostSpellFilter.Subtype(var subtype) => subtype.ToString(),
+            CostSpellFilter.Type(var type) => type.ToString(),
+            _ => throw new ArgumentException("Spells are of a card type or a subtype.", nameof(filter)),
+        };
+    }
+
+    private static bool Matches(CostSpellFilter filter, ISpell spell)
+    {
+        IReadOnlySet<ManaColor>? colors = null;
+        return filter.Matches(spell.Card, ref colors);
+    }
 
     // CR 106.4, 601.2a. A creature type alone also matches a kindred noncreature spell.
     // The filter depends on the spell being paid for, so it carries no source or controller reference.
@@ -66,11 +97,10 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
         if (filter.CreatureSubtype is not { } subtype || !CreatureTypes.IsCreatureType(subtype))
             throw new ArgumentException("Expected a creature spell of a fixed creature type.", nameof(filter));
 
-        return new SpendRestriction($"{subtype} creature spell", spell =>
+        return new SpendRestriction($"{subtype} creature spell", spell => Matches(filter, spell))
         {
-            IReadOnlySet<ManaColor>? colors = null;
-            return filter.Matches(spell.Card, ref colors);
-        }) { SpellFilter = filter };
+            Data = new SpendOnlyDef(filter),
+        };
     }
 
     internal static SpendRestriction CumulativeUpkeepOnly { get; } =
@@ -124,6 +154,7 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
     {
         if (other is null) return false;
         if (ReferenceEquals(this, other)) return true;
+        if (Data is not null || other.Data is not null) return Data == other.Data;
         return Description == other.Description
                && Predicate == other.Predicate
                && AbilityPredicate == other.AbilityPredicate
@@ -132,7 +163,8 @@ public sealed class SpendRestriction : IEquatable<SpendRestriction>
 
     public override bool Equals(object? obj) => Equals(obj as SpendRestriction);
 
-    public override int GetHashCode() => HashCode.Combine(Description, Predicate, AbilityPredicate, ResolutionPredicate);
+    public override int GetHashCode() =>
+        Data?.GetHashCode() ?? HashCode.Combine(Description, Predicate, AbilityPredicate, ResolutionPredicate);
 
     public override string ToString() => $"SpendRestriction(\"{Description}\")";
 }

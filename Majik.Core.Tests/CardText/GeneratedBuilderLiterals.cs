@@ -100,6 +100,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             && field.Modifiers.Any(SyntaxKind.ConstKeyword) && field.Declaration.Type is PredefinedTypeSyntax type
             && type.Keyword.IsKind(SyntaxKind.StringKeyword))
             return CardAt(literal)?.Name == value;
+        if (IsFaceName(literal)) return CardAt(literal)?.Faces.Any(face => face.Name == value) == true;
 
         var rule = literal.Parent switch
         {
@@ -125,6 +126,21 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.PrintedTokenName => IsPrintedTokenName(literal, value),
             _ => false,
         };
+    }
+
+    // The name a face of CardDefinition.Adventurer is built with: the first argument of its card factory.
+    private static bool IsFaceName(LiteralExpressionSyntax literal)
+    {
+        if (literal.Parent is not ArgumentSyntax
+                { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax factory } call } list } name
+            || list.Arguments.IndexOf(name) != 0 || !NamesType(factory.Expression, typeof(CardDefinition))
+            || !CardFactories.ContainsKey(factory.Name.Identifier.ValueText))
+            return false;
+        SyntaxNode face = call;
+        while (face.Parent is MemberAccessExpressionSyntax { Parent: InvocationExpressionSyntax next }) face = next;
+        return face.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: InvocationExpressionSyntax
+            { Expression: MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(CardDefinition.Adventurer) } outer } } }
+            && NamesType(outer.Expression, typeof(CardDefinition));
     }
 
     public bool ExpectedCardIsDeclared(SyntaxNode root) => expectedClass is null

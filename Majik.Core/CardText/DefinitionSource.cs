@@ -25,46 +25,23 @@ public static class DefinitionSource
     internal static string Write(GeneratedCard card, IReadOnlyList<AbilitySource.Candidate> writers)
     {
         ArgumentNullException.ThrowIfNull(card);
-        var face = card.Definition.Faces[0];
-        var printed = face.Printed;
-        var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types)!.Value;
-
-        var calls = new List<string>();
-        calls.AddRange(printed.Types.Where(t => t != primary).Select(t => $"WithType(CardType.{t})"));
-        calls.AddRange(printed.Supertypes.Select(t => $"WithSupertype(CardSupertype.{t})"));
-        if (printed.Subtypes.Count > 0)
-            calls.Add($"WithSubtypes({string.Join(", ", printed.Subtypes.Select(t => $"CardSubtype.{t}"))})");
-        var usesCardTypes = calls.Count > 0;
-        calls.AddRange(printed.ColorIndicator.Select(c => $"WithColorIndicator(ManaColor.{c})"));
         var imports = new SortedSet<string>(StringComparer.Ordinal) { "Majik.Core.Definitions" };
-        if (usesCardTypes) imports.Add("Majik.Core.Cards.Types");
-        if (printed.ColorIndicator.Count > 0) imports.Add("Majik.Core.ValueObjects");
-        for (var i = 0; i < face.Abilities.Count; i++)
+        string expression;
+        if (card.Definition.Layout == Layout.Adventure)
         {
-            var written = AbilitySource.Write(card.Card, i, face.Abilities[i], writers);
-            calls.Add(written.Call);
-            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+            // Each face is a definition of its own (CR 715.2b, 720.2b); a face's self-reference is its own name.
+            var faces = card.Definition.Faces.Select(face =>
+            {
+                var (entry, calls) = Face(face, face.Printed.Name, DefinitionLiterals.Literal(face.Printed.Name), writers, imports);
+                return $"\n        CardDefinition.{entry}{string.Concat(calls.Select(call => "\n            ." + call))}";
+            });
+            expression = $"CardDefinition.Adventurer(CardName,{string.Join(",", faces)})";
         }
-        // The spell ability of an instant or a sorcery (CR 113.3a) is the builder's own call, after the abilities (#5990).
-        if (face.Spell is { } spell)
+        else
         {
-            var written = AbilitySource.WriteSpell(card.Card, spell, writers);
-            calls.Add(written.Call);
-            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+            var (entry, calls) = Face(card.Definition.Faces[0], card.Card, "CardName", writers, imports);
+            expression = $"CardDefinition.{entry}{string.Concat(calls.Select(call => "\n        ." + call))}";
         }
-
-        var cost = DefinitionLiterals.Literal(printed.ManaCost);
-        var entry = primary switch
-        {
-            CardType.Creature when printed is { PrintedPower: "*", PrintedToughness: "*" } =>
-                $"CreatureWithTwoStars(CardName, {cost})",
-            CardType.Creature => $"Creature(CardName, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
-            CardType.Planeswalker => $"Planeswalker(CardName, {cost}, {DefinitionLiterals.Number(printed.Loyalty)})",
-            CardType.Land => "Land(CardName)",
-            CardType.Artifact when printed.Power is not null =>
-                $"Vehicle(CardName, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
-            _ => $"{primary}(CardName, {cost})",
-        };
 
         var file = new StringBuilder();
         void Line(string text = "") => file.Append(text).Append('\n');
@@ -78,10 +55,52 @@ public static class DefinitionSource
         Line("{");
         Line($"    public const string CardName = {DefinitionLiterals.Literal(card.Card)};");
         Line();
-        file.Append($"    public static CardDefinition Definition {{ get; }} = CardDefinition.{entry}");
-        foreach (var call in calls) file.Append("\n        .").Append(call);
-        Line(";");
+        Line($"    public static CardDefinition Definition {{ get; }} = {expression};");
         Line("}");
         return file.ToString();
+    }
+
+    // The builder call that begins one face and the calls after it.
+    private static (string Entry, IReadOnlyList<string> Calls) Face(FaceDef face, string selfName, string name,
+        IReadOnlyList<AbilitySource.Candidate> writers, SortedSet<string> imports)
+    {
+        var printed = face.Printed;
+        var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types)!.Value;
+
+        var calls = new List<string>();
+        calls.AddRange(printed.Types.Where(t => t != primary).Select(t => $"WithType(CardType.{t})"));
+        calls.AddRange(printed.Supertypes.Select(t => $"WithSupertype(CardSupertype.{t})"));
+        if (printed.Subtypes.Count > 0)
+            calls.Add($"WithSubtypes({string.Join(", ", printed.Subtypes.Select(t => $"CardSubtype.{t}"))})");
+        if (calls.Count > 0) imports.Add("Majik.Core.Cards.Types");
+        calls.AddRange(printed.ColorIndicator.Select(c => $"WithColorIndicator(ManaColor.{c})"));
+        if (printed.ColorIndicator.Count > 0) imports.Add("Majik.Core.ValueObjects");
+        for (var i = 0; i < face.Abilities.Count; i++)
+        {
+            var written = AbilitySource.Write(selfName, i, face.Abilities[i], writers);
+            calls.Add(written.Call);
+            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+        }
+        // The spell ability of an instant or a sorcery (CR 113.3a) is the builder's own call, after the abilities (#5990).
+        if (face.Spell is { } spell)
+        {
+            var written = AbilitySource.WriteSpell(selfName, spell, writers);
+            calls.Add(written.Call);
+            if (!written.Namespaces.IsDefaultOrEmpty) imports.UnionWith(written.Namespaces);
+        }
+
+        var cost = DefinitionLiterals.Literal(printed.ManaCost);
+        var entry = primary switch
+        {
+            CardType.Creature when printed is { PrintedPower: "*", PrintedToughness: "*" } =>
+                $"CreatureWithTwoStars({name}, {cost})",
+            CardType.Creature => $"Creature({name}, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
+            CardType.Planeswalker => $"Planeswalker({name}, {cost}, {DefinitionLiterals.Number(printed.Loyalty)})",
+            CardType.Land => $"Land({name})",
+            CardType.Artifact when printed.Power is not null =>
+                $"Vehicle({name}, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
+            _ => $"{primary}({name}, {cost})",
+        };
+        return (entry, calls);
     }
 }

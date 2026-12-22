@@ -31,6 +31,7 @@ Majik.Core.Api.Tests/DeckCardBehaviour/sweeper-inventory.tsv merge=majik-rows
 Majik.Core.Api.Tests/DeckCardBehaviour/triggered-may-inventory.tsv merge=majik-rows
 Majik.TestSupport/ratchet-growth.tsv                           merge=majik-rows
 tools/covering-tests.tsv                                       merge=majik-rows
+tools/covering-tests/*.tsv                                     merge=majik-rows
 Majik.TestSupport/layer-shadow-differences.tsv                 merge=majik-rows
 Majik.Core/CardData/Records/*.tsv                              merge=majik-rows
 # #3550 — every text file is checked out with LF on every OS, whatever

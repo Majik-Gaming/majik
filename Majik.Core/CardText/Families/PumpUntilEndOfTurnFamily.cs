@@ -45,6 +45,8 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         };
     }
 
+    protected override bool ReadsInsetFaces => true;
+
     // Keep the common binder and catalog misses out of the grammar.
     internal static bool MayRead(string text) =>
         text.Contains(Join + Target + " gets +", StringComparison.Ordinal)
