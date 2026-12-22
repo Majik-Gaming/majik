@@ -1362,3 +1362,6 @@ Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keyword
 Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Mana/ManaSpent.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/Definitions/Conditions/TreasureManaSpentOnTriggeringSpell.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the cast condition in real games
+Majik.Core/Definitions/Quantities/TriggeringSpellManaValue.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the triggering spell mana value in real games
+Majik.Core/Definitions/PrintedClassAndCaseFaces.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the Class level 3 reader
