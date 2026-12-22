@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Soothsayer	hash	3a45e0af256705cc	
+Goblin Soothsayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Shaman 1/1
+Goblin Soothsayer	1	family:pump-activation(group;{R}%2C {T}%2C Sacrifice a Goblin: Red creatures get +1/+1 until end of turn.)	{R}, {T}, Sacrifice a Goblin: Red creatures get +1/+1 until end of turn.

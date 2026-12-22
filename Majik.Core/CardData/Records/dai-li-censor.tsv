@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dai Li Censor	hash	c8b785fe98f3ef7d	
+Dai Li Censor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Soldier Advisor 2/1
+Dai Li Censor	1	family:pump-activation(self;{1}%2C Sacrifice another creature: This creature gets +2/+2 until end of turn. Activate only once each turn.)	{1}, Sacrifice another creature: This creature gets +2/+2 until end of turn. Activate only once each turn.

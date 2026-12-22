@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zephyr Charge	hash	77d3893f9ed8fc0a	
+Zephyr Charge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Zephyr Charge	1	family:pump-activation(target;{1}{U}: Target creature gains flying until end of turn.)	{1}{U}: Target creature gains flying until end of turn.

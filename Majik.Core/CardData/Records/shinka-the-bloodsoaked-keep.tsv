@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shinka, the Bloodsoaked Keep	hash	d5a7b51abb81c665	
+Shinka, the Bloodsoaked Keep	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Legendary Land
+Shinka, the Bloodsoaked Keep	1	family:tap-for-mana(R)	{T}: Add {R}.
+Shinka, the Bloodsoaked Keep	2	family:pump-activation(target;{R}%2C {T}: Target legendary creature gains first strike until end of turn.)	{R}, {T}: Target legendary creature gains first strike until end of turn.

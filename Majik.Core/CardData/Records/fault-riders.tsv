@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fault Riders	hash	c00c64e0aa48dfd5	
+Fault Riders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 2/2
+Fault Riders	1	family:pump-activation(self;Sacrifice a land: This creature gets +2/+0 and gains first strike until end of turn. Activate only once each turn.)	Sacrifice a land: This creature gets +2/+0 and gains first strike until end of turn. Activate only once each turn.

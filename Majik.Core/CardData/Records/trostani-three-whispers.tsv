@@ -1,0 +1,6 @@
+card	line	proved by	text
+Trostani, Three Whispers	hash	111dcdc5b4ba887d	
+Trostani, Three Whispers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G/W}{W} Legendary Creature — Dryad 4/4
+Trostani, Three Whispers	1	family:pump-activation(target;{1}{G}: Target creature gains deathtouch until end of turn.)	{1}{G}: Target creature gains deathtouch until end of turn.
+Trostani, Three Whispers	2	family:pump-activation(target;{G/W}: Target creature gains vigilance until end of turn.)	{G/W}: Target creature gains vigilance until end of turn.
+Trostani, Three Whispers	3	family:pump-activation(target;{2}{W}: Target creature gains double strike until end of turn.)	{2}{W}: Target creature gains double strike until end of turn.

@@ -177,6 +177,7 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         if (costs.Any(cost => cost is null) || targets.Any(target => target is null)
             || frame.Effect.SourceIn(writer) is not { } effect || TimingSource(frame.Timing) is not { } timing) return null;
         namespaces.UnionWith(writer.Namespaces);
+        if (targets.Length > 0) namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting"]);
         var word = frame.FlavorWord is { } flavor ? $", {DefinitionLiterals.Literal(flavor)}" : "";
         return AbilitySourceCall.Needing(
             $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"

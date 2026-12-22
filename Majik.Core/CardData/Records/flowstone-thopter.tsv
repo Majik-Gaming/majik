@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flowstone Thopter	hash	8f4d5ae5b353a3e9	
+Flowstone Thopter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Thopter 4/4
+Flowstone Thopter	1	family:pump-activation(self;{1}: This creature gets +1/-1 and gains flying until end of turn.)	{1}: This creature gets +1/-1 and gains flying until end of turn.

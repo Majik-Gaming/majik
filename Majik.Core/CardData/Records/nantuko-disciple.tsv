@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nantuko Disciple	hash	2de5a2ed60a0aa7a	
+Nantuko Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Insect Druid 2/2
+Nantuko Disciple	1	family:pump-activation(target;{G}%2C {T}: Target creature gets +2/+2 until end of turn.)	{G}, {T}: Target creature gets +2/+2 until end of turn.

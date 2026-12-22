@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drunau Corpse Trawler	hash	0652d2662b6965eb	
+Drunau Corpse Trawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Zombie 1/1
+Drunau Corpse Trawler	1	family:triggered(enters;When ~ enters^ create a 2/2 black Zombie creature token.)	When this creature enters, create a 2/2 black Zombie creature token.
+Drunau Corpse Trawler	2	family:pump-activation(target;{2}{B}: Target Zombie gains deathtouch until end of turn.)	{2}{B}: Target Zombie gains deathtouch until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sustenance	hash	93194f1edb6245fc	
+Sustenance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Sustenance	1	family:pump-activation(target;{1}%2C Sacrifice a land: Target creature gets +1/+1 until end of turn.)	{1}, Sacrifice a land: Target creature gets +1/+1 until end of turn.

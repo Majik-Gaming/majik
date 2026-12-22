@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dwarven Lieutenant	hash	4eebdaa6412e56ad	
+Dwarven Lieutenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{R} Creature — Dwarf Soldier 1/2
+Dwarven Lieutenant	1	family:pump-activation(target;{1}{R}: Target Dwarf creature gets +1/+0 until end of turn.)	{1}{R}: Target Dwarf creature gets +1/+0 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghost Tactician	hash	fae5bf82f3f89553	
+Ghost Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit Spellshaper 2/5
+Ghost Tactician	1	family:pump-activation(group;{W}%2C {T}%2C Discard a card: Creatures you control get +1/+0 until end of turn.)	{W}, {T}, Discard a card: Creatures you control get +1/+0 until end of turn.

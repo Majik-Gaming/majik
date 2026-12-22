@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wind Dancer	hash	b0ecb0271de80d2a	
+Wind Dancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie 1/1
+Wind Dancer	1	family:combat-keyword(flying)	Flying
+Wind Dancer	2	family:pump-activation(target;{T}: Target creature gains flying until end of turn.)	{T}: Target creature gains flying until end of turn.

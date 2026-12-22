@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marsh Lurker	hash	8057ea8a6afb2128	
+Marsh Lurker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Beast 3/2
+Marsh Lurker	1	family:pump-activation(self;Sacrifice a Swamp: This creature gains fear until end of turn.)	Sacrifice a Swamp: This creature gains fear until end of turn.

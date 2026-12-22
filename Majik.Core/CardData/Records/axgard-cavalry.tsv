@@ -1,0 +1,4 @@
+card	line	proved by	text
+Axgard Cavalry	hash	5673803af30eb260	
+Axgard Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dwarf Berserker 2/2
+Axgard Cavalry	1	family:pump-activation(target;{T}: Target creature gains haste until end of turn.)	{T}: Target creature gains haste until end of turn.

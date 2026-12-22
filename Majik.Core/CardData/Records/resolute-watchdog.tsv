@@ -1,0 +1,5 @@
+card	line	proved by	text
+Resolute Watchdog	hash	07932bc06ffe7a32	
+Resolute Watchdog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Dog 1/3
+Resolute Watchdog	1	family:combat-keyword(defender)	Defender
+Resolute Watchdog	2	family:pump-activation(target;{1}%2C Sacrifice this creature: Target creature you control gains indestructible until end of turn.)	{1}, Sacrifice this creature: Target creature you control gains indestructible until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ixalli's Keeper	hash	5a52ce0a74ca4e61	
+Ixalli's Keeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Shaman 2/2
+Ixalli's Keeper	1	family:pump-activation(target;{7}{G}%2C {T}%2C Sacrifice this creature: Target creature gets +5/+5 and gains trample until end of turn.)	{7}{G}, {T}, Sacrifice this creature: Target creature gets +5/+5 and gains trample until end of turn.

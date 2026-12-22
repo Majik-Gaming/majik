@@ -1,0 +1,4 @@
+card	line	proved by	text
+Surly Farrier	hash	3a2a43e55230de28	
+Surly Farrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Kithkin Citizen 2/2
+Surly Farrier	1	family:pump-activation(target;{T}: Target creature you control gets +1/+1 and gains vigilance until end of turn. Activate only as a sorcery.)	{T}: Target creature you control gets +1/+1 and gains vigilance until end of turn. Activate only as a sorcery.

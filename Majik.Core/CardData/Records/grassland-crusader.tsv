@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grassland Crusader	hash	d93e144798328ad2	
+Grassland Crusader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Human Cleric Soldier 2/4
+Grassland Crusader	1	family:pump-activation(target;{T}: Target Elf or Soldier creature gets +2/+2 until end of turn.)	{T}: Target Elf or Soldier creature gets +2/+2 until end of turn.
