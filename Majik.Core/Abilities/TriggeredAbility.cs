@@ -597,6 +597,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.FrameProgram
         { Frame.When: Definitions.TriggerDef.SpellCast or Definitions.TriggerDef.SpellCastFromHand };
 
+    // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
+    internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
+
+    private bool ReadsTreasureManaSpent => Program is Simulation.TriggerProgram.FrameProgram
+        { Frame.If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
+
     /// <summary>Stamp the amount of the trigger event
     /// (<see cref="TriggeringAmount"/>).</summary>
     public void SetTriggeringAmount(int? amount) => Firing = Firing with { Amount = amount };
@@ -1220,6 +1226,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             },
             Amount = e is Domain.DomainEvents.SpellCastEvent mana && CapturesSpellManaValue
                     ? mana.AnnouncedManaValue : Firing.Amount,
+            TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
+                && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
@@ -1419,6 +1427,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             {
                 Question = first.Length == 0 || second.Length == 0 ? offered.Question : $"Have {first} fight {second}?",
             };
+        }
+        // CR 400.7, 608.2d: a source that is no longer that permanent cannot become anything.
+        if (program.Frame.OptionalEntryCopy is not null)
+        {
+            if (Source is not Permanent copier || !context.SourceIsStillThatPermanent(copier)
+                || TriggeringObject is not { } entered) return null;
+            // CR 608.2h: the offer names the object that would be copied, as it last existed if it has left.
+            var name = (ObjectViews.Of(entered.Card, entered.Object) is ObjectSnapshot last
+                ? last.Names : CardNames.Current(entered.Card)).Display;
+            return name.Length == 0 ? offered
+                : offered with { Question = $"Have {CardNames.Current(copier).Display} become a copy of {name}?" };
         }
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 

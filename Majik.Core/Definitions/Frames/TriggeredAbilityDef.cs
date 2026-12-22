@@ -595,7 +595,16 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// <summary>The intervening "if" (CR 603.4): "When [event], if [condition], [effect]". The ability triggers only if it holds as
     /// the event happens, and does nothing on resolution if it no longer does. One slot of the frame, asked through the one
     /// engine check (<see cref="TriggeredAbility.InterveningIf"/>); an "if" later in the effect is not this one (CR 608.2c).</summary>
-    public ConditionDef? If { get; init; }
+    public ConditionDef? If
+    {
+        get => _if;
+        init => _if = value is ConditionDef.TreasureManaSpentOnTriggeringSpell
+            && When is not (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand)
+                ? throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value))
+                : value;
+    }
+
+    private readonly ConditionDef? _if;
 
     /// <summary>The controller can choose to perform the instruction as the trigger resolves (CR 603.5).</summary>
     public bool Optional { get; init; }
@@ -613,6 +622,12 @@ public sealed record TriggeredAbilityDef : FrameDef
             Optional: true, When: TriggerDef.ObjectEnters { OneOrMore: false }, Effect: EffectDef.FightTriggeringPermanent fight,
             Targets: [var target],
         } && target == TargetSpec.CreaturePermanentYouDontControl ? fight : null;
+
+    internal EffectDef.BecomeCopyOfTriggeringPermanent? OptionalEntryCopy => this is
+        {
+            Optional: true, When: TriggerDef.ObjectEnters { OneOrMore: false }, Targets.Count: 0,
+            Effect: EffectDef.BecomeCopyOfTriggeringPermanent copy,
+        } ? copy : null;
 
     internal override IEnumerable<LinkDef> Reads => When.Links.Concat(Effect.Links);
 
@@ -659,6 +674,9 @@ public sealed record TriggeredAbilityDef : FrameDef
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
             else if (OptionalEntryFight is not null)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt("Have the entering creature fight its target?", Cards.BotIntent.Removal);
+            else if (OptionalEntryCopy is { } copy)
+                prompt = restoredPrompt
+                    ?? new OptionalTriggerPrompt($"Have {card.Name} become a copy of that permanent?", copy.Intent);
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
