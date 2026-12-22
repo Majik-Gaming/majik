@@ -1,10 +1,10 @@
 {
   "priority": {
-    "revision": "0808c234af0a038a8960b2cc76e3a2d94c7a6b07",
-    "measured": "2026-12-22T18:44Z",
+    "revision": "316cbf3cb6b544542d85780c587c2f877df9071f",
+    "measured": "2026-12-22T19:52Z",
     "decks": [
       {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
+      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
       {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}}
     ],
@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "0808c234af0a038a8960b2cc76e3a2d94c7a6b07",
-    "measured": "2026-12-22T18:44Z",
+    "revision": "316cbf3cb6b544542d85780c587c2f877df9071f",
+    "measured": "2026-12-22T19:52Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":41,"deckProblems":1},"fourSeats":{"refusedCards":41,"deckProblems":1}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":45,"deckProblems":3},"fourSeats":{"refusedCards":45,"deckProblems":3}},
