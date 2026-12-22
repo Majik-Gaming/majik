@@ -46,7 +46,7 @@ namespace Majik.Core.CardData.Factories;
 ///   adds the death-trigger to the target, expiring at end of turn
 ///   (CR 514.2). Self-sourced (source == the granted creature) so the grant
 ///   survives the spell card leaving the stack — same posture as
-///   <see cref="BraveTheElementsFactory.Resolve"/>.
+///   <see cref="BraveTheElementsFactory.BuildDefinition"/>.
 /// - The granted death-trigger fires on a Battlefield → Graveyard
 ///   <see cref="CardMovedEvent"/> for the bearer (CR 700.4 "dies"); on
 ///   resolution it raw-moves the creature graveyard → battlefield under its

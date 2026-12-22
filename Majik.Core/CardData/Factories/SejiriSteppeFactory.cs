@@ -5,7 +5,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.Primitives;
 using Majik.Core.Zones;
 using Majik.Core.Targeting;
 
@@ -30,15 +29,8 @@ namespace Majik.Core.CardData.Factories;
 /// JSON-driven posture of <see cref="SejiriGlacierFactory"/> (the structurally
 /// identical "{T}: Add {W}" tapped land).
 ///
-/// The <b>ETB triggered ability</b> — "When this land enters, target creature
-/// you control gains protection from the color of your choice until end of
-/// turn" (CR 603.1) — is attached in code (the JSON schema models no
-/// protection-grant effect). It carries a single 1..1 "target creature you
-/// control" <see cref="TargetRequest"/> scoped to the controller's battlefield
-/// creatures, and its resolve body reuses the same protection-grant shape as
-/// <see cref="SejiriShelterFactory"/> — the Zendikar Rising instant with the
-/// byte-identical "target creature you control gains protection from the color
-/// of your choice until end of turn" line. See <see cref="Resolve"/>.
+/// The <b>ETB triggered ability</b> (CR 603.1) is attached in code. It targets a creature you control; the colour is
+/// chosen as it resolves (CR 608.2d), through <see cref="ChosenProtection"/>.
 ///
 /// ## Enters tapped (CR 614.1c)
 ///
@@ -48,15 +40,6 @@ namespace Majik.Core.CardData.Factories;
 /// the land WITHOUT that replacement — same test-convenience posture as the
 /// Refuge cycle and <see cref="SejiriGlacierFactory"/>.
 ///
-/// ## Deferred (v1 gaps) — same posture as <see cref="SejiriShelterFactory"/>
-///
-/// - <b>Agent-side colour prompt</b>: CR 601.2c+ / CR 700.2a — "of your choice"
-///   is a choice the controller makes. v1 uses an injectable
-///   <see cref="ColorPicker"/>; the default returns white (an arbitrary but
-///   legal WUBRG colour).
-/// - <b>Real targeting prompt</b>: the live trigger flow supplies the chosen
-///   target through <see cref="TriggeredAbility.SetChosenTargets"/>; the
-///   resolver maps the token to the live creature.
 /// </summary>
 [CardName("Sejiri Steppe")]
 public static class SejiriSteppeFactory
@@ -68,40 +51,14 @@ public static class SejiriSteppeFactory
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
     /// <summary>
-    /// Resolve-time picker for the protection colour. Receives the controller
-    /// and the chosen target; returns one of <see cref="QualityWhite"/>,
-    /// <see cref="QualityBlue"/>, <see cref="QualityBlack"/>,
-    /// <see cref="QualityRed"/>, <see cref="QualityGreen"/>. Default (when no
-    /// picker is supplied) returns <see cref="QualityWhite"/>.
+    /// Sejiri Steppe owned and controlled by <paramref name="owner"/>. Identity and "{T}: Add {W}" come from JSON; the
+    /// enters trigger is attached here. Its controller chooses the colour as it resolves (CR 608.2d).
     /// </summary>
-    public delegate string ColorPicker(Player controller, ICard target);
-
-    public const string QualityWhite = "white";
-    public const string QualityBlue = "blue";
-    public const string QualityBlack = "black";
-    public const string QualityRed = "red";
-    public const string QualityGreen = "green";
-
-    /// <summary>
-    /// Construct Sejiri Steppe owned and controlled by <paramref name="owner"/>.
-    /// Identity + the {T}: Add {W} mana ability come from JSON; the ETB
-    /// "target creature you control gains protection from the color of your
-    /// choice" triggered ability is attached in code. This is the overload
-    /// <see cref="NamedCardFactory"/> dispatches to.
-    /// </summary>
-    public static Land Create(Player owner) => Create(owner, colorPicker: null);
-
-    /// <summary>
-    /// Construct Sejiri Steppe with an optional resolve-time
-    /// <paramref name="colorPicker"/> for the protection colour (defaults to
-    /// <see cref="QualityWhite"/>).
-    /// </summary>
-    public static Land Create(Player owner, ColorPicker? colorPicker)
+    public static Land Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);
 
         var land = (Land)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = land;
 
         // ---------------------------------------------------------------
         // ETB triggered ability (CR 603.1):
@@ -111,26 +68,14 @@ public static class SejiriSteppeFactory
         // from the controller's battlefield creatures (CR 109.5 — controller
         // resolved at gather time so a control change carries the trigger).
         // ---------------------------------------------------------------
-        TriggeredAbility? trigger = null;
-
-        var grantEffect = Fx.Inline(
+        var grantEffect = new Effect(
             $"{CardName}: target creature you control gains protection from the chosen colour EOT",
-            () =>
-            {
-                var controller = abilitySource.Controller ?? owner;
+            context => context.ChosenTargets is [[Permanent target, ..], ..]
+                ? ChosenProtection.GrantChosenAsync(
+                    context, context.Controller, CardName, [target], ChosenProtection.Colors)
+                : ValueTask.CompletedTask);
 
-                var raw = trigger != null
-                    && trigger.ChosenTargets.Count > 0
-                    && trigger.ChosenTargets[0].Count > 0
-                        ? trigger.ChosenTargets[0][0]
-                        : null;
-
-                // The live trigger flow hands us already-resolved live objects
-                // via SetChosenTargets, so the resolver is the identity here.
-                Resolve(controller, raw, o => o, colorPicker);
-            });
-
-        trigger = new TriggeredAbility(
+        var trigger = new TriggeredAbility(
             source: land,
             controller: owner,
             condition: Triggers.OnEnterBattlefieldSelf(land),
@@ -151,67 +96,5 @@ public static class SejiriSteppeFactory
         land.AddAbility(trigger);
 
         return land;
-    }
-
-    /// <summary>
-    /// Resolve the protection grant against <paramref name="rawTarget"/>.
-    /// Exposed for direct invocation by tests / bots without driving the full
-    /// trigger flow.
-    /// </summary>
-    /// <param name="controller">The trigger's controller — read to enforce
-    /// "you control" and to pick the protection colour.</param>
-    /// <param name="rawTarget">The chosen target token (or null).</param>
-    /// <param name="resolver">Maps the chosen token to the live game object
-    /// (expected to be a <see cref="Creature"/> on the battlefield under
-    /// <paramref name="controller"/>).</param>
-    /// <param name="colorPicker">Optional resolve-time colour picker; defaults
-    /// to <see cref="QualityWhite"/>.</param>
-    /// <returns>The creature that received the grant, or <c>null</c> when the
-    /// target was illegal at resolution (CR 608.2b/608.2c — clean no-op).</returns>
-    public static Creature? Resolve(
-        Player controller,
-        object? rawTarget,
-        Func<object, object> resolver,
-        ColorPicker? colorPicker = null)
-    {
-        ArgumentNullException.ThrowIfNull(controller);
-        ArgumentNullException.ThrowIfNull(resolver);
-        colorPicker ??= (_, _) => QualityWhite;
-
-        var live = rawTarget is null ? null : resolver(rawTarget);
-
-        // CR 608.2b — target must still be a creature on the battlefield under
-        // the controller's control (printed "creature you control").
-        if (live is not Creature creature || creature.Zone != ZoneType.Battlefield)
-        {
-            // CR 608.2c — an ability whose only target is illegal doesn't
-            // resolve.
-            return null;
-        }
-        if (creature.Controller != controller)
-        {
-            return null;
-        }
-        if (creature.ActiveEffects is null)
-        {
-            // Shape-only no-op: without a continuous-effects service we can't
-            // register the EOT grant.
-            return null;
-        }
-
-        var color = colorPicker(controller, creature);
-        if (string.IsNullOrWhiteSpace(color)) color = QualityWhite;
-
-        // CR 514.2 / CR 613.1f — grant protection from the chosen colour until
-        // end of turn. Self-sourced layer 6 grant on the target's
-        // ActiveEffects so EOT cleanup runs through the continuous-effects
-        // layer. Mirrors SejiriShelterFactory's grant body.
-        var grant = AbilityEffects.Gains(creature, GrantedAbility.Protection(color));
-        creature.ActiveEffects.Register(grant);
-        // Sync immediately so the protection reads on the same priority window
-        // (CR 117.5 / CR 700.2a) — the service computes lazily otherwise.
-        grant.Sync();
-
-        return creature;
     }
 }

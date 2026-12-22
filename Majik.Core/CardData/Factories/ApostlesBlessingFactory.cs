@@ -13,65 +13,9 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardData.Factories;
 
 /// <summary>
-/// Named-card factory for Apostle's Blessing (New Phyrexia, {1}{W/P}).
-///
-/// Instant. Oracle text:
-///   "({W/P} can be paid with either {W} or 2 life.)
-///    Target artifact or creature you control gains protection from
-///    artifacts or from the color of your choice until end of turn."
-///
-/// ## Implemented (v1)
-///
-/// - Instant card with printed mana cost <c>{1}{W}</c> (the mana-only
-///   portion of the single phyrexian <c>{W/P}</c> pip). CR 107.4f —
-///   each phyrexian pip may be paid with the matching colour OR 2 life.
-/// - Phyrexian mana (CR 107.4f): each {W/P} is paid with its colour or 2 life, the
-///   player's choice as for any cost.
-/// - Structural Phyrexian mana marker via <see cref="KeywordAbility"/>
-///   ("Phyrexian"), same shape as Dismember / Surgical Extraction.
-/// - <see cref="BuildSpellDefinition"/> wires a 1..1 "target artifact or
-///   creature you control" <see cref="TargetRequest"/> with a live
-///   target filter filtering to controller-side artifacts +
-///   creatures. <see cref="ChooseProtectionQuality(Player, ICard)"/> is
-///   sampled at resolve time (delegated default: artifact-typed
-///   incoming-removal contexts pick "artifacts", colour-incoming
-///   contexts pick the matching colour; absent any hint the default
-///   picks "artifacts" — a defensible Modern-meta heuristic).
-/// - Resolve effect:
-///   1. <b>CR 608.2b</b> — target must still be a permanent on the
-///      battlefield and still an Artifact or Creature.
-///   2. <b>Quality pick</b> — caller supplies the protection quality
-///      via <see cref="ChosenSpellParams"/> (currently piggybacking
-///      through the chooser callback below; agent-side quality prompt
-///      is deferred). The quality is one of "artifacts" / "white" /
-///      "blue" / "black" / "red" / "green".
-///   3. <b>Grant</b> — for Creature targets, register a
-///      <see cref="Majik.Core.Effects.AbilityEffects"/> grant (self-source) on the target's
-///      <see cref="Creature.ActiveEffects"/> that adds a
-///      <see cref="ProtectionAbility"/> with the chosen quality until
-///      end of turn (CR 514.2). For Artifact (non-Creature) targets the
-///      effect attaches the <see cref="ProtectionAbility"/> directly to
-///      the card; EOT cleanup for the non-Creature path is a v1 gap
-///      (see below).
-///
-/// ## v1 gaps
-///
-/// - <b>Agent-side quality prompt</b>: CR 601.2c+ — quality of "from X"
-///   protection is chosen on resolution (or on cast, depending on the
-///   wording; "of your choice" is cast-time per CR 601.2c). v1 uses an
-///   injectable <see cref="QualityPicker"/> Func; the dispatcher path
-///   defaults to "artifacts" (the printed-text first half). When the
-///   cast flow grows an agent prompt for free-text qualities, the
-///   picker can move out of the factory.
-/// - <b>Non-Creature EOT cleanup</b>: artifact targets get the
-///   <see cref="ProtectionAbility"/> attached directly via
-///   <see cref="Card.AddAbility"/>; the engine's
-///   <see cref="ContinuousEffectsService"/> is creature-only today, so
-///   the EOT-expirable path isn't available for an artifact target. v1
-///   leaves the ability attached past the cleanup step on the artifact
-///   path — same posture as <see cref="ColossusHammerFactory"/>'s
-///   v1-only-creatures gate. A future
-///   <c>Permanent.ActiveEffects</c> rollout will close this.
+/// Apostle's Blessing {1}{W/P}: "Target artifact or creature you control gains protection from artifacts or from the
+/// color of your choice until end of turn." The controller chooses the quality as the spell resolves (CR 608.2d),
+/// through <see cref="ChosenProtection"/>.
 /// </summary>
 [CardName("Apostle's Blessing")]
 public static class ApostlesBlessingFactory
@@ -84,23 +28,6 @@ public static class ApostlesBlessingFactory
     /// #3885).
     /// </summary>
     public const string PrintedManaCost = "{1}{W/P}";
-
-    /// <summary>
-    /// Resolve-time picker for the protection quality. Receives the
-    /// caster and the chosen target; returns one of <see cref="QualityArtifacts"/>,
-    /// <see cref="QualityWhite"/>, <see cref="QualityBlue"/>,
-    /// <see cref="QualityBlack"/>, <see cref="QualityRed"/>,
-    /// <see cref="QualityGreen"/>. Default (when no picker is supplied)
-    /// returns <see cref="QualityArtifacts"/>.
-    /// </summary>
-    public delegate string QualityPicker(Player caster, ICard target);
-
-    public const string QualityArtifacts = "artifacts";
-    public const string QualityWhite = "white";
-    public const string QualityBlue = "blue";
-    public const string QualityBlack = "black";
-    public const string QualityRed = "red";
-    public const string QualityGreen = "green";
 
     /// <summary>
     /// Construct an Apostle's Blessing instant owned and controlled by
@@ -132,21 +59,12 @@ public static class ApostlesBlessingFactory
         BuildSpellDefinition(ctx.Caster);
 
     /// <summary>
-    /// Build the <see cref="SpellDefinition"/> Apostle's Blessing uses
-    /// on resolution. Single 1..1 "target artifact or creature you
-    /// control" request; the resolve closure grants the chosen target
-    /// protection from the picked quality until end of turn.
+    /// The resolve definition: one "target artifact or creature you control"; its controller chooses artifacts or a
+    /// colour as the spell resolves (CR 608.2d), and the target gains protection from it until end of turn.
     /// </summary>
-    /// <param name="caster">Spell controller — read at resolve time to
-    /// scope the target gather and select the protection quality.</param>
-    /// <param name="qualityPicker">Optional resolve-time picker for the
-    /// protection quality; defaults to <see cref="QualityArtifacts"/>.</param>
-    public static SpellDefinition BuildSpellDefinition(
-        Player caster,
-        QualityPicker? qualityPicker = null)
+    public static SpellDefinition BuildSpellDefinition(Player caster)
     {
         ArgumentNullException.ThrowIfNull(caster);
-        qualityPicker ??= (_, _) => QualityArtifacts;
 
         return new SpellDefinition(
             Modes: Array.Empty<string>(),
@@ -164,98 +82,17 @@ public static class ApostlesBlessingFactory
             },
             EffectFactory: p =>
             {
-                var raw = p.Targets.Count > 0 && p.Targets[0].Count > 0
-                    ? p.Targets[0][0]
-                    : null;
+                var target = p.Targets.Count > 0 && p.Targets[0].Count > 0 ? p.Targets[0][0] as Permanent : null;
                 return new IEffect[]
                 {
                     new Effect(
                         $"{CardName}: target gains protection (artifacts or chosen colour) EOT",
-                        () => Resolve(caster, raw, qualityPicker)),
+                        context => target is null
+                            ? ValueTask.CompletedTask
+                            : ChosenProtection.GrantChosenAsync(
+                                context, context.Controller ?? caster, CardName, [target],
+                                ChosenProtection.ColorsAndArtifacts)),
                 };
             });
     }
-
-    /// <summary>
-    /// Resolve Apostle's Blessing against <paramref name="rawTarget"/>.
-    /// Exposed for direct invocation by tests / bots without driving
-    /// the full cast flow.
-    /// </summary>
-    public static ApostlesBlessingResolution Resolve(
-        Player caster,
-        object? rawTarget,
-        QualityPicker? qualityPicker = null)
-    {
-        ArgumentNullException.ThrowIfNull(caster);
-        qualityPicker ??= (_, _) => QualityArtifacts;
-
-        // CR 608.2b — target must still be a permanent on the
-        // battlefield AND still an Artifact or Creature.
-        if (rawTarget is not Permanent perm)
-        {
-            return new ApostlesBlessingResolution(null, null);
-        }
-        if (perm.Zone != ZoneType.Battlefield)
-        {
-            return new ApostlesBlessingResolution(null, null);
-        }
-        if (!(perm.HasType(CardType.Artifact) || perm.HasType(CardType.Creature)))
-        {
-            return new ApostlesBlessingResolution(null, null);
-        }
-
-        var quality = qualityPicker(caster, perm);
-        if (string.IsNullOrWhiteSpace(quality)) quality = QualityArtifacts;
-
-        // Creature path: register a self-sourced layer 6 grant on
-        // the target's ActiveEffects so EOT cleanup runs through the
-        // continuous-effects layer (CR 514.2 / CR 613.1f).
-        if (perm is Creature c && c.ActiveEffects is not null)
-        {
-            var grant = AbilityEffects.Gains(c, GrantedAbility.Protection(quality));
-            c.ActiveEffects.Register(grant);
-            // Sync immediately so target legality reads the grant on
-            // the same priority window (CR 117.5 / CR 700.2a) — the
-            // service computes lazily otherwise.
-            grant.Sync();
-        }
-        else
-        {
-            // Artifact (non-Creature) path: ContinuousEffectsService is
-            // creature-only today, so the EOT-expirable grant path is
-            // not available. Attach the ProtectionAbility directly to
-            // the card. CR 514.2 EOT cleanup for this path is a v1 gap
-            // (see class xmldoc).
-            perm.AddAbility(new ProtectionAbility(quality));
-        }
-
-        return new ApostlesBlessingResolution(perm, quality);
-    }
-
-    /// <summary>
-    /// Resolve-time quality picker hook for tests / bots. <c>Target</c>
-    /// is the permanent that received protection; <c>Quality</c> is the
-    /// chosen quality string ("artifacts" / "white" / …). Both null when
-    /// the target was illegal at resolve (CR 608.2b — clean no-op).
-    /// </summary>
-    public sealed record ApostlesBlessingResolution(
-        Permanent? Target,
-        string? Quality);
-
-    /// <summary>
-    /// Build a <see cref="QualityPicker"/> that selects a colour-from
-    /// quality when the incoming removal spell's primary colour matches
-    /// one of WUBRG (case insensitive). Useful for bot strategies that
-    /// already know the incoming threat.
-    /// </summary>
-    public static QualityPicker QualityFromColor(ManaColor color) =>
-        (_, _) => color switch
-        {
-            ManaColor.White => QualityWhite,
-            ManaColor.Blue => QualityBlue,
-            ManaColor.Black => QualityBlack,
-            ManaColor.Red => QualityRed,
-            ManaColor.Green => QualityGreen,
-            _ => QualityArtifacts,
-        };
 }

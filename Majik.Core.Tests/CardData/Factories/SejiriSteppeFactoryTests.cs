@@ -34,11 +34,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - {T}: Add {W} mana ability (CR 605.1) — from JSON.
 /// - One battlefield-active ETB triggered ability with a single 1..1 "target
 ///   creature you control" request.
-/// - ETB resolution grants protection from the chosen colour EOT (default
-///   white; injected pick honoured).
-/// - Grant expires at end of turn (CR 514.2 / CR 613.6e).
-/// - Illegal target / not-controlled / non-creature → clean no-op
-///   (CR 608.2b/608.2c).
+/// The colour chosen as the trigger resolves is covered in real games (ChosenColorProtectionInAGameTests).
 ///
 /// Unconditional enters-tapped (CR 614.1c) is applied on the production load
 /// path by <see cref="Majik.Core.CardData.EntersTappedBinder"/>, not by this
@@ -141,92 +137,7 @@ public class SejiriSteppeFactoryTests
     // Resolution — grant protection from chosen colour
     // =========================================================================
 
-    [Fact]
-    public void Resolve_GrantsProtection_DefaultColour_White()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        PutOnBattlefield(_alice, bear);
-
-        var granted = SejiriSteppeFactory.Resolve(_alice, bear, o => o!);
-
-        granted.Should().BeSameAs(bear);
-        var prot = bear.Abilities.OfType<ProtectionAbility>().Should().ContainSingle(
-            "protection from the chosen colour is granted").Subject;
-        prot.Quality.Should().Be("white", "default colour pick when none supplied");
-    }
-
-    [Fact]
-    public void Resolve_HonoursInjectedColourPick()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        PutOnBattlefield(_alice, bear);
-
-        SejiriSteppeFactory.Resolve(
-            _alice, bear, o => o!,
-            colorPicker: (_, _) => SejiriSteppeFactory.QualityRed);
-
-        var prot = bear.Abilities.OfType<ProtectionAbility>().Single();
-        prot.Quality.Should().Be("red", "the injected colour pick is honoured");
-    }
-
-    [Fact]
-    public void Resolve_Grant_ExpiresAtEndOfTurn()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        var effects = new ContinuousEffectsService();
-        bear.ActiveEffects = effects;
-        PutOnBattlefield(_alice, bear);
-
-        SejiriSteppeFactory.Resolve(_alice, bear, o => o!);
-        bear.Abilities.OfType<ProtectionAbility>().Should().ContainSingle("grant is live before cleanup");
-
-        // CR 514.2 — cleanup step expires "until end of turn" grants.
-        effects.ExpireEndOfTurn();
-
-        bear.Abilities.OfType<ProtectionAbility>().Should().BeEmpty(
-            "the until-end-of-turn grant is revoked at cleanup (CR 514.2 / CR 613.6e)");
-    }
-
     // =========================================================================
     // Illegal targets (CR 608.2b/608.2c)
     // =========================================================================
-
-    [Fact]
-    public void Resolve_TargetNotOnBattlefield_NoGrant()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        bear.SetZone(ZoneType.Hand); // not on battlefield
-
-        var granted = SejiriSteppeFactory.Resolve(_alice, bear, o => o!);
-
-        granted.Should().BeNull("illegal target at resolution → ability does nothing (CR 608.2c)");
-        bear.Abilities.OfType<ProtectionAbility>().Should().BeEmpty("no grant on an illegal target");
-    }
-
-    [Fact]
-    public void Resolve_TargetNotControlledByCaster_NoGrant()
-    {
-        var bear = MakeBear("Grizzly Bears", _bob);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        PutOnBattlefield(_bob, bear);
-
-        var granted = SejiriSteppeFactory.Resolve(_alice, bear, o => o!);
-
-        granted.Should().BeNull("Sejiri Steppe only targets a creature YOU control");
-        bear.Abilities.OfType<ProtectionAbility>().Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Resolve_TargetNotACreature_NoGrant()
-    {
-        var granted = SejiriSteppeFactory.Resolve(
-            _alice,
-            rawTarget: "not-a-creature",
-            resolver: _ => "not-a-creature");
-
-        granted.Should().BeNull("non-creature target → ability does nothing");
-    }
 }

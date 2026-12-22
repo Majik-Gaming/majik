@@ -504,6 +504,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             // CR 701.38a — a ballot: the policy shared by both bots.
             if (VotePolicy.TryChoose(req, out var voteAnswer))
                 return voteAnswer;
+            // CR 702.16 — a protection chosen as an instruction resolves: the policy shared by both bots.
+            if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
+                return protectionAnswer;
             // What a tap cost taps: the policy shared by both bots.
             if (req.Legends is { } legends)
                 return legends.RankedAnswer();

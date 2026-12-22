@@ -4,13 +4,17 @@ using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Primitives;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Effects;
 
 /// <summary>A protection quality chosen as an instruction resolves (CR 608.2d, 702.16).</summary>
 internal static class ChosenProtection
 {
-    private sealed record Option(string Label, string Quality)
+    /// <summary>One answer to the question; <see cref="Quality"/> is what <see cref="Abilities.ProtectionAbility"/> reads.</summary>
+    internal sealed record Option(string Label, string Quality)
     {
         public override string ToString() => Label;
     }
@@ -29,10 +33,31 @@ internal static class ChosenProtection
         ResolutionContext context, Player chooser, string sourceName, ImmutableArray<object> options)
     {
         var request = new ChoiceRequest(ChoiceKind.PickOne, $"{sourceName} — choose protection",
-            Min: 1, Max: 1, Candidates: options);
+            Min: 1, Max: 1, Candidates: options, Intent: BotIntent.Protection);
         var answer = await context.Decisions.Ask(
-            DeclarativeChoice.Of(chooser, context.Game, request), context.Ct).ConfigureAwait(false);
+            DeclarativeChoice.Of(chooser, context.Game?.AsSeenBy(chooser), request), context.Ct).ConfigureAwait(false);
         return ((Option)answer[0]).Quality;
+    }
+
+    /// <summary>
+    /// One choice for the instruction, then each of <paramref name="recipients"/> that is still the object it was when
+    /// the question was asked gains protection from it until end of turn (CR 608.2d, 400.7, 702.16). No recipient, no
+    /// question: a target gone by resolution leaves nothing to choose for (CR 608.2b).
+    /// </summary>
+    internal static async ValueTask GrantChosenAsync(
+        ResolutionContext context, Player chooser, string sourceName, IEnumerable<Permanent> recipients,
+        ImmutableArray<object> options)
+    {
+        var held = recipients.Where(r => r.Zone == ZoneType.Battlefield).Select(HeldTarget.Take).ToList();
+        if (held.Count == 0) return;
+
+        var quality = await ChooseAsync(context, chooser, sourceName, options).ConfigureAwait(false);
+        using var together = Fx.ChangeTogether(chooser);
+        foreach (var recipient in held)
+        {
+            if (recipient.Current is Permanent { Zone: ZoneType.Battlefield } current)
+                GrantUntilEndOfTurn(current, quality);
+        }
     }
 
     internal static void GrantUntilEndOfTurn(Permanent target, string quality)

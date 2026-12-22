@@ -690,27 +690,10 @@ public static class OracleActivatedAbilityBinder
         + @"card,\s*(?:reveal it,\s*)?put it into your hand,\s*(?:then\s*)?shuffle\.$",
         RegexOptions.IgnoreCase);
 
-    // "{cost}: Target creature you control gains protection from the color of
-    // your choice until end of turn." (CR 702.16 / 601.2c.) Mother of Runes'
-    // (and Giver of Runes / any "protection from <chosen color>" body's) shape.
-    // A self-source on-demand protection grant is a classic activated payoff on
-    // real creature cards. Sound to re-home: the BEARER is ONLY the source /
-    // cost-payer (its own {T} cost taps it); the ProtectionAbility lands on the
-    // CHOSEN target creature via a self-sourced layer 6 grant against the
-    // target's OWN ActiveEffects (CR 613.1f Layer 6) — never the exiled imprinted
-    // card and never the bearer itself. The "you control" candidate filter scopes
-    // to the bearer's controller-side creatures (a RESTRICTED filter, but a sound
-    // one to reconstruct here — unlike the open "target creature" forms, "creature
-    // YOU control" is unambiguous: it is exactly the controller's battlefield
-    // creatures, with no source-card dependence). The chosen colour is a CR 601.2c
-    // "of your choice" decision made as the ability is put on the stack; the
-    // deterministic binder path has no agent to prompt, so it defaults to white
-    // (first WUBRG) — the SAME posture as MotherOfRunesFactory's WhitePicker
-    // default (the agent colour prompt is a documented v1 gap shared by both
-    // surfaces). The "color of your choice" wording is matched explicitly; a
-    // fixed-colour protection grant ("protection from red") is NOT this shape and
-    // is skipped (it would need its own reconstruction, and is not the Cauldron's
-    // canonical re-home target).
+    // "{cost}: Target creature you control gains protection from the color of your choice until end of turn."
+    // (CR 602.1, 702.16; Mother of Runes, Benevolent Bodyguard.) The bearer only pays; the grant lands on the chosen
+    // target (CR 613.1f) and the colour is chosen as the ability resolves (CR 608.2d). A fixed-colour grant
+    // ("protection from red") is not this shape.
     private static readonly Regex ProtectionGrantRegex = new(
         @"^(" + CostList + @")\s*:\s*Target creature you control gains protection from the colou?r of your choice until end of turn\.$",
         RegexOptions.IgnoreCase);
@@ -3465,75 +3448,24 @@ public static class OracleActivatedAbilityBinder
             .ToList();
     }
 
-    // The deterministic default protection-from-<colour> quality used by the
-    // re-homed grant. CR 601.2c "of your choice" is an agent decision made as the
-    // ability is put on the stack; the binder path has no agent to prompt, so it
-    // defaults to "white" (first WUBRG) — the SAME default as
-    // MotherOfRunesFactory.WhitePicker. The agent colour prompt is a documented v1
-    // gap shared by both the bespoke factory and this reconstructed shape.
-    private const string DefaultProtectionColor = "white";
-
     /// <summary>
-    /// Build a protection-grant ability: "{cost}: Target creature you control
-    /// gains protection from the color of your choice until end of turn."
-    /// (Mother of Runes / Giver of Runes shape, CR 702.16 / 601.2c.) Re-homed so
-    /// the BEARER is ONLY the source / cost-payer; the
-    /// <see cref="ProtectionAbility"/> lands on the CHOSEN target creature via a
-    /// self-sourced <see cref="Majik.Core.Effects.AbilityEffects"/> grant (CR 613.1f Layer 6, EOT
-    /// expiry per CR 514.2) registered against the TARGET's own
-    /// <see cref="Creature.ActiveEffects"/> — never the exiled imprinted card and
-    /// never the bearer. The bearer need NOT be a creature (a non-creature bearer
-    /// can still pay to grant protection to a chosen creature), so this does not
-    /// gate on <see cref="Creature"/>. The chosen colour defaults to white (see
-    /// <see cref="DefaultProtectionColor"/>); a no-layers shape-only target (null
-    /// <see cref="Creature.ActiveEffects"/>) attaches the marker directly so it is
-    /// still inspectable — the SAME posture as
-    /// <see cref="Factories.MotherOfRunesFactory.Resolve"/>. Mirrors
-    /// <see cref="TryBuildPumpOther"/>'s 1..1 single-creature target request,
-    /// scoped to the controller's own creatures ("creature you control").
+    /// "{cost}: Target creature you control gains protection from the color of your choice until end of turn." Its
+    /// controller chooses the colour as it resolves (CR 608.2d), through <see cref="ChosenProtection"/>. The bearer need
+    /// not be a creature; the "you control" request is re-gathered for a re-homed bearer's controller (CR 707.2).
     /// </summary>
     private static ActivatedAbility BuildProtectionGrant(
         List<ICost> costs,
         Permanent bearer,
         Player controller)
     {
-        ActivatedAbility? ability = null;
         var grantEffect = new Effect(
             "Granted: target creature you control gains protection from the chosen colour EOT",
-            () =>
-            {
-                if (ability == null) return;
-                if (ability.ChosenTargets.Count == 0) return;
-                if (ability.ChosenTargets[0].Count == 0) return;
+            context => context.ChosenTargets is [[Permanent target, ..], ..]
+                ? ChosenProtection.GrantChosenAsync(
+                    context, context.Controller, context.Source?.Name ?? "Granted ability", [target], ChosenProtection.Colors)
+                : ValueTask.CompletedTask);
 
-                if (ability.ChosenTargets[0][0] is not Permanent chosen || !chosen.IsEffectivelyCreature()) return;
-                // CR 608.2b — target must still be a battlefield creature.
-                if (chosen.Zone != ZoneType.Battlefield) return;
-
-                var protection = new ProtectionAbility(DefaultProtectionColor);
-                if (chosen.ActiveEffects is not null)
-                {
-                    // CR 613.1f Layer 6 / CR 514.2 — self-sourced grant on the
-                    // CHOSEN target's own effects service so EOT cleanup runs
-                    // through the continuous-effects layer. Source = the target
-                    // itself (the grant lives while the target is on the
-                    // battlefield), never the exiled imprinted card.
-                    var grant = AbilityEffects.Gains(
-                        chosen, GrantedAbility.Of(protection, "protection from the chosen color"));
-                    chosen.ActiveEffects.Register(grant);
-                    // Sync immediately so target legality reads the grant on the
-                    // same priority window (CR 117.5 / CR 700.2a).
-                    grant.Sync();
-                }
-                else
-                {
-                    // No layers service wired (shape-only path): attach the
-                    // ProtectionAbility directly so the marker is inspectable.
-                    chosen.AddAbility(protection);
-                }
-            });
-
-        ability = new ActivatedAbility(
+        var ability = new ActivatedAbility(
             source: bearer,
             controller: controller,
             costs: costs,
