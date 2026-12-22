@@ -107,6 +107,14 @@ function Test-Running([string] $Name) { Test-Path (Join-Path $work "$Name.starte
 function Release([string] $Name) { Set-Content (Join-Path $work "$Name.release") x }
 function Get-Id([string] $File) { [int](Get-Content (Join-Path $work $File)) }
 function Test-Alive([int] $Id) { [bool](Get-Process -Id $Id -ErrorAction SilentlyContinue) }
+# Whether a stand-in testhost of this test run is running. Found by its image,
+# not by an id from a file: a run the wrapper stops may be gone before it has
+# written one. An image that cannot be read counts as running.
+function Test-StandIn {
+    $image = '*\' + (Split-Path $work -Leaf) + '\majik-fake-host.exe'   # short or long temp path
+    [bool](Get-Process 'majik-fake-host' -ErrorAction SilentlyContinue |
+        Where-Object { -not $_.Path -or $_.Path -like $image })
+}
 # The command of a run: the child of its wrapper.
 function Get-CommandId($Wrapper) {
     (Get-CimInstance Win32_Process -Filter "ParentProcessId=$($Wrapper.Id) AND Name<>'conhost.exe'").ProcessId
@@ -766,20 +774,19 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
     Copy-Item (Join-Path ([Environment]::SystemDirectory) 'PING.EXE') $fake
     $sneaky = Join-Path $work 'sneaky.ps1'
     Set-Content $sneaky @'
-param($Fake, $Dir, $Name, [int] $Seconds)
+param($Fake, [int] $Seconds)
 $child = Start-Process $Fake -ArgumentList '-n', $Seconds, '127.0.0.1' -PassThru -WindowStyle Hidden
-Set-Content (Join-Path $Dir "$Name.host") $child.Id
 $child.WaitForExit()
 '@
-    $run = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $sneaky, $fake, $work)
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Slots 1 -Timeout 60s -- $shell @run caught 30 2>&1
+    $run = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', $sneaky, $fake)
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Slots 1 -Timeout 60s -- $shell @run 30 2>&1
     $code = $LASTEXITCODE
     Assert ($code -eq 2 -and "$said" -match 'a testhost started in a --light run') "it is stopped with 2: exit $code, $said"
-    Assert (-not (Test-Alive (Get-Id 'caught.host'))) 'and its testhost is gone'
+    Assert (-not (Test-StandIn)) 'and its testhost is gone'
     $null = & $wrapper --light -Slots 1 -Timeout 20s -- cmd /c exit 0 2>&1
     Assert ($LASTEXITCODE -eq 0) 'the light slot is free again'
     $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 60s -- `
-        $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -- $shell @run slotted 4 2>&1
+        $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -- $shell @run 4 2>&1
     Assert ($LASTEXITCODE -eq 0) "one started through a normal slot inside a light run is left alone: exit $LASTEXITCODE $said"
     $legacyDir = Join-Path $work 'older wrapper'
     [void][IO.Directory]::CreateDirectory($legacyDir)
@@ -788,7 +795,7 @@ $child.WaitForExit()
     $legacySource = (Get-Content -LiteralPath $wrapper -Raw) -replace '(?m)^\s*\$jobName = if .*$', '        $jobName = $null'
     Set-Content -LiteralPath $legacy -Value $legacySource -Encoding ascii
     $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -Timeout 60s -- `
-        $shell -NoProfile -ExecutionPolicy Bypass -File $legacy -Slots 1 -- $shell @run legacy 4 2>&1
+        $shell -NoProfile -ExecutionPolicy Bypass -File $legacy -Slots 1 -- $shell @run 4 2>&1
     Assert ($LASTEXITCODE -eq 0) "an older wrapper's nested normal slot is honored: exit $LASTEXITCODE $said"
 
     # Use an independently launched normal job whose stand-in host stays alive
@@ -805,7 +812,7 @@ Set-Content (Join-Path $Dir "$Name.host") $child.Id
     $light = Start-Holder 'alongside' @('--light', '-Slots', '1')
     Assert (Wait-Until { Test-Running 'alongside' }) 'a light job starts alongside the normal job'
     Start-Sleep -Seconds 2
-    Assert (-not $light.HasExited -and -not $heavy.HasExited -and (Test-Alive (Get-Id 'separate.host'))) `
+    Assert (-not $light.HasExited -and -not $heavy.HasExited -and (Test-Alive (Get-Id 'separate.host')) -and (Test-StandIn)) `
         'the light job leaves the separate normal job and host alone'
     Release 'alongside'
     Release 'separate'
@@ -842,7 +849,7 @@ exit $LASTEXITCODE
         $managedScript $managedOutput (Join-Path $managedOutput 'SlotProbe.dll') 2500 $managedHost 2>&1
     Assert ($LASTEXITCODE -eq 0) "a managed program with the stand-in as an argument is left alone: $said"
 
-    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -Timeout 60s -- $shell @run usual 3 2>&1
+    $said = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -Timeout 60s -- $shell @run 3 2>&1
     Assert ($LASTEXITCODE -eq 0) "and so is one in a normal run: exit $LASTEXITCODE $said"
     $null = & $wrapper --light -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>&1
     Assert ($LASTEXITCODE -eq 124) "a light run has a time limit too: exit $LASTEXITCODE"
