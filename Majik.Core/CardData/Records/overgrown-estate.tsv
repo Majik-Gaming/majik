@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overgrown Estate	hash	477df794b43c10f5	
+Overgrown Estate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B}{G} Enchantment
+Overgrown Estate	1	family:simple-activation(gain-life;Sacrifice a land: You gain 3 life.)	Sacrifice a land: You gain 3 life.

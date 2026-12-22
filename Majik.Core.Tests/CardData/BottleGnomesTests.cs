@@ -7,12 +7,13 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="BottleGnomesFactory"/> — Artifact Creature — Gnome {3}
+/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.BottleGnomes"/> — Artifact Creature — Gnome {3}
 /// 1/3 (Tempest). Oracle text (Scryfall, verified 2026-06-02):
 ///   "Sacrifice this creature: You gain 3 life."
 ///
@@ -31,7 +32,7 @@ public class BottleGnomesTests
     [Fact]
     public void BottleGnomes_IsArtifactCreatureGnome_AtThree_OneThree()
     {
-        var c = BottleGnomesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Bottle Gnomes", _alice);
 
         c.Name.Should().Be("Bottle Gnomes");
         c.ManaCost.Should().Be("{3}");
@@ -59,7 +60,7 @@ public class BottleGnomesTests
     [Fact]
     public void Gnomes_HasSingleActivatedAbility_NoManaAbilities()
     {
-        var c = BottleGnomesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Bottle Gnomes", _alice);
 
         c.Abilities.OfType<ManaAbility>().Should().BeEmpty();
         c.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
@@ -68,7 +69,7 @@ public class BottleGnomesTests
     [Fact]
     public void Ability_HasSacrificeOnly_NoMana_NoTap_NoTargets()
     {
-        var c = BottleGnomesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Bottle Gnomes", _alice);
         var ab = c.Abilities.OfType<ActivatedAbility>().Single();
 
         ab.TargetRequests.Should().BeEmpty();
@@ -83,22 +84,16 @@ public class BottleGnomesTests
     }
 
     [Fact]
-    public void Activate_GainsThreeLife_AndSacrificesGnomes()
+    public async Task Activate_GainsThreeLife_AndSacrificesGnomes()
     {
-        var gnomes = BottleGnomesFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(gnomes);
-        gnomes.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var gnomes = (Creature)game.Place(game.Alice, "Bottle Gnomes");
 
-        var startingLife = _alice.LifeTotal;
+        (await game.ActivateAsync(game.Alice, gnomes.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        gnomes.Zone.Should().Be(ZoneType.Graveyard, "the gnomes are sacrificed as a cost");
+        game.Alice.LifeTotal.Should().Be(20);
+        await game.ResolveAsync();
 
-        var ab = gnomes.Abilities.OfType<ActivatedAbility>().Single();
-        ab.Resolve();
-
-        _alice.LifeTotal.Should().Be(startingLife + 3, "you gain 3 life");
-
-        _alice.Zones.Graveyard.GetCards().Should().Contain(gnomes,
-            "the gnomes were sacrificed as a cost");
-        gnomes.Zone.Should().Be(ZoneType.Graveyard);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(gnomes);
+        game.Alice.LifeTotal.Should().Be(23, "you gain 3 life");
     }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fountain of Youth	hash	8a7a00bc2e223257	
+Fountain of Youth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Artifact
+Fountain of Youth	1	family:simple-activation(gain-life;{2}%2C {T}: You gain 1 life.)	{2}, {T}: You gain 1 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gutless Ghoul	hash	a4d4663ad7cfb69b	
+Gutless Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Snow Creature — Zombie 2/2
+Gutless Ghoul	1	family:simple-activation(gain-life;{1}%2C Sacrifice a creature: You gain 2 life.)	{1}, Sacrifice a creature: You gain 2 life.

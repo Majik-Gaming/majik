@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slagdrill Scrapper	hash	4217b3027b7ca198	
+Slagdrill Scrapper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Artifact Creature — Robot Scout 1/2
+Slagdrill Scrapper	1	family:simple-activation(draw;{2}%2C {T}%2C Sacrifice another artifact or land: Draw a card.)	{2}, {T}, Sacrifice another artifact or land: Draw a card.

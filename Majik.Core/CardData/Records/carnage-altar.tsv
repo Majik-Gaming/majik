@@ -1,0 +1,4 @@
+card	line	proved by	text
+Carnage Altar	hash	6fae9e0314df26f7	
+Carnage Altar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Carnage Altar	1	family:simple-activation(draw;{3}%2C Sacrifice a creature: Draw a card.)	{3}, Sacrifice a creature: Draw a card.

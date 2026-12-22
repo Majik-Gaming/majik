@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cephalid Scout	hash	d8ec15f80d3b8966	
+Cephalid Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Octopus Wizard Scout 1/1
+Cephalid Scout	1	family:combat-keyword(flying)	Flying
+Cephalid Scout	2	family:simple-activation(draw;{2}{U}%2C Sacrifice a land: Draw a card.)	{2}{U}, Sacrifice a land: Draw a card.

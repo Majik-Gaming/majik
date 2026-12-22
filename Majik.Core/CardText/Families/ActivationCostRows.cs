@@ -1,0 +1,31 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The closed list of costs an <see cref="ActivatedLineFamily"/> claims (CR 602.2b, 601.2h). A cost is one row here with
+/// its games, and nothing else: the reading is the grammar's cost readers, the C# <see cref="ActivationCostSource"/>'s
+/// and the payment the engine's. A cost with no row leaves the line unread.
+/// </summary>
+internal static class ActivationCostRows
+{
+    internal static readonly IReadOnlyList<ActivationCostRow> All =
+    [
+        // Fixed mana, hybrid included. An {X} cost has no row (CR 107.3a).
+        new("mana", static cost => cost is CostDef.Mana mana && ManaCostFamily.IsFixedCost(mana.Cost)),
+        new("tap", static cost => cost is CostDef.TapSelf),
+        new("sacrifice-source", static cost => cost is CostDef.SacrificeSelf),
+        // One permanent of a printed noun: "a creature" may be the source, "another creature" may not (CR 701.21a).
+        new("sacrifice", static cost => cost is CostDef.Sacrifice { Count: 1, Group: null }),
+    ];
+
+    internal static bool Accepts(CostDef cost)
+    {
+        foreach (var row in All)
+            if (row.Accepts(cost)) return true;
+        return false;
+    }
+}
+
+/// <summary>One cost an activated line may be paid with: its name and the exact cost records it stands for.</summary>
+internal sealed record ActivationCostRow(string Name, Func<CostDef, bool> Accepts);
