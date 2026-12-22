@@ -38,8 +38,14 @@ internal static partial class CopyExceptionPhrase
         if (Body().Match(rest) is { Success: true } body)
         {
             var named = body.Groups["subtypes"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-            if (!named.All(word => Enum.TryParse<CardSubtype>(word, out _))) return null;
-            subtypes = new(named.Select(Enum.Parse<CardSubtype>));
+            var known = new List<CardSubtype>(named.Length);
+            foreach (var word in named)
+            {
+                if (!SubtypeNames.TryParse(word, out var subtype)) return null;
+                known.Add(subtype);
+            }
+
+            subtypes = new(known);
             types = new(body.Groups["types"].Value.Split(' ').Select(word => Enum.Parse<CardType>(word, ignoreCase: true)));
             size = (int.Parse(body.Groups["power"].Value, CultureInfo.InvariantCulture),
                 int.Parse(body.Groups["toughness"].Value, CultureInfo.InvariantCulture));
@@ -92,11 +98,15 @@ internal static partial class CopyExceptionPhrase
             with = $" with {keyword}";
         }
 
-        var article = power is 8 or 11 or 18 ? "an" : "a";
-        var subtypes = string.Join(' ', except.AddSubtypes);
+        var article = power is 8 or 11 or 18 or (>= 80 and <= 89) ? "an" : "a";
+        var subtypes = string.Join(' ', except.AddSubtypes.Select(SubtypeNames.Printed));
         var types = string.Join(' ', except.AddTypes.Select(type => type.ToString().ToLowerInvariant()));
-        return string.Create(CultureInfo.InvariantCulture,
+        var words = string.Create(CultureInfo.InvariantCulture,
             $"it's {article} {power}/{toughness} {subtypes} {types}{with}{Addition}");
+        // Only words the reader takes back are written: another card type, a size it does not read or a subtype printed as
+        // more than one plain word ("Time Lord", "Assembly-Worker") has none here.
+        return except.AddSubtypes.All(type => SubtypeNames.Printed(type) == type.ToString()) && Body().IsMatch(words)
+            ? words : null;
     }
 
     // The clause at the start of what is left, with the list punctuation after it.

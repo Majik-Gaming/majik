@@ -19,6 +19,7 @@ public class CopyExceptionPhraseTests
     [InlineData("it's a 1/1 Soldier creature in addition to its other types")]
     [InlineData("it's a 4/4 Construct artifact creature in addition to its other types")]
     [InlineData("it's an 8/8 Dragon creature with first strike in addition to its other types")]
+    [InlineData("it's an 80/80 Dragon creature in addition to its other types")]
     [InlineData("its name is Sarkhan, Soul Aflame, it's legendary in addition to its other types, and it's a 4/4 Dragon creature with flying in addition to its other types")]
     public void WhatIsRead_IsWrittenBackWordForWord(string words)
     {
@@ -57,6 +58,9 @@ public class CopyExceptionPhraseTests
     [InlineData("it's legendary in addition to its other types and has haste")]
     [InlineData("it's legendary in addition to its other types and ")]
     [InlineData("it's a 4/4 Dragon creature with melee in addition to its other types")]
+    [InlineData("it's a 80/80 Dragon creature in addition to its other types")]
+    [InlineData("it's a 4/4 Time Lord creature in addition to its other types")]
+    [InlineData("it's a 4/4 Ctan creature in addition to its other types")]
     [InlineData("it isn't legendary")]
     [InlineData("it's legendary")]
     public void AnyWordItDoesNotUnderstand_RefusesThePhrase(string words) =>
@@ -72,6 +76,18 @@ public class CopyExceptionPhraseTests
         CopyExceptionPhrase.Write(new CopyExceptionsDef(AddSubtypes: Seq.Of(CardSubtype.Dragon)), Own).Should().BeNull();
         CopyExceptionPhrase.Write(new CopyExceptionsDef(PowerToughness: (4, 4)), Own).Should().BeNull();
     }
+
+    // Words the reader would not take back are never written.
+    [Theory]
+    [InlineData(4, CardType.Creature, CardSubtype.TimeLord)]
+    [InlineData(4, CardType.Creature, CardSubtype.AssemblyWorker)]
+    [InlineData(4, CardType.Creature, CardSubtype.Ctan)]
+    [InlineData(4, CardType.Planeswalker, CardSubtype.Dragon)]
+    [InlineData(-1, CardType.Creature, CardSubtype.Dragon)]
+    [InlineData(100, CardType.Creature, CardSubtype.Dragon)]
+    public void WhatTheReaderWouldNotTakeBack_IsNotWritten(int power, CardType type, CardSubtype subtype) =>
+        CopyExceptionPhrase.Write(new CopyExceptionsDef(PowerToughness: (power, 4), AddTypes: Seq.Of(type),
+            AddSubtypes: Seq.Of(subtype)), Own).Should().BeNull();
 
     [Fact]
     public void ARecordWithEveryKind_HasOneSource_AndEqualRecordsHaveTheSameOne()
