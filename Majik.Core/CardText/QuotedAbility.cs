@@ -45,13 +45,16 @@ internal static class QuotedAbility
     }
 
     /// <summary>The ability the quoted words are, or null when they are not one ability read whole.</summary>
-    internal static FrameDef? Read(string quoted, Seq<CardSubtype> subtypes)
+    internal static FrameDef? Read(string quoted, Seq<CardSubtype> subtypes) => Read(quoted, Token(subtypes));
+
+    /// <summary>The same, read against a card that stands for the permanent that has the ability, so "this creature" (or the
+    /// permanent's other noun) is that permanent (CR 201.5).</summary>
+    internal static FrameDef? Read(string quoted, CardEntity bearer)
     {
-        var token = Token(subtypes);
         try
         {
-            return Grammar.Engine.ReadAbilitySyntax<FrameDef>(quoted, token, out _) is { } frame
-                && Print(frame, token) == quoted ? frame : null;
+            return Grammar.Engine.ReadAbilitySyntax<FrameDef>(quoted, bearer, out _) is { } frame
+                && Print(frame, bearer) == quoted ? frame : null;
         }
         catch (Grammar.ConflictException)
         {

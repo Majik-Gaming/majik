@@ -1,4 +1,4 @@
 card	line	proved by	text
 Co-Option Adjutant	hash	c6dbc8eaf8005050	
 Co-Option Adjutant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Artifact Creature — Borg 3/3
-Co-Option Adjutant	1	GrantedCombatHitInAGameTests.MemniteHitsAndItsControllerDraws	Artifact creatures you control have "Whenever this creature deals combat damage to a player, draw a card."
+Co-Option Adjutant	1	GrantedCombatHitInAGameTests.MemniteHitsAndItsControllerDraws, family:static-grant(Artifact creatures you control;;;Whenever this creature deals combat damage to a player%2C draw a card.)	Artifact creatures you control have "Whenever this creature deals combat damage to a player, draw a card."

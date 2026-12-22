@@ -1,0 +1,4 @@
+card	line	proved by	text
+Capricious Sliver	hash	292d872470992e6a	
+Capricious Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Sliver 3/3
+Capricious Sliver	1	family:static-grant(Sliver creatures you control;;;Whenever this creature deals combat damage to a player%2C exile the top card of your library. You may play that card this turn.)	Sliver creatures you control have "Whenever this creature deals combat damage to a player, exile the top card of your library. You may play that card this turn."
