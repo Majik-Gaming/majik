@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inkling Summoning	hash	8bd40603aeddedc3	
+Inkling Summoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W/B}{W/B} Sorcery — Lesson
+Inkling Summoning	1	family:fixed-creature-token-spell(Create a 2/1 white and black Inkling creature token with flying.)	Create a 2/1 white and black Inkling creature token with flying.

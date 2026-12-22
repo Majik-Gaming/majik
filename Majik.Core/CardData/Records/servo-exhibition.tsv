@@ -1,4 +1,4 @@
 card	line	proved by	text
 Servo Exhibition	hash	d349c4921c7563bc	
-Servo Exhibition	0	-	{1}{W} Sorcery
-Servo Exhibition	1	-	Create two 1/1 colorless Servo artifact creature tokens.
+Servo Exhibition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Servo Exhibition	1	family:fixed-creature-token-spell(Create two 1/1 colorless Servo artifact creature tokens.)	Create two 1/1 colorless Servo artifact creature tokens.

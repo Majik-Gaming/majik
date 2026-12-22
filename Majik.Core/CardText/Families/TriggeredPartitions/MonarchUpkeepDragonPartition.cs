@@ -25,7 +25,7 @@ internal sealed class MonarchUpkeepDragonPartition : TriggeredLinePartition
         If: ConditionDef.YouAreTheMonarch,
         Effect: EffectDef.CreateCreatureTokens
         {
-            Count: QuantityDef.Fixed { Value: 1 }, Power: 5, Toughness: 5, Color: ManaColor.Red,
+            Count: QuantityDef.Fixed { Value: 1 }, Power: 5, Toughness: 5, Colors: [ManaColor.Red], ExtraTypes.Count: 0,
             Subtypes: [CardSubtype.Dragon], Keywords: ["Flying"], Abilities.Count: 0,
         },
         FunctionsIn: ZoneType.Battlefield, Optional: false, Word: null, Targets.Count: 0,

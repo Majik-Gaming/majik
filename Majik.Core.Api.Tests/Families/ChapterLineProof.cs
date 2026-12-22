@@ -71,7 +71,7 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         {
             made_.GetEffectivePower().Should().Be(token.Power);
             made_.GetEffectiveToughness().Should().Be(token.Toughness);
-            CardColors.GetColors(made_).Should().Equal(token.Color);
+            CardColors.GetColors(made_).Should().Equal(token.Colors);
             made_.HasEffectiveKeyword("Flying").Should().Be(token.Keywords.Contains("Flying"));
         }
         ((Permanent)scene.Facts["saga"]!).Zone.Should().Be(ZoneType.Graveyard, "its last chapter has left the stack");

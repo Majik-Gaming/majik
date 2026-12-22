@@ -68,7 +68,7 @@ public sealed class LoyaltyLineProof : WholeLineProof<LoyaltyLineFamily>
         yield return With("0" + parts[0], parts[1]);
         yield return With(parts[0], Words(token.Power + 1, token.Toughness));
         yield return With(parts[0], Words(token.Power, token.Toughness + 1));
-        yield return With(parts[0], parts[1].Replace(token.Color.ToString().ToLowerInvariant(), "black", StringComparison.Ordinal));
+        yield return With(parts[0], parts[1].Replace(token.Colors[0].ToString().ToLowerInvariant(), "black", StringComparison.Ordinal));
         yield return With(parts[0], parts[1].Replace(token.Subtypes[0].ToString(), "Cat", StringComparison.Ordinal));
         yield return With(parts[0], parts[1].Replace("create a ", "create two ", StringComparison.Ordinal) + "s");
         yield return With(parts[0], parts[1].Replace("create ", "Create ", StringComparison.Ordinal));

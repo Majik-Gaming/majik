@@ -14,13 +14,25 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>"Create [a number of] [power]/[toughness] [colour] [subtypes] creature tokens with
-    /// [keywords]" (CR 111.2, 111.4, 701.7a), named for its subtypes (CR 111.4). <see cref="Abilities"/> is the ability
-    /// the tokens are created with, printed in quotes: part of their copiable values (CR 111.3, 707.2).</summary>
+    /// <summary>"Create [a number of] [power]/[toughness] [colours] [subtypes] [artifact or enchantment] creature tokens
+    /// with [keywords]" (CR 111.2, 111.4, 701.7a), named for its subtypes (CR 111.4). No colour is colourless and several
+    /// are multicoloured (CR 105.2b, 105.2c). <see cref="Abilities"/> is the ability the tokens are created with, printed in
+    /// quotes: part of their copiable values (CR 111.3, 707.2).</summary>
     public sealed record CreateCreatureTokens(
-        QuantityDef Count, int Power, int Toughness, ManaColor Color, Seq<CardSubtype> Subtypes, Seq<string> Keywords) : EffectDef
+        QuantityDef Count, int Power, int Toughness, Seq<ManaColor> Colors, Seq<CardSubtype> Subtypes, Seq<string> Keywords)
+        : EffectDef
     {
         private readonly Seq<FrameDef> _abilities;
+
+        /// <summary>Tokens of one colour.</summary>
+        public CreateCreatureTokens(QuantityDef count, int power, int toughness, ManaColor color,
+            Seq<CardSubtype> subtypes, Seq<string> keywords)
+            : this(count, power, toughness, Seq.Of(color), subtypes, keywords)
+        {
+        }
+
+        /// <summary>The card types the tokens have beside creature (CR 111.4).</summary>
+        public Seq<CardType> ExtraTypes { get; init; }
 
         /// <summary>At most one triggered or activated ability that reads and writes no link (CR 607.2d). The definitions are
         /// immutable: each token binds its own objects from them.</summary>
@@ -37,8 +49,16 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (!CreatureTokenEffectFamily.CanWrite(this) || Count.SourceIn(writer) is not { } count) return null;
-            var keywords = Keywords.Count == 0 ? "default" : $"Seq.Of({DefinitionLiterals.Literal(Keywords[0])})";
-            var abilities = "";
+            var colors = Colors switch
+            {
+                [var one] => $"ManaColor.{one}",
+                [] => "Seq<ManaColor>.Empty",
+                _ => $"Seq.Of({string.Join(", ", Colors.Select(color => $"ManaColor.{color}"))})",
+            };
+            var keywords = Keywords.Count == 0 ? "default"
+                : $"Seq.Of({string.Join(", ", Keywords.Select(DefinitionLiterals.Literal))})";
+            var abilities = ExtraTypes.Count == 0 ? ""
+                : $"\n            {{ ExtraTypes = Seq.Of({string.Join(", ", ExtraTypes.Select(type => $"CardType.{type}"))}) }}";
             if (Abilities.Count != 0)
             {
                 // An ability that has no spelling leaves the token unwritten, never written without it.
@@ -51,14 +71,14 @@ public abstract partial record EffectDef
             }
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);
             return $"new EffectDef.CreateCreatureTokens({count}, {DefinitionLiterals.Number(Power)}, {DefinitionLiterals.Number(Toughness)}, "
-                + $"ManaColor.{Color}, Seq.Of({string.Join(", ", Subtypes.Select(type => $"CardSubtype.{type}"))}), {keywords}){abilities}";
+                + $"{colors}, Seq.Of({string.Join(", ", Subtypes.Select(type => $"CardSubtype.{type}"))}), {keywords}){abilities}";
         }
 
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var spec = CreatureTokenSpec(Power, Toughness, Color, Subtypes, Keywords, TokenAbilities());
+            var spec = CreatureTokenSpec(Power, Toughness, Colors, Subtypes, Keywords, TokenAbilities(), ExtraTypes);
             await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
                 .ConfigureAwait(false);
         }
@@ -78,13 +98,14 @@ public abstract partial record EffectDef
         }
     }
 
-    private static TokenFactory.TokenSpec CreatureTokenSpec(int power, int toughness, ManaColor color,
+    private static TokenFactory.TokenSpec CreatureTokenSpec(int power, int toughness, Seq<ManaColor> colors,
         Seq<CardSubtype> subtypes, Seq<string> keywords = default,
-        Func<Permanent, Players.Player, IEnumerable<IAbility>>? abilities = null)
+        Func<Permanent, Players.Player, IEnumerable<IAbility>>? abilities = null, Seq<CardType> extraTypes = default)
     {
-        var name = string.Join(' ', subtypes.Select(type => type == CardSubtype.TimeLord ? "Time Lord" : type.ToString())
-            .Append("Token"));
-        return new TokenFactory.TokenSpec(name, power, toughness, [.. subtypes], [.. keywords], [color], Abilities: abilities);
+        var name = string.Join(' ', subtypes.Select(SubtypeNames.Printed).Append("Token"));
+        return new TokenFactory.TokenSpec(name, power, toughness, [.. subtypes], [.. keywords],
+            colors.Count == 1 ? [colors[0]] : [.. colors],
+            ExtraTypes: extraTypes.Count == 0 ? null : [.. extraTypes], Abilities: abilities);
     }
 
     /// <summary>"Return target creature card ... from your graveyard to the battlefield" (CR 400.7,

@@ -224,8 +224,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
         if (read is null or EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
-        // The larger fixed cohorts are proved for spells. Triggered cohorts still use the existing count range.
-        if (read is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: > 2 } }) return null;
+        // The larger cohorts and the wider token shapes are proved for spells. A triggered token keeps one colour, at most two
+        // subtypes and at most two tokens until its own games play more.
+        if (read is EffectDef.CreateCreatureTokens made
+            && (made.Count is QuantityDef.Fixed { Value: > 2 } || !CreatureTokenEffectFamily.IsOneColorToken(made))) return null;
         if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
             && trigger is not TriggerDef.ObjectEnters
                 { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })

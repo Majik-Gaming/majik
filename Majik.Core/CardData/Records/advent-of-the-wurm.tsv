@@ -1,0 +1,4 @@
+card	line	proved by	text
+Advent of the Wurm	hash	e4835abe6160942b	
+Advent of the Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G}{W} Instant
+Advent of the Wurm	1	family:fixed-creature-token-spell(Create a 5/5 green Wurm creature token with trample.)	Create a 5/5 green Wurm creature token with trample.
