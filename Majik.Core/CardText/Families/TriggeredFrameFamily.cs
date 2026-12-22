@@ -96,7 +96,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadCut(Phrase phrase, string head, string effect,
         string? word)
     {
-        if (!effect.StartsWith(IfWord, StringComparison.Ordinal)) return ReadEffect(phrase, head, effect, word, condition: null);
+        // "if it wasn't put onto the battlefield with this ability" is a qualification of the entry and no condition of the
+        // board: the clause is read whole with what follows it.
+        if (!effect.StartsWith(IfWord, StringComparison.Ordinal) || effect == NotPutWithHandEntryPartition.Instruction)
+            return ReadEffect(phrase, head, effect, word, condition: null);
 
         // CR 603.4: "[head], if [condition], [effect]" cut at each comma after the "if"; each cut is a reading of its own.
         var rest = effect[IfWord.Length..];
@@ -129,6 +132,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (effect == NotPutWithHandEntryPartition.Instruction)
+            return word is null && NotPutWithHandEntryPartition.FrameOf(trigger) is { } entry ? (entry, []) : null;
         if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
             return (tokens, []);
         if (effect == ArtifactManaValueAttackPartition.EffectText)
@@ -239,6 +244,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
+            ?? (NotPutWithHandEntryPartition.Matches(node) ? NotPutWithHandEntryPartition.Instruction : null)
             ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)
