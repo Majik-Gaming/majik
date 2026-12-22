@@ -109,7 +109,7 @@ public static class FamilyLines
     public static bool WouldClaim(this WholeLineFamily family, CardEntity card, PrintedLine line)
     {
         var play = PlayOf(family);
-        return family.Read(card, line) is not null
+        return family.Read(card, line) is not null && CanBePlayedWhole(family, card)
             && (play.Line?.Invoke(card, line) ?? true) && (play.Card?.Invoke(card) ?? true);
     }
 
@@ -136,12 +136,17 @@ public static class FamilyLines
             if (read.Count == 0) continue;
             if (play.Card is not null ? !play.Card(card) : !rows!.Contains(card.Name)) continue;
             // A card another rule refuses cannot be played: no game proves it.
-            if (!CardImplementation.IsImplementedInFull(card.Name, out _)) continue;
+            if (!CardImplementation.IsImplementedInFull(card.Name, out _) || !CanBePlayedWhole(family, card)) continue;
             found.AddRange(read.Select(hit => new FoundLine(card.Name, hit.Line.Number, hit.Line.RecordText, hit.Reading!)
                 { IsModal = hit.Line.IsModal }));
         }
         return [.. found.OrderBy(l => l.Card, StringComparer.Ordinal).ThenBy(l => l.Line)];
     }
+
+    // CR 715.3, 720.3. An adventurer card with no definition is built without its inset, so a family that reads a
+    // face alone cannot claim its line from that game. Whole-row claims of hand-built adventurer cards stand.
+    private static bool CanBePlayedWhole(WholeLineFamily family, CardEntity card) =>
+        !family.ReadsFacesAlone || card.Layout != "adventure" || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
     /// <summary>What a done record's line says.</summary>
     public static string Citation(this WholeLineFamily family, FoundLine line) => family.Cite(line.Reading);

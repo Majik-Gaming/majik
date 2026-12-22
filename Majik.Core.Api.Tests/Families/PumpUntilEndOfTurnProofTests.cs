@@ -126,7 +126,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         readings.Count(c => PumpUntilEndOfTurnProof.Partition(c.Reading!) == SpellGrant).Should().Be(42);
         foreach (var (card, line, reading) in readings)
         {
-            Reader.TryRender(reading!).Should().Be(line.RecordText);
+            LineText.Prints(Reader.TryRender(reading!)!, line.RecordText, card).Should().BeTrue($"{card.Name}: {line.RecordText}");
             Reader.Uncite(Reader.Cite(reading!), card).Should().Be(reading);
         }
         var played = Reader.PlayedCards().ToHashSet(StringComparer.Ordinal);

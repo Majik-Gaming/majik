@@ -11,6 +11,8 @@ public sealed class FixedCreatureTokenSpellFamily : WholeLineFamily, IAbilitySou
     public FixedCreatureTokenSpellFamily() : base(FamilyName, "CR 111.2", "CR 111.4", "CR 608.2c", "CR 614.16", "CR 701.7a") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349056096" };
 
+    protected override bool ReadsInsetFaces => true;
+
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (!text.StartsWith("Create ", StringComparison.Ordinal) || card is not { Faces.Count: 0, Layout: null or "normal" }
