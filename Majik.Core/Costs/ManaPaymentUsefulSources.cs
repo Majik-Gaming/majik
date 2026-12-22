@@ -19,12 +19,11 @@ public sealed partial class ManaPaymentResolver
 {
     /// <summary>The most states one source's question searches. A source left
     /// undecided is not listed; naming it is still judged in full.</summary>
-    private const int ListQuestionStates = 2_000;
+    internal int ListQuestionStates { get; init; } = 2_000;
 
-    /// <summary>Sources a list left undecided at <see cref="ListQuestionStates"/>
-    /// on this thread since <see cref="ResetSearchStates"/> (for tests).</summary>
-    [ThreadStatic]
-    internal static int ListQuestionsCut;
+    /// <summary>Sources this resolver's lists left undecided at
+    /// <see cref="ListQuestionStates"/> (for tests).</summary>
+    internal int ListQuestionsCut { get; private set; }
 
     private List<ManaSourceOption> CostedSources(Player payer, ManaCost cost, ManaSpendContext? spend,
         IReadOnlyList<ICard> cards, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
@@ -224,7 +223,7 @@ public sealed partial class ManaPaymentResolver
                 if (priced.Length == 0) continue;
                 var ways = priced.SelectMany(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller).HybridResolutions()).ToArray();
                 int Takes(ManaColor type) => ways.Max(way => Pips(way, type) + way.PlainGeneric);
-                _filters.Add(i, new Filter(ManaSpendContext.ForAbilityCost(cards[i]), ways.Max(way => way.TotalValue),
+                _filters.Add(i, new Filter(ManaSpendContext.ForAbilityCost(cards[i]), ways.Max(way => way.CheapestTotal),
                     new ManaCounts(Takes(ManaColor.White), Takes(ManaColor.Blue), Takes(ManaColor.Black),
                         Takes(ManaColor.Red), Takes(ManaColor.Green), Takes(ManaColor.Colorless))));
                 _filtered[i] = priced.Select(ProjectedManaAbility.CountsOf).ToArray();

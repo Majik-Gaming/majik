@@ -511,7 +511,6 @@ public sealed partial class ManaPaymentResolver
         SearchStatesTotal = 0;
         OrderedSearchStatesTotal = 0;
         PlainPhaseStatesTotal = 0;
-        ListQuestionsCut = 0;
     }
 
     private static ManaCounts[][] Outputs(IReadOnlyList<IReadOnlyList<IManaAbility>> options) =>

@@ -117,7 +117,6 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Costs.ManaPaymentResolver.BudgetOverride"] = "Ambient: a search budget for the current flow",
         ["Majik.Core.Costs.ManaPaymentResolver.GroupingOff"] = "Ambient: a test turns source grouping off, to compare both searches",
         ["Majik.Core.Costs.ManaPaymentResolver.LastSearchStates"] = "Ambient: the last search's size, per thread",
-        ["Majik.Core.Costs.ManaPaymentResolver.ListQuestionsCut"] = "Ambient: prompt-list questions cut at the state limit since a test reset it, per thread",
         ["Majik.Core.Costs.ManaPaymentResolver.OrderedSearchStatesTotal"] = "Ambient: ordered-search states since a test reset it, per thread",
         ["Majik.Core.Costs.ManaPaymentResolver.SearchStatesTotal"] = "Ambient: search states since a test reset it, per thread",
         ["Majik.Core.Costs.ManaPaymentResolver.PlainPhaseOff"] = "Ambient: a test turns the plain-source pass off, to compare both searches",

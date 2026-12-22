@@ -111,7 +111,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
         ManaPaymentResolver.ResetSearchStates();
         var listed = resolver.OptionsFor(alice, cost, spend, exclude, autoAvailable: true).Sources
             .Select(s => s.Source).ToList();
-        var cut = ManaPaymentResolver.ListQuestionsCut;
+        var cut = resolver.ListQuestionsCut;
         var expected = Accepted(resolver, alice, cost, spend, cards, options, exclude);
 
         var board = $"{label} {text} floating {alice.ManaPool.Counts} life {alice.LifeTotal} "
@@ -348,15 +348,25 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
         ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(1_000);
     }
 
-    // A source the list's state limit leaves undecided can still be named.
+    // A source the list's state limit leaves undecided is left out of the list,
+    // and naming it still pays.
     [Fact]
-    public void EverySourceAQuestionCanBeCutFor_IsStillPaidWhenNamed()
+    public void ASourceAQuestionIsCutFor_IsStillPaidWhenNamed()
     {
-        var (game, made) = Wide(7, 20, "U");
-        using var owned = game;
+        using var game = new TestGame();
+        var forest = Place(game, "Forest").Single();
+        var signet = Place(game, "Gruul Signet").Single();
+        var cost = ManaCost.Parse("{R}{G}");
+        var resolver = new ManaPaymentResolver(game.Services.Effects);
+        resolver.OptionsFor(game.Alice, cost, spend: null, exclude: null, autoAvailable: true)
+            .Sources.Select(s => s.Source).Should().Equal(forest, signet);
 
-        new ManaPaymentResolver(game.Services.Effects)
-            .ProblemWith(game.Alice, ManaCost.Parse("{U}{U}"), [made[6]], spend: null, exclude: null, "x")
-            .Should().BeNull();
+        var cut = new ManaPaymentResolver(game.Services.Effects) { ListQuestionStates = 1 };
+        var listed = cut.OptionsFor(game.Alice, cost, spend: null, exclude: null, autoAvailable: true)
+            .Sources.Select(s => s.Source).ToList();
+
+        cut.ListQuestionsCut.Should().BePositive();
+        listed.Should().NotContain(signet);
+        cut.ProblemWith(game.Alice, cost, [forest, signet], spend: null, exclude: null, "x").Should().BeNull();
     }
 }
