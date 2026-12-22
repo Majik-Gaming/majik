@@ -226,6 +226,12 @@ public sealed partial class AbilityRun
             copy.AttachedTo.Should().BeSameAs(chosenHost, "the controller chose a legal host distinct from the donor's host (CR 303.4f–g)");
         copy.ClearSummoningSickness();
         if (copy.IsTapped) copy.Untap();
+        // The donor stays as a bystander: a trigger of the same card on it is not the ability under proof (CR 603.2).
+        foreach (var trigger in original.Abilities.OfType<ITriggeredAbility>().ToArray())
+        {
+            Game.Services.Triggers.UnregisterTriggeredAbility(trigger);
+            original.RemoveAbility(trigger);
+        }
         _others.Add((original, TraitsOf(original) with { IsSource = false, Mine = false }));
         SourceTraits = TraitsOf(copy) with { IsSource = true, Mine = true };
         if (copy.AttachedTo is { } attachedHost)
@@ -663,6 +669,10 @@ public sealed partial class AbilityRun
         QueueChoices();
         var accepted = await ActivateWithPicks(targets);
         accepted.Should().BeTrue($"the ability is activated with everything it needs; battlefield: {string.Join(", ", Game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().Select(c => $"{p.Name}:{c.Name}:{(c as Permanent)?.Controller?.Name}:{string.Join('/', c.CardTypes)}")))}; pool {You.ManaPool}; chosen {string.Join(',', _chosen.Select(c => c.Name))}");
+        // What a source sacrificed as the cost gave by its static ability left with it, before anything resolves (CR 604.2).
+        if (tree.Costs.Any(c => c is CostDef.SacrificeSelf))
+            foreach (var obj in _before.Keys.Where(o => o.Zone == ZoneType.Battlefield).ToArray())
+                _before[obj] = ObjectBefore.Of(obj, Granted);
 
         foreach (var source in _manaWitness.OfType<Permanent>())
             source.IsTapped.Should().BeTrue("automatic payment used the available mana source (CR 601.2g, 602.2b)");

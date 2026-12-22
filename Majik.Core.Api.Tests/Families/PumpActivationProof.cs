@@ -143,8 +143,10 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
         {
             foreach (var cost in frame.Costs.OfType<CostDef.Mana>())
                 ManaPayment.Add(game, you, ManaPayment.Pay(cost.Cost, 0, 0).Units);
-            // The last legal object is a fixture creature, not the source and not what the cost takes first.
-            object[] chosen = _legal.Length == 0 ? [] : [_legal.LastOrDefault(c => c != source) ?? _legal[0]];
+            // The last legal object is a fixture creature, not the source and not what the cost takes first; one that
+            // lives through the change is preferred, so that the amounts are seen.
+            object[] chosen = _legal.Length == 0 ? []
+                : [_legal.LastOrDefault(c => c != source && Lives((Permanent)c)) ?? _legal.LastOrDefault(c => c != source) ?? _legal[0]];
             if (frame.Costs.Any(c => c is CostDef.Sacrifice))
                 game.Script(you).QueueFromBattlefield(candidates =>
                     candidates.FirstOrDefault(c => c != source && !chosen.Contains(c)) ?? candidates[0]);
@@ -159,6 +161,8 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
         _affected = Affected();
         await game.ResolveAsync();
     }
+
+    private bool Lives(Permanent permanent) => permanent.GetEffectiveToughness() + _expectedUses * Change.Toughness > 0;
 
     private bool Picks(Targeting.Selector filter, Permanent permanent) =>
         LiveDefinition.Picks(filter, new LiveScope(source, you, game.Services.Effects), permanent);

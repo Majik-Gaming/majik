@@ -1,4 +1,3 @@
-using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -61,9 +60,11 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         return From(reading) is not null ? reading : null;
     }
 
-    /// <summary>The frame of an unconditional printed line, for a card built from its text.</summary>
+    /// <summary>The frame of an unconditional printed line, for a card built from its text. A land listed in
+    /// <see cref="LandsBuiltByDefinition"/> keeps its definition, so its lines are not bound here.</summary>
     internal static ActivatedAbilityDef? ReadFrame(CardEntity card, PrintedLine printed) =>
-        printed.Face is null && card.Faces.Count == 0 && LineText.IsUnconditional(printed) && PrintedLines.Contains(card, printed)
+        printed.Face is null && card.Faces.Count == 0 && !LandsBuiltByDefinition.Names.Contains(card.Name)
+            && LineText.IsUnconditional(printed) && PrintedLines.Contains(card, printed)
             ? ReadFrame(card, printed.Text) : null;
 
     private static ActivatedAbilityDef? ReadFrame(CardEntity card, string line)
@@ -94,7 +95,12 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card),
             static (body, session) => session.Read<EffectDef>(NodeKind.Effect, body));
 
-    private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
+    // A target or cost with no printed wording is no line of this family: a writer asked about any ability answers so.
+    private static string? Render(ActivatedAbilityDef frame)
+    {
+        try { return Grammar.Engine.Start().Render(NodeKind.Ability, frame); }
+        catch (InvalidOperationException) { return null; }
+    }
 
     private static bool Accepts(ActivatedAbilityDef frame)
     {
@@ -111,14 +117,10 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
             : frame.Targets.Count == 0;
     }
 
-    // A sacrificed object's noun is one word: generated sources hold no other rules text.
-    private static readonly Regex OneWordNoun = new("^(an?|another) [A-Za-z]+$", RegexOptions.CultureInvariant);
-
     private static bool AcceptsCost(CostDef cost) =>
         cost is CostDef.Mana mana ? ManaCostFamily.IsFixedCost(mana.Cost)
-        : cost is CostDef.Sacrifice sacrifice ? sacrifice is { Count: 1, Group: null } && OneWordNoun.IsMatch(sacrifice.Noun)
         : cost is CostDef.TapSelf or CostDef.SacrificeSelf or CostDef.Life or CostDef.RemoveCounters
-            or CostDef.Discard { Count: 1, Filter: null, Group: null };
+            or CostDef.Sacrifice { Count: 1, Group: null } or CostDef.Discard { Count: 1, Filter: null, Group: null };
 
     private static string PartitionOfFrame(ActivatedAbilityDef frame)
     {
