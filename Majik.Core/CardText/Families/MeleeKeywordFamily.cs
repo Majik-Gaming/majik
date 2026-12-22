@@ -24,7 +24,7 @@ public sealed class MeleeKeywordFamily : WholeLineFamily
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
         if (card is null || card.TypeLine.Contains("//", StringComparison.Ordinal)) return null;
-        if (!card.TypeLine.Split('—')[0].Contains("Creature", StringComparison.Ordinal)) return null;
+        if (!LineText.BeforeDash(card.TypeLine).Contains("Creature", StringComparison.Ordinal)) return null;
         return Reminder.Replace(text, "").Trim() == "Melee" ? new LineReading(Name, "this") : null;
     }
 
