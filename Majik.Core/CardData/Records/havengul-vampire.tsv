@@ -1,0 +1,5 @@
+card	line	proved by	text
+Havengul Vampire	hash	1b8f2a2d93cdbf81	
+Havengul Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Vampire 2/2
+Havengul Vampire	1	family:triggered(combat-damage;Whenever ~ deals combat damage to a player^ put a +1/+1 counter on it.)	Whenever this creature deals combat damage to a player, put a +1/+1 counter on it.
+Havengul Vampire	2	family:triggered(watched-event;Whenever another creature dies^ put a +1/+1 counter on ~.)	Whenever another creature dies, put a +1/+1 counter on this creature.

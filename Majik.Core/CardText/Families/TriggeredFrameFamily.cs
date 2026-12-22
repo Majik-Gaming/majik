@@ -138,6 +138,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (WatchedEventPartition.Watches(trigger))
+            return condition is null ? WatchedEventPartition.Read(phrase, session, trigger, effect, word) : null;
         if (AttackingHandEntryPartition.Read(trigger, effect, word, condition) is { } attacking) return (attacking, []);
         // Pack tactics is proved with the attacking hand entry only.
         if (condition is { AsksTheAttack: true }) return null;

@@ -74,6 +74,9 @@ public sealed record ResolutionContext(
     /// </summary>
     public Player? TriggeringPlayer { get; init; }
 
+    /// <summary>The object that granted the resolving triggered ability, when its text names it (CR 201.5a).</summary>
+    internal ObjectRef? Granter { get; init; }
+
     /// <summary>The former holder named by a monarch-change firing, if there was one.</summary>
     internal Player? PreviousMonarch { get; init; }
 

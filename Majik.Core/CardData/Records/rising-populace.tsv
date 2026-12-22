@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rising Populace	hash	b03cf0c290b0dcde	
+Rising Populace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human 2/2
+Rising Populace	1	family:triggered(watched-event;Whenever another creature or planeswalker you control dies^ put a +1/+1 counter on ~.)	Whenever another creature or planeswalker you control dies, put a +1/+1 counter on this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ulvenwald Observer	hash	ef84676b6a330333	
+Ulvenwald Observer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Treefolk 6/6
+Ulvenwald Observer	1	family:triggered(watched-event;Whenever a creature you control with toughness 4 or greater dies^ draw a card.)	Whenever a creature you control with toughness 4 or greater dies, draw a card.

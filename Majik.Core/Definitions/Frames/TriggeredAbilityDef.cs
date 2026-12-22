@@ -564,6 +564,7 @@ public sealed record TriggeredAbilityDef : FrameDef
         When = when;
         Effect = effect;
         Targets = targets;
+        NamesGranter = Affected.Granter.IsNamedBy(effect);
     }
 
     public TriggerDef When { get; }
@@ -573,6 +574,10 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal EntryAnchor? RequiredAnchor { get; init; }
 
     public EffectDef Effect { get; }
+
+    /// <summary>Whether the effect names the object that granted the ability (CR 201.5a). Only a static ability's grant
+    /// can give that object, so no card can print such a frame.</summary>
+    internal bool NamesGranter { get; }
 
     public Seq<TargetSpec> Targets { get; }
 
@@ -675,9 +680,14 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// id sequence, replay slots or clock. The frame is the whole of the ability, so the one built over the
     /// copy's bearer is the one the live game built (CR 113.7a, 603.3a); its program is this frame.
     /// </summary>
-    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, TriggerProgram.FrameProgram? carriedProgram = null)
+    internal TriggeredAbility Build(ICard card, Player builtFor, TriggerIdentity? restored, TriggerProgram.FrameProgram? carriedProgram = null,
+        ObjectRef? granter = null)
     {
         var effect = Effect;
+        granter ??= carriedProgram?.Granter;
+        if (NamesGranter && granter is null)
+            throw new InvalidOperationException(
+                $"{card.Name}: only an ability a static ability grants can name its granter (CR 201.5a).");
         if (EachModeOncePerTurn && (effect is not EffectDef.Modal || card is not Card))
             throw new InvalidOperationException("Per-turn mode choices require a typed choose-one ability of a card.");
         var targetRequests = Targets.Select(spec => TargetRequest.For(spec, effect)).ToList();
@@ -730,8 +740,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             KeywordName = effect.TriggerKeyword,
         };
         trigger.Program = carriedProgram ?? (EachModeOncePerTurn
-            ? new TriggerProgram.ModeHistoryFrameProgram(this, trigger.Id, modeRequest!.Modes.Count)
-            : TriggerProgram.OfFrame(this, prompt));
+            ? new TriggerProgram.ModeHistoryFrameProgram(this, trigger.Id, modeRequest!.Modes.Count) { Granter = granter }
+            : TriggerProgram.OfFrame(this, prompt, granter));
         return trigger;
     }
 
