@@ -227,7 +227,6 @@ internal sealed class SpellStamps
 /// <summary>Permissions to cast or play the card from where it is.</summary>
 internal sealed class CastPermissions
 {
-    public ManaCost? RuntimeFlashbackCost;
     public bool RuntimeFlashbackChargesItsManaCost;
     public bool RuntimeFreeFlashback;
     public ManaCost? RuntimeMiracleCost;
@@ -242,7 +241,6 @@ internal sealed class CastPermissions
     public Player? RuntimeGraveyardNonOwnerCastAllowedCaster;
     public ManaCost? RuntimeGraveyardNonOwnerCastCost;
     public bool RuntimeGraveyardNonOwnerCastAnyTypeMana;
-    public ManaCost? RuntimeEscapeCost;
     public int? RuntimeEscapeExileCount;
     public bool MayPlayFromGraveyard;
 

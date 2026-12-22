@@ -55,7 +55,7 @@ internal static class CastCosts
         }
 
         var required = new List<IAdditionalCost>();
-        if (alternative is FlashbackAlternativeCost flashback
+        if (alternative?.PermissionCost is FlashbackAlternativeCost flashback
             && AddFlashbackCosts(flashback, card, caster, required) is { } unpayable)
         {
             return unpayable;
@@ -112,9 +112,11 @@ internal static class CastCosts
         }
         return alternative switch
         {
+            // CR 702.34a — only if the resulting spell is an instant or sorcery.
             FlashbackAlternativeCost flashback =>
-                flashback.AlternativeManaCost.Equals(PrintedCastCosts.Flashback(concrete)?.ManaCost)
-                || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost),
+                (CurrentTypes.HasType(concrete, CardType.Instant) || CurrentTypes.HasType(concrete, CardType.Sorcery))
+                && (flashback.AlternativeManaCost.Equals(PrintedCastCosts.Flashback(concrete)?.ManaCost)
+                    || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)),
             HarmonizeAlternativeCost harmonize =>
                 harmonize.AlternativeManaCost.Equals(PrintedCastCosts.Harmonize(concrete)),
             EscapeAlternativeCost escape => PrintedCastCosts.Escapes(concrete).Any(e =>
@@ -147,6 +149,16 @@ internal static class CastCosts
     private static bool IsHalfOf(SplitCardCastCost split, ICard card) =>
         SplitCards.For(card) is { } spec && spec.Equals(split.Spec);
 
+    // A face's own cost, for a face the card has (CR 709.3, 715.3).
+    private static bool IsSpellCost(IAlternativeCost proposed, ICard card, Player caster) => proposed switch
+    {
+        RoomDoorCastCost door => !door.WithoutPayingManaCost && door.ConditionsHold(card, caster),
+        SplitCardCastCost split => !split.WithoutPayingManaCost && IsHalfOf(split, card)
+            && (!split.Fused || split.Spec.Fuse),
+        AdventureAlternativeCost adventure => !adventure.WithoutPayingManaCost && IsAdventureOf(adventure, card),
+        _ => false,
+    };
+
     private static bool IsAdventureOf(AdventureAlternativeCost adventure, ICard card) =>
         card is Card concrete && adventure.Spec is { } spec && spec.Equals(concrete.AdventureSpec);
 
@@ -160,19 +172,21 @@ internal static class CastCosts
             return true;
         }
 
-        // A face priced by a permission is that permission's cost alone.
-        if (card is not Card concrete || !ReferenceEquals(proposed.PermissionCost, proposed)) return false;
+        if (card is not Card concrete) return false;
+        // A face priced by a permission is that permission's cost alone; a
+        // face priced by the card's flashback or escape is that ability's.
+        if (!ReferenceEquals(proposed.PermissionCost, proposed))
+        {
+            return proposed is not SplitCardCastCost { Fused: true } && IsSpellCost(proposed, card, caster)
+                && IsOwnGraveyardWay(card, caster, proposed.PermissionCost);
+        }
         return proposed switch
         {
             FlashbackAlternativeCost or EscapeAlternativeCost or HarmonizeAlternativeCost
                 => IsOwnGraveyardWay(card, caster, proposed),
             // CR 709.3 / 702.102a — a half of the split card, or both with
             // fuse, which is a cast from the hand.
-            RoomDoorCastCost door => !door.WithoutPayingManaCost && door.ConditionsHold(card, caster),
-            SplitCardCastCost split => !split.WithoutPayingManaCost && IsHalfOf(split, card)
-                && (!split.Fused || split.Spec.Fuse),
-            // CR 715.3 — its own adventure.
-            AdventureAlternativeCost adventure => !adventure.WithoutPayingManaCost && IsAdventureOf(adventure, card),
+            RoomDoorCastCost or SplitCardCastCost or AdventureAlternativeCost => IsSpellCost(proposed, card, caster),
             CastConvertedCost converted => converted.CanCastFor(card, caster),
             // The keyword was checked before proposal, while the card could still have it.
             FaceDownCastCost => true,

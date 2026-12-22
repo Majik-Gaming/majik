@@ -1074,24 +1074,19 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.33 — runtime flashback grant ("target … gains flashback until
-    /// end of turn. The flashback cost is equal to its mana cost.").
-    /// When non-null, the card may be cast from the graveyard via a
-    /// <see cref="Majik.Core.Costs.FlashbackAlternativeCost"/> built from
-    /// this mana cost, in addition to any printed flashback. Cleared at
-    /// end of turn by the granting effect's bus subscription.
+    /// The mana of a flashback an effect gave this card ("target … gains
+    /// flashback until end of turn"), priced for the spell of the card as it
+    /// reads now, so for whichever face is being cast (CR 709.3, 715.3a):
+    /// its mana cost, or nothing for a free one. Null without a grant.
     /// </summary>
-    public ValueObjects.ManaCost? RuntimeFlashbackCost
-    {
-        get => _object?.Permissions?.RuntimeFlashbackCost;
-        private set => PermissionWrite.RuntimeFlashbackCost = value;
-    }
+    public ValueObjects.ManaCost? RuntimeFlashbackCost =>
+        RuntimeFlashbackChargesItsManaCost ? ManaCostValue
+        : RuntimeFreeFlashback ? ValueObjects.ManaCost.Zero : null;
 
     /// <summary>
     /// Whether this card was given a flashback "equal to its mana cost"
     /// (<see cref="Costs.PermittedCastPrice.ItsManaCost"/>), so that a card with
-    /// no mana cost can't be cast for it (CR 118.6). That flashback's cost is
-    /// <see cref="RuntimeFlashbackCost"/>.
+    /// no mana cost can't be cast for it (CR 118.6).
     /// </summary>
     public bool RuntimeFlashbackChargesItsManaCost
     {
@@ -1112,25 +1107,29 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// Stamp a flashback grant on this card (Snapcaster Mage and other "gains
-    /// flashback until end of turn" effects): its flashback cost is this card's
-    /// mana cost, or nothing (CR 118.6, 118.9). A grant of the other kind does
-    /// not replace this one: each is a flashback ability, and the caster
-    /// chooses which to cast with (CR 702.34, 601.2b), so a free one is kept
-    /// beside one at the mana cost (whose X may be more than 0, CR 107.3b).
+    /// Give this card a flashback (Snapcaster Mage and other "gains flashback
+    /// until end of turn" effects). Only the kind is kept: the cost is read
+    /// from the card as it is cast (CR 118.6, 118.9). Each grant is a flashback
+    /// ability, and the caster chooses which to cast with (CR 702.34, 601.2b).
     /// Cleared at EOT by the granting effect's own bookkeeping.
     /// </summary>
     public void GrantRuntimeFlashback(Costs.PermittedCastPrice price)
     {
-        var (cost, itsManaCost) = Priced(price);
-        if (!itsManaCost) RuntimeFreeFlashback = true;
-        if (!itsManaCost && RuntimeFlashbackCost is not null) return;
-        RuntimeFlashbackCost = cost;
-        RuntimeFlashbackChargesItsManaCost = itsManaCost;
+        switch (price)
+        {
+            case Costs.PermittedCastPrice.ItsManaCost:
+                RuntimeFlashbackChargesItsManaCost = true;
+                break;
+            case Costs.PermittedCastPrice.WithoutPayingItsManaCost:
+                RuntimeFreeFlashback = true;
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(price), price, null);
+        }
     }
 
     /// <summary>Whether <paramref name="cost"/> is a flashback cost this card
-    /// was given (CR 702.34a): its mana cost, or nothing for a free one.</summary>
+    /// was given (CR 702.34a), for the spell of it being cast.</summary>
     public bool IsGrantedFlashbackCost(ValueObjects.ManaCost? cost) =>
         cost is not null
         && RuntimeFlashbackCost is { } given
@@ -1139,7 +1138,6 @@ public partial class Card : ICard
     /// <summary>Clear any runtime flashback grant on this card.</summary>
     public void ClearRuntimeFlashback()
     {
-        RuntimeFlashbackCost = null;
         RuntimeFlashbackChargesItsManaCost = false;
         RuntimeFreeFlashback = false;
     }
@@ -1693,11 +1691,8 @@ public partial class Card : ICard
     /// consults this field so a granted escape surfaces to the bot's
     /// alt-cost enumeration alongside the printed-escape ship list.
     /// </summary>
-    public ValueObjects.ManaCost? RuntimeEscapeCost
-    {
-        get => _object?.Permissions?.RuntimeEscapeCost;
-        private set => PermissionWrite.RuntimeEscapeCost = value;
-    }
+    public ValueObjects.ManaCost? RuntimeEscapeCost =>
+        RuntimeEscapeExileCount is null ? null : ManaCostValue;
 
     /// <summary>
     /// The "exile N other cards from your graveyard" rider count tied to
@@ -1723,14 +1718,12 @@ public partial class Card : ICard
     public void GrantRuntimeEscape(int exileCount)
     {
         if (exileCount <= 0) throw new ArgumentOutOfRangeException(nameof(exileCount));
-        RuntimeEscapeCost = ManaCostValue;
         RuntimeEscapeExileCount = exileCount;
     }
 
     /// <summary>Clear any runtime Escape grant on this card.</summary>
     public void ClearRuntimeEscape()
     {
-        RuntimeEscapeCost = null;
         RuntimeEscapeExileCount = null;
     }
 

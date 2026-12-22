@@ -308,7 +308,7 @@ public static class TotalCostPayments
     // CR 702.138a — escape exiles other cards of the same graveyard: the player
     // keeps that many back, whichever they choose.
     private static int KeptBack(TotalCostPaymentKind kind, IAlternativeCost? alternative) =>
-        kind.FromGraveyard && alternative is IChooseCardsCost exiles ? exiles.CardCount : 0;
+        kind.FromGraveyard && alternative?.PermissionCost is IChooseCardsCost exiles ? exiles.CardCount : 0;
 
     // CR 601.2h — a fixed tap or exile already named by another cost cannot
     // be paid again. A creature to be sacrificed can still tap first.

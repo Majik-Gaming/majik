@@ -161,13 +161,13 @@ internal sealed class BecomeCast : ICastStage
         // CR 702.34a / 702.133a — flashback (and jump-start, which casts with a
         // FlashbackAlternativeCost) exiles the card on any exit from the stack;
         // so does harmonize (CR 702.180a).
-        if (alternativeCost is FlashbackAlternativeCost or HarmonizeAlternativeCost)
+        if (alternativeCost?.PermissionCost is FlashbackAlternativeCost or HarmonizeAlternativeCost)
         {
             spell.ExileWhenLeavesStack = true;
         }
 
         // CR 702.138b — Escape sentinel (Uro's "sacrifice unless escaped").
-        if (alternativeCost is EscapeAlternativeCost)
+        if (alternativeCost?.PermissionCost is EscapeAlternativeCost)
         {
             spell.WasCastForEscape = true;
             if (card is Card concreteForEscape)

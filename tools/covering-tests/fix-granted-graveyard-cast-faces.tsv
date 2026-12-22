@@ -1,0 +1,3 @@
+Majik.Core/Game/Offering/CastOptions.cs	Majik.Core.Api.Tests	class	GrantedGraveyardCastFacesInAGameTests	-	CR 702.34a/702.138a: granted graveyard casts priced per face
+Majik.Core/Game/Casting/CastCosts.cs	Majik.Core.Api.Tests	class	GrantedGraveyardCastFacesInAGameTests	-	the judge of a granted price for a face
+Majik.Core/Cards/Card.cs	Majik.Core.Api.Tests	class	GrantedGraveyardCastFacesInAGameTests	-	the grant keeps no price
