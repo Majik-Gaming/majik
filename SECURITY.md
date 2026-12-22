@@ -1,15 +1,15 @@
 # Reporting a Security Issue
 
-Please do **not** open public GitHub issues for security reports.
+Please do **not** report security problems in public (discussions or pull requests).
 
-Instead, email **bg9m9r@proton.me** with:
+Instead, use [private vulnerability reporting](https://github.com/Majik-Gaming/majik/security/advisories/new) on this repository, or email **bg9m9r@proton.me**, with:
 
 - A description of the issue
 - Steps to reproduce (or a minimal proof-of-concept)
-- The affected commit / branch / deployed URL, if known
+- The affected commit, branch or release, if known
 - Whether you intend to disclose publicly, and on what timeline
 
-You should receive an acknowledgement within 7 days. If you do not, please re-send the email or open a private GitHub Security Advisory on the relevant repository.
+You should receive an acknowledgement within 7 days. If you do not, please send it again.
 
 ## Supported versions
 
@@ -19,14 +19,15 @@ Only the `main` branch of each Majik repository is supported. Older commits are 
 
 In scope:
 
-- `majik.core` (engine, server, console importer)
-- `majik.portal` (web client)
-- Deployed services at `api.majik.tech` and `majik.tech`
+- `Majik-Gaming/majik` (engine, bot, console tooling, legacy server)
+- `Majik-Gaming/majik.client` (desktop client and its releases)
+
+There is no hosted Majik service. The web portal (`majik.portal`) is archived.
 
 Out of scope:
 
 - Wizards of the Coast intellectual property (this project operates under the [WotC Fan Content Policy](https://company.wizards.com/en/legal/fancontentpolicy); IP concerns go to Wizards, not us)
-- Third-party hosting providers (Render, Auth0) — report directly to them
+- Third-party services (GitHub, Auth0): report directly to them
 - Social-engineering or physical-access attacks against the maintainer
 
 ## Coordinated disclosure

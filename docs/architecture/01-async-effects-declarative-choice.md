@@ -1,5 +1,7 @@
 # PLAN 01 — Async effects + declarative `ChoiceRequest` + unify targeting across spell / ability / declarative paths
 
+> **Status (checked 2026-12-22):** implemented (`IEffect.ExecuteAsync`, `ResolutionContext`, `ChoiceRequest`). The text below is the 2026-05-30 plan; its file references are old.
+
 ## Goal
 Replace the synchronous `IEffect.Execute()` model — and the ~159 `.GetAwaiter().GetResult()` sync-over-async call sites it forces (across 139 files) — with a real async resolution path: `IEffect.ExecuteAsync(ResolutionContext)`. Collapse the 20 bespoke `IPlayerAgent.ChooseXxxAsync` prompt methods into one declarative `ChoiceRequest` (mirroring the already-good `TargetRequest`). Wire the `SpellCastFlow` targeting pipeline into the activated-ability, triggered-ability, and JSON/DSL card paths so targeting is declared once and honored everywhere. Delete the `*Stub` effect family in `EffectDefinition.cs` once the JSON path can target.
 

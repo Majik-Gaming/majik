@@ -1,5 +1,7 @@
 # Engine Wedge Supervision (stage 1) — Implementation Plan
 
+> **Status (checked 2026-12-22):** implemented in the legacy server (`MatchEngineWatchdog`, `MatchState.Errored`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: superpowers:subagent-driven-development. Steps use checkbox (`- [ ]`) tracking. Build/test per majik.core CLAUDE.md (`dotnet test <project>`). DCO: commit with `-s`.
 
 **Goal:** Make a silent human-vs-bot match wedge impossible: observe the fire-and-forget game-loop task, add a watchdog for hangs, and surface a terminal error to clients — which also reveals the (currently swallowed) triggering exception for stage 2.

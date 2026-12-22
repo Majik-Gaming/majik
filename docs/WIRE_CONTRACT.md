@@ -1,5 +1,7 @@
 # Wire Contract
 
+> **Status (checked 2026-12-22):** history. It describes the contract between the legacy `Majik.Server` and the deprecated portal. The server code still refers to it; the desktop client uses `Majik.Core.Api` in-process.
+
 This document pins the authoritative engine fields that cross the
 `Majik.Server` → portal boundary, and the three invariants that the server
 clock and the portal seat-identity logic MUST uphold. The rule throughout:

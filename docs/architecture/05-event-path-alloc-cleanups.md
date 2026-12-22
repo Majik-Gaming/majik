@@ -1,5 +1,7 @@
 # PLAN 05 — Event-path allocation cleanups (performance)
 
+> **Status (checked 2026-12-22):** implemented (copy-on-write subscriber lists in `EventBus`, a cached ability snapshot in `TriggerManager`). The text below is the 2026-05-30 plan.
+
 ## Goal
 Remove steady-state allocation + O(permanents) overhead on the hot event-publish / trigger-eval / SBA path, with **zero behavior change** and preserved re-entrancy. Targets: (1) `EventBus.Publish` copies handler lists 2–4× per publish; (2) `TriggerManager` re-materializes `_abilities` per event + routes ~40 global `SubscribeAll` static-effect handlers through one channel that each bail per event; (3) `StateBasedActions` re-materializes `ctx.Cards` every pass + each check `OfType<Creature>().ToList()`.
 

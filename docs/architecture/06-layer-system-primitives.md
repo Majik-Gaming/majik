@@ -1,5 +1,7 @@
 # PLAN 06 — Fill layer-system primitives (Layer-5 colors, public supertype-grant, Enchantment-Creature dual-type)
 
+> **Status (checked 2026-12-22):** implemented (`ColorEffects`, `TypeEffects`). The text below is the 2026-05-30 plan; the "deferrals agent" hand-off is over.
+
 > **OWNERSHIP: this is the deferrals agent's work.** Items map 1:1 to open v1-deferrals #17 (Leyline of the Guildpact color), #4 (Boromir ring-bearer supertype), #10 (Enchantment-Creature dual-type). This document is the **primitive design hand-off**, not an independent implementation track. Do NOT have two agents touch `Card.cs` / `PermanentCharacteristics.cs` / `ContinuousEffectsService.cs` concurrently.
 
 ## Goal

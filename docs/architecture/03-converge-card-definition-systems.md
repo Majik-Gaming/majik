@@ -1,5 +1,7 @@
 # PLAN 03 — Converge the four card-definition systems into one declarative model + shared primitives
 
+> **Status (checked 2026-12-22):** superseded by the card definition records in `Majik.Core/Definitions/` ([card data](../reference/card-data.md#adding-card-behaviour)); `CardDef` still exists. The text below is the 2026-05-30 plan.
+
 ## Goal
 Collapse the four ways a card is defined into **one declarative model (the fluent `CardDef` DSL) backed by one effect/cost/trigger vocabulary (`Fx`/`Triggers`/`Costs`)**: JSON `CardDefinition` becomes a *serialization* of `CardDef`; JSON cards become **fileless** (~175 wrapper classes deleted); the DSL and JSON effect vocabularies stop being two catalogs; bespoke imperative factories shrink via discoverable helpers. The `Create(Player)` shim stays byte-compatible so **no call site moves** and in-flight card work keeps compiling. This is a refactor of *authoring*, not runtime semantics — the production `ScryfallCardFactory` binder path is untouched.
 

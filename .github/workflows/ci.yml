@@ -147,6 +147,14 @@ jobs:
         # the runner's own tests. Builds its own small project; no engine build.
         run: dotnet run --project scripts/codemod --configuration Release -- --self-test
 
+      - name: Document links and paths
+        if: matrix.leg == 'other'
+        # Every relative link and anchor in a tracked .md, and the repository
+        # paths the current documents name (scripts/check-doc-links.py).
+        run: |
+          python3 scripts/check-doc-links.py --self-test
+          python3 scripts/check-doc-links.py
+
       - name: Test shard layout
         # #5261 — scripts/ci-shards.json against the test sources and this file.
         # #6171 — tools/covering-tests.tsv against the test sources, its bounds and the

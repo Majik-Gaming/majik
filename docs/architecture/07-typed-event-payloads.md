@@ -1,5 +1,7 @@
 # PLAN 07 — Type the EventDto payloads
 
+> **Status (checked 2026-12-22):** engine part implemented (`Majik.Core.Api/Dtos/EventPayloads.cs`); the portal part is abandoned.
+
 ## Goal
 Replace untyped `JsonElement` event payloads (built as string-keyed anonymous objects server-side, read by string-poking with PascalCase hedges client-side) with per-event payload **records** in `Majik.Core.Api`, exposed via OpenAPI and generated into the portal. The reducer consumes typed shapes; the `?? raw['PascalCase']` hedges go.
 

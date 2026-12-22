@@ -19,9 +19,8 @@
      in OracleLines, LineText, RowNormaliser, NodeSplitter, AbilityCatalog.KindOf), say what changed in the cut: the rows and
      nodes that appeared, went or changed, from tools/catalog.sh on both revisions. Otherwise write "pins unchanged". -->
 
-<!-- If this implements a card or mechanic, did you update `MODERN_COVERAGE.md`? -->
+<!-- If this changes GameFacade or anything in Majik.Core.Api, state the client impact; otherwise "Client impact: none". -->
 
-- [ ] Updated `MODERN_COVERAGE.md` (or n/a)
 - [ ] Added/updated unit tests
 - [ ] Touched the import pipeline / regenerated `modern-cards.json.gz` (or n/a)
 
