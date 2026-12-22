@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moon-Eating Dog	hash	6f5729d62967768f	
+Moon-Eating Dog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Dog 3/3
+Moon-Eating Dog	1	family:conditional-self-static(first;;flying;you control a Yanling planeswalker;)	As long as you control a Yanling planeswalker, this creature has flying.

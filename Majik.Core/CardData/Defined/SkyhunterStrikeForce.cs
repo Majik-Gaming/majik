@@ -20,6 +20,6 @@ public static partial class SkyhunterStrikeForce
         .WithKeyword("Melee")
         .WithAbility(new StaticKeywordGrant(
             ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.Other
-                & ObjectFilter.YouControlA(new ObjectFilter.IsCommander() & ObjectFilter.OwnedByYou),
+                & ObjectFilter.YouControlYourCommander,
             "Melee"));
 }

@@ -1374,6 +1374,12 @@ Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keyword
 Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Mana/ManaSpent.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	real games of the grant, its condition and replay
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticLinesInAGameTests	-	every claimed card
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticProofTests	-	the family scenario cells
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Tests	class	Layers.ConditionalSelfStaticPositionsTests	-	the layer positions of a conditional self static
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
+Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
 Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Primitives/YourNextEndStep.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step

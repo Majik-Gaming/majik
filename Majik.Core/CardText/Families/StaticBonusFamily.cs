@@ -224,10 +224,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         _ => left.Equals(right),
     };
 
-    private static bool IsReadKeyword(string printed) =>
+    internal static bool IsReadKeyword(string printed) =>
         GrantedKeywordFamily.IsPlain(printed) && GrantedAbility.WorksFromItsMarker(SliceInfo.Sentence(printed));
 
-    private static ImmutableArray<string>? KeywordsOf(string list)
+    internal static ImmutableArray<string>? KeywordsOf(string list)
     {
         string[] items;
         if (list.Contains(", and ", StringComparison.Ordinal))
@@ -241,7 +241,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         return [.. items];
     }
 
-    private static string List(ImmutableArray<string> keywords) => keywords.Length switch
+    internal static string List(ImmutableArray<string> keywords) => keywords.Length switch
     {
         1 => keywords[0],
         2 => $"{keywords[0]} and {keywords[1]}",
@@ -279,7 +279,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     // The sign printed before the power, which tells "+2/+0" from "-0/-1" and from a bare zero.
     private static char SignOf(string parameters) => Parameters.Match(parameters).Groups["power"].Value is [var sign, ..] ? sign : ' ';
 
-    private static int Number(string printed) => int.Parse(printed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
+    internal static int Number(string printed) => int.Parse(printed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture);
 
-    private static string Signed(int n) => n.ToString("+0;-0;+0", CultureInfo.InvariantCulture);
+    internal static string Signed(int n) => n.ToString("+0;-0;+0", CultureInfo.InvariantCulture);
 }

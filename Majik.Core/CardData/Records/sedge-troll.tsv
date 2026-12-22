@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sedge Troll	hash	be2ec0c9d2d09913	
+Sedge Troll	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Troll 2/2
+Sedge Troll	1	family:conditional-self-static(last;+1/+1;;you control a Swamp;)	This creature gets +1/+1 as long as you control a Swamp.
+Sedge Troll	2	family:regenerate-self({B})	{B}: Regenerate this creature.

@@ -1,0 +1,114 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Players;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Makes a printed condition true for a player by putting onto the battlefield what its filter asks for, built
+/// from the filter's terms, so a game needs no card name for each condition. A term it does not know throws.</summary>
+internal static class ConditionArrangement
+{
+    private sealed record Wanted(List<CardType> Types, List<CardSubtype> Subtypes, List<CardSupertype> Supertypes, List<string> Colors);
+
+    /// <summary>The permanents that make the condition true for <paramref name="player"/> about <paramref name="bearer"/>,
+    /// and how to take one away again so that it is false.</summary>
+    public static Action Satisfy(TestGame game, Player player, Permanent bearer, ObjectFilter filter)
+    {
+        switch (filter)
+        {
+            case ObjectFilter.YouControlOne one:
+                return Leaving(game, [Make(game, player, one.Matching)]);
+            case ObjectFilter.YouControlSeveral several:
+                return Leaving(game, [.. Enumerable.Range(0, several.Count).Select(_ => Make(game, player, several.Matching))]);
+            case ObjectFilter.WithAttached worn:
+                var attachment = Make(game, player, worn.Attachment);
+                using (game.Game.EnterScope()) attachment.AttachTo(bearer);
+                return Leaving(game, [attachment]);
+            case ObjectFilter.WithCounters { Kind: { } kind } counters:
+                using (game.Game.EnterScope()) bearer.Counters.Add(kind, counters.AtLeast);
+                return () =>
+                {
+                    using var scope = game.Game.EnterScope();
+                    bearer.Counters.Remove(kind, 1);
+                };
+            default:
+                throw new NotSupportedException($"No arrangement for {filter}.");
+        }
+    }
+
+    private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Graveyard);
+
+    private static Permanent Make(TestGame game, Player player, ObjectFilter filter)
+    {
+        var wanted = new Wanted([], [], [], []);
+        var token = Collect(filter, wanted);
+        var name = $"Fixture Enabler {Guid.NewGuid():N}";
+        var cost = wanted.Colors.Count == 0 ? "{1}" : string.Concat(wanted.Colors.Select(c => "{" + c + "}"));
+        var builder = wanted.Types.Contains(CardType.Land) || wanted.Subtypes.Any(IsLandType) ? CardDefinition.Land(name)
+            : wanted.Types.Contains(CardType.Planeswalker) || wanted.Subtypes.Any(IsPlaneswalkerType)
+                ? CardDefinition.Planeswalker(name, cost, 3)
+            : wanted.Subtypes.Contains(CardSubtype.Equipment) ? CardDefinition.Artifact(name, cost)
+            : wanted.Subtypes.Contains(CardSubtype.Aura) || wanted.Types.Contains(CardType.Enchantment)
+                ? CardDefinition.Enchantment(name, cost)
+            : wanted.Types.Contains(CardType.Artifact) ? CardDefinition.Artifact(name, cost)
+            : CardDefinition.Creature(name, cost, 1, 1);
+        foreach (var subtype in wanted.Subtypes) builder.WithSubtype(subtype);
+        foreach (var supertype in wanted.Supertypes) builder.WithSupertype(supertype);
+        // An Aura with no enchant ability may be attached to nothing (CR 704.5m).
+        if (wanted.Subtypes.Contains(CardSubtype.Aura)) builder.WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
+        var card = (Permanent)DefinitionBuild.Build(builder.Build(), player);
+        if (token) card.IsToken = true;
+        return game.Place(player, card);
+    }
+
+    private static bool Collect(ObjectFilter filter, Wanted wanted)
+    {
+        switch (filter)
+        {
+            case ObjectFilter.And both:
+                var first = Collect(both.A, wanted);
+                return Collect(both.B, wanted) || first;
+            case ObjectFilter.Or either:
+                return Collect(either.A, wanted);
+            case ObjectFilter.HasCardType type:
+                wanted.Types.Add(type.Type);
+                return false;
+            case ObjectFilter.HasCardSubtype subtype:
+                wanted.Subtypes.Add(subtype.Subtype);
+                return false;
+            case ObjectFilter.HasCardSupertype supertype:
+                wanted.Supertypes.Add(supertype.Supertype);
+                return false;
+            case ObjectFilter.HasColor color:
+                wanted.Colors.Add(color.Color switch
+                {
+                    Core.ValueObjects.ManaColor.White => "W",
+                    Core.ValueObjects.ManaColor.Blue => "U",
+                    Core.ValueObjects.ManaColor.Black => "B",
+                    Core.ValueObjects.ManaColor.Red => "R",
+                    _ => "G",
+                });
+                return false;
+            case ObjectFilter.NotTheSource or ObjectFilter.AnyObject:
+                return false;
+            case ObjectFilter.IsAToken:
+                return true;
+            default:
+                throw new NotSupportedException($"No arrangement for {filter}.");
+        }
+    }
+
+    private static bool IsLandType(CardSubtype subtype) => subtype is CardSubtype.Plains or CardSubtype.Island
+        or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Forest or CardSubtype.Gate or CardSubtype.Desert;
+
+    private static bool IsPlaneswalkerType(CardSubtype subtype) => subtype is CardSubtype.Ajani or CardSubtype.Angrath
+        or CardSubtype.Chandra or CardSubtype.Domri or CardSubtype.Dovin or CardSubtype.Elspeth or CardSubtype.Garruk
+        or CardSubtype.Jace or CardSubtype.Liliana or CardSubtype.Nissa or CardSubtype.Rowan or CardSubtype.Teferi
+        or CardSubtype.Tezzeret or CardSubtype.Vivien or CardSubtype.Yanling;
+}
