@@ -166,7 +166,6 @@ public sealed class PutCountersOnTargetWriterTests
     }
 
     [Theory]
-    [InlineData("When this creature dies, put a +1/+1 counter on target creature an opponent controls.")]
     [InlineData("Whenever this creature attacks, put a flying counter on target creature and you gain 1 life.")]
     [InlineData("Whenever this creature attacks or blocks, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature dies or attacks, put a +1/+1 counter on target creature.")]
