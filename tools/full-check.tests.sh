@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+# Tests tools/full-check.sh and the local-build condition of Directory.Build.props
+# against a throwaway repository with two small projects.
+set -euo pipefail
+
+root=$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)
+work=$(mktemp -d)
+trap 'rm -rf "$work"' EXIT
+
+# Every case starts as a local machine, whatever runs this.
+unset GITHUB_ACTIONS ContinuousIntegrationBuild MajikFullBuild BannedApiReport EntryBaselineReport
+
+failures=0
+check() { # <what> <expected> <actual>
+    if [[ $2 == "$3" ]]; then
+        echo "ok: $1"
+    else
+        echo "FAIL: $1 (expected $2, got $3)"
+        failures=$((failures + 1))
+    fi
+}
+
+property() { # <name> [<msbuild args>...]
+    local name=$1
+    shift
+    dotnet msbuild "$root/Majik.Core/Majik.Core.csproj" -getProperty:"$name" "$@" | tr -d '\r'
+}
+
+check "a local build skips analyzers" false "$(property RunAnalyzersDuringBuild)"
+check "a local build skips code style" false "$(property EnforceCodeStyleInBuild)"
+for on in GITHUB_ACTIONS ContinuousIntegrationBuild MajikFullBuild BannedApiReport EntryBaselineReport; do
+    check "$on keeps analyzers on" "" "$(property RunAnalyzersDuringBuild -p:$on=true)"
+    check "$on keeps code style on" true "$(property EnforceCodeStyleInBuild -p:$on=true)"
+done
+check "the GITHUB_ACTIONS variable of a runner keeps analyzers on" "" "$(GITHUB_ACTIONS=true property RunAnalyzersDuringBuild)"
+
+repo=$work/repo
+mkdir -p "$repo/Lib" "$repo/App"
+cp "$root/Directory.Build.props" "$root/global.json" "$repo/"
+cd "$repo"
+project='<Project Sdk="Microsoft.NET.Sdk"></Project>'
+echo "$project" >Lib/Lib.csproj
+echo 'namespace Lib; public static class Value { public static int One => 1; }' >Lib/Value.cs
+echo '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../Lib/Lib.csproj" /></ItemGroup></Project>' >App/App.csproj
+echo 'namespace App; public static class Use { public static int Two => Lib.Value.One + 1; }' >App/Use.cs
+printf 'bin/\nobj/\n' >.gitignore
+git init -q
+git add -A
+git -c user.name=test -c user.email=test@example.invalid commit -q -m base
+git update-ref refs/remotes/origin/main HEAD
+
+run() { # <command...>: its exit status, output in $work/out
+    local status=0
+    "$@" >"$work/out" 2>&1 || status=$?
+    echo $status
+}
+
+check "with no change there is nothing to check" 0 "$(run "$root/tools/full-check.sh")"
+
+# CA2200, an analyzer error: rethrowing a caught exception loses its stack.
+cat >App/Planted.cs <<'PLANT'
+namespace App;
+
+public static class Planted
+{
+    public static void Run()
+    {
+        try { _ = Use.Two; }
+        catch (System.Exception e) { throw e; }
+    }
+}
+PLANT
+
+check "a local build does not run the analyzer" 0 "$(run dotnet build App/App.csproj --nologo -v quiet)"
+check "the full check fails on the planted error" 1 "$(run "$root/tools/full-check.sh")"
+check "and names it" yes "$(grep -q CA2200 "$work/out" && echo yes || echo no)"
+check "a CI build fails on it too" 1 "$(run env GITHUB_ACTIONS=true dotnet build App/App.csproj --nologo -v quiet)"
+
+# A compiler warning is still an error in a local build.
+echo 'namespace App; public static class Unused { public static void Run() { int x = 0; } }' >App/Unused.cs
+rm App/Planted.cs
+check "a compiler warning fails a local build" 1 "$(run dotnet build App/App.csproj --nologo -v quiet)"
+rm App/Unused.cs
+
+echo '// changed' >>Lib/Value.cs
+check "a clean change passes" 0 "$(run "$root/tools/full-check.sh")"
+check "only the changed project is analyzed" Lib "$(sed -n 's/^full-check: \(.*\) with analyzers.*/\1/p' "$work/out" | tr -d '\r' | paste -sd, -)"
+
+if ((failures)); then
+    echo "full-check tests: $failures failed"
+    exit 1
+fi
+echo "full-check tests: all passed"

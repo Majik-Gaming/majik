@@ -147,6 +147,13 @@ jobs:
         # the runner's own tests. Builds its own small project; no engine build.
         run: dotnet run --project scripts/codemod --configuration Release -- --self-test
 
+      - name: Local build without analyzers, full check with them
+        if: matrix.leg == 'other'
+        # tools/full-check.sh and the condition in Directory.Build.props: CI
+        # builds keep the analyzers, a local build skips them, and the full
+        # check fails on a planted analyzer error. Small projects of its own.
+        run: tools/full-check.tests.sh
+
       - name: Test shard layout
         # #5261 — scripts/ci-shards.json against the test sources and this file.
         # #6171 — tools/covering-tests.tsv against the test sources, its bounds and the

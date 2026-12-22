@@ -15,4 +15,15 @@
     <AllowMissingPrunePackageData>true</AllowMissingPrunePackageData>
   </PropertyGroup>
 
+  <!-- Local builds skip analyzers and code-style rules: 43-47% less compiler CPU.
+       Source generators and compiler warnings (as errors) are unchanged. CI runs
+       everything; before a push run tools/full-check.sh, which runs the analyzers
+       on the projects you changed. The two report switches are what
+       scripts/banned-api-baseline.py and tools/lower-ratchets.sh build with: they
+       read the analyzers' output. -->
+  <PropertyGroup Condition="'$(GITHUB_ACTIONS)' != 'true' And '$(ContinuousIntegrationBuild)' != 'true' And '$(MajikFullBuild)' != 'true' And '$(BannedApiReport)' != 'true' And '$(EntryBaselineReport)' != 'true'">
+    <RunAnalyzersDuringBuild>false</RunAnalyzersDuringBuild>
+    <EnforceCodeStyleInBuild>false</EnforceCodeStyleInBuild>
+  </PropertyGroup>
+
 </Project>

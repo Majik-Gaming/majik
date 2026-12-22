@@ -28,6 +28,8 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
 ## Build and test
 
 - Build with `dotnet build Majik.sln`, once; then test with `--no-build`.
+- Local builds skip analyzers. Before a push run `tools/full-check.sh` (analyzers on the projects changed against
+  `origin/main`), or CI fails on what they would have caught. [testing](docs/reference/testing.md)
 - Run every local test through the slot wrapper, in the background:
   `tools/test-slot.sh -- dotnet test <one project> --no-build --filter "..."` (PowerShell: `tools/test-slot.ps1`).
   At most 3 test runs at once on the machine (`MAJIK_TEST_SLOTS`); it waits for a free slot, so never poll for
