@@ -1,0 +1,6 @@
+card	line	proved by	text
+Domri, Anarch of Bolas	hash	a4ad65ac324deb70	
+Domri, Anarch of Bolas	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Legendary Planeswalker — Domri loyalty 3
+Domri, Anarch of Bolas	1	family:static-bonus(creatures-you-control +1/+0)	Creatures you control get +1/+0.
+Domri, Anarch of Bolas	2	family:loyalty(1;add {R} or {G}. Creature spells you cast this turn can't be countered)	+1: Add {R} or {G}. Creature spells you cast this turn can't be countered.
+Domri, Anarch of Bolas	3	family:loyalty(-2;target creature you control fights target creature you don't control)	−2: Target creature you control fights target creature you don't control.

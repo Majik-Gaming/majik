@@ -46,7 +46,7 @@ public static class RegistrationInventory
     /// "the next spell"), not registrations of a permanent or a resolved effect: <see cref="TurnFacts"/>.</summary>
     private static readonly string[] CastingTurnFacts =
     [
-        "UncounterableControllers", "NextSpellUncounterable", "MaxAdditionalSpells",
+        "UncounterableControllers", "UncounterableCasts", "NextSpellUncounterable", "MaxAdditionalSpells",
         "NonartifactSpellsCastThisTurn", "NoncreatureRestrictedThisTurn", "CannotCastThisTurn", "SpellsCastThisTurn",
     ];
 

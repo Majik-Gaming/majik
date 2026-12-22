@@ -38,17 +38,42 @@ public sealed partial class LoyaltyFrameFamily : INodeFamily<LoyaltyAbilityDef>
             || phrase.Card is null || !LineText.IsA(phrase.Card, CardType.Planeswalker.ToString())
             || ChangeOf(m.Groups["cost"].Value) is not { } change) return null;
         var words = m.Groups["effect"].Value;
-        // An effect node that reads only the words after a comma or a colon starts with a small letter.
-        var effect = grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = words })
-            ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(words) });
+        var effect = ReadEffect(grammar, phrase with { Text = words }) ?? ReadManaThenUncounterable(grammar, phrase, words);
         return effect is null ? null : new LoyaltyAbilityDef(change, new Seq<TargetSpec>(grammar.Targets), effect);
     }
 
     public string Render(LoyaltyAbilityDef node, IRenderer renderer)
     {
         renderer.UseTargets([.. node.Targets]);
-        return $"{CostText(node.Change)}: {SliceInfo.Sentence(renderer.Render(NodeKind.Effect, node.Effect))}.";
+        return $"{CostText(node.Change)}: {RenderEffect(renderer, node.Effect)}.";
     }
+
+    // An effect node that reads only the words after a comma or a colon starts with a small letter.
+    internal static EffectDef? ReadEffect(IGrammar grammar, Phrase phrase) =>
+        grammar.Read<EffectDef>(NodeKind.Effect, phrase)
+        ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text) });
+
+    /// <summary>"Add {R} or {G}. Creature spells you cast this turn can't be countered", one instruction after the
+    /// other (CR 608.2c). Only these two sentences: any two would guess at words such as "it" in the second.</summary>
+    internal static EffectDef? ReadManaThenUncounterable(IGrammar grammar, Phrase phrase, string words)
+    {
+        var split = words.IndexOf(". ", StringComparison.Ordinal);
+        return split > 0
+            && ReadEffect(grammar, phrase with { Text = words[..split] }) is EffectDef.AddManaOfChosenColor mana
+            && ReadEffect(grammar, phrase with { Text = words[(split + 2)..] })
+                is EffectDef.SpellsYouCastCannotBeCounteredThisTurn uncounterable
+            ? new EffectDef.Sequence(Seq.Of<EffectDef>(mana, uncounterable))
+            : null;
+    }
+
+    /// <summary>The effect as the line prints it, less the closing full stop.</summary>
+    internal static string RenderEffect(IRenderer renderer, EffectDef effect) =>
+        effect is EffectDef.Sequence
+        {
+            Steps: [EffectDef.AddManaOfChosenColor mana, EffectDef.SpellsYouCastCannotBeCounteredThisTurn uncounterable],
+        }
+            ? $"{RenderEffect(renderer, mana)}. {RenderEffect(renderer, uncounterable)}"
+            : SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect));
 
     private static int? ChangeOf(string cost)
     {

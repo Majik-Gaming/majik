@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -60,6 +61,10 @@ public static class CastingRestrictions
         // (Veil of Summer). Stored as a flat set of player IDs; cleared at
         // end of turn by the caller (or via Clear in tests).
         internal readonly HashSet<Guid> UncounterableControllers = new();
+
+        // "[Type] spells you cast this turn can't be countered" (Domri, Anarch
+        // of Bolas): who cast, and the type. Ends with the turn (EndTurn).
+        internal readonly HashSet<(Guid PlayerId, CardType Type)> UncounterableCasts = new();
         // CR 113.6 — "<player> can't cast spells from anywhere other than
         // their hand" (Drannith Magistrate, Aven Mindcensor, Ethersworn
         // Canonist's cousin). Same (token, player) shape as the sorcery-
@@ -213,7 +218,7 @@ public static class CastingRestrictions
             + CannotCastAnySpellEntries.Count + CannotCastThisTurn.Count
             + EvenManaValueCastBlocks.Count + NoncreatureManaValueAtLeastBlocks.Count
             + NoncreatureXCostBlocks.Count + CanonistNonartifactEntries.Count
-            + SpellsPerTurnCapEntries.Count + UncounterableControllers.Count
+            + SpellsPerTurnCapEntries.Count + UncounterableControllers.Count + UncounterableCasts.Count
             + NextSpellUncounterable.Count + MaxAdditionalSpells.Count;
     }
 
@@ -271,6 +276,7 @@ public static class CastingRestrictions
             store.CannotCastThisTurn.Clear();
             store.NoncreatureRestrictedThisTurn.Clear();
             store.UncounterableControllers.Clear();
+            store.UncounterableCasts.Clear();
             store.NextSpellUncounterable.Clear();
             store.MaxAdditionalSpells.Clear();
         }
@@ -404,18 +410,24 @@ public static class CastingRestrictions
     }
 
     /// <summary>
-    /// Register a turn-scoped "spells <paramref name="player"/> controls
-    /// can't be countered" rider (Veil of Summer, Vexing Shusher, etc.).
-    /// Structural for v1 — sets a flag that counter-effect resolvers can
-    /// consult via <see cref="SpellsCannotBeCountered"/>. Wiring the flag
-    /// into every counter primitive is a follow-up. Cleared by
-    /// <see cref="ClearUncounterableForTurn"/> at end of turn.
+    /// "Spells <paramref name="player"/> controls can't be countered this turn"
+    /// (Veil of Summer). <see cref="CounterRules.CanBeCountered"/> reads it.
+    /// Ends in the cleanup step (<see cref="EndTurn"/>, CR 514.2).
     /// </summary>
     public static void AddUncounterableForTurn(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
         var store = Current;
         lock (store.Gate) store.UncounterableControllers.Add(player.Id);
+    }
+
+    /// <summary>"<paramref name="type"/> spells <paramref name="player"/> casts
+    /// this turn can't be countered", those cast earlier in the turn included.
+    /// Ends in the cleanup step (CR 514.2).</summary>
+    internal static void AddUncounterableCastsForTurn(Player player, CardType type)
+    {
+        var store = Current;
+        lock (store.Gate) store.UncounterableCasts.Add((player.Id, type));
     }
 
     /// <summary>
@@ -427,6 +439,31 @@ public static class CastingRestrictions
         if (player == null) return false;
         var store = Current;
         lock (store.Gate) return store.UncounterableControllers.Contains(player.Id);
+    }
+
+    /// <summary>True when a turn-long effect says <paramref name="spell"/> can't
+    /// be countered: it covers the spell's controller, or the player who cast a
+    /// spell of one of its types now. A copy was not cast (CR 707.10).</summary>
+    internal static bool CannotBeCounteredThisTurn(Majik.Core.Spells.Spell spell)
+    {
+        var store = Current;
+        lock (store.Gate)
+        {
+            if (store.UncounterableControllers.Count > 0
+                && store.UncounterableControllers.Contains(spell.Controller.Id)) return true;
+            if (store.UncounterableCasts.Count == 0 || spell.IsCopy || spell.Card is not Card card) return false;
+            foreach (var (playerId, type) in store.UncounterableCasts)
+                if (CurrentTypes.HasType(card, type) && WasCastBy(spell.Controller, card, playerId)) return true;
+            return false;
+        }
+
+        // The caster of a spell whose control changed is read off the turn's record of casts (CR 601.2i).
+        static bool WasCastBy(Player controller, Card card, Guid playerId)
+        {
+            foreach (var cast in controller.Game?.Services.TurnState.SpellsCast ?? [])
+                if (cast.Caster == playerId && cast.Spell == card.Ref) return true;
+            return false;
+        }
     }
 
     /// <summary>
@@ -1503,6 +1540,7 @@ public static class CastingRestrictions
         {
             store.SorcerySpeed.Clear();
             store.UncounterableControllers.Clear();
+            store.UncounterableCasts.Clear();
             store.CastFromHandOnly.Clear();
             store.NamedCardBlocks.Clear();
             store.NamedCardBlocksByPlayer.Clear();
