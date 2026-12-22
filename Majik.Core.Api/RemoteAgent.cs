@@ -1654,7 +1654,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         var units = keys.Select(k => new ManaUnitDto(
             k.Value, Majik.Core.Payments.CostSymbol.Of(k.Key.Color).ToString(),
             k.Key.Source == default ? null : k.Key.Source.CardId,
-            floating.Count(u => u.Equals(k.Key)), k.Key.Restriction?.Description, k.Key.Rider?.Description, k.Key.Snow) { Treasure = k.Key.Treasure }).ToList();
+            floating.Count(u => u.Equals(k.Key)), k.Key.Restriction?.Description, k.Key.Rider?.Description, k.Key.Snow)
+            {
+                Treasure = k.Key.Treasure,
+                Lasts = k.Key.Lasts == Majik.Core.Mana.ManaDuration.Step ? null : k.Key.Lasts.ToString(),
+            }).ToList();
         var abilityOptions = abilities.Select((a, i) =>
         {
             var number = a.Use.Output is null ? a.Use.Ability : ~i;
@@ -1680,6 +1684,11 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
             units, abilityOptions)
         {
             SourceIsToken = StateSnapshotter.IsVisibleToken(request.Source, _player),
+            FloatingChoice = request.FloatingChoice is { } choice
+                ? new FloatingManaChoiceDto(
+                    choice.Units.Select(u => keys[u]).ToList(),
+                    choice.Costs.Select(cost => (IReadOnlyList<string>)cost.Select(s => s.ToString()).ToList()).ToList())
+                : null,
         });
         try
         {

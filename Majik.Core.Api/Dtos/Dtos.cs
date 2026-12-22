@@ -1023,7 +1023,26 @@ public sealed record ManaPaymentViewDto(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SourceIsToken { get; init; }
+
+    /// <summary>CR 601.2h — set only when floating mana can pay the spell with
+    /// different amounts of mana from Treasures, so which units pay is the
+    /// player's choice; omitted when null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FloatingManaChoiceDto? FloatingChoice { get; init; }
 }
+
+/// <summary>
+/// CR 601.2h — a choice between floating units. A <c>PaymentPlanDto</c> with no
+/// activations that assigns only <see cref="Units"/> and pays exactly one entry
+/// of <see cref="Costs"/> is accepted. <c>{1}</c> takes any unit, <c>{S}</c> a
+/// snow unit, and each other symbol a unit of that type.
+/// </summary>
+/// <param name="Units">The <c>ManaUnitDto.Key</c> of each floating unit that
+/// may pay this cost; how many there are is <c>ManaUnitDto.Floating</c>.</param>
+/// <param name="Costs">Each way to pay, as <c>UnitAssignmentDto.Pays</c> symbols.</param>
+public sealed record FloatingManaChoiceDto(
+    IReadOnlyList<string> Units,
+    IReadOnlyList<IReadOnlyList<string>> Costs);
 
 /// <summary>
 /// CR 601.2g-h — how a cost is paid, on the wire.
@@ -1072,6 +1091,11 @@ public sealed record ManaUnitDto(string Key, string Mana, Guid? SourceId, int Fl
     /// <summary>A Treasure made it (CR 106.3), which a card may ask about; omitted when false.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Treasure { get; init; }
+
+    /// <summary>CR 500.5 — how long floating mana that outlasts the step stays:
+    /// <c>Combat</c> or <c>Turn</c>; omitted for ordinary mana.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Lasts { get; init; }
 }
 
 /// <summary>A mana ability the player could activate for a payment prompt's

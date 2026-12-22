@@ -200,6 +200,156 @@ public sealed class TreasureManaChoiceInAGameTests
         BotDecisionCodec.DecodePayment(old.Payload, context, request).Plan!.Assignments.Should().ContainSingle();
     }
 
+    // Item 351028906, slice 1: the prompt says which floating units may pay and
+    // each way to pay, so a client offers the choice without working out rules.
+    [Fact]
+    public async Task ThePromptSaysWhichFloatingManaTheChoiceIsBetween()
+    {
+        using var game = new TestGame();
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Green);
+        game.AddMana(game.Alice, "1G");
+        var remote = new RemoteAgent(game.Alice, _ => null);
+        game.SetAgent(game.Alice, remote);
+
+        var cast = game.CastAsync(game.Alice, bears);
+        var json = JsonSerializer.SerializeToElement(remote.PendingPayload!.ManaPayment!);
+        remote.Submit(new ChooseManaCommand([]) { PlayerId = game.Alice.Id });
+        (await cast.WaitAsync(HangGuard.Bound)).Should().BeTrue();
+
+        json.TryGetProperty("FloatingChoice", out var choice).Should().BeTrue();
+        choice.GetProperty("Units").GetArrayLength().Should().Be(3);
+        choice.GetProperty("Costs").EnumerateArray().Should().ContainSingle()
+            .Which.EnumerateArray().Select(s => s.GetString()).Should().Equal("{G}", "{1}");
+    }
+
+    // CR 601.2h, 107.4e, 107.4h, 106.6, 609.4b — on random small pools the field
+    // is set exactly when two payments the judge accepts spend different amounts
+    // of Treasure mana, and every payment built from it is one the judge accepts.
+    [Theory]
+    [InlineData("1")]
+    [InlineData("G")]
+    [InlineData("1G")]
+    [InlineData("GG")]
+    [InlineData("2")]
+    [InlineData("C1")]
+    [InlineData("S1")]
+    [InlineData("{2/W}")]
+    [InlineData("{G/W}{2/G}")]
+    [InlineData("{G/P}")]
+    public void TheFloatingChoice_AgreesWithThePaymentJudge(string written)
+    {
+        var random = new System.Random(7);
+        ManaColor[] colors = [ManaColor.White, ManaColor.Green, ManaColor.Colorless];
+        for (var trial = 0; trial < 150; trial++)
+        {
+            using var game = new TestGame();
+            var payer = game.Alice;
+            var spell = game.Place(payer, "Lightning Bolt", ZoneType.Hand);
+            var ziggurat = (Permanent)game.Place(payer, "Ancient Ziggurat"); // creature spells only
+            var restriction = ziggurat.Abilities.OfType<ManaAbility>().First().SpendRestriction;
+            if (trial % 3 == 0)
+                game.Services.Replacements.Register(new Majik.Core.Effects.ReplaceColoredMana(payer, ManaColor.White));
+            for (var n = random.Next(0, 6); n > 0; n--)
+            {
+                var color = colors[random.Next(colors.Length)];
+                payer.DepositMana(ManaCost.Parse(color == ManaColor.White ? "W" : color == ManaColor.Green ? "G" : "C"),
+                    default, ManaDuration.Step, random.Next(5) == 0 ? restriction : null,
+                    snow: random.Next(3) == 0, treasure: random.Next(2) == 0);
+            }
+            var request = TestPayments.Request(payer, written, spell);
+            var pool = payer.ManaPool.Units;
+            var ways = written == "{G/P}" ? [] :
+                request.Cost.Match.ForPaymentBy(payer).HybridResolutions().Select(plain => Symbols(plain)).ToList();
+
+            var spent = new HashSet<int>();
+            for (var set = 0; set < 1 << pool.Length; set++)
+            {
+                var chosen = pool.Where((_, i) => (set & (1 << i)) != 0).ToList();
+                if (ways.Any(way => Accepted(request, chosen, way))) spent.Add(chosen.Count(u => u.Treasure));
+            }
+
+            var choice = request.FloatingChoice;
+            var board = written + ": " + string.Join(", ", pool.Select(u =>
+                $"{u.Color} snow={u.Snow} treasure={u.Treasure} restricted={u.Restriction is not null}"));
+            (choice is not null).Should().Be(spent.Count > 1, board);
+            if (choice is null) continue;
+            choice.Units.Should().BeEquivalentTo(pool.Where(u => u.CanSpendOn(request.Cost.Spend)).Distinct(), board);
+            var usable = pool.Where(u => choice.Units.Contains(u)).ToList();
+            foreach (var way in choice.Costs)
+            {
+                Enumerable.Range(0, 1 << usable.Count)
+                    .Any(set => Accepted(request, usable.Where((_, i) => (set & (1 << i)) != 0).ToList(), way))
+                    .Should().BeTrue(board);
+            }
+            // Nothing the judge accepts is missing from the listed ways.
+            foreach (var way in ways.Where(way => Enumerable.Range(0, 1 << usable.Count)
+                         .Any(set => Accepted(request, usable.Where((_, i) => (set & (1 << i)) != 0).ToList(), way))))
+                choice.Costs.Should().Contain(listed => listed.SequenceEqual(way), board);
+        }
+
+        static IReadOnlyList<CostSymbol> Symbols(ManaCost plain) =>
+        [
+            .. Enumerable.Repeat(CostSymbol.Of(ManaColor.White), plain.White),
+            .. Enumerable.Repeat(CostSymbol.Of(ManaColor.Green), plain.Green),
+            .. Enumerable.Repeat(CostSymbol.Colorless, plain.Colorless),
+            .. Enumerable.Repeat(CostSymbol.Snow, plain.Snow),
+            .. Enumerable.Repeat(CostSymbol.Generic, plain.PlainGeneric),
+        ];
+
+        // Every way to give these units, all of them, to these symbols.
+        static bool Accepted(PaymentRequest request, List<ManaUnit> units, IReadOnlyList<CostSymbol> way)
+        {
+            if (units.Count != way.Count) return false;
+            return Give(0, []);
+
+            bool Give(int symbol, List<int> used)
+            {
+                if (symbol == way.Count)
+                    return Payment.Validate(request.Cost,
+                        new PaymentPlan([], [.. used.Select((u, i) => new UnitAssignment(units[u], way[i]))], []),
+                        request.Context).IsValid;
+                for (var u = 0; u < units.Count; u++)
+                {
+                    if (used.Contains(u) || !way[symbol].IsPaidBy(units[u])) continue;
+                    used.Add(u);
+                    var found = Give(symbol + 1, used);
+                    used.RemoveAt(used.Count - 1);
+                    if (found) return true;
+                }
+                return false;
+            }
+        }
+    }
+
+    // Both new fields are left out when they say nothing, and a prompt saved
+    // before they existed still reads. CR 500.5: mana that stays says how long.
+    [Fact]
+    public async Task TheNewFields_AreLeftOutWhenNull_AndOldPromptsRead()
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        game.AddMana(payer, "G");
+        payer.AddManaToPool(ManaCost.Parse("R"), lasts: ManaDuration.Turn);
+        payer.AddManaToPool(ManaCost.Parse("W"), lasts: ManaDuration.Combat);
+        var remote = new RemoteAgent(payer, _ => null);
+
+        var pending = remote.ChoosePaymentAsync(game.Context(), TestPayments.Request(payer, "G"));
+        var prompt = remote.PendingPayload!.ManaPayment!;
+        remote.Submit(new ChooseManaCommand([]) { PlayerId = payer.Id });
+        await pending.WaitAsync(HangGuard.Bound);
+
+        prompt.FloatingChoice.Should().BeNull();
+        prompt.Units!.Select(u => (u.Mana, u.Lasts)).Should().BeEquivalentTo(
+            [("{G}", (string?)null), ("{R}", "Turn"), ("{W}", "Combat")]);
+        var json = JsonSerializer.Serialize(prompt);
+        json.Should().NotContain("FloatingChoice");
+        json.Split("\"Lasts\"").Should().HaveCount(3);
+        var read = JsonSerializer.Deserialize<ManaPaymentViewDto>(json)!;
+        read.FloatingChoice.Should().BeNull();
+        read.Units!.Select(u => u.Lasts).Should().Equal(prompt.Units!.Select(u => u.Lasts));
+    }
+
     // The desktop client names sources, never units: "auto-pay" is an empty
     // list, which pays from the floating mana and taps nothing.
     [Fact]

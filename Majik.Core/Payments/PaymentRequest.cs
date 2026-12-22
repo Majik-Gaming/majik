@@ -53,6 +53,38 @@ public sealed class PaymentRequest
     public bool FloatingManaPays =>
         Mana.PhyrexianPips.Count == 0 && Context.Payer.SpendablePool(Cost.Spend).CanPay(Cost.Match.ForPaymentBy(Context.Payer));
 
+    /// <summary>CR 601.2h — the choice between floating units, when it changes
+    /// how much mana from a Treasure pays; null otherwise. Built when asked
+    /// for, and searches no source.</summary>
+    public FloatingManaChoice? FloatingChoice
+    {
+        get
+        {
+            if (!Game.CastPayment.LeavesTreasureChoice(Cost, Context)) return null;
+            var units = Context.Payer.ManaPool.Units.Where(unit => unit.CanSpendOn(Cost.Spend)).ToList();
+            var held = ManaPool.CountOf(units);
+            // The resolutions Payment.Validate accepts, so the offer and the judge agree.
+            var costs = Cost.Match.ForPaymentBy(Context.Payer).HybridResolutions()
+                .Where(plain => held.CanPay(plain))
+                .Select(Symbols)
+                .DistinctBy(symbols => string.Concat(symbols))
+                .ToList();
+            return new(units.Distinct().ToList(), costs);
+
+            static IReadOnlyList<CostSymbol> Symbols(ManaCost plain) =>
+            [
+                .. Enumerable.Repeat(CostSymbol.Of(ManaColor.White), plain.White),
+                .. Enumerable.Repeat(CostSymbol.Of(ManaColor.Blue), plain.Blue),
+                .. Enumerable.Repeat(CostSymbol.Of(ManaColor.Black), plain.Black),
+                .. Enumerable.Repeat(CostSymbol.Of(ManaColor.Red), plain.Red),
+                .. Enumerable.Repeat(CostSymbol.Of(ManaColor.Green), plain.Green),
+                .. Enumerable.Repeat(CostSymbol.Colorless, plain.Colorless),
+                .. Enumerable.Repeat(CostSymbol.Snow, plain.Snow),
+                .. Enumerable.Repeat(CostSymbol.Generic, plain.PlainGeneric),
+            ];
+        }
+    }
+
     /// <summary>The plan the engine would pay with (<see cref="Payment.Propose"/>);
     /// null when it will not choose (only a source that is sacrificed can
     /// pay, #3683), and the player makes their own.</summary>
@@ -187,6 +219,15 @@ public sealed class PaymentRequest
         AutoPayAvailable
         || (UnpayableGoesToPayment && (Cost.ManaToPay.PhyrexianPips.Count > 0 || !Payment.IsPayable(Cost, Context)));
 }
+
+/// <summary>CR 601.2h — a choice between floating units
+/// (<see cref="PaymentRequest.FloatingChoice"/>). A plan that spends only
+/// <see cref="Units"/> and pays exactly one entry of <see cref="Costs"/> pays.</summary>
+/// <param name="Units">Each kind of floating unit that may be spent on this cost.</param>
+/// <param name="Costs">Each way to pay the cost with them, as its symbols.</param>
+public sealed record FloatingManaChoice(
+    IReadOnlyList<ManaUnit> Units,
+    IReadOnlyList<IReadOnlyList<CostSymbol>> Costs);
 
 /// <summary>
 /// The answer to a <see cref="PaymentRequest"/>.
