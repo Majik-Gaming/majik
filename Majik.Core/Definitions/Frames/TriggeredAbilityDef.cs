@@ -595,7 +595,16 @@ public sealed record TriggeredAbilityDef : FrameDef
     /// <summary>The intervening "if" (CR 603.4): "When [event], if [condition], [effect]". The ability triggers only if it holds as
     /// the event happens, and does nothing on resolution if it no longer does. One slot of the frame, asked through the one
     /// engine check (<see cref="TriggeredAbility.InterveningIf"/>); an "if" later in the effect is not this one (CR 608.2c).</summary>
-    public ConditionDef? If { get; init; }
+    public ConditionDef? If
+    {
+        get => _if;
+        init => _if = value is ConditionDef.TreasureManaSpentOnTriggeringSpell
+            && When is not (TriggerDef.SpellCast or TriggerDef.SpellCastFromHand)
+                ? throw new ArgumentException("The mana spent on the triggering spell requires a cast trigger.", nameof(value))
+                : value;
+    }
+
+    private readonly ConditionDef? _if;
 
     /// <summary>The controller can choose to perform the instruction as the trigger resolves (CR 603.5).</summary>
     public bool Optional { get; init; }
