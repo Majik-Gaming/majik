@@ -10,17 +10,25 @@ namespace Majik.Core.Definitions;
 
 /// <summary>
 /// CR 714.2. One printed chapter line of a Saga: the chapter numbers it names ("I, II —" is a chapter ability
-/// for each, CR 714.2c), the line as printed, and the effect and targets read from it. A line whose effect is
-/// not read has none: each of its chapters is on the card as an unread chapter, which refuses the card.
+/// for each, CR 714.2c) and the effect and targets read from it. A read line keeps no printed text: the effect says
+/// it, with <see cref="PrintedReference"/> for the words it calls its Saga by. A line whose effect is not read keeps
+/// its text instead: each of its chapters is on the card as an unread chapter, which refuses the card.
 /// A face's final chapter number is the greatest its lines name (<see cref="FaceDef.FinalChapter"/>).
 /// </summary>
 public sealed record ChapterDef : FrameDef
 {
-    public ChapterDef(Seq<int> chapters, string text, EffectDef? effect = null, Seq<TargetSpec> targets = default)
+    /// <summary>A line whose effect is not read, as printed.</summary>
+    public ChapterDef(Seq<int> chapters, string text)
+        : this(chapters, text, effect: null, targets: default) => ArgumentException.ThrowIfNullOrWhiteSpace(text);
+
+    /// <summary>A line whose effect is read.</summary>
+    public ChapterDef(Seq<int> chapters, EffectDef effect, Seq<TargetSpec> targets = default)
+        : this(chapters, text: null, effect, targets) => ArgumentNullException.ThrowIfNull(effect);
+
+    private ChapterDef(Seq<int> chapters, string? text, EffectDef? effect, Seq<TargetSpec> targets)
     {
         if (chapters.Count == 0 || chapters.Any(number => number < 1))
             throw new ArgumentException("A chapter line names at least one chapter, counted from I.", nameof(chapters));
-        ArgumentException.ThrowIfNullOrWhiteSpace(text);
         DefinitionTargets.RefuseRuntimeBound(targets);
         Chapters = chapters;
         Text = text;
@@ -30,7 +38,11 @@ public sealed record ChapterDef : FrameDef
 
     public Seq<int> Chapters { get; }
 
-    public string Text { get; }
+    /// <summary>The line as printed, for a line whose effect is not read; else null.</summary>
+    public string? Text { get; }
+
+    /// <summary>The words the line calls its Saga by ("This Saga", CR 201.5), when it names it.</summary>
+    public string? PrintedReference { get; init; }
 
     public EffectDef? Effect { get; }
 
@@ -45,7 +57,7 @@ public sealed record ChapterDef : FrameDef
             // A card that is not built as a permanent (a sorcery with a Saga back) cannot run a chapter.
             if (Effect is null || context.Card is not Permanent saga)
             {
-                context.Add(new UnreadSagaChapter(number, Text));
+                context.Add(new UnreadSagaChapter(number, Text ?? $"{LabelOf(Chapters)} — (this card cannot run it)"));
                 continue;
             }
             context.Add(Build(saga, context.Owner, number, restored: null));

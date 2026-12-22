@@ -39,17 +39,11 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
             ? new LineReading(Name, Parameters(frame), self) : null;
     }
 
-    // What the line prints where the rendered line has the mark; null for a line that has none.
+    // The mark stands for exactly what the line prints there; a line with no mark is printed as rendered.
     private static bool TrySelf(string rendered, string printed, out string? self)
     {
-        self = null;
-        var at = rendered.IndexOf(SelfReference.Mark, StringComparison.Ordinal);
-        if (at < 0) return rendered == printed;
-        var tail = rendered.Length - at - SelfReference.Mark.Length;
-        if (printed.Length <= at + tail || !printed.StartsWith(rendered[..at], StringComparison.Ordinal)
-            || !printed.EndsWith(rendered[^tail..], StringComparison.Ordinal)) return false;
-        self = printed[at..^tail];
-        return true;
+        self = ChapterFrameFamily.ReferenceIn(rendered, printed);
+        return rendered.Contains(SelfReference.Mark, StringComparison.Ordinal) ? self is not null : rendered == printed;
     }
 
     // A Saga of its one face that is not a creature (the creature Sagas come later).
@@ -74,16 +68,17 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         if (parts.Length != 2 || ChapterDef.TryNumbersOf(parts[0].Replace("+", ", ", StringComparison.Ordinal)) is not { } chapters
             || Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect,
                 new Phrase(parts[1].Replace("; ", ", ", StringComparison.Ordinal), null)) is not { } effect) return null;
-        var frame = new ChapterDef(chapters, "chapter", effect);
+        var frame = new ChapterDef(chapters, effect) { PrintedReference = reading.Self };
         if (!IsProved(frame) || Parameters(frame) != reading.Parameters) return null;
-        var text = Render(frame);
         // The line has the self-reference exactly when the reading says what it prints as.
-        if (text.Contains(SelfReference.Mark, StringComparison.Ordinal) != (reading.Self is not null)) return null;
-        return new ChapterDef(chapters,
-            reading.Self is { } self ? text.Replace(SelfReference.Mark, self, StringComparison.Ordinal) : text, effect);
+        return Render(frame).Contains(SelfReference.Mark, StringComparison.Ordinal) == (reading.Self is not null) ? frame : null;
     }
 
-    protected override string? PrintLine(LineReading reading) => NodeOf(reading)?.Text;
+    // The printed line of a read chapter, with the words it calls its Saga by.
+    private static string Print(ChapterDef frame) => Render(frame) is var line && frame.PrintedReference is { } self
+        ? line.Replace(SelfReference.Mark, self, StringComparison.Ordinal) : line;
+
+    protected override string? PrintLine(LineReading reading) => NodeOf(reading) is { } frame ? Print(frame) : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         NodeOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
@@ -104,14 +99,12 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
         var writer = new DefinitionSourceWriter(cardName);
         return frame.Effect!.SourceIn(writer) is { } effect
             ? AbilitySourceCall.Needing(
-                $"WithAbility(new ChapterDef(Seq.Of({string.Join(", ", frame.Chapters.Select(n => DefinitionLiterals.Number(n)))}), "
-                    + $"{DefinitionLiterals.Literal(frame.Text)}, {effect}))",
+                $"WithAbility(new ChapterDef(Seq.Of({string.Join(", ", frame.Chapters.Select(n => DefinitionLiterals.Number(n)))}), {effect})"
+                    + (frame.PrintedReference is { } self ? $" {{ PrintedReference = {writer.Self(self)} }}" : "") + ")",
                 [.. writer.Namespaces.Union(["Majik.Core.Definitions"])])
             : null;
     }
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
-        ability is ChapterDef frame && IsProved(frame)
-            ? Render(frame) is var line && line.Contains(SelfReference.Mark, StringComparison.Ordinal) ? frame.Text : line
-            : null;
+        ability is ChapterDef frame && IsProved(frame) ? Print(frame) : null;
 }

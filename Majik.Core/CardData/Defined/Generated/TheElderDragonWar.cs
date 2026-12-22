@@ -15,7 +15,7 @@ public static partial class TheElderDragonWar
     public static CardDefinition Definition { get; } = CardDefinition.Enchantment(CardName, "{2}{R}{R}")
         .WithSubtypes(CardSubtype.Saga)
         .WithAbility(new ReadAheadDef())
-        .WithAbility(new ChapterDef(Seq.Of(1), "I — This Saga deals 2 damage to each creature and each opponent.", new EffectDef.DealDamage(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), distributive: true), new QuantityDef.Fixed(2)) { Players = DamagedPlayers.Opponents, PrintedSource = "~" }))
-        .WithAbility(new ChapterDef(Seq.Of(2), "II — Discard any number of cards, then draw that many cards.", new EffectDef.DiscardThenDrawThatMany()))
-        .WithAbility(new ChapterDef(Seq.Of(3), "III — Create a 4/4 red Dragon creature token with flying.", new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, ManaColor.Red, Seq.Of(CardSubtype.Dragon), Seq.Of("Flying"))));
+        .WithAbility(new ChapterDef(Seq.Of(1), new EffectDef.DealDamage(new Affected.Each(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), distributive: true), new QuantityDef.Fixed(2)) { Players = DamagedPlayers.Opponents, PrintedSource = "~" }) { PrintedReference = "This Saga" })
+        .WithAbility(new ChapterDef(Seq.Of(2), new EffectDef.DiscardThenDrawThatMany()))
+        .WithAbility(new ChapterDef(Seq.Of(3), new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 4, 4, ManaColor.Red, Seq.Of(CardSubtype.Dragon), Seq.Of("Flying"))));
 }

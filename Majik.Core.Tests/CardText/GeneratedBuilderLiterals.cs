@@ -22,7 +22,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
 {
     private enum Rule
     {
-        Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, ThisObject, Keyword, Marker, PlainKeyword,
+        Refuse, SacrificeNoun, TapNoun, FlavorWord, Source, MarkedSource, ThisObject, Keyword, Marker, PlainKeyword,
         FilterKeyword, KeywordSequence, ManaSequence, SequenceItem, TargetCreature, TargetsLambda, CostsLambda,
         CardMana, ManaCost, ManaOutput, PrintedTokenName, VoteSequence, VoteWord,
     }
@@ -118,6 +118,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value),
+            Rule.MarkedSource => value == SelfReference.Mark || SourceReference(literal, value) || TokenSelfReference(literal, value),
             Rule.ThisObject => value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value),
             Rule.Keyword => IsPlainKeyword(value) || IsProtection(value),
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
@@ -219,7 +220,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         return member.Identifier.ValueText switch
         {
             nameof(TriggeredAbilityDef.Word) when NamesType(owner.Type, typeof(TriggeredAbilityDef)) => Rule.FlavorWord,
-            nameof(EffectDef.DealDamage.PrintedSource) when NamesType(owner.Type, typeof(EffectDef.DealDamage)) => Rule.Source,
+            // A group-damage instruction read from marked words keeps the mark, which is no printed text.
+            nameof(EffectDef.DealDamage.PrintedSource) when NamesType(owner.Type, typeof(EffectDef.DealDamage)) => Rule.MarkedSource,
+            nameof(ChapterDef.PrintedReference) when NamesType(owner.Type, typeof(ChapterDef)) => Rule.Source,
             _ => Rule.Refuse,
         };
     }
