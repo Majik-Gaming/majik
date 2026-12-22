@@ -419,7 +419,7 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
         FamilyRegistry.LineFamilies.Select(f => f.Name).Should().OnlyHaveUniqueItems();
         foreach (var family in FamilyRegistry.LineFamilies)
         {
-            if (family.ReadsNoLineYet) family.All().Should().BeEmpty($"{family.Name} reads no line yet");
+            if (family.ClaimsNoCardYet) family.All().Should().BeEmpty($"{family.Name} claims no card yet");
             else family.All().Should().NotBeEmpty($"{family.Name} reads at least one card");
             family.Claims().Select(c => c.Item1.Card).Distinct()
                 .Should().BeEquivalentTo(family.PlayedCards(), family.Name).And.NotIntersectWith(family.NotYet().Keys);

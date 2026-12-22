@@ -17,7 +17,7 @@ public sealed class PayAndTapToSurveilFamily() : WholeLineFamily("pay-and-tap-to
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
-        if (card is null || !card.TypeLine.Split('—')[0].Contains("Land", StringComparison.Ordinal)) return null;
+        if (card is null || !LineText.BeforeDash(card.TypeLine).Contains("Land", StringComparison.Ordinal)) return null;
         if (Shape.Match(text) is not { Success: true } m) return null;
         if (int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) > KeywordActionFamilies.Get(KeywordActionFamilies.Surveil).MaxAmount) return null;
         return new LineReading(Name, LineText.Letters(m.Groups[1].Value) + ";" + m.Groups[2].Value);
