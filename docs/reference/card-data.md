@@ -127,11 +127,6 @@ and solved belong to the permanent: neither is copied, and a new object has
 neither. A line or condition the grammar cannot read refuses the card (#5544).
 A section cannot hold a static or replacement ability yet (#5544).
 
-`line.chapter` claims a chapter only for an effect with a game in a chapter
-(`EffectDef.HasChapterGame`): fixed creature tokens, the Saga's damage to each
-creature and each opponent, and "discard any number of cards, then draw that
-many cards". The last counts the cards really discarded (CR 614.6).
-
 Lore is a named counter kind. EntryCounters adds it to the incoming Saga
 through the ordinary counter replacements (CR 122.6, 714.3a). Precombat main
 adds it through CountersService as a turn-based action (CR 714.3b). Chapter

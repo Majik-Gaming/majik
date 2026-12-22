@@ -33,5 +33,5 @@ public static class DiscardForDrawPolicy
 
     private static bool IsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land);
 
-    private static int ManaValue(ICard card) => ValueObjects.ManaCost.Parse(card.ManaCost ?? "").TotalValue;
+    private static int ManaValue(ICard card) => ValueObjects.ManaCost.Parse(card.ManaCost ?? "").CheapestTotal;
 }
