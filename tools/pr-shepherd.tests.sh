@@ -4900,8 +4900,8 @@ chmod +x "$T/bin/commander"
 MAIN_A=$(printf 'a%.0s' {1..40}) MAIN_B=$(printf 'b%.0s' {1..40})
 # started <count> — waits a moment for the detached command, then compares
 started() {
-    local try
-    for try in 1 2 3 4 5 6 7 8 9 10; do
+    local _
+    for _ in {1..10}; do
         (($(cat "$T/commander-calls" 2>/dev/null | wc -l) < $1)) || break
         sleep 0.5
     done
@@ -4943,7 +4943,7 @@ reset_refresh
 mkdir "$T/fixtures"
 touch "$T/commander-slow"
 world '[]' "$MAIN_A"
-echo 'kill -9 "$PPID"' >"$FAKE_GH/on-sleep/1"
+echo "kill -9 \"\$PPID\"" >"$FAKE_GH/on-sleep/1"
 loop 3
 check "the loop was killed with a refresh running" started 1
 rm "$FAKE_GH/on-sleep/1"
