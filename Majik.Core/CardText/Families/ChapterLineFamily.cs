@@ -28,9 +28,6 @@ public sealed class ChapterLineFamily : WholeLineFamily, IAbilitySourceWriter
 
     protected override bool ReadsChapters => true;
 
-    /// <summary>No pool Saga has every chapter read yet, so no game of a card plays a line. The first pool card that does makes the claim guard ask for this to go.</summary>
-    public override bool ClaimsNoCardYet => true;
-
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (printed.Face is not null || !IsEnchantmentSaga(card)

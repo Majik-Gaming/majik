@@ -1,6 +1,8 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Sagas;
 using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Players.Agents;
 
@@ -41,15 +43,23 @@ public sealed record ChapterDef : FrameDef
         foreach (var number in Chapters)
         {
             // A card that is not built as a permanent (a sorcery with a Saga back) cannot run a chapter.
-            if (Effect is not { } effect || context.Card is not Permanent saga)
+            if (Effect is null || context.Card is not Permanent saga)
             {
                 context.Add(new UnreadSagaChapter(number, Text));
                 continue;
             }
-            context.Add(SagaState.Chapter(saga, context.Owner, number,
-                (_, resolution) => effect.Resolve(new EffectContext(resolution, saga)),
-                Targets.Select(spec => TargetRequest.For(spec, effect))));
+            context.Add(Build(saga, context.Owner, number, restored: null));
         }
+    }
+
+    /// <summary>The ability of one chapter of this line, for <paramref name="saga"/>. With <paramref name="restored"/>,
+    /// it is the firing a copy of the game carries, with the identity that firing had (CR 714.2, 603.3).</summary>
+    internal TriggeredAbility Build(Permanent saga, Player owner, int number, TriggerIdentity? restored)
+    {
+        var effect = Effect ?? throw new InvalidOperationException("An unread chapter has no ability to build.");
+        return (TriggeredAbility)SagaState.Chapter(saga, owner, number,
+            (_, resolution) => effect.Resolve(new EffectContext(resolution, saga)),
+            Targets.Select(spec => TargetRequest.For(spec, effect)), restored, TriggerProgram.OfChapter(this, number));
     }
 
     /// <summary>The numbers a chapter symbol list names, "I, II" (CR 714.2a).</summary>

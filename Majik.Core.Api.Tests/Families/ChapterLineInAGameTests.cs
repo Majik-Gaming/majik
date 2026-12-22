@@ -28,8 +28,8 @@ using static Majik.Core.Api.Tests.Families.ChapterSagaGame;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The chapter frame and its family in real games of generated Sagas, and the claims of the reading. No pool Saga has
-/// every chapter proved yet, so no card is claimed and no per-card game runs.
+/// The chapter frame and its family in real games of generated Sagas, and the claims of the reading. The games of the
+/// claimed pool cards are each card's own (<c>ElderDragonWarInAGameTests</c>).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -401,14 +401,14 @@ public sealed class ChapterLineInAGameTests
         StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount).Should().Be(fingerprint);
     }
 
-    [Fact(Skip = "Blocked by https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=351592412: a copy of the game cannot restore a chapter trigger on the stack.")]
+    [Fact]
     public async Task AChapterOnTheStackResolvesInAForkOfTheGame()
     {
         using var table = new PlacedTable(Chapters, seats: 2);
         await table.StartAsync();
         var live = table.Facade;
 
-        var fork = SandboxGame.From(live.Seats, new GameRandom(1), _ => new ScriptedAgent(), live.Game.Services.Stack,
+        var fork = SandboxGame.From(live.Seats, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true }, live.Game.Services.Stack,
             live.Game.Services.TurnState, live.Game.Services.Cards);
         using (fork.UncheckedDriver.Open()) await fork.UncheckedDriver.PriorityRoundAsync();
 

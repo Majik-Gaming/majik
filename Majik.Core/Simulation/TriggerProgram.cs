@@ -109,6 +109,9 @@ internal abstract record TriggerProgram
     internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame, OptionalTriggerPrompt? prompt = null) =>
         prompt is { } question ? new OptionalFrameProgram(frame, question) : new FrameProgram(frame);
 
+    /// <summary>The program of one chapter of a definition's chapter line (CR 714.2): the line and the number.</summary>
+    internal static TriggerProgram OfChapter(Definitions.ChapterDef chapter, int number) => new ChapterProgram(chapter, number);
+
     /// <summary>The program of a line of a card's text, "[When], [effect]" (<see cref="CardData.OracleTriggeredAbilityBinder"/>):
     /// the shape the binder read it as and the effect text after the comma, with the "you may" question the card's
     /// text gives it, when it does (<see cref="CardData.OptionalTriggerBinder"/>). Never an object of a game.</summary>
@@ -214,6 +217,18 @@ internal abstract record TriggerProgram
                 _ => KeywordTriggers.Build(Keyword, (Permanent)bearer, builtFor, Value, restored),
             };
         }
+    }
+
+    /// <summary>A definition's chapter ability (CR 714.2): the line is the whole of it, so the same chapter built over
+    /// the copy's Saga is the same ability. A line with targets is not restored: no game proves one yet.</summary>
+    internal sealed record ChapterProgram(Definitions.ChapterDef Chapter, int Number) : TriggerProgram
+    {
+        internal override bool CanBuild => Chapter.Targets.Count == 0;
+        internal override int Targets => 0;
+
+        internal override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
+            Chapter.Build((Permanent)bearer, builtFor, Number,
+                identity ?? throw new ArgumentNullException(nameof(identity)));
     }
 
     internal sealed record OffspringProgram(Costs.OffspringPayment Payment) : TriggerProgram

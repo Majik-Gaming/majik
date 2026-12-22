@@ -1,0 +1,11 @@
+# The Elder Dragon War: the first playable printed Saga, and a chapter in a copy of the game (Project 348736817).
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ElderDragonWarInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.ChapterLineInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/CardData/Sagas/SagaState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ElderDragonWarInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/CardData/Sagas/SagaState.cs	Majik.Core.Api.Tests	class	Families.ChapterLineInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/Definitions/Frames/ChapterDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ElderDragonWarInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/Definitions/Frames/ChapterDef.cs	Majik.Core.Api.Tests	class	Families.ChapterLineInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/CardData/Defined/Generated/TheElderDragonWar.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ElderDragonWarInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/CardData/Defined/Generated/TheElderDragonWar.cs	Majik.Core.Tests	class	Multiplayer.ElderDragonWarThreeSeatTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/CardText/Families/ChapterLineFamily.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/CardText/Families/ReadAheadFamily.cs	Majik.Core.Api.Tests	class	Families.ReadAheadProofTests	-	Project item 348736817: The Elder Dragon War (CR 714)
