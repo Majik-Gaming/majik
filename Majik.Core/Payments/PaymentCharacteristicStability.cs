@@ -270,7 +270,7 @@ internal static class PaymentCharacteristicStability
                 };
                 // A granted static ability may write on a different object (CR 611.3a).
                 foreach (var part in definition.Parts)
-                    writes |= (affectsCard ? part.Changes : CharacteristicSet.None) | GrantedWrites(part);
+                    writes |= (affectsCard ? WritesToBearer(part) : CharacteristicSet.None) | GrantedWrites(part);
             }
             return writes;
         }
@@ -336,9 +336,17 @@ internal static class PaymentCharacteristicStability
         _ => [],
     };
 
-    private static bool OnlyGivesActivated(ContinuousEffectDef definition) => definition.Parts.All(part =>
+    private static bool OnlyGivesActivated(ContinuousEffectDef definition) => definition.Parts.All(OnlyGivesActivated);
+
+    private static bool OnlyGivesActivated(LayerPart part) =>
         part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
-        && add.Added.All(ability => ability is AbilityDef.Activated or Definitions.TapManaDef));
+        && add.Added.All(ability => ability is AbilityDef.Activated or Definitions.TapManaDef);
+
+    // The fields a candidate's exclusion must assume can change. An ability write
+    // is one of them because an ability such as changeling gives subtypes; an
+    // activated or mana ability gives none.
+    private static CharacteristicSet WritesToBearer(LayerPart part) =>
+        OnlyGivesActivated(part) ? part.Changes & ~CharacteristicSet.Abilities : part.Changes;
 
     private static CharacteristicSet GrantedWrites(LayerPart part) => StaticAbilitiesOf(part)
         .SelectMany(ability => ability.Effect.Parts)
