@@ -34,6 +34,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     private const string Have = " have ";
     private const string And = " and have ";
     private const string Comma = "%2C";
+    private const CharacteristicSet Unframed =
+        CharacteristicSet.Abilities | CharacteristicSet.Power | CharacteristicSet.Toughness;
 
     [GeneratedRegex(@"^(?<power>[+-]\d{1,3})/(?<toughness>[+-]\d{1,3})$", RegexOptions.CultureInvariant)]
     private static partial Regex Change();
@@ -139,6 +141,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     {
         if (Parse(reading.Parameters) is not { } parts
             || AffectedGroupFamily.ReadDeclarationGroup(parts.Subject) is not { } group
+            // No frame applies an ability change to a group chosen by its abilities, power or toughness (CR 613.8, #3890, #4592).
+            || (group.Filter.Reads & Unframed) != 0
             || QuotedAbility.Read(parts.Quote, Bearer(group.Filter)) is not TriggeredAbilityDef trigger) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), trigger];
         List<LayerPart> layers = [];

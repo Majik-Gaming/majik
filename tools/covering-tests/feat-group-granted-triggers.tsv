@@ -6,3 +6,5 @@ Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.
 Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Tests	class	Definitions.GroupGrantedTriggerDefinitionTests	-	Project item 351694901: a static ability that gives a quoted trigger (CR 611.3a, 613.1f)
 Majik.Core/Layers/Legacy/ManaCharacteristics.cs	Majik.Core.Tests	class	Layers.GrantedTriggerPaymentUncertaintyTests	-	Project item 351694901: a static ability that gives a quoted trigger (CR 611.3a, 613.1f)
 Majik.Core/CardText/QuotedAbility.cs	Majik.Core.Api.Tests	class	Families.StaticGrantProofTests	-	Project item 351694901: a static ability that gives a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.StaticGrantFamilyTests	-	Project item 351694901: a static ability that gives a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Tests	class	Definitions.GroupGrantedTriggerForkTests	-	Project item 351694901: a static ability that gives a quoted trigger (CR 611.3a, 613.1f)

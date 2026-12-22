@@ -341,6 +341,160 @@ public sealed class GroupGrantedTriggerInAGameTests
         Assert.Equal(expected, firings.Count);
     }
 
+    // CR 603.3a, 603.10a: the player who controlled the bearer as it died controls the trigger, not its owner.
+    [Fact]
+    public async Task AGrantedDiesTriggerBelongsToTheLastControllerOfTheBearer()
+    {
+        var table = LiveTable.Create(new Seat(), new Seat(Battlefield: ["Memnite"]), new Seat());
+        using var facade = table.Facade;
+        Built(table, table.Carol, Granter("Fixture Mourner",
+            Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other),
+            new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)))));
+        var memnite = Find(table, table.Bob, "Memnite");
+        facade.Game.Services.Effects.Register(ControlEffects.Gain(memnite, table.Alice));
+        var firings = Firings(table);
+
+        await table.RunAsync(table.InMain(() =>
+        {
+            facade.Zones.MoveCardTo(memnite, ZoneType.Graveyard);
+            return null;
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.Same(table.Bob, memnite.Owner);
+        Assert.Equal([(memnite, table.Alice)], firings);
+    }
+
+    // CR 611.3a: "you control" follows the granter. It changes sides after attackers are declared and before damage.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AGranterThatChangesControllerBeforeDamageServesItsNewControllersCreatures(bool attackerGains)
+    {
+        const string adjutant = "Co-Option Adjutant";
+        var table = LiveTable.Create(new Seat(Battlefield: attackerGains ? ["Memnite"] : ["Memnite", adjutant]),
+            new Seat(Battlefield: attackerGains ? ["Memnite", adjutant] : ["Memnite"]));
+        using var facade = table.Facade;
+        var granter = Find(table, attackerGains ? table.Bob : table.Alice, adjutant);
+        var mine = Find(table, table.Alice, "Memnite");
+        var theirs = Find(table, table.Bob, "Memnite");
+        table.Attack.Add(mine.InstanceId);
+        var firings = Firings(table);
+
+        await table.RunAsync(table.InStep(StepStateType.DeclareAttackers, () =>
+        {
+            facade.Game.Services.Effects.Register(ControlEffects.Gain(granter, attackerGains ? table.Alice : table.Bob));
+            return null;
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(19, table.Bob.LifeTotal);
+        Assert.Equal(attackerGains ? [(mine, table.Alice)] : [], firings);
+        Assert.Equal(attackerGains ? 1 : 0, mine.Abilities.OfType<Majik.Core.Abilities.ITriggeredAbility>().Count());
+        Assert.Equal(attackerGains ? 0 : 1, theirs.Abilities.OfType<Majik.Core.Abilities.ITriggeredAbility>().Count());
+    }
+
+    // CR 611.3a: a Sliver that enters later is in the group; a stolen one follows its controller's Sliver.
+    [Fact]
+    public async Task ALaterSliverHasTheTriggerOnlyWhileTheGrantersControllerControlsIt()
+    {
+        var table = LiveTable.Create(new Seat(Hand: ["Metallic Sliver"], Battlefield: ["Capricious Sliver"]), new Seat());
+        using var facade = table.Facade;
+        var sliver = (Permanent)table.In(table.Alice, ZoneType.Hand, "Metallic Sliver");
+        var had = new List<int>();
+        void Note() => had.Add(sliver.Abilities.OfType<Majik.Core.Abilities.ITriggeredAbility>().Count());
+
+        await table.RunAsync(table.InMain(() =>
+        {
+            var effects = facade.Game.Services.Effects;
+            Note();
+            facade.Zones.MoveCardTo(sliver, ZoneType.Battlefield);
+            Note();
+            var theft = ControlEffects.Gain(sliver, table.Bob);
+            effects.Register(theft);
+            Note();
+            effects.Unregister(theft);
+            Note();
+            return null;
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.Equal([0, 1, 0, 1], had);
+    }
+
+    // CR 510.2, 603.2c: three Slivers hit at once; each of the three triggers grows its own bearer.
+    [Fact]
+    public async Task ThreeSliversThatHitTogetherEachGrow()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Tempered Sliver", "Metallic Sliver", "Metallic Sliver"]), new Seat());
+        using var facade = table.Facade;
+        var slivers = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().ToList();
+        table.Attack.AddRange(slivers.Select(s => s.InstanceId));
+        var firings = Firings(table);
+
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(3, slivers.Count);
+        Assert.Equal(16, table.Bob.LifeTotal);
+        Assert.Equal(3, firings.Distinct().Count());
+        Assert.All(slivers, s => Assert.Equal(1, s.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne)));
+    }
+
+    // CR 603.3a, 611.3a: a plain Sliver's hit exiles its controller's card, which that player can then play this turn.
+    [Fact]
+    public async Task ASliverThatHitsLetsItsControllerPlayTheExiledCard()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Capricious Sliver", "Metallic Sliver"],
+            Library: ["Forest", "Forest", "Forest"]), new Seat());
+        using var facade = table.Facade;
+        table.Attack.Add(Find(table, table.Alice, "Metallic Sliver").InstanceId);
+        ICard? exiled = null;
+
+        await table.RunAsync(table.InStep(StepStateType.PostCombatMain, () =>
+        {
+            exiled = Assert.Single(table.Alice.Zones.Exile.GetCards());
+            return new PlayLandCommand(exiled.InstanceId);
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(exiled);
+        Assert.Contains(exiled, table.Alice.Zones.Battlefield.GetCards());
+    }
+
+    // CR 109.5, 301.5: the attached permanent has the trigger, and its controller, not the Equipment's, draws.
+    [Fact]
+    public async Task TheAttachedPermanentHasTheTriggerForItsOwnControllerWhileAttached()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Memnite"]), new Seat(Battlefield: ["Memnite"]));
+        using var facade = table.Facade;
+        var (mine, theirs) = (Find(table, table.Alice, "Memnite"), Find(table, table.Bob, "Memnite"));
+        var equipment = Built(table, table.Bob, CardDefinition.Artifact("Fixture Banner", "{1}")
+            .WithSubtype(CardSubtype.Equipment)
+            .WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo,
+                [new LayerPart.PtModify(PtFormula.Of(1, 1)), new LayerPart.Abilities(AbilityChange.Add(AttackDraw()))])))
+            .Build());
+        equipment.AttachTo(theirs);
+        table.Attack.Add(mine.InstanceId);
+        var firings = Firings(table);
+        var had = new List<(int Mine, int Theirs)>();
+        void Note() => had.Add((mine.Abilities.OfType<Majik.Core.Abilities.ITriggeredAbility>().Count(),
+            theirs.Abilities.OfType<Majik.Core.Abilities.ITriggeredAbility>().Count()));
+
+        await table.RunAsync(table.InMain(() =>
+        {
+            Note();
+            equipment.AttachTo(mine);
+            Note();
+            return null;
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.Equal([(0, 1), (1, 0)], had);
+        Assert.Equal([(mine, table.Alice)], firings);
+        Assert.Equal(18, table.Bob.LifeTotal);
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

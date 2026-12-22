@@ -21,9 +21,11 @@ public sealed class GrantedTriggerPaymentUncertaintyTests
         new EffectDef.Draw(new QuantityDef.Fixed(1)));
 
     [Theory]
-    [InlineData(false)]
-    [InlineData(true)]
-    public void AGroupGrantedTriggerLeavesAManaCreaturesAbilitiesAndHasteKnown(bool granted)
+    [InlineData("nothing", true, true)]
+    [InlineData("trigger", true, true)]
+    [InlineData("haste and trigger", true, false)] // CR 702.10: the haste of the same grant stays in doubt.
+    [InlineData("trigger and activated", false, false)] // CR 605.1a: an activated ability could be a mana ability.
+    public void AGroupGrantLeavesInDoubtOnlyWhatItCouldGive(string given, bool abilitiesKnown, bool hasteKnown)
     {
         using var game = new TestGame();
         var elf = (Permanent)game.Place(game.Alice, "Llanowar Elves");
@@ -31,15 +33,32 @@ public sealed class GrantedTriggerPaymentUncertaintyTests
         // Which permanents are creatures is in doubt, so whether the grant reaches the Elf is too.
         var opaque = new ManaCharacteristics.Effect(Selector.Permanents(ObjectFilter.Any), lord.Ref, game.Alice.Ref, null,
             Sublayer.Type, CharacteristicSet.Types, CharacteristicSet.None, Opaque: true);
-        if (granted)
+        AbilityDef[] added = given switch
+        {
+            "trigger" => [Draws],
+            "haste and trigger" => [new AbilityDef.Keyword("Haste"), Draws],
+            "trigger and activated" => [Draws, new AbilityDef.Activated("{T}: Add {G}.")],
+            _ => [],
+        };
+        if (added.Length > 0)
             game.Services.Effects.Register(new DefinedStaticEffect(
                 ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
-                    new LayerPart.Abilities(new AbilityChange.AddAbilities([Draws]))), Layer.Abilities, lord,
+                    new LayerPart.Abilities(new AbilityChange.AddAbilities([.. added]))), Layer.Abilities, lord,
                 grant: new AbilityGrant(GrantedAbility.Triggered(Draws))));
 
         var payment = new ManaCharacteristics(LegacyBoard.Capture(game.Game), Sublayer.Abilities, [opaque]);
 
-        payment.AbilityIsKnown(elf.Ref, ManaCharacteristics.AbilityUncertainty.NonKeyword).Should().BeTrue();
-        payment.AbilityIsKnown(elf.Ref, ManaCharacteristics.AbilityUncertainty.Haste).Should().BeTrue();
+        payment.AbilityIsKnown(elf.Ref, ManaCharacteristics.AbilityUncertainty.NonKeyword).Should().Be(abilitiesKnown);
+        payment.AbilityIsKnown(elf.Ref, ManaCharacteristics.AbilityUncertainty.Haste).Should().Be(hasteKnown);
+    }
+
+    // CR 605.1b: a granted trigger is a mana ability only if the frame builds one. None does, whatever its effect is.
+    [Fact]
+    public void ADefinitionTriggerIsNeverBuiltAsAManaAbility()
+    {
+        using var game = new TestGame();
+        var elf = (Permanent)game.Place(game.Alice, "Llanowar Elves");
+
+        Draws.Build(elf, game.Alice).Should().BeOfType<Majik.Core.Abilities.TriggeredAbility>();
     }
 }
