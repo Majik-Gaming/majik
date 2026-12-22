@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   Creature card with mana value ≤ X (CR 701.19a; CR 202.3b mana value
 ///   from the printed cost; CR 105.2a colour derived from the mana cost
 ///   pips via <see cref="CardColors.GetColors"/>). Routed through
-///   <see cref="ZoneService.MoveCard"/> when a live service is supplied
+///   <see cref="ZoneService.MoveCardAsync"/> when a live service is supplied
 ///   so the tutored permanent publishes
 ///   <see cref="Majik.Core.Events.CardMovedEvent"/> and ETB triggers fire
 ///   (CR 603.6a — mirrors ChordOfCallingFactory / EldritchEvolutionFactory
@@ -159,8 +159,9 @@ public static class GreenSunsZenithFactory
                         {
                             if (effectiveZones != null)
                             {
-                                effectiveZones.MoveCard(
-                                    pick, ZoneType.Library, ZoneType.Battlefield, caster);
+                                // CR 614.12 — the awaited move, so a choice made as it enters is asked.
+                                await effectiveZones.MoveCardAsync(
+                                    pick, ZoneType.Library, ZoneType.Battlefield, ctx, caster).ConfigureAwait(false);
                             }
                             else
                             {

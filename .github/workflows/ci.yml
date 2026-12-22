@@ -56,6 +56,9 @@ jobs:
   # tests 3.5-5 min, the script checks then run here 2-3 min), api-tests (rest)
   # up to 95% of 15. The engine tests are split in two by top-level namespace
   # (engine-mechanics, engine) and api-tests (rest) in two (catalog, rest).
+  # engine-mechanics then reached its limit again: core-tests has six legs
+  # (the payment searches, which are CPU bound, in two of their own, engine
+  # namespaces spread over the legs with time to spare).
   # .github/workflows/ci-slow-legs.yml finds a leg over 70% on main, and
   # build-test's summary says which leg a time limit ended.
 
@@ -178,8 +181,10 @@ jobs:
   core-tests:
     name: core-tests (${{ matrix.shard }})
     outputs:
-      factories: ${{ steps.passed.outputs.factories }}
+      definitions: ${{ steps.passed.outputs.definitions }}
       card-data: ${{ steps.passed.outputs.card-data }}
+      payment-search: ${{ steps.passed.outputs.payment-search }}
+      costs: ${{ steps.passed.outputs.costs }}
       engine-mechanics: ${{ steps.passed.outputs.engine-mechanics }}
       engine: ${{ steps.passed.outputs.engine }}
     runs-on: ubuntu-latest
@@ -189,7 +194,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [factories, card-data, engine-mechanics, engine]
+        shard: [definitions, card-data, payment-search, costs, engine-mechanics, engine]
     permissions:
       contents: read
     steps:
@@ -220,7 +225,7 @@ jobs:
         run: dotnet build Majik.Core.Tests/Majik.Core.Tests.csproj --configuration Release -p:BannedApiReport=true
 
       - name: Banned-API baseline
-        if: matrix.shard == 'factories'
+        if: matrix.shard == 'definitions'
         # #5974 — check the ceiling here. The scheduled job lowers allowances.
         run: python3 scripts/banned-api-baseline.py --check
 
@@ -395,8 +400,9 @@ jobs:
         run: echo "${{ matrix.shard }}=success" >> "$GITHUB_OUTPUT"
 
   # #5270: bot-server-gate runs as legs, "tests" (whole-solution build and
-  # banned-API check, Server.Tests), "bot" (Bot.Tests but the gate, split off
-  # "tests" by #6111: it was 73% of its limit), "gate" (the full-game gate,
+  # banned-API check), "bot" (Bot.Tests but the gate, split off "tests" by
+  # #6111: it was 73% of its limit; and Server.Tests, moved from "tests" when
+  # that leg passed 70% again), "gate" (the full-game gate,
   # which builds only Majik.Bot.Tests) and the guards-* legs
   # (tools/test-slot.sh --guards). One job took 7 m 20 s of its 9 minute limit;
   # the tests and gate legs are each about half of that.
@@ -498,6 +504,10 @@ jobs:
         if: matrix.leg == 'gate' || matrix.leg == 'bot'
         run: dotnet build Majik.Bot.Tests/Majik.Bot.Tests.csproj --configuration Release
 
+      - name: Build (server tests)
+        if: matrix.leg == 'bot'
+        run: dotnet build Majik.Server.Tests/Majik.Server.Tests.csproj --configuration Release
+
       - name: Build
         if: matrix.leg == 'tests'
         # The whole solution, so a project no other job builds still fails CI
@@ -512,7 +522,7 @@ jobs:
         run: python3 scripts/banned-api-baseline.py --check
 
       - name: Test Majik.Server.Tests
-        if: matrix.leg == 'tests'
+        if: matrix.leg == 'bot'
         run: |
           dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
@@ -678,7 +688,7 @@ jobs:
           echo "API leg results: $API_RESULTS"
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
-          all_passed "$SCRIPT_RESULTS" 4 && all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
+          all_passed "$SCRIPT_RESULTS" 4 && all_passed "$CORE_RESULTS" 6 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

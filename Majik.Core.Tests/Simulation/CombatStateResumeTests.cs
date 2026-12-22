@@ -51,7 +51,7 @@ public sealed class CombatStateResumeTests
                 steps.Add(e.StepType);
         });
 
-        await sandbox.ResumeAsync(PhaseStateType.Combat, copyAlice, turnNumber: 4, maxTurns: 4, attackersDeclared: true);
+        await sandbox.ResumeAsync(PhaseStateType.Combat, copyAlice, turnNumber: 4, maxTurns: 4, within: StepStateType.DeclareBlockers, declaring: true);
 
         Assert.Equal([StepStateType.EndOfCombat, StepStateType.BeginningOfCombat, StepStateType.EndOfCombat,
             StepStateType.BeginningOfCombat, StepStateType.EndOfCombat, StepStateType.PostCombatMain,
@@ -95,7 +95,7 @@ public sealed class CombatStateResumeTests
             return new PriorityAction.CastSpell(copyGrowth, []);
         });
 
-        await sandbox.ResumeAsync(PhaseStateType.Combat, copyAlice, turnNumber: 4, maxTurns: 4, attackersDeclared: true);
+        await sandbox.ResumeAsync(PhaseStateType.Combat, copyAlice, turnNumber: 4, maxTurns: 4, within: StepStateType.DeclareBlockers, declaring: true);
 
         Assert.Empty(script.ActionsReversed);
         Assert.Equal([StepStateType.CombatDamage, StepStateType.CombatDamage, StepStateType.EndOfCombat],
@@ -147,7 +147,7 @@ public sealed class CombatStateResumeTests
 
         await sandbox.ResumeAsync(
             PhaseStateType.Combat, clonedActive, turnNumber: 4, maxTurns: 4,
-            attackersDeclared: true);
+            within: StepStateType.DeclareBlockers, declaring: true);
 
         capturedAttackers.Should().NotBeNull("the defender's block ask must be reached");
         capturedAttackers!.Select(a => a.InstanceId)
@@ -183,7 +183,7 @@ public sealed class CombatStateResumeTests
 
         await sandbox.ResumeAsync(
             PhaseStateType.Combat, sandbox.State.PlayerFor(alice), turnNumber: 4, maxTurns: 4,
-            attackersDeclared: true);
+            within: StepStateType.DeclareBlockers, declaring: true);
 
         var copyOfBob = sandbox.State.PlayerFor(bob);
         copyOfBob.LifeTotal.Should().Be(20, "the Bears attacked the planeswalker");
@@ -245,7 +245,7 @@ public sealed class CombatStateResumeTests
 
         await sandbox.ResumeAsync(
             PhaseStateType.Combat, sandbox.State.PlayerFor(alice),
-            turnNumber: 4, maxTurns: 4, attackersDeclared: true);
+            turnNumber: 4, maxTurns: 4, within: StepStateType.DeclareBlockers, declaring: true);
 
         steps.Where(s => s is >= StepStateType.BeginningOfCombat and <= StepStateType.EndOfCombat)
             .Should().Equal(StepStateType.CombatDamage, StepStateType.EndOfCombat);
@@ -267,7 +267,7 @@ public sealed class CombatStateResumeTests
 
         var result = await sandbox.ResumeAsync(
             PhaseStateType.Combat, sandbox.State.PlayerFor(alice),
-            turnNumber: 4, maxTurns: 4, attackersDeclared: true);
+            turnNumber: 4, maxTurns: 4, within: StepStateType.DeclareBlockers, declaring: true);
 
         result.Should().NotBeNull();
         sandbox.State.PlayerFor(bob).LifeTotal.Should().Be(20);

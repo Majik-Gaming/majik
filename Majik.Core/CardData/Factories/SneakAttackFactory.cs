@@ -100,7 +100,7 @@ public static class SneakAttackFactory
     /// <summary>
     /// Construct a fully-wired Sneak Attack. When
     /// <paramref name="zoneService"/> is supplied the put-from-hand move
-    /// routes through <see cref="ZoneService.MoveCard"/> so ETB triggers
+    /// routes through <see cref="ZoneService.MoveCardAsync"/> so ETB triggers
     /// on the placed creature fire (CR 603.6a). When
     /// <paramref name="triggers"/> is supplied each activation registers
     /// its own delayed end-step sacrifice trigger (CR 603.7).
@@ -216,7 +216,8 @@ public static class SneakAttackFactory
         // -------------------------------------------------------------------
         if (zoneService != null)
         {
-            zoneService.MoveCard(pick, ZoneType.Hand, ZoneType.Battlefield, controller);
+            // CR 614.12 — the awaited move, so a choice made as it enters is asked.
+            await zoneService.MoveCardAsync(pick, ZoneType.Hand, ZoneType.Battlefield, ctx, controller).ConfigureAwait(false);
         }
         else
         {

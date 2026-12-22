@@ -51,9 +51,10 @@ public sealed class SimState
     // Already materialized. Carry the hand provenance without a seed or list,
     // so a cached rollout does not deal this position a second time.
     internal static SimState FromCache(IReadOnlyList<Player> players, Player active, Player searched, ResumeCtx ctx) =>
-        new(players, active, ctx.TurnNumber, ctx.Phase, searched, attackersDeclared: ctx.AttackersDeclared)
+        new(players, active, ctx.TurnNumber, ctx.Phase, searched, step: ctx.Step, declaring: ctx.Declaring)
         {
             HasSampledHands = ctx.HasSampledHands,
+            MaterializedWorldPlayers = players,
         };
 
     /// <summary>
@@ -72,24 +73,27 @@ public sealed class SimState
     /// </summary>
     public IReadOnlyList<string>? ObservedPublic { get; }
 
-    /// <summary>
-    /// Root block search: the state was captured in the declare blockers
-    /// step, so the LIVE game's combat
-    /// (<see cref="Majik.Core.Game.Game.Combat"/>, which every copy of the
-    /// game has) is the declared attack. <see cref="EngineSimulator"/> passes
-    /// it to every sandbox resume so the copy enters combat PAST the
-    /// declaration at the defender's block ask (CR 509). <c>false</c> (all
-    /// non-block roots): the sandbox runs combat from the declaration.
-    /// </summary>
-    public bool AttackersDeclared { get; }
+    /// <summary>The step the state was captured in: every sandbox resume enters it without
+    /// beginning it again (<see cref="Majik.Core.Simulation.SandboxGame.ResumeAsync"/>). Null:
+    /// <see cref="Phase"/> has yet to begin.</summary>
+    public StepStateType? Step { get; }
+
+    /// <summary>The state was captured while <see cref="Step"/>'s attackers or blockers were
+    /// being declared (CR 508.1, 509.1).</summary>
+    public bool Declaring { get; }
+
+    /// <summary>Root block search: the state was captured at the block declaration, so the live
+    /// game's combat (<see cref="Majik.Core.Game.Game.Combat"/>) is the declared attack.</summary>
+    public bool AttackersDeclared => Declaring && Step == StepStateType.DeclareBlockers;
 
     /// <summary>
     /// Cache of this world's MATERIALIZED base: the live players cloned once and
     /// resampled with REAL prod-built cards (<c>DeckCardBuilder</c>), set lazily by
     /// <see cref="EngineSimulator"/>'s <c>ResolveCloneSource</c> on the first
     /// determinized Advance / Rollout. Every subsequent per-sim sandbox clones FROM
-    /// this base instead of shell-resampling per clone. Always <c>null</c> for
-    /// perfect-info roots (no WorldSeed / decklist).
+    /// this base instead of shell-resampling per clone. For a perfect-info root (no
+    /// WorldSeed / decklist) it is set only in the upkeep, to hide the card about to be drawn;
+    /// for a cached node it is the node's own players.
     ///
     /// <para><b>Mutability + threading contract:</b> deliberately a MUTABLE field
     /// (not a get-only prop) so the simulator can set it once after construction.
@@ -112,7 +116,8 @@ public sealed class SimState
         IReadOnlyList<string>? opponentDecklist = null,
         int? worldSeed = null,
         IReadOnlyList<string>? observedPublic = null,
-        bool attackersDeclared = false)
+        StepStateType? step = null,
+        bool declaring = false)
     {
         LivePlayers = livePlayers;
         ActivePlayer = activePlayer;
@@ -123,7 +128,8 @@ public sealed class SimState
         WorldSeed = worldSeed;
         HasSampledHands = worldSeed is not null && opponentDecklist is not null;
         ObservedPublic = observedPublic;
-        AttackersDeclared = attackersDeclared;
+        Step = step;
+        Declaring = declaring;
     }
 
     /// <summary>
@@ -145,7 +151,7 @@ public sealed class SimState
         IReadOnlyList<string> opponentDecklist, IReadOnlyList<string>? observedPublic, int worldSeed)
     {
         ArgumentNullException.ThrowIfNull(opponentDecklist);
-        // preserves: LivePlayers, ActivePlayer, TurnNumber, Phase, SearchedSeat, AttackersDeclared
+        // preserves: LivePlayers, ActivePlayer, TurnNumber, Phase, SearchedSeat, Step, Declaring
         // NOT preserved by design: MaterializedWorldPlayers (world cache — a new world copy must re-materialize)
         return new SimState(
             livePlayers: LivePlayers,
@@ -156,7 +162,8 @@ public sealed class SimState
             opponentDecklist: opponentDecklist,
             worldSeed: worldSeed,
             observedPublic: observedPublic,
-            attackersDeclared: AttackersDeclared);
+            step: Step,
+            declaring: Declaring);
     }
 
     /// <summary>
@@ -175,7 +182,7 @@ public sealed class SimState
     /// </summary>
     public SimState WithWorldSeed(int worldSeed)
     {
-        // preserves: LivePlayers, ActivePlayer, TurnNumber, Phase, SearchedSeat, OpponentDecklist, ObservedPublic, AttackersDeclared
+        // preserves: LivePlayers, ActivePlayer, TurnNumber, Phase, SearchedSeat, OpponentDecklist, ObservedPublic, Step, Declaring
         // NOT preserved by design: MaterializedWorldPlayers (world cache — a new world copy must re-materialize)
         return new SimState(
             livePlayers: LivePlayers,
@@ -186,7 +193,8 @@ public sealed class SimState
             opponentDecklist: OpponentDecklist,
             worldSeed: worldSeed,
             observedPublic: ObservedPublic,
-            attackersDeclared: AttackersDeclared);
+            step: Step,
+            declaring: Declaring);
     }
 
     /// <summary>
@@ -197,16 +205,19 @@ public sealed class SimState
     /// <param name="turnNumber">Current turn number.</param>
     /// <param name="phase">Phase from which to resume each sandbox run.</param>
     /// <param name="searchedSeat">The player whose decisions the search controls.</param>
-    /// <param name="attackersDeclared">Root block search only: captured in the
-    ///   declare blockers step, so every sandbox resume enters the game's
-    ///   combat past the declaration (CR 509). False otherwise.</param>
+    /// <param name="attackersDeclared">Root block search only: captured at the block
+    ///   declaration (<paramref name="step"/> declare blockers, <paramref name="declaring"/>).</param>
+    /// <param name="step">The step the live game is in; see <see cref="Step"/>.</param>
+    /// <param name="declaring">See <see cref="Declaring"/>.</param>
     public static SimState Capture(
         IReadOnlyList<Player> livePlayers,
         Player activePlayer,
         int turnNumber,
         PhaseStateType phase,
         Player searchedSeat,
-        bool attackersDeclared = false)
+        bool attackersDeclared = false,
+        StepStateType? step = null,
+        bool declaring = false)
     {
         ArgumentNullException.ThrowIfNull(livePlayers);
         ArgumentNullException.ThrowIfNull(activePlayer);
@@ -220,6 +231,7 @@ public sealed class SimState
             turnNumber: turnNumber,
             phase: phase,
             searchedSeat: searchedSeat,
-            attackersDeclared: attackersDeclared);
+            step: attackersDeclared ? StepStateType.DeclareBlockers : step,
+            declaring: declaring || attackersDeclared);
     }
 }
