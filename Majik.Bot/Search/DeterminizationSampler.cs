@@ -188,10 +188,17 @@ internal static class DeterminizationSampler
     /// the name-bearing instances, clears, and re-adds — preserving the exact card
     /// instances (so identity is kept), just re-ordered.
     /// </summary>
-    private static void ReshuffleSelfLibrary(Player self, GameRandom rng)
+    private static void ReshuffleSelfLibrary(Player self, GameRandom rng) =>
+        Reorder(self, rng, self.Zones.GetZone(ZoneType.Library).GetCards().ToList());
+
+    /// <summary>Order <paramref name="player"/>'s library by <paramref name="rng"/> and the names in it alone, so that
+    /// nothing of the order it had shows (CR 401.2).</summary>
+    internal static void ForgetLibraryOrder(Player player, GameRandom rng) =>
+        Reorder(player, rng, player.Zones.GetZone(ZoneType.Library).GetCards().OrderBy(c => c.Name, StringComparer.Ordinal).ToList());
+
+    private static void Reorder(Player player, GameRandom rng, List<ICard> cards)
     {
-        var lib = self.Zones.GetZone(ZoneType.Library);
-        var cards = lib.GetCards().ToList();
+        var lib = player.Zones.GetZone(ZoneType.Library);
         if (cards.Count < 2) return;
         rng.Shuffle(cards);
         lib.Clear();

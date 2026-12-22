@@ -1,0 +1,16 @@
+# A search copy made inside a step enters it without beginning it again (Project 351313162).
+Majik.Core/Game/TurnDriver.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Core/Game/GameDriver.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Core/Simulation/SandboxGame.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Core/Abilities/TriggerManager.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Core/Stack/Stack.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Core/Combat/CombatFlow.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Bot/Search/EngineSimulator.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Bot/Search/SimState.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Bot/Search/NodeSnapshot.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Bot/Search/SearchStrategy.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	A copy made inside a step: no turn-based action or announcement again
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Game.TurnDriverResumeTests	-	Resume entry at a phase that has yet to begin
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Simulation.CombatStateResumeTests	-	Resume at the block declaration
+Majik.Core/Simulation/SandboxGame.cs	Majik.Core.Tests	class	Game.TurnDriverResumeTests	-	Resume entry at a phase that has yet to begin
+Majik.Core/Simulation/SandboxGame.cs	Majik.Core.Tests	class	Simulation.CombatStateResumeTests	-	Resume at the block declaration
+Majik.Bot/Search/DeterminizationSampler.cs	Majik.Bot.Tests	class	Search.ResumedStepTests	-	The copy made in the upkeep does not show the next card

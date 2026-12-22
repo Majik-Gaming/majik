@@ -46,9 +46,12 @@
 # An old build-test does not count while a job is re-run or when
 # that job finished after it. A failure a re-run clears in time is not said, and
 # one still red is timed from the new failure. A cancelled check or workflow
-# does not count, nor does a check that is not required; client-contract is
+# does not count (but for a leg its time limit ended, which is named), nor does a
+# check that is not required; client-contract is
 # named beside a required failure, and alone keeps its own wake (below). A new push
-# re-arms it. The event uses the open-list read and writes nothing to GitHub.
+# re-arms it. The event uses the open-list read and writes nothing to GitHub; for a
+# cancelled leg (or a failed guards leg) it reads that job's annotations and, when
+# they name a time limit, its log, once for each head.
 # A green draft (every check on the head concluded as
 # success, neutral or skipped, build-test and dco among them) that GitHub reports
 # as mergeable with main gets READY once per head commit, unless it has the label
@@ -220,8 +223,13 @@
 #                            approval covers (live: a review start with no later
 #                            comment, for at most the review quiet time), or
 #                            a draft has a red client contract with other checks green
-#   RED <number> <failed jobs> (<short head>); built by <provider>
-#                            a required check failed; once for each head
+#   RED <number> <failed jobs> (<short head>); built by <provider>[; time limit, no test failed: <legs>]
+#                            a required check failed; once for each head. A leg a
+#                            time limit ended (GitHub's annotation on it, no failed
+#                            test in its log) is named as such, not as a test failure.
+#                            With a failed test in that log it is "a test failed
+#                            before the time limit"; with a log that cannot be read,
+#                            "time limit, log not read"
 #   REFRESH <number> <what>  information only: a conflicted draft is pending, was
 #                            refreshed (head -> new head, waiting for CI), or the
 #                            refresh was refused or discarded, and why. The first
@@ -1034,6 +1042,23 @@ def red_checks(nodes, complete):
     names = sorted({name for name, _ in failed} | {name for (name, _, red), _ in checks if red and name == CONTRACT})
     return listed(names)
 
+# The CI legs of the head that a time limit may have ended, as "id=name;...":
+# GitHub cancels a job at its timeout-minutes, and a guards leg fails itself 2
+# minutes before. The annotation that tells which is read before RED is written.
+def limit_suspects(nodes):
+    return ';'.join(sorted('%s=%s' % (n['databaseId'], n['name']) for n in nodes
+                           if n.get('databaseId') and n.get('name') != 'build-test' and ci_re.match(n.get('name', ''))
+                           and (n.get('conclusion') == 'CANCELLED' or (n.get('conclusion') == 'FAILURE'
+                                and n['name'].startswith('bot-server-gate (guards-')))))
+
+# A finished head whose only red is the build-test of a cancelled run: red_checks
+# says nothing about it, unless a leg of that run hit its limit.
+def cancelled_red(nodes, complete):
+    return (complete and all(map(check_finished, nodes))
+            and any(n.get('name') == 'build-test' and judge(n)[2] for n in nodes)
+            and any(dco_re.match(judge(n)[0]) for n in nodes)
+            and any(n.get('conclusion') == 'CANCELLED' and ci_re.match(n.get('name', '')) for n in nodes))
+
 def listed(names):
     return ', '.join(names[:8]) + (' and %d more' % (len(names) - 8) if len(names) > 8 else '')
 
@@ -1237,12 +1262,15 @@ for pr in (node for page in prs for node in page['nodes']):
     nodes, checks_complete = current_check_nodes(commit, sha)
     check_verdict = head_verdict(nodes, checks_complete)
     # Said below, unless the watch's own red triage or NOT-ENQUEUED names the failure.
-    red_why = ''
+    red_why, red_legs, red_only_if_limit = '', '', ''
     red_noted = any(k.startswith('approval-note:red') and k.endswith(':%d:%s' % (num, sha)) for k in state)
     if needs_label not in labels and not red_noted and 'draft-red:%d:%s' % (num, sha) not in state:
         red = red_checks(nodes, checks_complete)
+        if not red and cancelled_red(nodes, checks_complete):
+            red, red_only_if_limit = 'build-test', '1'
         if red:
             red_why = '%s (%s); built by %s' % (red, short(sha), built_by(pr))
+            red_legs = limit_suspects(nodes)
 
     # Outside the watch, probe for a green pull request that nobody queued (#173).
     # Labels needs-agent and hold opt out.
@@ -1346,12 +1374,12 @@ for pr in (node for page in prs for node in page['nodes']):
         if not held and not pr['isDraft'] and (managed or removed_before) and needs_label not in labels:
             # The watch's own triage is skipped from here on.
             if red_why:
-                out('RED', num, sha, red_why)
+                out('RED', num, sha, red_why, red_legs, red_only_if_limit)
             continue
 
     # "hold" pauses the watch, so a held pull request is said here even when it is watched.
     if red_why and (pr['isDraft'] or held or not watched):
-        out('RED', num, sha, red_why)
+        out('RED', num, sha, red_why, red_legs, red_only_if_limit)
 
     # A trusted start after this hold and the last return to draft still counts
     # as live until the reviewer approves the current head.
@@ -2012,6 +2040,43 @@ label_pr() {
         owed_done "$pr" comment
     fi
     $SLEEP 1
+}
+
+# time_limits <job id=name;...> — sets LIMIT_NOTE to what a RED event adds about
+# the legs that a time limit ended ('' for none), and LIMIT_UNREAD to 1 when an
+# answer could not be read. A leg whose log names a failed test is not a timeout.
+# 4 when GitHub refused a call. A job's id is its check run's id.
+TEST_FAILED_IN_LOG='Failed: *[1-9][0-9]*|\[FAIL\]|Test Run Aborted|Z +Failed [A-Za-z_][A-Za-z0-9_.+]*(\(.*\))? \['
+time_limits() {
+    local entries entry id name pattern messages log=$LOGS/limit-job.log limit=() tested=() unread=()
+    LIMIT_NOTE='' LIMIT_UNREAD=0
+    IFS=';' read -ra entries <<<"$1"
+    for entry in "${entries[@]}"; do
+        id=${entry%%=*} name=${entry#*=}
+        if ! messages=$(gh api -X GET "repos/$REPO/check-runs/$id/annotations?per_page=100" --jq '.[].message' </dev/null 2>"$ERR"); then
+            refused annotations core 1 "$ERR" - && return 4
+            LIMIT_UNREAD=1
+            continue
+        fi
+        pattern='^The job has exceeded the maximum execution time'
+        [[ $name != 'bot-server-gate (guards-'* ]] || pattern='^guards-[[:alnum:]-]+ exceeded the build and test deadline'
+        grep -qE "$pattern" <<<"$messages" || continue
+        # gh before --allow-escape-sequences does not know the flag, and prints the log without it.
+        if ! gh api -X GET --allow-escape-sequences "repos/$REPO/actions/jobs/$id/logs" </dev/null >"$log" 2>"$ERR" &&
+            ! gh api -X GET "repos/$REPO/actions/jobs/$id/logs" </dev/null >"$log" 2>"$ERR"; then
+            refused job-log core 1 "$ERR" - && return 4
+            unread+=("$name")
+        elif sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$log" | grep -E "$TEST_FAILED_IN_LOG" >/dev/null; then
+            tested+=("$name")
+        else
+            limit+=("$name")
+        fi
+    done
+    rm -f "$log"
+    local IFS=,
+    ((${#limit[@]} == 0)) || { name=${limit[*]}; LIMIT_NOTE+="; time limit, no test failed: ${name//,/, }"; }
+    ((${#tested[@]} == 0)) || { name=${tested[*]}; LIMIT_NOTE+="; a test failed before the time limit: ${name//,/, }"; }
+    ((${#unread[@]} == 0)) || { name=${unread[*]}; LIMIT_NOTE+="; time limit, log not read: ${name//,/, }"; }
 }
 
 # refresh_pr <PR> <kind> <head sha> <why> <auto> — pr-refresh.sh decides: a push,
@@ -2723,7 +2788,7 @@ pass() {
                 commits(last: 1) { nodes { commit { oid committedDate pushedDate
                   statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
                     ... on CheckRun {
-                      name status conclusion completedAt startedAt
+                      name status conclusion completedAt startedAt databaseId
                       checkSuite { createdAt conclusion workflowRun { runNumber workflow { name } } }
                     }
                     ... on StatusContext { context state createdAt }
@@ -2776,6 +2841,19 @@ pass() {
             # refreshes can make that snapshot any older.
             red_key="draft-red:$number:$STATE_WORD"
             [[ -z ${SENT[$red_key]-} ]] || continue
+            # action: the legs a time limit may have ended; sha: 1 when nothing else is red.
+            if [[ -n $action ]]; then
+                time_limits "$action" || return $?
+                if [[ $sha == 1 && -z $LIMIT_NOTE ]]; then
+                    # A cancelled run with no limit is not red; an unread one is tried again.
+                    if [[ $LIMIT_UNREAD == 0 ]]; then
+                        SENT[$red_key]=1
+                        state_put "$red_key"
+                    fi
+                    continue
+                fi
+                detail+=$LIMIT_NOTE
+            fi
             [[ $MODE != loop ]] || emit RED "$number" "$detail" || return 1
             SENT[$red_key]=1
             state_put "$red_key"

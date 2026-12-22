@@ -507,6 +507,18 @@ public sealed class CombatState
         }
     }
 
+    /// <summary>Each creature declared attacking a player this combat, with that player (CR 508.1b, 508.4), also
+    /// once it has left combat.</summary>
+    internal ImmutableArray<(ObjectRef Creature, Guid Attacked)> DeclaredAttacksOnPlayers()
+    {
+        var history = _data.EverAttacking;
+        if (history.IsEmpty) return [];
+        var attacks = ImmutableArray.CreateBuilder<(ObjectRef, Guid)>(history.Count);
+        foreach (var (creature, attack) in history)
+            if (attack is { Declared: true, Target.IsPlayer: true }) attacks.Add((creature, attack.Target.DefendingPlayer));
+        return attacks.ToImmutable();
+    }
+
     /// <summary>CR 508.4 — <paramref name="creature"/>, just put onto the
     /// battlefield attacking, is attacking <paramref name="target"/>. It was
     /// never declared.</summary>

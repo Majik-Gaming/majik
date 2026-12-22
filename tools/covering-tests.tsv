@@ -811,7 +811,6 @@ Majik.Core/Rules/ActionValidator.cs	Majik.Core.Api.Tests	class	Families.YevaInAG
 Majik.Core/Rules/ActionValidator.cs	Majik.Core.Api.Tests	class	CastOptionsInAGameTests	-	cast offers and proposals apply timing and zone restrictions
 Majik.Core/Rules/TimingRules.cs	Majik.Core.Api.Tests	class	Families.FlashLinesInAGameTests	-	intrinsic flash remains available through the same judge
 Majik.Core/Rules/FlashGrantRegistry.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	flash permissions follow the corresponding game copy
-Majik.Core/CardText/Families/GreenCreatureFlashPermissionFamily.cs	Majik.Core.Api.Tests	class	Families.YevaInAGameTests	-	the own printed permission is scoped and proved
 Majik.Core/CardText/Families/KickedEntryTokenFamily.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	printed kicker, named legendary token and forbidden variants
 Majik.Core/Definitions/Frames/FixedGenericKickerDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	printed kicker marker and ability on a copy
 Majik.Core/Definitions/Effects/CreateNamedLegendaryFlyingToken.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	actual token values, doubling and the legend rule
@@ -823,8 +822,6 @@ Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Def
 Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	a copy has its own printed Gift abilities
 Majik.Core/Definitions/Frames/PermanentCardGiftDef.cs	Majik.Core.Tests	class	Multiplayer.PermanentGiftThreeSeatTests	-	Gift recipient and target controller are independent
 Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Tests	class	Spells.GiftMechanicTests	-	legacy spell-only Gift path
-Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed permission is rebuilt on the copy
-Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed permission materializes its ability
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 601.2i: the grant is read as the spell becomes cast, after costs
 Majik.Core/Rules/CastKeywordGrants.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 604.1, 109.5: the grants the caster's permanents have as the spell is cast
 Majik.Core/Keywords/CascadeHelper.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 702.85a: the granted cascade trigger resolves, captures the mana value and survives in forks

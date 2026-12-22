@@ -203,6 +203,26 @@ public class TriggerManager
     /// </summary>
     internal ImmutableArray<TriggerOccurrenceIssue> CopyIssues { get; private set; } = [];
 
+    // The registrations of the waiting firings a copy was not given, until its resumed step has had them again.
+    private ImmutableArray<Guid> _leftOut = [];
+    private (GameEvent Occurrence, HashSet<Guid> Registrations)? _only;
+
+    internal ImmutableArray<Guid> TakeLeftOut()
+    {
+        var taken = _leftOut;
+        _leftOut = [];
+        return taken;
+    }
+
+    /// <summary>Match <paramref name="occurrence"/> for the registrations named and no other, without announcing
+    /// it: what a copy of the game could not carry of that occurrence's triggers (CR 603.2).</summary>
+    internal void TriggerOnly(GameEvent occurrence, HashSet<Guid> registrations)
+    {
+        _only = (occurrence, registrations);
+        try { EvaluateTriggers(occurrence); }
+        finally { _only = null; }
+    }
+
     /// <summary>
     /// Carry supported firings in their original order, without firing again (CR 603.3). A firing a
     /// program builds is bound by <paramref name="binder"/>, whose copy of its source, seats and operands it
@@ -212,6 +232,7 @@ public class TriggerManager
     internal void CarryWaitingTriggersFrom(TriggerManager source, TriggerBinder binder, ForkEntryIndex? entries)
     {
         var inherited = source.CopyIssues;
+        _leftOut = [.. _leftOut, .. source._leftOut]; // an array of this copy's own
         // The usual fork has nothing waiting or open: nothing is allocated for it.
         if (source._pending.Count == 0 && source._announcing.Count == 0 && inherited.IsEmpty) return;
 
@@ -252,7 +273,11 @@ public class TriggerManager
                         break;
                 }
             if (carried is not null) _pending.Add(carried);
-            else log.Add(new(TriggerOccurrenceLocation.Waiting, log.Ordinal, waiting.Id, null, reasons));
+            else
+            {
+                log.Add(new(TriggerOccurrenceLocation.Waiting, log.Ordinal, waiting.Id, null, reasons));
+                _leftOut = _leftOut.Add((waiting as TriggeredAbility)?.RegisteredOriginal.Id ?? waiting.Id);
+            }
             log.Next();
         }
         CopyIssues = CopyIssues.AddRange(log.Finish());
@@ -995,6 +1020,8 @@ public class TriggerManager
         var previousObject = trigger?.SourceObject;
         try
         {
+            if (_only is { } only && ReferenceEquals(occurrence, only.Occurrence) && !only.Registrations.Contains(ability.Id))
+                return null;
             if (SourceIsSuppressed(ability)) return null;
             var occurrences = 1;
             if (!(trigger?.IsTriggered(occurrence, before, out occurrences) ?? ability.IsTriggered(occurrence))) return null;

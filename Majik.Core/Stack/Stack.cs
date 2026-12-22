@@ -327,6 +327,16 @@ public class Stack
 
     internal ImmutableArray<StackCopyIssue> CopyIssues { get; private set; } = [];
 
+    // The registrations of the stacked triggers a copy was not given, until its resumed step has had them again.
+    private ImmutableArray<Guid> _leftOut = [];
+
+    internal ImmutableArray<Guid> TakeLeftOut()
+    {
+        var taken = _leftOut;
+        _leftOut = [];
+        return taken;
+    }
+
     private void Install(IStackObject entry, Guid id)
     {
         _objects.Push(entry);
@@ -360,6 +370,7 @@ public class Stack
         if (source.IsEmpty)
         {
             if (!source.CopyIssues.IsEmpty) CopyIssues = source.CopyIssues;
+            _leftOut = [.. source._leftOut];
             if (seated is null || ReferenceEquals(seated, source) || seated.IsEmpty
                 || waiting?.WaitingNamesStackObject() != true) return null;
         }
@@ -434,9 +445,14 @@ public class Stack
             }
 
             if (shell is not null) Install(shell, id);
-            if (reasons != StackCopyReason.None) log.Add(new(log.Ordinal, id, kind, reasons));
+            if (reasons != StackCopyReason.None)
+            {
+                log.Add(new(log.Ordinal, id, kind, reasons));
+                if (shell is null && original is TriggeredAbility lost) _leftOut = _leftOut.Add(lost.RegisteredOriginal.Id);
+            }
         }
         CopyIssues = log.Finish();
+        _leftOut = [.. _leftOut, .. source._leftOut];
         return entries;
     }
 
