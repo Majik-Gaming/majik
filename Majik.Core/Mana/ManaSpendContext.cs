@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Payments;
 using Majik.Core.Spells;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Mana;
 
@@ -43,6 +44,14 @@ public readonly struct ManaSpendContext
     /// or <see cref="None"/>.
     /// </summary>
     public ICard? AbilitySource { get; }
+
+    /// <summary>
+    /// CR 109.2, 602.2b — the ability is one of a permanent: its source was on
+    /// the battlefield as the activation began. Recorded when the context is
+    /// built, because a cost of the same activation may move the source before
+    /// the mana is paid (CR 601.2h).
+    /// </summary>
+    public bool AbilitySourceIsPermanent { get; }
 
     /// <summary>
     /// <c>true</c> when this is an ability-cost spend (even if
@@ -167,6 +176,7 @@ public readonly struct ManaSpendContext
     {
         Spell = spell;
         AbilitySource = abilitySource;
+        AbilitySourceIsPermanent = abilitySource?.Zone == ZoneType.Battlefield;
         IsAbilitySpend = isAbilitySpend;
         SpendsAsAnyColor = spendsAsAnyColor;
     }
