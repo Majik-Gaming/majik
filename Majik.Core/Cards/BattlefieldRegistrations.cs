@@ -23,7 +23,7 @@ namespace Majik.Core.Cards;
 /// card that is a copy is a blank 2/2 too (CR 708.10), so its copied
 /// registrations are undone with the others.</para>
 /// </summary>
-internal sealed class BattlefieldRegistrations(Card holder)
+internal sealed class BattlefieldRegistrations
 {
     private readonly List<Entry> _entries = new();
     private int _offBattlefieldEntries;
@@ -41,7 +41,7 @@ internal sealed class BattlefieldRegistrations(Card holder)
         if (_entries.Remove(entry) && entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries--;
     }
 
-    internal void Add(Entry entry, ZoneType zone, int upFace)
+    internal void Add(Card holder, Entry entry, ZoneType zone, int upFace)
     {
         Import(entry);
         if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate(holder);
@@ -54,18 +54,18 @@ internal sealed class BattlefieldRegistrations(Card holder)
         if (entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries++;
     }
 
-    internal void OnZoneChanged(ZoneType from, ZoneType to, int upFace)
+    internal void OnZoneChanged(Card holder, ZoneType from, ZoneType to, int upFace)
     {
         if (from == to) return;
         if (from == ZoneType.Battlefield || _offBattlefieldEntries != 0)
             foreach (var entry in _entries)
                 if (entry.Zone == from) entry.Deactivate();
-        if (to == ZoneType.Battlefield || _offBattlefieldEntries != 0) SyncFace(to, upFace);
+        if (to == ZoneType.Battlefield || _offBattlefieldEntries != 0) SyncFace(holder, to, upFace);
     }
 
-    internal void SyncFace(int upFace) => SyncFace(ZoneType.Battlefield, upFace);
+    internal void SyncFace(Card holder, int upFace) => SyncFace(holder, ZoneType.Battlefield, upFace);
 
-    private void SyncFace(ZoneType zone, int upFace)
+    private void SyncFace(Card holder, ZoneType zone, int upFace)
     {
         foreach (var entry in _entries)
             if (entry.Zone == zone && !entry.IsOnFace(upFace)) entry.Deactivate();
@@ -73,7 +73,7 @@ internal sealed class BattlefieldRegistrations(Card holder)
             if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate(holder);
     }
 
-    internal void OnControllerChanged()
+    internal void OnControllerChanged(Card holder)
     {
         foreach (var e in _entries)
         {

@@ -76,7 +76,9 @@ public sealed class LostRegistrationsGuardTests(ITestOutputHelper output)
         var player = game.Alice;
         await game.Services.Zones.MoveCardAsync(permanent, ZoneType.Hand, ZoneType.Battlefield,
             new ResolutionContext(player, null, game.Context(player), Array.Empty<IReadOnlyList<object>>()), player);
-        if (permanent.Zone != ZoneType.Battlefield) return (0, 0);
+        // An Aura with nothing to enchant stays in hand (CR 303.4g): what it registers does not depend on a host.
+        if (permanent.Zone != ZoneType.Battlefield) game.Place(player, permanent);
+        permanent.Zone.Should().Be(ZoneType.Battlefield);
 
         var entries = CastingEntries(game).Where(e => !entriesBefore.Contains(e)).ToList();
         foreach (var entry in entries)

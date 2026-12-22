@@ -17,7 +17,7 @@ namespace Majik.Core.Tests.Layers;
 /// as a rule-changing effect, contributes nothing while the permanent has lost that ability, and applies
 /// again as soon as it has it back. What a resolved spell or ability made is its own (CR 611.2).
 /// </summary>
-public sealed class LostRegistrationsInAGameTests
+public sealed partial class LostRegistrationsInAGameTests
 {
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
 

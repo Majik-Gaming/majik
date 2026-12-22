@@ -454,7 +454,7 @@ public partial class Card : ICard
                 permanent.ChangedControlOnBattlefield(held, previous, controller);
             }
             // CR 108.4 — registrations that read the controller are redone.
-            _battlefieldRegistrations?.OnControllerChanged();
+            _battlefieldRegistrations?.OnControllerChanged(this);
         }
         // CR 613 — control-scoped lords/anthems ("creatures you control")
         // re-evaluate when control changes; invalidate the shared cache.
@@ -817,13 +817,13 @@ public partial class Card : ICard
             foreach (var grant in _selfGrants) effects.UpdateSelfGrant(permanent, grant);
             effects.SyncSelfAbilityGrants(permanent);
         }
-        _battlefieldRegistrations?.OnZoneChanged(from, to, BattlefieldFaceOrdinal);
+        _battlefieldRegistrations?.OnZoneChanged(this, from, to, BattlefieldFaceOrdinal);
         ZoneChanged?.Invoke(from, to);
     }
 
     // CR 704.5d: ceasing to exist ends a token's zone registrations without performing a zone move.
     internal void EndZoneRegistrations() =>
-        _battlefieldRegistrations?.OnZoneChanged(_zone, ZoneType.None, BattlefieldFaceOrdinal);
+        _battlefieldRegistrations?.OnZoneChanged(this, _zone, ZoneType.None, BattlefieldFaceOrdinal);
 
     [NotCopied(CopyRule.ItsOwn, "Registrations and their undo hooks are installed against the copy (#4441, #5604, #5605).")]
     private BattlefieldRegistrations? _battlefieldRegistrations;
@@ -1034,10 +1034,10 @@ public partial class Card : ICard
     }
 
     internal void InstallBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
-        (_battlefieldRegistrations ??= new BattlefieldRegistrations(this)).Add(entry, _zone, BattlefieldFaceOrdinal);
+        (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Add(this, entry, _zone, BattlefieldFaceOrdinal);
 
     internal void ImportBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
-        (_battlefieldRegistrations ??= new BattlefieldRegistrations(this)).Import(entry);
+        (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Import(entry);
 
     /// <summary>The registrations this card made while on the battlefield, as they were handed in (CR 707.2: a copy of it makes the same).</summary>
     internal IReadOnlyList<BattlefieldRegistrations.Entry> BattlefieldRegistrationsMade =>

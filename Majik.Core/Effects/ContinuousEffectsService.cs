@@ -750,6 +750,8 @@ public sealed partial class ContinuousEffectsService
     {
         _registeringCopy?.StampStaticAbility(effect);
         effect.StandingSource ??= StandingSource.Current;
+        // Only this effect is that permanent's ability: what its arrival sets off (a grant, a handler) is not.
+        using var others = StandingSource.Of(null);
         // CR 611.2a — "until your next turn" lasts past its registration turn.
         effect.CreatedOnTurn = _currentTurnNumber;
         // CR 609.7 — the object whose spell or ability is resolving made it; the
@@ -886,6 +888,7 @@ public sealed partial class ContinuousEffectsService
         _cache.Clear();
         _ptCache.Clear();
         _typesCache.Clear();
+        _lostCache?.Clear();
         BumpGeneration();
     }
 
