@@ -16,6 +16,8 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
 
+        internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) => Count.SourceIn(writer) is { } count
             ? $"new EffectDef.RevealCreaturesToBattlefieldThenShuffle({count})" : null;
 
@@ -51,6 +53,8 @@ public abstract partial record EffectDef
                 await ZoneService.PutOntoBattlefieldAsync(entries, context.Resolution).ConfigureAwait(false);
             }
 
+            // CR 800.4a: a player who left during an entry choice has no library to shuffle.
+            if (you.HasLost) return;
             LibraryShuffle.ShuffleLibrary(you, context.SourceName);
         }
     }

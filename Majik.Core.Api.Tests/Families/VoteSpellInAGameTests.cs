@@ -141,7 +141,17 @@ public sealed class VoteSpellInAGameTests
         var land = table.OnTop("Forest");
         table.Votes(Wild, Free, Free);
         var trace = new List<string>();
-        table.Game.Services.EventBus.Subscribe<CardRevealedEvent>(e => trace.Add($"reveal {e.Card.Name}"));
+        table.Game.Services.EventBus.Subscribe<CardRevealedEvent>(e =>
+        {
+            trace.Add($"reveal {e.Card.Name}");
+            // CR 701.20a: every seat sees every shown card, and no seat sees the next one.
+            foreach (var viewer in table.Game.Players)
+            {
+                HiddenZoneReveals.GrantsSight(land, viewer).Should().BeTrue();
+                HiddenZoneReveals.GrantsSight(bears, viewer).Should().BeTrue();
+                HiddenZoneReveals.GrantsSight(deep, viewer).Should().BeFalse();
+            }
+        });
         table.Game.Services.EventBus.Subscribe<CardMovedEvent>(e =>
         {
             if (e.ToZone == ZoneType.Battlefield && e.FromZone == ZoneType.Library) trace.Add($"enter {e.Card.Name}");
@@ -179,7 +189,7 @@ public sealed class VoteSpellInAGameTests
         first.Zone.Should().Be(ZoneType.Battlefield);
         second.Zone.Should().Be(ZoneType.Battlefield);
         lifeAtChoice.Should().Be(20);
-        stackAtChoice.Should().Be(0, "no trigger goes on the stack until the spell has resolved (CR 603.3b)");
+        stackAtChoice.Should().Be(0, "no trigger goes on the stack until the spell has resolved (CR 603.3)");
         // Each Warden saw the other, and both saw the Bears.
         table.You.LifeTotal.Should().Be(24);
     }
@@ -336,6 +346,109 @@ public sealed class VoteSpellInAGameTests
             table.You.HasLost.Should().BeTrue();
             held.Zone.Should().NotBe(ZoneType.Battlefield);
             other.Zone.Should().NotBe(ZoneType.Battlefield);
+        }
+    }
+
+    // CR 614.1a, 614.6. The entry is replaced: the cards are exiled, and the library is still shuffled once.
+    [Fact]
+    public async Task ACardWhoseEntryIsReplacedGoesWhereTheReplacementSays()
+    {
+        using var table = new Table(2);
+        table.Game.Place(table.Bob, "Containment Priest");
+        var bears = table.OnTop(Bears);
+        var held = table.Hand(Giant);
+        table.Votes(Wild, Free);
+        table.Picks(held);
+        var shuffles = table.Game.Record<LibraryShuffledEvent>();
+
+        await table.Resolve();
+
+        bears.Zone.Should().Be(ZoneType.Exile);
+        held.Zone.Should().Be(ZoneType.Exile);
+        shuffles.Should().ContainSingle();
+    }
+
+    // CR 707.10. The copy resolves first with a vote of its own; the original then votes again.
+    [Fact]
+    public async Task ACopyOfTheSpellVotesAndPaysOutForItself()
+    {
+        using var table = new Table(2);
+        var deep = table.OnTop(Giant);
+        var bears = table.OnTop(Bears);
+        var held = table.Hand("Forest");
+        table.Votes(Wild, Free);
+        table.Picks(held);
+        table.Votes(Wild, Wild);
+        var shuffles = table.Game.Record<LibraryShuffledEvent>();
+        await ScenarioKit.Cast(table.Game, table.You, Stampede, "4GG");
+        var spell = (Spell)table.Game.Services.Stack.Top!;
+        using (table.Game.Game.EnterScope())
+            Majik.Core.Services.SpellCopier.PushCopyOfTopSpell(table.Game.Services.Stack, spell);
+
+        await table.Game.ResolveAsync();
+
+        foreach (var card in new Card[] { deep, bears, held }) card.Zone.Should().Be(ZoneType.Battlefield);
+        shuffles.Should().HaveCount(2);
+    }
+
+    // CR 104.3a, 800.4a. Real prompts: a player leaves while the hand choice, or a creature's entry choice, is open.
+    [Theory]
+    [InlineData("hand", 0)]
+    [InlineData("hand", 1)]
+    [InlineData("entry", 0)]
+    [InlineData("entry", 1)]
+    public async Task APlayerWhoLeavesAtAnOpenPromptLeavesTheOthersPlaying(string at, int leaver)
+    {
+        var mine = new Seat(Hand: [Stampede, Giant], Battlefield: Lands(),
+            Library: [at == "entry" ? "Adaptive Automaton" : Bears, "Forest"]);
+        using var live = LiveTable.Create(mine, new Seat(), new Seat()).Facade;
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var spell = live.Alice.Zones.Hand.CardsView.Single(card => card.Name == Stampede);
+        var giant = live.Alice.Zones.Hand.CardsView.Single(card => card.Name == Giant);
+        var revealed = live.Alice.Zones.Library.CardsView.OfType<Creature>().Single();
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(5));
+        Task? leaving = null;
+        var voted = 0;
+        var pending = await Next(prompts);
+        for (var i = 0; i < 96; i++)
+        {
+            if (leaving is not null && (leaver == 0 ? live.Alice.HasLost && pending.PlayerId != live.Alice.Id
+                : spell.Zone == ZoneType.Graveyard)) break;
+            var isVote = pending.ChoiceOptions?.Any(option => option.Label == Wild) == true;
+            var isHand = !isVote && pending.ChoiceOptions?.Any(option => option.Label == Giant) == true;
+            var isEntry = voted == 3 && !isVote && !isHand && spell.Zone == ZoneType.Stack;
+            if (leaving is null && (at == "hand" ? isHand : isEntry))
+            {
+                leaving = live.ConcedeAsync(live.Seats[leaver].Id);
+                // An entry question is withdrawn and asked again on the board without the leaver.
+                if (leaver == 0 || isEntry)
+                {
+                    pending = await Next(prompts);
+                    continue;
+                }
+            }
+
+            GameCommand command = isVote ? Choose(pending, voted++ == 0 ? Wild : Free)
+                : isHand ? Choose(pending, Giant)
+                : isEntry ? new ChoiceCommand(pending.ChoiceView!.Kind, [pending.ChoiceOptions![0].Id])
+                : pending.LegalActions?.CastableCardIds.Contains(spell.InstanceId) == true ? LiveTable.Cast(spell)
+                : pending.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
+                : SnapshotReplayTests.NextCommand(live, pending);
+            pending = await Answer(live, prompts, pending, command);
+        }
+
+        leaving.Should().NotBeNull("the prompt was reached");
+        await leaving!.WaitAsync(HangGuard.Bound);
+        live.Seats.Select(seat => seat.HasLost).Should().Equal(leaver == 0, leaver == 1, false);
+        if (leaver == 0)
+        {
+            giant.Zone.Should().NotBe(ZoneType.Battlefield);
+        }
+        else
+        {
+            giant.Zone.Should().Be(ZoneType.Battlefield);
+            revealed.Zone.Should().Be(ZoneType.Battlefield);
         }
     }
 

@@ -31,7 +31,7 @@ public abstract partial record EffectDef
         /// (CR 508.4a). The entry is not stamped with the ability.</summary>
         public bool EntersTappedAndAttacking { get; init; }
 
-        /// <summary>"... for each": any number of cards up to this many, read once as the instruction begins (CR 608.2d),
+        /// <summary>"... for each": any number of cards up to this many, read once as the instruction begins (CR 608.2h),
         /// all put onto the battlefield at the same time (CR 101.4, 613.7m). Null for "a card". Such an entry neither
         /// records its ability nor attacks.</summary>
         public QuantityDef? MaximumCount { get; init; }
@@ -118,7 +118,8 @@ public abstract partial record EffectDef
             var held = HeldChoiceCards.Capture(offered);
             var choice = new ChooseSome<ICard>(you,
                 new DecisionContext(DecisionReason.FromHand,
-                    $"Choose up to {limit} cards in your hand to put onto the battlefield.")
+                    limit == 1 ? "Choose up to one card in your hand to put onto the battlefield."
+                        : $"Choose up to {limit} cards in your hand to put onto the battlefield.")
                 {
                     View = resolution.Game?.AsSeenBy(you),
                     Intent = Intent,
