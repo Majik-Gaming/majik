@@ -16,6 +16,9 @@ const at = (revision, measured = '2030-01-02T11:00Z') => {
   const progress = checkedIn();
   progress.priority.revision = progress.other.revision = revision;
   progress.priority.measured = progress.other.measured = measured;
+  // No recorded result, whatever main's copy holds now.
+  progress.priority.decks[1].twoSeats = { refusedCards: 1, deckProblems: 0 };
+  progress.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
   return progress;
 };
 const [a, b, c] = ['a', 'b', 'c'].map(letter => letter.repeat(40));
