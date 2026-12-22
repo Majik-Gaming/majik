@@ -1,4 +1,4 @@
 card	line	proved by	text
 Night's Whisper	hash	cdfec18c07f385b4	
-Night's Whisper	0	-	{1}{B} Sorcery
-Night's Whisper	1	-	You draw two cards and lose 2 life.
+Night's Whisper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Night's Whisper	1	family:ordered-steps-spell(you draw two cards and lose 2 life)	You draw two cards and lose 2 life.

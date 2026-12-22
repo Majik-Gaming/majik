@@ -1,0 +1,106 @@
+using FluentAssertions;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Xunit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+/// <summary>The one reader of a line of several instructions (CR 608.2c): it keeps every word, the order and the number,
+/// and leaves unread every line it does not carry wholly.</summary>
+public sealed class OrderedStepsTests
+{
+    private static (EffectDef.Sequence? Read, Grammar.Session Session) Read(string words)
+    {
+        var session = Grammar.Engine.Start();
+        return (OrderedSteps.Read(words, card: null, session), session);
+    }
+
+    [Theory]
+    [InlineData("you draw two cards and lose 2 life")]
+    [InlineData("you lose 2 life and draw two cards")]
+    [InlineData("you draw a card, then you gain 2 life")]
+    [InlineData("you draw a card. You lose 1 life")]
+    [InlineData("you draw a card. Then draw a card")]
+    [InlineData("draw a card, gain 3 life")]
+    [InlineData("you draw a card, you gain 2 life, and you lose 1 life")]
+    [InlineData("each opponent loses 1 life and you gain 1 life")]
+    [InlineData("target player loses 4 life and you gain 4 life")]
+    [InlineData("target opponent loses 2 life. You gain 2 life")]
+    [InlineData("target player loses 1 life and target opponent loses 2 life")]
+    [InlineData("you gain 2 life and draw a card, then lose 1 life")]
+    public void ALine_ReadsAndRendersBackExactly(string words)
+    {
+        var (read, session) = Read(words);
+
+        read.Should().NotBeNull();
+        OrderedSteps.Render(read!, session).Should().Be(words);
+    }
+
+    // CR 608.2c: the order and the number of the instructions are the record.
+    [Fact]
+    public void TheOrderAndTheNumberOfInstructions_AreTheRecord()
+    {
+        var forward = Read("you draw two cards and lose 2 life").Read!;
+        var back = Read("you lose 2 life and draw two cards").Read!;
+
+        forward.Steps.Should().Equal(
+            new EffectDef.Draw(QuantityDef.Of(2)), new EffectDef.LoseLife(LifeLosers.You, QuantityDef.Of(2)));
+        back.Steps.Should().Equal(forward.Steps.Reverse());
+        back.Should().NotBe(forward);
+        Read("you draw two cards, then lose 2 life").Read.Should().NotBe(forward, "the printed words are part of the record");
+    }
+
+    [Fact]
+    public void Targets_AreDeclaredInPrintedOrder_OnceEach()
+    {
+        var (read, session) = Read("target player loses 1 life and target opponent loses 2 life");
+
+        session.Targets.Should().Equal(TargetSpec.Player(), TargetSpec.Opponent());
+        read!.Steps.Cast<EffectDef.LoseLife>().Select(step => step.Slot).Should().Equal(0, 1);
+    }
+
+    [Theory]
+    // A step that depends on an earlier one.
+    [InlineData("you may draw a card. If you do, you lose 1 life")]
+    [InlineData("target player loses 2 life and you gain that much life")]
+    [InlineData("you draw a card. It gains 2 life")]
+    [InlineData("you may draw a card and lose 1 life")]
+    // A bare verb with no "you" step before it.
+    [InlineData("lose 2 life and draw a card")]
+    [InlineData("each opponent loses 1 life and gain 1 life")]
+    [InlineData("target player loses 1 life and lose 1 life")]
+    // Not a step this reader has a game for.
+    [InlineData("you draw a card and discard a card")]
+    [InlineData("you gain 2 life and proliferate")]
+    [InlineData("you draw X cards and you lose X life")]
+    // Each instruction is read by one family: these are no instructions of two.
+    [InlineData("you draw a card")]
+    [InlineData("you lose 1 life")]
+    // A new sentence starts with a capital, and only a new sentence.
+    [InlineData("you draw a card. you lose 1 life")]
+    [InlineData("you draw a card and You lose 1 life")]
+    // Seven joins.
+    [InlineData("you gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, and gain 1 life")]
+    public void ALine_NotWhollyInstructionsItKnows_IsUnread(string words)
+    {
+        var (read, session) = Read(words);
+
+        read.Should().BeNull();
+        session.Targets.Should().BeEmpty("a failed division declares no target");
+    }
+
+    [Fact]
+    public void SixJoins_AreRead() =>
+        Read("you gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, and gain 1 life")
+            .Read!.Steps.Should().HaveCount(7);
+
+    // The frames of one instruction have no games for life loss yet, so they do not read it.
+    [Theory]
+    [InlineData("you lose 2 life")]
+    [InlineData("each opponent loses 1 life")]
+    [InlineData("target player loses 3 life")]
+    public void LifeLoss_IsReadOnlyAsAStep(string words) =>
+        Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(words)).Should().BeNull();
+}

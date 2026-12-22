@@ -580,6 +580,10 @@ Exalted requires exactly one declared attacker in the combat. The source's curre
 
 `TriggerDef.ObjectAttacks` reads the attacking permanent's effective characteristics and controller at its declaration (CR 109.5, 508.3a, 613.1d). Each matching declaration retains that attacker and the firing's controller. A subsequent change to the attacker or source does not change that firing (CR 400.7, 603.3a, 113.7a). A permanent put into combat attacking does not declare an attack (CR 508.4).
 
+### Several instructions in one line
+
+`OrderedSteps` (`CardText/Families`) is the one reader and renderer of "you draw two cards and lose 2 life" and "target player loses 3 life and you gain 3 life" (CR 608.2c). Each instruction is read by its own family; the reader finds the cuts ("and", ", then", a new sentence, "Then", list commas, at most six), and refuses a phrase that divides two ways. The result is an `EffectDef.Sequence` whose `Joins` and `Subjects` hold the printed words only. A step must be on `OrderedSteps.Independent` (draw, gain life, lose life, each with a printed number): one that reads an earlier step ("if you do", "that much", "it") stays unread, and a new effect joins the list with a game. `EffectDef.LoseLife` (you, each opponent, a target player or opponent) is life loss, not damage (CR 119.3); its reader answers only for a step, so no single-instruction frame claims it. `ordered-steps-spell` claims such a paragraph of an instant or sorcery; no state-based action or trigger comes between the steps (CR 603.3, 704.3).
+
 ### Protection from a chosen quality
 
 "Protection from the color of your choice" (with colorless or artifacts where printed) is asked of its chooser as the spell or ability resolves, never at announcement and never defaulted (CR 608.2d, 702.16). `Effects/ChosenProtection.GrantChosenAsync` asks once for all recipients still on the battlefield; with none, it asks nothing (CR 608.2b). Bots answer through `ProtectionChoicePolicy`. `ChosenProtectionGuardTests` fails on a default picker or a cast mode.

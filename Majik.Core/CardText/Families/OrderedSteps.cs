@@ -1,0 +1,157 @@
+using System.Text.RegularExpressions;
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The one reader and renderer of a line of two or more instructions, "you draw two cards and lose 2 life", "target player
+/// loses 3 life and you gain 3 life" (CR 608.2c): an <see cref="EffectDef.Sequence"/> with <see cref="EffectDef.Sequence.Joins"/>.
+/// Each instruction is read by its own family; this finds where one ends and the next begins, and the words between. A
+/// phrase that one family reads whole is never divided, and a phrase that divides two ways is a conflict.
+/// </summary>
+internal static partial class OrderedSteps
+{
+    public const string Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350919663";
+
+    private const int MostJoins = 6;
+    private const string YouDraw = "you draw ";
+    private const string You = "you ";
+
+    // The longer joiner first where one starts another.
+    [GeneratedRegex(@"\. Then |\. |, then |, and |, | and ")]
+    private static partial Regex Joiners();
+
+    /// <summary>Whether an instruction may be a step: it reads nothing an earlier step did, and there are games for it.
+    /// A new one is not joinable until it is on this list with a game.</summary>
+    internal static bool Independent(EffectDef effect) => effect is
+        EffectDef.Draw { Count: QuantityDef.Fixed }
+        or EffectDef.GainLife { Amount: QuantityDef.Fixed }
+        or EffectDef.LoseLife { Amount: QuantityDef.Fixed };
+
+    private static string Words(EffectDef.StepJoin join) => join switch
+    {
+        EffectDef.StepJoin.And => " and ",
+        EffectDef.StepJoin.CommaThen => ", then ",
+        EffectDef.StepJoin.Sentence => ". ",
+        EffectDef.StepJoin.SentenceThen => ". Then ",
+        EffectDef.StepJoin.Comma => ", ",
+        EffectDef.StepJoin.CommaAnd => ", and ",
+        _ => throw new ArgumentOutOfRangeException(nameof(join), join, null),
+    };
+
+    private static EffectDef.StepJoin JoinOf(string words) =>
+        Enum.GetValues<EffectDef.StepJoin>().Single(join => Words(join) == words);
+
+    /// <summary>The instructions of <paramref name="text"/>, a sentence or sentences without the last period and with a
+    /// lower case first letter, their targets declared in <paramref name="session"/> in printed order (CR 601.2c); null
+    /// when it is not wholly two or more of them.</summary>
+    internal static EffectDef.Sequence? Read(string text, CardEntity? card, Grammar.Session session)
+    {
+        if (text.Contains('"', StringComparison.Ordinal) || text.Contains('(', StringComparison.Ordinal)) return null;
+        var cuts = Joiners().Matches(text);
+        if (cuts.Count is 0 or > MostJoins
+            || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, new Phrase(text, card)) is not null) return null;
+
+        // Piece i..j runs from the cut before it (i - 1) to the cut j: cut cuts.Count is the end of the text.
+        string Piece(int i, int j)
+        {
+            var from = i == 0 ? 0 : cuts[i - 1].Index + cuts[i - 1].Length;
+            var piece = text[from..(j == cuts.Count ? text.Length : cuts[j].Index)];
+            if (i == 0 || JoinOf(cuts[i - 1].Value) != EffectDef.StepJoin.Sentence) return piece;
+            // A new sentence starts with a capital; a piece that does not is no sentence.
+            return piece.Length > 0 && char.IsUpper(piece[0]) ? SliceInfo.Lower(piece) : "";
+        }
+
+        var found = new List<List<(int From, int To)>>(2);
+        var chosen = new List<(int From, int To)>();
+        // A piece is probed once, in a session of its own, so a failed division declares no target.
+        var probes = new Dictionary<(int, int, bool), bool?>();
+        void Divide(int start, bool afterYou)
+        {
+            for (var end = start; end <= cuts.Count && found.Count < 2; end++)
+            {
+                if (!probes.TryGetValue((start, end, afterYou), out var probe))
+                    probes[(start, end, afterYou)] = probe =
+                        ReadStep(Piece(start, end), card, Grammar.Engine.Start(card), afterYou) is { } read ? IsYours(read.Step) : null;
+                if (probe is not { } yours) continue;
+                chosen.Add((start, end));
+                if (end == cuts.Count)
+                {
+                    if (chosen.Count > 1) found.Add([.. chosen]);
+                }
+                else Divide(end + 1, yours);
+                chosen.RemoveAt(chosen.Count - 1);
+            }
+        }
+        Divide(0, afterYou: false);
+        if (found.Count > 1) throw new Grammar.ConflictException(text, ["effect.sequence", "effect.sequence"]);
+        if (found.Count == 0) return null;
+
+        var steps = new List<EffectDef>();
+        var subjects = new List<EffectDef.StepSubject>();
+        var joins = new List<EffectDef.StepJoin>();
+        var lastYours = false;
+        foreach (var (from, to) in found[0])
+        {
+            var read = ReadStep(Piece(from, to), card, session, lastYours)!.Value;
+            if (from > 0) joins.Add(JoinOf(cuts[from - 1].Value));
+            steps.Add(read.Step);
+            subjects.Add(read.Subject);
+            lastYours = IsYours(read.Step);
+        }
+
+        return new EffectDef.Sequence(new Seq<EffectDef>(steps))
+        {
+            Joins = new Seq<EffectDef.StepJoin>(joins),
+            Subjects = subjects.All(subject => subject == EffectDef.StepSubject.Usual)
+                ? default : new Seq<EffectDef.StepSubject>(subjects),
+        };
+    }
+
+    // "You" does it: a following bare verb has the same subject.
+    private static bool IsYours(EffectDef step) =>
+        step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife { Who: LifeLosers.You };
+
+    private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
+        string piece, CardEntity? card, Grammar.Session session, bool afterYou)
+    {
+        var subject = EffectDef.StepSubject.Usual;
+        if (piece.StartsWith(YouDraw, StringComparison.Ordinal))
+            (piece, subject) = (piece[You.Length..], EffectDef.StepSubject.Named);
+        else if (piece.StartsWith("lose ", StringComparison.Ordinal) || piece.StartsWith("gain ", StringComparison.Ordinal))
+        {
+            if (!afterYou) return null;
+            (piece, subject) = (You + piece, EffectDef.StepSubject.Shared);
+        }
+
+        if (session.Read<EffectDef>(NodeKind.Effect, new Phrase(piece, card) { AsStep = true }) is not { } step
+            || !Independent(step)
+            || subject == EffectDef.StepSubject.Named && step is not EffectDef.Draw) return null;
+        return (step, subject);
+    }
+
+    /// <summary>The words of <paramref name="node"/>, a sequence with joins, as <see cref="Read"/> takes them.</summary>
+    internal static string Render(EffectDef.Sequence node, IRenderer renderer)
+    {
+        if (node.Joins.Count != node.Steps.Count - 1)
+            throw new InvalidOperationException("These instructions have no printed words between them.");
+        var text = new System.Text.StringBuilder();
+        for (var i = 0; i < node.Steps.Count; i++)
+        {
+            var words = renderer.Render(NodeKind.Effect, node.Steps[i]);
+            var subject = node.Subjects.Count == 0 ? EffectDef.StepSubject.Usual : node.Subjects[i];
+            words = subject switch
+            {
+                EffectDef.StepSubject.Named => You + words,
+                EffectDef.StepSubject.Shared when words.StartsWith(You, StringComparison.Ordinal) => words[You.Length..],
+                EffectDef.StepSubject.Shared => throw new InvalidOperationException("This instruction carries no subject."),
+                _ => words,
+            };
+            if (i > 0) text.Append(Words(node.Joins[i - 1]));
+            text.Append(i > 0 && node.Joins[i - 1] == EffectDef.StepJoin.Sentence ? SliceInfo.Sentence(words) : words);
+        }
+
+        return text.ToString();
+    }
+}
