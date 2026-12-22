@@ -530,7 +530,7 @@ public sealed partial class ContinuousEffectsService
         private readonly ContinuousEffectsService _service;
         private readonly Dictionary<Permanent, (long gen, PermanentCharacteristics chars)> _layered;
         private readonly Dictionary<Permanent, (long gen, int power, int toughness)> _powerToughness;
-        private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes)> _types;
+        private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes, IReadOnlySet<CardSupertype> supertypes)> _types;
         private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
 
         internal ReadCaches(ContinuousEffectsService service)
@@ -934,9 +934,20 @@ public sealed partial class ContinuousEffectsService
     internal IEnumerable<int> KeywordValuesOf(Permanent permanent, string keyword) =>
         LayeredForRead(permanent).ValuesOf(keyword);
 
-    // Counters add no supertype, so the same read serves the supertypes.
     internal bool ContainsSupertype(Permanent permanent, CardSupertype supertype) =>
-        LayeredForRead(permanent).Supertypes.Contains(supertype);
+        SupertypesForRead(permanent).Contains(supertype);
+
+    // CR 613.1d, 613.6 — supertypes are settled by layer 4, and counters add none. A read made inside a pass
+    // (a selector of a later layer, ability grants being reconciled) stops at the type layers, so it cannot
+    // re-enter the full pass it is part of. Outside a pass the full result is computed and kept, as a state
+    // check or a declaration reads many characteristics of the same permanent.
+    private IReadOnlySet<CardSupertype> SupertypesForRead(Permanent permanent)
+    {
+        if (_cache.TryGetValue(permanent, out var full) && full.gen == _generation) return full.chars.Supertypes;
+        return t_passes is { Count: > 0 } || _syncingAbilityGrants
+            ? TypeLine(permanent).supertypes
+            : LayeredForRead(permanent).Supertypes;
+    }
 
     private KeywordSet KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
 
@@ -993,7 +1004,7 @@ public sealed partial class ContinuousEffectsService
         Settled(permanent).Colors.Contains(color);
 
     internal bool HasSettledSupertype(Permanent permanent, Majik.Core.Cards.Types.CardSupertype supertype) =>
-        Settled(permanent).Supertypes.Contains(supertype);
+        SupertypesForRead(permanent).Contains(supertype);
 
     private enum PassKind { Full, Keywords, Colors, Types, Names }
 
@@ -1011,6 +1022,7 @@ public sealed partial class ContinuousEffectsService
     private bool EnterPass(Permanent permanent, PassKind kind)
     {
         t_passes ??= new HashSet<(ContinuousEffectsService, Permanent, PassKind)>();
+        if (kind == PassKind.Full && t_passes.Count > 0) CountNestedFullPass();
         if (t_passes.Add((this, permanent, kind))) return true;
         if (!_observing && ReportedReentry.TryAdd(permanent, new object()))
         {
@@ -1027,6 +1039,20 @@ public sealed partial class ContinuousEffectsService
     }
 
     private void ExitPass(Permanent permanent, PassKind kind) => t_passes?.Remove((this, permanent, kind));
+
+    /// <summary>How many times a full layer pass was asked for while a pass of this service was running,
+    /// for any permanent. NoFullPassInsideAPassGuardTests holds it at zero.</summary>
+    internal int NestedFullPasses { get; private set; }
+
+    private void CountNestedFullPass()
+    {
+        foreach (var (service, _, _) in t_passes!)
+        {
+            if (!ReferenceEquals(service, this)) continue;
+            NestedFullPasses++;
+            return;
+        }
+    }
 
     private PermanentCharacteristics ComputeCore(Permanent permanent)
     {
@@ -2275,18 +2301,17 @@ public sealed partial class ContinuousEffectsService
 
     /// <summary>
     /// CR 205.4 / CR 613.1d — current (effective) supertype set of a
-    /// permanent after the Layer-4 type-changing pass, including a granted
-    /// one (<see cref="TypeEffects.AddSupertype"/>, the
-    /// Ring-bearer "is legendary" clause). Mirrors the <c>Compute(perm).Colors</c> read behind
-    /// <see cref="Permanent.GetEffectiveColors"/>: it runs the full layer
-    /// pipeline and returns the resulting supertype set. The legend-rule and
-    /// other supertype-sensitive SBAs read through this so a granted
-    /// Legendary is honoured and revoked with the granting effect.
+    /// permanent after the copy (1) and type-changing (4) layers, including a granted
+    /// one (<see cref="TypeEffects.GrantSupertype(Permanent, CardSupertype)"/>, the
+    /// Ring-bearer "is legendary" clause). The legend-rule and other
+    /// supertype-sensitive SBAs read through this so a granted Legendary is
+    /// honoured and revoked with the granting effect. Inside a layer pass the
+    /// read stops at layer 4, as <see cref="EffectiveTypes"/> does.
     /// </summary>
     public IReadOnlySet<Majik.Core.Cards.Types.CardSupertype> EffectiveSupertypes(Permanent perm)
     {
         if (perm == null) throw new ArgumentNullException(nameof(perm));
-        return Compute(perm).Supertypes;
+        return SupertypesForRead(perm);
     }
 
     /// <summary>The current name after copy and text effects (Rules 613.1a, 613.1c).</summary>
@@ -2515,37 +2540,39 @@ public sealed partial class ContinuousEffectsService
 
     /// <summary>The type line after layers 1-4, by permanent, for the
     /// generation it was computed in.</summary>
-    private Dictionary<Permanent, (long gen, IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes)> _typesCache
+    private Dictionary<Permanent, (long gen, IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes, IReadOnlySet<Majik.Core.Cards.Types.CardSupertype> supertypes)> _typesCache
         = new(ReferenceEqualityComparer.Instance);
 
     /// <summary>
-    /// CR 613.1a-d — the type line (card types and subtypes) after the copy (1)
+    /// CR 613.1a-d — the type line (card types, subtypes and supertypes) after the copy (1)
     /// and type-changing (4) layers, the one read behind
-    /// <see cref="EffectiveTypes"/> and <see cref="EffectiveSubtypes"/>: the full
-    /// layered result when it is fresh, else the memoized layers 1-4 pass. A read
-    /// made from inside that pass for the same permanent (a layer-4 effect asking
-    /// about the object it is deciding on) answers with the printed type line.
+    /// <see cref="EffectiveTypes"/>, <see cref="EffectiveSubtypes"/> and a supertype read
+    /// inside a pass: the full layered result when it is fresh, else the memoized layers
+    /// 1-4 pass. A read made from inside that pass for the same permanent (a layer-4 effect
+    /// asking about the object it is deciding on) answers with the printed type line.
     /// </summary>
-    private (IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes) TypeLine(Permanent perm)
+    private (IReadOnlySet<Majik.Core.Cards.Types.CardType> types, IReadOnlySet<Majik.Core.Cards.Types.CardSubtype> subtypes, IReadOnlySet<Majik.Core.Cards.Types.CardSupertype> supertypes) TypeLine(Permanent perm)
     {
         var gen = _generation;
-        if (_cache.TryGetValue(perm, out var full) && full.gen == gen) return (full.chars.Types, full.chars.Subtypes);
-        if (_typesCache.TryGetValue(perm, out var cached) && cached.gen == gen) return (cached.types, cached.subtypes);
+        if (_cache.TryGetValue(perm, out var full) && full.gen == gen)
+            return (full.chars.Types, full.chars.Subtypes, full.chars.Supertypes);
+        if (_typesCache.TryGetValue(perm, out var cached) && cached.gen == gen)
+            return (cached.types, cached.subtypes, cached.supertypes);
         if (TypeLayerAt(perm) is { } typeLayer)
         {
             var row = typeLayer.View[perm.Ref];
-            return (row.Types, row.Subtypes);
+            return (row.Types, row.Subtypes, row.Supertypes);
         }
         if (!EnterPass(perm, PassKind.Types))
         {
             var printed = SeedPrintedCharacteristics(perm);
-            return (printed.Types, printed.Subtypes);
+            return (printed.Types, printed.Subtypes, printed.Supertypes);
         }
         try
         {
             var chars = SettleCreatureTypes(CharacteristicsThrough(perm, Layer.Type));
-            _typesCache[perm] = (gen, chars.Types, chars.Subtypes);
-            return (chars.Types, chars.Subtypes);
+            _typesCache[perm] = (gen, chars.Types, chars.Subtypes, chars.Supertypes);
+            return (chars.Types, chars.Subtypes, chars.Supertypes);
         }
         finally { ExitPass(perm, PassKind.Types); }
     }

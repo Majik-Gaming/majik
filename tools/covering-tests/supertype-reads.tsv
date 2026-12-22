@@ -1,0 +1,6 @@
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Effects.SupertypeReadsInAGameTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Effects.NoFullPassInsideAPassGuardTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4
+Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Tests	class	Effects.SupertypeReadsInAGameTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4
+Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Tests	class	Effects.NoFullPassInsideAPassGuardTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4
+Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Effects.SupertypeReadsInAGameTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4
+Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Effects.NoFullPassInsideAPassGuardTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4

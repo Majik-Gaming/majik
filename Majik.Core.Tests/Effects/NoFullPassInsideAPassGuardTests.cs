@@ -1,0 +1,212 @@
+using System.Linq;
+using System.Reflection;
+using System.Reflection.Emit;
+using FluentAssertions;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.Tests.Layers;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Tests.Effects;
+
+/// <summary>
+/// CR 613.1, 613.6 — a read made inside a layer pass stops at the layer that settles the characteristic. A read
+/// that runs a full pass from inside a pass re-enters it for the permanent being computed, and the printed value
+/// stands in for the right one. By running: every kind of filter and quantity is evaluated from a layer 7c static,
+/// and no nested full pass may be counted. By reading: no effect class calls a full-pass entry point from
+/// <c>IsActive</c>, <c>AppliesTo</c> or <c>Apply</c>. What is left reads power or toughness (majik#5949); both lists
+/// only shrink.
+/// </summary>
+[Trait("Category", "Guard")]
+public sealed class NoFullPassInsideAPassGuardTests
+{
+    // Each kind that reads power or toughness, which a full pass alone settles today (majik#5949).
+    private static readonly HashSet<string> Nesting =
+    [
+        "controls the greatest power", "exact power and toughness", "greatest power", "power at least", "power at most",
+        "power greater than the source", "power less than the source", "you control total power",
+    ];
+
+    // Kinds the layer pass of the live game refuses outright, so they read nothing there.
+    private static readonly HashSet<string> Refused = ["card types among"];
+
+    private static IEnumerable<(string Name, ObjectFilter Filter)> FilterCases() =>
+        CharacteristicSetGuardTests.Filters()
+            .Select(row => ((string)row[0], (ObjectFilter)row[1]))
+            .Concat(
+            [
+                ("a legendary you control", ObjectFilter.YouControlA(ObjectFilter.Is(CardSupertype.Legendary))),
+                ("another snow land", ObjectFilter.YouControlA(
+                    ObjectFilter.Is(CardSupertype.Snow) & ObjectFilter.Is(CardType.Land) & ObjectFilter.Other)),
+                ("an opponent controls", new ObjectFilter.ControlledByAnOpponent()),
+                ("controls the greatest power", ObjectFilter.YouControlAGreatestPowerCreature),
+                ("each hand is empty", ObjectFilter.EachPlayerHasNoCardsInHand),
+                ("a library is small", ObjectFilter.ALibraryHasAtMost(3)),
+                ("an opponent was dealt damage", ObjectFilter.AnOpponentWasDealtDamage(1)),
+                ("you attacked with creatures", ObjectFilter.YouAttackedWithCreatures(1)),
+            ]);
+
+    private static IEnumerable<(string Name, Quantity Quantity)> QuantityCases() =>
+        CharacteristicSetGuardTests.Quantities()
+            .Select(row => ((string)row[0], (Quantity)row[1]))
+            .Concat([("a count of legends", Quantity.Count(Selector.Permanents(ObjectFilter.Is(CardSupertype.Legendary))))]);
+
+    // Two creatures and a source; the effect is read while each of them is computed.
+    private static int NestedPasses(Func<Permanent, ContinuousEffect> effect)
+    {
+        using var game = new TestGame();
+        var first = game.Place(game.Alice, new Creature("First", "1G", 2, 2, supertypes: [CardSupertype.Legendary]));
+        var second = game.Place(game.Bob, new Creature("Second", "1G", 3, 3));
+        var third = game.Place(game.Alice, new Creature("Third", "1G", 1, 1));
+        game.Place(game.Alice, new Land("Snow Land", [CardSupertype.Snow]));
+        var effects = game.Services.Effects;
+        effects.Register(effect(third));
+        foreach (var creature in new[] { first, second, third })
+        {
+            effects.BumpGeneration();
+            effects.Compute((Permanent)creature);
+        }
+        return effects.NestedFullPasses;
+    }
+
+    // Passes is null for a kind the live pass refuses.
+    private static IEnumerable<(string Name, int? Passes)> Run() =>
+        FilterCases()
+            .Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
+                ContinuousEffectDefOf(Selector.Permanents(c.Filter)), Layer.PT_Modify, source))))
+            .Concat(QuantityCases().Select(c => (c.Name, Attempt(source => new DefinedStaticEffect(
+                ContinuousEffectDef.Of(Selector.Source,
+                    new LayerPart.PtModify(new PtFormula(c.Quantity, 0))), Layer.PT_Modify, source)))));
+
+    private static int? Attempt(Func<Permanent, ContinuousEffect> effect)
+    {
+        try { return NestedPasses(effect); }
+        catch (NotSupportedException) { return null; }
+    }
+
+    private static ContinuousEffectDef ContinuousEffectDefOf(Selector affects) =>
+        ContinuousEffectDef.Of(affects, new LayerPart.PtModify(new PtFormula(1, 1)));
+
+    [Fact]
+    public void NoFilterOrQuantity_RunsAFullPassInsideAPass_ButTheListed()
+    {
+        var results = Run().ToList();
+        var found = results.Where(c => c.Passes > 0).Select(c => c.Name).Order(StringComparer.Ordinal).ToList();
+
+        results.Where(c => c.Passes is null).Select(c => c.Name).Should().BeEquivalentTo(Refused);
+        found.Should().BeEquivalentTo(Nesting,
+            "a read inside a pass stops at the layer that settles it; a kind that no longer nests leaves the list");
+    }
+
+    [Fact]
+    public void EveryKindOfFilterAndQuantityHasACase()
+    {
+        var filters = new HashSet<Type>();
+        foreach (var (_, filter) in FilterCases()) Walk(filter);
+        filters.Should().Contain(Kinds(typeof(ObjectFilter))
+            .Where(t => !t.IsAbstract && t != typeof(ObjectFilter.IsSuspected)), "a new kind of filter needs a case");
+
+        QuantityCases().Select(c => c.Quantity.GetType()).Concat([typeof(Quantity.CustomQuantity)])
+            .Should().Contain(Kinds(typeof(Quantity)), "a new kind of quantity needs a case");
+
+        void Walk(ObjectFilter filter)
+        {
+            filters.Add(filter.GetType());
+            foreach (var inner in filter.GetType().GetProperties().Where(p => p.PropertyType == typeof(ObjectFilter)))
+                Walk((ObjectFilter)inner.GetValue(filter)!);
+        }
+    }
+
+    private static IEnumerable<Type> Kinds(Type closedSet) =>
+        closedSet.GetNestedTypes(BindingFlags.Public | BindingFlags.NonPublic).Where(t => t.IsSubclassOf(closedSet));
+
+    /// <summary>The counter proves itself, on a read of another permanent: it raises no fault.</summary>
+    [Fact]
+    public void TheCounter_CountsAFullPassForAnotherPermanent()
+    {
+        NestedPasses(source => new ReadsAnother(source)).Should().BePositive();
+    }
+
+    // ---- by reading ----
+
+    private static readonly string[] ServiceEntryPoints =
+    [
+        "Compute", "EffectiveManaCost", "ComputePowerToughness", "ContainsKeyword", "CountKeywordInstances",
+        "KeywordValuesOf", "LandwalkKeywordsOf", "MatchingLandwalksOf", "DamageCharacteristicsOf", "HasSettledType",
+        "HasSettledColor",
+    ];
+
+    private static readonly string[] PermanentEntryPoints =
+        ["GetEffectiveManaCost", "GetEffectivePower", "GetEffectiveToughness"];
+
+    private static IEnumerable<Type> EffectClasses() =>
+        typeof(ContinuousEffect).Assembly.GetTypes()
+            .Where(t => t is { IsAbstract: false, IsClass: true } && typeof(ContinuousEffect).IsAssignableFrom(t));
+
+    [Fact]
+    public void TheScan_FindsTheEffectClasses() => EffectClasses().Count().Should().BeGreaterThan(10);
+
+    [Fact]
+    public void NoEffectClass_CallsAFullPassFromInsideThePass() =>
+        EffectClasses().SelectMany(Calls).Order(StringComparer.Ordinal).Should().BeEmpty(
+            "read the layer that settles the characteristic (EffectiveTypes, EffectiveSubtypes, EffectiveColors, ...)");
+
+    [Fact]
+    public void TheScan_CatchesACallInAHelperAndInALambda() =>
+        Calls(typeof(ReadsAnother)).Should().NotBeEmpty();
+
+    private static IEnumerable<string> Calls(Type effect)
+    {
+        const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public
+            | BindingFlags.NonPublic | BindingFlags.DeclaredOnly;
+        var pending = new Stack<MethodBase>();
+        for (var type = effect; type is not null && type != typeof(ContinuousEffect); type = type.BaseType)
+            foreach (var method in type.GetMethods(all))
+                if (method.Name is "IsActive" or "AppliesTo" or "Apply") pending.Push(method);
+
+        var seen = new HashSet<MethodBase>();
+        while (pending.TryPop(out var method))
+        {
+            if (!seen.Add(method)) continue;
+            foreach (var (code, token) in CompiledCode.Instructions(method))
+            {
+                if (code != OpCodes.Call && code != OpCodes.Callvirt && code != OpCodes.Ldftn) continue;
+                var target = method.Module.ResolveMethod(token, method.DeclaringType?.GetGenericArguments(),
+                    method is MethodInfo { IsGenericMethod: true } ? method.GetGenericArguments() : null)!;
+                if (IsEntryPoint(target)) yield return $"{effect.FullName}: {target.DeclaringType!.Name}.{target.Name}";
+                else if (IsWithin(target.DeclaringType, effect)) pending.Push(target);
+            }
+        }
+    }
+
+    private static bool IsEntryPoint(MethodBase target) =>
+        target.DeclaringType == typeof(ContinuousEffectsService) && ServiceEntryPoints.Contains(target.Name)
+        || typeof(Permanent).IsAssignableFrom(target.DeclaringType) && PermanentEntryPoints.Contains(target.Name)
+        || target.DeclaringType == typeof(Creature) && target.Name is "get_Power" or "get_Toughness";
+
+    // The effect's own methods, those it inherits from an effect base, and its closures.
+    private static bool IsWithin(Type? declaring, Type effect)
+    {
+        for (var outer = declaring; outer is not null; outer = outer.DeclaringType)
+            if (outer != typeof(ContinuousEffect) && outer.IsAssignableFrom(effect)) return outer != typeof(object);
+        return false;
+    }
+
+    private sealed class ReadsAnother(Permanent other) : ContinuousEffect
+    {
+        public override Layer Layer => Layer.PT_Modify;
+
+        public override bool AppliesTo(Creature creature) =>
+            !ReferenceEquals(creature, other) && Enumerable.Range(0, 1).Any(_ => Read(creature) >= 0);
+
+        private int Read(Creature creature) => other.ActiveEffects!.Compute(other).Keywords.Contains("Flying")
+            && creature.Zone == Majik.Core.Zones.ZoneType.Battlefield ? 1 : 0;
+
+        public override void Apply(CreatureCharacteristics chars) { }
+    }
+}
