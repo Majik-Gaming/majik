@@ -368,6 +368,9 @@ public sealed partial class OpportunisticDragonInAGameTests(ITestOutputHelper ou
         };
         var mutant = new TriggeredAbilityDef(frame.When, new EffectDef.Together(Seq.Of(changed)), frame.Targets);
         Assert.NotEqual(frame, mutant);
+        Assert.True(TriggeredLinePartition.OwnerOf(frame) is EntersTakeAndStopPartition owner && owner.Accepts(frame));
+        Assert.False(TriggeredLinePartition.OwnerOf(mutant) is EntersTakeAndStopPartition other && other.Accepts(mutant),
+            "the proof of this shape is not the proof of another instruction");
         using var game = new TestGame();
 
         await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => VerifyTake(game, game.Alice, () => Fixture(game, mutant)));
