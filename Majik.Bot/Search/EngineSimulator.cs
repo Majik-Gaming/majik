@@ -266,8 +266,6 @@ public sealed class EngineSimulator : ISearchSimulator
         var searched = cachedPlayers.FirstOrDefault(p => p.Id == searchedSeatId)
             ?? throw new InvalidOperationException("Searched seat not found in cached players.");
 
-        // AttackersDeclared: true only for the ROOT cache of a block-search
-        // root (ResumeCtx.ForRoot) — child caches are post-combat by policy.
         return SimState.FromCache(cachedPlayers, active, searched, ctx);
     }
 
@@ -286,6 +284,7 @@ public sealed class EngineSimulator : ISearchSimulator
     {
         var turnNumber = state.TurnNumber;
         var phase = state.Phase;
+        var step = state.Step;
         var activePlayerId = state.ActivePlayer.Id;
 
         var (decision, sandbox) = DriveToDecisionUnsafe(
@@ -299,6 +298,7 @@ public sealed class EngineSimulator : ISearchSimulator
                     activePlayerId = e.Player.Id;
                 });
                 sb.Bus.Subscribe<PhaseStateChangedEvent>(e => phase = e.CurrentState);
+                sb.Bus.Subscribe<StepStartedEvent>(e => (step, phase) = (e.StepType, e.StepType.ToPhaseStateType()));
             },
             landDropsUsed: landDropsUsed);
 
@@ -316,7 +316,9 @@ public sealed class EngineSimulator : ISearchSimulator
             turnNumber, phase, activePlayerId,
             SuffixFromParent: path,
             LandDropsUsed: CaptureLandDrops(sandbox),
-            HasSampledHands: state.HasSampledHands);
+            HasSampledHands: state.HasSampledHands,
+            Step: step,
+            Declaring: decision.Kind is SimDecisionKind.DeclareAttackers or SimDecisionKind.DeclareBlockers);
 
         return (decision, new NodeSnapshot(frozen, resumeCtx, IsCacheEligible: true));
     }
@@ -400,9 +402,8 @@ public sealed class EngineSimulator : ISearchSimulator
                 root.TurnNumber,
                 maxTurns: root.TurnNumber + 100, // Advance stops at the first non-pass decision.
                 ct: cts.Token,
-                // Root block search resumes combat with the attackers already declared.
-                attackersDeclared: root.AttackersDeclared,
-                combatBegun: CombatBegun(root, sandbox));
+                within: root.Step,
+                declaring: root.Declaring);
             pendingRun = run;
 
             // Drain pass-only priority windows until a substantive decision or game over.
@@ -491,10 +492,9 @@ public sealed class EngineSimulator : ISearchSimulator
             root.TurnNumber,
             maxTurns: (anchorTurnNumber ?? root.TurnNumber) + effectiveDepthTurns,
             ct: CancellationToken.None,
-            // Root block search: same pre-declared-attack resume as Advance so
-            // a rollout launched from a block root plays the SAME combat.
-            attackersDeclared: root.AttackersDeclared,
-            combatBegun: CombatBegun(root, sandbox));
+            // The same resume as Advance, so a rollout plays on from the same step.
+            within: root.Step,
+            declaring: root.Declaring);
 
         // Synchronously wait — this is intentional (MCTS rollouts are
         // inherently sequential within a simulation). The run always terminates
@@ -534,16 +534,6 @@ public sealed class EngineSimulator : ISearchSimulator
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
-
-    /// <summary>
-    /// A search rooted in a combat phase was asked inside it: its beginning has happened, and what triggered then is done
-    /// or in the copy (CR 507.2, 603.2b). A copy that left out a waiting or stacked trigger is the exception: that
-    /// trigger is still to come in the game and only the announcement makes it happen in the copy, so the step begins again.
-    /// </summary>
-    private static bool CombatBegun(SimState root, SandboxGame sandbox) =>
-        root.Phase == PhaseStateType.Combat
-        && sandbox.State.OccurrenceIssues.IsEmpty
-        && !sandbox.State.StackCopyIssues.Any(issue => issue.Kind == StackCopyKind.Trigger);
 
     // Only a sampled world's hands may be read by the leaf score.
     private double LeafScore(SimState root, GameContext ctx, Player seat, IDeckStrategy? deck) =>

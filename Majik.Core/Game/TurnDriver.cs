@@ -376,6 +376,7 @@ public sealed class TurnDriver
         if (activePlayer == null) throw new ArgumentNullException(nameof(activePlayer));
 
         _turnCancellation = ct;
+        _resumedIn = null;
         SetTurnSeat(activePlayer, turnNumber);
         activePlayer.Game?.RecordMonarchAtTurnStart();
 
@@ -453,13 +454,20 @@ public sealed class TurnDriver
     }
 
     /// <summary>
-    /// Sim-only: resume this turn at <paramref name="resumePhase"/>, skipping the
-    /// beginning-phase init and any earlier phases, then run to end of turn exactly
-    /// as RunTurnAsync would. Used by the bot search simulator to re-enter a cloned
-    /// mid-game position. NOTE: does not run untap/upkeep/draw or reset turn trackers.
+    /// Sim-only: resume this turn, skipping the beginning-phase init and everything
+    /// before the resumed point, then run to end of turn exactly as RunTurnAsync
+    /// would. Used by the bot search simulator to re-enter a cloned mid-game
+    /// position. NOTE: does not reset turn trackers.
+    ///
+    /// <para>With <paramref name="within"/>, the copy was made inside that step: it has
+    /// begun and its turn-based actions are done (CR 500, 703), so it is entered without
+    /// either (<see cref="Begin"/>). <paramref name="declaring"/> says the step's
+    /// declaration (CR 508.1, 509.1) is still being made, so it is asked for.
+    /// Without <paramref name="within"/>, <paramref name="resumePhase"/> has yet to
+    /// begin.</para>
     /// </summary>
-    internal async Task RunTurnFromPhaseAsync(Player activePlayer, int turnNumber, PhaseStateType resumePhase, CancellationToken ct = default, bool attackersDeclared = false,
-        bool combatBegun = false)
+    internal async Task RunTurnFromPhaseAsync(Player activePlayer, int turnNumber, PhaseStateType resumePhase, CancellationToken ct = default,
+        StepStateType? within = null, bool declaring = false)
     {
         _turnCancellation = ct;
         SetTurnSeat(activePlayer, turnNumber);
@@ -467,20 +475,25 @@ public sealed class TurnDriver
 
         // Resuming skips TurnStartedEvent, which normally supplies this position.
         if (_continuousEffects is not null) _continuousEffects.ActivePlayer = activePlayer;
-        var resume = NormalizeResumePhase(resumePhase);
+        // Nobody has priority in the untap step (CR 502.4), so no copy is made there.
+        _resumedIn = within == StepStateType.Untap ? null : within;
+        _declaring = declaring;
+        _leftOut = TakeLeftOutTriggers();
+        var resume = NormalizeResumePhase(_resumedIn?.ToPhaseStateType() ?? resumePhase);
         // A copy has its source game's combat (Game.Combat). It goes on with
-        // it only when it resumes past the declaration; resumed anywhere else
+        // it only when it was made inside that combat phase; anywhere else
         // it runs its combat phases from their beginning, with no creature
         // attacking until one is declared (CR 506.1, 508.1).
-        if (!(attackersDeclared && resume == ResumePoint.Combat)) activePlayer.Game?.EndCombat();
+        if (!(_resumedIn is not null && resume == ResumePoint.Combat)) activePlayer.Game?.EndCombat();
         // CR 104.1 / 104.2a — same between-phase game-over halt as
         // RunTurnAsync (this is the bot-search resume path; a cloned position
         // can end mid-turn too).
+        if (_resumedIn is StepStateType.Upkeep or StepStateType.Draw)
+            await RunBeginningStepsAsync(activePlayer, turnNumber, _resumedIn.Value, ct);
+        if (GameIsOver()) return;
         if (resume <= ResumePoint.PreCombatMain) await RunPreCombatMainAsync(activePlayer, ct);
         if (GameIsOver()) return;
-        if (resume <= ResumePoint.Combat)
-            await RunCombatPhaseAsync(activePlayer, ct, fromBlocks: attackersDeclared && resume == ResumePoint.Combat,
-                begun: combatBegun && resume == ResumePoint.Combat);
+        if (resume <= ResumePoint.Combat) await RunCombatPhaseAsync(activePlayer, ct);
         if (GameIsOver()) return;
         if (resume == ResumePoint.PostCombatMain && _additionalCombats.IsRunningAddedMain)
         {
@@ -492,6 +505,41 @@ public sealed class TurnDriver
         if (resume <= ResumePoint.PostCombatMain) await RunPostCombatMainAsync(activePlayer, ct);
         if (GameIsOver()) return;
         await RunEndingPhaseAsync(activePlayer, ct);
+    }
+
+    // The step a copy was made in, until it is entered; and whether its declaration is still to be made.
+    private StepStateType? _resumedIn;
+    private bool _declaring;
+    private HashSet<Guid>? _leftOut;
+
+    // #6048 — the registrations whose waiting or stacked firing this copy could not carry. Taken once:
+    // a copy made of this one, after the step has had them again, lacks nothing for them.
+    private HashSet<Guid>? TakeLeftOutTriggers()
+    {
+        var waiting = _triggerManager.TakeLeftOut();
+        var stacked = _stack.TakeLeftOut();
+        return waiting.Length + stacked.Length == 0 ? null : [.. waiting, .. stacked];
+    }
+
+    /// <summary>
+    /// The one way a step of a turn is entered. True when it begins: the step in progress ends, this one is
+    /// announced (CR 500.6) and the caller performs its turn-based actions. False for the step a copy was
+    /// made in, which has begun already: it is entered in silence. What triggered as it began is done or
+    /// carried into the copy; an ability the copy could not carry triggers for it again, alone (CR 603.2).
+    /// </summary>
+    private bool Begin(StepStateType step)
+    {
+        if (_resumedIn != step)
+        {
+            SetTurnState(step.ToPhaseStateType());
+            SetPhase(step);
+            return true;
+        }
+        _resumedIn = null;
+        (_currentTurnState, _currentPhase, _stepInProgress) = (step.ToPhaseStateType(), step, true);
+        if (_leftOut is not null && _activePlayerForStepEvents is { } active)
+            _triggerManager.TriggerOnly(new Majik.Core.Events.StepStartedEvent(step, active), _leftOut);
+        return false;
     }
 
     /// <summary>
@@ -544,16 +592,24 @@ public sealed class TurnDriver
 
         await UntapStep(activePlayer, ct).ConfigureAwait(false);
 
-        SetPhase(StepStateType.Upkeep);
-        await RemoveSuspendTimeCountersAsync(activePlayer, ct);
-        await PriorityRound(activePlayer, ct);
+        await RunBeginningStepsAsync(activePlayer, turnNumber, StepStateType.Upkeep, ct);
+    }
 
-        // CR 104.1 / 104.2a — an upkeep trigger can end the game (The One
-        // Ring burdens, Eidolon damage on a 1-life player). Don't draw / run
-        // the draw step for a finished game.
-        if (GameIsOver()) return;
+    /// <summary>The upkeep and draw steps (CR 503, 504), from <paramref name="from"/> on.</summary>
+    private async Task RunBeginningStepsAsync(Player activePlayer, int turnNumber, StepStateType from, CancellationToken ct)
+    {
+        if (from == StepStateType.Upkeep)
+        {
+            if (Begin(StepStateType.Upkeep)) await RemoveSuspendTimeCountersAsync(activePlayer, ct);
+            await PriorityRound(activePlayer, ct);
 
-        SetPhase(StepStateType.Draw);
+            // CR 104.1 / 104.2a — an upkeep trigger can end the game (The One
+            // Ring burdens, Eidolon damage on a 1-life player). Don't draw / run
+            // the draw step for a finished game.
+            if (GameIsOver()) return;
+        }
+
+        var drawStepBegins = Begin(StepStateType.Draw);
         // CR 103.8a — in a two-player game the player who plays first skips
         // the draw step of their first turn, which is turn 1. CR 103.8c — in
         // a multiplayer game nobody does. Which applies is the game's start
@@ -564,7 +620,7 @@ public sealed class TurnDriver
         // SkipDrawRegistry.
         // CR 800.4j — a turn whose player has left the game goes on with no
         // active player: there is nobody to draw.
-        if (!skippedAtStart && !activePlayer.HasLost && !SkipDrawRegistry.ShouldSkipDraw(activePlayer))
+        if (drawStepBegins && !skippedAtStart && !activePlayer.HasLost && !SkipDrawRegistry.ShouldSkipDraw(activePlayer))
         {
             await DrawStepDrawAsync(activePlayer, ct);
         }
@@ -578,10 +634,8 @@ public sealed class TurnDriver
     private async Task RunPreCombatMainAsync(Player activePlayer, CancellationToken ct)
     {
         // Main 1 (CR 505 — precombat main phase).
-        SetTurnState(PhaseStateType.PreCombatMain);
-        SetPhase(StepStateType.PreCombatMain);
         // CR 714.2 — Saga lore-counter tick fires at the precombat main.
-        AdvanceSagas(activePlayer);
+        if (Begin(StepStateType.PreCombatMain)) AdvanceSagas(activePlayer);
         await PriorityRound(activePlayer, ct);
     }
 
@@ -589,11 +643,9 @@ public sealed class TurnDriver
     /// The turn's combat phase (CR 506-511) and every additional combat phase
     /// granted during it.
     /// </summary>
-    private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct, bool fromBlocks = false,
-        bool begun = false)
+    private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct)
     {
-        if (fromBlocks) await RunCombatPhaseFromBlocksAsync(activePlayer, ct);
-        else await RunOneCombatPhaseAsync(activePlayer, ct, begun);
+        await RunOneCombatPhaseAsync(activePlayer, ct);
         // CR 104.1 / 104.2a — combat is the most common game-ender;
         // GameDriver finalizes the result from the survivor count.
         if (!GameIsOver()) await RunAddedCombatPhasesAsync(activePlayer, ct);
@@ -615,24 +667,48 @@ public sealed class TurnDriver
     /// (declare blockers, combat damage,) end of combat. Stops where the game
     /// ends (CR 104.1).
     /// </summary>
-    private async Task RunOneCombatPhaseAsync(Player activePlayer, CancellationToken ct, bool begun = false)
+    private async Task RunOneCombatPhaseAsync(Player activePlayer, CancellationToken ct)
     {
-        SetTurnState(PhaseStateType.Combat);
+        // A copy made inside this combat phase goes on from its step.
+        var from = _resumedIn is { } resumed && resumed.ToPhaseStateType() == PhaseStateType.Combat
+            ? resumed : StepStateType.BeginningOfCombat;
         // CR 508.1 — reset the per-combat attacker tally so current-combat X
         // effects (Raffine, Scheming Seer) count THIS combat's attackers, not
-        // the turn sum (matters on extra-combat turns).
-        TurnState.BeginCombat();
-        // A copy of a game already in this phase has had the step begin: what triggered "at the beginning of combat" is
-        // done or on its copied stack (CR 507.2, 603.2b), so the step is entered without announcing it a second time.
-        if (begun) (_currentPhase, _stepInProgress) = (StepStateType.BeginningOfCombat, true);
-        else SetPhase(StepStateType.BeginningOfCombat);
-        await PriorityRound(activePlayer, ct);
+        // the turn sum (matters on extra-combat turns). A copy made after the
+        // declaration keeps it.
+        if (from < StepStateType.DeclareAttackers || (from == StepStateType.DeclareAttackers && _declaring))
+            TurnState.BeginCombat();
 
-        // A beginning-of-combat window can end the game (instant-speed burn).
-        if (GameIsOver()) return;
+        if (from == StepStateType.BeginningOfCombat)
+        {
+            Begin(StepStateType.BeginningOfCombat);
+            await PriorityRound(activePlayer, ct);
+            // A beginning-of-combat window can end the game (instant-speed burn).
+            if (GameIsOver()) return;
+        }
 
-        SetPhase(StepStateType.DeclareAttackers);
-        await RunCombat(activePlayer, ct);
+        if (from <= StepStateType.DeclareAttackers)
+        {
+            if (Begin(StepStateType.DeclareAttackers) || _declaring) await RunCombat(activePlayer, ct);
+            else await RunDeclaredCombatAsync(activePlayer, StepStateType.DeclareAttackers, ct);
+        }
+        else if (from == StepStateType.DeclareBlockers && _declaring)
+        {
+            // CR 509.1 — the step has begun and its blocks are being declared.
+            Begin(StepStateType.DeclareBlockers);
+            // CR 508.8 — resume the declared combat even if its attackers have left.
+            if (activePlayer.Game?.Combat is null)
+            {
+                _continuousEffects?.ExpireEndOfCombat();
+                return;
+            }
+            await RunDeclaredCombatAsync(activePlayer, null, ct);
+        }
+        else if (from is StepStateType.DeclareBlockers or StepStateType.CombatDamage)
+        {
+            Begin(from);
+            await RunDeclaredCombatAsync(activePlayer, from, ct);
+        }
         if (GameIsOver()) return;
 
         // CR 511 — every combat phase has its own end of combat step, so "at"
@@ -642,67 +718,47 @@ public sealed class TurnDriver
     }
 
     /// <summary>
+    /// The rest of a combat already declared, in a copy of the game (<see cref="Game.Combat"/>): the priority
+    /// round of the step it is in, <paramref name="priorityIn"/>, then what follows it. Null is the declare
+    /// blockers step with its blocks still to be declared.
+    /// </summary>
+    private async Task RunDeclaredCombatAsync(Player activePlayer, StepStateType? priorityIn, CancellationToken ct)
+    {
+        if (priorityIn is not null)
+        {
+            await PriorityRound(activePlayer, ct);
+            // The combat damage step's round is the last before the end of combat (CR 510.3).
+            if (priorityIn == StepStateType.CombatDamage || GameIsOver()) return;
+        }
+        if (activePlayer.Game?.Combat is null) return;
+
+        var ctx = new GameContext(
+            activePlayer, _players, activePlayer, _currentTurnNumber, _currentPhase, _stack) { RefusesUnimplementedCards = true };
+        Task StepPriority(StepStateType _, CancellationToken roundCt) => PriorityRound(activePlayer, roundCt);
+        if (priorityIn == StepStateType.DeclareBlockers)
+            await _combatFlow.RunCombatDamageAsync(activePlayer, _agents, ctx, ct, StepPriority, EnterStep);
+        else
+            // CR 509.4, 510.3–4 — same in-step priority machinery RunCombat supplies.
+            await _combatFlow.RunCombatFromBlocksAsync(activePlayer, _agents, ctx, ct, StepPriority, EnterStep);
+
+        // Priority round after combat damage (CR 510.4 — mirrors RunCombat).
+        if (!GameIsOver()) await PriorityRound(activePlayer, ct);
+    }
+
+    /// <summary>
     /// CR 511.1-2 — the end of combat step. "At end of combat" abilities
     /// (#4431: "exile that token at end of combat") trigger as it begins and go
     /// on the stack here. With nothing waiting, no priority round is run.
     /// </summary>
     private async Task RunEndOfCombatStepAsync(Player activePlayer, CancellationToken ct)
     {
-        SetPhase(StepStateType.EndOfCombat);
-        if (_triggerManager.PendingCount > 0 && !GameIsOver()) await PriorityRound(activePlayer, ct);
+        var begins = Begin(StepStateType.EndOfCombat);
+        // A copy made in this step was made at its priority round.
+        if ((!begins || _triggerManager.PendingCount > 0) && !GameIsOver()) await PriorityRound(activePlayer, ct);
         // CR 511.3 — as the step ends, every creature is removed from combat.
         if (activePlayer.Game is { } game) Majik.Core.Combat.CombatFlow.EndCombat(game, _eventBus);
         // CR 500.5a, 511.2 — "this combat" ends with the combat phase, whether or not anything attacked.
         _continuousEffects?.ExpireEndOfCombat();
-    }
-
-    /// <summary>
-    /// Sim-only (root block search): enter combat PAST the declaration, in the
-    /// combat this copy has from its source game (<see cref="Game.Combat"/>).
-    /// The declaration half already ran LIVE before the copy was made
-    /// (attackers tapped, CR 508.1f triggers fired, the declare-attackers
-    /// priority round completed, the declare blockers step entered), so this
-    /// method must not re-publish those step events or re-run that half — it
-    /// assigns the backing phase fields directly instead of
-    /// <see cref="SetTurnState"/>/<see cref="SetPhase"/> (which publish), then
-    /// runs <see cref="CombatFlow.RunCombatFromBlocksAsync"/> with the same
-    /// priority and step callbacks <see cref="RunCombat"/> uses.
-    /// The caller then runs the additional phases still owed in this copy's schedule.
-    /// </summary>
-    private async Task RunCombatPhaseFromBlocksAsync(
-        Player activePlayer, CancellationToken ct)
-    {
-        // SetTurnState/SetPhase field writes WITHOUT their event publications:
-        // the live game already emitted PhaseStateChangedEvent(Combat) and the
-        // StepStartedEvents up to declare blockers (CR 509.1) before the clone.
-        _currentTurnState = PhaseStateType.Combat;
-        _currentPhase = StepStateType.DeclareBlockers;
-        _stepInProgress = true;
-
-        // CR 508.8 — resume the declared combat even if its attackers have left.
-        if (activePlayer.Game?.Combat is null)
-        {
-            _continuousEffects?.ExpireEndOfCombat();
-            return;
-        }
-
-        var ctx = new GameContext(
-            activePlayer, _players, activePlayer, _currentTurnNumber, _currentPhase, _stack) { RefusesUnimplementedCards = true };
-
-        await _combatFlow.RunCombatFromBlocksAsync(
-            activePlayer, _agents, ctx, ct,
-            // CR 509.4, 510.3–4 — same in-step priority machinery RunCombat supplies.
-            grantStepPriority: (_, roundCt) => PriorityRound(activePlayer, roundCt),
-            enterStep: EnterStep);
-
-        if (GameIsOver()) return;
-
-        // Priority round after combat damage (CR 510.4 — mirrors RunCombat).
-        await PriorityRound(activePlayer, ct);
-        if (GameIsOver()) return;
-
-        // CR 511 — end of combat step (mirrors RunOneCombatPhaseAsync's tail).
-        await RunEndOfCombatStepAsync(activePlayer, ct);
     }
 
     /// <summary>
@@ -711,8 +767,7 @@ public sealed class TurnDriver
     private async Task RunPostCombatMainAsync(Player activePlayer, CancellationToken ct)
     {
         // Main 2 (CR 505 — postcombat main phase).
-        SetTurnState(PhaseStateType.PostCombatMain);
-        SetPhase(StepStateType.PostCombatMain);
+        Begin(StepStateType.PostCombatMain);
         await PriorityRound(activePlayer, ct);
     }
 
@@ -723,9 +778,11 @@ public sealed class TurnDriver
     private async Task RunEndingPhaseAsync(Player activePlayer, CancellationToken ct)
     {
         // End phase (CR 512-514: End step, Cleanup).
-        SetTurnState(PhaseStateType.TurnEnding);
-        SetPhase(StepStateType.End);
-        await PriorityRound(activePlayer, ct);
+        if (_resumedIn != StepStateType.Cleanup)
+        {
+            Begin(StepStateType.End);
+            await PriorityRound(activePlayer, ct);
+        }
 
         await RunCleanupStepsAsync(activePlayer, ct);
         EndStep(); // the turn's last step ends with the turn
@@ -1563,14 +1620,17 @@ public sealed class TurnDriver
         const int maxCleanupSteps = 32;
         for (var step = 0; step < maxCleanupSteps; step++)
         {
-            SetPhase(StepStateType.Cleanup);
-            await DiscardToMaximumHandSizeAsync(activePlayer, ct);
-            Cleanup(activePlayer);
-            if (GameIsOver()) return;
+            // A copy made in a cleanup step was made at its priority round (CR 514.3a).
+            if (Begin(StepStateType.Cleanup))
+            {
+                await DiscardToMaximumHandSizeAsync(activePlayer, ct);
+                Cleanup(activePlayer);
+                if (GameIsOver()) return;
 
-            var performed = await _sba.CheckStateBasedActionsAsync(_players, ct).ConfigureAwait(false);
-            if (GameIsOver()) return;
-            if (!performed && _triggerManager.PendingCount == 0) return;
+                var performed = await _sba.CheckStateBasedActionsAsync(_players, ct).ConfigureAwait(false);
+                if (GameIsOver()) return;
+                if (!performed && _triggerManager.PendingCount == 0) return;
+            }
 
             // CR 514.3a — players receive priority in this cleanup step (the
             // round puts the waiting triggers on the stack first, CR 603.3).
