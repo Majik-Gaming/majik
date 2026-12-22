@@ -85,10 +85,10 @@ public sealed partial class SagaPrintsTests(ITestOutputHelper output)
                         "unread chapters differ");
                     var printsReadAhead = text.Split('\n').Any(l => l.StartsWith("Read ahead", StringComparison.Ordinal));
                     Check(abilities.OfType<ReadAhead>().Any() == printsReadAhead, "read ahead differs");
-                    // Refused until every entry can ask for the chapter (#4801).
+                    // CR 702.155 — read ahead no longer refuses a Saga; an unproved line still does.
                     if (printsReadAhead)
-                        Check(!CardImplementation.IsImplementedInFull(card, out var why) && why!.Contains("#4801", StringComparison.Ordinal),
-                            "read ahead is not refused");
+                        Check(!CardImplementation.IsImplementedInFull(card, out var why) && !why!.Contains("#4801", StringComparison.Ordinal),
+                            "a read-ahead Saga is admitted, or still refused for read ahead");
                 }
                 if (allRead) whole++;
                 else Check(!CardImplementation.IsImplementedInFull(card, out _), "an unread chapter did not refuse the card");
