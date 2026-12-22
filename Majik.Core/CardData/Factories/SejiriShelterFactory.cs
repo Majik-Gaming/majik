@@ -14,7 +14,7 @@ namespace Majik.Core.CardData.Factories;
 /// <summary>
 /// The front face of Sejiri Shelter // Sejiri Glacier: "Target creature you control gains protection from the color of
 /// your choice until end of turn." The controller chooses as the spell resolves (CR 608.2d), through
-/// <see cref="ChosenProtection"/>. The front face is not yet offered as a cast (<see cref="UnsupportedSpells"/>).
+/// <see cref="ChosenProtection"/>.
 /// </summary>
 [CardName("Sejiri Shelter")]
 public static class SejiriShelterFactory

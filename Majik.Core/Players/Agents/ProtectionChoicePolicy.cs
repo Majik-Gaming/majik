@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Rules;
 using Majik.Core.Spells;
 using Majik.Core.Stack;
 
@@ -20,14 +21,11 @@ public static class ProtectionChoicePolicy
         if (request.Candidates is not { Count: > 0 } candidates || candidates.Any(c => c is not ChosenProtection.Option))
             return false;
 
-        var options = candidates.Cast<ChosenProtection.Option>()
-            .Select(option => (option, new ProtectionAbility(option.Quality).Qualities))
-            .ToList();
-        answer = [Best(ctx, options) ?? candidates[0]];
+        answer = [Best(ctx, candidates.Cast<ChosenProtection.Option>().ToList()) ?? candidates[0]];
         return true;
     }
 
-    private static object? Best(GameContext? ctx, List<(ChosenProtection.Option Option, IReadOnlyList<Rules.ProtectionQuality> Qualities)> options)
+    private static object? Best(GameContext? ctx, List<ChosenProtection.Option> options)
     {
         if (ctx is null) return null;
         bool Opposes(Player other) => !ReferenceEquals(other, ctx.Self);
@@ -43,8 +41,8 @@ public static class ProtectionChoicePolicy
                 _ => (object?)null,
             };
             if (source is null) continue;
-            foreach (var (option, qualities) in options)
-                if (qualities.Any(q => q.Matches(source))) return option;
+            foreach (var option in options)
+                if (Protection.QualityMatches(option.Quality, source)) return option;
         }
 
         var threats = ctx.AllPlayers.Where(p => Opposes(p) && !p.HasLost)
@@ -53,7 +51,7 @@ public static class ProtectionChoicePolicy
             .Where(c => c.IsEffectivelyCreature())
             .ToList();
         var best = options
-            .Select(o => (o.Option, Weight: threats.Where(t => o.Qualities.Any(q => q.Matches(t)))
+            .Select(o => (Option: o, Weight: threats.Where(t => Protection.QualityMatches(o.Quality, t))
                 .Sum(t => 1 + Math.Max(0, t.GetEffectivePower()))))
             .OrderByDescending(o => o.Weight)
             .First();
