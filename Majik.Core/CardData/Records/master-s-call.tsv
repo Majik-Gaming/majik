@@ -1,0 +1,4 @@
+card	line	proved by	text
+Master's Call	hash	24795ae74e6cb9b4	
+Master's Call	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Master's Call	1	family:fixed-creature-token-spell(Create two 1/1 colorless Myr artifact creature tokens.)	Create two 1/1 colorless Myr artifact creature tokens.

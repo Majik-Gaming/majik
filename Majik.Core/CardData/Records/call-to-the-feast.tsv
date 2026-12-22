@@ -1,0 +1,4 @@
+card	line	proved by	text
+Call to the Feast	hash	bff6762c10cb7a46	
+Call to the Feast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Sorcery
+Call to the Feast	1	family:fixed-creature-token-spell(Create three 1/1 white Vampire creature tokens with lifelink.)	Create three 1/1 white Vampire creature tokens with lifelink.

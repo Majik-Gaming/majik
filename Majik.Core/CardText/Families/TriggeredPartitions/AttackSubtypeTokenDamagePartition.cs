@@ -57,7 +57,7 @@ internal sealed class AttackSubtypeTokenDamagePartition : TriggeredLinePartition
                         EffectDef.CreateCreatureTokens
                         {
                             Count: QuantityDef.Fixed { Value: 3 }, Power: 1, Toughness: 1,
-                            Color: ManaColor.Red, Subtypes: [var subtype], Keywords: [], Abilities.Count: 0,
+                            Colors: [ManaColor.Red], Subtypes: [var subtype], Keywords: [], Abilities.Count: 0, ExtraTypes.Count: 0,
                         } tokens,
                         EffectDef.DealDamage
                         {
