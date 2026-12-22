@@ -50,11 +50,6 @@ internal static class ResourceSpellFactory
         TargetRequests: Array.Empty<TargetRequest>(),
         EffectFactory: _ => new IEffect[] { Effect.WithContext($"you lose {n}", rc => Fx.LoseLife(rc.YouOf(caster), n)) });
 
-    internal static SpellDefinition EachPlayerDrawsSpell(int n) => new(
-        Modes: Array.Empty<string>(), HasVariableX: false,
-        TargetRequests: Array.Empty<TargetRequest>(),
-        EffectFactory: _ => new IEffect[] { new Effect($"each player draws {n}", () => { }) });
-
     internal static SpellDefinition TargetPlayerLosesLifeSpell(int n, Func<object, object> resolver) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
         TargetRequests: new[] { TargetRequest.For(TargetSpec.Player()) },
