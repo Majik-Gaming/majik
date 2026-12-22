@@ -11,7 +11,8 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked family facts (one file per whole-line family) and `pins.tsv`. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
 | `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the rows of `covering-tests.tsv` and `covering-tests/`. | `scripts/covering-tests.py --self-test` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
-| `status-page/refresh-commander.mjs` | Refreshes the status page's Commander figures from the private deck fixtures and opens a draft pull request when a count changed ([how to run it](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs` |
+| `status-page/refresh-commander.mjs` | Measures the status page's Commander figures from the private deck fixtures after each merge and publishes a change to the `status-data` branch ([how it runs](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs`, `status-page/commander-push.test.mjs` (real git, a local remote) |
+| `status-page/commander-data.mjs` | The strict check of the published figures, and the choice between the branch and the checked-in copy. | `status-page/commander-data.test.mjs`, `status-page/commander-publication.test.mjs` |
 | `status-page/catalog-current.mjs` | Labels a publication with its source SHA and compares the hosted reports with a fresh build. | `status-page/catalog-current.test.mjs` |
 
 ## covering-tests.sh
@@ -63,7 +64,8 @@ Run the affected tests and add the corresponding rows before pushing.
 
 The [ability status page](https://majik-gaming.github.io/majik/) and the seven public reports come from a single build of
 `main`. Read `catalog/revision.json` beside the page for the full source SHA, report names and checksums.
-`status-page.yml` deploys on every push to `main` and builds only on branch dispatches.
+`status-page.yml` deploys on every push to `main`, and on the dispatch that follows a publication of the
+[Commander figures](../docs/reference/proofs.md#the-status-pages-commander-figures); it builds only on branch dispatches.
 
 ```bash
 tools/catalog.sh
@@ -203,7 +205,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `HELD <number> conflicts with main; ...` | A held pull request needs its holder to refresh it; once per head commit |
 | `GONE <number> not found: ...` | A number in the list is not a pull request: correct the list |
 | `DISK <free> GiB free ...` | Still below 10 GiB after the prune: free space |
-| `COMMANDER-REFRESH <what>` | The [timed refresh](../docs/reference/proofs.md#the-status-pages-commander-figures) of the status page's Commander figures has had no success for over a day, seen by the loop for 2 hours (read its `refresh.log`) or needs the recorded games. `cleared: ...` when it succeeds again |
+| `COMMANDER-REFRESH <what>` | A [refresh](../docs/reference/proofs.md#the-status-pages-commander-figures) of the status page's Commander figures failed or could not start, has had no success for over a day, seen by the loop for 2 hours (read its `refresh.log`), or needs the recorded games. `cleared: ...` when it succeeds again |
 | `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
 | `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |

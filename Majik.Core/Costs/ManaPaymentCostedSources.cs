@@ -17,7 +17,7 @@ public sealed partial class ManaPaymentResolver
 {
     internal static List<IManaAbility>? FindPayment(ManaPool opening, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         ManaCost cost, ManaSpendContext? spend, bool everySource, int required = -1, bool manual = false,
-        bool keepLastLife = false, int reservedLife = 0, bool anyWitness = false)
+        bool keepLastLife = false, int reservedLife = 0, bool anyWitness = false, int stateLimit = int.MaxValue)
     {
         // The suffix table is the compact form of the same search when no order
         // of activation can change a verdict: one-shot sources that are free, or
@@ -34,7 +34,8 @@ public sealed partial class ManaPaymentResolver
         var countsDamage = keepLastLife || life > 0;
         var interleavesDamage = InterleavesLifeAndTriggeredDamage(options.SelectMany(group => group), countsDamage);
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
-            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness);
+            return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness,
+                stateLimit: stateLimit);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         var fixedDamage = interleavesDamage ? FixedTriggeredDamage(options, spend, countsDamage) : null;
         var reads = OpeningReadProof(options);
@@ -130,7 +131,7 @@ public sealed partial class ManaPaymentResolver
                     return null;
             }
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
-                anyWitness, fixedDamage, reads);
+                anyWitness, fixedDamage, reads, stateLimit);
         }
     }
 
@@ -361,7 +362,7 @@ public sealed partial class ManaPaymentResolver
     internal static List<IManaAbility>? FindOrderedPayment(ManaPool opening,
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, ManaSpendContext? spend,
         bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, bool anyWitness = false,
-        DamageBudget? fixedDamage = null, OpeningReads? openingReads = null)
+        DamageBudget? fixedDamage = null, OpeningReads? openingReads = null, int stateLimit = int.MaxValue)
     {
         LastSearchStates = 0;
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
@@ -688,7 +689,7 @@ public sealed partial class ManaPaymentResolver
 
         void Visit(ManaPaymentState state)
         {
-            if (!CanImprove(path.Count, state)) return;
+            if (LastSearchStates >= stateLimit || !CanImprove(path.Count, state)) return;
             var counts = Count(state.Pool);
             var pays = counts.CanPay(cost);
             if (pays && pending.Values.All(n => n == 0) && state.CanFinish(spend, reservedLife, keepLastLife))

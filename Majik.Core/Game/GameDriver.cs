@@ -614,7 +614,8 @@ public sealed class GameDriver
         int turnNumber,
         int maxTurns,
         CancellationToken ct = default,
-        bool attackersDeclared = false)
+        bool attackersDeclared = false,
+        bool combatBegun = false)
     {
         // The same scope RunGameAsync enters, so every trigger / effect / id /
         // registry call inside this sandbox run resolves against THIS game's
@@ -629,7 +630,7 @@ public sealed class GameDriver
             return early;
 
         // Resume the partial turn at the requested phase (no untap/upkeep/draw).
-        await _turnDriver.RunTurnFromPhaseAsync(activePlayer, turnNumber, resumePhase, ct, attackersDeclared);
+        await _turnDriver.RunTurnFromPhaseAsync(activePlayer, turnNumber, resumePhase, ct, attackersDeclared, combatBegun);
 
         // After the resumed partial turn, check terminal again.
         if (TryFinalizeOnSurvivorCount(turnNumber, activePlayer) is { } afterPartial)

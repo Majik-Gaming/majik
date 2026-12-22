@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gallant Pie-Wielder	hash	2953b34acffa6d3f	
+Gallant Pie-Wielder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dwarf Knight 2/3
+Gallant Pie-Wielder	1	family:combat-keyword(first strike)	First strike
+Gallant Pie-Wielder	2	family:conditional-self-static(last;;double strike;two or more nonland permanents entered the battlefield under your control this turn;)	Celebration — This creature has double strike as long as two or more nonland permanents entered the battlefield under your control this turn.

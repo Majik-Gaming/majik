@@ -63,6 +63,7 @@ public sealed class PtEffectsAsDataTests
         new ObjectFilter.ExactPt(2, 2),
         ObjectFilter.DuringYourTurn,
         ObjectFilter.YouHaveCastNoSpellThisTurn,
+        ObjectFilter.YouHadNonlandEntries(1),
         ObjectFilter.OwnedByYou,
         ObjectFilter.SourceHasCounters(CounterType.Charge, 2, 4),
         ObjectFilter.HasCounters(),

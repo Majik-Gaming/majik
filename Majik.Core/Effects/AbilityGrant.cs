@@ -181,6 +181,7 @@ internal sealed class AbilityGrant
         ObjectFilter.WithKeyword => GrantMutation.Keywords,
         ObjectFilter.IsTappedNow => GrantMutation.Tapped,
         ObjectFilter.NoSpellCastByYouThisTurn => GrantMutation.SpellsCast,
+        ObjectFilter.NonlandEntriesForYou => GrantMutation.Entries,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype
             or ObjectFilter.HasCardSupertype or ObjectFilter.HasColor or ObjectFilter.ControlledByYou
             or ObjectFilter.OwnedByTheController or ObjectFilter.NotTheSource or ObjectFilter.HasName

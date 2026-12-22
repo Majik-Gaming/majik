@@ -17,12 +17,20 @@ function requireCount(value, min, max, label) {
   if (!Number.isSafeInteger(value) || value < min || value > max) throw new Error(`Invalid count for ${label}`);
 }
 
+/** A day, or since the figures are published after each merge a minute in UTC. */
+function isMeasured(value) {
+  if (typeof value !== 'string' || !/^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2}Z)?$/.test(value)) return false;
+  const time = Date.parse(value);
+  // Date.parse rolls 31 February over: the value must come back as written.
+  return !Number.isNaN(time) && new Date(time).toISOString().startsWith(value.replace('Z', ''));
+}
+
 function validateGroup(group, fields, count, label) {
   requireFields(group, fields, label);
   if (typeof group.revision !== 'string' || !/^[0-9a-f]{40}$/.test(group.revision)) {
     throw new Error(`Invalid ${label} revision`);
   }
-  if (typeof group.measured !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(group.measured)) {
+  if (!isMeasured(group.measured)) {
     throw new Error(`Invalid ${label} measurement date`);
   }
   if (!Array.isArray(group.decks) || group.decks.length !== count) throw new Error(`Expected ${count} ${label} decks`);
@@ -36,7 +44,7 @@ function validateGroup(group, fields, count, label) {
       const row = deck[seats];
       requireFields(row, ['refusedCards', 'deckProblems'], `${deck.name} ${seats}`);
       requireCount(row.refusedCards, 0, deck.distinctCards, `${deck.name} ${seats} refused cards`);
-      requireCount(row.deckProblems, 0, Number.MAX_SAFE_INTEGER, `${deck.name} ${seats} other deck issues`);
+      requireCount(row.deckProblems, 0, 1000, `${deck.name} ${seats} other deck issues`);
     }
   }
 }
@@ -62,6 +70,25 @@ export function validate(progress) {
   if (!valid) throw new Error('Priority game gate disagrees with admission or recorded games');
 }
 
+/** The published file: one line for each deck, so a change shows which decks moved. */
+export function format(progress) {
+  const counts = c => `{"refusedCards":${c.refusedCards},"deckProblems":${c.deckProblems}}`;
+  const deck = d => `      {"name":${JSON.stringify(d.name)},"distinctCards":${d.distinctCards},` +
+    `"twoSeats":${counts(d.twoSeats)},"fourSeats":${counts(d.fourSeats)}}`;
+  const group = (name, g) => [
+    `  "${name}": {`,
+    `    "revision": "${g.revision}",`,
+    `    "measured": "${g.measured}",`,
+    '    "decks": [',
+    g.decks.map(deck).join(',\n'),
+    g.games ? '    ],' : '    ]',
+    ...g.games ? ['    "games": {', `      "outcome": "${g.games.outcome}",`,
+      `      "observedGames": ${g.games.observedGames}`, '    }'] : [],
+    '  }',
+  ].join('\n');
+  return `{\n${group('priority', progress.priority)},\n${group('other', progress.other)}\n}\n`;
+}
+
 const number = new Intl.NumberFormat('en-US');
 const byRefusals = (a, b) =>
   a.fourSeats.refusedCards - b.fourSeats.refusedCards || a.twoSeats.refusedCards - b.twoSeats.refusedCards ||
@@ -71,7 +98,7 @@ const byRefusals = (a, b) =>
 const separately = 'Measured separately from the card catalog and published only when a count changes, so its date and revision can be older.';
 
 function measurement({ measured, revision }) {
-  return `<span class="revision">Measured <time datetime="${measured}">${measured}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a></span>`;
+  return `<span class="revision">Measured <time datetime="${measured}">${measured.replace('T', ' ').replace('Z', ' UTC')}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a></span>`;
 }
 
 function seatIssues(deck) {
