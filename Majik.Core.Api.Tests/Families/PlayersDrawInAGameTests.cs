@@ -198,6 +198,33 @@ public sealed class PlayersDrawInAGameTests
         drawn.Select(e => e.Player.Name).Should().Equal(Carol.Name, Carol.Name, Alice.Name, Alice.Name);
     }
 
+    /// <summary>CR 121.2c, 121.6b, 702.52a: four seats, the third active. Each player finishes their draws in turn order, and
+    /// the one who may dredge is asked, not the caster. Only the first of that player's draws is replaced.</summary>
+    [Fact]
+    public async Task EachPlayer_AFourthSeatDredgesItsOwnFirstDrawInItsPlace()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var dave = game.Players[3];
+        foreach (var player in game.Players)
+            for (var i = 0; i < 9; i++) game.Place(player, "Island", ZoneType.Library);
+        var imp = game.Place(dave, "Stinkweed Imp", ZoneType.Graveyard);
+        game.AddMana(game.Alice, Mana);
+        var spell = game.Place(game.Alice, "Vision Skeins", ZoneType.Hand);
+        game.SetTurn(game.Carol);
+        game.Script(dave).QueueYesNo(true);
+        var order = new List<string>();
+        // Where the dredge card is at each draw shows when it was dredged.
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(e => order.Add($"{e.Player.Name} {imp.Zone}"));
+
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        order.Should().Equal("Carol Graveyard", "Carol Graveyard", "Dave Hand", "Alice Hand", "Alice Hand", "Bob Hand", "Bob Hand");
+        imp.Zone.Should().Be(ZoneType.Hand);
+        dave.Zones.Library.Count.Should().Be(9 - 5 - 1);
+        game.Players.Select(Held).Should().Equal(2, 2, 2, 2);
+    }
+
     // ── Target player ───────────────────────────────────────────────────
 
     [Fact]
