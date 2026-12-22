@@ -1,6 +1,7 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -21,7 +22,9 @@ internal sealed class ManaCharacteristics
             ? AbilityUncertainty.None
             : AbilityEdit switch
             {
-                AbilityChange.AddAbilities add when add.Added.All(ability => ability is AbilityDef.Keyword) =>
+                // A triggered frame uses the stack: no trigger of a definition is on mana, so none is a mana ability
+                // (CR 605.1b).
+                AbilityChange.AddAbilities add when add.Added.All(ability => ability is AbilityDef.Keyword or TriggeredAbilityDef) =>
                     add.Added.Any(ability => ability is AbilityDef.Keyword keyword
                         && string.Equals(keyword.Name, "Haste", StringComparison.OrdinalIgnoreCase))
                         ? AbilityUncertainty.Haste : AbilityUncertainty.None,
