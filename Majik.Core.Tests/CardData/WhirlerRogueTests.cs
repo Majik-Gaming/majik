@@ -3,8 +3,6 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
-using Majik.Core.Players;
-using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 
@@ -21,32 +19,25 @@ public class WhirlerRogueTests
     [Fact]
     public void TapTwoArtifactsCost_CannotPay_WithOneArtifact()
     {
-        var alice = new Player("Alice", 20);
-        var artifact = MakeArtifact("Ornithopter", alice);
-        alice.Zones.Battlefield.AddCard(artifact);
-        artifact.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        game.Place(game.Alice, "Ornithopter");
 
         var cost = new TapTwoUntappedArtifactsCost(2);
-        cost.CanPay(alice).Should().BeFalse(
+        cost.CanPay(game.Alice).Should().BeFalse(
             "only one untapped artifact — can't pay tap-two");
     }
 
     [Fact]
     public void TapTwoArtifactsCost_CanPay_WithTwoArtifacts_AndTapsBoth()
     {
-        var alice = new Player("Alice", 20);
-        var a1 = MakeArtifact("Ornithopter", alice);
-        var a2 = MakeArtifact("Memnite", alice);
-        foreach (var a in new[] { a1, a2 })
-        {
-            alice.Zones.Battlefield.AddCard(a);
-            a.SetZone(ZoneType.Battlefield);
-        }
+        using var game = new TestGame();
+        var a1 = (Permanent)game.Place(game.Alice, "Ornithopter");
+        var a2 = (Permanent)game.Place(game.Alice, "Memnite");
 
         var cost = new TapTwoUntappedArtifactsCost(2);
-        cost.CanPay(alice).Should().BeTrue();
+        cost.CanPay(game.Alice).Should().BeTrue();
 
-        cost.Pay(alice);
+        cost.Pay(game.Alice);
 
         a1.IsTapped.Should().BeTrue("paying the cost taps the chosen artifacts");
         a2.IsTapped.Should().BeTrue();
@@ -55,18 +46,13 @@ public class WhirlerRogueTests
     [Fact]
     public void TapTwoArtifactsCost_TappedArtifactsAreNotEligible()
     {
-        var alice = new Player("Alice", 20);
-        var a1 = MakeArtifact("Ornithopter", alice);
-        var a2 = MakeArtifact("Memnite", alice);
-        foreach (var a in new[] { a1, a2 })
-        {
-            alice.Zones.Battlefield.AddCard(a);
-            a.SetZone(ZoneType.Battlefield);
-        }
-        a2.Tap(); // only one untapped left
+        using var game = new TestGame();
+        game.Place(game.Alice, "Ornithopter");
+        var second = (Permanent)game.Place(game.Alice, "Memnite");
+        second.Tap(); // only one untapped left
 
         var cost = new TapTwoUntappedArtifactsCost(2);
-        cost.CanPay(alice).Should().BeFalse(
+        cost.CanPay(game.Alice).Should().BeFalse(
             "a tapped artifact is not an eligible untapped artifact");
     }
 
@@ -107,17 +93,5 @@ public class WhirlerRogueTests
 
         (await game.ActivateAsync(game.Alice, ability, game.Bob)).Should().BeFalse("the line targets a creature (CR 115.1)");
         first.IsTapped.Should().BeFalse();
-    }
-
-    // -----------------------------------------------------------------------
-    // Helpers
-    // -----------------------------------------------------------------------
-
-    private static Artifact MakeArtifact(string name, Player owner)
-    {
-        var a = new Artifact(name, "{0}");
-        a.SetOwner(owner);
-        a.SetController(owner);
-        return a;
     }
 }
