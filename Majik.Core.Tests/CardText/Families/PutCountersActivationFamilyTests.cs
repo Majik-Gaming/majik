@@ -59,6 +59,18 @@ public sealed class PutCountersActivationFamilyTests
     [InlineData("When this creature enters, put a +1/+1 counter on target creature.")]
     public void AnotherShapeIsLeftAlone(string line) => Family.Read(Card(line), line).Should().BeNull();
 
+    // A citation names no face, so two faces that print one line could not be told apart.
+    [Fact]
+    public void ACardWithFacesIsLeftAlone()
+    {
+        const string line = "{T}: Put a +1/+1 counter on this creature.";
+        var card = Card(line);
+        Family.Read(card, line).Should().NotBeNull();
+        card.Faces = [new("Fixture", TypeLine: card.TypeLine, OracleText: line), new("Back", TypeLine: card.TypeLine)];
+
+        Family.Read(card, line).Should().BeNull();
+    }
+
     [Fact]
     public void AnInstantsLineIsNotAnActivation()
     {

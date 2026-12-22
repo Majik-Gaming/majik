@@ -17,6 +17,8 @@ public sealed class CreatureSacrificeCounterValueTests
     [InlineData("Voracious Null", "Grizzly Bears", 4)]
     // On each Vampire you control: the Aristocrat alone, as the Bears are given up.
     [InlineData("Indulgent Aristocrat", "Grizzly Bears", 2)]
+    // A Vampire given up gets none: the Aristocrat alone again.
+    [InlineData("Indulgent Aristocrat", "Bloodflow Connoisseur", 2)]
     // On target creature: two counters.
     [InlineData("Deranged Outcast", "Champion of the Parish", 4)]
     public void TheGainIsTheCountersThatLand(string card, string fodder, int gain)
