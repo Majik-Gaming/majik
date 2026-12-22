@@ -24,6 +24,7 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Creatures you control get +1/+1 and have " + Draws)]
     [InlineData("Creatures you control get +1/+1 and have flying, trample, and " + Draws)]
     [InlineData("Creatures you control have haste and " + Draws)]
+    [InlineData("Elves you control have " + Draws)] // A creature type alone names creatures (CR 205.3m).
     [InlineData("Lands you control have \"When this land enters, draw a card.\"")]
     public void ALineItReadsBuildsACard(string line)
     {
