@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.CardText.Families;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -282,6 +283,87 @@ public sealed class LandCountManaInAGameTests(ITestOutputHelper output)
         if (!sacrificeFirst) Assert.True(valid);
         Assert.Equal(valid, (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid);
         Assert.Equal(valid, temple.IsTapped);
+    }
+
+    /// <summary>CR 611.2b, 613.1b. "For as long as you control" a permanent leaves the projected controller
+    /// unknown, so the count is settled by proving that the earlier activation cannot change it.</summary>
+    [Theory]
+    [InlineData("tap", false, true)]
+    [InlineData("tap", true, true)]
+    [InlineData("bears", false, true)]
+    [InlineData("bears", true, true)]
+    [InlineData("land", false, false)]
+    [InlineData("land", true, false)]
+    [InlineData("keeper", false, false)]
+    [InlineData("keeper", true, false)]
+    public async Task AnUnknownControllerIsSettledByWhatTheEarlierActivationCanChange(string first, bool templeIsStolen, bool pays)
+    {
+        using var game = new TestGame(playersGame: true);
+        var temple = (Permanent)game.Place(templeIsStolen ? game.Bob : game.Alice, Temple);
+        var keeper = (Permanent)game.Place(game.Alice, "Sower of Temptation");
+        var bears = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var arbor = (Permanent)game.Place(game.Alice, "Dryad Arbor");
+        var altar = (Permanent)game.Place(game.Alice, "Phyrexian Altar");
+        var mountain = (Permanent)game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Mountain");
+        var stolen = templeIsStolen ? temple : (Permanent)game.Place(game.Bob, "Forest");
+        if (templeIsStolen) game.Place(game.Alice, "Forest");
+        game.Services.Effects.Register(ControlEffects.GainWhile(stolen, game.Alice, keeper,
+            new DurationDef.Conditional(Seq.Of(new DurationCondition(DurationObject.Source, DurationState.ControlledByYou)))));
+        Assert.Same(game.Alice, stolen.Controller);
+        Assert.Equal(5, game.Alice.Zones.Battlefield.CardsView.Count(card => CurrentTypes.HasType(card, CardType.Land)));
+
+        var total = TotalCost.OfMana(ManaCost.Parse("RCC"), ManaSpendContext.None);
+        var context = PaymentContext.For(game.Alice);
+        var earlier = first switch
+        {
+            "tap" => ManaAbilityUse.Of(mountain, 0),
+            "bears" => Sacrifice(bears),
+            "land" => Sacrifice(arbor),
+            _ => Sacrifice(keeper),
+        };
+        var plan = Payment.PlanWith(total, context, [earlier, ManaAbilityUse.Of(temple, 0)]);
+
+        Assert.True(Payment.IsPayable(total, context));
+        Assert.Equal(pays, Payment.Validate(total, plan, context).IsValid);
+        Assert.Equal(pays, (await Payment.ExecuteAsync(total, plan, context, game.Context())).Paid);
+        Assert.Equal(pays, temple.IsTapped);
+
+        ManaAbilityUse Sacrifice(Permanent victim) => ManaAbilityUse.Of(altar, 3) with { CostObjects = [victim] };
+    }
+
+    /// <summary>CR 305.7, 613.1d. Set to a basic land type, Temple loses its ability, with five lands in play.</summary>
+    [Fact]
+    public async Task ATempleThatBecomesAMountainTapsForRedOnly()
+    {
+        using var game = new TestGame(playersGame: true);
+        var temple = (Permanent)game.Place(game.Alice, Temple);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Forest");
+        var printed = Mana(temple);
+        game.Enter(game.Alice, "Blood Moon");
+
+        Assert.False(await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(temple, printed)));
+        Assert.True(game.Alice.ManaPool.IsEmpty);
+        var intrinsic = Assert.Single(EffectiveManaAbilities.For(temple, game.Services.Effects, game.Alice));
+        Assert.Equal(ManaCost.Parse("R"), intrinsic.ManaGenerated);
+    }
+
+    /// <summary>CR 109.5, 602.5b. A permanent that gains the ability counts its own controller's lands.</summary>
+    [Fact]
+    public void AGrantedActivationCountsTheLandsOfItsBearersController()
+    {
+        using var game = new TestGame(playersGame: true);
+        var temple = game.Place(game.Bob, Temple);
+        for (var i = 0; i < 5; i++) game.Place(game.Bob, "Forest");
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Mountain");
+        var stone = (Permanent)game.Place(game.Alice, "Mind Stone");
+
+        var granted = Assert.IsType<ManaAbility>(Assert.Single(GrantedActivatedAbilities.For(
+            [temple], stone, game.Alice, stone, EmbeddedCardRepository.Shared.GetByName)));
+        Assert.Equal(ManaCost.Parse("CC"), granted.ManaGenerated);
+        Assert.False(granted.CanActivate());
+        game.Place(game.Alice, "Mountain");
+        Assert.True(granted.CanActivate());
     }
 
     [Theory]
