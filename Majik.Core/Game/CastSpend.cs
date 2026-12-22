@@ -39,6 +39,8 @@ public static class CastSpend
                 _ => null,
             })
             .Withholding(TotalCostPayments.TappedFor(costs))
+            // CR 702.180b — the creature tapped for harmonize makes no mana.
+            .Withholding(costs?.OfType<HarmonizeTapCost>().Select(tap => tap.Creature).OfType<ICard>().ToArray())
             .Taking(costs?.OfType<DelveCost>().SelectMany(part => part.PaidWith).ToArray())
             .Taking(TotalCostPayments.GranterNeededBy(card, caster, costs) is { } granter ? [granter] : null)
             .Reserving(parts, caster, (alternative as PrintedAlternativeCost)?.Spec.Life ?? 0);

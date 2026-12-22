@@ -78,6 +78,14 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         await AlternativeCostChoice.ChooseAsync(alternative, caster, card, agent, ctx, reask, ct)
             .ConfigureAwait(false);
 
+        // CR 601.2b, 702.180b — whether a creature is tapped for harmonize, before X.
+        if (alternative is HarmonizeAlternativeCost && !additional.Exists(c => c is HarmonizeTapCost)
+            && await HarmonizeChoice.ChooseAsync(proposal with { Additional = additional.ToImmutableList() }, context, ct)
+                .ConfigureAwait(false) is { } tap)
+        {
+            additional.Add(tap);
+        }
+
         var x = proposal.FixedX
             ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, ct);
 

@@ -49,6 +49,14 @@ internal static class PrintedCastOptions
                     $"{concrete.Name}: flashback is not offered; its cost \"{flashback.RawCostText}\" has a part the engine cannot pay ({unsupported})");
             }
         }
+        // CR 702.180a — record printed harmonize, on an instant or sorcery.
+        if (built is Card harmonizing
+            && (CurrentTypes.HasType(built, CardType.Instant) || CurrentTypes.HasType(built, CardType.Sorcery))
+            && PrintedCastCostParser.Harmonize(entity?.OracleText) is { } harmonize)
+        {
+            harmonizing.PrintedHarmonize = harmonize;
+        }
+
         // CR 702.62a — record printed suspend ("Suspend 3—{2}{B}{B}") so the
         // priority prompt can offer suspending the card from hand.
         if (built is Card suspendable && suspendable.PrintedSuspend is null
