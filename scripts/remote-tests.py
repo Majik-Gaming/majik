@@ -32,7 +32,7 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 
 # Concurrent remote test jobs in the whole repository: the numbered concurrency
 # groups of remote-tests.yml. The organization runs 60 standard jobs at once (Team
-# plan) and one CI run of a pull request takes up to 26 (ci.yml's 23 parallel
+# plan) and one CI run of a pull request takes up to 25 (ci.yml's 23 parallel
 # jobs, dco and client-contract), so 8 leaves room for two CI runs.
 SLOTS = 8
 MAX_SELECTIONS = 20
@@ -130,9 +130,9 @@ def shard_filter(project, shard):
 
 
 def parse(arguments, stdin=sys.stdin):
-    """(selections, client timeout in minutes) of tools/test-remote.sh's arguments."""
+    """(selections, client timeout in seconds) of tools/test-remote.sh's arguments."""
     selections, shards, full, lines, command = [], [], None, [], None
-    timeout = 90
+    timeout = 90 * 60
     rest = list(arguments)
     while rest:
         word = rest.pop(0)
@@ -148,8 +148,7 @@ def parse(arguments, stdin=sys.stdin):
                 match = re.fullmatch(r"(\d+)([smh]?)", value)
                 if not match or int(match.group(1)) == 0:
                     raise Problem("-Timeout is <n>[s|m|h]")
-                seconds = int(match.group(1)) * {"s": 1, "m": 60, "h": 3600, "": 1}[match.group(2)]
-                timeout = max(1, (seconds + 59) // 60)
+                timeout = int(match.group(1)) * {"s": 1, "m": 60, "h": 3600, "": 1}[match.group(2)]
             elif option == "full":
                 full = value
             elif option == "shard":
@@ -410,12 +409,12 @@ def self_test():
     command = ["--", "dotnet", "test", "Majik.Core.Tests/Majik.Core.Tests.csproj", "--no-build", "--filter", special]
     selections, timeout = parse(command)
     check("the project and filter are read, special characters as they are",
-          selections == [{"project": "Majik.Core.Tests", "filter": special, "configuration": "Debug"}] and timeout == 90)
+          selections == [{"project": "Majik.Core.Tests", "filter": special, "configuration": "Debug"}] and timeout == 5400)
     made = inputs(selections, "id-1", "a" * 40, "b" * 40)
     check("the inputs carry the filter unchanged", decode(made["selections"])[0]["filter"] == special)
     check("-Timeout and --filter= and -c are taken",
           parse(["-Timeout", "2h", "--", "dotnet", "test", "Majik.Bot.Tests", "--filter=X", "-c", "Release"])
-          == ([{"project": "Majik.Bot.Tests", "filter": "X", "configuration": "Release"}], 120))
+          == ([{"project": "Majik.Bot.Tests", "filter": "X", "configuration": "Release"}], 7200))
     check("Core without a filter is refused", refused(["--", "dotnet", "test", "Majik.Core.Tests"], "--full"))
     check("--full allows it", parse(["--full", "why", "--", "dotnet", "test", "Majik.Core.Tests"])[0][0]["filter"] == "")
     check("another command is refused", refused(["--", "rm", "-rf", "x"], "dotnet test"))

@@ -5,7 +5,6 @@ name: Remote tests
 run-name: remote-tests ${{ inputs.request_id }}
 
 on:
-  push: {branches: [ci/remote-tests]} # TEMPORARY, registers the workflow; removed before review
   workflow_dispatch:
     inputs:
       request_id:
@@ -29,7 +28,6 @@ permissions:
 
 jobs:
   test:
-    if: github.event_name == 'workflow_dispatch'
     name: test (${{ matrix.index }}, ${{ matrix.project }})
     # Standard runners only; larger runners are billed.
     runs-on: ubuntu-latest

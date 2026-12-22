@@ -2767,6 +2767,14 @@ shep --once
 check "a red client-contract on the approved head is not enqueued" no_merge
 check "and named" has "306 NOT-ENQUEUED checks failed on the approved head: client-contract"
 
+# A run of tools/test-remote.sh on the head is no check of it, however it ended.
+for ended in '"COMPLETED","FAILURE"' '"COMPLETED","CANCELLED"' '"IN_PROGRESS",""'; do
+    fresh
+    world "$(apr 307 '"ci_runs":[[9,"FAILURE",0,[["test (0, Majik.Core.Tests)",'"$ended"']],"Remote tests"]]')"
+    shep --once
+    check "a remote test job ($ended) does not hold the approved head" called "pr merge 307$MERGE_CALL $(sha_of 307)"
+done
+
 # Running, missing or unreadable checks are waits, not decisions: no merge, no event.
 for ctx in "$CI_RUNNING" '[]' "$CI_NO_BUILD_TEST" "$SIDE_ONLY"; do
     fresh

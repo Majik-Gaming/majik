@@ -937,6 +937,8 @@ def reported(number):
 
 RED = ('FAILURE', 'TIMED_OUT', 'STARTUP_FAILURE')
 CONTRACT = 'client-contract'   # not required: the engine change against the client
+# The workflow of tools/test-remote.sh: its jobs attach to a head but are no check of it.
+REMOTE = 'Remote tests'
 
 # (name, green, red) of one check run or status context.
 def judge(node):
@@ -983,6 +985,7 @@ def current_check_nodes(commit, sha):
     contexts = commit['statusCheckRollup']['contexts']
     nodes = [n for n in contexts['nodes'] if n and ('name' in n or 'context' in n)]
     complete = len(nodes) == len(contexts['nodes']) and not contexts.get('pageInfo', {}).get('hasNextPage')
+    nodes = [n for n in nodes if workflow_of(n) != REMOTE]
     # The same head can have multiple CI runs after a reopen. Use the workflow's
     # run number to drop jobs that appear only in an older run. Run numbers count
     # within one workflow, and two workflows may name a job alike.

@@ -34,6 +34,10 @@ Status and tasks live on the project board (<https://github.com/users/bg9m9r/pro
   `testhost`. Name one test project (a solution-wide run needs `-m:1`). A Core or Api run without `--filter` is
   refused unless it passes `--full "<reason>"`. Never detach it with `&`, `nohup` or
   `Start-Process`. [testing](docs/reference/testing.md)
+- Run anything over a few minutes (long covering selections, shards, guard legs) on GitHub's runners instead:
+  commit, push, `tools/test-remote.sh -- dotnet test <project> --filter "..."`. The edit-and-test loop, Windows-only
+  suites and anything that needs private files stay local. A pushed branch is public: push only what a draft pull
+  request could show. [remote tests](docs/reference/ci-and-merging.md#remote-tests)
 - A run that starts no `testhost` (a shell test suite, a script self-test) takes `--light`, a separate class (4
   slots): `tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh`. A mutation loop calls the wrapper once per
   mutant, never once around the loop. [mutation loops](docs/reference/testing.md#mutation-loops)

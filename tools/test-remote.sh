@@ -10,7 +10,7 @@
 # The tree must be committed and clean and the commit must be the head of a
 # branch on origin; this script never commits or pushes. The repository is
 # public: push only what you would put in a draft pull request.
-# It waits, one GitHub call every 75 s, prints the failed tests and a summary
+# It waits, one GitHub call every 60 s, prints the failed tests and a summary
 # line per selection, and exits:
 #   0    every selection ran at least one test and all passed
 #   1    a test or the build failed, no test matched, or a job gave no result
@@ -26,7 +26,7 @@ dir=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 root=$(cd "$dir/.." && pwd)
 workflow=remote-tests.yml
 # Seconds between GitHub calls. Only tools/test-remote.tests.sh changes it.
-poll=${MAJIK_REMOTE_POLL:-75}
+poll=${MAJIK_REMOTE_POLL:-60}
 
 say() { echo "test-remote: $*" >&2; }
 refuse() { say "$*"; exit 2; }
@@ -97,8 +97,8 @@ command -v gh >/dev/null 2>&1 || unavailable "gh is not on PATH"
 # ---- dispatch ---------------------------------------------------------------------
 
 request="$(date -u +%Y%m%d%H%M%S)-$$-$RANDOM$RANDOM"
-timeout_min=$(helper payload "$(native "$tmp/payload.json")" "$request" "$sha" "$base" "$@" <"$tmp/stdin") || exit 2
-timeout_min=${timeout_min%$'\r'}
+timeout=$(helper payload "$(native "$tmp/payload.json")" "$request" "$sha" "$base" "$@" <"$tmp/stdin") || exit 2
+timeout=${timeout%$'\r'}
 # The dispatch body: the branch whose copy of the workflow runs, and the inputs.
 # Its own branch, not main, so the run can write no cache that main's CI reads.
 { printf '{"ref":"%s","inputs":' "$branch"; cat "$tmp/payload.json"; printf '}'; } >"$tmp/dispatch.json"
@@ -147,7 +147,7 @@ gh api -X POST "repos/$repo/actions/workflows/$workflow/dispatches" --input "$(n
     unavailable "GitHub refused the dispatch: $(head -3 "$tmp/gh.err")"
 }
 dispatched=1
-say "dispatched ${sha:0:10} of $branch as 'remote-tests $request'; waiting (up to ${timeout_min}m, one call every ${poll}s)"
+say "dispatched ${sha:0:10} of $branch as 'remote-tests $request'; waiting (up to $((timeout / 60))m$((timeout % 60))s, one call every ${poll}s)"
 
 # ---- wait -------------------------------------------------------------------------
 
@@ -157,8 +157,8 @@ unseen=0
 conclusion=
 while :; do
     nap
-    if ((SECONDS >= timeout_min * 60)); then
-        say "NOT PASSED: still not finished after ${timeout_min}m"
+    if ((SECONDS >= timeout)); then
+        say "NOT PASSED: still not finished after ${SECONDS}s"
         cancel
         finished=1
         exit 124

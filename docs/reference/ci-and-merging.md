@@ -33,3 +33,23 @@ allow modify/delete conflicts on old views to be resolved by dropping the views 
 with hand-written owner changes from before #5960 needs an agent to migrate those changes to `[CatalogOwner]`
 declarations first. The refresh script rejects resurrected report paths. Remove the seven transitional registry
 rows after the last branch based before the cutover lands or closes.
+
+## Remote tests
+
+`tools/test-remote.sh` runs test selections on GitHub's standard runners (`.github/workflows/remote-tests.yml`, manual dispatch only), so an agent's machine neither builds nor runs them (owner, 2026-12-22). Runners are free for this public repository; never change the workflow to a larger runner.
+
+```
+tools/test-remote.sh -- dotnet test Majik.Core.Tests --filter "..."
+tools/covering-tests.sh | tools/test-remote.sh --lines -        # every covering line, in parallel
+tools/test-remote.sh --shard card-data --shard engine -- dotnet test Majik.Core.Tests
+```
+
+- **Commit and push first.** The tree must be clean and `HEAD` the head of a branch on `origin`; the script never pushes. The repository is public, so push only what a draft pull request could show. Never commit private fixtures, deck lists or logs to run them remotely.
+- **What goes remote:** covering selections and long shards before a push, guard legs (`--filter "Category=Guard"`), anything over a few minutes. **What stays local:** the edit-one-line loop (a remote run takes about 5 minutes even for a few tests; a local filtered run is usually under 2), Windows-only suites (the test-slot suite) and anything that needs private files. As a guide, go remote when `covering-tests.sh` reports more than about 180 s of recorded test time, or the machine is busy.
+- **Result:** the failed tests with their messages, one summary line per selection, and the exit code (0 passed; 1 failed, built nothing or matched no test; 2 wrong call, dirty or unpushed tree; 69 GitHub unavailable, so use `tools/test-slot.sh`; 124 timed out; 130 interrupted). It reads GitHub once every 60 s. `gh run download <id>` gets the trx and log of a failure. Run it in the background; Ctrl+C or TERM cancels the run, a hard kill does not.
+- **Differences from a local run:** Linux runners, a fresh build (Debug, as local; `--configuration Release` for CI's), the counts that only fall compared with the same merge base, no `GITHUB_TOKEN`. A job stops after 30 minutes, so split a whole project into shards.
+- **Cap:** at most 8 remote jobs at once in the repository (numbered concurrency groups `remote-tests-slot-0` to `-7`; a job waits its turn and holds no runner meanwhile). The organization runs 60 standard jobs at once on the Team plan ([limits](https://docs.github.com/en/actions/reference/limits)) and one pull request's CI takes up to 25, so two CI runs still fit beside 8 remote jobs. Under a full merge queue remote jobs take at most 8 of the 60.
+- **Caches** are restored only (the keys `ci.yml` saves on `main`), so remote runs never evict or replace CI's.
+- **It is not a check.** A remote run's jobs show on the commit (and in `gh pr checks`), but nothing requires them, the watcher ignores the `Remote tests` workflow, and a pass certifies nothing: CI is the full run. The workflow comes from the pushed branch, so a branch from before it needs `origin/main` merged in.
+- Tests: `tools/test-remote.tests.sh` and `scripts/remote-tests.py --self-test`.
+
