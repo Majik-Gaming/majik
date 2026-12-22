@@ -30,6 +30,13 @@ public static class SelfReference
     public static string Normalise(string line, CardEntity card)
     {
         ArgumentNullException.ThrowIfNull(card);
+        if (LineReadingCache.Current is not { } cache) return MarkReferences(line, card);
+        if (cache.Marked.TryGetValue((card, line), out var marked)) return marked;
+        return cache.Marked[(card, line)] = MarkReferences(line, card);
+    }
+
+    private static string MarkReferences(string line, CardEntity card)
+    {
         var references = Names(card).OrderByDescending(n => n.Name.Length).ToArray();
         StringBuilder? marked = null;
         var end = 0;
@@ -112,7 +119,7 @@ public static class SelfReference
             yield break;
         }
 
-        var types = typeLine.Split('—')[0];
+        var types = LineText.BeforeDash(typeLine);
         if (!types.Contains("Legendary", StringComparison.Ordinal)
             || !types.Contains("Creature", StringComparison.Ordinal) && !types.Contains("Planeswalker", StringComparison.Ordinal)) yield break;
         var title = Titles.Select(t => name.IndexOf(t, StringComparison.Ordinal)).Where(i => i > 0).DefaultIfEmpty(-1).Min();
