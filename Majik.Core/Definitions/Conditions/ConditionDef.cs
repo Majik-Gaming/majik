@@ -150,6 +150,8 @@ public abstract partial record ConditionDef : IDefinitionData
     /// <summary>"You control your commander" (CR 903.3): a permanent you control is a commander and you own it.</summary>
     public sealed record YouControlYourCommander : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlYourCommander;
     }
 

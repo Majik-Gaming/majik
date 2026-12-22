@@ -1354,3 +1354,9 @@ Majik.Bot/BotPlayerAgent.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769
 Majik.Core/Keywords/VoteAction.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
 Majik.Core/Players/Agents/ChoiceRequest.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
 Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	real games of the grant, its condition and replay
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticLinesInAGameTests	-	every claimed card
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticProofTests	-	the family scenario cells
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Tests	class	Layers.ConditionalSelfStaticPositionsTests	-	the layer positions of a conditional self static
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
+Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
