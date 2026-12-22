@@ -254,6 +254,31 @@ public sealed class TreasureManaChoiceInAGameTests
         sources.Should().OnlyContain(source => source.Zone == ZoneType.Battlefield && !source.IsTapped);
     }
 
+    // The floating mana pays, so the prompt searches for no source to add: a filter
+    // beside several Treasures took 573,215 states here.
+    [Fact]
+    public async Task ThePrompt_SearchesNoSources()
+    {
+        using var game = new TestGame();
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        for (var i = 0; i < 20; i++) game.Place(game.Alice, "Forest");
+        for (var i = 0; i < 7; i++) TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
+        game.Place(game.Alice, "Gruul Signet");
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Green);
+        game.AddMana(game.Alice, "GG");
+        var remote = new RemoteAgent(game.Alice, _ => null);
+        game.SetAgent(game.Alice, remote);
+
+        Majik.Core.Costs.ManaPaymentResolver.ResetSearchStates();
+        var cast = game.CastAsync(game.Alice, bears);
+        var states = Majik.Core.Costs.ManaPaymentResolver.SearchStatesTotal;
+        remote.PendingPayload!.ManaPayment!.PayableSources.Should().BeEmpty();
+        remote.Submit(new ChooseManaCommand([]) { PlayerId = game.Alice.Id });
+
+        (await cast.WaitAsync(HangGuard.Bound)).Should().BeTrue();
+        states.Should().BeLessThan(100);
+    }
+
     // CR 601.2h: a choice that pays part of the cost, or names a unit twice, is
     // refused and the same prompt stays open for a legal one.
     [Theory]
