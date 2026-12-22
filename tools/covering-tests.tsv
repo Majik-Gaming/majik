@@ -34,32 +34,6 @@ Majik.Core/Definitions/Frames/EntersTappedDef.cs	Majik.Core.Api.Tests	class	Fami
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
-# Discover effect and resolving action (Project 349775503).
-Majik.Core.Api.Tests/Families/DiscoverInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
-Majik.Core/Game/CastCheckpoint.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Discover cast permission and reversal use the offered exile object
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	CR 701.57: committed exile, bounded cast, hand fallback and random bottom
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	Compare resolving cast and hand fallback at the printed bound
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Compare casting from committed exile objects
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	Compare the resolving cast and random bottom
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Tests	class	Keywords.CascadeActionTests	-	Shared library ordering stream and exclusive cascade bound
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Use the shared resolving cast permission
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	The typed effect resolves through the shared action
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	The definition frames build their effects
-Majik.Core/CardText/Families/DiscoverEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverEffectReaderTests	-	Canonical numeric syntax, source writing and compound-line refusal
-Majik.Core/CardText/Families/DiscoverEffectFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	The effect reader supplies no whole-line proof
-Majik.Core.Tests/CardText/Families/DiscoverEffectReaderTests.cs	Majik.Core.Tests	class	CardText.Families.DiscoverEffectReaderTests	-	Fixed-amount effect tests
-Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover record case registration
-Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Discover record equality and constructor constraints
-Majik.Core.Api.Tests/Families/DiscoverEffectInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	In-game resolution and replacement tests
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Use the exact discovered card and its chosen face in the follow-up
-Majik.Core/Definitions/EffectContext.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Keep the Discover result in its own instruction alongside announced X
-Majik.Core/CardText/Families/DiscoverTreasureSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverTreasureSpellWriterTests	-	Round-trip the complete spell and its shared threshold
-Majik.Core/CardData/Defined/Generated/HitTheMotherLode.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Prove the generated spell in real games
-Majik.Core/Definitions/Quantities/DiscoveredManaValueShortfall.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Verify the Discover quantity record and its bound
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Replay from the suspended choice through the complete follow-up
-Majik.Core.Api.Tests/CastPermissionGuardTests.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Review the listed resolving cast callers
-
 Majik.Core/CardText/Families/GraveyardCreatureKeywordGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardCreatureKeywordGrantWriterTests	-	owned graveyard grant syntax and generated frame
 Majik.Core/Definitions/Frames/GraveyardCreatureKeywordGrantDef.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	real attacks and tap costs from an owner's graveyard
 Majik.Core/Cards/BattlefieldRegistrations.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	individual graveyard entry and departure, copy and replay
