@@ -45,7 +45,7 @@ namespace Majik.Core.CardData.Factories;
 /// Goldspan is NOT a Modern-legal card, so it is not in the embedded seed —
 /// the card is built directly via <c>new Creature</c> (no JSON resource, no
 /// golden-parity-digest surface). Its value here is the engine mechanic + the
-/// reusable <see cref="TreasureManaModifierStaticAbility"/> seam.
+/// reusable <see cref="Majik.Core.Definitions.StaticTapManaGrant"/> grant.
 /// </summary>
 [CardName("Goldspan Dragon")]
 public static class GoldspanDragonFactory

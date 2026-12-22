@@ -4,7 +4,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
-using Majik.Core.ValueObjects;
 
 namespace Majik.Core.CardData.Defined.Generated;
 
