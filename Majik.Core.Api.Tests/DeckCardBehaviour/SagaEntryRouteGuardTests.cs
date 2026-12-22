@@ -2,6 +2,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Effects;
 using Majik.Core.Services;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -102,7 +103,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
 
         var enter = () => EntryCounters.Resolve(new ZoneMoveIntent(war, ZoneType.Hand, ZoneType.Battlefield), null);
 
-        enter.Should().Throw<UnsupportedGameActionException>().WithMessage("*awaited battlefield entry*");
+        enter.Should().Throw<NotSupportedException>().WithMessage("*awaited battlefield entry*");
     }
 
     private static IReadOnlyList<string> PlayableSyncMovers(string table)
