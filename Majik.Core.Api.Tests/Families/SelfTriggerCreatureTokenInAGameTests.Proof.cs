@@ -147,7 +147,6 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             {
                 // Being there is not the event.
                 source = place();
-                before.UnionWith(Made(game).Where(token => token == source));
                 await game.ResolveAsync();
                 Check();
             }
@@ -160,7 +159,8 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
 
             void Check()
             {
-                var tokens = Made(game).Where(token => !before.Contains(token)).ToArray();
+                // A token copy as the source is not a token it made.
+                var tokens = Made(game).Where(token => token != source && !before.Contains(token)).ToArray();
                 Assert.Equal(made, tokens.Length);
                 Assert.All(tokens, token => Matches(token, you, expected, alone));
             }

@@ -1,6 +1,0 @@
-card	line	proved by	text
-Squire's Devotion	hash	ca6ad290f3767e80	
-Squire's Devotion	0	-	{2}{W} Enchantment — Aura
-Squire's Devotion	1	-	Enchant creature
-Squire's Devotion	2	family:static-bonus(enchanted +1/+1 lifelink)	Enchanted creature gets +1/+1 and has lifelink.
-Squire's Devotion	3	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Vampire creature token with lifelink.)	When this Aura enters, create a 1/1 white Vampire creature token with lifelink.

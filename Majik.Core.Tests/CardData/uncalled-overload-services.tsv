@@ -331,8 +331,6 @@ Golgari Grave-Troll	TriggerManager	Factory:owner/name/args	-	replacement:LambdaR
 Gorgon Recluse	TriggerManager	Factory:owner/name/args	-	-
 Grapeshot	TriggerManager	Factory:owner/name/args	RubyStorm	-
 Grave Scrabbler	TriggerManager	Factory:effects	-	-
-Grave Titan	TriggerManager	Factory:owner/name/args	-	-
-Grave Titan	ZoneService	Factory:owner/name/args	-	-
 Gravedigger	TriggerManager	Factory:owner/name/args	-	-
 Gravedigger	ZoneService	Factory:owner/name/args	-	-
 Graveyard Trespasser	TriggerManager	FrontFactory:owner/name/args	MonoBlackMidrange	-
