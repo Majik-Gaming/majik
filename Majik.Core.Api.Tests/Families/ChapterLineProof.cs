@@ -36,14 +36,13 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         var game = scene.Game;
         var you = scene.You;
         var frame = Define(node);
-        var effect = ChapterEffectProof.For(frame.Effect!, scene);
+        var effect = ChapterEffectProof.For(frame, scene);
         var definition = CardDefinition.Enchantment(Fixture, "{1}{W}").WithSubtypes(CardSubtype.Saga);
         if (!omitLine) definition.WithAbility(frame);
         var saga = (Permanent)DefinitionBuild.Build(definition.Build(), you);
         game.Place(you, saga, ZoneType.Hand);
         game.SetTurn(you);
         game.AddMana(you, "1W");
-        effect.BeforeChapter();
         (await game.CastAsync(you, saga)).Should().BeTrue("the fixture Saga is cast");
         await game.ResolveAsync();
         // One entry per lore count: what the chapter of that count did.
@@ -51,7 +50,6 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         var final = omitLine ? 1 : frame.Chapters.Max();
         for (var lore = 2; lore <= final && saga.Zone == ZoneType.Battlefield; lore++)
         {
-            effect.BeforeChapter();
             await game.RunTurnAsync(you, turn: lore);
             made.Add(effect.Done() - made.Sum());
         }
@@ -66,7 +64,7 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         var effect = (ChapterEffectProof)scene.Facts["effect"]!;
         var made = (List<int>)scene.Facts["made"]!;
         made.Should().Equal(Enumerable.Range(1, frame.Chapters.Max()).Select(n => frame.Chapters.Contains(n) ? effect.EachTime : 0));
-        effect.Check();
+        effect.Check(made.Count - 1);
         ((Permanent)scene.Facts["saga"]!).Zone.Should().Be(ZoneType.Graveyard, "its last chapter has left the stack");
     }
 

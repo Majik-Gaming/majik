@@ -1739,6 +1739,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         if (candidates == null || candidates.Count == 0)
             return Task.FromResult<ICard?>(null);
 
+        if (DiscardForDrawPolicy.Asks(optional, intent))
+            return Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates));
+
         if (intent.HasAny(BotIntent.Discard | BotIntent.DiscardCost))
         {
             // Pitch the highest-mana-value card — biggest excess MV that

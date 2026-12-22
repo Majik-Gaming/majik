@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Events;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -15,19 +16,18 @@ internal abstract class ChapterEffectProof
     /// <summary>What <see cref="Done"/> rises by when a chapter resolves.</summary>
     internal abstract int EachTime { get; }
 
-    /// <summary>Set up before the chapter triggers.</summary>
-    internal virtual void BeforeChapter() { }
-
     /// <summary>How much the effect has done in this game.</summary>
     internal abstract int Done();
 
-    internal abstract void Check();
+    /// <summary>The effect on every object it touched, after <paramref name="turns"/> turns were run.</summary>
+    internal abstract void Check(int turns);
 
-    internal static ChapterEffectProof For(EffectDef effect, Scene scene) => effect switch
+    internal static ChapterEffectProof For(ChapterDef frame, Scene scene) => frame.Effect switch
     {
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
         EffectDef.DealDamage damage => new Damage(damage, scene),
-        _ => throw new NotSupportedException($"No chapter proof for {effect.GetType().Name}."),
+        EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
+        _ => throw new NotSupportedException($"No chapter proof for {frame.Effect?.GetType().Name}."),
     };
 
     /// <summary>Wordings near <paramref name="words"/> that the family does not read.</summary>
@@ -43,6 +43,14 @@ internal abstract class ChapterEffectProof
             yield return words.Replace("creature token", "artifact creature token", StringComparison.Ordinal);
             yield return token.Keywords.Count == 0 ? $"{words} with flying" : words.Replace(" with flying", "", StringComparison.Ordinal);
             yield return words.Replace("create ", "Create ", StringComparison.Ordinal);
+        }
+        else if (effect is EffectDef.DiscardThenDrawThatMany)
+        {
+            yield return words.Replace("that many cards", "that many cards plus one", StringComparison.Ordinal);
+            yield return words.Replace("any number of cards", "a card", StringComparison.Ordinal);
+            yield return words.Replace("draw that many cards", "draw two cards", StringComparison.Ordinal);
+            yield return words.Replace("discard", "Discard", StringComparison.Ordinal);
+            yield return words.Replace("; ", ", ", StringComparison.Ordinal);
         }
         else if (effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: var amount } })
         {
@@ -62,7 +70,7 @@ internal abstract class ChapterEffectProof
 
         internal override int Done() => Made.Count;
 
-        internal override void Check()
+        internal override void Check(int turns)
         {
             foreach (var made in Made)
             {
@@ -72,6 +80,37 @@ internal abstract class ChapterEffectProof
                 made.HasEffectiveKeyword("Flying").Should().Be(token.Keywords.Contains("Flying"));
             }
         }
+    }
+
+    /// <summary>Two cards discarded at each chapter, then as many drawn; the turn's own draw is not the chapter's.</summary>
+    private sealed class Loot : ChapterEffectProof
+    {
+        private const int Thrown = 2;
+        private readonly List<DiscardedEvent> _discards;
+        private readonly List<CardDrawnEvent> _draws;
+
+        internal Loot(int chapters, Scene scene)
+        {
+            for (var i = 0; i < 20; i++) scene.Game.Place(scene.You, "Forest", ZoneType.Library);
+            for (var i = 0; i < 4; i++) scene.Game.Place(scene.You, "Forest", ZoneType.Hand);
+            var script = scene.Game.Script(scene.You);
+            for (var chapter = 0; chapter < chapters; chapter++)
+            {
+                for (var i = 0; i < Thrown; i++) script.QueueFromHand(hand => hand[0]);
+                script.QueueFromHand((ICard?)null);
+            }
+
+            _discards = scene.Game.Record<DiscardedEvent>();
+            _draws = scene.Game.Record<CardDrawnEvent>();
+        }
+
+        internal override int EachTime => Thrown;
+
+        internal override int Done() => _discards.Count;
+
+        // Each turn after the first draws a card of its own.
+        internal override void Check(int turns) => _draws.Count.Should().Be(_discards.Count + turns,
+            "a card is drawn for each one discarded");
     }
 
     /// <summary>A wall on each side, and each recipient's damage as it is dealt (CR 120.3).</summary>
@@ -94,7 +133,7 @@ internal abstract class ChapterEffectProof
 
         internal override int Done() => _dealt.Count;
 
-        internal override void Check()
+        internal override void Check(int turns)
         {
             _dealt.Should().OnlyContain(d => d.Amount == _amount);
             _dealt.Select(d => d.TargetPlayer).Where(p => p is not null).Should().OnlyContain(p => !ReferenceEquals(p, _scene.You));
