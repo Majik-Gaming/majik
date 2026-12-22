@@ -17,6 +17,10 @@ public static class LineText
     internal static bool IsUnconditional(PrintedLine line) =>
         line is { Number: > 0, Section.Kind: SectionKind.None, IsGrouped: false, Context: PrintedParagraphContext.None };
 
+    // CR 714.2: a chapter is an ability of the Saga; its own section is all that sets it apart.
+    internal static bool IsChapter(PrintedLine line) =>
+        line is { Number: > 0, Section.Kind: SectionKind.Chapter, IsGrouped: false, Context: PrintedParagraphContext.None };
+
     // CR 700.2: all parts of the modal paragraph belong to the same, unscoped ability.
     internal static bool IsUnconditionalModal(PrintedLine line) =>
         line.IsModal && IsUnconditionalGroup(line);
@@ -70,11 +74,12 @@ public static class LineText
     // Require the complete record text and a single scope. Repeated identical unrestricted
     // occurrences can share a reading, while a detached section body makes a text-only lookup ambiguous.
     internal static PrintedLine? UnconditionalParagraph(CardEntity card, string text,
-        bool includeModal = false, bool includeAnchored = false) =>
-        UnconditionalParagraph(PrintedLines.Of(card), text, includeModal, includeAnchored);
+        bool includeModal = false, bool includeAnchored = false, bool includeChapters = false) =>
+        UnconditionalParagraph(PrintedLines.Of(card), text, includeModal, includeAnchored, includeChapters);
 
     internal static PrintedLine? UnconditionalParagraph(
-        IReadOnlyList<PrintedLine> lines, string text, bool includeModal = false, bool includeAnchored = false)
+        IReadOnlyList<PrintedLine> lines, string text, bool includeModal = false, bool includeAnchored = false,
+        bool includeChapters = false)
     {
         PrintedLine? match = null;
         foreach (var line in lines)
@@ -82,7 +87,7 @@ public static class LineText
             if (line.Number == 0) continue;
             var exact = line.RecordText == text;
             if (!IsUnconditional(line) && !(exact && (includeModal && IsUnconditionalModal(line)
-                || includeAnchored && IsUnconditionalAnchoredChoice(line))))
+                || includeAnchored && IsUnconditionalAnchoredChoice(line) || includeChapters && IsChapter(line))))
             {
                 if (exact || HasScopedBody(line, text)) return null;
                 continue;

@@ -104,7 +104,7 @@ public static class DefinitionGenerator
     {
         ArgumentNullException.ThrowIfNull(row);
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
-        if (!adventurer && row.Layout != "normal") return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
+        if (!adventurer && row.Layout is not ("normal" or "saga")) return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
         if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
