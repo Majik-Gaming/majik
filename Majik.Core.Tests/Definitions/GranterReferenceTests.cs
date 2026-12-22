@@ -16,6 +16,7 @@ using Majik.Core.Simulation;
 using Majik.Core.Stack;
 using Majik.Core.StateMachine;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -249,9 +250,16 @@ public sealed class GranterReferenceTests
 
         var build = () => DefinitionBuild.Build(printed, table.Alice);
         var grant = () => new EffectDef.GrantTriggeredThisTurn(CounterOnGranter());
+        var token = () => new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), 1, 1, ManaColor.Green,
+            Seq.Of(CardSubtype.Squirrel), default) { Abilities = Seq.Of<FrameDef>(CounterOnGranter()) };
+        var dealer = () => new EffectDef.DealDamage(new Affected.TriggeringPlayer(), new QuantityDef.Fixed(1),
+            new Affected.Granter());
 
         build.Should().Throw<Exception>().Which.ToString().Should().Contain("CR 201.5a");
         grant.Should().Throw<ArgumentException>();
+        token.Should().Throw<ArgumentException>();
+        // CR 608.2h: a dealer that left still deals its damage, and this reference finds only what is on the battlefield.
+        dealer.Should().Throw<ArgumentException>();
         var card = (Card)DefinitionBuild.Build(plain, table.Alice);
         GranterOf(card.Abilities.OfType<TriggeredAbility>().Single()).Should().BeNull();
     }
@@ -341,6 +349,39 @@ public sealed class GranterReferenceTests
 
         Counters(granter).Should().Be(granterLeaves ? 0 : 1);
         Fingerprint(fork.Game).Should().Be(Fingerprint(table.Game));
+    }
+
+    // CR 400.7, 603.3: an attack that happens only in a copy of the game triggers for the copy's own granter, also once
+    // that granter was blinked there. The game it was taken from is untouched.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnAttackMadeInAForkNamesTheForksGranter(bool blinkedInTheFork)
+    {
+        using var table = new TestGame();
+        var granter = Granter(table, table.Bob);
+        var bear = Bear(table, table.Alice);
+        var before = Fingerprint(table.Game);
+        var fork = Fork(table.Players, table.Services.Stack);
+        var (theirs, attacker) = ((Permanent)fork.State.CardMap[granter.InstanceId], (Permanent)fork.State.CardMap[bear.InstanceId]);
+
+        using (fork.Driver.Open())
+        {
+            if (blinkedInTheFork)
+            {
+                fork.Game.Services.Zones.MoveCard(theirs, ZoneType.Battlefield, ZoneType.Exile, theirs.Owner!);
+                fork.Game.Services.Zones.MoveCard(theirs, ZoneType.Exile, ZoneType.Battlefield, theirs.Owner!);
+                fork.Game.Services.Effects.SyncAbilityGrants();
+            }
+            fork.Game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)attacker, theirs.Controller!));
+            fork.Game.Services.Triggers.PutPendingTriggersOnStack(attacker.Controller!);
+        }
+        fork.Game.Services.Stack.GetAll().OfType<TriggeredAbility>().Select(GranterOf).Should().Equal(theirs.Ref);
+        (theirs.Ref == granter.Ref).Should().Be(!blinkedInTheFork);
+        await Settle(fork);
+
+        (Counters(theirs), Counters(attacker), Counters(granter)).Should().Be((1, 0, 0));
+        Fingerprint(table.Game).Should().Be(before);
     }
 
     // A save is a command log: the same commands give the same game, with the trigger waiting and on the stack. And a

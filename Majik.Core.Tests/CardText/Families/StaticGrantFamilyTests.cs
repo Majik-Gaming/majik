@@ -68,6 +68,9 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Fixture Overseer, the Tall", "this creature fights Fixture Overseer.", "this creature fights #.")]
     [InlineData("Spare Dagger", "Whenever this creature attacks, you may sacrifice Spare Dagger.",
         "Whenever this creature attacks, you may sacrifice #.")]
+    [InlineData("Fixture Overseer, the Tall", "it fights Fixture Overseer, the Tall.", "it fights #.")]
+    [InlineData("Ann, the Tall", "it fights Annex and Joann, then Ann.", "it fights Annex and Joann, then #.")]
+    [InlineData("Spare Dagger", "search for a card named Spare Dagger.", "search for a card named Spare Dagger.")]
     [InlineData("Dragon", "Creatures you control are Dragon creatures.", "Creatures you control are Dragon creatures.")]
     public void OnlyTheNameIsMarked(string name, string quote, string marked)
     {
