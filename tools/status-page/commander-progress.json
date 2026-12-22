@@ -1,12 +1,12 @@
 {
   "priority": {
-    "revision": "1258588c7d20dd1c362cc7e5bc906ff66cdbc511",
+    "revision": "2af0311168df7e26e3ef4d2943d205f3b5ff2612",
     "measured": "2026-12-22",
     "decks": [
       {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":5,"deckProblems":0},"fourSeats":{"refusedCards":5,"deckProblems":0}},
-      {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":3,"deckProblems":0},"fourSeats":{"refusedCards":3,"deckProblems":0}},
-      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":8,"deckProblems":0},"fourSeats":{"refusedCards":8,"deckProblems":0}}
+      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":4,"deckProblems":0},"fourSeats":{"refusedCards":4,"deckProblems":0}},
+      {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":2,"deckProblems":0},"fourSeats":{"refusedCards":2,"deckProblems":0}},
+      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":7,"deckProblems":0},"fourSeats":{"refusedCards":7,"deckProblems":0}}
     ],
     "games": {
       "outcome": "AdmissionBlocked",
@@ -14,7 +14,7 @@
     }
   },
   "other": {
-    "revision": "1258588c7d20dd1c362cc7e5bc906ff66cdbc511",
+    "revision": "2af0311168df7e26e3ef4d2943d205f3b5ff2612",
     "measured": "2026-12-22",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":42,"deckProblems":1},"fourSeats":{"refusedCards":42,"deckProblems":1}},
