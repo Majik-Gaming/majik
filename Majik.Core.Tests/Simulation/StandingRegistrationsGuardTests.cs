@@ -199,6 +199,8 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
             // clone is offered the choice again without end.
             copy.Script(game.Bob).QueueFromPile((ICard?)null);
             copy.Script(game.Bob).QueueYesNo(false); // a shock land enters tapped
+            // CR 702.155a: a read-ahead Saga asks for its chapter as it enters.
+            if (copy.Of(held).Abilities.OfType<Majik.Core.CardData.Sagas.ReadAhead>().Any()) copy.Script(game.Bob).QueueMode(0);
             if (held is Permanent) await copy.MoveAsync(copy.Of(held), ZoneType.Battlefield);
             entered = [.. RegistrationInventory.Of(copy.Services)];
             copiedEnteredEntries = copy.Of(held).ActiveBattlefieldRegistrations;
@@ -238,6 +240,7 @@ public sealed partial class StandingRegistrationsGuardTests(ITestOutputHelper ou
     {
         using var scope = game.Game.EnterScope();
         var player = card.Controller ?? card.Owner!;
+        if (to == ZoneType.Battlefield) game.AnswerReadAhead(player, card);
         await game.Services.Zones.MoveCardAsync(card, card.Zone, to,
             new Majik.Core.Abilities.ResolutionContext(player, null, game.Context(player),
                 Array.Empty<IReadOnlyList<object>>()),

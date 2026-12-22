@@ -11,8 +11,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The cells of <see cref="ChapterLineFamily"/>, each a real game of a generated Saga. No pool Saga has every
-/// chapter proved yet, so no per-card sweep has a card; each scenario plays the test card of the frame.</summary>
+/// <summary>The cells of <see cref="ChapterLineFamily"/>, each a real game of a generated Saga. The baseline plays every
+/// reading of a claimed pool card; the other scenarios play the test card of the frame.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed class ChapterLineProofTests

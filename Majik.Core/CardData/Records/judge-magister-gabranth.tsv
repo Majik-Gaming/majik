@@ -1,0 +1,5 @@
+card	line	proved by	text
+Judge Magister Gabranth	hash	5cd09eccb9fc6913	
+Judge Magister Gabranth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Legendary Creature — Human Advisor Knight 2/2
+Judge Magister Gabranth	1	family:combat-keyword(menace)	Menace
+Judge Magister Gabranth	2	family:triggered(watched-event;Whenever another creature or artifact you control dies^ put a +1/+1 counter on ~.)	Whenever another creature or artifact you control dies, put a +1/+1 counter on Judge Magister Gabranth.

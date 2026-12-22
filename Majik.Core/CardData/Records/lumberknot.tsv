@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lumberknot	hash	fa0c8fa9cade6db8	
+Lumberknot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Treefolk 1/1
+Lumberknot	1	family:static-keyword(hexproof)	Hexproof
+Lumberknot	2	family:triggered(watched-event;Whenever a creature dies^ put a +1/+1 counter on ~.)	Whenever a creature dies, put a +1/+1 counter on this creature.

@@ -1,5 +1,7 @@
 using System.Globalization;
 using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -25,7 +27,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
     /// <summary>The reading of <paramref name="words"/> ("another creature you control"; with <paramref name="plural"/>, "creatures
     /// you control"), or null when the words say more or less than a permanent phrase does. A phrase that names no controller is
     /// any player's (<see cref="TriggerPlayer.APlayer"/>).</summary>
-    internal static PermanentPhrase? Read(string words, Majik.Core.CardData.CardEntity? card = null, bool plural = false)
+    internal static PermanentPhrase? Read(string words, Majik.Core.CardData.CardEntity? card = null, bool plural = false,
+        bool departure = false)
     {
         var tokens = words.Split(' ');
         var i = 0;
@@ -49,16 +52,29 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         }
 
         var phrase = new Phrase(words, card);
-        var filter = noun.Count == 0 ? null : AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
-        if (filter is null || !IsFixedAtEntry(filter)) return null;
+        ObjectFilter? toughness = null;
+        if (departure && noun.Count > 4 && ReadToughness(string.Join(' ', noun.Skip(noun.Count - 5))) is { } limit)
+        {
+            toughness = limit;
+            noun.RemoveRange(noun.Count - 5, 5);
+        }
+
+        var filter = noun.Count == 0 ? null
+            : departure && noun is ["creature", "or", var second] && SecondType(second) is { } type
+                ? ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(type)
+                : AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
+        if (filter is null) return null;
+        if (toughness is not null) filter &= toughness;
+        if (departure ? !IsKnownAtDeparture(filter) : !IsFixedAtEntry(filter)) return null;
         var read = new PermanentPhrase(filter, whose, another);
-        return Print(read, plural) == words ? read : null;
+        return Print(read, plural, departure: departure) == words ? read : null;
     }
 
     /// <summary>The words of <paramref name="phrase"/>, or null when its filter is not one these words say. With
     /// <paramref name="controller"/> false the controller is left out, for a phrase that says it elsewhere ("enters under your
     /// control").</summary>
-    internal static string? Print(PermanentPhrase phrase, bool plural = false, bool controller = true)
+    internal static string? Print(PermanentPhrase phrase, bool plural = false, bool controller = true,
+        bool departure = false)
     {
         if (plural && phrase.Another) return null;
         try
@@ -69,7 +85,18 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
                 TriggerPlayer.AnOpponent => OpponentControls,
                 _ => null,
             };
-            var noun = AffectedGroupFamily.PrintEventNoun(phrase.What, plural, whose);
+            var what = phrase.What;
+            var toughness = "";
+            if (departure && what is ObjectFilter.And { B: ObjectFilter.ToughnessCompared limit } limited)
+            {
+                what = limited.A;
+                toughness = " " + ToughnessWords(limit);
+            }
+
+            var noun = (departure && what is ObjectFilter.Or { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasCardType other }
+                && !plural && SecondType(other.Type.ToString().ToLowerInvariant()) is not null
+                    ? "creature or " + other.Type.ToString().ToLowerInvariant() + (whose is null ? "" : " " + whose)
+                    : AffectedGroupFamily.PrintEventNoun(what, plural, whose)) + toughness;
             if (plural) return noun;
             var article = phrase.Another ? "another" : Majik.Core.CardText.LineText.Article(noun);
             return $"{article} {noun}";
@@ -98,6 +125,41 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.HasColor or ObjectFilter.IsAToken or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared => true,
         _ => false,
+    };
+
+    /// <summary>The terms asked of a permanent as it leaves (CR 603.10a): it is still there when asked, so its types, whether it
+    /// is a token, its power and toughness and its +1/+1 counters are those it had.</summary>
+    private static bool IsKnownAtDeparture(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And f => IsKnownAtDeparture(f.A) && IsKnownAtDeparture(f.B),
+        ObjectFilter.Or f => IsKnownAtDeparture(f.A) && IsKnownAtDeparture(f.B),
+        ObjectFilter.Not f => f.A is ObjectFilter.IsAToken,
+        ObjectFilter.WithCounters c => c.AtLeast == 1 && c.Kind == CounterType.PlusOnePlusOne,
+        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsAToken or ObjectFilter.PowerCompared
+            or ObjectFilter.ToughnessCompared => true,
+        _ => false,
+    };
+
+    // "with toughness 4 or greater": the toughness bound of a departing permanent (CR 208.1), read here only.
+    private static ObjectFilter? ReadToughness(string words)
+    {
+        const string Prefix = "with toughness ";
+        if (!words.StartsWith(Prefix, StringComparison.Ordinal)
+            || words[Prefix.Length..].Split(' ') is not [var digits, "or", var way] || way is not ("greater" or "less")
+            || digits.Length == 0 || digits.Length > 1 && digits[0] == '0'
+            || !int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var value)) return null;
+        return way == "greater" ? ObjectFilter.ToughnessAtLeast(value) : ObjectFilter.ToughnessAtMost(value);
+    }
+
+    private static string ToughnessWords(ObjectFilter.ToughnessCompared bound) =>
+        string.Create(CultureInfo.InvariantCulture, $"with toughness {bound.Value} or {(bound.AtLeast ? "greater" : "less")}");
+
+    // "creature or planeswalker", "creature or artifact": the two types a departing permanent is asked together (CR 205.2a).
+    private static CardType? SecondType(string word) => word switch
+    {
+        "planeswalker" => CardType.Planeswalker,
+        "artifact" => CardType.Artifact,
+        _ => null,
     };
 
     /// <summary>"with power 2 or less": the words after a noun that bound its power (CR 208.1), as a filter; null for any other

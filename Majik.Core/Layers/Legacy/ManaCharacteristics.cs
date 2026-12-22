@@ -241,7 +241,7 @@ internal sealed class ManaCharacteristics
             ObjectFilter.SharesTypeWithHost => !IsKnown(i, filter.Reads)
                 || View.Board.Find(source)?.AttachedTo is { } host && !IsKnown(host, filter.Reads),
             ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasChosenCreatureType or ObjectFilter.HasCardSupertype
-                or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
+                or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared
                 or ObjectFilter.PermanentManaValue or ObjectFilter.HasName or ObjectFilter.ExactPt or ObjectFilter.ControlledByYou =>
                 !IsKnown(i, filter.Reads),
             _ => true,

@@ -24,7 +24,7 @@ public sealed class CastTokenOrCountersLineFamilyTests
         Assert.Empty(frame.Targets);
         var effect = Assert.IsType<EffectDef.CreateCreatureTokens>(frame.Effect);
         Assert.Equal(QuantityDef.Of(1), effect.Count);
-        Assert.Equal((3, 3, ManaColor.Green), (effect.Power, effect.Toughness, effect.Color));
+        Assert.Equal((3, 3, ManaColor.Green), (effect.Power, effect.Toughness, Assert.Single(effect.Colors)));
         Assert.Equal(CardSubtype.Beast, Assert.Single(effect.Subtypes));
         Assert.Empty(effect.Keywords);
     }

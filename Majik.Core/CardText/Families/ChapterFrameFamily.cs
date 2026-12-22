@@ -44,16 +44,29 @@ public sealed partial class ChapterFrameFamily : INodeFamily<ChapterDef>
         var words = SelfReference.Normalise(body, phrase.Card);
         var effect = grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = words })
             ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(words) });
-        return effect is null ? null
-            : new ChapterDef(ChapterDef.NumbersOf(m.Groups["numbers"].Value), phrase.Text, effect,
-                new Seq<TargetSpec>(grammar.Targets));
+        if (effect is null) return null;
+        return new ChapterDef(ChapterDef.NumbersOf(m.Groups["numbers"].Value), effect, new Seq<TargetSpec>(grammar.Targets))
+        {
+            PrintedReference = ReferenceIn(words, body),
+        };
+    }
+
+    /// <summary>What <paramref name="printed"/> has where <paramref name="normalised"/> has the self-reference mark, or
+    /// null when it has no one mark.</summary>
+    internal static string? ReferenceIn(string normalised, string printed)
+    {
+        var at = normalised.IndexOf(SelfReference.Mark, StringComparison.Ordinal);
+        if (at < 0) return null;
+        var tail = normalised.Length - at - SelfReference.Mark.Length;
+        return printed.Length > at + tail && printed.StartsWith(normalised[..at], StringComparison.Ordinal)
+            && printed.EndsWith(normalised[^tail..], StringComparison.Ordinal) ? printed[at..^tail] : null;
     }
 
     /// <summary>The line written from the record's numbers and effect. A chapter's name is not in the record, so a named
     /// chapter does not print back and no line family claims it.</summary>
     public string Render(ChapterDef node, IRenderer renderer)
     {
-        if (node.Effect is not { } effect) return node.Text;
+        if (node.Effect is not { } effect) return node.Text!;
         renderer.UseTargets([.. node.Targets]);
         return $"{ChapterDef.LabelOf(node.Chapters)} — {SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect))}.";
     }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moonlit Wake	hash	ce49b1a3cf7b5956	
+Moonlit Wake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Moonlit Wake	1	family:triggered(watched-event;Whenever a creature dies^ you gain 1 life.)	Whenever a creature dies, you gain 1 life.

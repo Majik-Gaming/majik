@@ -226,6 +226,8 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     private static bool Missing(ICard card, PrintedKeyword k)
     {
         var markers = card.Abilities.OfType<KeywordAbility>();
+        // CR 702.155: read ahead is its own ability, which the lore entry reads, not a keyword marker.
+        if (k.Name == "Read ahead") return !card.Abilities.OfType<Majik.Core.CardData.Sagas.ReadAhead>().Any();
         if (k.Name.StartsWith("Protection from ", StringComparison.OrdinalIgnoreCase)
             && ProtectionQuality.Parse(k.Name) is { Count: > 0 } wanted
             && wanted.All(quality => quality is ProtectionQuality.OfColor))
