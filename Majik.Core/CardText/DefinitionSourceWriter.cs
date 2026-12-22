@@ -79,6 +79,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
+            ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
+                $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.YouControlGreatestPowerCreature => "new ConditionDef.YouControlGreatestPowerCreature()",

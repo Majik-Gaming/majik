@@ -527,6 +527,26 @@ public partial class ZoneService
         else if (Triggers is { } triggers) triggers.MatchDepartures([announcements[0].Moved]);
     }
 
+    // Every type is read before any count is written: the entrants are judged on one board (CR 613). A token, a copy
+    // and a face-down permanent enter; phasing in is no zone change and does not come here (CR 702.26d).
+    private static void RecordNonlandEntries(IReadOnlyList<Announcement> announcements)
+    {
+        List<Player>? entered = null;
+        Game.Game? game = null;
+        foreach (var announcement in announcements)
+        {
+            var move = announcement.Moved;
+            if (move.ToZone != ZoneType.Battlefield || move.FromZone == ZoneType.Battlefield
+                || move.ArrivedCard is not Permanent { Controller: { Game: { } seated } controller } permanent
+                || CurrentTypes.HasType(permanent, CardType.Land)) continue;
+            game = seated;
+            (entered ??= new(announcements.Count)).Add(controller);
+        }
+        if (entered is null) return;
+        foreach (var controller in entered) game!.Services.TurnState.RecordNonlandEntry(controller);
+        game!.Services.Effects.Invalidate();
+    }
+
     private void AnnounceTogether(IReadOnlyList<Announcement> announcements)
     {
         if (announcements.Count == 0) return;
@@ -548,6 +568,9 @@ public partial class ZoneService
             }
             else if (Triggers is not null && move.LeavesBattlefield) effects ??= permanent.ActiveEffects;
         }
+        // Before the grants are reconciled and any arrival is matched, so that a permanent whose own entry completes
+        // a count sees it (CR 603.4, 603.6a).
+        RecordNonlandEntries(announcements);
         effects?.SyncAbilityGrants();
         if (enteredGame is not null) Keywords.DayboundNightbound.Reconcile(enteredGame);
 

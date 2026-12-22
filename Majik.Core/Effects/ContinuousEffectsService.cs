@@ -20,6 +20,7 @@ internal enum GrantMutation
     Keywords = 2,
     Tapped = 4,
     SpellsCast = 8,
+    Entries = 16,
     All = -1,
 }
 
@@ -413,6 +414,14 @@ public sealed partial class ContinuousEffectsService
             SyncAbilityGrants(changed);
         if (_possibleAscend && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
             EndFailedDurations();
+    }
+
+    /// <summary>Drops what was computed without refreshing the grants: for a change the caller follows with one
+    /// <see cref="SyncAbilityGrants()"/> of its own.</summary>
+    internal void Invalidate()
+    {
+        _generation++;
+        _boardRevision++;
     }
 
     internal void CountersChanged(Counters.CounterType? kind)
