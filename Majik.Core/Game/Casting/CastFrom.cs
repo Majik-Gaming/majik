@@ -90,7 +90,7 @@ internal static class CastFrom
     // The costs that stand for a permission or a zone of their own: none of
     // them is a price of a card cast as from the hand.
     private static bool IsAPriceAlone(IAlternativeCost? alternative) => alternative is not (
-        FlashbackAlternativeCost or EscapeAlternativeCost or MadnessAlternativeCost
+        FlashbackAlternativeCost or EscapeAlternativeCost or HarmonizeAlternativeCost or MadnessAlternativeCost
         or PayLifeEqualToManaValueAlternativeCost
         or CastFromExileAlternativeCost or ExileCastAlternativeCost
         or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost);

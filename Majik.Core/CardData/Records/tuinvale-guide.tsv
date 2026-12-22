@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tuinvale Guide	hash	0b989abf434d7990	
+Tuinvale Guide	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Faerie Scout 2/3
+Tuinvale Guide	1	family:combat-keyword(flying)	Flying
+Tuinvale Guide	2	family:conditional-self-static(last;+1/+0;lifelink;two or more nonland permanents entered the battlefield under your control this turn;)	Celebration — This creature gets +1/+0 and has lifelink as long as two or more nonland permanents entered the battlefield under your control this turn.

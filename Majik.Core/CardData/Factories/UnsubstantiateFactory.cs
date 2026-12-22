@@ -125,7 +125,7 @@ public static class UnsubstantiateFactory
                         switch (p.Targets[0][0])
                         {
                             case ISpell spell:
-                                ReturnSpellToOwnersHand(stack, spell);
+                                Majik.Core.Spells.SpellStackExit.Return(ResolvingGame.Stack(rc, stack), spell);
                                 return;
 
                             case Creature creature:
@@ -139,43 +139,6 @@ public static class UnsubstantiateFactory
                         }
                     }),
             });
-    }
-
-    /// <summary>
-    /// Return a spell on the stack to its owner's hand (CR 701.10). Unlike a
-    /// counter (CR 701.5 — card to graveyard), the card lands in its owner's
-    /// <see cref="ZoneType.Hand"/>. This is NOT a counter, so an uncounterable
-    /// spell (<see cref="ISpell.CannotBeCountered"/>) is still returned — we
-    /// remove it from the stack directly rather than via
-    /// <see cref="OracleSpellBinder.RemoveFromStack"/>, which guards against
-    /// countering uncounterable spells (CR 701.5b). Mirrors
-    /// <see cref="VenserShaperSavantFactory"/>'s spell-return path.
-    /// </summary>
-    private static void ReturnSpellToOwnersHand(Majik.Core.Stack.Stack? stack, ISpell spell)
-    {
-        if (stack == null) return;
-
-        // CR 608.2b — resolution-time legality re-check: the spell must still
-        // be on the stack.
-        if (!stack.GetAll().Contains(spell)) return;
-
-        // Remove the spell from the stack regardless of CannotBeCountered
-        // (bounce is not a counter — CR 701.10), in place: the other entries
-        // keep their ids and firing stamps (#4120).
-        stack.Remove(spell);
-
-        // CR 701.10 — move the underlying card to its owner's hand (never the
-        // graveyard).
-        if (spell.Card is not Card targetCard) return;
-        var targetOwner = targetCard.Owner;
-        if (targetOwner == null) return;
-
-        if (targetCard.Zone != ZoneType.Hand)
-        {
-            targetOwner.Zones.Hand.AddCard(targetCard);
-        }
-        targetCard.SetZone(ZoneType.Hand);
-        targetCard.SetController(targetOwner);
     }
 
     /// <summary>

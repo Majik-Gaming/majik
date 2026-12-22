@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ruhan of the Fomori	hash	6bb45953246820c7	
+Ruhan of the Fomori	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Legendary Creature — Giant Warrior 7/7
+Ruhan of the Fomori	1	family:triggered(random-opponent-attack;At the beginning of combat on your turn^ choose an opponent at random. ~ attacks that player this combat if able.)	At the beginning of combat on your turn, choose an opponent at random. Ruhan attacks that player this combat if able.
