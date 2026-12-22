@@ -9,9 +9,6 @@ public sealed class UncounterableCastsEffectFamily : INodeFamily<EffectDef.Spell
 {
     private const string Tail = " spells you cast this turn can't be countered";
 
-    private static readonly CardType[] SpellTypes =
-        [CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Instant, CardType.Planeswalker, CardType.Sorcery];
-
     public string Id => "effect.uncounterable-casts";
 
     public NodeKind Kind => NodeKind.Effect;
@@ -30,9 +27,10 @@ public sealed class UncounterableCastsEffectFamily : INodeFamily<EffectDef.Spell
     {
         if (!phrase.Text.EndsWith(Tail, StringComparison.Ordinal)) return null;
         var word = SliceInfo.Sentence(phrase.Text[..^Tail.Length]);
-        foreach (var type in SpellTypes)
-            if (word == type.ToString()) return new EffectDef.SpellsYouCastCannotBeCounteredThisTurn(type);
-        return null;
+        // A land is never a spell (CR 305.9).
+        return Enum.TryParse(word, out CardType type) && type.ToString() == word && type != CardType.Land
+            ? new EffectDef.SpellsYouCastCannotBeCounteredThisTurn(type)
+            : null;
     }
 
     public string Render(EffectDef.SpellsYouCastCannotBeCounteredThisTurn node, IRenderer renderer) =>
