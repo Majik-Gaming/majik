@@ -44,10 +44,17 @@ echo 'namespace Lib; public static class Value { public static int One => 1; }' 
 echo '<Project Sdk="Microsoft.NET.Sdk"><ItemGroup><ProjectReference Include="../Lib/Lib.csproj" /></ItemGroup></Project>' >App/App.csproj
 echo 'namespace App; public static class Use { public static int Two => Lib.Value.One + 1; }' >App/Use.cs
 printf 'bin/\nobj/\n' >.gitignore
+# A project further down, with a file App compiles too.
+mkdir -p scripts/gen
+echo "$project" >scripts/gen/gen.csproj
+echo 'namespace Gen; public static class Shared { public static int Three => 3; }' >scripts/gen/Shared.cs
+sed -i 's#</ItemGroup>#<Compile Include="../scripts/gen/Shared.cs" /></ItemGroup>#' App/App.csproj
 git init -q
 git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m base
 git update-ref refs/remotes/origin/main HEAD
+
+analyzed() { sed -n 's/^full-check: \(.*\) with analyzers.*/\1/p' "$work/out" | tr -d '\r' | paste -sd, -; }
 
 run() { # <command...>: its exit status, output in $work/out
     local status=0
@@ -84,7 +91,12 @@ rm App/Unused.cs
 
 echo '// changed' >>Lib/Value.cs
 check "a clean change passes" 0 "$(run "$root/tools/full-check.sh")"
-check "only the changed project is analyzed" Lib "$(sed -n 's/^full-check: \(.*\) with analyzers.*/\1/p' "$work/out" | tr -d '\r' | paste -sd, -)"
+check "only the changed project is analyzed" Lib "$(analyzed)"
+git checkout -q -- Lib/Value.cs
+
+echo '// changed' >>scripts/gen/Shared.cs
+check "a change to a shared file passes" 0 "$(run "$root/tools/full-check.sh")"
+check "both projects that compile it are analyzed" App,scripts/gen "$(analyzed)"
 
 if ((failures)); then
     echo "full-check tests: $failures failed"

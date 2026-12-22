@@ -4,7 +4,8 @@
 #   tools/full-check.sh [<base>]      <base> defaults to origin/main
 #
 # A project counts as changed when a .cs, .csproj or BannedApi*.tsv file of it differs
-# from the merge base of <base> and HEAD (committed, staged, unstaged, new or deleted).
+# from the merge base of <base> and HEAD (committed, staged, unstaged, new or deleted),
+# or when it compiles such a file from another folder.
 # A change to the analyzers, a props file, global.json or the solution checks the whole
 # solution. An unchanged project that depends on a changed one is left to CI.
 set -euo pipefail
@@ -22,16 +23,28 @@ changed=$(
 
 whole=
 projects=()
+add() { # <project folder>: once
+    [[ " ${projects[*]-} " == *" $1 "* ]] || projects+=("$1")
+}
 while IFS= read -r path; do
     case $path in
         Majik.Core.Analyzers/* | *.props | *.targets | *.globalconfig | *.editorconfig | global.json | *.sln)
             whole=yes
             ;;
         */*.cs | */*.csproj | */BannedApi*.tsv)
-            dir=${path%%/*}
-            if [[ -f $dir/$dir.csproj && " ${projects[*]-} " != *" $dir "* ]]; then
-                projects+=("$dir")
-            fi
+            # A file another project compiles too (Include="../<path>").
+            while IFS= read -r owner; do
+                add "${owner%/*}"
+            done < <(git grep --untracked -lF -e "Include=\"../$path\"" -e "Include=\"..\\${path//\//\\}\"" -- '*/*.csproj')
+            # The project of the nearest folder above the file.
+            dir=$path
+            while [[ $dir == */* ]]; do
+                dir=${dir%/*}
+                if [[ -f $dir/${dir##*/}.csproj ]]; then
+                    add "$dir"
+                    break
+                fi
+            done
             ;;
     esac
 done <<<"$changed"
@@ -49,11 +62,11 @@ else
     # First bring every reference up to date (quick, and usually nothing to do), then
     # compile only the changed projects again, with the analyzers.
     for project in "${projects[@]}"; do
-        "${build[@]}" "$project/$project.csproj"
+        "${build[@]}" "$project/${project##*/}.csproj"
     done
     for project in "${projects[@]}"; do
         echo "full-check: $project with analyzers"
-        "${build[@]}" "$project/$project.csproj" --no-dependencies --no-incremental -p:MajikFullBuild=true
+        "${build[@]}" "$project/${project##*/}.csproj" --no-dependencies --no-incremental -p:MajikFullBuild=true
     done
 fi
 echo "full-check: passed"
