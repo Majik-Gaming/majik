@@ -348,7 +348,7 @@ public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper outpu
         }
         else if (variant == Variant.Plain)
         {
-            game.AddMana(table.You, KeywordLines.Mana(row.ManaCost));
+            game.AddMana(table.You, KeywordLines.Mana(FaceCast.Front(row).ManaCost));
             (await game.CastAsync(table.You, source)).Should().BeTrue();
         }
         else

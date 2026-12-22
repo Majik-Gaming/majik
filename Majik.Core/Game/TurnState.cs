@@ -377,7 +377,8 @@ public sealed class TurnState
         bool isNoncreatureSpell = false,
         bool isInstantOrSorcery = false,
         bool isArtifact = false,
-        ObjectRef spell = default)
+        ObjectRef spell = default,
+        bool treasureManaSpent = false)
     {
         if (caster == null) return;
         caster.RecordSpellCast();
@@ -386,6 +387,7 @@ public sealed class TurnState
         var traits = isNoncreatureSpell ? SpellCastTraits.None : SpellCastTraits.Creature;
         if (isInstantOrSorcery) traits |= SpellCastTraits.InstantOrSorcery;
         if (isArtifact) traits |= SpellCastTraits.Artifact;
+        if (treasureManaSpent) traits |= SpellCastTraits.TreasureMana;
         var mask = SpellColors.None;
         if (colors is { Count: > 0 })
             foreach (var colour in colors) mask |= Flag(colour);
@@ -421,6 +423,7 @@ public sealed class TurnState
         tally.All++;
         if ((cast.Traits & SpellCastTraits.Creature) == 0) tally.Noncreature++;
         tally.Colors |= cast.Colors;
+        tally.TreasureMana |= (cast.Traits & SpellCastTraits.TreasureMana) != 0;
         _spellTallies[cast.Caster] = tally;
     }
 
@@ -551,6 +554,11 @@ public sealed class TurnState
         player == null
             ? 0
             : _discardsByPlayer.TryGetValue(player.Id, out var v) ? v : 0;
+
+    /// <summary>Whether <paramref name="player"/> has cast a spell this turn that mana from a Treasure was spent to cast,
+    /// whatever became of it since (CR 601.2i).</summary>
+    public bool HasCastWithTreasureMana(Player player) =>
+        _spellTallies.GetValueOrDefault(player.Id).TreasureMana;
 
     /// <summary>
     /// Number of spells <paramref name="player"/> has cast this turn. Read by
@@ -799,6 +807,8 @@ public enum SpellCastTraits : byte
     Creature = 1,
     InstantOrSorcery = 2,
     Artifact = 4,
+    /// <summary>Mana from a Treasure was spent to cast it (CR 106.3, 601.2h).</summary>
+    TreasureMana = 8,
 }
 
 /// <summary>The colours of a spell (CR 105.1).</summary>
@@ -819,4 +829,5 @@ internal struct SpellTally
     public int All;
     public int Noncreature;
     public SpellColors Colors;
+    public bool TreasureMana;
 }

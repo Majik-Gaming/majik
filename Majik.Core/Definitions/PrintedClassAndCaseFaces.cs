@@ -106,7 +106,7 @@ internal static partial class PrintedClassAndCaseFaces
             else if (level is null)
                 read = ReadClassTreasureEntry(line, row);
             else
-                read = ReadClassTreasureCast(line, row);
+                read = ReadClassTreasureGrant(line, row) ?? (FrameDef?)ReadClassTreasureCast(line, row);
         }
         return (read ?? new UnreadSectionLineDef(line.Text)) with { SourceParagraph = Paragraph(line) };
     }
@@ -125,6 +125,16 @@ internal static partial class PrintedClassAndCaseFaces
         return session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, new Phrase(effect, row)) is { } tokens
             ? new TriggeredAbilityDef(new TriggerDef.EntersSelf(self), tokens)
             : null;
+    }
+
+    // CR 605.1a, 613.1f, 716.2a: a level's static ability gives the controller's Treasures a second mana ability.
+    private static StaticTapManaGrant? ReadClassTreasureGrant(PrintedLine line, CardEntity row)
+    {
+        if (line.Face is not null || !PrintedLines.Contains(row, line)
+            || line.Text != "Treasures you control have \"{T}, Sacrifice this artifact: Add two mana of any one color.\"")
+            return null;
+
+        return StaticTapManaGrant.TwoOfAnyColorForTreasures;
     }
 
     // CR 601.2i, 603.4, 608.2h, 716.2a: a level's cast trigger with an intervening "if" on the mana spent, and damage

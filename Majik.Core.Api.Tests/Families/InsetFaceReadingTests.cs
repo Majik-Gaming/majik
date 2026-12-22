@@ -15,13 +15,14 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class InsetFaceReadingTests
 {
     private static readonly string[] OptedIn =
-        ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell"];
+        ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell", "discard-then-draw-spell"];
 
     private static CardEntity Pool(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
 
     [Theory]
     [InlineData("Stormshriek Feral // Flush Out", 1, "combat-keyword")]
     [InlineData("Stormshriek Feral // Flush Out", 2, "pump-until-end-of-turn")]
+    [InlineData("Stormshriek Feral // Flush Out", 3, "discard-then-draw-spell")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 1, "flash")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 2, "combat-keyword")]
     [InlineData("Brightcap Badger // Fungus Frolic", 3, "fixed-creature-token-spell")]
@@ -109,7 +110,6 @@ public sealed class InsetFaceReadingTests
     }
 
     [Theory]
-    [InlineData("Stormshriek Feral // Flush Out", "line 3 (Flush Out)")]
     [InlineData("Brightcap Badger // Fungus Frolic", "line 1 (Brightcap Badger)")]
     public void ARefusalNamesTheFaceAndTheLine(string name, string named)
     {

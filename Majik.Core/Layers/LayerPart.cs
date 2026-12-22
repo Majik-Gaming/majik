@@ -633,6 +633,10 @@ public abstract record RuleChange
 
     internal sealed record CantBeEnchanted(bool KeepsExisting) : RuleChange;
 
+    /// <summary>CR 508.1d — the affected creature attacks that player this combat if able. Plain data: a copy of
+    /// the game keeps player ids, so the requirement names the copy's player.</summary>
+    internal sealed record MustAttackPlayer(Players.PlayerRef Who) : RuleChange;
+
     /// <summary>CR 509.1b.</summary>
     internal sealed record CantBlock : RuleChange;
 

@@ -18,9 +18,8 @@ using Creature = Majik.Core.Cards.Creature;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for Goldspan Dragon (Kaldheim, {3}{R}{R}) and the underlying
-/// Treasure-mana-modify static seam (deferral
-/// <c>treasure-mana-ability-modify-static</c>).
+/// Tests for Goldspan Dragon (Kaldheim, {3}{R}{R}). Its grant to Treasures is played in
+/// <see cref="Definitions.PrintedClassTreasureGrantGameTests"/>.
 ///
 /// Goldspan Dragon — Creature — Dragon 4/4. Oracle text (Scryfall-verified):
 ///   "Flying, haste
@@ -75,60 +74,6 @@ public class GoldspanDragonTests
 
         produced.Red.Should().Be(1);
         produced.TotalValue.Should().Be(1);
-    }
-
-    [Fact]
-    public void Treasure_UnderGoldspan_ProducesTwoManaOfChosenColor()
-    {
-        // Goldspan on Alice's battlefield → its continuous static is active.
-        var dragon = GoldspanDragonFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(dragon);
-        dragon.SetZone(ZoneType.Battlefield);
-
-        var treasure = TokenFactory.CreateTreasure(_alice, _zones);
-
-        // Green option (index 4) → "two mana of any ONE color" = {G}{G}.
-        var greenAbility = treasure.Abilities.OfType<ManaAbility>().ElementAt(4);
-        var produced = greenAbility.Activate();
-
-        produced.Green.Should().Be(2);
-        produced.TotalValue.Should().Be(2);
-    }
-
-    [Fact]
-    public void Treasure_UnderGoldspan_IsControllerScoped_OpponentTreasureUnaffected()
-    {
-        var dragon = GoldspanDragonFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(dragon);
-        dragon.SetZone(ZoneType.Battlefield);
-
-        // Bob's Treasure — Bob controls no modifier → still one mana.
-        var bobTreasure = TokenFactory.CreateTreasure(_bob, _zones);
-        var redAbility = bobTreasure.Abilities.OfType<ManaAbility>().ElementAt(3);
-        var produced = redAbility.Activate();
-
-        produced.Red.Should().Be(1);
-        produced.TotalValue.Should().Be(1);
-    }
-
-    [Fact]
-    public void Treasure_AfterGoldspanLeaves_ProducesOneManaAgain()
-    {
-        var dragon = GoldspanDragonFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(dragon);
-        dragon.SetZone(ZoneType.Battlefield);
-        var treasure = TokenFactory.CreateTreasure(_alice, _zones);
-
-        // While Goldspan is in play: two mana.
-        treasure.Abilities.OfType<ManaAbility>().ElementAt(0).Activate().TotalValue.Should().Be(2);
-
-        // Goldspan dies — the continuous effect ends (CR 604.2).
-        _alice.Zones.Battlefield.RemoveCard(dragon);
-        dragon.SetZone(ZoneType.Graveyard);
-
-        // A FRESH Treasure now produces one mana (the static is gone).
-        var treasure2 = TokenFactory.CreateTreasure(_alice, _zones);
-        treasure2.Abilities.OfType<ManaAbility>().ElementAt(0).Activate().TotalValue.Should().Be(1);
     }
 
     [Fact]

@@ -34,9 +34,15 @@ public sealed class EffectContext
     /// <summary>CR 701.38a. The ballots of the vote whose outcome is being applied; null outside one.</summary>
     internal VoteTally? Votes { get; private init; }
 
+    /// <summary>"That player": the one an earlier instruction of this resolution chose; null outside one.</summary>
+    internal Player? ChosenPlayer { get; private init; }
+
     /// <summary>This context reading <paramref name="resolution"/>, keeping what an earlier instruction fixed.</summary>
     private EffectContext With(ResolutionContext resolution) =>
-        new(resolution, _card, DiscoveredManaValue) { Votes = Votes };
+        new(resolution, _card, DiscoveredManaValue) { Votes = Votes, ChosenPlayer = ChosenPlayer };
+
+    internal EffectContext WithChosenPlayer(Player player) =>
+        new(_resolution, _card, DiscoveredManaValue) { Votes = Votes, ChosenPlayer = player };
 
     /// <summary>"You" (CR 109.5): the controller of the resolving spell or ability.</summary>
     public Player Controller => _resolution.YouOf((_card?.Controller ?? _card?.Owner)!);
@@ -106,10 +112,10 @@ public sealed class EffectContext
     internal EffectContext WithX(int value) => With(_resolution with { ChosenX = value });
 
     internal EffectContext WithDiscoveredManaValue(int? value) =>
-        new(_resolution, _card, value) { Votes = Votes };
+        new(_resolution, _card, value) { Votes = Votes, ChosenPlayer = ChosenPlayer };
 
     internal EffectContext WithVotes(VoteTally votes) =>
-        new(_resolution, _card, DiscoveredManaValue) { Votes = votes };
+        new(_resolution, _card, DiscoveredManaValue) { Votes = votes, ChosenPlayer = ChosenPlayer };
 
     internal EffectContext ForTargetlessPlayer(Player player) => With(_resolution.ForTargetlessPlayer(player));
 
