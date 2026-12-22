@@ -13,10 +13,19 @@ const head = 'b'.repeat(40);
 const now = Date.parse('2030-01-02T12:00:00Z');
 const hour = 60 * 60 * 1000;
 
-/** The published figures with the old date, so a run "today" is a new day. */
+/**
+ * The published deck names and sizes with the old date, so a run "today" is a new day, and with priority decks
+ * still refused: what main records changes with every refresh and must not change these tests.
+ */
 const current = () => {
   const progress = JSON.parse(published);
   progress.priority.measured = progress.other.measured = '2030-01-01';
+  for (const deck of progress.priority.decks) {
+    const refusedCards = { 'Animated Army': 5, 'Reign of Dragons': 3, 'Temur Roar': 8 }[deck.name] ?? 0;
+    deck.twoSeats = { refusedCards, deckProblems: 0 };
+    deck.fourSeats = { refusedCards, deckProblems: 0 };
+  }
+  progress.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
   return progress;
 };
 const measuredRows = progress => [...progress.priority.decks, ...progress.other.decks].map(deck => ({
