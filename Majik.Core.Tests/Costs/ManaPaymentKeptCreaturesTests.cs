@@ -22,6 +22,8 @@ namespace Majik.Core.Tests.Costs;
 /// </summary>
 public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
 {
+    private const int PreferenceStates = 512;
+
     private static readonly string[] Lands =
     [
         "Forest", "Island", "Mountain", "Plains", "Wastes", "Karplusan Forest", "Taiga", "Mana Confluence", "City of Brass",
@@ -82,7 +84,7 @@ public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
     public void OnRandomBoards_OnlyTheSourcesTappedChange(int first, int sources, int boards)
     {
         const int cap = 40_000;
-        int paid = 0, refused = 0, changed = 0, capped = 0;
+        int paid = 0, refused = 0, changed = 0, capped = 0, over = 0;
         long before = 0, after = 0, worst = 0;
         for (var seed = first; seed < first + boards; seed++)
         {
@@ -109,6 +111,13 @@ public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
             if (now is null || was is null) { refused++; continue; }
             paid++;
             if (!now.Sources.SequenceEqual(was.Sources)) changed++;
+            // A selection found in more states than the preference may cost stands as it was.
+            if (!bot && without > PreferenceStates && cost.PhyrexianPips.Count == 0)
+            {
+                over++;
+                now.Sources.Should().Equal(was.Sources, board);
+                with.Should().Be(without, board);
+            }
 
             var context = PaymentContext.For(you);
             var total = TotalCost.OfMana(cost, spend);
@@ -120,14 +129,19 @@ public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
             Riders(steps, spend).Should().BeGreaterThanOrEqualTo(Riders(old, spend), board);
             foreach (var color in new[] { ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green })
                 Left(you, context, steps, color).Should().BeGreaterThanOrEqualTo(Left(you, context, old, color), $"{color}: {board}");
+            var second = ManaSpendContext.ForProspectiveCast(game.Place(you, "Grizzly Bears", Majik.Core.Zones.ZoneType.Hand), you);
+            var (then, still) = (SecondCosts(search, you, old, second), SecondCosts(search, you, steps, second));
+            then.Except(still).Should().BeEmpty($"a second cost payable before is payable now: {board}; "
+                + $"{string.Join("/", was.Sources.Select(c => c.Name))} -> {string.Join("/", now.Sources.Select(c => c.Name))}");
             Tapped(search, you, steps).CompareTo(Tapped(search, you, old)).Should().BeLessThanOrEqualTo(0, board);
         }
-        output.WriteLine($"{sources} sources: paid {paid}, refused {refused}, other sources on {changed}, over the cap {capped}, "
+        output.WriteLine($"{sources} sources: paid {paid}, refused {refused}, other sources on {changed}, over the cap {capped}, past the preference {over}, "
             + $"states {before} -> {after}, most for one question {worst}");
         paid.Should().BeGreaterThan(boards / 3);
         refused.Should().BeGreaterThan(boards / 100);
         changed.Should().BeGreaterThan(boards / 100);
         capped.Should().Be(0);
+        if (sources == 13) over.Should().BeGreaterThan(0);
     }
 
     private static SourceChoice? Select(ManaPaymentResolver search, Player you, ManaCost cost, ManaSpendContext spend, bool bot,
@@ -145,6 +159,54 @@ public sealed class ManaPaymentKeptCreaturesTests(ITestOutputHelper output)
             ? search.TryAutoSelectSources(you, cost, SourceChoice.Empty, out selected, exclude: null, spend)
             : search.TryAutoSelectSources(you, cost, out selected, exclude: null, spend);
         return found ? selected : null;
+    }
+
+    // CR 508.1a, 509.1a, 702.3b, 702.10b — what a creature could still do, in the states a payment is made in.
+    [Fact]
+    public void ARankSaysWhatTheCreatureCouldStillDo()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var search = PaymentContext.For(you).Search;
+        Permanent Ready(string name)
+        {
+            var permanent = (Permanent)game.Place(you, name);
+            permanent.ClearSummoningSickness();
+            return permanent;
+        }
+        var (forest, elves, wall) = (Ready("Forest"), Ready("Llanowar Elves"), Ready("Overgrown Battlement"));
+        var hasty = (Permanent)game.Enter(you, "Raging Goblin");
+        var arrived = (Permanent)game.Enter(you, "Grizzly Bears");
+        var bound = Ready("Llanowar Elves");
+        ((Permanent)game.Enter(you, "Bound in Gold")).AttachTo(bound);
+        int[] Ranks() => new[] { forest, elves, wall, hasty, arrived, bound }.Select(p => search.CreatureRank(p, you)).ToArray();
+
+        game.SetTurn(you);
+        Ranks().Should().Equal(0, 3, 2, 3, 2, 1);
+        game.SetTurn(game.Bob, StepStateType.DeclareBlockers);
+        Ranks().Should().Equal(0, 2, 2, 2, 2, 1);
+        game.SetTurn(you, StepStateType.PostCombatMain);
+        game.Services.TurnState.RecordAttackersDeclared(1);
+        Ranks().Should().Equal(0, 2, 2, 2, 2, 1);
+    }
+
+    private static readonly ManaCost[] Later = new[]
+    {
+        "{1}", "{2}", "{3}", "{4}", "{5}", "{W}", "{U}", "{B}", "{R}", "{G}", "{W}{U}", "{R}{G}", "{G}{G}", "{R}{R}", "{B}{G}", "{1}{G}",
+        "{2}{G}", "{1}{R}{G}", "{2}{U}", "{W}{U}{B}", "{3}{R}",
+    }.Select(ManaCost.Parse).ToArray();
+
+    // What the untapped sources still pay after the payment, asked of the search itself.
+    private static List<string> SecondCosts(ManaPaymentResolver search, Player you, IReadOnlyList<IManaAbility> steps,
+        ManaSpendContext creature)
+    {
+        var used = steps.Select(a => a.Source).OfType<Permanent>().Distinct().Where(p => !p.IsTapped).ToList();
+        foreach (var source in used) source.Tap();
+        var payable = Later.Where(later => search.CanAutoPay(you, later, spend: ManaSpendContext.None)).Select(later => later.ToBraceString())
+            .Concat(Later.Where(later => search.CanAutoPay(you, later, spend: creature)).Select(later => $"{later.ToBraceString()} creature"))
+            .ToList();
+        foreach (var source in used) source.Untap();
+        return payable;
     }
 
     private static List<int> Prices(IEnumerable<IManaAbility> steps) =>

@@ -149,7 +149,7 @@ public sealed partial class ManaPaymentResolver
     {
         ArgumentNullException.ThrowIfNull(payer);
         ArgumentNullException.ThrowIfNull(cost);
-        if (!TryAutoSelectSources(payer, cost, out var auto, exclude, spend)) return Array.Empty<string>();
+        if (!TryAutoSelectSources(payer, cost, SourceChoice.Empty, out var auto, exclude, spend)) return Array.Empty<string>();
         if (auto.Steps is not { } abilities) return Array.Empty<string>();
         var notes = new List<string>();
         foreach (var ability in abilities.Where(a => !IsFree(a)))

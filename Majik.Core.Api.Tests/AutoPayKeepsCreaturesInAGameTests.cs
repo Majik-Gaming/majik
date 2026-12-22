@@ -139,6 +139,100 @@ public sealed class AutoPayKeepsCreaturesInAGameTests
         wastes.Should().OnlyContain(land => land.IsTapped);
     }
 
+    // What stays untapped makes as much mana: {1} from a Sol Ring would leave one mana where the Elves leave two.
+    [Fact]
+    public async Task ASourceThatMakesMoreManaIsNotTappedToKeepACreature()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var elves = Ready(game, you, "Llanowar Elves");
+        var ring = (Permanent)game.Place(you, "Sol Ring");
+        game.SetTurn(you);
+
+        await Cast(game, you, "Relic of Progenitus");
+
+        elves.IsTapped.Should().BeTrue();
+        ring.IsTapped.Should().BeFalse();
+        await game.ResolveAsync();
+        await Cast(game, you, "Mind Stone");
+        ring.IsTapped.Should().BeTrue();
+    }
+
+    // The Forest replaces the Elves although two better sources entered before it.
+    [Fact]
+    public async Task TheLandThatGivesUpNothingPays_WhicheverEnteredFirst()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var elves = Ready(game, you, "Llanowar Elves");
+        var others = new[] { (Permanent)game.Place(you, "Sol Ring"), (Permanent)game.Place(you, "Taiga"), (Permanent)game.Place(you, "Mountain") };
+        var forest = (Permanent)game.Place(you, "Forest");
+        game.SetTurn(you);
+
+        await Cast(game, you, "Pithing Needle");
+
+        forest.IsTapped.Should().BeTrue();
+        elves.IsTapped.Should().BeFalse();
+        others.Should().OnlyContain(source => !source.IsTapped);
+    }
+
+    // CR 106.6 — mana only a creature spell may use is worth keeping too: the Elves make {G} alone.
+    [Fact]
+    public async Task ALandWithRestrictedColorsIsNotTappedToKeepACreature()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var elves = Ready(game, you, "Llanowar Elves");
+        var ziggurat = (Permanent)game.Place(you, "Ancient Ziggurat");
+        game.SetTurn(you);
+
+        await Cast(game, you, "Llanowar Elves");
+
+        elves.IsTapped.Should().BeTrue();
+        ziggurat.IsTapped.Should().BeFalse();
+    }
+
+    // CR 107.4c, 107.4h — a source of {C} or {S} is kept while a card in hand needs it, and else pays like any land.
+    [Theory]
+    [InlineData("Wastes", "Thought-Knot Seer", true)]
+    [InlineData("Wastes", "Grizzly Bears", false)]
+    [InlineData("Snow-Covered Forest", "Icehide Golem", true)]
+    [InlineData("Snow-Covered Forest", "Grizzly Bears", false)]
+    public async Task ColorlessAndSnowManaIsKeptWhileAHandNeedsIt(string land, string held, bool keeps)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var elves = Ready(game, you, "Llanowar Elves");
+        var source = (Permanent)game.Place(you, land);
+        game.Place(you, held, ZoneType.Hand);
+        game.SetTurn(you);
+
+        await Cast(game, you, "Pithing Needle");
+
+        source.IsTapped.Should().Be(!keeps);
+        elves.IsTapped.Should().Be(keeps);
+    }
+
+    // CR 605.1b — Overabundance adds mana to a tapped land and deals damage for it.
+    [Fact]
+    public async Task ALandWhoseTapDealsDamageIsNotTappedToKeepACreature()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.Enter(you, "Overabundance");
+        // Each Battlement makes {G}{G}, as the Forest does with Overabundance.
+        var walls = new[] { Ready(game, you, "Overgrown Battlement"), Ready(game, you, "Overgrown Battlement") };
+        var forest = (Permanent)game.Place(you, "Forest");
+        game.SetTurn(you);
+        var life = you.LifeTotal;
+
+        await Cast(game, you, "Grizzly Bears");
+
+        you.LifeTotal.Should().Be(life);
+        walls.Count(wall => wall.IsTapped).Should().Be(1);
+        forest.IsTapped.Should().BeFalse();
+    }
+
     // CR 601.2g — keeping a creature never costs a sacrifice the payment did not already make.
     [Fact]
     public void KeepingACreatureSacrificesNoTreasure()
