@@ -502,4 +502,131 @@ public sealed class GoddricInAGameTests
         game.Bob.LifeTotal.Should().BeLessThanOrEqualTo(16);
         goddric.Zone.Should().Be(ZoneType.Battlefield);
     }
+
+    [Fact]
+    public async Task ANewControllerWhoseConditionAlsoHoldsActivatesForTheirOwnDragons()
+    {
+        using var game = new TestGame();
+        var goddric = Goddric(game, game.Alice);
+        var mine = Drake(game, game.Alice);
+        var theirs = Drake(game, game.Bob);
+        Celebrate(game, game.Alice);
+        Celebrate(game, game.Bob);
+        await Activate(game, game.Alice, goddric);
+
+        // The grant never stops: the condition is true for both players.
+        using (game.Game.EnterScope()) game.Services.Effects.Register(ControlEffects.Gain(goddric, game.Bob));
+        ExpectDragon(goddric, true);
+        await game.ResolveAsync();
+        (Power(mine), Power(theirs), Power(goddric)).Should().Be((3, 2, 4), "the first activation was Alice's (CR 113.8)");
+
+        game.AddMana(game.Alice, "R");
+        (await game.ActivateAsync(game.Alice, Pump(goddric))).Should().BeFalse("only its controller activates it (CR 602.2)");
+        await Activate(game, game.Bob, goddric);
+        await game.ResolveAsync();
+        (Power(mine), Power(theirs), Power(goddric)).Should().Be((3, 3, 5), "Bob's Dragons (CR 109.5, 113.8)");
+    }
+
+    [Fact]
+    public void AGroupBonusForDragonsReachesItOnceItIsOne()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Crucible of Fire");
+        var goddric = Goddric(game, game.Alice);
+        StaticBonusProof.Stats(goddric).Should().Be((3, 3));
+
+        Celebrate(game, game.Alice);
+
+        StaticBonusProof.Stats(goddric).Should().Be((7, 7), "layer 7c reads the type set in layer 4 (CR 613.1d, 613.4c)");
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void ALaterTransformationWinsHoweverLateTheConditionTurnsTrue(bool celebrateFirst)
+    {
+        using var game = new TestGame();
+        var goddric = Goddric(game, game.Alice);
+        if (celebrateFirst) Celebrate(game, game.Alice);
+        var aura = (Permanent)game.Place(game.Bob, "Kenrith's Transformation");
+        using (game.Game.EnterScope()) aura.AttachTo(goddric);
+        if (!celebrateFirst) Celebrate(game, game.Alice);
+
+        CurrentTypes.HasSubtype(goddric, CardSubtype.Elk).Should().BeTrue();
+        CurrentTypes.HasSubtype(goddric, CardSubtype.Dragon).Should().BeFalse("the static has the permanent's timestamp (CR 613.7a)");
+        StaticBonusProof.Stats(goddric).Should().Be((3, 3));
+        goddric.HasEffectiveKeyword("Flying").Should().BeFalse();
+        goddric.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task LosingItsAbilitiesOrItsTypeInResponseDoesNotStopTheAbility()
+    {
+        using var game = new TestGame();
+        var goddric = Goddric(game, game.Alice);
+        var drake = Drake(game, game.Alice);
+        Celebrate(game, game.Alice);
+        var held = Pump(goddric);
+        Celebrate(game, game.Alice, 1);
+        Pump(goddric).Should().BeSameAs(held, "a further entry changes nothing");
+        await Activate(game, game.Alice, goddric);
+
+        using (game.Game.EnterScope())
+        {
+            game.Services.Effects.Register(AbilityEffects.LoseAll(goddric));
+            game.Services.Effects.Register(TypeEffects.LoseAllCreatureTypesUntilEndOfTurn(goddric));
+        }
+        await game.ResolveAsync();
+
+        Power(drake).Should().Be(3, "the ability is independent of its source (CR 113.7a)");
+        StaticBonusProof.Stats(goddric).Should().Be((4, 4), "no Dragon as it resolves (CR 611.2c)");
+    }
+
+    [Fact]
+    public void AnEarlierEveryCreatureTypeIsReplaced()
+    {
+        using var game = new TestGame();
+        var anchor = (Permanent)game.Place(game.Alice, "Fountain of Youth");
+        game.Services.Effects.Register(new DefinedStaticEffect(ContinuousEffectDef.Of(
+            Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
+            new LayerPart.Type(TypeChange.Add(subtypes: CreatureTypes.AllSubtypes))), Layer.Type, anchor));
+        var goddric = Goddric(game, game.Alice);
+
+        Celebrate(game, game.Alice);
+
+        CreatureTypes.AllSubtypes.Where(type => CurrentTypes.HasSubtype(goddric, type)).Should().Equal(CardSubtype.Dragon);
+    }
+
+    // The condition and the animation are asked of each permanent alone: a repeated read allocates nothing, and a layer pass
+    // after a change grows no faster than linearly.
+    [Fact]
+    public void ALayerPassGrowsNoFasterThanTheAnimations()
+    {
+        var bytes = new[] { 0, 1, 10, 40 }.ToDictionary(count => count, Measure);
+
+        (bytes[40] - bytes[0]).Should().BeLessThanOrEqualTo((bytes[10] - bytes[0]) * 4 * 11 / 10,
+            string.Join("; ", bytes.Select(pair => $"{pair.Key}: {pair.Value} bytes")));
+
+        static long Measure(int count)
+        {
+            using var game = new TestGame();
+            var cards = Enumerable.Range(0, count).Select(_ => Goddric(game, game.Alice)).ToArray();
+            var bears = (Creature)game.Place(game.Alice, "Grizzly Bears");
+            Celebrate(game, game.Alice);
+            foreach (var card in cards) ExpectDragon(card, true);
+            using var scope = game.Game.EnterScope();
+            AllocationMeasurement.MinimumBytes(() => { for (var i = 0; i < 100; i++) Read(); }).Should().Be(0);
+            return AllocationMeasurement.MinimumBytes(() =>
+            {
+                bears.Counters.Add(CounterType.PlusOnePlusOne, 1);
+                Read();
+            });
+
+            void Read()
+            {
+                bears.GetEffectivePower();
+                foreach (var card in cards) ((Creature)card).GetEffectivePower();
+            }
+        }
+    }
 }

@@ -50,6 +50,9 @@ public sealed class ConditionalSelfStaticFamilyWriterTests
     [InlineData("until end of turn.", "until your next turn.")]
     [InlineData("{R}:", "{R}, {T}:")]
     [InlineData("Dragons you control get +1/+0", "Draw a card")]
+    [InlineData("Dragons you control get", "This token gets")]
+    [InlineData("Dragons you control get", "This creature gets")]
+    [InlineData("Dragons you control get", "Target creature gets")]
     public void AChangedAnimationIsNotRead(string from, string to)
     {
         var card = Row("Haste\n" + Line.Replace(from, to, StringComparison.Ordinal) + Loses);
