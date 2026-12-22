@@ -147,7 +147,6 @@ public sealed class CharacteristicsInAGameTests
         else if (printed.Types.Contains("Land"))
         {
             await LandIsPlayedAsALand(printed);
-            if (printed.Inset is { } landInset) await CastInsetForExactlyItsCost(printed, landInset);
         }
         else
         {
@@ -161,8 +160,14 @@ public sealed class CharacteristicsInAGameTests
                     await NotCastable(printed, WithoutAlternative(printed, wrong), "the right amount of unsuitable mana");
             }
         }
-        if (printed.Inset is { } inset && !printed.Types.Contains("Land"))
+        if (printed.Inset is { } inset)
+        {
             await CastInsetForExactlyItsCost(printed, inset);
+            // With X, one mana short still pays X = 0 (CR 107.3).
+            if (inset.XSymbols == 0) await InsetNotCastable(printed, inset, OneShort(inset), "one mana short");
+            if (WrongMana(inset) is { } wrongInset)
+                await InsetNotCastable(printed, inset, wrongInset, "the right amount of unsuitable mana");
+        }
         if (printed.Supertypes.Contains("Legendary"))
             await LegendRuleLeavesOne(printed);
     }
@@ -397,8 +402,7 @@ public sealed class CharacteristicsInAGameTests
             if (!sent && t.StackCount == 0)
             {
                 sent = true;
-                option = p.LegalActions?.CastOptions?.FirstOrDefault(o => o.CardInstanceId == card.InstanceId
-                    && o.Label.StartsWith($"Cast {inset.Name} (", StringComparison.Ordinal));
+                option = InsetOption(p, card, inset);
                 return option is null ? null : new CastSpellCommand(card.InstanceId, Array.Empty<Guid>(), null, null, option.Id);
             }
             if (onStack is null && t.StackCount > 0)
@@ -412,7 +416,37 @@ public sealed class CharacteristicsInAGameTests
         option.Should().NotBeNull($"{inset.Name} is offered with lands that make {inset.ManaCost}");
         onStack.Should().NotBeNull($"{inset.Name} was on the stack");
         Matches(onStack!, inset, stackX: null, where: "on the stack (the inset, CR 715.3b, 720.3b)");
+        // As it resolves an Omen is shuffled into its owner's library and an Adventure is exiled (CR 720.3d, 715.3d).
+        var (zone, player) = (card.Zone, t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id));
+        if (inset.Subtypes.Contains("Omen"))
+        {
+            zone.Should().Be(ZoneType.Library, $"{inset.Name} is an Omen");
+            return;
+        }
+        zone.Should().Be(ZoneType.Exile, $"{inset.Name} is an Adventure");
+        Matches(player.Exile.Cards.Single(c => c.InstanceId == card.InstanceId), front, stackX: null, where: "in exile (the front, CR 715.4)");
     }
+
+    private static async Task InsetNotCastable(Printed front, Printed inset, IReadOnlyList<string> lands, string why)
+    {
+        var t = Table(front, lands, "Grizzly Bears");
+        var card = t.In(t.Alice, ZoneType.Hand, front.Name);
+        bool? offered = null;
+
+        await t.RunAsync(p =>
+        {
+            if (offered is not null || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
+            offered = InsetOption(p, card, inset) is not null;
+            return null;
+        }, maxTurns: 1);
+
+        offered.Should().BeFalse($"{inset.Name} is not offered: {why} ({string.Join(", ", lands)} for {inset.ManaCost})");
+        t.Problems.Should().BeEmpty();
+    }
+
+    private static CastOptionDto? InsetOption(PromptDto p, ICard card, Printed inset) =>
+        p.LegalActions?.CastOptions?.FirstOrDefault(o => o.CardInstanceId == card.InstanceId
+            && o.Label.StartsWith($"Cast {inset.Name} (", StringComparison.Ordinal));
 
     // ── lands ───────────────────────────────────────────────────────────
 
