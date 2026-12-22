@@ -1,5 +1,5 @@
 card	line	proved by	text
 Cenn's Tactician	hash	b15b0e940570c608	
 Cenn's Tactician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Kithkin Soldier 1/1
-Cenn's Tactician	1	GrantedBlockingInAGameTests.TacticianReadsTheCurrentCounterOnTheDeclaredBlocker, family:put-counters-activation({W}%2C {T};1;target Soldier creature)	{W}, {T}: Put a +1/+1 counter on target Soldier creature.
+Cenn's Tactician	1	GrantedBlockingInAGameTests.TacticianReadsTheCurrentCounterOnTheDeclaredBlocker	{W}, {T}: Put a +1/+1 counter on target Soldier creature.
 Cenn's Tactician	2	GrantedBlockingInAGameTests.TacticianReadsTheCurrentCounterOnTheDeclaredBlocker, family:controller-blocking-grant(counter)	Each creature you control with a +1/+1 counter on it can block an additional creature each combat.

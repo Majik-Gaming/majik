@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -36,8 +37,16 @@ public sealed class PutCountersActivationInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(FamilyName);
 
-    /// <summary>The cards built from definitions. A card with a factory of its own keeps the proof it has.</summary>
-    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+    /// <summary>The cards whose definition holds the ability each line is read as. A card with a factory, or a definition
+    /// written another way, keeps the proof it has.</summary>
+    public static bool Selects(CardEntity card)
+    {
+        if (NamedCardFactory.DeclaredDefinitionOf(card.Name) is not { } definition) return false;
+        var reader = new PutCountersActivationFamily();
+        var held = definition.Faces.SelectMany(face => face.Abilities).ToList();
+        return PrintedLines.Of(card).Select(line => reader.Read(card, line.RecordText)).OfType<LineReading>()
+            .All(reading => held.Contains(reader.Define(reading)!.Value[0]));
+    }
 
     public static TheoryData<string, int, int, Rule> Lines()
     {

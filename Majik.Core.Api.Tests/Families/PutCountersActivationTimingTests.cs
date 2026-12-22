@@ -143,6 +143,28 @@ public sealed class PutCountersActivationTimingTests
         new[] { phil, late, after, stolen, taken }.Select(Counters).Should().Equal(0, 1, 0, 0, 1);
     }
 
+    // CR 303.4a, 702.5a: cast from hand, the Aura takes a creature as its target and enters attached to it.
+    [Fact]
+    public async Task DailyRegimen_IsCastOntoACreature_AndNothingElse()
+    {
+        using var game = new TestGame(alice: new(Deck: [Aura]), playersGame: true);
+        var aura = (Permanent)Assert.Single(game.Alice.Zones.Library.GetCards());
+        game.Services.Zones.MoveCard(aura, ZoneType.Library, ZoneType.Hand);
+        var bear = Put(game, game.Bob, "Grizzly Bears");
+        var land = Put(game, game.Alice, "Plains");
+        game.AddMana(game.Alice, "W");
+
+        (await game.CastAsync(game.Alice, aura, bear)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        aura.AttachedTo.Should().BeSameAs(bear);
+        land.Attachments.Should().BeEmpty();
+    }
+
+    /// <summary>The Auras whose "Enchant creature" line is played here, by
+    /// <see cref="DailyRegimen_IsCastOntoACreature_AndNothingElse"/>.</summary>
+    internal static bool SelectsEnchant(CardEntity card) => card.Name == Aura;
+
     public enum Departure
     {
         Moved,

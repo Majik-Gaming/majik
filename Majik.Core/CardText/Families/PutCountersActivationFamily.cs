@@ -35,24 +35,21 @@ public sealed class PutCountersActivationFamily : WholeLineFamily, IAbilitySourc
 
     protected override LineReading? ReadPrintedLine(PrintedLine paragraph, CardEntity card, string text)
     {
-        if (!Candidate(text) || LineText.FaceEntity(card, paragraph.Face) is not { } face
-            || LineText.IsA(face, "Instant") || LineText.IsA(face, "Sorcery")) return null;
+        // Two faces may print one line, and a citation names no face: a card with faces is left unread.
+        if (!Candidate(text) || card.Faces.Count > 0 || paragraph.Face is not null
+            || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         // The activated frame hands the effect sentence over with its capital; the counter reader reads it inside a sentence.
-        var frame = ActivatedFrameFamily.Read(new Phrase(paragraph.Text, face), Grammar.Engine.Start(face),
+        var frame = ActivatedFrameFamily.Read(new Phrase(paragraph.Text, card), Grammar.Engine.Start(card),
             static (effect, session) => session.Read<EffectDef.PutCounters>(NodeKind.Effect,
                 effect with { Text = SliceInfo.Lower(effect.Text) }));
         return frame is not null && Match(frame) is { } shape && Render(frame) == paragraph.Text
-            ? new LineReading(Name, shape.Parameters, shape.PrintedSelf, paragraph.Face) : null;
+            ? new LineReading(Name, shape.Parameters, shape.PrintedSelf) : null;
     }
 
     private static string Render(ActivatedAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
-    protected override string? PrintLine(LineReading reading)
-    {
-        if (FrameOf(reading) is not { } frame) return null;
-        var line = Render(frame);
-        return reading.Rest is { } face ? $"{face}: {line}" : line;
-    }
+    protected override string? PrintLine(LineReading reading) =>
+        reading.Rest is null && FrameOf(reading) is { } frame ? Render(frame) : null;
 
     // Card records separate citations with commas, and costs and target nouns hold them.
     public override string Cite(LineReading reading) => base.Cite(reading).Replace(",", "%2C", StringComparison.Ordinal);

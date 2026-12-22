@@ -124,6 +124,11 @@ public static class CreatureSacrificeActivationPolicy
             return PointsPerCard * (draws - discards);
         }
 
+        if (concrete.Definition is ActivatedAbilityDef { Effect: EffectDef.PutCounters put }
+            && put.Counter == CounterType.PlusOnePlusOne
+            && Recipients(put.Who, ability.Source, self, fodder) is { } recipients)
+            return CounterBonus * put.Count * recipients;
+
         var opposing = players.Where(p => !ReferenceEquals(p, self))
             .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             // CR 613.1d: what is a creature now (an animated land too), at its current toughness.
@@ -160,6 +165,17 @@ public static class CreatureSacrificeActivationPolicy
             if (!read) return null;
         }
         return total;
+    }
+
+    /// <summary>How many of <paramref name="self"/>'s permanents would get the counters once
+    /// <paramref name="fodder"/> is gone; null for a recipient the policy does not read.</summary>
+    private static int? Recipients(Affected who, object? source, Player self, Permanent fodder)
+    {
+        var left = self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => !ReferenceEquals(p, fodder));
+        if (who is Affected.ThisObject) return ReferenceEquals(source, fodder) ? 0 : 1;
+        if (who is Affected.Each each) return left.Count(p => each.Includes(p, self));
+        if (who is Affected.Target) return left.Any(p => p.IsEffectivelyCreature()) ? 1 : 0;
+        return null;
     }
 
     private static int Count(string word) => word.ToLowerInvariant() switch
