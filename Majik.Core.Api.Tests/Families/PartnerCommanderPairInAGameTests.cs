@@ -120,12 +120,19 @@ public sealed class PartnerCommanderPairInAGameTests
         game.SetTurn(you);
         var pair = game.CommandersOf(you);
         var forest = game.Place(you, "Forest", ZoneType.Hand);
+        var mountain = game.Place(you, "Mountain", ZoneType.Hand);
         var bears = game.Place(you, "Grizzly Bears", ZoneType.Hand);
         var offers = new List<IReadOnlyList<ICard>>();
         game.Script(you).QueueFromHand(options =>
         {
             offers.Add(options.ToArray());
             return forest;
+        });
+        // Asked only if the Forest's own entry triggered Kodama again: the Mountain would then be offered.
+        game.Script(you).QueueFromHand(options =>
+        {
+            offers.Add(options.ToArray());
+            return null;
         });
 
         game.AddMana(you, "GGCCCC");
@@ -136,8 +143,9 @@ public sealed class PartnerCommanderPairInAGameTests
         (await game.CastAsync(you, pair[1])).Should().BeTrue();
         await game.ResolveAsync();
 
-        offers.Should().ContainSingle().Which.Should().BeEquivalentTo([forest]);
+        offers.Should().ContainSingle().Which.Should().BeEquivalentTo([forest, mountain]);
         forest.Zone.Should().Be(ZoneType.Battlefield);
+        mountain.Zone.Should().Be(ZoneType.Hand);
         bears.Zone.Should().Be(ZoneType.Hand);
         pair.Should().OnlyContain(c => c.Zone == ZoneType.Battlefield);
         game.Game.Commanders.Of(you).Should().HaveCount(2, "CR 903.3");
