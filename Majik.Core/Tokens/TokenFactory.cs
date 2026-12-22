@@ -901,22 +901,6 @@ public static class TokenFactory
         return token;
     }
 
-    /// <summary>
-    /// Build the <see cref="ManaCost"/> a Treasure's single-colour mana option
-    /// produces right now. The printed Treasure adds ONE pip of
-    /// <paramref name="pip"/>; under a Goldspan-style modifier the controller
-    /// controls (<see cref="TreasureManaModifierStaticAbility.ManaMultiplierFor"/>)
-    /// the option adds N pips of that SAME colour ("two mana of any one color",
-    /// CR 611.2). Evaluated at activation time (CR 605.1) so the live board
-    /// decides the amount — no re-binding of the Treasure's abilities when a
-    /// modifier enters or leaves.
-    /// </summary>
-    private static ManaCost BuildTreasureMana(string pip, IEnumerable<ICard> battlefield)
-    {
-        var multiplier = TreasureManaModifierStaticAbility.OnBattlefield(battlefield);
-        return ManaCost.Parse(string.Concat(Enumerable.Repeat($"{{{pip}}}", multiplier)));
-    }
-
     /// <summary>The abilities of a predefined token, bound to
     /// <paramref name="source"/>. An effect reads "you" and its targets from the
     /// resolution, so a copy's ability is the copy's controller's.</summary>
@@ -941,14 +925,12 @@ public static class TokenFactory
     }
 
     /// <summary>"{T}, Sacrifice this token: Add one mana of any color." — one
-    /// option per colour, so a mana picker can satisfy any pip. The amount is
-    /// read on activation (Goldspan Dragon).</summary>
+    /// option per colour, so a mana picker can satisfy any pip.</summary>
     private static ManaAbility TreasureMana(Permanent source, Player controller, string pip) =>
         new(
             source: source,
             controller: controller,
-            manaGenerator: ManaRead.Battlefield(source, cards => BuildTreasureMana(pip, cards),
-                readsStaticAbilityPresence: true),
+            manaGenerated: ManaCost.Parse(pip),
             canActivateCheck: ManaRead.Cost(() => !source.IsTapped && source.Zone == ZoneType.Battlefield),
             additionalCostPayer: _ => ManaAbilityCosts.SacrificeSource(source))
         {

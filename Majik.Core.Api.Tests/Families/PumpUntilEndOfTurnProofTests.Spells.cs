@@ -101,23 +101,38 @@ public sealed partial class PumpUntilEndOfTurnProofTests
             : game.Place(variant == Variant.ControlChange ? table.Owner : you, name,
                 variant == Variant.ControlChange ? ZoneType.Exile : ZoneType.Hand);
 
-        if (LineText.IsA(row, "Sorcery")) game.SetTurn(you);
+        var face = FaceCast.Printing(row, PrintedLines.Of(row).First(line => Reader.Read(row, line) == reading));
+        if (!omitLine && face.TypeLine.Contains("Sorcery", StringComparison.Ordinal)
+            || omitLine && LineText.IsA(row, "Sorcery")) game.SetTurn(you);
         if (!omitLine && name == "Violent Outburst") game.Script(you).QueueYesNo(false);
-        game.AddMana(you, omitLine ? "R" : SpellLines.Mana(row.ManaCost));
-        if (!omitLine && variant == Variant.ControlChange)
+        game.AddMana(you, omitLine ? "R" : SpellLines.Mana(face.ManaCost));
+        // An exile permission offers an adventurer card's front only, so its inset is cast by a resolving effect.
+        var byAnEffect = !omitLine && face.IsInset && variant == Variant.ControlChange;
+        if (byAnEffect)
+            await CastInsetByAnEffect(game, you, (Card)spell, face, targets,
+                team ? null : ControlEffects.Gain(theirs, you));
+        else if (!omitLine && variant == Variant.ControlChange)
         {
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
             var way = PlayPermissions.Casts(you, game.Players, table.Active, 1).Single(w => w.Card == spell).Cost;
             game.Script(you).QueueTargets(targets);
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue(name);
         }
+        else if (!omitLine && face.IsInset)
+        {
+            game.Script(you).QueueTargets(targets);
+            (await game.ActAsync(you, face.Cast((Card)spell))).Should().BeTrue(name);
+        }
         else
             (await game.CastAsync(you, spell, targets)).Should().BeTrue(name);
 
         var initial = team ? 2 : 3;
-        Stats(affected).Should().Be((initial, initial));
-        if (keyword is not null) CombatAbilities.HasKeyword(affected, keyword).Should().BeFalse();
-        if (variant == Variant.ControlChange && !team)
+        if (!byAnEffect)
+        {
+            Stats(affected).Should().Be((initial, initial));
+            if (keyword is not null) CombatAbilities.HasKeyword(affected, keyword).Should().BeFalse();
+        }
+        if (variant == Variant.ControlChange && !team && !byAnEffect)
             game.Services.Effects.Register(ControlEffects.Gain(theirs, you));
         if (variant == Variant.Copy)
         {
@@ -137,6 +152,23 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         await game.RunTurnAsync(you);
         Stats(affected).Should().Be((initial, initial));
         if (keyword is not null) CombatAbilities.HasKeyword(affected, keyword).Should().BeFalse();
+    }
+
+    // CR 608.2g: the inset is cast as the effect resolves, then resolves itself; the target changes hands in between.
+    private static async Task CastInsetByAnEffect(TestGame game, Player you, Card card, FaceCast face, object[] targets,
+        ContinuousEffect? change)
+    {
+        var cast = false;
+        var effect = Majik.Core.Abilities.Effect.WithContext("cast the inset", async resolution =>
+        {
+            cast = await resolution.Game!.CastWhileResolving!(you, card, Majik.Core.Game.EffectCast.WithoutPaying(), resolution.Ct);
+            if (change is not null) game.Services.Effects.Register(change);
+        });
+        game.Script(you).QueueMode(1); // the ways to cast it: the front, then the inset
+        game.Script(you).QueueTargets(targets);
+        game.PushSpell(you, game.Game.CreateCard(you, "Lightning Bolt"), effect);
+        await game.ResolveAsync();
+        cast.Should().BeTrue($"{face.Name} is cast");
     }
 
     [Theory]
@@ -372,9 +404,18 @@ public sealed partial class PumpUntilEndOfTurnProof
         var card = actual is null ? game.Place(you, FixtureSpell(you, frame, omitLine), ZoneType.Hand)
             : game.Place(you, actual.Name, ZoneType.Hand);
         game.SetTurn(you);
-        game.AddMana(you, actual is null ? "R" : SpellLines.Mana(actual.ManaCost));
+        var face = actual is null ? null
+            : FaceCast.Printing(actual, PrintedLines.Of(actual).First(line => Family.Read(actual, line) == node));
+        game.AddMana(you, face is null ? "R" : SpellLines.Mana(face.ManaCost));
         var target = (Permanent)scene.Facts["target"]!;
-        (await game.CastAsync(you, card, frame.Targets.Count == 0 ? [] : [target])).Should().BeTrue();
+        object[] targets = frame.Targets.Count == 0 ? [] : [target];
+        if (face is { IsInset: true })
+        {
+            game.Script(you).QueueTargets(targets);
+            (await game.ActAsync(you, face.Cast((Card)card))).Should().BeTrue();
+        }
+        else
+            (await game.CastAsync(you, card, targets)).Should().BeTrue();
         PumpUntilEndOfTurnProofTests.Stats(target).Should().Be((2, 2));
         await game.ResolveAsync();
     }

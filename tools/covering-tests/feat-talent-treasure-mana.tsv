@@ -1,0 +1,8 @@
+# Granted Treasure mana (Project 349810823).
+Majik.Core/Definitions/Frames/StaticTapManaGrant.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureGrantGameTests	-	a granted tap and sacrifice ability in real games
+Majik.Core/Definitions/Frames/TapManaDef.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureGrantGameTests	-	the tap and sacrifice cost of a granted ability
+Majik.Core/Definitions/PrintedClassAndCaseFaces.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureGrantGameTests	-	the Class level 2 reader
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureGrantGameTests	-	a static grant under a level bar
+Majik.Core/CardData/Factories/GoldspanDragonFactory.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureGrantGameTests	-	the Dragon grant beside the printed Treasure ability
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureGrantGameTests	-	Treasures keep one mana beside a granted two
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Api.Tests	class	GrantedTreasureManaSearchBoundTests	-	Treasures with equal grants stay counted within the search bounds

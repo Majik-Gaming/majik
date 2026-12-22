@@ -292,6 +292,7 @@ Robber of the Rich	2	defending player	ThreeSeatDefendingPlayerTests.RobberOfTheR
 Roiling Vortex	1	each player	ThreeSeatEachPlayerTests.AtEachPlayersUpkeep_ThatPlayerIsDealtDamage	At the beginning of each player's upkeep, this enchantment deals 1 damage to them.
 Roiling Vortex	3	an opponent	ThreeSeatAnOpponentControlsTests.RoilingVortex_NeitherOpponentGainsLife	{R}: Your opponents can't gain life this turn.
 Rotting Rats	1	each player	-	When this creature enters, each player discards a card.
+Ruhan of the Fomori	1	an opponent	RandomOpponentTests.RuhanAtThreeSeatsAttacksWhicheverOpponentWasChosen	At the beginning of combat on your turn, choose an opponent at random. Ruhan attacks that player this combat if able.
 Ruin Crab	1	each opponent	ThreeSeatEachOpponentTests.RuinCrab_Landfall_EachOpponentMillsThree	Landfall — Whenever a land you control enters, each opponent mills three cards.
 Ruinous Ultimatum	1	an opponent	ThreeSeatAnOpponentControlsTests.RuinousUltimatum_DestroysTheNonlandPermanentsOfBothOpponents	Destroy all nonland permanents your opponents control.
 Runaway Boulder	2	an opponent	-	When this artifact enters, it deals 6 damage to target creature an opponent controls.

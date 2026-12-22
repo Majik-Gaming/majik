@@ -20,6 +20,7 @@ internal enum GrantMutation
     Keywords = 2,
     Tapped = 4,
     SpellsCast = 8,
+    Entries = 16,
     All = -1,
 }
 
@@ -133,6 +134,8 @@ public sealed partial class ContinuousEffectsService
     private List<AttackPairRule>? _attackPairRules;
     private List<ContinuousEffect>? _defenderPermissions;
     private List<ContinuousEffect>? _assignsByToughness;
+    // CR 508.1d — "attacks that player this combat if able", by creature, so a creature with none costs one look-up.
+    private Dictionary<Permanent, List<ContinuousEffect>>? _directedAttacks;
 
     private void NoteAttackRule(ContinuousEffect effect)
     {
@@ -150,11 +153,52 @@ public sealed partial class ContinuousEffectsService
             case RuleChange.AssignsByToughness:
                 (_assignsByToughness ??= []).Add(effect);
                 break;
+            case RuleChange.MustAttackPlayer when data.Anchor is { } anchor:
+                _directedAttacks ??= new(ReferenceEqualityComparer.Instance);
+                if (!_directedAttacks.TryGetValue(anchor, out var list)) _directedAttacks.Add(anchor, list = []);
+                list.Add(effect);
+                break;
         }
+    }
+
+    /// <summary>CR 508.1d — whether <paramref name="creature"/> may have a requirement to attack a named player.</summary>
+    internal bool HasDirectedAttack(Permanent creature) =>
+        _directedAttacks is { Count: > 0 } && _directedAttacks.ContainsKey(creature);
+
+    /// <summary>CR 508.1b, 508.1d — how many requirements to attack a named player <paramref name="creature"/> obeys by
+    /// attacking <paramref name="defender"/>. Attacking that player's planeswalker or a battle obeys none.</summary>
+    internal int DirectedAttacksObeyed(Permanent creature, object defender)
+    {
+        if (_directedAttacks is not { Count: > 0 } || defender is not Players.Player player
+            || !_directedAttacks.TryGetValue(creature, out var effects)) return 0;
+        var total = 0;
+        foreach (var effect in effects)
+            // CR 400.7 — one the creature has left is over, pruned or not.
+            if (DefinedEffects.RuleOf(effect) is RuleChange.MustAttackPlayer rule && rule.Who.Id == player.Id
+                && !effect.TrackedObjectGone())
+                total++;
+        return total;
+    }
+
+    /// <summary>CR 500.5a, 511.2 — the combat phase has ended.</summary>
+    internal void ExpireEndOfCombat()
+    {
+        foreach (var effect in _effects)
+        {
+            if (!EndsWithCombat(effect)) continue;
+            Drop(EndsWithCombat);
+            return;
+        }
+
+        static bool EndsWithCombat(ContinuousEffect effect) =>
+            effect is DefinedEffect defined && defined.Def.Duration == DurationDef.UntilEndOfCombat;
     }
 
     private void ForgetAttackRule(ContinuousEffect effect)
     {
+        if (_directedAttacks is { Count: > 0 } && effect is IDefinedEffect { Anchor: { } anchor }
+            && _directedAttacks.TryGetValue(anchor, out var directed) && directed.Remove(effect) && directed.Count == 0)
+            _directedAttacks.Remove(anchor);
         _defenderPermissions?.Remove(effect);
         _assignsByToughness?.Remove(effect);
         if (_attackPairRules is not { } rules) return;
@@ -413,6 +457,14 @@ public sealed partial class ContinuousEffectsService
             SyncAbilityGrants(changed);
         if (_possibleAscend && !_observing && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
             EndFailedDurations();
+    }
+
+    /// <summary>Drops what was computed without refreshing the grants: for a change the caller follows with one
+    /// <see cref="SyncAbilityGrants()"/> of its own.</summary>
+    internal void Invalidate()
+    {
+        _generation++;
+        _boardRevision++;
     }
 
     internal void CountersChanged(Counters.CounterType? kind)

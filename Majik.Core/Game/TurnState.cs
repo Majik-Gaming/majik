@@ -175,6 +175,13 @@ public sealed class TurnState
     // landfall trigger.
     private readonly Dictionary<Guid, int> _landsEnteredByController = new();
 
+    // CR 400.7, 110.2 — the nonland permanents that entered under each player's control this turn, one for each
+    // entry (a permanent that left and came back counts again), judged by the types it entered with (Celebration).
+    private readonly Dictionary<Guid, int> _nonlandEntriesByController = new();
+
+    // Tells the game that the count changed, so a condition on it is asked again. Wired by GameServices.
+    internal Action? NonlandEntriesChanged;
+
     // Per-player count of cards cycled this turn (CR 702.32). Driven by
     // CardCycledEvent subscribers (TurnDriver). Read by Hollow One's
     // self-cost-reduction reducer ("This spell costs {2} less to cast for
@@ -370,7 +377,8 @@ public sealed class TurnState
         bool isNoncreatureSpell = false,
         bool isInstantOrSorcery = false,
         bool isArtifact = false,
-        ObjectRef spell = default)
+        ObjectRef spell = default,
+        bool treasureManaSpent = false)
     {
         if (caster == null) return;
         caster.RecordSpellCast();
@@ -379,6 +387,7 @@ public sealed class TurnState
         var traits = isNoncreatureSpell ? SpellCastTraits.None : SpellCastTraits.Creature;
         if (isInstantOrSorcery) traits |= SpellCastTraits.InstantOrSorcery;
         if (isArtifact) traits |= SpellCastTraits.Artifact;
+        if (treasureManaSpent) traits |= SpellCastTraits.TreasureMana;
         var mask = SpellColors.None;
         if (colors is { Count: > 0 })
             foreach (var colour in colors) mask |= Flag(colour);
@@ -414,6 +423,7 @@ public sealed class TurnState
         tally.All++;
         if ((cast.Traits & SpellCastTraits.Creature) == 0) tally.Noncreature++;
         tally.Colors |= cast.Colors;
+        tally.TreasureMana |= (cast.Traits & SpellCastTraits.TreasureMana) != 0;
         _spellTallies[cast.Caster] = tally;
     }
 
@@ -464,6 +474,14 @@ public sealed class TurnState
     /// </summary>
     public bool LandEnteredThisTurn(Player player) =>
         LandsEnteredByController(player) > 0;
+
+    /// <summary>One nonland permanent entered under <paramref name="controller"/>'s control (CR 400.7). The caller
+    /// records every entry of one event and then refreshes the game once; it is not announced here.</summary>
+    internal void RecordNonlandEntry(Player controller) =>
+        _nonlandEntriesByController[controller.Id] = _nonlandEntriesByController.GetValueOrDefault(controller.Id) + 1;
+
+    /// <summary>How many nonland permanents have entered under <paramref name="player"/>'s control this turn.</summary>
+    public int NonlandEntriesOf(Player player) => _nonlandEntriesByController.GetValueOrDefault(player.Id);
 
     /// <summary>
     /// Called when a permanent enters the battlefield. Records the specific
@@ -536,6 +554,11 @@ public sealed class TurnState
         player == null
             ? 0
             : _discardsByPlayer.TryGetValue(player.Id, out var v) ? v : 0;
+
+    /// <summary>Whether <paramref name="player"/> has cast a spell this turn that mana from a Treasure was spent to cast,
+    /// whatever became of it since (CR 601.2i).</summary>
+    public bool HasCastWithTreasureMana(Player player) =>
+        _spellTallies.GetValueOrDefault(player.Id).TreasureMana;
 
     /// <summary>
     /// Number of spells <paramref name="player"/> has cast this turn. Read by
@@ -614,6 +637,7 @@ public sealed class TurnState
         CopyRemapCounters(src._permanentsLeftByController, _permanentsLeftByController, idRemap);
         CopyRemapCounters(src._cardsDrawnByPlayer,         _cardsDrawnByPlayer,         idRemap);
         CopyRemapCounters(src._landsEnteredByController,   _landsEnteredByController,   idRemap);
+        CopyRemapCounters(src._nonlandEntriesByController, _nonlandEntriesByController, idRemap);
         CopyRemapCounters(src._cyclesByPlayer,             _cyclesByPlayer,             idRemap);
         CopyRemapCounters(src._discardsByPlayer,           _discardsByPlayer,           idRemap);
 
@@ -676,6 +700,8 @@ public sealed class TurnState
         Keep(_permanentsLeftByController);
         Keep(_cardsDrawnByPlayer);
         Keep(_landsEnteredByController);
+        Keep(_nonlandEntriesByController);
+        var entries = EntryTotal();
         Keep(_cyclesByPlayer);
         Keep(_discardsByPlayer);
         var entered = _permanentsEnteredThisTurn.ToArray();
@@ -689,11 +715,14 @@ public sealed class TurnState
                 _spellsCast.RemoveRange(casts, _spellsCast.Count - casts);
                 Reindex();
             }
+            var counted = EntryTotal() != entries;
             foreach (var each in restore) each();
             _permanentsEnteredThisTurn.Clear();
             _permanentsEnteredThisTurn.UnionWith(entered);
             _permanentsToGraveyardByController.Clear();
             foreach (var (seat, cards) in buried) _permanentsToGraveyardByController[seat] = cards;
+            // Counts only rise between a snapshot and its reversal, so an unchanged total is an unchanged count.
+            if (counted) NonlandEntriesChanged?.Invoke();
         };
 
         void Keep<T>(Dictionary<Guid, T> counts)
@@ -706,6 +735,13 @@ public sealed class TurnState
                 foreach (var (seat, count) in was) counts[seat] = count;
             });
         }
+    }
+
+    private int EntryTotal()
+    {
+        var total = 0;
+        foreach (var count in _nonlandEntriesByController.Values) total += count;
+        return total;
     }
 
     /// <summary>
@@ -733,6 +769,12 @@ public sealed class TurnState
         _cyclesByPlayer.Clear();
         _discardsByPlayer.Clear();
         _permanentsToGraveyardByController.Clear();
+        // Last: the refresh reads the game. The turn was announced before this reset, so it needs its own (CR 500.1).
+        if (_nonlandEntriesByController.Count > 0)
+        {
+            _nonlandEntriesByController.Clear();
+            NonlandEntriesChanged?.Invoke();
+        }
     }
 }
 
@@ -765,6 +807,8 @@ public enum SpellCastTraits : byte
     Creature = 1,
     InstantOrSorcery = 2,
     Artifact = 4,
+    /// <summary>Mana from a Treasure was spent to cast it (CR 106.3, 601.2h).</summary>
+    TreasureMana = 8,
 }
 
 /// <summary>The colours of a spell (CR 105.1).</summary>
@@ -785,4 +829,5 @@ internal struct SpellTally
     public int All;
     public int Noncreature;
     public SpellColors Colors;
+    public bool TreasureMana;
 }

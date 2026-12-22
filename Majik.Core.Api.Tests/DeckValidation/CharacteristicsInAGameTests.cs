@@ -219,6 +219,19 @@ public sealed class CharacteristicsInAGameTests
         works.Should().BeEmpty("a card whose line 0 holds leaves characteristics-not-yet.tsv");
     }
 
+    /// <summary>The smallest attack that obeys what the printed card requires of the attacker's seat (CR 508.1d).</summary>
+    private static void AnswerRequiredAttacks(LiveTable t) => t.AttackAnswer ??= p =>
+    {
+        if (p.RequirementsToObey is not > 0) return null;
+        var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);
+        var services = t.Facade.Services;
+        var request = new AttackRequest(active, CombatDeclarationRules.EligibleAttackers(active, t.Facade.Seats, services.Effects),
+            t.Facade.Seats, services.Effects, services.AttackRestrictions);
+        return new DeclareAttackersCommand(request.Repair(CombatPlan.None).Attackers.Select(attack =>
+            new AttackerDeclarationDto(attack.Attacker.InstanceId, attack.DefendingPlayerOrPlaneswalker is Player seat
+                ? seat.Id : ((Permanent)attack.DefendingPlayerOrPlaneswalker).InstanceId)).ToArray());
+    };
+
     // ── spells and nonland permanents ───────────────────────────────────
 
     private static async Task CastForExactlyItsCost(Printed printed)
@@ -226,17 +239,7 @@ public sealed class CharacteristicsInAGameTests
         var t = Table(printed, PayingLands(printed));
         var card = t.In(t.Alice, ZoneType.Hand, printed.Name);
         // A newly cast creature with haste can already have a binding attack requirement (CR 508.1d, 702.10).
-        t.AttackAnswer ??= p =>
-        {
-            if (p.RequirementsToObey is not > 0) return null;
-            var active = t.Facade.Seats.Single(seat => seat.Id == p.PlayerId);
-            var services = t.Facade.Services;
-            var request = new AttackRequest(active, CombatDeclarationRules.EligibleAttackers(active, t.Facade.Seats, services.Effects),
-                t.Facade.Seats, services.Effects, services.AttackRestrictions);
-            return new DeclareAttackersCommand(request.Repair(CombatPlan.None).Attackers.Select(attack =>
-                new AttackerDeclarationDto(attack.Attacker.InstanceId, attack.DefendingPlayerOrPlaneswalker is Player seat
-                    ? seat.Id : ((Permanent)attack.DefendingPlayerOrPlaneswalker).InstanceId)).ToArray());
-        };
+        AnswerRequiredAttacks(t);
         // A card whose own ability changes its characteristics off the
         // battlefield (Grist, #4171) shows them in hand too.
         if (printed.OffBattlefield is not null || printed.IsFlip)
@@ -527,6 +530,7 @@ public sealed class CharacteristicsInAGameTests
     private static async Task LegendRuleLeavesOne(Printed printed)
     {
         var t = LiveTable.Create(new Seat(Battlefield: new[] { printed.Name, printed.Name }), new Seat());
+        AnswerRequiredAttacks(t);
 
         await t.RunAsync(_ => null, maxTurns: 1);
 

@@ -23,6 +23,13 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+          # The history of main, to check the commits the published figures name.
+          fetch-depth: 0
+          filter: blob:none
+      # Data only: the figures refresh-commander.mjs publishes. Nothing on that branch is run. No branch yet,
+      # or a failed fetch, leaves the checked-in figures.
+      - name: Read the published Commander figures
+        run: git fetch --no-tags origin +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::No published Commander figures were read."
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -30,6 +37,9 @@ jobs:
         with:
           node-version: 24
       - name: Build the reports and page
+        env:
+          COMMANDER_DATA_REF: refs/remotes/origin/status-data
+          COMMANDER_MAIN_REF: refs/remotes/origin/main
         run: |
           site=$(mktemp -d "$RUNNER_TEMP/catalog-site.XXXXXX")
           tools/catalog.sh --out "$site/catalog"

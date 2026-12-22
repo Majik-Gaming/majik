@@ -1,0 +1,79 @@
+using Majik.Core.CardText;
+using Majik.Core.Players;
+
+namespace Majik.Core.Definitions;
+
+/// <summary>Which opponents a random choice takes its candidates from, as the instruction resolves.</summary>
+public abstract record OpponentFilterDef : IDefinitionData
+{
+    internal OpponentFilterDef() { }
+
+    internal abstract bool Allows(EffectContext context, Player opponent);
+
+    /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
+    internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
+}
+
+public abstract partial record EffectDef
+{
+    /// <summary>"Choose an opponent at random", and what the words after it do with "that player". The candidates are the
+    /// controller's opponents still in the game (CR 102.2, 800.4a) that <see cref="Among"/> allows, in seat order. The
+    /// choice is made as this resolves (CR 608.2d) from the game's public random stream, with exactly one draw for two or
+    /// more candidates and none for one or none: that fixes the sequence a seed gives. The draw is made only here, so an
+    /// offer, a preview or an evaluation never moves it. With no candidate, only <see cref="Otherwise"/> runs.</summary>
+    public sealed record ChooseRandomOpponent : EffectDef
+    {
+        public ChooseRandomOpponent(EffectDef then)
+        {
+            ArgumentNullException.ThrowIfNull(then);
+            Then = then;
+        }
+
+        public EffectDef Then { get; }
+
+        public OpponentFilterDef? Among { get; init; }
+
+        public EffectDef? Otherwise { get; init; }
+
+        private IEnumerable<EffectDef> Branches => Otherwise is null ? [Then] : [Then, Otherwise];
+
+        internal override string? SelfWords => Branches.Select(step => step.SelfWords).FirstOrDefault(words => words is not null);
+
+        internal override IEnumerable<LinkDef> Links => Branches.SelectMany(step => step.Links);
+
+        internal override Cards.BotIntent Intent => Branches.Aggregate(Cards.BotIntent.None, (all, step) => all | step.Intent);
+
+        internal override bool ReadsAnnouncedX => Branches.Any(step => step.ReadsAnnouncedX);
+
+        internal override bool ReadsCastSpellPower => Branches.Any(step => step.ReadsCastSpellPower);
+
+        internal override bool ContainsModalChoice => Branches.Any(step => step.ContainsModalChoice);
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            var then = Then.SourceIn(writer);
+            var among = Among?.SourceIn(writer);
+            var otherwise = Otherwise?.SourceIn(writer);
+            if (then is null || Among is not null && among is null || Otherwise is not null && otherwise is null) return null;
+
+            var rest = new[] { among is null ? null : $"Among = {among}", otherwise is null ? null : $"Otherwise = {otherwise}" }
+                .OfType<string>().ToArray();
+            var call = $"new EffectDef.ChooseRandomOpponent({then})";
+            return rest.Length == 0 ? call : $"{call} {{ {string.Join(", ", rest)} }}";
+        }
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var controller = context.Controller;
+            var game = controller.Game!;
+            var candidates = game.PlayersAsSetUp
+                .Where(player => player.IsInGame && game.AreOpponents(controller.Id, player.Id)
+                    && (Among?.Allows(context, player) ?? true))
+                .ToList();
+            if (candidates.Count == 0) return Otherwise?.Resolve(context) ?? ValueTask.CompletedTask;
+
+            var at = candidates.Count == 1 ? 0 : Random.GameRandomRegistry.ForPublic(controller).Next(candidates.Count);
+            return Then.Resolve(context.WithChosenPlayer(candidates[at]));
+        }
+    }
+}

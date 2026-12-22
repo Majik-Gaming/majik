@@ -261,6 +261,21 @@ public static class RuleEffects
     public static DefinedEffect AssignsByToughnessThisTurn(Permanent target) =>
         CombatRuleThisTurn(target, ByToughness);
 
+    /// <summary>CR 508.1d, 511.2, 400.7 — "<paramref name="creature"/> attacks <paramref name="player"/> this combat
+    /// if able". One requirement for each registration; it ends with the combat phase and applies to this object only.</summary>
+    internal static DefinedEffect MustAttackPlayerThisCombat(Permanent creature, Player player)
+    {
+        ArgumentNullException.ThrowIfNull(creature);
+        ArgumentNullException.ThrowIfNull(player);
+        return new DefinedEffect(
+            Definition(Selector.Source, new RuleChange.MustAttackPlayer(player.Ref), DurationDef.UntilEndOfCombat),
+            Layer.Rules, creature, whileOnBattlefield: true)
+        {
+            Rule = new RuleBinding(),
+            Summary = $"attacks {player.Name} this combat if able",
+        };
+    }
+
     private static DefinedEffect CombatRuleThisTurn(Permanent target, RuleChange change)
     {
         ArgumentNullException.ThrowIfNull(target);

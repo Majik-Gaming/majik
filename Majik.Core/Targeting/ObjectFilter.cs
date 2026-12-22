@@ -131,6 +131,10 @@ public abstract record ObjectFilter
     /// <summary>"… as long as you haven't cast a spell this turn" (CR 601).</summary>
     public static ObjectFilter YouHaveCastNoSpellThisTurn { get; } = new NoSpellCastByYouThisTurn();
 
+    /// <summary>At least <paramref name="atLeast"/> nonland permanents have entered under your control this turn
+    /// (CR 400.7, 110.2).</summary>
+    public static ObjectFilter YouHadNonlandEntries(int atLeast) => new NonlandEntriesForYou(atLeast);
+
     /// <summary>"Your" card of a zone with no controller ("in your graveyard"): you own it.</summary>
     public static ObjectFilter OwnedByYou { get; } = new OwnedByTheController();
 
@@ -492,6 +496,14 @@ public abstract record ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
             scope.View.Board.Find(scope.You) is { SpellsCastThisTurn: 0 };
+
+        internal override CharacteristicSet Reads => CharacteristicSet.None;
+    }
+
+    internal sealed record NonlandEntriesForYou(int AtLeast) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            scope.View.Board.Find(scope.You) is { } you && you.NonlandEntriesThisTurn >= AtLeast;
 
         internal override CharacteristicSet Reads => CharacteristicSet.None;
     }

@@ -1,0 +1,142 @@
+// Tests of how build-status.mjs and catalog-current.mjs take the Commander figures from the status-data branch,
+// in a throwaway repository holding a copy of this folder:
+//   tools/test-slot.sh --light -- node --test tools/status-page/commander-publication.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { format } from './commander-progress.mjs';
+
+const source = path.dirname(fileURLToPath(import.meta.url));
+const progress = () => JSON.parse(fs.readFileSync(path.join(source, 'commander-progress.json'), 'utf8'));
+const dataRef = 'refs/heads/status-data';
+
+const tables = () => ({
+  'summary.tsv': [
+    ['metric', 'done', 'total'],
+    ['rows', '2', '4'],
+    ['cards playable', '2', '8'],
+    ['lines', '3', '9'],
+    ['rows on 2 or more cards', '1', '2'],
+  ],
+  'rows.tsv': [
+    ['row', 'family', 'kind', 'cards', 'examples', 'status', 'owner', 'row id', 'proved cards'],
+    ['Draw a card. </script><img src=x>', 'draw-cards', 'spell', '5', 'A | B | C', 'family proved', '#12', '01', '2'],
+    ['Flying', 'candidate:00ff', 'keyword', '2', 'D', 'per-card games', '', '00ff', '1'],
+    ['Trample', 'unique', 'keyword', '1', 'E', 'proved (own test)', '', '02', '1'],
+    ['Haste', 'unique', 'keyword', '1', 'F', 'not started', '', '03', '0'],
+  ],
+  'families.tsv': [
+    ['family', 'kind', 'rows', 'rows done', 'cards', 'status', 'owner', 'blocks'],
+    ['draw-cards', 'spell', '1', '1', '5', 'family proved', 'unowned', ''],
+    ['candidate', 'keyword', '1', '0', '2', '-', '', ''],
+    ['unique', 'keyword', '2', '1', '2', '-', '', ''],
+  ],
+  'next.tsv': [
+    ['rank', 'unit', 'kind', 'unlocks', 'owner', 'unit text'],
+    ['1', 'row:00ff', 'candidate row', '1', '#14', 'Flying'],
+  ],
+});
+
+/** A repository whose main holds this folder; publish() adds a commit to its data branch. */
+function repository(t) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'commander-page-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true, maxRetries: 3 }));
+  const folder = path.join(root, 'tools', 'status-page');
+  fs.cpSync(source, folder, { recursive: true });
+  const git = (args, input, env) => execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@invalid',
+    '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...args],
+    { encoding: 'utf8', input, env: { ...process.env, ...env } }).trim();
+  git(['init', '-q', '-b', 'main']);
+  // The checked-in figures name a revision of the real repository.
+  git(['commit', '-q', '--allow-empty', '-m', 'measured']);
+  const measuredAt = git(['rev-parse', 'HEAD']);
+  const checkedIn = progress();
+  checkedIn.priority.revision = checkedIn.other.revision = measuredAt;
+  fs.writeFileSync(path.join(folder, 'commander-progress.json'), format(checkedIn));
+  git(['add', '-A']);
+  git(['commit', '-q', '-m', 'page']);
+  const head = git(['rev-parse', 'HEAD']);
+
+  const catalog = path.join(root, 'catalog');
+  fs.mkdirSync(catalog);
+  for (const [file, rows] of Object.entries(tables()))
+    fs.writeFileSync(path.join(catalog, file), rows.map(r => r.join('\t')).join('\n') + '\n');
+
+  /** A copy of the checked-in figures at head, with the other decks' first count lowered by `fewer`. */
+  const figures = fewer => {
+    const next = structuredClone(checkedIn);
+    next.priority.revision = next.other.revision = head;
+    next.other.measured = next.priority.measured = '2026-12-22T05:00Z';
+    for (const seats of ['twoSeats', 'fourSeats']) next.other.decks[0][seats].refusedCards -= fewer;
+    return next;
+  };
+  let parent;
+  const publish = (text, ago = 0) => {
+    const blob = git(['hash-object', '-w', '--stdin'], text);
+    const tree = git(['mktree'], `100644 blob ${blob}\tcommander-progress.json\n`);
+    const date = new Date(Date.now() - ago * 1000).toISOString();
+    parent = git(['commit-tree', tree, '-m', 'data', ...parent ? ['-p', parent] : []], '',
+      { GIT_AUTHOR_DATE: date, GIT_COMMITTER_DATE: date });
+    git(['update-ref', dataRef, parent]);
+  };
+  const env = ref => ({ ...process.env, GITHUB_SHA: head, COMMANDER_DATA_REF: ref, COMMANDER_MAIN_REF: 'refs/heads/main',
+    GITHUB_STEP_SUMMARY: '' });
+  const build = (ref = dataRef) => {
+    const out = path.join(root, 'site', 'index.html');
+    const run = spawnSync(process.execPath, [path.join(folder, 'build-status.mjs'), out, catalog],
+      { encoding: 'utf8', env: env(ref) });
+    assert.equal(run.status, 0, run.stderr);
+    return { html: fs.readFileSync(out, 'utf8'), said: run.stdout + run.stderr };
+  };
+  const page = html => {
+    const published = path.join(root, 'published.html');
+    fs.writeFileSync(published, html);
+    return spawnSync(process.execPath, [path.join(folder, 'catalog-current.mjs'), 'page', published,
+      path.join(root, 'expected.html'), catalog], { encoding: 'utf8', env: env(dataRef) });
+  };
+  return { head, figures, publish, build, page };
+}
+
+const measured = /Measured <time datetime="2026-12-22T05:00Z">2026-12-22 05:00 UTC<\/time> at engine/;
+
+test('the page shows the figures of the data branch, their revision and time', t => {
+  const { head, figures, publish, build } = repository(t);
+  publish(format(figures(1)));
+  const { html } = build();
+  assert.match(html, measured);
+  assert.ok(html.includes(`/commit/${head}">${head.slice(0, 9)}</a>`));
+  assert.equal(build('').html.includes('05:00 UTC'), false, 'without a ref the checked-in copy is shown');
+});
+
+test('a missing branch or a bad file never fails the build or shows what it holds', t => {
+  const { figures, publish, build } = repository(t);
+  assert.doesNotMatch(build().html, /05:00 UTC/);
+  publish(format(figures(1)));
+  publish('{"note":"Secret Card"}\n');
+  const { html, said } = build();
+  assert.match(html, measured, 'the last good figures stay up');
+  assert.match(said, /^::warning::The newest published Commander figures failed the strict check/m);
+  assert.ok(!said.includes('Secret') && !html.includes('Secret'));
+});
+
+test('catalog-current accepts the page built from the published figures, and no other', t => {
+  const { figures, publish, build, page } = repository(t);
+  publish(format(figures(1)), 7200);
+  const run = page(build().html);
+  assert.equal(run.status, 0, run.stdout + run.stderr);
+  assert.equal(page(build('').html).status, 1, 'a page without the published figures is stale');
+});
+
+test('catalog-current allows the previous figures only while the newer ones are being deployed', t => {
+  for (const [ago, status] of [[60, 0], [7200, 1]]) {
+    const { figures, publish, build, page } = repository(t);
+    publish(format(figures(1)), 9000);
+    const { html } = build();
+    publish(format(figures(2)), ago);
+    assert.equal(page(html).status, status, `${ago} s after the newer figures`);
+  }
+});

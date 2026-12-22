@@ -11,6 +11,7 @@ using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Tests.Simulation;
@@ -91,6 +92,44 @@ public sealed class ManaPaymentExchangeableTokenTests
         var (before, each) = Ask(game, "{4}{G}{G}", byIdentity: false);
         (payable, before).Should().Be((true, true));
         counted.Should().BeLessThan(each);
+    }
+
+    // CR 613.1f. Each Treasure has the same two grants from the same sources, so which one left says nothing.
+    [Theory]
+    [InlineData("Goldspan Dragon")]
+    [InlineData("Goldspan Dragon", "Goldspan Dragon")]
+    public void TreasuresWithEqualGrantsAreCounted(params string[] grantors)
+    {
+        using var game = MarkBoard(out _);
+        Treasures(game, 2);
+        foreach (var grantor in grantors) game.Enter(game.Alice, grantor);
+        // A choice of sources compares every payment; a yes/no question stops at the first.
+        var (sources, counted) = Choose(byIdentity: true);
+        var (before, each) = Choose(byIdentity: false);
+        sources.Should().NotBeNull();
+        sources!.Count(card => card.Name == "Treasure").Should().Be(before!.Count(card => card.Name == "Treasure"));
+        counted.Should().BeLessThan(each / 4);
+
+        (IReadOnlyList<ICard>?, long) Choose(bool byIdentity)
+        {
+            using var off = byIdentity ? null : ManaPaymentResolver.WithoutTokenIdentity();
+            ManaPaymentResolver.ResetSearchStates();
+            var chosen = PaymentContext.For(game.Alice).Search.SelectSourcesAllowing(
+                game.Alice, ManaCost.Parse("{9}{G}{G}"), BotManaPolicy.MadeToBeSpent);
+            return (chosen, ManaPaymentResolver.SearchStatesTotal);
+        }
+    }
+
+    // A grant that does not say which source and definition it came from is not exchanged.
+    [Fact]
+    public void TreasuresWithAGrantThatCannotBeIdentifiedAreSearchedOneByOne()
+    {
+        using var game = MarkBoard(out _);
+        var source = (Permanent)game.Place(game.Alice, new Artifact("Lender", ""));
+        game.Services.Effects.Register(AbilityEffects.PermanentsHave(source, ObjectFilter.Is(CardSubtype.Treasure),
+            GrantedAbility.Activated("{T}: Add {C}.", bearer => new ManaAbility(bearer, game.Alice, ManaCost.Parse("C")))));
+
+        Ask(game, "{4}{G}{G}").Should().Be(Ask(game, "{4}{G}{G}", byIdentity: false));
     }
 
     // Two Treasures, a creature whose power counts artifacts, and a source that reads it.

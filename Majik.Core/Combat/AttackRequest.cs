@@ -62,7 +62,7 @@ public sealed class AttackRequest
     /// <paramref name="creature"/> obeys by attacking
     /// <paramref name="defender"/>.</summary>
     public int RequirementsObeyed(Permanent creature, object defender) =>
-        CombatDeclarationRules.RequirementsObeyed(creature, defender, _costs);
+        CombatDeclarationRules.RequirementsObeyed(creature, defender, _costs, Effects);
 
     /// <summary>CR 508.1d — the creatures that must attack if able.</summary>
     public IReadOnlyList<Permanent> MustAttack =>

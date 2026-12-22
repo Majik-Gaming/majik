@@ -260,6 +260,11 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     /// null for any other.</summary>
     internal RuleBinding? Rule { get; init; }
 
+    /// <summary>What the public log says of this effect, when its source's name alone would not say it.</summary>
+    internal string? Summary { get; init; }
+
+    public override string Description => Summary ?? base.Description;
+
     public override bool ChangesCharacteristics => _layer != Layer.Rules;
 
     /// <summary>What the effect does.</summary>
@@ -333,7 +338,8 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     public override Permanent? Source => _fromItself ? _anchor : null;
     internal override Permanent? SimAnchorPermanent => _anchor;
     public override bool ExpiresAtEndOfTurn =>
-        _def.Duration == DurationDef.UntilEndOfTurn && NextTurnDuration is null;
+        (_def.Duration == DurationDef.UntilEndOfTurn || _def.Duration == DurationDef.UntilEndOfCombat)
+        && NextTurnDuration is null;
 
     public override bool IsActive() =>
         _def.Duration == DurationDef.UntilYouLoseControl
@@ -399,6 +405,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
             Control = Control?.ForCopy(),
             Rule = Rule,
             Condition = Condition,
+            Summary = Summary,
         };
         return copy;
     }
@@ -414,6 +421,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
             null or RuleChange.Saddled or RuleChange.CantUntapDuringStep => ForCopy(clonedSource, _you),
             RuleChange.BlockCapacity or RuleChange.MustBlockEachAttacker or RuleChange.ForbidsBlock
                 or RuleChange.ForbidsAttack or RuleChange.AttacksAsThoughNoDefender or RuleChange.AssignsByToughness
+                or RuleChange.MustAttackPlayer
                 when IsLive() => ForCopy(clonedSource, _you),
             _ => null,
         };

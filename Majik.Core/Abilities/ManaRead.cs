@@ -32,10 +32,12 @@ internal enum PaymentReadInputs
 
 internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> evaluate, Sublayer? through = null,
     bool basicLandTypesOnly = false, bool isNever = false, ObjectFilter? controlledPermanent = null,
-    PaymentReadInputs inputs = PaymentReadInputs.None, bool readsStaticAbilityPresence = false,
+    PaymentReadInputs inputs = PaymentReadInputs.None,
     ViewSelector? boardSelection = null, CharacteristicSet characteristics = CharacteristicSet.None,
-    int controlledMinimum = 1)
+    int controlledMinimum = 1, TapGrant? tapGrant = null)
 {
+    /// <summary>The grant a <see cref="ManaReadFrom.GrantedTap"/> read checks; null for every other read.</summary>
+    internal TapGrant? Grant => tapGrant;
     internal ManaReadFrom From => from;
     internal Sublayer? Through => through;
     internal bool BasicLandTypesOnly => basicLandTypesOnly;
@@ -43,12 +45,15 @@ internal sealed class ManaRead<T>(ManaReadFrom from, Func<ManaPaymentState?, T> 
     internal ObjectFilter? ControlledPermanent => controlledPermanent;
     internal int ControlledMinimum => controlledMinimum;
     internal PaymentReadInputs Inputs => inputs;
-    internal bool ReadsStaticAbilityPresence => readsStaticAbilityPresence;
     internal ViewSelector? BoardSelection => boardSelection;
     internal CharacteristicSet Characteristics => characteristics;
     internal T Live() => evaluate(null);
     internal T In(ManaPaymentState state) => evaluate(state);
 }
+
+/// <summary>Which grant gave a tap mana ability: the permanent with the static ability, and the definition
+/// its bearers have. Two abilities with equal values are alike in all the grant can tell.</summary>
+internal readonly record struct TapGrant(Permanent Granter, AbilityDef Granted);
 
 internal static class ManaRead
 {
@@ -68,13 +73,11 @@ internal static class ManaRead
     /// <summary>Reads the controller's current permanents, excluding any that
     /// the payment prefix has removed. A mana output read must retain or lose
     /// units of each type as cards are removed, so the opening output bounds it
-    /// (CR 601.2g, 605.3a). Set <paramref name="readsStaticAbilityPresence"/>
-    /// only when the read uses which static abilities are present, independently
-    /// of taps, counters and the controller's resources. A <paramref name="readOnly"/>
+    /// (CR 601.2g, 605.3a). A <paramref name="readOnly"/>
     /// filter describes every object and characteristic that the callback uses;
     /// the callback's result must stay fixed when that selected set stays fixed.</summary>
     internal static Func<T> Battlefield<T>(Permanent source, Func<IEnumerable<ICard>, T> evaluate,
-        bool readsStaticAbilityPresence = false, ObjectFilter? readOnly = null) =>
+        ObjectFilter? readOnly = null) =>
         new ManaRead<T>(ManaReadFrom.Battlefield, state =>
         {
             // A preview of a card outside the battlefield uses its owner. In
@@ -82,8 +85,7 @@ internal static class ManaRead
             var controller = source.Controller ?? (source.Zone == Zones.ZoneType.Battlefield ? null : source.Owner);
             var cards = controller?.Zones.Battlefield.GetCards() ?? [];
             return evaluate(state == null ? cards : cards.Where(c => !state.Unavailable.Contains(c)));
-        }, readsStaticAbilityPresence: readsStaticAbilityPresence,
-            boardSelection: readOnly is null ? null : ControlledSelection(readOnly)).Live;
+        }, boardSelection: readOnly is null ? null : ControlledSelection(readOnly)).Live;
 
     /// <summary>CR 109.5 — a read of "your graveyard": its controller's.
     /// <paramref name="evaluate"/> must not give more for fewer cards: the
@@ -161,7 +163,8 @@ internal static class ManaRead
                 && SummoningSicknessTapGate.CanTapForAbility(bearer, row,
                     projected.AbilityIsKnown(bearer.Ref, ManaCharacteristics.AbilityUncertainty.Haste));
         }, Sublayer.Abilities, inputs: InputsOf(affected),
-            characteristics: affected.Reads | CharacteristicSet.Controller | CharacteristicSet.Types).Live;
+            characteristics: affected.Reads | CharacteristicSet.Controller | CharacteristicSet.Types,
+            tapGrant: new TapGrant(granter, granted)).Live;
 
     private static Func<bool> Controls(Permanent source, ObjectFilter filter, Sublayer through, bool needsBoardFacts,
         bool basicLandTypesOnly = false, int minimum = 1)
