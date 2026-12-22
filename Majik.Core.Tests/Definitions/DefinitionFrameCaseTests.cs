@@ -186,7 +186,8 @@ public sealed class DefinitionFrameCaseTests
 
         var built = FrameExpectations.Unreached(DefinitionCases.All, reached, onACopy: false);
         built.Should().Contain(p => p.StartsWith("EquipDef:"));
-        built.Should().NotContain(p => p.StartsWith("ActivatedAbilityDef:")).And.NotContain(p => p.StartsWith("ClassLevelDef:"));
+        // An unread line has no generated card and never will: the generator refuses it.
+        built.Should().NotContain(p => p.StartsWith("ActivatedAbilityDef:")).And.NotContain(p => p.StartsWith("UnreadSectionLineDef:"));
         FrameExpectations.Unreached(DefinitionCases.All, reached, onACopy: true).Should().Contain(p => p.StartsWith("EquipDef:"));
     }
 
