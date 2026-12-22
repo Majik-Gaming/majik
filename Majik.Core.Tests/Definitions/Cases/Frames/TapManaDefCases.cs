@@ -22,6 +22,8 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
             DoubleOutputIf: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
             ActivationCondition: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
+        new TapManaDef(Seq.Of("{C}{C}"), ActivationCondition: new ConditionDef.YouControlAtLeast(5, ObjectFilter.Is(CardType.Land))),
+        new TapManaDef(Seq.Of("{C}{C}"), ActivationCondition: new ConditionDef.YouControlAtLeast(4, ObjectFilter.Is(CardType.Land))),
         new TapManaDef(default, Set: new ManaOutputSet.CouldProduce(ReflectedLands.OpponentControls, ColorsOnly: true)),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity()),
         new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity(), Rider: new ManaRiderDef.ScryWhenCreatureSharesType(1)),
