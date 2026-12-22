@@ -177,7 +177,7 @@ public partial class ZoneService
         ICard card, ZoneType fromZone, ZoneType toZone, ResolutionContext ctx,
         Player? controller, bool entersTapped, (CounterType Type, int Amount)? entersWith, AuraEntry? auraEntry, bool entersFlipped,
         int? castX, Action<Permanent, ObjectRef>? onCommittedEntry = null, ObjectRef? origin = null,
-        Action<Permanent, ObjectRef>? onSettledEntry = null)
+        Action<Permanent, ObjectRef>? onSettledEntry = null, PutWithAbility? putWith = null)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         card = Revealed(card);
@@ -187,6 +187,7 @@ public partial class ZoneService
             AuraEntry = auraEntry,
             EntersFlipped = entersFlipped,
             CastX = castX,
+            PutWith = putWith,
         }, fromZone);
         return intent is null ? ValueTask.CompletedTask : MoveTogetherAsync(
             [new(intent) { OnCommittedEntry = onCommittedEntry, OnSettledEntry = onSettledEntry }], ctx, singleOrigin: origin);
@@ -203,6 +204,7 @@ public partial class ZoneService
             Sacrificed = move.Sacrificed,
             SacrificeCause = move.SacrificeCause,
             CastX = move.CastX,
+            PutWith = move.PutWith,
         };
         return move.EntersWith is { } counters ? intent.WithExtraCounter(counters.Type, counters.Amount) : intent;
     }
@@ -947,6 +949,14 @@ public partial class ZoneService
 
         await zones.MoveCardAsync(card, card.Zone, ZoneType.Battlefield, ctx, controller, tapped).ConfigureAwait(false);
     }
+
+    /// <summary>The same entry, keeping <paramref name="putWith"/> on it for the abilities that ask how it happened.</summary>
+    internal static ValueTask PutOntoBattlefieldWithAsync(
+        ICard card, Player controller, ResolutionContext ctx, PutWithAbility putWith) =>
+        ZoneServiceRegistry.Get(controller) is { } zones
+            ? zones.MoveCardAsync(card, card.Zone, ZoneType.Battlefield, ctx, controller, entersTapped: false, entersWith: null,
+                auraEntry: null, entersFlipped: false, castX: null, putWith: putWith)
+            : PutOntoBattlefieldAsync(card, controller, ctx);
 
     /// <summary>CR 614.17. Checks an entry prohibition without applying entry replacements.</summary>
     internal static bool EntryIsProhibited(ICard card, Player controller)

@@ -134,6 +134,9 @@ public abstract record ObjectFilter
     /// <summary>"Your" card of a zone with no controller ("in your graveyard"): you own it.</summary>
     public static ObjectFilter OwnedByYou { get; } = new OwnedByTheController();
 
+    /// <summary>"You control your commander" (CR 903.3): you control a permanent that is a commander you own.</summary>
+    public static ObjectFilter YouControlYourCommander => YouControlA(new IsCommander() & OwnedByYou);
+
     /// <summary>The source has from <paramref name="min"/> to <paramref name="max"/> counters of
     /// <paramref name="kind"/> (a level band, CR 711.2).</summary>
     public static ObjectFilter SourceHasCounters(CounterType kind, int min, int max = int.MaxValue) =>

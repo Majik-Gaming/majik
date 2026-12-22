@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fledgling Osprey	hash	fd5763a026468d64	
+Fledgling Osprey	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Bird 1/1
+Fledgling Osprey	1	family:conditional-self-static(last;;flying;it's enchanted;)	This creature has flying as long as it's enchanted.
