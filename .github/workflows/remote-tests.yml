@@ -51,6 +51,13 @@ jobs:
       - name: Job start
         run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
 
+      # The head of the dispatched branch only: GitHub would also fetch a fork's
+      # commit by its id.
+      - name: Check the commit
+        env:
+          SHA: ${{ inputs.sha }}
+        run: '[[ $SHA == "$GITHUB_SHA" ]] || { echo "sha is not the head of the dispatched branch" >&2; exit 2; }'
+
       - uses: actions/checkout@v7
         with:
           ref: ${{ inputs.sha }}

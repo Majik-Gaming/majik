@@ -274,6 +274,8 @@ def verdict(build_status, test_status, counts):
         return 1, f"the test run failed (dotnet test exit {test_status}) with no failed test: a crash or an abort"
     if total == 0:
         return 1, "NO TEST MATCHED the filter, which is not a pass"
+    if not counts["passed"]:
+        return 1, "NO TEST RAN: every match was skipped, which is not a pass"
     return 0, "passed"
 
 
@@ -454,6 +456,7 @@ def self_test():
 
     none = {"passed": 0, "failed": 0, "skipped": 0}
     check("zero tests fail", verdict(0, 0, none)[0] == 1)
+    check("skips alone fail", verdict(0, 0, {**none, "skipped": 2})[0] == 1)
     check("a build failure fails", verdict(1, None, none)[0] == 1)
     check("a deadline is 124", verdict(0, 124, {**none, "passed": 3})[0] == 124)
     check("a crash with passes fails", verdict(0, 1, {**none, "passed": 3})[0] == 1)

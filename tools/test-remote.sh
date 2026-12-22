@@ -68,6 +68,8 @@ helper check "$@" <"$tmp/stdin" || exit 2
 
 # ---- the commit -------------------------------------------------------------------
 
+# A relative --lines file is relative to where the caller stands.
+caller=$PWD
 cd "$root" || exit 2
 status=$(git status --porcelain --untracked-files=normal) || refuse "git status failed in $root"
 [[ -z $status ]] || refuse "the tree has uncommitted or untracked files; commit them first:
@@ -97,7 +99,7 @@ command -v gh >/dev/null 2>&1 || unavailable "gh is not on PATH"
 # ---- dispatch ---------------------------------------------------------------------
 
 request="$(date -u +%Y%m%d%H%M%S)-$$-$RANDOM$RANDOM"
-timeout=$(helper payload "$(native "$tmp/payload.json")" "$request" "$sha" "$base" "$@" <"$tmp/stdin") || exit 2
+timeout=$(cd "$caller" && helper payload "$(native "$tmp/payload.json")" "$request" "$sha" "$base" "$@" <"$tmp/stdin") || exit 2
 timeout=${timeout%$'\r'}
 # The dispatch body: the branch whose copy of the workflow runs, and the inputs.
 # Its own branch, not main, so the run can write no cache that main's CI reads.
@@ -174,7 +176,12 @@ while :; do
         else
             errors=$((errors + 1))
         fi
-        ((unseen < 8)) || unavailable "the run never appeared: NOT PASSED"
+        if ((unseen >= 8)); then
+            say "NOT PASSED: the run never appeared"
+            cancel
+            finished=1
+            unavailable "nothing is known of 'remote-tests $request'"
+        fi
     elif state=$(gh api "repos/$repo/actions/runs/$run_id" --jq '.status + " " + (.conclusion // "-")' 2>"$tmp/gh.err"); then
         errors=0
         state=${state%$'\r'}

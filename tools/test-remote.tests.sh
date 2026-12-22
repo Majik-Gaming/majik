@@ -170,6 +170,18 @@ run "${FILTER[@]}"
 check "a queued run is waited for" test "$CODE" == 0
 check "one call for each look at the run" test "$(count_calls 'actions/runs/42 ')" == 3
 
+fresh
+result 42 0 0 0 1
+mkdir -p elsewhere
+echo "tools/test-slot.sh -- dotnet test Majik.Bot.Tests --filter 'B.'" >"$T/lines.txt"
+cp "$T/lines.txt" "$TMPDIR/lines.txt"
+cd elsewhere || exit 1
+OUT=$(cp "$T/lines.txt" lines.txt && git -C .. config core.excludesFile "$T/ignore" && printf 'elsewhere/\n' >"$T/ignore" && bash ../tools/test-remote.sh --lines lines.txt 2>&1)
+CODE=$?
+cd "$work" || exit 1
+check "a relative --lines file is read from where the caller stands" test "$CODE" == 0
+rm -rf elsewhere
+
 # ---- failures ----------------------------------------------------------------------
 
 fresh
