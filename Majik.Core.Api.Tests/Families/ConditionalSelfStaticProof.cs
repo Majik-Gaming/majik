@@ -16,7 +16,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// The proof of <see cref="ConditionalSelfStaticFamily"/>: the reading as the family's definition on a 3/5 with no other
 /// text. The condition of the reading under test is made false, true and false again, and the creature has exactly the
 /// printed change, keywords and quoted ability only while it is true. The quotes played are those of the pool lines that
-/// are read (a death draws a card, an attack deals 7 damage) and the combat-damage draw of two fixture readings.
+/// are read (a death draws a card, an attack deals 7 damage, a mana activation pumps Dragons) and the combat-damage draw of
+/// two fixture readings. An animation also replaces the creature types (CR 205.1a).
 /// </summary>
 public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFamily>
 {
@@ -46,6 +47,9 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
     {
         Name = node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer,
         TypeLine = "Creature — Bird",
+        // An animation is read only off a card that says, as reminder text, that it loses its other creature types.
+        OracleText = ConditionalSelfStaticFamily.PartitionOf(node) == ConditionalSelfStaticFamily.Animation
+            ? Family.TryRender(node) + " (It loses all other creature types.)" : null,
     };
 
     // "You control your commander" needs a Commander game (CR 903.3).
@@ -85,7 +89,13 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var after = Read(card);
         var statics = card.Abilities.Count(a => a is not KeywordAbility && a is not ITriggeredAbility);
         var drawn = 0;
-        if (parts.Quote is { } quote)
+        if (parts.Becomes is { } becomes)
+        {
+            ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+            game.CheckStateBasedActions();
+            drawn = await PumpsItsDragons(game, scene.You, card, becomes.Type) ? 1 : 0;
+        }
+        else if (parts.Quote is { } quote)
         {
             ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
             game.CheckStateBasedActions();
@@ -109,6 +119,23 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         scene.Facts[Observed] = new Seen(true, before, during, after, statics, triggers, drawn);
     }
 
+    // It is the printed creature type and no longer the printed one, and its quoted activation gives a Dragon that is
+    // yours, and itself, +1/+0 (CR 205.1a, 611.2c).
+    private static async Task<bool> PumpsItsDragons(TestGame game, Core.Players.Player you, Permanent card,
+        Core.Cards.Types.CardSubtype becomes)
+    {
+        if (!Core.Cards.CurrentTypes.HasSubtype(card, becomes)
+            || Core.Cards.CurrentTypes.HasSubtype(card, Core.Cards.Types.CardSubtype.Bird)) return false;
+        var ally = (Permanent)game.Place(you, (Permanent)DefinitionBuild.Build(CardDefinition.Creature("Fixture Drake", "{4}", 1, 1)
+            .WithSubtype(Core.Cards.Types.CardSubtype.Dragon).Build(), you));
+        var (mine, theirs) = (StaticBonusProof.Stats(card), StaticBonusProof.Stats(ally));
+        game.AddMana(you, "R");
+        if (!await game.ActivateAsync(you, card.Abilities.OfType<ActivatedAbility>().Single())) return false;
+        await game.ResolveAsync();
+        return StaticBonusProof.Stats(card) == (mine.Item1 + 1, mine.Item2)
+            && StaticBonusProof.Stats(ally) == (theirs.Item1 + 1, theirs.Item2);
+    }
+
     // Without what its own +1/+1 counters add: a condition may be arranged with them (CR 613.4c).
     private static (int, int, string) Read(Permanent card)
     {
@@ -122,13 +149,14 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var parts = ConditionalSelfStaticFamily.Parse(node.Parameters)!;
         var seen = (Seen)scene.Facts[Observed]!;
         ((LineReading)scene.Facts[Played]!).Rest.Should().Be(node.Rest, "the reading keeps the ability word printed before it (CR 207.2c)");
-        var (power, toughness) = parts.Change ?? (0, 0);
+        var (power, toughness) = parts.Becomes is { } form ? (form.Power - 3, form.Toughness - 5) : parts.Change ?? (0, 0);
         var keywords = string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
         seen.Before.Should().Be((3, 5, ""), "the condition is false (CR 611.3a)");
         seen.While.Should().Be((3 + power, 5 + toughness, keywords), "the creature has exactly the printed change while it is true");
         seen.After.Should().Be((3, 5, ""), "and nothing once it is false again");
         seen.Statics.Should().Be(1, "the line is one static ability");
-        seen.Triggers.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability is given once, and no other");
+        seen.Triggers.Should().Be(parts.Quote is null || parts.Becomes is not null ? 0 : 1,
+            "a quoted trigger is given once, and no other");
         seen.Drawn.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability does what is printed, once");
     }
 
@@ -137,9 +165,12 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         var terms = node.Parameters.Split(';', 5);
         LineReading With(int at, string value) =>
             node with { Parameters = string.Join(';', terms.Select((t, i) => i == at ? value : t)) };
-        yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
+        yield return With(1, ConditionalSelfStaticFamily.PartitionOf(node) == ConditionalSelfStaticFamily.Animation
+            ? "Angel 5/5" : terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
         yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
         yield return With(3, terms[3] == "you control a Kithkin" ? "you control a Bird" : "you control a Kithkin");
-        yield return With(4, terms[4] == Draws ? "Whenever this creature deals combat damage to a player, draw two cards." : Draws);
+        yield return With(4, terms[4] == Draws ? "Whenever this creature deals combat damage to a player, draw two cards."
+            : ConditionalSelfStaticFamily.PartitionOf(node) == ConditionalSelfStaticFamily.Animation
+                ? "{2}{R}: Dragons you control get +1/+0 until end of turn." : Draws);
     }
 }

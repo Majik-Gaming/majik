@@ -35,6 +35,7 @@ $env:MAJIK_TEST_SLOT_HOSTS = 'majik-fake-host'
 $holdScript = Join-Path $work 'hold.ps1'
 Set-Content $holdScript @'
 param($Dir, $Name)
+Set-Content (Join-Path $Dir "$Name.command") $PID   # before ".started": Get-CommandId
 Set-Content (Join-Path $Dir "$Name.started") x
 $end = (Get-Date).AddSeconds(90)
 while (-not (Test-Path (Join-Path $Dir "$Name.release")) -and (Get-Date) -lt $end) { Start-Sleep -Milliseconds 100 }
@@ -119,9 +120,11 @@ function Test-StandIn {
     [bool](Get-Process 'majik-fake-host' -ErrorAction SilentlyContinue |
         Where-Object { -not $_.Path -or $_.Path -like $image })
 }
-# The command of a run: the child of its wrapper.
-function Get-CommandId($Wrapper) {
-    (Get-CimInstance Win32_Process -Filter "ParentProcessId=$($Wrapper.Id) AND Name<>'conhost.exe'").ProcessId
+# The command of a run: the process that runs hold.ps1 (tree.ps1 runs it in its
+# own process). It writes its own id: the wrapper may have other children.
+function Get-CommandId([string] $Name) {
+    if (-not (Wait-Until { Test-Running $Name })) { throw "run '$Name' has not started its command" }
+    Get-Id "$Name.command"
 }
 function Get-Waiting([string] $Name) {
     $path = Join-Path $work "$Name.err"
@@ -174,7 +177,7 @@ if ($Part -ne '2') {   # part 1: CI leg windows-slots-1
     $t = Start-Holder 't' @() $treeScript
     Assert (Wait-Until { Test-Running 't' }) 'a run with a grandchild runs'
     $grandchild = Get-Id 't.grandchild'
-    $command = Get-CommandId $t
+    $command = Get-CommandId 't'
     $d = Start-Holder 'd'
     Assert (Wait-Until { (Get-Waiting 'd').Count -gt 0 }) 'a third waits'
     Stop-Process -Id $t.Id -Force
@@ -198,7 +201,7 @@ if ($Part -ne '2') {   # part 1: CI leg windows-slots-1
     $v = Start-Holder 'v' @('-Slots', '1') $treeScript
     Assert (Wait-Until { Test-Running 'v' } 15) 'and does not hold the slot'
     $grandchild = Get-Id 'v.grandchild'
-    Stop-Process -Id (Get-CommandId $v) -Force
+    Stop-Process -Id (Get-CommandId 'v') -Force
     Assert ($v.WaitForExit(30000) -and -not (Test-Alive $grandchild)) 'killed command: the grandchild is gone too'
     Stop-Process -Id $server -Force
 
@@ -379,7 +382,7 @@ Start-Sleep -Seconds 1
     $limited = Start-Holder 'l' @('-Slots', '1', '-Timeout', '8s') $treeScript
     Assert (Wait-Until { Test-Running 'l' }) 'it runs'
     $grandchild = Get-Id 'l.grandchild'
-    $command = Get-CommandId $limited
+    $command = Get-CommandId 'l'
     $after = Start-Holder 'm' @('-Slots', '1', '-Timeout', '1m')
     Assert ((Wait-Until { (Get-Waiting 'm').Count -gt 0 }) -and -not (Test-Running 'm')) 'the next one waits for the slot'
     Assert ($limited.WaitForExit(30000) -and $limited.ExitCode -eq 124) "exit code 124 (got $(if ($limited.HasExited) { $limited.ExitCode }))"
