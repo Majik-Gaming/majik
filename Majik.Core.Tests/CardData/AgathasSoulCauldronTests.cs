@@ -1081,7 +1081,7 @@ public class AgathasSoulCauldronTests
     }
 
     [Fact]
-    public void Grant_NonMana_ProtectionGrant_RehomesChosenColorProtectionToChosenCreature()
+    public async Task Grant_NonMana_ProtectionGrant_RehomesChosenColorProtectionToChosenCreature()
     {
         var alice = _game.Alice;
         var effects = _game.Services.Effects;
@@ -1093,10 +1093,8 @@ public class AgathasSoulCauldronTests
         // cost-payer is the BEARER (its own {T} cost taps it), and the
         // ProtectionAbility lands on the CHOSEN target creature via a self-sourced
         // AbilityEffects against the target's own ActiveEffects, never the
-        // exiled imprinted card (CR 613.1f Layer 6; CR 702.16). The chosen colour
-        // defaults to white (first WUBRG) on the deterministic binder path — same
-        // posture as MotherOfRunesFactory's WhitePicker default (the agent colour
-        // prompt is a documented v1 gap).
+        // exiled imprinted card (CR 613.1f Layer 6; CR 702.16). The colour is
+        // chosen as the ability resolves (CR 608.2d).
         var mom = new Creature("Runes Stub", "W", 1, 1);
         _game.Place(alice, mom, ZoneType.Graveyard);
 
@@ -1131,10 +1129,13 @@ public class AgathasSoulCauldronTests
         Majik.Core.Rules.Protection.HasProtectionFromColor(ally, Majik.Core.ValueObjects.ManaColor.White)
             .Should().BeFalse("no grant has resolved yet");
 
-        // Resolving with the ALLY chosen grants the ALLY protection from white
-        // (the deterministic default colour), not the bearer and not the exiled card.
-        grant.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { ally } });
-        foreach (var effect in grant.Effects) effect.Execute();
+        // Resolving with the ALLY chosen grants the ALLY protection from the
+        // chosen colour, not the bearer and not the exiled card.
+        _game.Script(alice).QueueChoiceIndex(0);
+        var context = new ResolutionContext(
+            alice, Agent: _game.Script(alice), Game: _game.Context(alice),
+            ChosenTargets: new IReadOnlyList<object>[] { new object[] { ally } });
+        foreach (var effect in grant.Effects) await effect.ExecuteAsync(context);
 
         Majik.Core.Rules.Protection.HasProtectionFromColor(ally, Majik.Core.ValueObjects.ManaColor.White)
             .Should().BeTrue("the re-homed protection grant gives the CHOSEN creature protection from the chosen colour");

@@ -140,6 +140,31 @@ public sealed class ChosenColorProtectionInAGameTests
     }
 
     [Fact]
+    public async Task AnEntryTriggerWhoseTargetIsGoneAsksNothingAndTakesNoOther()
+    {
+        var t = LiveTable.Create(
+            new Seat(Hand: ["Midvast Protector"], Battlefield: ["Grizzly Bears", "Hill Giant", "Plains", "Plains", "Plains", "Plains"]),
+            new Seat(Hand: ["Shock"], Battlefield: ["Mountain"]));
+        var protector = (Permanent)t.In(t.Alice, ZoneType.Hand, "Midvast Protector");
+        var bears = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        var giant = (Permanent)t.In(t.Alice, ZoneType.Battlefield, "Hill Giant");
+        var shock = t.In(t.Bob, ZoneType.Hand, "Shock");
+        t.PreferTargets.Add(bears.InstanceId);
+
+        await t.RunAsync(p => t.AliceTurn && t.IsMain && t.StackCount == 0 && protector.Zone == ZoneType.Hand
+                ? LiveTable.Cast(protector) : null,
+            p => protector.Zone == ZoneType.Battlefield && t.StackCount == 1 && shock.Zone == ZoneType.Hand
+                ? LiveTable.Cast(shock) : null,
+            maxTurns: 1);
+
+        t.Problems.Should().BeEmpty();
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+        t.Prompts.Should().NotContain(p => IsQuality(p));
+        giant.Abilities.OfType<ProtectionAbility>().Should().BeEmpty();
+        protector.Abilities.OfType<ProtectionAbility>().Should().BeEmpty();
+    }
+
+    [Fact]
     public async Task BraveTheElementsChoosesOnResolutionForEachWhiteCreature()
     {
         var t = LiveTable.Create(

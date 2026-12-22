@@ -1547,8 +1547,7 @@ public static class OracleTriggeredAbilityBinder
             var eff = new Effect("~: target creature you control gains protection EOT", ctx =>
             {
                 var you = ctx.You(source);
-                var creature = ChosenCreature(self.Trigger)
-                    ?? FirstCreature(Players(ctx.Game), controllerOnly: true, you);
+                var creature = ChosenCreature(self.Trigger);
                 return creature is null
                     ? ValueTask.CompletedTask
                     : ChosenProtection.GrantChosenAsync(

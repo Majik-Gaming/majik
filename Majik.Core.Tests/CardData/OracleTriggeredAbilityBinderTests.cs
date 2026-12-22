@@ -1164,6 +1164,7 @@ public class OracleTriggeredAbilityBinderTests
 
         var agent = new Majik.Core.Players.Agents.ScriptedAgent();
         agent.QueueFromBattlefield(bear);
+        agent.QueueChoiceIndex(3); // Red, in the printed order of the colours
         Majik.Core.Players.Agents.AgentRegistry.Set(_alice, agent);
         try
         {
@@ -1171,10 +1172,11 @@ public class OracleTriggeredAbilityBinderTests
             DriveEtb(land, LandEntity("Sejiri Steppe",
                 "This land enters tapped.\n" +
                 "When this land enters, target creature you control gains protection from the color of your choice until end of turn.\n" +
-                "{T}: Add {W}."), stack, triggers, zones);
+                "{T}: Add {W}."), stack, triggers, zones, target: bear);
 
             bear.Abilities.OfType<ProtectionAbility>().Should().ContainSingle(
-                "the chosen creature gains protection from a colour (default white)");
+                "the chosen creature gains protection from the chosen colour")
+                .Which.Quality.Should().Be("red");
         }
         finally { Majik.Core.Players.Agents.AgentRegistry.Clear(); }
     }
