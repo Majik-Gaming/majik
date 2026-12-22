@@ -20,6 +20,7 @@ public sealed class FixedCreatureTokenSpellInAGameTests
 {
     private static readonly IReadOnlyDictionary<string, string> Costs = new Dictionary<string, string>
     {
+        ["Brightcap Badger // Fungus Frolic"] = "2G",
         ["Call of the Conclave"] = "GW",
         ["Captain's Call"] = "3W",
         ["Dragon Fodder"] = "1R",
@@ -49,21 +50,25 @@ public sealed class FixedCreatureTokenSpellInAGameTests
     public async Task EachCompiledSpellCreatesThePrintedTokenCohort(string name)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        var printed = Assert.Single(PrintedLines.Of(row).Skip(1));
         var family = new FixedCreatureTokenSpellFamily();
+        var printed = Assert.Single(PrintedLines.Of(row).Skip(1), line => family.Read(row, line) is not null);
+        var face = FaceCast.Printing(row, printed);
         var reading = Assert.IsType<LineReading>(family.Read(row, printed));
-        family.TryRender(reading).Should().Be(printed.RecordText);
+        LineText.Prints(family.TryRender(reading)!, printed.RecordText, row).Should().BeTrue();
         family.Uncite(family.Cite(reading), row).Should().Be(reading);
-        NamedCardFactory.DefinitionOf(name)!.Faces[0].Spell.Should().Be(family.DefineSpell(reading));
+        NamedCardFactory.DefinitionOf(name)!.Faces[face.IsInset ? 1 : 0].Spell.Should().Be(family.DefineSpell(reading));
 
         using var game = new TestGame();
-        var spell = await ScenarioKit.Cast(game, game.Alice, name, Costs[name]);
+        var spell = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, Costs[name]);
+        (await game.ActAsync(game.Alice, face.Cast(spell))).Should().BeTrue();
         Tokens(game).Should().BeEmpty();
         await game.ResolveAsync();
 
-        var expected = PrintedTokens(printed.RecordText);
+        var expected = PrintedTokens(LineText.Bare(printed.Text));
         expected.Compare(game.Alice, Tokens(game), expected.Count);
-        spell.Zone.Should().Be(ZoneType.Graveyard);
+        // CR 715.3d: a resolved Adventure is exiled.
+        spell.Zone.Should().Be(face.IsInset ? ZoneType.Exile : ZoneType.Graveyard);
     }
 
     [Theory]

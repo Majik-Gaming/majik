@@ -824,7 +824,9 @@ public sealed class SearchAgent : IPlayerAgent, IEntryDecisionAgent
         Task.FromResult(Heuristic.YesNoPolicy.Accepts(_seat, view: null, question, intent, sourceCardName));
 
     public Task<ICard?> ChooseFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
+        DiscardForDrawPolicy.Asks(optional, intent)
+            ? Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates))
+            : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
 
     public Task<IReadOnlyList<ICard>> ChooseAndOrderFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, int count, BotIntent intent, CancellationToken ct = default) =>
         BaselineAnswers.ChooseAndOrderFromHandAsync(this, chooser, candidates, count, intent, ct);

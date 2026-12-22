@@ -176,7 +176,6 @@ public static class UnimplementedCards
         ["Goblin Recruiter"] = new(4797, "search your library for any number of Goblin cards"),
         ["Goblin Welder"] = new(4797, "Choose target artifact a player controls and target artifact card in that player's graveyard."),
         ["Misdirection"] = new(4797, "Change the target of target spell with a single target."),
-        ["Mother of Runes"] = new(4797, "gains protection from the color of your choice"),
         ["Mizzix's Mastery"] = new(4797, "For each card exiled this way, copy it, and you may cast the copy without paying its mana cost."),
         ["Mystic Sanctuary"] = new(4797, "you may put target instant or sorcery card from your graveyard on top of your library."),
         ["Oko, Thief of Crowns"] = new(4797, "Target artifact or creature loses all abilities and becomes a green Elk creature with base power and toughness 3/3."),

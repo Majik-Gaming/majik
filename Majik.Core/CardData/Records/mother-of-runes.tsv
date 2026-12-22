@@ -1,4 +1,4 @@
 card	line	proved by	text
 Mother of Runes	hash	2363ba155a5cf5e0	
-Mother of Runes	0	-	{W} Creature — Human Cleric 1/1
-Mother of Runes	1	-	{T}: Target creature you control gains protection from the color of your choice until end of turn.
+Mother of Runes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Mother of Runes	1	ChosenColorProtectionInAGameTests.AMotherThatHasLeftStillLetsItsControllerChoose, ChosenColorProtectionInAGameTests.AnActivatedGrantAsksOnResolutionAndStopsTheChosenColor	{T}: Target creature you control gains protection from the color of your choice until end of turn.

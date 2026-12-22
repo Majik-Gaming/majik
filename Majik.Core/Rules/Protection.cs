@@ -69,6 +69,11 @@ public static class Protection
         }
     }
 
+    /// <summary>Whether protection from <paramref name="quality"/> would protect from <paramref name="source"/>
+    /// (CR 702.16a); for weighing a protection not yet given.</summary>
+    internal static bool QualityMatches(string quality, object source) =>
+        ProtectionQuality.Parse(quality).Any(q => q.Matches(source));
+
     internal static bool HasProtectionFromColor(ICard card, ManaColor color)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));

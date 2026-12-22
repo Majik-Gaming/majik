@@ -226,6 +226,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
         if (read is null or EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
+        // Read for a Saga chapter (line.chapter), with games only there: no triggered line has one.
+        if (read is EffectDef.DiscardThenDrawThatMany
+            or EffectDef.DealDamage { Recipient: Affected.Each, PrintedSource: SelfReference.Mark }) return null;
         // The larger fixed cohorts are proved for spells. Triggered cohorts still use the existing count range.
         if (read is EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: > 2 } }) return null;
         if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
