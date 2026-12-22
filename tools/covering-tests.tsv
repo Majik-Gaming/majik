@@ -1354,3 +1354,9 @@ Majik.Bot/BotPlayerAgent.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769
 Majik.Core/Keywords/VoteAction.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
 Majik.Core/Players/Agents/ChoiceRequest.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
 Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/Primitives/YourNextEndStep.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.SelfEntryOrAttackExileCountPartitionTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Tests	class	CardText.Families.StillExiledReaderTests	-	Project 350720496: cards still exiled at your next end step
