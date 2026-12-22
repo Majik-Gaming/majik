@@ -90,7 +90,8 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
             await game.ResolveAsync();
             (fought, died) = (card.MarkedDamage, mine.Zone == ZoneType.Graveyard);
         }
-        game.Leave(card, ZoneType.Graveyard);
+        // A mutant's bigger creature can kill the granter in the fight.
+        if (card.Zone == ZoneType.Battlefield) game.Leave(card, ZoneType.Graveyard);
         game.CheckStateBasedActions();
         scene.Facts[Observed] = new Seen(seen, triggers, theirsSeen, theirTriggers, drawn, countered, exiled,
             theirs.Abilities.OfType<ITriggeredAbility>().Count() + (died ? 0 : mine.Abilities.OfType<ITriggeredAbility>().Count()),

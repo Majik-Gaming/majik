@@ -1,5 +1,8 @@
 using System.Text.Json;
+using Majik.Bot.Search;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Cards;
@@ -453,5 +456,152 @@ public sealed class GrothamaInAGameTests
             table.KeepOpeningHands = true;
             return table;
         }
+    }
+
+    // CR 608.2d, 701.14b, 400.7. Grothama changes after the question was asked and before it is answered.
+    [Theory]
+    [InlineData("left")]
+    [InlineData("blinked")]
+    [InlineData("no creature")]
+    public async Task NothingHappensWhenGrothamaChangesWhileTheQuestionIsOpen(string what)
+    {
+        using var game = new TestGame();
+        var grothama = Put(game, game.Bob);
+        var bear = Put(game, game.Alice, "Grizzly Bears");
+        var asked = 0;
+        game.Script(game.Alice).OtherOptionalAnswer = () =>
+        {
+            asked++;
+            if (what == "no creature")
+                Register(game, ObjectFilter.Is(CardType.Creature) & !ObjectFilter.YouControl,
+                    new LayerPart.Type(TypeChange.Remove(types: [CardType.Creature])), Layer.Type);
+            else
+            {
+                game.Leave(grothama, ZoneType.Exile);
+                if (what == "blinked") game.Enter(game.Bob, grothama);
+            }
+            return true;
+        };
+        Attack(game, bear, game.Bob);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(1, asked);
+        Assert.Equal(ZoneType.Battlefield, bear.Zone);
+        Assert.Equal(0, bear.MarkedDamage);
+        Assert.Equal(0, grothama.MarkedDamage);
+    }
+
+    // CR 603.3, 201.5a. At four seats the search bot answers in a copy of the game, for each trigger by the Grothama it
+    // names: never its own side's, and another player's when the fight kills it.
+    [Theory]
+    [InlineData("Typhoid Rats", true)]
+    [InlineData("Grizzly Bears", false)]
+    public async Task ASearchBotAnswersEachTriggerByTheGrothamaItNames(string attacker, bool fights)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(312));
+        using var game = FourSeats();
+        var (alice, bob, carol) = (game.Players[0], game.Players[1], game.Players[2]);
+        var own = Put(game, alice);
+        var theirs = Put(game, bob);
+        var bearer = Put(game, alice, attacker);
+        Attack(game, bearer, carol);
+        Assert.Equal(2, Stacked(game).Length);
+
+        var copy = SandboxGame.From(game.Players, new GameRandom(3), seat => new SearchAgent(seat),
+            liveStack: game.Services.Stack, cardRepo: Majik.Core.CardData.EmbeddedCardRepository.Shared);
+        using (copy.Driver.Open())
+            for (var round = 0; round < 8 && copy.Game.Services.Stack.Count > 0; round++)
+                await copy.Driver.PriorityRoundAsync();
+
+        Assert.Equal(0, copy.Game.Services.Stack.Count);
+        Assert.Equal(ZoneType.Battlefield, ((Permanent)copy.State.CardMap[own.InstanceId]).Zone);
+        Assert.Equal(0, ((Permanent)copy.State.CardMap[own.InstanceId]).MarkedDamage);
+        Assert.Equal(fights ? ZoneType.Graveyard : ZoneType.Battlefield, ((Permanent)copy.State.CardMap[theirs.InstanceId]).Zone);
+        Assert.Equal(fights ? ZoneType.Graveyard : ZoneType.Battlefield, ((Permanent)copy.State.CardMap[bearer.InstanceId]).Zone);
+    }
+
+    // CR 201.5a. A save is a command log. With a Grothama on each side, saved with both granted triggers on the stack and
+    // again with the question open, each restored game plays to the same end and the same Grothama takes the damage.
+    // Nothing here can be taken back: no prompt offers it (CR 732.1 reverses only a cast or an activation).
+    [Fact]
+    public async Task ASaveWithTwoGrothamasPlaysOnToTheSameEnd()
+    {
+        var table = Position();
+        using var facade = table.Facade;
+        GameSnapshot? triggered = null, offered = null;
+        var damaged = Recorded(facade);
+        table.Observe = prompt =>
+        {
+            if ((facade.LiveStack.CurrentlyResolving ?? facade.LiveStack.Top) is not TriggeredAbility top) return;
+            if (!prompt.ExpectedKinds.Contains(nameof(ChooseYesNoCommand)))
+            {
+                if (facade.LiveStack.Count == 2) triggered ??= Save(prompt);
+            }
+            else if (table.YesNoAnswer = FightsBobs(facade, top)) offered ??= Save(prompt);
+
+            GameSnapshot Save(PromptDto open)
+            {
+                Assert.DoesNotContain(nameof(CancelCastCommand), open.ExpectedKinds);
+                return JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(facade.SaveSnapshot()))!;
+            }
+        };
+        table.AttackAnswer = prompt => prompt.PlayerId == table.Alice.Id && table.Alice.Zones.Battlefield.CardsView
+            .SingleOrDefault(card => card.Name == "Grizzly Bears") is { } bears
+                ? new([new(bears.InstanceId, table.Bob.Id)])
+                : null;
+
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(triggered);
+        Assert.NotNull(offered);
+        Assert.Equal(["Bob's Grothama, All-Devouring 2"], damaged.Where(hit => hit.Contains(Grothama, StringComparison.Ordinal)));
+        var end = End(facade);
+
+        foreach (var saved in new[] { triggered!, offered! })
+        {
+            var prompts = new List<PromptDto>();
+            using var replay = await GameFacade.FromSnapshot(saved, () => Position().Facade,
+                onFacadeCreated: restored => restored.SubscribePrompts(prompt => { lock (prompts) prompts.Add(prompt); }))
+                .WaitAsync(HangGuard.Bound);
+            var replayed = Recorded(replay);
+            var run = replay.FullGameTask!;
+            PromptDto? open;
+            lock (prompts) open = prompts[^1];
+            while (!run.IsCompleted)
+            {
+                GameCommand answer = open.ExpectedKinds.Contains(nameof(ChooseYesNoCommand))
+                    ? new ChooseYesNoCommand(FightsBobs(replay, (TriggeredAbility)replay.LiveStack.CurrentlyResolving!))
+                    : SnapshotReplayTests.NextCommand(replay, open);
+                await replay.SubmitAsync(answer with { PlayerId = open.PlayerId }).WaitAsync(HangGuard.Bound);
+                lock (prompts) open = prompts[^1];
+            }
+            await run.WaitAsync(HangGuard.Bound);
+
+            Assert.Equal(damaged, replayed);
+            Assert.Equal(end, End(replay));
+        }
+
+        static LiveTable Position()
+        {
+            var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", Grothama]), new Seat(Battlefield: [Grothama]));
+            table.KeepOpeningHands = true;
+            return table;
+        }
+
+        static bool FightsBobs(GameFacade game, TriggeredAbility firing) =>
+            GranterOf(firing) == ((Permanent)game.Seats[1].Zones.Battlefield.CardsView.Single(card => card.Name == Grothama)).Ref;
+
+        static List<string> Recorded(GameFacade game)
+        {
+            var hits = new List<string>();
+            game.EventBus.Subscribe<DamageDealtEvent>(hit =>
+                hits.Add($"{hit.TargetCard?.Controller?.Name}'s {hit.TargetCard?.Name} {hit.Amount}"));
+            return hits;
+        }
+
+        static string End(GameFacade game) => StateFingerprint.Of(game.Seats, game.LiveStack,
+            game.Game.Services.Triggers.PendingCount, includeStackIdentity: true);
     }
 }

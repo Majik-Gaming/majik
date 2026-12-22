@@ -18,7 +18,9 @@ internal static class TriggeredAbilityDefCases
         internal static readonly CopyReading OwnTriggeredAbilities = new("its own triggered abilities",
             (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
                 .Where(ability => (ability.KeywordName is null || ability.Program is TriggerProgram.FrameProgram)
-                    && ReferenceEquals(ability.Source, copy))
+                    && ReferenceEquals(ability.Source, copy)
+                    // CR 201.5a: an ability that names its granter was given by another object.
+                    && (ability.Program as TriggerProgram.FrameProgram)?.Granter is null)
                 .Select(FrameOf));
 
         protected override Shown<BuiltAbility> Built(TriggeredAbilityDef frame) =>

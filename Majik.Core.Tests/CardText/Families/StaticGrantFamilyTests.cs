@@ -94,6 +94,22 @@ public sealed class StaticGrantFamilyTests
         QuotedAbility.UsesGranterAsPrinted("fights it", ignores).Should().BeTrue();
     }
 
+    // The reader refuses the same way. No phrase today reads a marked quote and drops the mark, so the refusal is asked
+    // of the step the reading goes through, with a frame made by hand.
+    [Fact]
+    public void TheReaderGivesNoAbilityThatLosesOrInventsItsGranter()
+    {
+        var uses = new TriggeredAbilityDef(new TriggerDef.AttacksSelf(), new EffectDef.FightGranter()) { Optional = true };
+        var ignores = new TriggeredAbilityDef(new TriggerDef.AttacksSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)));
+        var named = "fight " + QuotedAbility.GranterMark;
+
+        StaticGrantFamily.Granted(named, uses).Should().BeSameAs(uses);
+        StaticGrantFamily.Granted(named, ignores).Should().BeNull();
+        StaticGrantFamily.Granted("fight it", uses).Should().BeNull();
+        StaticGrantFamily.Granted("fight it", ignores).Should().BeSameAs(ignores);
+        StaticGrantFamily.Granted("fight it", null).Should().BeNull();
+    }
+
     private const string Warden = "Fixture Warden, the Hungry";
 
     private static LineReading? ReadGranter(string quote)
