@@ -149,7 +149,9 @@ public class ManaAbilityActivator
         var order = ManaEventGraph.ChooseOrder(player, orders, choices, source, false);
         if (player.HasLost) return null;
         mana = ManaEventGraph.Commit(player, ability.Source, orders[order]);
-        player.DepositMana(mana, source, ManaDuration.Step, ability.SpendRestriction, ability.Rider, snow);
+        // Read after the cost: a source that left is read as it last existed (CR 608.2h).
+        player.DepositMana(mana, source, ManaDuration.Step, ability.SpendRestriction, ability.Rider, snow,
+            ManaUnit.IsTreasureSource(ability.Source, source));
         libraryTopSight.Dispose();
         var firings = TriggeredMana.ForProduction(ability, player, mana, triggers);
         eventBus?.Publish(new ManaAbilityActivatedEvent(ability, player, mana));
@@ -162,7 +164,7 @@ public class ManaAbilityActivator
     internal static IReadOnlyList<Majik.Core.Mana.ManaUnit> UnitsOf(IManaAbility ability, ManaCost produced)
     {
         return ManaUnit.Of(produced, ManaUnit.SourceOf(ability), ManaDuration.Step, ability.SpendRestriction, ability.Rider,
-            ManaUnit.IsSnowSource(ability));
+            ManaUnit.IsSnowSource(ability), ManaUnit.IsTreasureSource(ability));
     }
 
     /// <summary>

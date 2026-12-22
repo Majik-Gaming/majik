@@ -1359,3 +1359,6 @@ Majik.Bot/BotPlayerAgent.cs	Majik.Bot.Tests	class	BotVotesTests	-	Project 348769
 Majik.Core/Keywords/VoteAction.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
 Majik.Core/Players/Agents/ChoiceRequest.cs	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
 Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keywords.VoteGuardTests	-	Project 348769476: the public vote
+Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/Mana/ManaSpent.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
