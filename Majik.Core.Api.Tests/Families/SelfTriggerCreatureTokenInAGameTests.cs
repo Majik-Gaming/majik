@@ -7,6 +7,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
@@ -15,6 +16,7 @@ using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -289,6 +291,23 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
     {
         var card = new CardEntity { Name = "Probe", TypeLine = "Creature", OracleText = text };
         Assert.Null(new TriggeredLineFamily().Read(card, text));
+    }
+
+    // The readers make none of these today; the partition claims none if one ever does.
+    [Fact]
+    public void AFrameTheseGamesDoNotPlayIsNotProved()
+    {
+        var made = new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(3), 1, 1, ManaColor.Red,
+            Seq.Of(CardSubtype.Goblin), default);
+        TriggeredAbilityDef Entry(EffectDef effect) => new(new TriggerDef.EntersSelf("this creature"), effect);
+
+        Assert.True(SelfTriggerCreatureTokenPartition.Matches(Entry(made)));
+        Assert.False(SelfTriggerCreatureTokenPartition.Matches(Entry(made with { Count = new QuantityDef.Fixed(11) })));
+        Assert.False(SelfTriggerCreatureTokenPartition.Matches(Entry(made) with { Optional = true }));
+        Assert.False(SelfTriggerCreatureTokenPartition.Matches(Entry(made with
+        {
+            Abilities = Seq.Of<FrameDef>(Entry(made)),
+        })));
     }
 
     // Lines the older proofs of the family read keep their partition, and the Spider of an entry has the reach of its own.
