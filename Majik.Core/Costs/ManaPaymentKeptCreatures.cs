@@ -7,14 +7,18 @@ using Majik.Core.ValueObjects;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 601.2g — a creature tapped for mana cannot attack or block while it stays
+/// CR 601.2g â€” a creature tapped for mana cannot attack or block while it stays
 /// tapped, so a payment that will be made or shown taps other sources first
 /// (<see cref="CreatureRank"/>). The search and its ranking are not changed: a
-/// selection that already pays is replaced by the same search's answer without one
-/// of its creatures, and only where nothing else is given up.
+/// selection that already pays is replaced by the same search's answer with the
+/// sources in rank order, and only where nothing else is given up.
 /// </summary>
 public sealed partial class ManaPaymentResolver
 {
+    /// <summary>A selection that took more states than this to find stands as it is: asking again would cost
+    /// as much again, and keeping it costs a creature, never a payment.</summary>
+    private const int PreferenceStates = 512;
+
     private List<IManaAbility> KeepCreatures(Player payer,
         IReadOnlyList<(ICard Card, IReadOnlyList<IManaAbility> Abilities)> candidates, List<IManaAbility> selection,
         ManaSpendContext? spend,
@@ -25,28 +29,32 @@ public sealed partial class ManaPaymentResolver
 
         var ranks = candidates.ToDictionary(c => c.Card, c => CreatureRank(c.Card, payer),
             (IEqualityComparer<ICard>)ReferenceEqualityComparer.Instance);
+        var spare = Spare(selection);
+        if (!selection.Exists(a => ranks[(ICard)a.Source] > spare)) return selection;
+
+        // One search with the lowest rank first: among payments of as few sources it finds the one that taps those.
+        var ordered = candidates.OrderBy(c => ranks[c.Card]).ToList();
         var first = selection;
-        var without = new HashSet<ICard>(ReferenceEqualityComparer.Instance);
-        while (true)
+        Take(select(ordered));
+        // The search takes the fewest sources, and tries a source whose output reads the board in its own order. So
+        // also ask without every creature above each rank, lowest first: one search for a rank, not one a creature.
+        foreach (var limit in ranks.Values.Distinct().Order())
         {
-            var used = selection.Select(a => (ICard)a.Source).Distinct<ICard>(ReferenceEqualityComparer.Instance).ToList();
-            var spare = candidates.Where(c => !without.Contains(c.Card) && !used.Contains(c.Card, ReferenceEqualityComparer.Instance))
-                .Select(c => ranks[c.Card]).DefaultIfEmpty(int.MaxValue).Min();
-            // Equal creatures give equal answers: one of them is asked about.
-            var asked = new HashSet<(string, int)>();
-            List<IManaAbility>? better = null;
-            foreach (var creature in used.Where(card => ranks[card] > spare).OrderByDescending(card => ranks[card]))
-            {
-                if (!asked.Add((creature.Name, ranks[creature]))) continue;
-                var rest = candidates.Where(c => !without.Contains(c.Card) && !ReferenceEquals(c.Card, creature)).ToList();
-                if (select(rest) is not { } other || Tapped(other, ranks).CompareTo(Tapped(selection, ranks)) >= 0
-                    || !GivesUpNothing(candidates, first, other, spend)) continue;
-                better = other;
-                without.Add(creature);
-                break;
-            }
-            if (better is null) return selection;
-            selection = better;
+            if (limit >= selection.Max(a => ranks[(ICard)a.Source])) break;
+            if (Take(select(ordered.Where(c => ranks[c.Card] <= limit).ToList()))) break;
+        }
+        return selection;
+
+        // The lowest rank of a source the selection does not use.
+        int Spare(List<IManaAbility> used) => candidates.Where(c => !used.Exists(a => ReferenceEquals(a.Source, c.Card)))
+            .Select(c => ranks[c.Card]).DefaultIfEmpty(int.MaxValue).Min();
+
+        bool Take(List<IManaAbility>? other)
+        {
+            if (other is null || Tapped(other, ranks).CompareTo(Tapped(selection, ranks)) >= 0
+                || !GivesUpNothing(candidates, first, other, spend)) return false;
+            selection = other;
+            return true;
         }
     }
 
@@ -74,7 +82,7 @@ public sealed partial class ManaPaymentResolver
         int Left(List<IManaAbility> steps, ManaColor color) => candidates.Count(c =>
             !steps.Exists(a => ReferenceEquals(a.Source, c.Card))
             && c.Abilities.Any(a => ProjectedManaAbility.UnitsOf(a).Any(u => u.Color == color && u.Restriction is null)));
-        // CR 105.1 � the five colors.
+        // CR 105.1 — the five colors.
         return ManaTypes.Where(type => type != ManaColor.Colorless).All(color => Left(other, color) >= Left(first, color));
     }
 }

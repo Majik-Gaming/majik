@@ -123,6 +123,22 @@ public sealed class AutoPayKeepsCreaturesInAGameTests
         elves.IsTapped.Should().BeFalse();
     }
 
+    // Fewest sources would tap the one creature that makes two; two lands pay instead.
+    [Fact]
+    public async Task TwoLandsPayRatherThanACreatureThatMakesTwo()
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        var myr = Ready(game, you, "Palladium Myr");
+        var wastes = new[] { (Permanent)game.Place(you, "Wastes"), (Permanent)game.Place(you, "Wastes") };
+        game.SetTurn(you);
+
+        await Cast(game, you, "Mind Stone");
+
+        myr.IsTapped.Should().BeFalse();
+        wastes.Should().OnlyContain(land => land.IsTapped);
+    }
+
     // CR 601.2g — keeping a creature never costs a sacrifice the payment did not already make.
     [Fact]
     public void KeepingACreatureSacrificesNoTreasure()

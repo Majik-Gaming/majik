@@ -390,9 +390,10 @@ public sealed partial class ManaPaymentResolver
         // (It used to take the sources in battlefield order: Sunbaked Canyon's
         // life before a Mountain; and then any costed set: Ash Zealot's {R}{R}
         // with Canyon, Mana Confluence and a Mountain paid 2 life, not 1.)
+        var searched = SearchStatesTotal;
         var steps = Select();
         if (steps == null) return false;
-        if (keepCreatures) steps = KeepCreatures(payer, candidates, steps, spend, Select);
+        if (keepCreatures && SearchStatesTotal - searched <= PreferenceStates) steps = KeepCreatures(payer, candidates, steps, spend, Select);
         payment = new SourceChoice(steps.Select(a => (ICard)a.Source).ToArray()) { Steps = steps };
         return true;
 
