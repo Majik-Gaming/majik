@@ -111,6 +111,47 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
         }
     }
 
+    // CR 601.2g: a bot's own choice of sources, not a payment the player named. A source that is sacrificed
+    // makes one mana or two of a color, and the choice does not try the one where the two does all it does.
+    [Theory]
+    // With a check land: its second color unmet, or met by a Swamp.
+    [InlineData("goldspan", true, false)]
+    [InlineData("goldspan", false, true)]
+    [InlineData("goldspan", true, true)]
+    [InlineData("talent", true, true)]
+    [InlineData("goldspan", true, true, "Bleachbone Verge")]
+    [InlineData("talent", true, true, "Bleachbone Verge", "Swamp")]
+    public async Task ABotsChoiceOfSourcesStaysBounded(string grantor, bool glitters, bool filter, params string[] extra)
+    {
+        foreach (var lands in new[] { 8, 20 })
+            foreach (var treasures in new[] { 7, 10, 15 })
+            {
+                using var game = await Board(grantor, glitters, lands, treasures);
+                if (filter) game.Place(game.Alice, "Boros Signet");
+                foreach (var name in extra) game.Place(game.Alice, name);
+                var maximum = lands + 2 * treasures + (glitters ? 2 : 0) + (filter ? 1 : 0) + extra.Length;
+                var context = PaymentContext.For(game.Alice);
+
+                ManaPaymentResolver.ResetSearchStates();
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                IReadOnlyList<ICard>? sources;
+                using (ManaPaymentResolver.WithStateCap(128 * lands + 1))
+                    sources = context.Search.SelectSourcesAllowing(game.Alice, ManaCost.Parse($"{{{maximum - 1}}}G"),
+                        BotManaPolicy.MadeToBeSpent);
+                var states = ManaPaymentResolver.SearchStatesTotal;
+                output.WriteLine($"{grantor} {glitters} {filter} [{string.Join(", ", extra)}]: {lands} lands, {treasures} Treasures: {states} states, "
+                    + $"{(GC.GetAllocatedBytesForCurrentThread() - before) >> 20} MB");
+
+                Assert.True(states <= 128 * lands, $"Visited {states} states on {lands} lands and {treasures} Treasures.");
+                Assert.Equal(treasures, sources!.Count(card => card.Name == "Treasure"));
+
+                // The sources chosen pay: the payment a bot then makes names each one.
+                if (treasures != 7) continue;
+                var request = TestPayments.Request(game.Alice, $"{maximum - 1}G");
+                Assert.Null(Payment.Validate(request.Cost, request.PlanFrom(sources!), request.Context).Problem);
+            }
+    }
+
     private static async Task<TestGame> Board(string grantor, bool glitters, int lands, int treasures)
     {
         var game = new TestGame();

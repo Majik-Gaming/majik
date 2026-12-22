@@ -44,6 +44,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         TriggerDef.EntersSelf t => t.PrintedReference,
         TriggerDef.DiesSelf t => t.PrintedReference,
+        TriggerDef.LeavesSelf t => t.PrintedReference,
         TriggerDef.AttacksSelf t => t.PrintedReference,
         TriggerDef.DamageReceivedSelf t => t.PrintedReference,
         TriggerDef.EntersOrDiesSelf t => t.PrintedReference,
@@ -114,6 +115,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
     {
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})",
+        TriggerDef.LeavesSelf t => $"new TriggerDef.LeavesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DamageReceivedSelf t => $"new TriggerDef.DamageReceivedSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf { While: null } t => $"new TriggerDef.AttacksSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.AttacksSelf t => writer.Condition(t.While!) is { } qualification

@@ -96,9 +96,12 @@ public sealed class ManaPaymentExchangeableTokenTests
 
     // CR 613.1f. Each Treasure has the same two grants from the same sources, so which one left says nothing.
     [Theory]
-    [InlineData("Goldspan Dragon")]
-    [InlineData("Goldspan Dragon", "Goldspan Dragon")]
-    public void TreasuresWithEqualGrantsAreCounted(params string[] grantors)
+    [InlineData(true, "Goldspan Dragon")]
+    [InlineData(true, "Goldspan Dragon", "Goldspan Dragon")]
+    // As a bot chooses: the outputs another output of the Treasure covers are not tried.
+    [InlineData(false, "Goldspan Dragon")]
+    [InlineData(false, "Goldspan Dragon", "Goldspan Dragon")]
+    public void TreasuresWithEqualGrantsAreCounted(bool everyOutput, params string[] grantors)
     {
         using var game = MarkBoard(out _);
         Treasures(game, 2);
@@ -108,11 +111,13 @@ public sealed class ManaPaymentExchangeableTokenTests
         var (before, each) = Choose(byIdentity: false);
         sources.Should().NotBeNull();
         sources!.Count(card => card.Name == "Treasure").Should().Be(before!.Count(card => card.Name == "Treasure"));
-        counted.Should().BeLessThan(each / 4);
+        // Fewer outputs leave less to gain: 71 states against 210.
+        counted.Should().BeLessThan(everyOutput ? each / 4 : each / 2);
 
         (IReadOnlyList<ICard>?, long) Choose(bool byIdentity)
         {
             using var off = byIdentity ? null : ManaPaymentResolver.WithoutTokenIdentity();
+            using var every = everyOutput ? ManaPaymentResolver.WithCoveredOutputs() : null;
             ManaPaymentResolver.ResetSearchStates();
             var chosen = PaymentContext.For(game.Alice).Search.SelectSourcesAllowing(
                 game.Alice, ManaCost.Parse("{9}{G}{G}"), BotManaPolicy.MadeToBeSpent);
