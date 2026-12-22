@@ -93,6 +93,33 @@ public sealed class ManaPaymentExchangeableTokenTests
         counted.Should().BeLessThan(each);
     }
 
+    // CR 613.1f. Each Treasure has the same two grants from the same sources, so which one left says nothing.
+    [Theory]
+    [InlineData("Goldspan Dragon")]
+    [InlineData("Goldspan Dragon", "Goldspan Dragon")]
+    public void TreasuresWithEqualGrantsAreCounted(params string[] grantors)
+    {
+        using var game = MarkBoard(out _);
+        Treasures(game, 2);
+        foreach (var grantor in grantors) game.Enter(game.Alice, grantor);
+        var (payable, counted) = Ask(game, "{9}{G}{G}");
+        var (before, each) = Ask(game, "{9}{G}{G}", byIdentity: false);
+        (payable, before).Should().Be((true, true));
+        counted.Should().BeLessThan(each / 4);
+    }
+
+    // A grant that does not say which source and definition it came from is not exchanged.
+    [Fact]
+    public void TreasuresWithAGrantThatCannotBeIdentifiedAreSearchedOneByOne()
+    {
+        using var game = MarkBoard(out _);
+        var source = (Permanent)game.Place(game.Alice, new Artifact("Lender", ""));
+        game.Services.Effects.Register(AbilityEffects.PermanentsHave(source, ObjectFilter.Is(CardSubtype.Treasure),
+            GrantedAbility.Activated("{T}: Add {C}.", bearer => new ManaAbility(bearer, game.Alice, ManaCost.Parse("C")))));
+
+        Ask(game, "{4}{G}{G}").Should().Be(Ask(game, "{4}{G}{G}", byIdentity: false));
+    }
+
     // Two Treasures, a creature whose power counts artifacts, and a source that reads it.
     private static TestGame MarkBoard(out Permanent[] treasures)
     {

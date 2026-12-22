@@ -16,6 +16,8 @@ public sealed class CounteredCreatureManaFamily : WholeLineFamily, IAbilitySourc
     private static readonly ObjectFilter Recipients =
         ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.HasCounters();
 
+    private static StaticTapManaGrant Grant(CostSymbol symbol) => new(Recipients, new TapManaDef(Seq.Of(symbol.ToString())));
+
     public CounteredCreatureManaFamily() : base(FamilyName, "CR 122.1", "CR 302.6", "CR 605.1a", "CR 611.3a", "CR 613.1f") =>
         Info = Info with { Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349037919" };
 
@@ -37,14 +39,15 @@ public sealed class CounteredCreatureManaFamily : WholeLineFamily, IAbilitySourc
             ? Begins + reading.Parameters + Ends : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) => PrintLine(reading) is not null
-        && Takes(reading.Parameters, out var cost) ? Seq.Of<AbilityDef>(new StaticTapManaGrant(Recipients, cost.Color)) : null;
+        && Takes(reading.Parameters, out var cost) ? Seq.Of<AbilityDef>(Grant(cost)) : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is not StaticTapManaGrant grant || grant.Affected != Recipients) return null;
+        if (ability is not StaticTapManaGrant { Granted.Outputs: [var symbol] } grant
+            || !Takes(symbol, out var cost) || grant != Grant(cost)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         return writer.Filter(grant.Affected) is not { } filter ? null : AbilitySourceCall.Needing(
-            $"WithAbility(new StaticTapManaGrant({filter}, ManaColor.{grant.Color}))",
-            ["Majik.Core.Cards.Types", "Majik.Core.ValueObjects", .. writer.Namespaces]);
+            $"WithAbility(new StaticTapManaGrant({filter}, new TapManaDef(Seq.Of({DefinitionLiterals.Literal(symbol)}))))",
+            ["Majik.Core.Cards.Types", .. writer.Namespaces]);
     }
 }

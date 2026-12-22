@@ -85,10 +85,6 @@ public sealed partial class ManaPaymentResolver
                 changes, exactAbilities: true, haste: true, departures: departures, counterWrites: counterWrites);
             var passiveDepartures = departures.All(card => card is Permanent permanent
                 && permanent.Abilities.All(ability => ability is IManaAbility or ITriggeredAbility and not TriggeredManaAbility));
-            var fixedStatics = fixedTypes && passiveDepartures && (departures.Count == 0 || game.Players
-                .SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
-                .All(card => card.Abilities.OfType<TreasureManaModifierStaticAbility>()
-                    .All(modifier => ReferenceEquals(modifier.Source, card))));
             var stableDeposits = !game.Services.Replacements.Has<ManaAddition>()
                 && !game.Services.Effects.ManaTriggerRegistrationMayChange(payer, departures, changes)
                 && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(game.Players);
@@ -105,8 +101,8 @@ public sealed partial class ManaPaymentResolver
                         && FixedSelection(selection, source, ManaPaymentState.CreaturePowerCondition(step) is not null)
                         || reflected && condition.From == ManaReadFrom.CouldProduce))
                     proof._conditions.Add(condition, condition.Live());
-                if (stableDeposits && ability.OutputRead is { } output && (output.ReadsStaticAbilityPresence && fixedStatics
-                    || output.BoardSelection is { } selected && FixedSelection(selected, source)))
+                if (stableDeposits && ability.OutputRead is { BoardSelection: { } selected } output
+                    && FixedSelection(selected, source))
                     proof._outputs.Add(output);
                 if (!stableDeposits || ability.PostCostOutput is not { HasFixedInputs: true } postCost
                     || source.Zone != Zones.ZoneType.Battlefield || proof._boundedPostCostOutputs.Contains(postCost))

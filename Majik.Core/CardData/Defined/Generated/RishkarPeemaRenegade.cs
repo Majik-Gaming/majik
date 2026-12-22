@@ -19,5 +19,5 @@ public static partial class RishkarPeemaRenegade
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(),
             new EffectDef.PutCounters(new Affected.Target(0, Distributive: true), CounterType.PlusOnePlusOne, 1),
             Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Is(CardType.Creature)), 0, 2, new TargetRules())))))
-        .WithAbility(new StaticTapManaGrant(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl) & ObjectFilter.HasCounters()), ManaColor.Green));
+        .WithAbility(new StaticTapManaGrant(((ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl) & ObjectFilter.HasCounters()), new TapManaDef(Seq.Of("{G}"))));
 }
