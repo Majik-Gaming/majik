@@ -76,7 +76,7 @@ def table_checks(rows, projects):
     check(not errors, "the always-run bounds:\n  " + "\n  ".join(errors))
     for r in always:
         starts = sorted({m for path in index.classes.get((r.project, r.target), []) for m in ct.GAME_START.findall(index.texts[path])})
-        check(not starts, f"{ct.TABLE}:{r.line}: @always {r.target} builds a game ({', '.join(starts)}); select it by path")
+        check(not starts, f"{r.source}:{r.line}: @always {r.target} builds a game ({', '.join(starts)}); select it by path")
     print(f"table: {len(rows)} rows; @always {len(always)} classes, {total:.1f} s recorded "
           f"(limit {ct.ALWAYS_TOTAL_LIMIT:.0f}); largest {max(r.seconds for r in always):.1f} s")
 
@@ -760,19 +760,125 @@ def launcher_checks(repo):
           f"a pasted line reaches the wrapper unchanged with one --filter argument ({run.stderr!r})")
 
 
+# ---- 5. the row files and the frozen old table ---------------------------------------
+
+
+def old_table_check():
+    """A pull request that still adds rows to the old table is told where they go. It fails in the
+    pull request's own run only: a queue entry or main already approved is not thrown out."""
+    base = os.environ.get("MAJIK_RATCHET_BASE")
+    if not base:
+        found = git_ok("merge-base", ct.DEFAULT_BASE, "HEAD")
+        base = found.stdout.decode().strip() if found.returncode == 0 else ""
+    if not base or not have(base):
+        print(f"note: no base commit; rows added to {ct.TABLE} are not checked")
+        return
+    added = ct.added_rows(ROOT, base)
+    if not added:
+        return
+    if os.environ.get("GITHUB_EVENT_NAME") in ("merge_group", "push"):
+        print(f"::warning::{ct.moved_message(len(added))}")
+    else:
+        check(False, ct.moved_message(len(added)) + "\n  " + "\n  ".join(added[:10]))
+
+
+def row_line(source, target="Zones.ZoneTests", seconds="2"):
+    return tsv(source, "Majik.Core.Tests", "class", target, seconds, "#9 row files")
+
+
+def row_file_checks():
+    with tempfile.TemporaryDirectory() as tmp:
+        repo = make_repo(tmp)
+        root = repo.root
+        folder = ct.ROWS_DIR
+
+        def rows_now():
+            return ct.read_rows(root, ct.test_projects(root))
+
+        # Two branches add rows for different sources: a plain merge, no driver, no attributes.
+        for branch, source in (("tooling/One", "Majik.Core/Costs/One.cs"), ("tooling/two", "Majik.Core/Costs/Two.cs")):
+            repo.git("checkout", "-q", "-b", branch, "main")
+            write(root, ct.TABLE, MINI_TABLE + row_line(source) + "\n")
+            status = ct.move_rows(root, out=io.StringIO())
+            name = ct.row_file_name(branch)
+            check(status == 0 and (root / ct.TABLE).read_bytes() == MINI_TABLE.encode(),
+                  f"--move-rows puts the old table back as main has it ({branch})")
+            check(ct.data_lines((root / folder / name).read_text()) == [row_line(source)],
+                  f"--move-rows writes the row to {folder}/{name}")
+            repo.commit(branch)
+        merged = subprocess.run(["git", "-C", str(root), "merge-tree", "--write-tree", "--messages", "tooling/One", "tooling/two"],
+                                capture_output=True, text=True, env=repo.env, stdin=subprocess.DEVNULL)
+        check(merged.returncode == 0, f"two branches with rows for different sources merge with no driver ({merged.stdout})")
+        repo.git("merge", "-q", "--no-edit", "tooling/One")
+        rows, errors, notes, _ = rows_now()
+        check(not errors and not notes and {"Majik.Core/Costs/One.cs", "Majik.Core/Costs/Two.cs"} <= {r.path for r in rows},
+              f"both rows are read after the merge ({errors})")
+        check(ct.move_rows(root, "main", out=io.StringIO()) == 0 and not repo.git("status", "--porcelain").strip(),
+              "--move-rows with nothing to move changes nothing")
+
+        # An old branch: rows and a comment appended, one frozen row removed; main has moved on.
+        repo.git("checkout", "-q", "-b", "old", "main")
+        frozen = tsv("Majik.Core/Costs/Pay.cs", "Majik.Core.Tests", "class", "Costs.PayTests", "3", "#2 pay")
+        write(root, ct.TABLE, MINI_TABLE.replace(frozen + "\n", "") + "# why\n" + row_line("Majik.Core/Costs/Old.cs") + "\n")
+        repo.commit("old branch")
+        repo.git("checkout", "-q", "main")
+        write(root, ct.TABLE, MINI_TABLE.replace("# test table\n", "# test table, frozen\n"))
+        repo.commit("main moves on")
+        repo.git("update-ref", "refs/remotes/origin/main", "HEAD")
+        repo.git("checkout", "-q", "old")
+        status = 0
+        try:
+            ct.move_rows(root, "main", out=io.StringIO())
+        except ct.Problem as problem:
+            status = problem.code
+        check(status == 2 and not repo.git("status", "--porcelain").strip(), "--move-rows refuses a commit not yet merged")
+        check(len(ct.added_rows(root, repo.git("merge-base", "main", "HEAD").strip())) == 1, "the added row is seen")
+        repo.git("merge", "-q", "--no-commit", "--no-ff", "main")
+        ct.move_rows(root, name="old", out=io.StringIO())
+        check((root / ct.TABLE).read_text() == MINI_TABLE.replace("# test table\n", "# test table, frozen\n").replace(frozen + "\n", ""),
+              "during a merge the old table is main's, less the row the branch removed")
+        check((root / folder / "old.tsv").read_text() == "# why\n" + row_line("Majik.Core/Costs/Old.cs") + "\n",
+              "the moved row keeps its comment")
+        repo.git("add", "-A")
+        repo.git("commit", "-q", "-m", "merged")
+
+        # Order and duplicates: the same row in two files is one row, with the larger seconds.
+        write(root, f"{folder}/a.tsv", row_line("Majik.Core/Costs/Dup.cs", seconds="2") + "\n")
+        write(root, f"{folder}/b.tsv", row_line("Majik.Core/Costs/Dup.cs", seconds="5") + "\n")
+        rows, errors, notes, _ = rows_now()
+        dup = [r for r in rows if r.path == "Majik.Core/Costs/Dup.cs"]
+        check(not errors and len(dup) == 1 and dup[0].seconds == 5 and len(notes) == 1,
+              f"a row in two files is one row, reported ({errors}, {notes})")
+        write(root, f"{folder}/{ct.ROWS_README}", "not rows\n")
+        check(not rows_now()[1], "the folder's README is not read")
+        for what, name, text, expected in (
+                ("a file that is no .tsv", "c.txt", "x\n", "not a row file"),
+                ("an upper-case name", "C.tsv", row_line("a/b") + "\n", "not a row file"),
+                ("a malformed row", "c.tsv", "a\tb\n", "columns"),
+                ("an empty row file", "c.tsv", "# nothing\n", "no rows")):
+            path = write(root, f"{folder}/{name}", text)
+            write(root, "Majik.Core/Zones/Zone.cs", "class Z9 {}\n")
+            status, out, err = repo.run()
+            check(status == 1 and out == "" and expected in err and name in err, f"{what} fails loudly ({status}, {err!r})")
+            path.unlink()
+        (root / folder / "sub.tsv").mkdir()
+        check(any("sub.tsv" in e for e in rows_now()[1]), "a folder inside the folder fails loudly")
+
+
 # ---- the whole -------------------------------------------------------------------------
 
 
 def self_test():
     projects = ct.test_projects(ROOT)
-    text = ct.read_text(ROOT / ct.TABLE)
-    if text is None:
-        print(f"{ct.TABLE} is missing")
-        return 1
-    rows, errors = ct.parse_table(text, projects)
+    rows, errors, notes, found = ct.read_rows(ROOT, projects)
+    if not found:
+        errors = [f"{ct.TABLE} is missing"]
     if errors:
         print("\n".join(errors))
         return 1
+    for note in notes:
+        print(f"note: {note}")
+    old_table_check()
     table_checks(rows, projects)
     parse_cases()
     budget_cases()
@@ -781,6 +887,7 @@ def self_test():
     fixture_file_cases()
     fixture_checks(rows)
     repo_checks(rows)
+    row_file_checks()
     if failures:
         print(f"\n{len(failures)} of {checks} checks failed")
         return 1
@@ -799,7 +906,7 @@ def new_fixture(name, pr, base, head):
         shas.append(done.stdout.decode().strip())
     raw = git_ok("diff", "--no-renames", "--name-only", "-z", *shas, "--").stdout
     paths = sorted(p.decode("utf-8", "surrogateescape") for p in raw.split(b"\0") if p)
-    rows, errors = ct.parse_table(ct.read_text(ROOT / ct.TABLE), ct.test_projects(ROOT))
+    rows, errors, _, _ = ct.read_rows(ROOT, ct.test_projects(ROOT))
     if errors:
         print("\n".join(errors), file=sys.stderr)
         return 1

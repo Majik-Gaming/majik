@@ -21,6 +21,6 @@ A head that went red in CI on a test the selection did not name:
 1. `git fetch origin refs/pull/<N>/head`, then
    `python3 scripts/covering-tests-selftest.py --new-fixture <name> <N> <merge base> <failing head>`
    prints the entry. Save that entry as `scripts/covering-tests-fixtures/<name>.json`, then fill in `expect` (project, class, failing methods, `via`) and the CI run's number in `run`. Run the self-test to reproduce the missing selection row.
-2. Add the narrowest reusable row to `tools/covering-tests.tsv` (a path glob, the class, its seconds, the pull request as
+2. Add the narrowest reusable row to your branch's file in `tools/covering-tests/` (a path glob, the class, its seconds, the pull request as
    evidence), set `via` to `path`, and run the self-test again.
 3. A test no path reaches stays `none` with the reason in `note`; do not add an unrelated test to `@always`.

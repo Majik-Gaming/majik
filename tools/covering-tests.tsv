@@ -1,6 +1,8 @@
 # Which tests cover a diff (Majik-Gaming/majik#6171). Read by tools/covering-tests.sh; checked by
 # `python3 scripts/covering-tests.py --self-test`, which CI runs. How to change it: tools/README.md.
 #
+# FROZEN: add no rows to this file. A new row goes in a file of tools/covering-tests/ named for your
+# branch; `tools/covering-tests.sh --move-rows` moves rows you added here. Removing a stale row is fine.
 # One selector per line, tab-separated, LF, blank lines and # lines ignored:
 #   path      @always, or a repo-relative, case-sensitive glob: * and ? within a segment, ** a whole
 #             segment standing for zero or more segments. A diff that has any changed path at all selects every @always row.
@@ -15,8 +17,9 @@
 #
 # @always holds cheap source, syntax, assembly and inventory scans with no game in them.
 # Mixed scan and game classes and focused behaviour are selected by path.
-# A new miss (a head that went red in CI on a test the selection did not name) is added as a row with its pull request
-# and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
+# A new miss (a head that went red in CI on a test the selection did not name) is added as a row, in that folder,
+# with its pull request and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
+#
 #
 # path	project	kind	target	seconds	evidence
 Majik.Bot.Tests/FullGameGate/GateAllowListPolicy.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	Project draft status and legacy issue precedence
