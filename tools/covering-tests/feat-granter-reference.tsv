@@ -1,0 +1,8 @@
+Majik.Core/Definitions/Affected/Granter.cs	Majik.Core.Tests	class	Definitions.GranterReferenceTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)
+Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Definitions.GranterReferenceTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Definitions.GranterReferenceTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)
+Majik.Core/Effects/AbilityGrant.cs	Majik.Core.Tests	class	Definitions.GranterReferenceTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Tests	class	Definitions.GranterReferenceTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.StaticGrantFamilyTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)
+Majik.Core/CardText/SelfReference.cs	Majik.Core.Tests	class	CardText.Families.StaticGrantFamilyTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)
+Majik.Core/CardText/QuotedAbility.cs	Majik.Core.Tests	class	CardText.Families.StaticGrantFamilyTests	-	Project item 351694901: a quoted trigger that names its granter (CR 201.5a)

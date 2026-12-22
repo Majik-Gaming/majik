@@ -15,6 +15,15 @@ internal static class QuotedAbility
     private const char Quote = '"';
     private const char Inner = '\'';
 
+    /// <summary>What stands in a quote for the granting card's name (CR 201.5a) while the quote is read: a private-use
+    /// character that no card text holds.</summary>
+    internal const string GranterMark = "\uE000";
+
+    /// <summary>A quote that names its granter is read only if the frame uses that reference, and a frame that uses it
+    /// only from a quote that names it.</summary>
+    internal static bool UsesGranterAsPrinted(string marked, TriggeredAbilityDef frame) =>
+        marked.Contains(GranterMark, StringComparison.Ordinal) == frame.NamesGranter;
+
     /// <summary>Where the quote a phrase ends in opens: the first double quote, or the first single quote after "with" or "and",
     /// so an apostrophe in a word is no quote. Negative when the phrase ends in no quote.</summary>
     internal static int OpeningOf(string text)
