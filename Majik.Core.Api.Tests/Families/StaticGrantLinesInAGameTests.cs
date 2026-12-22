@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -41,7 +42,9 @@ public sealed class StaticGrantLinesInAGameTests
     {
         foreach (var line in Family.LinesOf(name))
         {
-            var quote = StaticGrantFamily.Parse(line.Parameters)!.Quote;
+            var parts = StaticGrantFamily.Parse(line.Parameters)!;
+            var quote = parts.Quote;
+            var yoursOnly = parts.Subject.EndsWith("you control", StringComparison.Ordinal);
             using var game = Table.New(variant);
             var table = Table.Of(game);
             for (var i = 0; i < 4; i++) game.Place(table.You, "Forest", ZoneType.Library);
@@ -52,14 +55,34 @@ public sealed class StaticGrantLinesInAGameTests
             game.CheckStateBasedActions();
 
             mine.Abilities.OfType<ITriggeredAbility>().Should().ContainSingle($"{name}: the group has the trigger");
-            theirs.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: another player's permanent is not in the group");
+            theirs.Abilities.OfType<ITriggeredAbility>().Should().HaveCount(yoursOnly ? 0 : 1,
+                $"{name}: another player's permanent has the trigger only when the group is not yours alone");
 
-            await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
+            if (IsAttackFight(quote)) await AttacksAndFights(game, table.You, table.Foe, mine, card, name);
+            else await ConnectsAndDoesAsPrinted(game, table.You, table.Foe, mine, quote, name);
 
             game.Leave(card, ZoneType.Graveyard);
             game.CheckStateBasedActions();
             mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant ends with its source (CR 611.3a)");
         }
+    }
+
+    internal static bool IsAttackFight(string quote) =>
+        quote.StartsWith("Whenever this creature attacks, you may have it fight ", StringComparison.Ordinal);
+
+    // The bearer attacks, its controller takes the offer, and it and the granter deal each other damage (CR 701.14a).
+    internal static async Task AttacksAndFights(TestGame game, Core.Players.Player you, Core.Players.Player foe,
+        Permanent bearer, Permanent granter, string name)
+    {
+        var (dealt, taken) = (bearer.GetEffectivePower(), granter.GetEffectivePower());
+        var damage = granter.MarkedDamage;
+        game.Script(you).QueueYesNo(true);
+        game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)bearer, foe));
+        await game.ResolveAsync();
+
+        granter.MarkedDamage.Should().Be(damage + dealt, $"{name}: the bearer deals its power to the granter");
+        taken.Should().BeGreaterThan(bearer.GetEffectiveToughness());
+        bearer.Zone.Should().Be(ZoneType.Graveyard, $"{name}: the granter deals its power to the bearer");
     }
 
     // Combat damage to a player, then what the printed quote says happens for the bearer's controller.

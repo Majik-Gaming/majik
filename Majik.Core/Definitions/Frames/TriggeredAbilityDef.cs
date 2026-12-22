@@ -622,11 +622,9 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal bool CanOfferOptionalDraw => Effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0;
 
-    internal EffectDef.FightTriggeringPermanent? OptionalEntryFight => this is
-        {
-            Optional: true, When: TriggerDef.ObjectEnters { OneOrMore: false }, Effect: EffectDef.FightTriggeringPermanent fight,
-            Targets: [var target],
-        } && target == TargetSpec.CreaturePermanentYouDontControl ? fight : null;
+    /// <summary>"You may have it fight ...": an optional fight whose two fighters the effect names (CR 603.5, 701.14).</summary>
+    internal INamedFight? OptionalFight =>
+        Optional && Effect is INamedFight fight && fight.OfferedBy(this) ? fight : null;
 
     internal EffectDef.BecomeCopyOfTriggeringPermanent? OptionalEntryCopy => this is
         {
@@ -700,8 +698,8 @@ public sealed record TriggeredAbilityDef : FrameDef
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
             else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
-            else if (OptionalEntryFight is not null)
-                prompt = restoredPrompt ?? new OptionalTriggerPrompt("Have the entering creature fight its target?", Cards.BotIntent.Removal);
+            else if (OptionalFight is { } fight)
+                prompt = restoredPrompt ?? new OptionalTriggerPrompt(fight.Question, Cards.BotIntent.Removal);
             else if (OptionalEntryCopy is { } copy)
                 prompt = restoredPrompt
                     ?? new OptionalTriggerPrompt($"Have {card.Name} become a copy of that permanent?", copy.Intent);

@@ -146,14 +146,18 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
             // No frame applies an ability change to a group chosen by its abilities, power or toughness (CR 613.8, #3890, #4592).
             || (group.Filter.Reads & Unframed) != 0) return null;
         var quote = card is null ? parts.Quote : SelfReference.MarkNames(parts.Quote, card, QuotedAbility.GranterMark);
-        if (QuotedAbility.Read(quote, Bearer(group.Filter)) is not TriggeredAbilityDef trigger
-            || !QuotedAbility.UsesGranterAsPrinted(quote, trigger)) return null;
+        if (Granted(quote, QuotedAbility.Read(quote, Bearer(group.Filter))) is not { } trigger) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), trigger];
         List<LayerPart> layers = [];
         if (parts.Change is { } c) layers.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         layers.Add(new LayerPart.Abilities(AbilityChange.Add([.. abilities])));
         return new AbilityDef.Static(ContinuousEffectDef.Of(group, [.. layers]));
     }
+
+    /// <summary>The ability a marked quote gives: a triggered ability that uses its granter exactly when the quote names it
+    /// (CR 201.5a), or null.</summary>
+    internal static TriggeredAbilityDef? Granted(string marked, FrameDef? read) =>
+        read is TriggeredAbilityDef trigger && QuotedAbility.UsesGranterAsPrinted(marked, trigger) ? trigger : null;
 
     // CR 201.5: what the quote calls its bearer. A card of the group's types and creature types; every permanent is also
     // "this permanent".

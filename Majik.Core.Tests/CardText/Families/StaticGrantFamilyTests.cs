@@ -94,7 +94,68 @@ public sealed class StaticGrantFamilyTests
         QuotedAbility.UsesGranterAsPrinted("fights it", ignores).Should().BeTrue();
     }
 
-    // CR 201.5a: no phrase reads the granter yet, so a quote that names it stays unread. The attached lines have no family.
+    // The reader refuses the same way. No phrase today reads a marked quote and drops the mark, so the refusal is asked
+    // of the step the reading goes through, with a frame made by hand.
+    [Fact]
+    public void TheReaderGivesNoAbilityThatLosesOrInventsItsGranter()
+    {
+        var uses = new TriggeredAbilityDef(new TriggerDef.AttacksSelf(), new EffectDef.FightGranter()) { Optional = true };
+        var ignores = new TriggeredAbilityDef(new TriggerDef.AttacksSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)));
+        var named = "fight " + QuotedAbility.GranterMark;
+
+        StaticGrantFamily.Granted(named, uses).Should().BeSameAs(uses);
+        StaticGrantFamily.Granted(named, ignores).Should().BeNull();
+        StaticGrantFamily.Granted("fight it", uses).Should().BeNull();
+        StaticGrantFamily.Granted("fight it", ignores).Should().BeSameAs(ignores);
+        StaticGrantFamily.Granted("fight it", null).Should().BeNull();
+    }
+
+    private const string Warden = "Fixture Warden, the Hungry";
+
+    private static LineReading? ReadGranter(string quote)
+    {
+        var line = $"Other creatures have \"{quote}\"";
+        var card = new CardEntity { Name = Warden, TypeLine = "Legendary Creature — Wurm", OracleText = line };
+        return new StaticGrantFamily().Read(card, line);
+    }
+
+    // CR 201.5a, 603.5. "You may have it fight [granter]" on an attack.
+    [Fact]
+    public void AnOptionalFightWithTheGranterIsRead()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("Grothama, All-Devouring")!;
+        var family = new StaticGrantFamily();
+
+        var reading = family.Read(card, card.OracleText!.Split('\n')[0]);
+
+        reading.Should().NotBeNull();
+        var trigger = family.DefineOn(card, reading!)!.OfType<AbilityDef.Static>().Single().Effect.Parts
+            .OfType<LayerPart.Abilities>().Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
+            .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().Single();
+        trigger.Optional.Should().BeTrue();
+        trigger.NamesGranter.Should().BeTrue();
+        trigger.Effect.Should().BeOfType<EffectDef.FightGranter>();
+        ReadGranter($"Whenever this creature attacks, you may have it fight {Warden}.").Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Whenever this creature attacks, have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature attacks, it fights Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature attacks, you may have it fight another creature.")]
+    [InlineData("Whenever this creature attacks, you may have it fight Fixture Sentry.")]
+    [InlineData("Whenever this creature attacks, you may have Fixture Warden, the Hungry fight it.")]
+    [InlineData("Whenever this creature blocks, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature dies, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature attacks, you may have it fight Fixture Warden, the Hungry and draw a card.")]
+    [InlineData("Whenever another creature attacks, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever a creature you control enters, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature deals combat damage to a player, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature becomes blocked, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature attacks and isn't blocked, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("At the beginning of your upkeep, you may have it fight Fixture Warden, the Hungry.")]
+    public void ANearMissOfTheGranterFightIsUnread(string quote) => ReadGranter(quote).Should().BeNull();
+
+    // CR 201.5a: these quotes name their granter in a way no phrase reads. The attached lines have no family.
     [Theory]
     [InlineData("Spare Dagger")]
     [InlineData("Animal Friend")]
@@ -102,7 +163,6 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Shifting Shadow")]
     [InlineData("Sunfire Torch")]
     [InlineData("Trickster's Talisman")]
-    [InlineData("Grothama, All-Devouring")]
     public void APoolQuoteThatNamesItsGranterIsUnread(string name)
     {
         var card = EmbeddedCardRepository.Shared.GetByName(name)!;
