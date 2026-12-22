@@ -21,14 +21,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity (name, type, cost, colour) + Phyrexian keyword marker.
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - <see cref="SpellDefinition"/> shape: 1..1 target.
-/// - <see cref="ApostlesBlessingFactory.Resolve"/> on a creature target:
-///   <see cref="ProtectionAbility"/> attached via the
-///   <see cref="ContinuousEffectsService"/>;
-///   <see cref="Protection.HasProtectionFromColor"/> matches.
-/// - Resolve on an artifact target: <see cref="ProtectionAbility"/>
-///   attached directly to the card.
-/// - Resolve on an illegal target: clean no-op.
-/// - Quality picker default = "artifacts".
+/// The colour chosen as the spell resolves is covered in real games (ChosenColorProtectionInAGameTests).
 /// </summary>
 [Trait("Color", "W")]
 public class ApostlesBlessingFactoryTests
@@ -60,93 +53,5 @@ public class ApostlesBlessingFactoryTests
         def.TargetRequests.Should().HaveCount(1);
         def.TargetRequests[0].MinTargets.Should().Be(1);
         def.TargetRequests[0].MaxTargets.Should().Be(1);
-    }
-
-    [Fact]
-    public void Resolve_CreatureTarget_RegistersProtection_OnActiveEffects()
-    {
-        var effects = _game.Services.Effects;
-        var bear = new Creature("Grizzly Bear", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _game.Place(_alice, bear);
-
-        var result = ApostlesBlessingFactory.Resolve(
-            _alice, bear,
-            ApostlesBlessingFactory.QualityFromColor(ManaColor.Red));
-
-        result.Target.Should().BeSameAs(bear);
-        result.Quality.Should().Be(ApostlesBlessingFactory.QualityRed);
-
-        // Protection should be observable via the rules helper.
-        Protection.HasProtectionFromColor(bear, ManaColor.Red).Should().BeTrue();
-        Protection.HasProtectionFromColor(bear, ManaColor.Blue).Should().BeFalse();
-    }
-
-    [Fact]
-    public void Resolve_ArtifactTarget_AttachesProtectionDirectly()
-    {
-        var mox = new Artifact("Mox", "{0}");
-        mox.SetOwner(_alice);
-        mox.SetController(_alice);
-        _game.Place(_alice, mox);
-
-        var result = ApostlesBlessingFactory.Resolve(_alice, mox);
-
-        result.Target.Should().BeSameAs(mox);
-        result.Quality.Should().Be(ApostlesBlessingFactory.QualityArtifacts);
-
-        Protection.HasProtectionFromCardType(mox, CardType.Artifact).Should().BeTrue();
-    }
-
-    [Fact]
-    public void Resolve_IllegalTarget_NotPermanent_NoOp()
-    {
-        var result = ApostlesBlessingFactory.Resolve(_alice, "not a card");
-        result.Target.Should().BeNull();
-        result.Quality.Should().BeNull();
-    }
-
-    [Fact]
-    public void Resolve_TargetNotOnBattlefield_NoOp()
-    {
-        var bear = new Creature("Grizzly Bear", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _game.Place(_alice, bear, ZoneType.Graveyard); // already died.
-
-        var result = ApostlesBlessingFactory.Resolve(_alice, bear);
-        result.Target.Should().BeNull();
-    }
-
-    [Fact]
-    public void Resolve_LandTarget_NoOp()
-    {
-        var mountain = new Land("Mountain", subtypes: new[] { CardSubtype.Mountain })
-            { Owner = _alice, Controller = _alice };
-        _game.Place(_alice, mountain);
-
-        var result = ApostlesBlessingFactory.Resolve(_alice, mountain);
-        result.Target.Should().BeNull();
-    }
-
-    [Fact]
-    public void Resolve_CreatureTarget_EOTExpiry_ClearsProtection()
-    {
-        var effects = _game.Services.Effects;
-        var bear = new Creature("Grizzly Bear", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        _game.Place(_alice, bear);
-
-        ApostlesBlessingFactory.Resolve(
-            _alice, bear,
-            ApostlesBlessingFactory.QualityFromColor(ManaColor.Black));
-
-        Protection.HasProtectionFromColor(bear, ManaColor.Black).Should().BeTrue();
-
-        // EOT cleanup drops the grant.
-        effects.ExpireEndOfTurn();
-        Protection.HasProtectionFromColor(bear, ManaColor.Black).Should().BeFalse();
     }
 }

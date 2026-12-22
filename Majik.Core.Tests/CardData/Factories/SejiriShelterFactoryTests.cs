@@ -32,10 +32,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - Identity for both faces (name, cost, type, colour, owner).
 /// - MDFC face-tracker (front starts on front; back pre-flipped).
 /// - Front: single 1..1 "creature you control" target request.
-/// - Front: resolution grants protection from the chosen colour EOT.
-/// - Front: default colour pick; injected colour pick honoured.
-/// - Front: grant expires at end of turn (ExpireEndOfTurn revokes it).
-/// - Front: illegal target / not-controlled / non-creature → clean no-op.
 /// - Back: Land type, non-basic, {T}: Add {W} mana ability.
 /// </summary>
 [Trait("Color", "W")]
@@ -136,94 +132,9 @@ public class SejiriShelterFactoryTests
     // Front face — resolution: grant protection from chosen colour
     // =========================================================================
 
-    [Fact]
-    public void Resolve_GrantsProtection_DefaultColour_White()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        PutOnBattlefield(_alice, bear);
-
-        var granted = SejiriShelterFactory.Resolve(_alice, bear, o => o!);
-
-        granted.Should().BeSameAs(bear);
-        var prot = bear.Abilities.OfType<ProtectionAbility>().Should().ContainSingle(
-            "protection from the chosen colour is granted").Subject;
-        prot.Quality.Should().Be("white", "default colour pick when none supplied");
-    }
-
-    [Fact]
-    public void Resolve_HonoursInjectedColourPick()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        PutOnBattlefield(_alice, bear);
-
-        SejiriShelterFactory.Resolve(
-            _alice, bear, o => o!,
-            colorPicker: (_, _) => SejiriShelterFactory.QualityRed);
-
-        var prot = bear.Abilities.OfType<ProtectionAbility>().Single();
-        prot.Quality.Should().Be("red", "the injected colour pick is honoured");
-    }
-
-    [Fact]
-    public void Resolve_Grant_ExpiresAtEndOfTurn()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        var effects = new ContinuousEffectsService();
-        bear.ActiveEffects = effects;
-        PutOnBattlefield(_alice, bear);
-
-        SejiriShelterFactory.Resolve(_alice, bear, o => o!);
-        bear.Abilities.OfType<ProtectionAbility>().Should().ContainSingle("grant is live before cleanup");
-
-        // CR 514.2 — cleanup step expires "until end of turn" grants.
-        effects.ExpireEndOfTurn();
-
-        bear.Abilities.OfType<ProtectionAbility>().Should().BeEmpty(
-            "the until-end-of-turn grant is revoked at cleanup (CR 514.2 / CR 613.6e)");
-    }
-
     // =========================================================================
     // Front face — illegal targets (CR 608.2b/608.2c)
     // =========================================================================
-
-    [Fact]
-    public void Resolve_TargetNotOnBattlefield_NoGrant()
-    {
-        var bear = MakeBear("Grizzly Bears", _alice);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        bear.SetZone(ZoneType.Hand); // not on battlefield
-
-        var granted = SejiriShelterFactory.Resolve(_alice, bear, o => o!);
-
-        granted.Should().BeNull("illegal target at resolution → spell does nothing (CR 608.2c)");
-        bear.Abilities.OfType<ProtectionAbility>().Should().BeEmpty("no grant on an illegal target");
-    }
-
-    [Fact]
-    public void Resolve_TargetNotControlledByCaster_NoGrant()
-    {
-        var bear = MakeBear("Grizzly Bears", _bob);
-        bear.ActiveEffects = new ContinuousEffectsService();
-        PutOnBattlefield(_bob, bear);
-
-        var granted = SejiriShelterFactory.Resolve(_alice, bear, o => o!);
-
-        granted.Should().BeNull("Sejiri Shelter only targets a creature YOU control");
-        bear.Abilities.OfType<ProtectionAbility>().Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Resolve_TargetNotACreature_NoGrant()
-    {
-        var granted = SejiriShelterFactory.Resolve(
-            _alice,
-            rawTarget: "not-a-creature",
-            resolver: _ => "not-a-creature");
-
-        granted.Should().BeNull("non-creature target → spell does nothing");
-    }
 
     // =========================================================================
     // Back face — identity + mana

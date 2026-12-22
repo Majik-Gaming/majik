@@ -32,8 +32,8 @@ public sealed class DefinitionCaseRegistryTests
     {
         var names = DefinitionCases.Inventory(Engine).Select(t => t.Name).ToList();
 
-        names.Should().Contain(["Draw", "PlusOnePlusOneCounter", "MeldPair", "SelectedFaces", "PredefinedToken"],
-            "five types hang under no base the earlier guard listed");
+        names.Should().Contain(["Draw", "MeldPair", "SelectedFaces", "PredefinedToken"],
+            "four types hang under no base the earlier guard listed");
         names.Should().Contain(["GoadDesignation", "VentureLimit"], "a private type is a record of a definition too");
         names.Should().NotContain(["EffectDef", "FrameDef"], "an abstract base is not a record");
     }

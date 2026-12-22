@@ -32,7 +32,6 @@ public static class UnsupportedSpells
         {
             "Kazuul's Fury",
             "Pelakka Predation",
-            "Sejiri Shelter",
             "Silundi Vision",
         });
 

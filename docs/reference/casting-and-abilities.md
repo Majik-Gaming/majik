@@ -568,7 +568,7 @@ An end-step ability with a conditional draw can trigger before its controller me
 
 A granted ability's source is its bearer. Its "you" at resolution comes from `rc.Controller` or `rc.You(bearer)` (CR 109.5, 113.8, 603.3a). `GrantedAbilityPlayerCaptureGuardTests` checks that a builder uses the original player only to construct the ability. `RetireTriggeredAbility` removes its registration and preserves queued firings. `GrantedLeavesTheBattlefieldTriggerGuardTests` covers each grant route.
 
-`GrantedCombatHit` uses `PermanentsHave` to give each matching permanent its own combat-damage trigger (CR 611.3a, 613.1f). The bearer matches its own `CombatDamageDealtEvent` with a player target, so two creatures hitting the same player trigger independently (CR 510.2, 603.2c). The typed consequence either lets the firing's controller draw through the shared replacement-aware draw path or puts a +1/+1 counter on the same battlefield object through `CountersService` (CR 400.7, 122.1).
+A static ability can give one quoted triggered ability to a battlefield group or to the attached permanent, beside marker keywords and one power and toughness change (`AbilityDef.Static` with `AbilityChange.AddAbilities`; CR 611.3a, 613.1f). `AbilityGrant` gives and takes it as the layers change who is affected, one trigger for each grant (CR 113.2c), and the permanent's controller controls it (CR 113.8, 603.3a). The granted trigger is matched on the board before a departure, so a granted "dies" trigger looks back (CR 603.10a). The `static-grant` family reads the group form (`<group> have "<quoted trigger>"`, with a change and keywords before the quote); an attached permanent has the frame and no family yet. A `TriggeredAbilityDef` uses the stack and is no mana ability, so a payment's projection treats granting one as adding no mana ability and no haste (CR 605.1b).
 
 Sublime Archangel uses the same battlefield grant lifecycle for other creatures its controller controls. Its printed exalted and each granted instance use `Exalted.Build`, which checks the declaration for exactly one attacker and builds one trigger per bearer (CR 506.5, 508.1m, 702.83).
 
@@ -577,6 +577,10 @@ Each printed or granted Prowess instance has a separate battlefield trigger (CR 
 Exalted requires exactly one declared attacker in the combat. The source's current controller must control that attacker (CR 506.5, 508.4, 702.83). Each firing records that attacker's object reference. It gives that object +1/+1 through cleanup even if the creature left combat or the trigger's source left the battlefield (CR 113.7a, 514.2, 611.2c). A game copy rebinds the firing to its own attacker. A creature that returns to the battlefield after a zone change has a new object reference (CR 400.7).
 
 `TriggerDef.ObjectAttacks` reads the attacking permanent's effective characteristics and controller at its declaration (CR 109.5, 508.3a, 613.1d). Each matching declaration retains that attacker and the firing's controller. A subsequent change to the attacker or source does not change that firing (CR 400.7, 603.3a, 113.7a). A permanent put into combat attacking does not declare an attack (CR 508.4).
+
+### Protection from a chosen quality
+
+"Protection from the color of your choice" (with colorless or artifacts where printed) is asked of its chooser as the spell or ability resolves, never at announcement and never defaulted (CR 608.2d, 702.16). `Effects/ChosenProtection.GrantChosenAsync` asks once for all recipients still on the battlefield; with none, it asks nothing (CR 608.2b). Bots answer through `ProtectionChoicePolicy`. `ChosenProtectionGuardTests` fails on a default picker or a cast mode.
 
 ### Casting from a single exile event
 

@@ -353,6 +353,7 @@ public sealed class ProtectionInAGameTests
         var blessing = t.In(t.Alice, ZoneType.Hand, "Apostle's Blessing");
         var step = 0;
         var equippedBeforeBlessing = false;
+        t.PreferNames.Add("Artifacts");
 
         GameCommand? Equip(Permanent equipment, Permanent onto, PromptDto p)
         {

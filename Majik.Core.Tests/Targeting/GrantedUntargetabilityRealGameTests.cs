@@ -114,7 +114,7 @@ public class GrantedUntargetabilityRealGameTests
         var brave = _game.Place(_game.Bob, "Brave the Elements", ZoneType.Hand);
         _game.AddMana(_game.Bob, "W");
         _game.Script(_game.Bob).QueuePriority(new PriorityAction.CastSpell(brave, []));
-        _game.Script(_game.Bob).QueueMode(3);
+        _game.Script(_game.Bob).QueueChoiceIndex(3);
         await _game.ResolveAsync();
 
         // CR 702.16b / 608.2b — protection from red: the red spell's only
