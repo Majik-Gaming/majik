@@ -603,7 +603,8 @@ internal static class LegacyBoard
         new(objects.Select(o => o.ToBoardObject(payment)),
             game.Players.Select(p => new BoardPlayer(p.Ref, ReferenceEquals(p, payment?.Payer) ? payment.Life - payment.Damage : p.LifeTotal,
                 p.SpellsCastThisTurn, ReferenceEquals(p, payment?.Payer) ? payment.Pool.Counts : p.ManaPool.Counts, p.HasMaxSpeed,
-                p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p), p.HasCitysBlessing)))
+                p.PoisonCounters > 0, ReferenceEquals(game.Monarch, p), p.HasCitysBlessing,
+                game.Services.TurnState.NonlandEntriesOf(p))))
         {
             ActivePlayer = game.Services.Effects.ActivePlayer?.Ref,
             IsManaProjection = payment is not null,

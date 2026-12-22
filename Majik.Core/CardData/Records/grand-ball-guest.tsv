@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grand Ball Guest	hash	41673be123455ef5	
+Grand Ball Guest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Peasant 2/2
+Grand Ball Guest	1	family:conditional-self-static(last;+1/+1;trample;two or more nonland permanents entered the battlefield under your control this turn;)	Celebration — This creature gets +1/+1 and has trample as long as two or more nonland permanents entered the battlefield under your control this turn.

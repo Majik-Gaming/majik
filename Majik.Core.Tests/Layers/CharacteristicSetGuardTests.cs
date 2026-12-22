@@ -223,6 +223,7 @@ public sealed class CharacteristicSetGuardTests
         { "you have cast no spell this turn", ObjectFilter.YouHaveCastNoSpellThisTurn, (int)(CharacteristicSet.None) },
         { "counters on the source", ObjectFilter.SourceHasCounters(CounterType.Level, 2, 4), (int)(CharacteristicSet.None) },
         { "blocking", new ObjectFilter.Blocking(), (int)CharacteristicSet.None },
+        { "nonland permanents entered", ObjectFilter.YouHadNonlandEntries(2), (int)CharacteristicSet.None },
         { "blocked", ObjectFilter.Blocked, (int)CharacteristicSet.None },
         { "named", ObjectFilter.Named("Source"), (int)CharacteristicSet.Name },
         { "has the source's name", ObjectFilter.SharesNameWithSource, (int)CharacteristicSet.Name },
