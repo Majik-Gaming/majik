@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kodama of the East Tree	hash	9c85268750a70d6c	
+Kodama of the East Tree	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Creature — Spirit 6/6
+Kodama of the East Tree	1	family:combat-keyword(reach)	Reach
+Kodama of the East Tree	2	family:triggered(not-put-with-hand-entry;Whenever another permanent you control enters^ if it wasn't put onto the battlefield with this ability^ you may put a permanent card with equal or lesser mana value from your hand onto the battlefield.)	Whenever another permanent you control enters, if it wasn't put onto the battlefield with this ability, you may put a permanent card with equal or lesser mana value from your hand onto the battlefield.
+Kodama of the East Tree	3	family:partner(this)	Partner

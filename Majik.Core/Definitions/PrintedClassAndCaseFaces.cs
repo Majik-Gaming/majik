@@ -105,6 +105,8 @@ internal static partial class PrintedClassAndCaseFaces
                 read = new PrintedTransformCreatureFaces.PrintedActivation(activation, text);
             else if (level is null)
                 read = ReadClassTreasureEntry(line, row);
+            else
+                read = ReadClassTreasureCast(line, row);
         }
         return (read ?? new UnreadSectionLineDef(line.Text)) with { SourceParagraph = Paragraph(line) };
     }
@@ -123,6 +125,22 @@ internal static partial class PrintedClassAndCaseFaces
         return session.Read<EffectDef.CreatePredefinedTokens>(NodeKind.Effect, new Phrase(effect, row)) is { } tokens
             ? new TriggeredAbilityDef(new TriggerDef.EntersSelf(self), tokens)
             : null;
+    }
+
+    // CR 601.2i, 603.4, 608.2h, 716.2a: a level's cast trigger with an intervening "if" on the mana spent, and damage
+    // from the Class equal to that spell's mana value.
+    private static TriggeredAbilityDef? ReadClassTreasureCast(PrintedLine line, CardEntity row)
+    {
+        const string self = "this Class";
+        if (line.Face is not null || line.Parts.Count != 1 || !PrintedLines.Contains(row, line)
+            || line.Text != "Whenever you cast a spell, if mana from a Treasure was spent to cast it, "
+                + $"{self} deals damage equal to that spell's mana value to each opponent."
+            || !SelfReference.IsWholeReference(self, row)) return null;
+
+        return new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null),
+            new EffectDef.DealDamage(DamagedPlayers.Opponents, new QuantityDef.TriggeringSpellManaValue())
+            { PrintedSource = self })
+        { If = new ConditionDef.TreasureManaSpentOnTriggeringSpell() };
     }
 
     private static ConditionDef? ReadCondition(string body, CardEntity row) =>
