@@ -1,26 +1,31 @@
-// Refreshes commander-progress.json, the Commander section of the status page. CI cannot measure it: the deck
-// lists are private local files. Run it on a timer (docs/reference/proofs.md): a run with nothing to do is one
-// git fetch.
+// Refreshes the Commander figures of the status page. CI cannot measure them: the deck lists are private local
+// files. tools/pr-shepherd.sh starts it when main moves, and a timed task runs it as the fallback
+// (docs/reference/proofs.md): a run with nothing to do is one git fetch. Changed figures go, after the strict
+// check of commander-data.mjs, to the status-data branch, and status-page is dispatched; no pull request.
 //
-//   node tools/status-page/refresh-commander.mjs [--fixtures DIR] [--timed] [--force] [--acceptance FILE]
-//                                                [--no-pr --out FILE]
+//   node tools/status-page/refresh-commander.mjs [--fixtures DIR] [--after-merge | --timed] [--force]
+//                                                [--acceptance FILE] [--no-pr --out FILE]
 //
 //   --fixtures DIR     the folder holding the two private deck fixtures (or MAJIK_COMMANDER_FIXTURES)
+//   --after-merge      started by the shepherd: main moved. While another run holds the lock it only asks that
+//                      run to measure once more
 //   --timed            the scheduled run: tools/pr-shepherd.sh reports it when it stops succeeding
-//   --force            measure now, whatever merged and however recently the last run was
+//   --force            measure now, whatever merged
 //   --acceptance FILE  the report of tools/commander-acceptance.ps1: once the four decks are admitted, their
-//                      full-game result is published only with it
-//   --no-pr --out FILE measure and write the figures to FILE; no branch, no pull request, no state
+//                      full-game result is published only with it, by a draft pull request to main
+//   --no-pr --out FILE measure and write the figures to FILE; nothing is pushed or recorded
 //
 // MAJIK_COMMANDER_STATE (default ~/.majik/commander-refresh) holds the lock, the log, the state and the build
-// worktree, and the health file the watcher reads. Exit 0: done or nothing to do. Exit 2: refused or failed,
-// nothing written.
+// worktree, and the health file the watcher reads. Exit 0: done or nothing to do. Exit 2: refused or failed.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { priorityNames, targetGames, validate } from './commander-progress.mjs';
+import { dataBranch, dataFile, readFigures, strict } from './commander-data.mjs';
+import { format, priorityNames, targetGames, validate } from './commander-progress.mjs';
+
+export { format };
 
 const repository = 'Majik-Gaming/majik';
 const remote = `https://github.com/${repository}.git`;
@@ -30,19 +35,19 @@ const projectItem = 'https://github.com/users/bg9m9r/projects/4?pane=issue&itemI
 const fixtureNames = { four: 'majik-four-precons-full-lists.json', selected: 'majik-selected-40-local-fixture.json' };
 /** Merged paths that can change what the deck check says: the projects the Console is built from. */
 const inputs = /^(Majik\.(Core|Core\.Api|Bot|Bot\.Probes|Console)\/|Directory\.|global\.json$)/;
-const minimumInterval = 60 * 60 * 1000;
 const day = 24 * 60 * 60 * 1000;
 
 export class Refusal extends Error {}
 
 export function parseArgs(args) {
-  const options = { force: false, noPr: false, timed: false };
+  const options = { force: false, noPr: false, timed: false, afterMerge: false };
   const valued = { '--fixtures': 'fixtures', '--acceptance': 'acceptance', '--out': 'out' };
   for (let i = 0; i < args.length; i++) {
     const name = args[i];
     if (name === '--force') options.force = true;
     else if (name === '--no-pr') options.noPr = true;
     else if (name === '--timed') options.timed = true;
+    else if (name === '--after-merge') options.afterMerge = true;
     else if (valued[name] && args[i + 1] && !args[i + 1].startsWith('--') && !options[valued[name]]) options[valued[name]] = args[++i];
     else throw new Refusal(`Unknown, repeated or incomplete option ${name}.`);
   }
@@ -118,25 +123,6 @@ export function assemble({ rows, acceptance, current, revision, measured }) {
   return next;
 }
 
-/** The published file: one line for each deck, so a pull request shows which decks moved. */
-export function format(progress) {
-  const counts = c => `{"refusedCards":${c.refusedCards},"deckProblems":${c.deckProblems}}`;
-  const deck = d => `      {"name":${JSON.stringify(d.name)},"distinctCards":${d.distinctCards},` +
-    `"twoSeats":${counts(d.twoSeats)},"fourSeats":${counts(d.fourSeats)}}`;
-  const group = (name, g) => [
-    `  "${name}": {`,
-    `    "revision": "${g.revision}",`,
-    `    "measured": "${g.measured}",`,
-    '    "decks": [',
-    g.decks.map(deck).join(',\n'),
-    g.games ? '    ],' : '    ]',
-    ...g.games ? ['    "games": {', `      "outcome": "${g.games.outcome}",`,
-      `      "observedGames": ${g.games.observedGames}`, '    }'] : [],
-    '  }',
-  ].join('\n');
-  return `{\n${group('priority', progress.priority)},\n${group('other', progress.other)}\n}\n`;
-}
-
 /** What differs in the counts; the revision and the date alone are not a change. */
 export function changes(current, next) {
   const figures = deck => [deck.distinctCards, deck.twoSeats.refusedCards, deck.twoSeats.deckProblems,
@@ -188,20 +174,24 @@ function readState(file) {
 }
 
 /**
- * What tools/pr-shepherd.sh reads to report the timed run: when a run last succeeded (seconds) and whether it
- * needs a person. Only --timed creates the file, so a run by hand on a machine with no timer reports nothing.
- * A failed run writes nothing, and so grows old.
+ * What tools/pr-shepherd.sh reads to report a refresh: when a run last succeeded (seconds), whether it needs a
+ * person, and whether the last run failed. --timed arms the file, and so does a failed --after-merge run, so a
+ * run by hand on a machine with no timer reports nothing.
  */
-function health(stateDir, now, person) {
+function health(stateDir, now, { person, failed = false, create = false } = {}) {
   const file = path.join(stateDir, 'health');
-  if (!fs.existsSync(file)) return;
-  person ??= /^person 1$/m.test(fs.readFileSync(file, 'utf8'));
-  fs.writeFileSync(file, `succeeded ${Math.floor(now / 1000)}\nperson ${Number(person)}\n`);
+  const exists = fs.existsSync(file);
+  if (!exists && !create) return;
+  const old = exists ? fs.readFileSync(file, 'utf8') : '';
+  const succeeded = (failed && old.match(/^succeeded (\d+)$/m)?.[1]) || Math.floor(now / 1000);
+  person ??= /^person 1$/m.test(old);
+  fs.writeFileSync(file, `succeeded ${succeeded}\nperson ${Number(person)}\n${failed ? 'failed 1\n' : ''}`);
 }
 
 /** Runs a command; build and engine output goes to the log, never to the console (it names local paths). */
-export function runner(command, args, { cwd, log } = {}) {
-  const run = spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 45 * 60 * 1000 });
+export function runner(command, args, { cwd, log, input, env } = {}) {
+  const run = spawnSync(command, args, { cwd, input, env: env && { ...process.env, ...env }, encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024, timeout: 45 * 60 * 1000 });
   if (log) fs.appendFileSync(log, `$ ${command} ${args[0]} ${args[1] ?? ''}\n${run.stdout ?? ''}${run.stderr ?? ''}`);
   return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? String(run.error ?? '') };
 }
@@ -209,32 +199,59 @@ export function runner(command, args, { cwd, log } = {}) {
 export function refresh({ args, env = process.env, run = runner, now = Date.now(), repoRoot, say = console.log }) {
   const stateDir = env.MAJIK_COMMANDER_STATE || path.join(os.homedir(), '.majik', 'commander-refresh');
   const log = path.join(stateDir, 'refresh.log');
+  const wanted = path.join(stateDir, 'wanted');
   fs.mkdirSync(stateDir, { recursive: true });
   if (fs.existsSync(log) && fs.statSync(log).size > 4 * 1024 * 1024) fs.rmSync(log);
   const report = message => {
     say(message);
     fs.appendFileSync(log, `${new Date(now).toISOString()} ${message}\n`);
   };
+  const failed = error => {
+    report(error instanceof Refusal ? `Refused: ${error.message}`
+      : `Failed: ${error.code || error.name}. See refresh.log in the state folder.`);
+    if (!(error instanceof Refusal)) fs.appendFileSync(log, `${error.stack}\n`);
+    return 2;
+  };
 
+  let options;
+  let fixtures;
   try {
     // Before anything can fail: a timed run that never succeeds must be reported too.
     const armed = path.join(stateDir, 'health');
     if (args.includes('--timed') && !(fs.existsSync(armed) && /^succeeded \d+$/m.test(fs.readFileSync(armed, 'utf8'))))
       fs.writeFileSync(armed, `succeeded ${Math.floor(now / 1000)}\nperson 0\n`);
-    const options = parseArgs(args);
-    const fixtures = findFixtures(options.fixtures || env.MAJIK_COMMANDER_FIXTURES);
-    const unlock = lock(stateDir, now);
+    options = parseArgs(args);
+    fixtures = findFixtures(options.fixtures || env.MAJIK_COMMANDER_FIXTURES);
+    // Written before the lock is tried: the holder looks again after it lets go, so no merge is lost.
+    if (options.afterMerge) fs.writeFileSync(wanted, '');
+  } catch (error) {
+    // The shepherd discards this run's output: the health file is how it hears of a run that never started.
+    if (args.includes('--after-merge')) health(stateDir, now, { failed: true, create: true });
+    return failed(error);
+  }
+
+  for (let first = true; ; first = false) {
+    let unlock;
     try {
-      measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoot, report });
+      unlock = lock(stateDir, now);
+    } catch (error) {
+      if (!options.afterMerge || !(error instanceof Refusal)) return first ? failed(error) : 0;
+      report('Another refresh is running; it will measure the newest revision next.');
       return 0;
+    }
+    let code = 0;
+    try {
+      fs.rmSync(wanted, { force: true });
+      // What arrived during a recorded result's run is an ordinary refresh.
+      const turn = first ? options : { ...options, force: false, acceptance: undefined };
+      measureAndPublish({ options: turn, fixtures, stateDir, log, run, now, repoRoot, report });
+    } catch (error) {
+      code = failed(error);
+      if (!options.noPr) health(stateDir, now, { failed: true, create: options.afterMerge });
     } finally {
       unlock();
     }
-  } catch (error) {
-    report(error instanceof Refusal ? `Refused: ${error.message}`
-      : `Failed: ${error.code || error.name}. See refresh.log in the state folder.`);
-    if (!(error instanceof Refusal)) fs.appendFileSync(log, `${error.stack}\n`);
-    return 2;
+    if (options.noPr || !fs.existsSync(wanted)) return code;
   }
 }
 
@@ -248,23 +265,43 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     return result;
   };
   const git = (what, ...args) => must(what, 'git', ['-C', repoRoot, ...args]).stdout.trim();
+  const isAncestor = (a, b) => run('git', ['-C', repoRoot, 'merge-base', '--is-ancestor', a, b]).status === 0;
   const stateFile = path.join(stateDir, 'state.json');
   const state = readState(stateFile);
-  const today = new Date(now).toISOString().slice(0, 10);
+  const measured = `${new Date(now).toISOString().slice(0, 16)}Z`;
   const save = more => {
     if (!options.noPr) fs.writeFileSync(stateFile, JSON.stringify(Object.assign(state, more), null, 2));
   };
+  const dispatch = () => {
+    must('Starting the page build', 'gh', ['workflow', 'run', 'status-page.yml', '--repo', repository, '--ref', 'main']);
+    save({ dispatch: false });
+  };
+  // Figures already pushed whose page build could not be started.
+  if (state.dispatch && !options.noPr) dispatch();
 
   git('Fetching main', 'fetch', '--quiet', remote, '+refs/heads/main:refs/remotes/origin/main');
   const tip = git('Reading main', 'rev-parse', 'refs/remotes/origin/main');
   let revision = tip;
-  const current = JSON.parse(git('Reading the published figures', 'show', `${tip}:${progressPath}`));
+  const checkedIn = JSON.parse(git('Reading the checked-in figures', 'show', `${tip}:${progressPath}`));
+  const dataRef = `refs/remotes/origin/${dataBranch}`;
+  const branch = must('Reading the data branch', 'git',
+    ['-C', repoRoot, 'ls-remote', '--exit-code', remote, `refs/heads/${dataBranch}`], { ok: [0, 2] }).status === 0;
+  let dataTip;
+  if (branch) {
+    git('Fetching the data branch', 'fetch', '--quiet', remote, `+refs/heads/${dataBranch}:${dataRef}`);
+    dataTip = git('Reading the data branch', 'rev-parse', dataRef);
+  }
+  const published = branch
+    ? readFigures({ git: (...args) => run('git', ['-C', repoRoot, ...args]), ref: dataRef, checkedIn, mainRef: tip, now })
+    : { progress: checkedIn, bad: false };
+  const current = published.progress;
+  if (published.bad) report('The newest file on the data branch failed the strict check; it will be replaced.');
 
   // A recorded result answers the question; only a page still waiting for one can need a person.
   const unrecorded = ['AdmissionBlocked', 'AwaitingGames'].includes(current.priority.games.outcome);
   // A run that had nothing to do succeeded; whether it needs a person is as the last measurement left it.
   const idle = message => {
-    if (!options.noPr) health(stateDir, now, unrecorded ? undefined : false);
+    if (!options.noPr) health(stateDir, now, { person: unrecorded ? undefined : false });
     report(message);
   };
 
@@ -273,31 +310,23 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     // The games took hours: measure at the revision they were played at, which must be merged.
     acceptance = JSON.parse(fs.readFileSync(options.acceptance, 'utf8'));
     const played = acceptance.identity?.sourceRevision;
-    if (!/^[0-9a-f]{40}$/.test(played ?? '') ||
-        run('git', ['-C', repoRoot, 'merge-base', '--is-ancestor', played, revision]).status !== 0)
+    if (!/^[0-9a-f]{40}$/.test(played ?? '') || !isAncestor(played, revision))
       throw new Refusal('The acceptance report is not for a merged revision.');
     revision = played;
-  } else if (!options.force && !options.noPr) {
-    // Not a success: the last measurement, under an hour ago, may have failed.
-    if (now - state.at < minimumInterval) return report('Measured less than an hour ago; nothing to do.');
-    const since = state.revision ?? current.priority.revision;
-    const diff = run('git', ['-C', repoRoot, 'diff', '--name-only', since, revision]);
-    const merged = diff.status !== 0 || diff.stdout.split('\n').some(file => inputs.test(file));
-    // A change in the other 36 decks waits for the next day.
-    if (!merged && !(state.deferred && state.date !== today))
-      return idle(`Nothing that can change a count merged since ${since.slice(0, 9)}.`);
-  }
-
-  if (!options.noPr) {
-    const open = JSON.parse(must('Listing pull requests', 'gh',
+    // A recorded result is reviewed: it goes to main by a pull request, one at a time.
+    const open = options.noPr ? undefined : JSON.parse(must('Listing pull requests', 'gh',
       ['pr', 'list', '--repo', repository, '--state', 'open', '--limit', '300', '--json',
         'number,headRefName,isCrossRepository']).stdout)
       // A fork's branch name is anyone's choice: it must not stop the refresh.
       .find(pr => !pr.isCrossRepository && pr.headRefName.startsWith(branchPrefix));
     if (open) return idle(`Refresh pull request #${open.number} is still open; nothing to do.`);
+  } else if (!options.force && !options.noPr && !published.bad) {
+    const since = state.revision ?? current.priority.revision;
+    const diff = run('git', ['-C', repoRoot, 'diff', '--name-only', since, revision]);
+    if (diff.status === 0 && !diff.stdout.split('\n').some(file => inputs.test(file)))
+      return idle(`Nothing that can change a count merged since ${since.slice(0, 9)}.`);
   }
 
-  save({ at: now });
   // A killed run leaves its scratch folder; this run holds the lock, so none of them is in use.
   for (const name of fs.readdirSync(stateDir).filter(n => n.startsWith('run-')))
     fs.rmSync(path.join(stateDir, name), { recursive: true, force: true });
@@ -343,12 +372,10 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
       path.join(repoRoot, 'tools', 'status-page', 'commander-measure.ps1'), '-Bin', bin, '-Revision', revision,
       '-Four', fixtures.four, '-Selected', fixtures.selected, '-Out', measuredFile], { log });
     const next = assemble({
-      rows: JSON.parse(fs.readFileSync(measuredFile, 'utf8')), acceptance, current, revision, measured: today,
+      rows: JSON.parse(fs.readFileSync(measuredFile, 'utf8')), acceptance, current, revision, measured,
     });
-    // Timed runs publish the other decks while the recorded games are played: never put older figures over them.
-    if (options.acceptance &&
-        run('git', ['-C', repoRoot, 'merge-base', '--is-ancestor', current.other.revision, revision]).status !== 0)
-      next.other = current.other;
+    // Other runs publish while the recorded games are played: never put older figures over theirs.
+    if (options.acceptance && !isAncestor(current.other.revision, revision)) next.other = current.other;
     const moved = changes(current, next);
     const lines = [...moved.priority, ...moved.other];
 
@@ -358,24 +385,61 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
       return;
     }
     // Recorded only once it is dealt with, so a failed push or pull request is tried again.
-    const done = deferred => {
-      save({ revision, date: today, deferred });
-      health(stateDir, now, person);
+    const done = () => {
+      save({ revision });
+      health(stateDir, now, { person });
     };
-    if (!lines.length) {
-      done(false);
-      return report('No count changed; no pull request.');
+    if (options.acceptance) {
+      if (!lines.length) {
+        done();
+        return report('No count changed; no pull request.');
+      }
+      publish({ must, tree, tip, next, lines, revision, scratch, report, measured, waiting: person });
+      return done();
     }
-    if (!moved.priority.length && current.other.measured === today) {
-      done(true);
-      return report('Only other decks changed and they were published today; waiting for tomorrow.');
+    // A missing branch and a bad file are written whatever changed.
+    if (!lines.length && branch && !published.bad) {
+      done();
+      return report('No count changed; nothing to publish.');
     }
-    publish({ must, tree, tip, next, lines, revision, scratch, report, measured: today, waiting: person });
-    done(false);
+    for (const group of ['priority', 'other'])
+      if (!isAncestor(current[group].revision, next[group].revision))
+        throw new Refusal('The published figures are newer than this measurement; nothing published.');
+    pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, isMerged: r => isAncestor(r, tip), now });
+    save({ revision, dispatch: true });
+    report(lines.length ? `Published:\n${lines.join('\n')}` : 'Published.');
+    dispatch();
+    done();
   } finally {
     removeTree();
     fs.rmSync(scratch, { recursive: true, force: true });
   }
+}
+
+/**
+ * One commit on the data branch holding only the data file, made without a checkout. The push is not forced:
+ * it is refused when the branch moved since it was read, and the next run reads it again.
+ */
+function pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, isMerged, now }) {
+  const text = format(next);
+  try {
+    strict(text, { checkedIn, isMerged, now });
+  } catch (error) {
+    throw new Refusal(`${error.message} Nothing was published.`);
+  }
+  const file = path.join(scratch, dataFile);
+  fs.writeFileSync(file, text);
+  const git = (what, args, more) => must(what, 'git', ['-C', repoRoot, ...args], more).stdout.trim();
+  const blob = git('Storing the figures', ['hash-object', '-w', '--no-filters', file]);
+  const tree = git('Storing the figures', ['mktree'], { input: `100644 blob ${blob}\t${dataFile}\n` });
+  // A fixed identity: nothing about this machine or its owner goes to the branch.
+  const identity = { GIT_AUTHOR_NAME: 'Majik status refresh', GIT_AUTHOR_EMAIL: 'status-refresh@majik.invalid' };
+  identity.GIT_COMMITTER_NAME = identity.GIT_AUTHOR_NAME;
+  identity.GIT_COMMITTER_EMAIL = identity.GIT_AUTHOR_EMAIL;
+  const commit = git('Committing the figures', ['commit-tree', tree, ...dataTip ? ['-p', dataTip] : [],
+    '-m', `Commander deck counts at ${revision.slice(0, 9)}`], { env: identity });
+  git('Pushing the figures', ['-c', `core.hooksPath=${scratch}`, 'push', '--quiet', remote,
+    `${commit}:refs/heads/${dataBranch}`]);
 }
 
 function publish({ must, tree, tip, next, lines, revision, scratch, report, measured, waiting }) {
@@ -402,5 +466,7 @@ function publish({ must, tree, tip, next, lines, revision, scratch, report, meas
 
 if (process.argv[1] && import.meta.url === pathToFileURL(fs.realpathSync(process.argv[1])).href) {
   const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  // The PC is often busy; on Windows the build and the engine inherit this.
+  os.setPriority(os.constants.priority.PRIORITY_BELOW_NORMAL);
   process.exit(refresh({ args: process.argv.slice(2), repoRoot }));
 }

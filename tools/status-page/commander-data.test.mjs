@@ -1,0 +1,131 @@
+// Tests of commander-data.mjs, the strict check of the published Commander figures and the choice between
+// the status-data branch and the checked-in copy:
+//   tools/test-slot.sh --light -- node --test tools/status-page/commander-data.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { execFileSync, spawnSync } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { dataFile, effective, readFigures, strict } from './commander-data.mjs';
+import { format } from './commander-progress.mjs';
+
+const checkedIn = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
+const now = Date.parse('2030-01-02T12:00:00Z');
+const at = (revision, measured = '2030-01-02T11:00Z') => {
+  const progress = checkedIn();
+  progress.priority.revision = progress.other.revision = revision;
+  progress.priority.measured = progress.other.measured = measured;
+  return progress;
+};
+const [a, b, c] = ['a', 'b', 'c'].map(letter => letter.repeat(40));
+/** History a, b, c on main, oldest first. */
+const order = [a, b, c];
+const isAncestor = (x, y) => order.includes(x) && order.includes(y) && order.indexOf(x) <= order.indexOf(y);
+const check = (text, more) => strict(text, { checkedIn: at(a), isMerged: r => order.includes(r), now, ...more });
+
+test('the published form of valid figures is accepted', () => {
+  assert.deepEqual(check(format(at(b))), at(b));
+  assert.deepEqual(check(format(at(b, '2030-01-02'))), at(b, '2030-01-02'));
+});
+
+const secret = 'Secret Card';
+const edited = edit => {
+  const progress = at(b);
+  edit(progress);
+  return format(progress);
+};
+for (const [name, text] of [
+  ['text that is not JSON', `${secret}\n`],
+  ['an unknown field', format(at(b)).replace('"priority": {', `"priority": {\n    "note": "${secret}",`)],
+  ['a repeated key hiding a value', format(at(b)).replace('{"name":', `{"name":"${secret}","name":`)],
+  ['added white space', `${format(at(b))} `],
+  ['a card name as a deck name', edited(p => { p.other.decks[0].name = secret; })],
+  ['a path as a deck name', edited(p => { p.other.decks[0].name = 'C:/private/list.json'; })],
+  ['an unpublished priority deck', edited(p => { p.priority.decks[0].name = secret; })],
+  ['free text as a count', edited(p => { p.other.decks[0].fourSeats.refusedCards = secret; })],
+  ['a fraction', edited(p => { p.other.decks[0].fourSeats.refusedCards = 1.5; })],
+  ['a count out of range', edited(p => { p.other.decks[0].fourSeats.deckProblems = 1001; })],
+  ['more refused than the deck has', edited(p => { p.other.decks[0].fourSeats.refusedCards = 101; })],
+  ['an unknown outcome word', edited(p => { p.priority.games.outcome = secret; })],
+  ['a short commit id', edited(p => { p.other.revision = 'abc'; })],
+  ['a commit that is not on main', edited(p => { p.other.revision = 'd'.repeat(40); })],
+  ['a date that is free text', edited(p => { p.other.measured = secret; })],
+  ['a date that does not exist', edited(p => { p.other.measured = '2030-02-31'; })],
+  ['a time that does not exist', edited(p => { p.other.measured = '2030-01-01T25:00Z'; })],
+  ['a date in the future', edited(p => { p.other.measured = '2031-01-01'; })],
+]) {
+  test(`refuses ${name}, without repeating what it holds`, () => {
+    assert.throws(() => check(text), error => {
+      assert.match(error.message, /^The figures /);
+      assert.ok(!error.message.includes(secret) && !error.message.includes('private'), error.message);
+      return true;
+    });
+  });
+}
+
+const recorded = revision => {
+  const progress = at(revision);
+  for (const deck of progress.priority.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+  progress.priority.games = { outcome: 'Verified', observedGames: 18 };
+  return progress;
+};
+const awaiting = revision => {
+  const progress = recorded(revision);
+  progress.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
+  return progress;
+};
+
+test('each group comes from whichever source measured the newer revision', () => {
+  assert.deepEqual(effective(at(a), [at(b)], isAncestor), at(b));
+  assert.deepEqual(effective(at(c), [at(b)], isAncestor), at(c));
+  assert.deepEqual(effective(at(a), [], isAncestor), at(a));
+  const mixed = at(c);
+  mixed.other = at(a).other;
+  assert.deepEqual(effective(mixed, [at(b)], isAncestor), { priority: mixed.priority, other: at(b).other });
+});
+
+test('a recorded result on main stays while the newer figures only wait for the games', () => {
+  assert.deepEqual(effective(recorded(a), [awaiting(b)], isAncestor),
+    { priority: recorded(a).priority, other: awaiting(b).other });
+  // Refused again since the games were played: the old result does not come back.
+  assert.deepEqual(effective(recorded(a), [awaiting(c), at(b)], isAncestor), awaiting(c));
+  assert.deepEqual(effective(recorded(a), [at(b)], isAncestor), at(b));
+});
+
+/** A repository whose data branch holds the given file contents, oldest first. */
+function repository(contents) {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'commander-data-'));
+  const git = (args, input) => execFileSync('git', ['-C', root, '-c', 'user.name=t', '-c', 'user.email=t@invalid',
+    '-c', 'commit.gpgsign=false', '-c', 'core.autocrlf=false', ...args], { encoding: 'utf8', input }).trim();
+  git(['init', '-q', '-b', 'main']);
+  const commits = ['one', 'two', 'three'].map(m => (git(['commit', '-q', '--allow-empty', '-m', m]), git(['rev-parse', 'HEAD'])));
+  let parent;
+  for (const text of contents(commits)) {
+    const blob = git(['hash-object', '-w', '--stdin'], text);
+    const tree = git(['mktree'], `100644 blob ${blob}\t${dataFile}\n`);
+    parent = git(['commit-tree', tree, '-m', 'data', ...parent ? ['-p', parent] : []]);
+    git(['update-ref', 'refs/heads/status-data', parent]);
+  }
+  const read = (ref = 'refs/heads/status-data') => readFigures({
+    git: (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }),
+    ref, checkedIn: at(commits[0]), mainRef: 'refs/heads/main', now,
+  });
+  return { commits, read };
+}
+
+test('reads the newest good figures of the data branch', () => {
+  const { commits, read } = repository(([, two, three]) => [format(at(two)), format(at(three))]);
+  assert.deepEqual(read(), { progress: at(commits[2]), bad: false });
+});
+
+test('a bad tip leaves the last good figures up, and is reported', () => {
+  const { commits, read } = repository(([, two]) => [format(at(two)), '{"note":"Secret Card"}\n']);
+  assert.deepEqual(read(), { progress: at(commits[1]), bad: true });
+});
+
+test('a missing branch, or one with nothing good on it, leaves the checked-in figures', () => {
+  const { commits, read } = repository(() => ['broken\n']);
+  assert.deepEqual(read(), { progress: at(commits[0]), bad: true });
+  assert.deepEqual(read('refs/heads/absent'), { progress: at(commits[0]), bad: false });
+});

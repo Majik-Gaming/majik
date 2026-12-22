@@ -1,4 +1,5 @@
 // Validate a publication against reports independently generated from one pinned revision.
+import { spawnSync } from 'node:child_process';
 import { createHash, randomUUID } from 'node:crypto';
 import fs from 'node:fs/promises';
 import path from 'node:path';
@@ -102,13 +103,46 @@ export async function downloadPublication(base, directory, sha, fetchReport = fe
   if (failure) throw failure.reason;
 }
 
+/** A push to the data branch younger than this may still be deploying. */
+const deploying = 30 * 60;
+
+/**
+ * Rebuilds the page from the figures the publication can hold and compares the bytes: those on
+ * COMMANDER_DATA_REF, read again if they do not match, and the ones before them while the newest are young.
+ */
+export async function checkPage(published, expected, catalog, env = process.env) {
+  const ref = env.COMMANDER_DATA_REF;
+  if (!ref) throw new Error('COMMANDER_DATA_REF is not set');
+  const script = name => path.join(import.meta.dirname, name);
+  const git = (...args) => spawnSync('git', ['-C', import.meta.dirname, ...args], { encoding: 'utf8' });
+  const hosted = await fs.readFile(published);
+  const matches = async dataRef => {
+    const build = spawnSync(process.execPath, [script('build-status.mjs'), expected, catalog],
+      { encoding: 'utf8', env: { ...env, COMMANDER_DATA_REF: dataRef } });
+    if (build.status !== 0) throw new Error(`The page could not be rebuilt: ${build.stderr}`);
+    return hosted.equals(await fs.readFile(expected));
+  };
+  if (await matches(ref)) return;
+  // Fails where there is no such remote branch; the ref read above then stands.
+  git('fetch', '--quiet', '--no-tags', 'origin', `+refs/heads/status-data:${ref}`);
+  if (await matches(ref)) return;
+  const committed = Number(git('log', '-1', '--format=%ct', ref, '--').stdout.trim());
+  if (committed && Date.now() / 1000 - committed < deploying && await matches(`${ref}~1`)) return;
+  throw new Error('Published status page differs from the rebuild of this revision.');
+}
+
 async function main([mode, first, second, sha, base]) {
+  if (mode === 'page' && first && second && sha && !base) {
+    await checkPage(first, second, sha);
+    return;
+  }
   if (mode === 'prepare' && first && second && !sha) {
     await writeRevision(first, second);
     return;
   }
   if (!first || !second || !sha || (mode !== 'verify' && (mode !== 'check' || !base)))
-    throw new Error('usage: catalog-current.mjs prepare DIR SHA | verify BUILT PUBLISHED SHA | check BUILT DOWNLOAD SHA URL');
+    throw new Error('usage: catalog-current.mjs prepare DIR SHA | verify BUILT PUBLISHED SHA | check BUILT DOWNLOAD SHA URL' +
+      ' | page PUBLISHED_HTML EXPECTED_HTML DIR');
   if (mode === 'check') await downloadPublication(base, second, sha);
   await verifyPublication(first, second, sha);
   const message = `Catalog publication matches ${sha} (${reports.length} reports).`;

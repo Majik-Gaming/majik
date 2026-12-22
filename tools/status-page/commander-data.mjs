@@ -1,0 +1,78 @@
+// The published Commander figures outside main. refresh-commander.mjs pushes one file, without review, to the
+// status-data branch; the page build reads it back. The strict check here is what stands in for the review, so
+// both sides run it: nothing but the known fields, the published deck names, whole numbers, commits of main,
+// dates and outcome words. Its messages are fixed text: a bad file's content never reaches a log.
+import { format, validate } from './commander-progress.mjs';
+
+export const dataBranch = 'status-data';
+export const dataFile = 'commander-progress.json';
+const maximumSize = 64 * 1024;
+/** How far back the branch is searched for figures that pass. */
+const history = 100;
+const groups = ['priority', 'other'];
+const recorded = ['Verified', 'GameplayFailed'];
+
+/**
+ * The figures a published file holds, or a refusal. The text must be exactly what format() writes, so a
+ * repeated key or anything else JSON.parse would drop is refused too. The deck names must be checkedIn's.
+ */
+export function strict(text, { checkedIn, isMerged, now = Date.now() }) {
+  const refuse = why => { throw new Error(`The figures ${why}.`); };
+  if (text.length > maximumSize) refuse('file is too large');
+  let progress;
+  try {
+    progress = JSON.parse(text);
+    validate(progress);
+  } catch {
+    refuse('have unknown fields, counts, dates or words');
+  }
+  if (text !== format(progress)) refuse('file is not in the published form');
+  for (const group of groups) {
+    const names = figures => figures[group].decks.map(deck => deck.name).sort().join('\n');
+    if (names(progress) !== names(checkedIn)) refuse('name decks other than the published ones');
+    if (Date.parse(progress[group].measured) > now + 24 * 60 * 60 * 1000) refuse('are dated in the future');
+    if (!isMerged(progress[group].revision)) refuse('name a commit that is not on main');
+  }
+  return progress;
+}
+
+/**
+ * What the page shows: for each group the newer of main's checked-in copy and the data branch's figures
+ * (data, newest first). A recorded full-game result, which reaches main by a reviewed pull request, stays
+ * while newer figures only wait for the games, unless a deck was refused again since it was played.
+ */
+export function effective(checkedIn, data, isAncestor) {
+  const [latest] = data;
+  if (!latest) return checkedIn;
+  const result = Object.fromEntries(groups.map(group =>
+    [group, isAncestor(checkedIn[group].revision, latest[group].revision) ? latest[group] : checkedIn[group]]));
+  const played = checkedIn.priority;
+  if (recorded.includes(played.games.outcome) && result.priority.games.outcome === 'AwaitingGames' &&
+      !data.some(d => d.priority.games.outcome === 'AdmissionBlocked' && isAncestor(played.revision, d.priority.revision)))
+    result.priority = played;
+  return result;
+}
+
+/**
+ * The effective figures, reading only the one data file from ref's history. bad says the newest commit's
+ * file failed the check; the last one that passed is used instead. A missing ref leaves checkedIn.
+ */
+export function readFigures({ git, ref, checkedIn, mainRef, now }) {
+  const isAncestor = (a, b) => git('merge-base', '--is-ancestor', a, b).status === 0;
+  const log = git('log', `-${history}`, '--format=%H', ref, '--');
+  const commits = log.status === 0 ? log.stdout.split('\n').filter(Boolean) : [];
+  const good = [];
+  let bad = false;
+  for (const [index, commit] of commits.entries()) {
+    const show = git('show', `${commit}:${dataFile}`);
+    try {
+      if (show.status !== 0) throw new Error('missing');
+      good.push(strict(show.stdout, { checkedIn, isMerged: r => isAncestor(r, mainRef), now }));
+    } catch {
+      bad ||= index === 0;
+    }
+    // Older figures matter only to tell whether a recorded result was overtaken.
+    if (good.length && !recorded.includes(checkedIn.priority.games.outcome)) break;
+  }
+  return { progress: effective(checkedIn, good, isAncestor), bad };
+}
