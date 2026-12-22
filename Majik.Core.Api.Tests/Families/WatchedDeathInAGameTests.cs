@@ -28,15 +28,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
     public static TheoryData<LineReading> Readings() => TriggeredPartitionGame.Readings(Partition);
 
-    /// <summary>A hand-written card with a second death trigger cannot have one of them played alone: nothing tells the two
-    /// abilities apart, so its line is not proved here.</summary>
+    /// <summary>A card written by hand is not built from the frame, so these games cannot play its departure line: it is
+    /// proved by its own.</summary>
     internal static bool PlaysLine(CardEntity card, PrintedLine line) =>
-        !IsDeathLine(line.Text) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-        || !EmbeddedCardRepository.HasFactory(card.Name)
-        || PrintedLines.Of(card).Count(other => IsDeathLine(other.Text)) < 2;
+        !Departure().IsMatch(line.Text) || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
+        || !EmbeddedCardRepository.HasFactory(card.Name);
 
-    private static bool IsDeathLine(string text) => text.Contains(" dies, ", StringComparison.Ordinal)
-        || text.Contains(" die, ", StringComparison.Ordinal) || text.Contains(" the battlefield, ", StringComparison.Ordinal);
+    // Another permanent's departure, or the host's: never "when this creature dies".
+    [GeneratedRegex(@"^(?:Whenever (?:.+ or )?(?:an?|another|one or more) .+?|When(?:ever)? (?:enchanted|equipped) creature)"
+        + @" (?:dies?|(?:is|are) put into a graveyard from the battlefield|leaves? the battlefield), ")]
+    private static partial Regex Departure();
 
     [Theory]
     [MemberData(nameof(Readings))]
@@ -173,12 +174,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                     game.Place(at.You, "Grizzly Bears");
                 var source = at.Put(card);
                 var frame = TriggeredLineFamily.Frame(lines[i].Reading)!;
-                // A card written by hand has no frame to tell its abilities by; its one departure is the one that watches a move.
-                var byHand = NamedCardFactory.DeclaredDefinitionOf(card) is null && EmbeddedCardRepository.HasFactory(card);
                 game.Services.Triggers.AddAbilitySuppression(lines[i], ability => ability is TriggeredAbility { Source: var by }
-                    && ReferenceEquals(by, source) && (byHand
-                        ? ability.Condition.EventType != typeof(Majik.Core.Events.CardMovedEvent)
-                        : !(ability is TriggeredAbility { Program: TriggerProgram.FrameProgram program } && program.Frame == frame)));
+                    && ReferenceEquals(by, source) && !(ability is TriggeredAbility
+                        { Program: TriggerProgram.FrameProgram program } && program.Frame == frame));
                 await TriggeredLineGames.PlayDeaths(game, at.You, TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)), source);
             }
         }
