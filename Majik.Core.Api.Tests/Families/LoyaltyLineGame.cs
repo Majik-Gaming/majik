@@ -57,7 +57,7 @@ internal static class LoyaltyLineGame
         var counters = made.Counters.Count(CounterType.PlusOnePlusOne);
         (made.GetEffectivePower() - counters).Should().Be(token.Power);
         (made.GetEffectiveToughness() - counters).Should().Be(token.Toughness);
-        CardColors.GetColors(made).Should().Equal(token.Color);
+        CardColors.GetColors(made).Should().Equal(token.Colors);
         // The family also reads "with flying": a token has it only when its line says so.
         made.HasEffectiveKeyword("Flying").Should().Be(token.Keywords.Contains("Flying"));
     }

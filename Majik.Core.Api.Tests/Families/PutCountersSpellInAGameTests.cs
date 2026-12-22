@@ -17,10 +17,10 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// "Put N +1/+1 counters on target creature [you control]." as the one paragraph of an instant or sorcery, the inset of
-/// an adventurer card among them (CR 115.1a, 122.6): every card that prints it is cast in a real game. The counters are
-/// one placement, so a replacement applies once (CR 614.16), and a target that stops being legal gets nothing
-/// (CR 608.2b).
+/// "Put N +1/+1 counters on [a target, each of up to N targets, or each creature you control]." as the one paragraph of
+/// an instant or sorcery, the inset of an adventurer card among them (CR 115.1a, 608.2c, 122.6): every card that prints it
+/// is cast in a real game. Each permanent gets one placement, so a replacement applies once for it (CR 614.16), and a
+/// target that stops being legal gets nothing (CR 608.2b).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
@@ -37,48 +37,96 @@ public sealed class PutCountersSpellInAGameTests
     public static TheoryData<string> Cards() => Family.Cards();
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(["Battlegrowth", Soar]);
+    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
+        ["Basri's Solidarity", "Battlegrowth", "Gird for Battle", "Inspiring Roar", "Reap What Is Sown",
+            "Strength of the Pack", "Titania's Boon", Soar]);
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public async Task EveryCard_PutsItsCountersOnTheChosenCreature(string name)
+    public async Task EveryCard_PutsItsCountersOnTheChosenPermanents(string name)
     {
-        var line = Family.LinesOf(name).Should().ContainSingle().Subject.Parameters.Split(';');
-        var (count, youControl) = (int.Parse(line[0]), line[1].EndsWith("you control", StringComparison.Ordinal));
+        var shape = ShapeOf(name);
         using var game = NewGame(3);
         var card = Held(game, name);
         var theirs = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var land = (Permanent)game.Place(game.Alice, "Plains");
         var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
-        var cast = Cast(game, card);
-        game.AddMana(game.Alice, "3GG");
-        Offered(game, card).Should().Be(!youControl, "\"you control\": another player's creature is no target (CR 601.2c)");
-        var mine = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        game.AddMana(game.Alice, Mana);
+        // Without a creature of the caster's: "you control" leaves no target, another target is Carol's, and a group or
+        // "up to" needs none (CR 601.2c, 115.6).
+        Offered(game, card).Should().Be(!shape.YouControl || shape.Group || shape.UpTo);
+        var mine = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
         Offered(game, card).Should().BeTrue();
-        (await cast(mine)).Should().BeTrue();
+        var chosen = shape.Chosen(mine);
+        (await Cast(game, card, shape)(chosen)).Should().BeTrue();
         await game.ResolveAsync();
 
-        mine.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(count);
+        var given = shape.Group ? mine : chosen;
+        foreach (var creature in mine)
+            creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(given.Contains(creature) ? shape.Count : 0);
         theirs.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
-        placements.Should().ContainSingle().Which.Amount.Should().Be(count, "the counters are one placement");
+        land.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        placements.Should().HaveCount(given.Length, "each permanent gets one placement");
+        placements.Should().OnlyContain(placed => placed.Amount == shape.Count);
         card.Zone.Should().Be(card.AdventureSpec is null ? ZoneType.Graveyard : ZoneType.Library);
     }
 
-    // CR 614.16: the replacement applies to the one placement, so one counter is added to all of them.
+    // CR 614.16, 616.1: the replacement applies to each permanent's placement once.
     [Theory]
     [MemberData(nameof(Cards))]
-    public async Task EveryCard_AReplacementOfCountersAppliesOnce(string name)
+    public async Task EveryCard_AReplacementOfCountersAppliesOncePerPermanent(string name)
     {
-        var count = int.Parse(Family.LinesOf(name).Single().Parameters.Split(';')[0]);
+        var shape = ShapeOf(name);
         using var game = NewGame();
         var card = Held(game, name);
-        var mine = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var mine = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
         game.Place(game.Alice, "Hardened Scales");
-        game.AddMana(game.Alice, "3GG");
+        game.AddMana(game.Alice, Mana);
+        var chosen = shape.Chosen(mine);
 
-        (await Cast(game, card)(mine)).Should().BeTrue();
+        (await Cast(game, card, shape)(chosen)).Should().BeTrue();
         await game.ResolveAsync();
 
-        mine.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(count + 1);
+        foreach (var creature in shape.Group ? mine : chosen)
+            creature.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(shape.Count + 1);
+    }
+
+    // CR 614.17: a prohibition stops every placement, and the spell still resolves.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task EveryCard_WithCountersProhibited_StillResolves(string name)
+    {
+        var shape = ShapeOf(name);
+        using var game = NewGame();
+        var card = Held(game, name);
+        var mine = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToArray();
+        game.Place(game.Alice, "Solemnity");
+        game.AddMana(game.Alice, Mana);
+
+        (await Cast(game, card, shape)(shape.Chosen(mine))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        mine.Should().OnlyContain(creature => creature.Counters.Count(CounterType.PlusOnePlusOne) == 0);
+        card.Zone.Should().Be(card.AdventureSpec is null ? ZoneType.Graveyard : ZoneType.Library);
+    }
+
+    private const string Mana = "GGGGGGWWWW";
+
+    /// <summary>What the card's citation says it puts counters on.</summary>
+    private sealed record Shape(int Count, string Recipient)
+    {
+        public bool Group => Recipient.StartsWith("each creature", StringComparison.Ordinal);
+        public bool YouControl => Recipient.EndsWith("you control", StringComparison.Ordinal);
+        public bool UpTo => Recipient.Contains("up to ", StringComparison.Ordinal);
+        public int Targets => Group ? 0
+            : Recipient.Contains("up to three", StringComparison.Ordinal) ? 3 : UpTo ? 2 : 1;
+        public Permanent[] Chosen(Permanent[] mine) => mine.Take(Targets).ToArray();
+    }
+
+    private static Shape ShapeOf(string name)
+    {
+        var line = Family.LinesOf(name).Should().ContainSingle().Subject.Parameters.Split(';');
+        return new(int.Parse(line[0]), line[1]);
     }
 
     // CR 608.2b: "you control" is checked again as the spell resolves.
@@ -91,7 +139,7 @@ public sealed class PutCountersSpellInAGameTests
         var shuffles = game.Record<Majik.Core.Events.LibraryShuffledEvent>();
         game.AddMana(game.Alice, "3GG");
 
-        (await Cast(game, card)(mine)).Should().BeTrue();
+        (await Cast(game, card, ShapeOf(Soar))([mine])).Should().BeTrue();
         game.Services.Effects.Register(ControlEffects.Gain(mine, game.Carol));
         await game.ResolveAsync();
 
@@ -113,13 +161,13 @@ public sealed class PutCountersSpellInAGameTests
 
     private static Card Held(TestGame game, string name) => (Card)game.Place(game.Alice, name, ZoneType.Hand);
 
-    /// <summary>Casts the card's counters spell (an adventurer card's inset) at one chosen creature.</summary>
-    private static Func<Permanent, Task<bool>> Cast(TestGame game, Card card)
+    /// <summary>Casts the card's counters spell (an adventurer card's inset) with the chosen targets, if it has any.</summary>
+    private static Func<Permanent[], Task<bool>> Cast(TestGame game, Card card, Shape shape)
     {
         var inset = card.AdventureSpec is null ? null : new AdventureAlternativeCost(card.AdventureSpec);
-        return async target =>
+        return async targets =>
         {
-            game.Script(game.Alice).QueueTargets([target]);
+            if (!shape.Group) game.Script(game.Alice).QueueTargets(targets);
             return await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: inset));
         };
     }

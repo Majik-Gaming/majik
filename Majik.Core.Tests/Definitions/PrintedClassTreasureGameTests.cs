@@ -289,17 +289,17 @@ public sealed class PrintedClassTreasureGameTests
     }
 
     [Fact]
-    public void TheClassEntryRemainsSectionedAndTheCardIsStillRefused()
+    public void TheClassEntryRemainsSectionedAndTheCardIsAdmitted()
     {
         using var game = new TestGame(playersGame: true);
         var row = EmbeddedCardRepository.Shared.GetByName(Talent)!;
         var entry = PrintedLines.Of(row)[1];
         entry.Text.Should().Be(Entry);
         Grammar.Engine.ReadLine<TriggeredAbilityDef>(entry, row, out _).Should().BeNull();
-        CardImplementation.RefusalOf(game.Game.CreateCard(game.Alice, Talent)).Should().NotBeNull();
+        CardImplementation.RefusalOf(game.Game.CreateCard(game.Alice, Talent)).Should().BeNull();
 
         var printed = BuildTalent(game);
-        // Every line is read now; the card waits for its registration and proof.
+        // Every line of the printed build is read too.
         printed.AbilitiesOfEveryFace.OfType<UnreadSectionLine>().Should().BeEmpty();
     }
 

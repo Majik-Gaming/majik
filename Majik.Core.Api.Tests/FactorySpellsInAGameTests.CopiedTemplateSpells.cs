@@ -103,7 +103,7 @@ public partial class FactorySpellsInAGameTests
         t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(c => c.IsToken).Should().Be(2);
     }
 
-    // Counters (CreaturesGetPlusCounterSpell): "Put a +1/+1 counter on each creature you control."
+    // Counters (a generated definition, line.put-counters-spell): "Put a +1/+1 counter on each creature you control."
     [Fact]
     public async Task BasrisSolidarity_CopiedByBob_CountersOnBobsCreatures()
     {

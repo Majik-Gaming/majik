@@ -18,7 +18,7 @@ effect.grant	500
 effect.pump	532
 effect.pump-and-grant	385
 filter.permanent-noun	290
-filter.target	810
+filter.target	837
 fixture.gain-life	6
 frame.activated	4174
 keyword.granted	58
@@ -63,8 +63,8 @@ line.exile-top-for-play-spell	88
 line.first-treasure-spell-cascade	8
 line.fixture-enters-gain-life	30
 line.flash	6
+line.flash-permission	114
 line.graveyard-return-activation	7
-line.green-creature-flash-permission	8
 line.harmonize-keyword	56
 line.intrinsic-color-protection	121
 line.land-animation	55
@@ -97,5 +97,5 @@ line.static-keyword	6
 line.tap-cost-effect	139
 line.tap-for-mana	468
 line.targeted-damage	845
-line.triggered	3346
+line.triggered	3922
 quantity.signed	16

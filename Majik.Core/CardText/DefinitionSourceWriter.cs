@@ -53,8 +53,6 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValue{(m.AtLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
                 + $"({DefinitionLiterals.Number(m.Value)})",
-            ObjectFilter.ToughnessCompared t =>
-                $"ObjectFilter.ToughnessAt{(t.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(t.Value)})",
             ObjectFilter.ColorsCounted n => n.Several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
             ObjectFilter.NotTheSource => "ObjectFilter.Other",
             ObjectFilter.IsAttackingNow => "ObjectFilter.Attacking",
@@ -71,6 +69,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.HigherPowerThanSource => "ObjectFilter.PowerGreaterThanSource",
             ObjectFilter.PowerCompared p =>
                 $"ObjectFilter.PowerAt{(p.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(p.Value)})",
+            ObjectFilter.ToughnessCompared t =>
+                $"ObjectFilter.ToughnessAt{(t.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(t.Value)})",
             _ => null,
         };
     }
@@ -83,6 +83,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
         return condition switch
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
+            ConditionDef.TreasureManaSpentOnTriggeringSpell => "new ConditionDef.TreasureManaSpentOnTriggeringSpell()",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",

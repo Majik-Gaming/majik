@@ -1,8 +1,6 @@
 using Majik.Core.Api.Commands;
-using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
-using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -152,6 +150,58 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
             }
     }
 
+    // CR 601.2g: the plan a player or bot makes by naming its sources, every one used. A Treasure's one mana
+    // is tried before its two, and a payment that needs the two is not searched for after the ones left too little.
+    [Theory]
+    // Goldspan Dragon, All That Glitters and Whisperer of the Wilds; with a Boros Signet; or both.
+    [InlineData("goldspan", true, false)]
+    [InlineData("goldspan", false, true)]
+    [InlineData("goldspan", true, true)]
+    [InlineData("talent", true, true)]
+    public async Task ThePlanOfNamedSourcesStaysBounded(string grantor, bool glitters, bool filter)
+    {
+        foreach (var lands in new[] { 8, 20 })
+            foreach (var treasures in new[] { 7, 10, 15, 20 })
+            {
+                using var game = await Board(grantor, glitters, lands, treasures);
+                if (filter) game.Place(game.Alice, "Boros Signet");
+                var sources = game.Alice.Zones.Battlefield.GetCards()
+                    .Where(card => card.Name is "Forest" or "Treasure" or "Whisperer of the Wilds" or "Boros Signet").ToList();
+                var maximum = lands + 2 * treasures + (glitters ? 2 : 0) + (filter ? 1 : 0);
+
+                // All of it, one less, and about half the Treasures' second mana.
+                foreach (var amount in new[] { maximum, maximum - 1, maximum - treasures / 2 })
+                {
+                    var request = TestPayments.Request(game.Alice, $"{amount - 1}G");
+                    ManaPaymentResolver.ResetSearchStates();
+                    var before = GC.GetAllocatedBytesForCurrentThread();
+                    PaymentPlan plan;
+                    using (ManaPaymentResolver.WithStateCap(128 * lands + 1)) plan = request.PlanFrom(sources);
+                    var states = ManaPaymentResolver.SearchStatesTotal;
+                    output.WriteLine($"{grantor} {glitters} {filter}: {lands} lands, {treasures} Treasures, {{{amount - 1}}}{{G}}: "
+                        + $"{states} states, {(GC.GetAllocatedBytesForCurrentThread() - before) >> 20} MB");
+
+                    Assert.True(states <= 128 * lands, $"Visited {states} states for {amount} mana on {lands} lands and {treasures} Treasures.");
+                    Assert.Null(Payment.Validate(request.Cost, plan, request.Context).Problem);
+                    Assert.Equal(sources.Count, plan.Activations.Length);
+                }
+
+                // Five colors at once, and one mana more than the sources make, which is refused.
+                foreach (var (cost, pays) in new[] { ($"{{{maximum - 5}}}{{W}}{{U}}{{B}}{{R}}{{G}}", true), ($"{{{maximum}}}{{G}}", false) })
+                {
+                    var request = TestPayments.Request(game.Alice, cost);
+                    ManaPaymentResolver.ResetSearchStates();
+                    PaymentPlan plan;
+                    using (ManaPaymentResolver.WithStateCap(128 * lands + 1)) plan = request.PlanFrom(sources);
+                    var states = ManaPaymentResolver.SearchStatesTotal;
+                    output.WriteLine($"{grantor} {glitters} {filter}: {lands} lands, {treasures} Treasures, {cost}: {states} states");
+
+                    Assert.True(states <= 128 * lands, $"Visited {states} states for {cost} on {lands} lands and {treasures} Treasures.");
+                    Assert.Equal(pays, Payment.Validate(request.Cost, plan, request.Context).Problem is null);
+                }
+            }
+    }
+
     private static async Task<TestGame> Board(string grantor, bool glitters, int lands, int treasures)
     {
         var game = new TestGame();
@@ -172,8 +222,7 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
 
     private static async Task LevelTwoTalent(TestGame game)
     {
-        var talent = await game.EnterAsync(game.Alice, (Permanent)DefinitionBuild.Build(
-            EmbeddedCardRepository.Shared.GetByName("Alchemist's Talent")!.Print, game.Alice));
+        var talent = (Permanent)await game.EnterAsync(game.Alice, "Alchemist's Talent");
         await game.ResolveAsync();
         foreach (var token in game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
                      .Where(card => card.Name == "Treasure").ToArray())

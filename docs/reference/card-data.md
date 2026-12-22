@@ -47,6 +47,7 @@ How a deck of a format is built is data too: `GameFormat.DeckRules()` (`DeckRule
   The reviewed file name and generated class must identify the same exact printed card as its `CardName` constant.
   A `Seq.Of(...)` keyword list is valid only in an approved keyword parameter. The card supplies the context for its
   self-references and printed ability labels. Writer fixtures run the same review on the emitted source in memory.
+- <a id="generated-classes"></a>**Generated Class (CR 716):** a card of the `class` layout is read by its whole sections (`ClassSectionSource`), never line by line, since a level bar owns the lines under it. It is written only when `PrintedClassAndCaseFaces` reads every printed line once, its levels are in order and each record has a spelling (`FrameDef.SourceIn`). No family claims its lines: its done record holds a game for each.
 - <a id="family-definition-writers"></a>**Each family writes its own abilities (#6076).** `DefinitionSource` writes only the file's envelope (header, imports, class, card characteristics); the C# of an ability comes from the family that defines it, so a family pull request never edits a file another family's pull request edits.
   - Fixed predefined-token creation on entry keeps its whole-line citation. Generated cards use the shared triggered frame and `EffectDef.CreatePredefinedTokens` (CR 603.6a and 111.10).
   - *Placement.* In the family's own file, next to `Define`, implement `IAbilitySourceWriter` explicitly: `AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)`. It is pure (no state, no side effects) and returns the builder call without its leading dot, or null for an ability that is not the family's shape; `AbilitySourceCall.Needing(call, namespaces...)` adds the namespaces the call needs beyond `Majik.Core.Definitions`. Discovery finds it with the family (`NodeFamilyRegistry`): there is no list to add to and no shared file to edit. Spell numbers and strings with `DefinitionLiterals` (`Literal`, `Number`, `SelfReference`), never with the current culture.
@@ -112,8 +113,11 @@ the chapter numbers it names and the effect the grammar reads from it, read
 ahead, and a Saga creature's keywords. `FaceDef.FinalChapter` is the greatest
 number those lines name. A chapter whose effect the grammar cannot read is on
 the card as an unread chapter: it still counts towards the final chapter
-(CR 714.2d) and refuses the card. Deck cards of the pool are still built
-by their factories or the binder.
+(CR 714.2d) and refuses the card. A read `ChapterDef` holds the effect and the
+words the line calls its Saga by, not the printed line. Its chapter abilities
+carry a program (`TriggerProgram.OfChapter`), so a copy of a game has them on
+the stack; a targeted chapter and a chapter from a hand-written body do not yet.
+Deck cards of the pool are still built by their factories or the binder.
 
 Class and Case faces are read the same way, by the sections the line splitter
 gives (`PrintedClassAndCaseFaces`). A `ClassLevelDef` is one level bar: its

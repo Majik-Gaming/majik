@@ -54,6 +54,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         TriggerDef.AttacksOrBlocksSelf t => t.PrintedReference,
         TriggerDef.CombatDamageSelf t => t.PrintedReference,
         TriggerDef.ObjectEnters { PrintedReference: { } reference } => reference,
+        TriggerDef.ObjectLeaves { PrintedReference: { } reference } => reference,
         _ => frame.Effect.SelfWords,
     };
 
@@ -113,8 +114,20 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         return $"new TriggerDef.ObjectEnters(TriggerPlayer.{t.Whose}, {what}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
     }
 
+    private static string? ObjectLeaves(TriggerDef.ObjectLeaves t, DefinitionSourceWriter writer)
+    {
+        if (writer.Filter(t.What) is not { } what) return null;
+        var flags = new List<string>(4);
+        if (t.Another) flags.Add("Another: true");
+        if (t.OrSelf) flags.Add("OrSelf: true");
+        if (t.OneOrMore) flags.Add("OneOrMore: true");
+        if (t.PrintedReference is not null) flags.Add($"PrintedReference: {writer.Self(t.PrintedReference)}");
+        return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))})";
+    }
+
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch
     {
+        TriggerDef.ObjectLeaves t => ObjectLeaves(t, writer),
         TriggerDef.EntersSelf t => $"new TriggerDef.EntersSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.DiesSelf t => $"new TriggerDef.DiesSelf({writer.Self(t.PrintedReference)})",
         TriggerDef.LeavesSelf t => $"new TriggerDef.LeavesSelf({writer.Self(t.PrintedReference)})",

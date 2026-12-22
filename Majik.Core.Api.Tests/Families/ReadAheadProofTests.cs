@@ -12,8 +12,7 @@ using static Majik.Core.Api.Tests.Families.ChapterSagaGame;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The cells of <see cref="ReadAheadFamily"/>, each a real game of a generated Saga with read ahead. No pool
-/// Saga with the line has every chapter proved yet, so no per-card sweep has a card.</summary>
+/// <summary>The cells of <see cref="ReadAheadFamily"/>, each a real game of a generated Saga with read ahead.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed class ReadAheadProofTests

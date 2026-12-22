@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/PutCountersSpellFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersSpellInAGameTests	-	Project item 350972447: counter spells on targets and groups (CR 608.2c)
+Majik.Core/CardText/Families/PutCountersSpellFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersSpellTimingTests	-	Project item 350972447: counter spells on targets and groups (CR 608.2c)
+Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersSpellInAGameTests	-	Project item 350972447: counter spells on targets and groups (CR 608.2c)
+Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.PutCountersEffectFamilyTests	-	Project item 350972447: group and attached counter phrases

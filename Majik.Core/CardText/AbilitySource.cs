@@ -24,6 +24,8 @@ internal static class AbilitySource
             .Append(new Candidate("frame.face-down-cast", typeof(FaceDownCastSource), new FaceDownCastSource()))
             // Linked families share this frame while owning different printed lines.
             .Append(new Candidate("frame.creature-type-choice", typeof(CreatureTypeChoiceSource), new CreatureTypeChoiceSource()))
+            // A Class is read by its sections (CR 716.3), so no line family owns its level bars.
+            .Append(new Candidate("frame.class-section", typeof(ClassSectionSource), new ClassSectionSource()))
             .OrderBy(candidate => candidate.Type.FullName, StringComparer.Ordinal)]);
 
     /// <summary>The families that write abilities.</summary>

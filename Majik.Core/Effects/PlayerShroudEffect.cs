@@ -86,6 +86,7 @@ public sealed class PlayerShroudEffect
             if (_registered) return;
             var affected = _affectedPlayersResolver();
             if (affected == null) return;
+            using var standing = StandingSource.Of(_source);
             foreach (var p in affected)
             {
                 if (p == null) continue;

@@ -35,7 +35,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     /// <summary>Whether the words count the source's own entry: "~ enters", and "~ or another [noun] enters".</summary>
     public bool EntersItself => Trigger.Contains("~ enters", StringComparison.Ordinal)
-        || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal);
+        || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal) && !Trigger.EndsWith(" dies", StringComparison.Ordinal);
 
     /// <summary>Whether the change lasts only while the ability's source is there.</summary>
     public bool WhileSource { get; init; }
@@ -64,6 +64,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever you expend \d+"
         + @"|Whenever you cast (?:an artifact|a creature|an enchantment) spell"
         + @"|Whenever (?:an opponent|a player) casts a spell"
+        + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? dies"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();
@@ -163,7 +164,7 @@ internal static partial class TriggeredLineGames
     {
         public static Board Of(TestGame game, Player you, Player foe) => new(Fill(game, you), Fill(game, foe));
 
-        private static IReadOnlyList<Permanent> Fill(TestGame game, Player player)
+        internal static IReadOnlyList<Permanent> Fill(TestGame game, Player player)
         {
             var cards = new[] { Wurm, Angel, Changeling, Bear, Legend, Enchantment, Bear, Bear, SecondLegend, Sturdy, Flier, Land }
                 .Select(name => (Permanent)game.Place(player, name)).ToArray();

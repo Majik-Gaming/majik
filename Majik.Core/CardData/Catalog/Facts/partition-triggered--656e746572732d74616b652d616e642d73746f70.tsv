@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	enters-take-and-stop	Baseline	passed	OpportunisticDragonInAGameTests.EachReadingTakesStripsAndStopsWhileTheSourceRemains	-
+triggered	enters-take-and-stop	ControlChange	passed	OpportunisticDragonInAGameTests.ADragonOfAnotherOwnerTakesForTheOneWhoControlsIt	-
+triggered	enters-take-and-stop	LastKnownInformation	passed	OpportunisticDragonInAGameTests.ASourceThatLeftInResponseDoesNothingAtAll	-
+triggered	enters-take-and-stop	ThreeSeats	passed	OpportunisticDragonInAGameTests.AThirdSeatTakesFromEitherOpponent	-
+triggered	enters-take-and-stop	Replacement	passed	OpportunisticDragonInAGameTests.AReplacementThatDivertsTheEntryLeavesNothingToTrigger	-
+triggered	enters-take-and-stop	Copy	passed	OpportunisticDragonInAGameTests.ATokenCopyTakesForItsOwnController	-

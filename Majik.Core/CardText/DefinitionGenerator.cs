@@ -105,7 +105,7 @@ public static class DefinitionGenerator
         ArgumentNullException.ThrowIfNull(row);
         using var cache = LineReadingCache.Enter();
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
-        if (!adventurer && row.Layout is not ("normal" or "saga")) return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
+        if (!adventurer && row.Layout is not ("normal" or "saga" or "class")) return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
         if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
@@ -115,7 +115,9 @@ public static class DefinitionGenerator
         if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
         var reasons = new List<string>();
         var lines = new List<(GeneratedLine Line, string? Face)>();
-        foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
+        // A Class is read by its sections, never line by line (CR 716.3).
+        if (row.Layout == "class") lines.AddRange(ClassSectionSource.Lines(row, reasons).Select(line => (line, (string?)null)));
+        else foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
             if (Read(row, line, reasons, families) is { } read) lines.Add((read, line.Face));
 
         var className = ClassName(row.Name);

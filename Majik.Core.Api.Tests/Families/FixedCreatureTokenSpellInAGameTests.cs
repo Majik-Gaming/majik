@@ -1,8 +1,12 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Players;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.ValueObjects;
@@ -16,25 +20,43 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily(FixedCreatureTokenSpellFamily.FamilyName)]
-public sealed class FixedCreatureTokenSpellInAGameTests
+public sealed partial class FixedCreatureTokenSpellInAGameTests
 {
     private static readonly IReadOnlyDictionary<string, string> Costs = new Dictionary<string, string>
     {
+        ["Advent of the Wurm"] = "1GGW",
+        ["Allied Reinforcements"] = "3W",
         ["Brightcap Badger // Fungus Frolic"] = "2G",
         ["Call of the Conclave"] = "GW",
+        ["Call the Cavalry"] = "3W",
+        ["Call to the Feast"] = "2WB",
         ["Captain's Call"] = "3W",
         ["Dragon Fodder"] = "1R",
+        ["Elemental Summoning"] = "3UU",
+        ["Flurry of Horns"] = "4R",
         ["Goblin Rally"] = "3RR",
+        ["Hive Stirrings"] = "2W",
         ["Hop to It"] = "2W",
         ["Hordeling Outburst"] = "1RR",
         ["Icatian Town"] = "5W",
+        ["Inkling Summoning"] = "1WB",
+        ["Join the Ranks"] = "3W",
+        ["Knight Watch"] = "4W",
         ["Krenko's Command"] = "1R",
+        ["Mass Production"] = "5W",
+        ["Master's Call"] = "2W",
         ["Midnight Haunting"] = "2W",
+        ["Queen's Commission"] = "2W",
         ["Raise the Alarm"] = "1W",
+        ["Ral's Reinforcements"] = "1R",
         ["Release the Dogs"] = "3W",
+        ["Revel of the Fallen God"] = "3RRGG",
+        ["Servo Exhibition"] = "1W",
         ["Spectral Procession"] = "WWW",
+        ["Spirit Summoning"] = "1RR",
         ["Spore Swarm"] = "3G",
         ["Sprout"] = "G",
+        ["Sworn Companions"] = "2W",
         ["Take Up Arms"] = "4W",
         ["Talrand's Invocation"] = "2UU",
     };
@@ -75,6 +97,9 @@ public sealed class FixedCreatureTokenSpellInAGameTests
     [InlineData("Raise the Alarm")]
     [InlineData("Spectral Procession")]
     [InlineData("Release the Dogs")]
+    [InlineData("Mass Production")]
+    [InlineData("Call to the Feast")]
+    [InlineData("Allied Reinforcements")]
     public async Task CopiesHaveTheirOwnControllerAndReplacementAwareEntryBatch(string name)
     {
         using var game = new TestGame(carol: new(), dave: new());
@@ -124,9 +149,52 @@ public sealed class FixedCreatureTokenSpellInAGameTests
     public void AllCompleteRecordsPassProductionAdmission(int seats) =>
         CardPlayability.RefusedIn(Costs.Keys, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
 
-    private static TriggeredCreatureToken PrintedTokens(string text) =>
-        Assert.IsType<TriggeredCreatureToken>(TriggeredCreatureToken.Read("c" + text[1..^1]));
+    private static PrintedCohort PrintedTokens(string text) => PrintedCohort.Read(text);
 
     private static Permanent[] Tokens(TestGame game) => game.Players.SelectMany(seat => seat.Zones.Battlefield.GetCards())
         .OfType<Permanent>().Where(permanent => permanent.IsToken).ToArray();
+
+    /// <summary>What the printed words promise (CR 111.3, 111.4), read independently of the effect reader and of the
+    /// token creation path.</summary>
+    private sealed partial record PrintedCohort(int Count, int Power, int Toughness, ManaColor[] Colors, CardSubtype[] Subtypes,
+        CardType? Extra, string[] Keywords)
+    {
+        [GeneratedRegex(@"^Create (a|two|three|four) (\d+)/(\d+) (colorless|(?:\w+ and )?\w+) ((?:[A-Z]\w+ )+)(artifact )?creature tokens?(?: with (\w+))?\.$")]
+        private static partial Regex Sentence();
+
+        internal static PrintedCohort Read(string text)
+        {
+            var match = Sentence().Match(text);
+            match.Success.Should().BeTrue(text);
+            return new(match.Groups[1].Value switch { "two" => 2, "three" => 3, "four" => 4, _ => 1 },
+                int.Parse(match.Groups[2].Value, CultureInfo.InvariantCulture),
+                int.Parse(match.Groups[3].Value, CultureInfo.InvariantCulture),
+                match.Groups[4].Value == "colorless" ? []
+                    : [.. match.Groups[4].Value.Split(" and ").Select(color => Enum.Parse<ManaColor>(color, ignoreCase: true))],
+                [.. match.Groups[5].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries).Select(Enum.Parse<CardSubtype>)],
+                match.Groups[6].Success ? CardType.Artifact : null,
+                match.Groups[7].Success ? [match.Groups[7].Value] : []);
+        }
+
+        internal void Compare(Player creator, IEnumerable<Permanent> newPermanents, int expectedCount)
+        {
+            var created = newPermanents.ToArray();
+            created.Should().HaveCount(expectedCount);
+            foreach (var token in created)
+            {
+                token.IsToken.Should().BeTrue();
+                token.Name.Should().Be($"{string.Join(' ', Subtypes)} Token", "CR 111.4: the line gives no explicit name");
+                token.Controller.Should().BeSameAs(creator);
+                token.Owner.Should().BeSameAs(creator);
+                CurrentTypes.Types(token).Should().BeEquivalentTo(Extra is { } extra
+                    ? [extra, CardType.Creature] : new[] { CardType.Creature });
+                token.GetEffectiveSubtypes().Should().Equal(Subtypes);
+                token.GetEffectiveColors().Should().BeEquivalentTo(Colors);
+                token.GetEffectivePower().Should().Be(Power);
+                token.GetEffectiveToughness().Should().Be(Toughness);
+                foreach (var keyword in new[] { "flying", "trample", "haste", "vigilance", "lifelink" })
+                    token.HasEffectiveKeyword(keyword).Should().Be(Keywords.Contains(keyword), keyword);
+            }
+        }
+    }
 }
