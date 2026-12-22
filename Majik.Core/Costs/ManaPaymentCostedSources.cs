@@ -574,6 +574,7 @@ public sealed partial class ManaPaymentResolver
         // A payment that uses every source (a named plan) is not searched past
         // the point where what is left cannot reach the cost.
         var bound = everySource ? OutputBound.On(options, ordered, cost, spend, openingReads, FreeTap) : null;
+        var countsAllUsed = everySource && !OutputBoundOff.Value;
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
         if (plainGroups.Length > 0)
         {
@@ -693,7 +694,7 @@ public sealed partial class ManaPaymentResolver
         {
             if (best == null) return true;
             if (firstWitness) return false;
-            var least = Rank(everySource ? Math.Max(total, AllUsed()) : total, state);
+            var least = Rank(countsAllUsed ? Math.Max(total, AllUsed()) : total, state);
             // What is left of the cost says how many more must cost more than a tap.
             if (bound != null && plainGroups.Length > 0) least.Spending += bound.LeastSpending(state, pending);
             return least.CompareTo(bestRank) < 0;

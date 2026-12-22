@@ -14,15 +14,16 @@ namespace Majik.Core.Costs;
 /// cannot reach the cost, nor, once a plan is found, past the point where no
 /// plan could cost less. Without the first, a Treasure's one mana being tried
 /// before its two, the search finds out that too many gave one only at the end
-/// of every mix. Nothing is cut that could reach or better a payment, so the
-/// payment found is the same.
+/// of every mix. Nothing is cut that could reach or better a payment, so what is
+/// refused is the same and the payment found is as good; of two that are equal,
+/// the full search can come to the other first.
 /// </summary>
 public sealed partial class ManaPaymentResolver
 {
     private static readonly AsyncLocal<bool> OutputBoundOff = new();
 
     /// <summary>Tests only: search on past a payment that can no longer be
-    /// reached, on the current flow until disposed, to compare the answers.</summary>
+    /// reached or bettered, on the current flow until disposed, to compare the answers.</summary>
     internal static IDisposable WithoutOutputBound()
     {
         var previous = OutputBoundOff.Value;
