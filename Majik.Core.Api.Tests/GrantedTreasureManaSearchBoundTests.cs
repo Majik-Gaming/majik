@@ -146,7 +146,9 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
                 Assert.Equal(treasures, sources!.Count(card => card.Name == "Treasure"));
 
                 // The sources chosen pay: the payment a bot then makes names each one.
-                if (treasures == 7) Assert.NotNull(TestPayments.Request(game.Alice, $"{maximum - 1}G").PlanFrom(sources!));
+                if (treasures != 7) continue;
+                var request = TestPayments.Request(game.Alice, $"{maximum - 1}G");
+                Assert.Null(Payment.Validate(request.Cost, request.PlanFrom(sources!), request.Context).Problem);
             }
     }
 

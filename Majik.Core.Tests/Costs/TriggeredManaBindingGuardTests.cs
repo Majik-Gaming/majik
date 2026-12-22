@@ -160,6 +160,26 @@ public sealed class TriggeredManaBindingGuardTests
         composites.Should().BeSubsetOf(handled, "a new expression that nests an unspent-mana quantity must expose its operands");
     }
 
+    // CR 106.4. A payment leaves mana types apart, and tries every output, only while something can read the pool:
+    // a filter that nests another has to say what the inner one reads, or a new card would be missed in silence.
+    [Fact]
+    public void EveryFilterThatNestsAnotherPassesOnThatItReadsThePool()
+    {
+        var reader = ObjectFilter.UnspentBelow(ManaColor.Green, 1);
+        var nesting = typeof(ObjectFilter).Assembly.GetTypes().Where(type => !type.IsAbstract && type.IsSubclassOf(typeof(ObjectFilter)))
+            .Select(type => type.GetConstructors(System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.Public)
+                .FirstOrDefault(made => made.GetParameters().Any(p => p.ParameterType == typeof(ObjectFilter))))
+            .OfType<System.Reflection.ConstructorInfo>().ToList();
+
+        nesting.Should().HaveCountGreaterThan(5);
+        foreach (var made in nesting)
+        {
+            var filter = (ObjectFilter)made.Invoke([.. made.GetParameters().Select(p => p.ParameterType == typeof(ObjectFilter) ? reader
+                : p.ParameterType.IsValueType ? Activator.CreateInstance(p.ParameterType) : null)]);
+            Majik.Core.Abilities.ManaRead.InputsOf(filter).Should().HaveFlag(Majik.Core.Abilities.PaymentReadInputs.UnspentMana, made.DeclaringType!.Name);
+        }
+    }
+
     private static IEnumerable<string> PoolReads(string file, string code)
     {
         if (!code.Contains("ManaPool") && !code.Contains("Unspent")) yield break;
