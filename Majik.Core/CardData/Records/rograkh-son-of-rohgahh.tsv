@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rograkh, Son of Rohgahh	hash	d43fe26b21a9f628	
+Rograkh, Son of Rohgahh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{0} Legendary Creature — Kobold Warrior 0/1
+Rograkh, Son of Rohgahh	1	family:combat-keyword(first strike;menace;trample)	First strike, menace, trample
+Rograkh, Son of Rohgahh	2	family:partner(this)	Partner
