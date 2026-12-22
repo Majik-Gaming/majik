@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	leaves-damage-draw	Baseline	passed	DamageByControllerInAGameTests.EachPlayerDrawsByThePrintedLine	-
+triggered	leaves-damage-draw	ControlChange	passed	DamageByControllerInAGameTests.ASourceControlledByAnotherThanItsOwnerCountsForItsController	-
+triggered	leaves-damage-draw	LastKnownInformation	passed	DamageByControllerInAGameTests.TwoThatLeaveTogetherEachDrawTheirOwnDamage	-
+triggered	leaves-damage-draw	ThreeSeats	passed	DamageByControllerInAGameTests.EachPlayerDrawsTheDamageTheirSourcesDealtToIt	-
+triggered	leaves-damage-draw	Replacement	passed	DamageByControllerInAGameTests.DamageAReplacementAddsIsCounted	-
+triggered	leaves-damage-draw	Copy	passed	DamageByControllerInAGameTests.ACopyCountsTheDamageDealtToItself	-

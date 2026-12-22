@@ -40,7 +40,7 @@ public sealed class DiesDrawFamily : WholeLineFamily, IAbilitySourceWriter
                 && !p.IsModal && text.StartsWith(p.Face + ": ", StringComparison.Ordinal)
                 && Normalised(LineText.Bare(p.Text), card) == Normalised(LineText.Bare(text[(p.Face.Length + 2)..]), card));
             if (printed is null || card.Faces.FirstOrDefault(f => f.Name == printed.Face) is not { } of
-                || !(of.TypeLine ?? "").Split('—')[0].Contains("Creature", StringComparison.Ordinal)) return null;
+                || !LineText.BeforeDash(of.TypeLine ?? "").Contains("Creature", StringComparison.Ordinal)) return null;
             (face, line) = (of.Name, text[(of.Name.Length + 2)..]);
         }
         else if (!LineText.IsA(card, "Creature")) return null;

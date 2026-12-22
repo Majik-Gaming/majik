@@ -190,6 +190,10 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         "target creature blocking this creature",
         "target commander creature",
         "target commander creature you control",
+        "target creature an opponent controls",
+        "another target creature an opponent controls",
+        "target tapped creature an opponent controls",
+        "target Human or artifact an opponent controls",
     ];
 
     public override ActivatedAbilityDef Wrap(TargetSpec node) =>
@@ -218,7 +222,8 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         foreach (var mutant in WithoutAWord(filter)) yield return node with { Filter = Selector.Permanents(mutant) };
         // CR 509.1g: a creature cannot block its own attack. In this shape,
         // the round trip catches an added "another".
-        if (!HasTerm(filter, f => f is ObjectFilter.BlocksSource))
+        // Nor is the source ever an opponent's: "another" says nothing more beside "an opponent controls" (CR 602.2).
+        if (!HasTerm(filter, f => f is ObjectFilter.BlocksSource or ObjectFilter.ControlledByAnOpponent))
             yield return node with { Rules = node.Rules with { NotItsSource = !node.Rules.NotItsSource } };
         yield return node with { Description = player.Description };
     }

@@ -2,4 +2,4 @@ card	line	proved by	text
 Rampaging Baloths	hash	ccbb7a078f4467fd	
 Rampaging Baloths	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Beast 6/6
 Rampaging Baloths	1	family:combat-keyword(trample)	Trample
-Rampaging Baloths	2	LandfallControllerInAGameTests.RampagingBaloths_CreatesOneBeastForEachOfItsControllersLands	Landfall — Whenever a land you control enters, create a 4/4 green Beast creature token.
+Rampaging Baloths	2	LandfallControllerInAGameTests.RampagingBaloths_CreatesOneBeastForEachOfItsControllersLands, family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 4/4 green Beast creature token.)	Landfall — Whenever a land you control enters, create a 4/4 green Beast creature token.

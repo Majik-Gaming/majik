@@ -24,9 +24,11 @@ public sealed class ExileTopForPlaySpellInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(ExileTopForPlaySpellFamily.FamilyName);
 
-    /// <summary>These games play a card whose one paragraph is the line.</summary>
+    /// <summary>These games play a card whose other paragraphs are only its harmonize cost, which has its own games
+    /// (<see cref="HarmonizeProofTests"/>): that paragraph is a way to cast it and changes nothing it does as it resolves.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        PrintedLines.Of(card).All(l => l.Number == 0 || l.Number == line.Number);
+        PrintedLines.Of(card).All(l => l.Number == 0 || l.Number == line.Number
+            || FamilyRegistry.LineFamily(HarmonizeKeywordFamily.FamilyName).Reads(card, l.RecordText));
 
     public static TheoryData<string> Cards() => Family.Cards();
 
@@ -41,5 +43,5 @@ public sealed class ExileTopForPlaySpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() =>
         Family.PlayedCards().Should().BeEquivalentTo(
-            ["Act on Impulse", "Commune with Lava", "Reckless Impulse", "Wrenn's Resolve"]);
+            ["Act on Impulse", "Commune with Lava", "Reckless Impulse", "Wrenn's Resolve", "Zenith Festival"]);
 }

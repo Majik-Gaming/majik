@@ -14,6 +14,18 @@ public abstract record OpponentFilterDef : IDefinitionData
     internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
 }
 
+/// <summary>"That this creature didn't attack during your last combat": the opponents the ability's source, the object it
+/// was (CR 400.7), was not declared attacking in the last finished combat phase of the ability's controller (CR 506.1,
+/// 508.1b). A creature that attacked nobody then, or was not theirs, allows every opponent.</summary>
+public sealed record ThisCreatureDidNotAttackInYourLastCombat : OpponentFilterDef
+{
+    internal override bool Allows(EffectContext context, Player opponent) =>
+        (context.Resolution.SourceObject ?? context.Source?.Ref) is not { } creature
+        || !opponent.Game!.AttackedInLastCombatOf(context.Controller, creature, opponent);
+
+    internal override string? SourceIn(DefinitionSourceWriter writer) => "new ThisCreatureDidNotAttackInYourLastCombat()";
+}
+
 public abstract partial record EffectDef
 {
     /// <summary>"Choose an opponent at random", and what the words after it do with "that player". The candidates are the

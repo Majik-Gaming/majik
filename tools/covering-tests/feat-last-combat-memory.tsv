@@ -1,0 +1,7 @@
+# A player's last combat, kept across turns, and the opponent filter that reads it (Project 350776408).
+Majik.Core/Game/Game.LastCombat.cs	Majik.Core.Tests	class	Combat.LastCombatTests	-	Last combat: the record, extra combats, search copies and the filter
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Combat.LastCombatTests	-	Last combat: the record, extra combats, search copies and the filter
+Majik.Core/Game/Game.cs	Majik.Core.Tests	class	Combat.LastCombatTests	-	Last combat: the record, extra combats, search copies and the filter
+Majik.Core/Combat/CombatState.cs	Majik.Core.Tests	class	Combat.LastCombatTests	-	Last combat: the record, extra combats, search copies and the filter
+Majik.Core/Definitions/Effects/ChooseRandomOpponent.cs	Majik.Core.Tests	class	Combat.LastCombatTests	-	Last combat: the record, extra combats, search copies and the filter
+Majik.Core/Definitions/Effects/ChooseRandomOpponent.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The filter has a registered structural sample

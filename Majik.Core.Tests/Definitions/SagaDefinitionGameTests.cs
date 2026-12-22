@@ -121,6 +121,27 @@ public sealed class SagaDefinitionGameTests
         bears.GetEffectivePower().Should().Be(3, "chapter II triggered and chapter I was skipped (CR 702.155a)");
     }
 
+    /// <summary>CR 207.2, 714.2. A chapter's name before a second dash is no part of its ability, and an effect whose reader
+    /// takes only a small first letter is read as well: both chapters resolve.</summary>
+    [Fact]
+    public async Task ANamedChapter_AndOneReadWithASmallFirstLetter_Resolve()
+    {
+        using var game = new TestGame();
+        var bears = Bears(game);
+        game.SetTurn(game.Alice);
+
+        var saga = await Enter(game, copy: false, Print(
+            "I — Slipstream — Target creature you control gets +1/+1 until end of turn.\n"
+            + "II — You gain 3 life.\n"
+            + "III — Target creature you control gains flying until end of turn."), bears);
+        bears.GetEffectivePower().Should().Be(3, "the named chapter I resolved");
+
+        using (game.Game.EnterScope()) CountersService.Add(saga, CounterType.Lore, 1);
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(23, "chapter II resolved");
+    }
+
     [Fact]
     public async Task AChapterTheGrammarCannotRead_RefusesTheCard_AndStillCountsTowardsTheFinalChapter()
     {

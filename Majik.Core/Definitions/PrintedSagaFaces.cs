@@ -3,7 +3,6 @@ using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.Cards.Types;
 using Majik.Core.Layers;
-using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
@@ -59,17 +58,9 @@ internal static class PrintedSagaFaces
         return frames;
     }
 
-    private static ChapterDef ReadChapter(PrintedLine line, CardEntity row)
-    {
-        var chapters = ChapterDef.NumbersOf(line.Section.Label);
-        var body = line.Text[(line.Text.IndexOf(" — ", StringComparison.Ordinal) + 3)..];
-        if (!line.IsModal && body.EndsWith('.'))
-        {
-            var session = Grammar.Engine.Start(row);
-            var phrase = new Phrase(SelfReference.Normalise(body[..^1], row), row);
-            if (session.Read<EffectDef>(NodeKind.Effect, phrase) is { } effect)
-                return new ChapterDef(chapters, line.Text, effect, new Seq<TargetSpec>(session.Targets));
-        }
-        return new ChapterDef(chapters, line.Text);
-    }
+    // The one chapter reading, the proof's too (ChapterFrameFamily). A line it does not read is a chapter with no effect.
+    private static ChapterDef ReadChapter(PrintedLine line, CardEntity row) =>
+        !line.IsModal && Grammar.Engine.ReadAbilitySyntax<ChapterDef>(line.Text, row, out _) is { } chapter
+            ? chapter
+            : new ChapterDef(ChapterDef.NumbersOf(line.Section.Label), line.Text);
 }

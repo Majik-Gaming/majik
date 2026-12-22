@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zenith Festival	hash	7febba54274c09e4	
+Zenith Festival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Sorcery
+Zenith Festival	1	family:exile-top-for-play-spell(X;next-turn;pronoun;moved)	Exile the top X cards of your library. You may play them until the end of your next turn.
+Zenith Festival	2	family:harmonize-keyword({X}{R}{R})	Harmonize {X}{R}{R}

@@ -53,11 +53,20 @@ public sealed record ChapterDef : FrameDef
     }
 
     /// <summary>The numbers a chapter symbol list names, "I, II" (CR 714.2a).</summary>
-    internal static Seq<int> NumbersOf(string label) => new(label.Split(", ").Select(symbol => symbol switch
+    internal static Seq<int> NumbersOf(string label) => TryNumbersOf(label)
+        ?? throw new InvalidOperationException($"Unsupported Saga chapter numbers {label}.");
+
+    /// <summary><see cref="NumbersOf"/>, or null for a list with a symbol no chapter has.</summary>
+    internal static Seq<int>? TryNumbersOf(string label)
     {
-        "I" => 1, "II" => 2, "III" => 3, "IV" => 4, "V" => 5, "VI" => 6,
-        _ => throw new InvalidOperationException($"Unsupported Saga chapter number {symbol}."),
-    }));
+        var numbers = label.Split(", ").Select(symbol => Array.IndexOf(Symbols, symbol) + 1).ToArray();
+        return numbers.Contains(0) ? null : new Seq<int>(numbers);
+    }
+
+    /// <summary>The symbol list of chapter numbers, "I, II".</summary>
+    internal static string LabelOf(Seq<int> chapters) => string.Join(", ", chapters.Select(number => Symbols[number - 1]));
+
+    private static readonly string[] Symbols = ["I", "II", "III", "IV", "V", "VI"];
 }
 
 /// <summary>CR 702.155. The face's printed read ahead.</summary>

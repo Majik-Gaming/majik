@@ -1,0 +1,4 @@
+card	line	proved by	text
+Battlegrowth	hash	04afa95bd9c7255e	
+Battlegrowth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Battlegrowth	1	family:put-counters-spell(1;target creature)	Put a +1/+1 counter on target creature.

@@ -1,0 +1,60 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The chapter frame, "[numbers] — [effect]." on a Saga (CR 714.2, 714.2c). A chapter may carry a name before a second
+/// dash, which is flavour and no part of the ability (CR 207.2). The effect is any the grammar reads, tried as printed and
+/// with a small first letter, and the targets are those it names. A modal chapter is not read. The build
+/// (<see cref="PrintedSagaFaces"/>) and the proof (<see cref="ChapterLineFamily"/>) both read a line through this frame, so
+/// they cannot read it differently. This frame claims no line.
+/// </summary>
+public sealed partial class ChapterFrameFamily : INodeFamily<ChapterDef>
+{
+    [GeneratedRegex(@"\A(?<numbers>[IVX]+(?:, [IVX]+)*) — (?<body>[^\n•]+)\.\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Printed();
+
+    // The name of a chapter: words with no sentence end, quotation or cost, then a dash.
+    [GeneratedRegex(@"\A[^.{}:""“—]+ — ", RegexOptions.CultureInvariant)]
+    private static partial Regex ChapterName();
+
+    public string Id => "frame.chapter";
+
+    public NodeKind Kind => NodeKind.Ability;
+
+    public Type NodeType => typeof(ChapterDef);
+
+    public FamilyInfo Info { get; } = new()
+    {
+        Rules = ["CR 207.2", "CR 714.2", "CR 714.2c"],
+        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348736817",
+        // The enclosing whole-line family's games prove the frame with its effect.
+        Form = ProofForm.PerCardGames,
+    };
+
+    public ChapterDef? Read(Phrase phrase, IGrammar grammar)
+    {
+        if (Printed().Match(phrase.Text) is not { Success: true } m
+            || phrase.Card is null || !phrase.Card.TypeLine.Contains(nameof(CardSubtype.Saga), StringComparison.Ordinal))
+            return null;
+        var body = ChapterName().Replace(m.Groups["body"].Value, "");
+        var words = SelfReference.Normalise(body, phrase.Card);
+        var effect = grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = words })
+            ?? grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(words) });
+        return effect is null ? null
+            : new ChapterDef(ChapterDef.NumbersOf(m.Groups["numbers"].Value), phrase.Text, effect,
+                new Seq<TargetSpec>(grammar.Targets));
+    }
+
+    /// <summary>The line written from the record's numbers and effect. A chapter's name is not in the record, so a named
+    /// chapter does not print back and no line family claims it.</summary>
+    public string Render(ChapterDef node, IRenderer renderer)
+    {
+        if (node.Effect is not { } effect) return node.Text;
+        renderer.UseTargets([.. node.Targets]);
+        return $"{ChapterDef.LabelOf(node.Chapters)} — {SliceInfo.Sentence(renderer.Render(NodeKind.Effect, effect))}.";
+    }
+}
