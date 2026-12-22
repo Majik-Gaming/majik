@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darling of the Masses	hash	b70344751eabdbb4	
+Darling of the Masses	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W} Creature — Elf Citizen 2/4
+Darling of the Masses	1	family:static-bonus(group-pt-other Citizen +1/+0)	Other Citizens you control get +1/+0.
+Darling of the Masses	2	family:triggered(self-trigger-creature-token;Whenever ~ attacks^ create a 1/1 green and white Citizen creature token.)	Whenever this creature attacks, create a 1/1 green and white Citizen creature token.

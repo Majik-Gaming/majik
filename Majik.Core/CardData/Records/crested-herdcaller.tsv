@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crested Herdcaller	hash	0e4e6285d858beae	
+Crested Herdcaller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Dinosaur 3/3
+Crested Herdcaller	1	family:combat-keyword(trample)	Trample
+Crested Herdcaller	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 3/3 green Dinosaur creature token with trample.)	When this creature enters, create a 3/3 green Dinosaur creature token with trample.

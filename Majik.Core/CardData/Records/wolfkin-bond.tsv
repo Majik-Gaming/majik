@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wolfkin Bond	hash	ed419b7f05d64cb4	
+Wolfkin Bond	0	-	{4}{G} Enchantment — Aura
+Wolfkin Bond	1	-	Enchant creature
+Wolfkin Bond	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 green Wolf creature token.)	When this Aura enters, create a 2/2 green Wolf creature token.
+Wolfkin Bond	3	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.

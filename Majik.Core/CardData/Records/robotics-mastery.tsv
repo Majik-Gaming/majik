@@ -1,0 +1,7 @@
+card	line	proved by	text
+Robotics Mastery	hash	3982663ded2cc9c5	
+Robotics Mastery	0	-	{4}{U} Enchantment — Aura
+Robotics Mastery	1	family:flash(this)	Flash
+Robotics Mastery	2	-	Enchant creature
+Robotics Mastery	3	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 colorless Robot artifact creature tokens with flying.)	When this Aura enters, create two 1/1 colorless Robot artifact creature tokens with flying.
+Robotics Mastery	4	family:static-bonus(enchanted +2/+2)	Enchanted creature gets +2/+2.

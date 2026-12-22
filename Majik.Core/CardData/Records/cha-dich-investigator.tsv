@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cha'DIch Investigator	hash	a84e42d1e0d31e38	
+Cha'DIch Investigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Klingon Warrior 4/4
+Cha'DIch Investigator	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/1 red Klingon Warrior creature token with haste.)	When this creature enters, create a 2/1 red Klingon Warrior creature token with haste.

@@ -238,16 +238,17 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // Read for a Saga chapter (line.chapter), with games only there: no triggered line has one.
         if (read is EffectDef.DiscardThenDrawThatMany
             or EffectDef.DealDamage { Recipient: Affected.Each, PrintedSource: SelfReference.Mark }) return null;
-        // The larger cohorts and the wider token shapes are proved for spells. A triggered token keeps one colour, at most two
-        // subtypes and at most two tokens until its own games play more.
-        if (read is EffectDef.CreateCreatureTokens made
-            && (made.Count is QuantityDef.Fixed { Value: > 2 } || !CreatureTokenEffectFamily.IsOneColorToken(made))) return null;
         if (read is EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
             && trigger is not TriggerDef.ObjectEnters
                 { OneOrMore: false, What: ObjectFilter.HasCardType { Type: CardType.Creature } })
             return null;
         var targets = session.Targets.ToArray();
         var mandatory = new TriggeredAbilityDef(trigger, read, new Seq<TargetSpec>(targets)) { Word = word, If = condition };
+        // The larger cohorts and the wider token shapes are proved for spells and for a trigger about the source itself.
+        // Another triggered token keeps one colour, at most two subtypes and at most two tokens until its own games play more.
+        if (read is EffectDef.CreateCreatureTokens made
+            && (made.Count is QuantityDef.Fixed { Value: > 2 } || !CreatureTokenEffectFamily.IsOneColorToken(made))
+            && !SelfTriggerCreatureTokenPartition.Matches(mandatory)) return null;
         if (read is EffectDef.BecomeMonarch && !EntryBecomeMonarchPartition.Matches(mandatory)) return null;
         if (read is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower }
             && !EntryPowerDamagePartition.Matches(mandatory)) return null;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Penumbra Wurm	hash	4b3602285d21acfd	
+Penumbra Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Wurm 6/6
+Penumbra Wurm	1	family:combat-keyword(trample)	Trample
+Penumbra Wurm	2	family:triggered(self-trigger-creature-token;When ~ dies^ create a 6/6 black Wurm creature token with trample.)	When this creature dies, create a 6/6 black Wurm creature token with trample.

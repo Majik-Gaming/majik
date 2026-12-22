@@ -1,0 +1,5 @@
+card	line	proved by	text
+Knight of the New Coalition	hash	918b5232aa9ba37c	
+Knight of the New Coalition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 2/2
+Knight of the New Coalition	1	family:combat-keyword(vigilance)	Vigilance
+Knight of the New Coalition	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 white and blue Knight creature token with vigilance.)	When this creature enters, create a 2/2 white and blue Knight creature token with vigilance.

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Scrapwork Cohort	hash	641ccb8e761a8813	
-Scrapwork Cohort	0	-	{4} Artifact Creature — Soldier 3/1
-Scrapwork Cohort	1	-	When this creature enters, create a 1/1 colorless Soldier artifact creature token.
+Scrapwork Cohort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Soldier 3/1
+Scrapwork Cohort	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Soldier artifact creature token.)	When this creature enters, create a 1/1 colorless Soldier artifact creature token.
 Scrapwork Cohort	2	family:unearth({2}{W})	Unearth {2}{W}

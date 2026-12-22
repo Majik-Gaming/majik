@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hunted Witness	hash	e78cd68436823de7	
+Hunted Witness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human 1/1
+Hunted Witness	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 white Soldier creature token with lifelink.)	When this creature dies, create a 1/1 white Soldier creature token with lifelink.

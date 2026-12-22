@@ -1,0 +1,5 @@
+card	line	proved by	text
+Experimental Aviator	hash	b3766912764f73eb	
+Experimental Aviator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Human Artificer 0/3
+Experimental Aviator	1	family:combat-keyword(flying)	Flying
+Experimental Aviator	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 colorless Thopter artifact creature tokens with flying.)	When this creature enters, create two 1/1 colorless Thopter artifact creature tokens with flying.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fists of Ironwood	hash	0bcef359ff300ffe	
+Fists of Ironwood	0	-	{1}{G} Enchantment — Aura
+Fists of Ironwood	1	-	Enchant creature
+Fists of Ironwood	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 green Saproling creature tokens.)	When this Aura enters, create two 1/1 green Saproling creature tokens.
+Fists of Ironwood	3	family:static-bonus(enchanted trample)	Enchanted creature has trample.

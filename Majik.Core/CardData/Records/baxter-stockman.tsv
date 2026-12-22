@@ -1,0 +1,5 @@
+card	line	proved by	text
+Baxter Stockman	hash	e654b6cb36217585	
+Baxter Stockman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Legendary Creature — Human Scientist 3/3
+Baxter Stockman	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Robot artifact creature token.)	When Baxter Stockman enters, create a 1/1 colorless Robot artifact creature token.
+Baxter Stockman	2	family:triggered(your-step;At the beginning of combat on your turn^ target artifact creature you control gets +3/+0 and gains first strike and vigilance until end of turn.)	At the beginning of combat on your turn, target artifact creature you control gets +3/+0 and gains first strike and vigilance until end of turn.

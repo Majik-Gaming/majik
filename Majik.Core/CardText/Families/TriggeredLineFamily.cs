@@ -336,7 +336,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     // CR 603.6a, 603.6c, 700.4: one mandatory instruction on its own entry
     // or death. The same fixed token node supplies the printed characteristics.
-    private static bool IsFixedSelfCreatureToken(TriggeredAbilityDef frame) => frame is
+    internal static bool IsFixedSelfCreatureToken(TriggeredAbilityDef frame) => frame is
     {
         When: TriggerDef.EntersSelf { PrintedReference: { } } or TriggerDef.DiesSelf { PrintedReference: { } },
         Effect: EffectDef.CreateCreatureTokens tokens, Targets.Count: 0, If: null, Optional: false, Word: null,

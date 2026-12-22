@@ -1,0 +1,6 @@
+card	line	proved by	text
+Knightly Valor	hash	1935cf953508badb	
+Knightly Valor	0	-	{4}{W} Enchantment — Aura
+Knightly Valor	1	-	Enchant creature
+Knightly Valor	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 white Knight creature token with vigilance.)	When this Aura enters, create a 2/2 white Knight creature token with vigilance.
+Knightly Valor	3	family:static-bonus(enchanted +2/+2 vigilance)	Enchanted creature gets +2/+2 and has vigilance.
