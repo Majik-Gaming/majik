@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stormshriek Feral // Flush Out	hash	ef0b713ad6667a27	
+Stormshriek Feral // Flush Out	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} // {1}{R} Creature — Dragon // Sorcery — Omen 3/3
+Stormshriek Feral // Flush Out	1	family:combat-keyword(flying;haste)	Stormshriek Feral: Flying, haste
+Stormshriek Feral // Flush Out	2	family:pump-until-end-of-turn(fixed-self-power;1;0;{1}{R})	Stormshriek Feral: {1}{R}: This creature gets +1/+0 until end of turn.
+Stormshriek Feral // Flush Out	3	family:discard-then-draw-spell(2)	Flush Out: Discard a card. If you do, draw two cards.
