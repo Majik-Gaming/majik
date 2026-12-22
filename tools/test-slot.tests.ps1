@@ -4,9 +4,13 @@ Tests of test-slot.ps1, with trivial child commands and a private slot folder
 
   tools/test-slot.sh --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
 
-Takes about six minutes. Windows only. It starts no testhost: run it with
-"tools/test-slot.sh --light". Keep this file ASCII.
+Takes about nine minutes, or half that for one part ("-Part 1" or "-Part 2",
+the two CI legs). A new section goes inside one of the parts. Windows only. It
+starts no testhost: run it with "tools/test-slot.sh --light". Keep this file
+ASCII.
 #>
+
+param([ValidateSet('all', '1', '2')][string] $Part = 'all')
 
 $ErrorActionPreference = 'Stop'
 
@@ -127,7 +131,25 @@ function Get-Waiting([string] $Name) {
 # <Git>\mingw64\libexec\git-core -> <Git>\bin\bash.exe (the bash on PATH may be WSL's)
 $gitBash = Join-Path ([IO.Path]::GetFullPath((Join-Path (& git --exec-path) '..\..\..'))) 'bin\bash.exe'
 
+# What the sections of both parts use.
+$given = @('-p:Foo=bar', '-v:q', '-c', 'Release', '--filter', 'A~b|C=d', 'with space', '--', '-s')
+$expected = ($given | ForEach-Object { "arg<$_>" }) -join "`n"
+# Prints what "dotnet" was given.
+$echo = Join-Path $work 'echo'
+New-Item -ItemType Directory $echo | Out-Null
+Set-Content (Join-Path $echo 'dotnet.cmd') '@echo %*'
+$stubDotnet = Join-Path $echo 'dotnet.cmd'
+# Stands in for a holder: a slot file held open with a record of our own.
+function Lock-Slot([int] $Number, [hashtable] $Record) {
+    $stream = [IO.File]::Open((Join-Path $env:MAJIK_TEST_SLOT_DIR "slot-$Number.lock"), 'Create', 'Write', 'Read')
+    $bytes = [Text.Encoding]::UTF8.GetBytes(($Record | ConvertTo-Json -Compress))
+    $stream.Write($bytes, 0, $bytes.Length)
+    $stream.Flush()
+    return $stream
+}
+
 try {
+if ($Part -ne '2') {   # part 1: CI leg windows-slots-1
     $env:MAJIK_TEST_SLOTS = '2'   # the cases below are written for two slots, whatever the default
     Write-Host 'Three runs, two slots'
     $a = Start-Holder 'a'
@@ -214,8 +236,6 @@ try {
     $env:MAJIK_TEST_SLOTS = $null
 
     Write-Host 'Pass-through, started with -File'
-    $given = @('-p:Foo=bar', '-v:q', '-c', 'Release', '--filter', 'A~b|C=d', 'with space', '--', '-s')
-    $expected = ($given | ForEach-Object { "arg<$_>" }) -join "`n"
     $out = & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Slots 1 -- $shell -NoProfile -ExecutionPolicy Bypass -File $emitScript @given 2>$null
     $code = $LASTEXITCODE
     Assert ($code -eq 7) "exit code passes through (got $code)"
@@ -408,14 +428,6 @@ Start-Sleep -Seconds 1
     Write-Host 'The waiting line names a slot held longer than its limit'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'overdue'
     [void][IO.Directory]::CreateDirectory($env:MAJIK_TEST_SLOT_DIR)
-    # Stands in for a holder: a slot file held open with a record of our own.
-    function Lock-Slot([int] $Number, [hashtable] $Record) {
-        $stream = [IO.File]::Open((Join-Path $env:MAJIK_TEST_SLOT_DIR "slot-$Number.lock"), 'Create', 'Write', 'Read')
-        $bytes = [Text.Encoding]::UTF8.GetBytes(($Record | ConvertTo-Json -Compress))
-        $stream.Write($bytes, 0, $bytes.Length)
-        $stream.Flush()
-        return $stream
-    }
     # One from a wrapper that records no limit, two hours old; one that will pass
     # its limit while the other run waits.
     $old = Lock-Slot 1 @{ pid = 11; since = [DateTime]::UtcNow.AddHours(-2).Ticks; cwd = 'x'; command = 'old' }
@@ -441,10 +453,6 @@ Start-Sleep -Seconds 1
 
     Write-Host 'Hang evidence for "dotnet test"'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'blame'
-    $echo = Join-Path $work 'echo'
-    New-Item -ItemType Directory $echo | Out-Null
-    Set-Content (Join-Path $echo 'dotnet.cmd') '@echo %*'
-    $stubDotnet = Join-Path $echo 'dotnet.cmd'
     function Get-Given([string[]] $Arguments, [string[]] $Options = @()) {
         (& $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper @Options -- $stubDotnet @Arguments 2>$null) -join "`n"
     }
@@ -748,6 +756,11 @@ while (-not (Test-Path (Join-Path $Dir 'between.release'))) { Start-Sleep -Milli
     & powershell -NoProfile -ExecutionPolicy Bypass -Command $session
     Assert ($LASTEXITCODE -eq 0) "Windows PowerShell runs a full run with its output redirected: exit $LASTEXITCODE"
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
+}   # end of part 1
+
+if ($Part -ne '1') {   # part 2: CI leg windows-slots-2
+    # Part 1 leaves this set ("Missing command"); these sections run under it.
+    $ErrorActionPreference = 'Continue'
 
     Write-Host '--light is refused for a test run'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'refused'
@@ -1338,6 +1351,7 @@ exit $LASTEXITCODE
     } else {
         Assert $false "Git Bash not found at $gitBash"
     }
+}   # end of part 2
 } catch {
     [Console]::Error.WriteLine($_.ToString())
     $script:failures++

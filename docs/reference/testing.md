@@ -26,7 +26,7 @@ dotnet run --project Majik.Console -- export-modern-cards <path-to-scryfall-bulk
 tools/test-slot.sh --light -- tools/pr-shepherd.tests.sh
 tools/test-slot.sh --light -- tools/pr-refresh.tests.sh
 
-# Tests of the wrapper itself (Windows, about six minutes)
+# Tests of the wrapper itself (Windows, about nine minutes; "-Part 1" or "-Part 2" runs one CI leg's half)
 tools/test-slot.sh --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
 ```
 
