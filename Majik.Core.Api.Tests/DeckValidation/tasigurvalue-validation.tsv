@@ -132,7 +132,7 @@ Plague Engineer	3	FactorySpellsInAGameTests.PlagueEngineer_AliceChoosesBear_TheB
 Polluted Delta	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
 Polluted Delta	1	family:fetch-land(Island or Swamp)	{T}, Pay 1 life, Sacrifice this land: Search your library for an Island or Swamp card, put it onto the battlefield, then shuffle.
 Putrefy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{G} Instant
-Putrefy	1	CommanderDeckCardsInAGameTests.Putrefy_DestroysACreatureWithARegenerationShield_WhichMurderDoesNot, CommanderDeckCardsInAGameTests.Putrefy_DestroysATargetArtifactOrCreature_AndTargetsNothingElse	Destroy target artifact or creature. It can't be regenerated.
+Putrefy	1	CommanderDeckCardsInAGameTests.Putrefy_DestroysACreatureWithARegenerationShield_WhichMurderDoesNot, CommanderDeckCardsInAGameTests.Putrefy_DestroysATargetArtifactOrCreature_AndTargetsNothingElse, family:targeted-removal-spell(destroy;target artifact or creature;no-regeneration)	Destroy target artifact or creature. It can't be regenerated.
 Rampant Growth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
 Rampant Growth	1	CommanderDeckCardsInAGameTests.RampantGrowth_FindingNothing_StillShuffles, CommanderDeckCardsInAGameTests.RampantGrowth_PutsABasicLandCardOfTheLibraryOntoTheBattlefieldTapped_AndShuffles	Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
 Relic of Progenitus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact

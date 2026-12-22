@@ -1,0 +1,305 @@
+using System.Text.RegularExpressions;
+using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Combat;
+using Majik.Core.Costs;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The games of <see cref="TargetedRemovalSpellFamily"/>. Every seat has the same board of unlike permanents, one of each
+/// seat's creatures attacks or blocks when the spell is an instant, and each permanent that is picked has a regeneration
+/// shield. The spell may choose exactly the permanents its printed words name (<see cref="Words"/>, read here apart from
+/// the engine's reader), and what it destroys or exiles is that permanent and no other (CR 115.1, 608.2b, 701.8, 701.13).
+/// </summary>
+internal static class TargetedRemovalSpellGame
+{
+    private static readonly string[] Cards =
+    [
+        "Grizzly Bears", "Hill Giant", "Serra Angel", "Walking Corpse", "Air Elemental", "Watchwolf", "Ornithopter",
+        "Llanowar Elves", "Merfolk of the Pearl Trident", "Isamaru, Hound of Konda", "Wall of Stone", "Selfless Spirit",
+        "Glorious Anthem", "Mind Stone", "Forest", "Seat of the Synod", "Smuggler's Copter", "Jace Beleren", "Youthful Knight",
+    ];
+
+    internal static readonly string[] Deck = ScenarioKit.Library;
+
+    private static TargetedRemovalSpellFamily Family =>
+        (TargetedRemovalSpellFamily)FamilyRegistry.LineFamily(TargetedRemovalSpellFamily.FamilyName);
+
+    /// <summary>The permanents, the same on every seat, and the combat an instant is cast in.</summary>
+    internal static async Task Board(TestGame game, Player you, bool combat)
+    {
+        foreach (var player in game.Players)
+        {
+            foreach (var name in Cards)
+            {
+                if (name == "Jace Beleren") await game.EnterAsync(player, name);
+                else game.Place(player, name);
+            }
+            var bears = Find(game, player, "Grizzly Bears");
+            var aura = (Permanent)game.Place(player, "Holy Strength");
+            aura.AttachTo(Find(game, player, "Hill Giant"));
+            Find(game, player, "Walking Corpse").Tap();
+            using (game.Game.EnterScope()) TokenFactory.CreateCopies(bears, player, 1, game.Services.Zones);
+        }
+        await game.ResolveAsync();
+        if (!combat) return;
+        var foe = game.Players.First(p => !ReferenceEquals(p, you));
+        game.SetTurn(foe, StepStateType.DeclareBlockers);
+        using var scope = game.Game.EnterScope();
+        var (flier, walker) = (Find(game, foe, "Serra Angel"), Find(game, foe, "Grizzly Bears"));
+        // A second small attacker, so that a copy has another creature to take among those with little power.
+        var scout = Find(game, foe, "Llanowar Elves");
+        LiveAttack.Declare(foe, you, flier, walker, scout);
+        LiveAttack.Block(Find(game, you, "Air Elemental"), flier);
+        LiveAttack.Block(Find(game, you, "Llanowar Elves"), walker);
+    }
+
+    private static Permanent Find(TestGame game, Player player, string name) =>
+        player.Zones.Battlefield.GetCards().OfType<Permanent>().First(p => p.Name == name);
+
+    private static IReadOnlyList<Permanent> Permanents(TestGame game) =>
+        [.. game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>())];
+
+    internal static Guid Id(Permanent permanent) => permanent.InstanceId;
+
+    /// <summary>What the printed target words name, among the permanents there are.</summary>
+    internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, string words) =>
+        [.. Permanents(game).Where(p => Words(words, p, you))];
+
+    // The words read as a person reads them: the closing qualifiers, then nouns joined by "or", an adjective before "or"
+    // sharing the noun that follows it.
+    private static bool Words(string words, Permanent p, Player you)
+    {
+        var text = words["target ".Length..];
+        for (var more = true; more;)
+        {
+            more = false;
+            if (Take(ref text, " you don't control") || Take(ref text, " an opponent controls"))
+            {
+                if (ReferenceEquals(p.Controller, you)) return false;
+                more = true;
+            }
+            else if (Take(ref text, " with flying"))
+            {
+                if (!p.HasEffectiveKeyword("flying")) return false;
+                more = true;
+            }
+            else if (Take(ref text, " without flying"))
+            {
+                if (p.HasEffectiveKeyword("flying")) return false;
+                more = true;
+            }
+            else if (Regex.Match(text, @" with (mana value|power|toughness) (\d+)( or greater| or less)?$") is { Success: true } m)
+            {
+                text = text[..m.Index];
+                var n = int.Parse(m.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+                var stat = m.Groups[1].Value;
+                if (stat != "mana value" && !p.HasType(CardType.Creature)) return false;
+                var actual = stat == "mana value" ? p.GetEffectiveManaValue()
+                    : stat == "power" ? p.GetEffectivePower() : p.GetEffectiveToughness();
+                if (m.Groups[3].Value == " or greater" ? actual < n : m.Groups[3].Value == " or less" ? actual > n : actual != n)
+                    return false;
+                more = true;
+            }
+        }
+
+        var parts = text.Split(" or ");
+        var noun = "";
+        var any = false;
+        for (var i = parts.Length - 1; i >= 0; i--)
+        {
+            var tokens = parts[i].Split(' ').ToList();
+            if (IsNoun(tokens[^1])) noun = tokens[^1];
+            else if (noun.Length > 0) tokens.Add(noun);
+            any |= tokens.All(t => Is(t, p));
+        }
+        return any;
+    }
+
+    private static bool Take(ref string text, string suffix)
+    {
+        if (!text.EndsWith(suffix, StringComparison.Ordinal)) return false;
+        text = text[..^suffix.Length];
+        return true;
+    }
+
+    private static bool IsNoun(string word) => word is "artifact" or "creature" or "enchantment" or "land" or "planeswalker"
+        or "permanent" || char.IsUpper(word[0]);
+
+    private static bool Is(string word, Permanent p)
+    {
+        if (word == "permanent") return true;
+        if (Enum.TryParse<CardType>(word, true, out var type)) return p.HasType(type);
+        if (char.IsUpper(word[0])) return p.HasSubtype(Enum.Parse<CardSubtype>(word));
+        var colors = CardColors.GetColors(p);
+        switch (word)
+        {
+            case "white" or "blue" or "black" or "red" or "green": return colors.Contains(Enum.Parse<ManaColor>(word, true));
+            case "multicolored": return colors.Count > 1;
+            case "monocolored": return colors.Count == 1;
+            case "legendary": return p.HasSupertype(CardSupertype.Legendary);
+            case "tapped": return p.IsTapped;
+            case "untapped": return !p.IsTapped;
+            case "attacking": return p.IsAttacking();
+            case "blocking": return p.IsBlocking();
+            case "enchanted": return p.Attachments.Any(a => a.HasSubtype(CardSubtype.Aura));
+            case "nontoken": return !p.IsToken;
+            case "nonlegendary": return !p.HasSupertype(CardSupertype.Legendary);
+        }
+        if (word.StartsWith("non-", StringComparison.Ordinal)) return !p.HasSubtype(Enum.Parse<CardSubtype>(word[4..]));
+        if (word.StartsWith("non", StringComparison.Ordinal)) return !Is(word[3..], p);
+        throw new InvalidOperationException($"The games do not read \"{word}\".");
+    }
+
+    /// <summary>The verb, the words and whether it may be regenerated, of a reading.</summary>
+    internal static (bool Destroys, string Words, bool NoRegeneration) Parts(LineReading reading)
+    {
+        var parts = reading.Parameters.Split(';');
+        return (parts[0] == TargetedRemovalSpellFamily.Destroys, parts[1].Replace(" &", ",", StringComparison.Ordinal),
+            parts.Length > 2);
+    }
+
+    /// <summary>The permanent went where the instruction sends it, or a regeneration shield kept it (CR 701.19a, 701.19c).</summary>
+    internal static void Removed(TestGame game, Permanent picked, LineReading reading)
+    {
+        var (destroys, _, noRegeneration) = Parts(reading);
+        var expected = !destroys ? ZoneType.Exile : noRegeneration ? ZoneType.Graveyard : ZoneType.Battlefield;
+        if (picked.IsToken && expected != ZoneType.Battlefield)
+        {
+            picked.Zone.Should().NotBe(ZoneType.Battlefield, "a token leaves and ceases to exist (CR 111.7)");
+            return;
+        }
+        picked.Zone.Should().Be(expected, $"{picked.Name} was the target of \"{reading.Parameters}\"");
+    }
+
+    private static LineReading ReadingOf(string name) =>
+        Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;
+
+    private static string ManaOf(CardEntity row) => SpellLines.Mana(row.ManaCost);
+
+    /// <summary>A permanent of a foe's where one is named, else any of them.</summary>
+    internal static Permanent Pick(IReadOnlyList<Permanent> offered, Player you) =>
+        offered.FirstOrDefault(p => !ReferenceEquals(p.Controller, you)) ?? offered[0];
+
+    internal static async Task Plays(string name, Variant variant)
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var reading = ReadingOf(name);
+        using var game = Table.New(variant, Deck);
+        var table = Table.Of(game);
+        var (you, owner) = (table.You, table.Owner);
+        var instant = LineText.IsA(row, "Instant");
+        game.SetTurn(variant == Variant.Copy ? owner : you);
+        await Board(game, variant == Variant.Copy ? owner : you, instant);
+
+        var caster = variant == Variant.Copy ? owner : you;
+        var words = Parts(reading).Words;
+        var named = Named(game, caster, words);
+        named.Should().NotBeEmpty($"the board has something \"{words}\" names");
+        var picked = Pick(named, caster);
+        picked.AddRegenerationShield();
+        var untouched = Permanents(game).Where(p => !ReferenceEquals(p, picked)).ToList();
+
+        Card spell;
+        if (!ReferenceEquals(owner, you) && variant != Variant.Copy)
+        {
+            // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
+            spell = game.Place(owner, name, ZoneType.Exile);
+            ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
+            game.AddMana(you, ManaOf(row));
+            var way = PlayPermissions.Casts(you, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
+            game.Script(you).QueueTargets([picked]);
+            (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
+        }
+        else
+        {
+            spell = game.Place(caster, name, ZoneType.Hand);
+            game.AddMana(caster, ManaOf(row));
+            (await game.CastAsync(caster, spell, picked)).Should()
+                .BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+        }
+
+        game.Script(caster).TargetRequestsSeen.Should().ContainSingle()
+            .Which.LegalCandidates.OfType<Permanent>().Select(Id).Should()
+            .BeEquivalentTo(named.Select(Id), $"these are what \"{words}\" names");
+
+        if (variant == Variant.Copy)
+        {
+            // CR 707.10, 707.10c: the copier chooses a new target among what the words name for them.
+            var theirs = Named(game, you, words);
+            var second = theirs.First(p => !ReferenceEquals(p, picked));
+            second.AddRegenerationShield();
+            var original = game.Services.Stack.GetAll().Single();
+            var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
+            game.AddMana(you, "RR");
+            game.Script(you).QueueTargets([original]);
+            game.Script(you).QueueTargets([second]);
+            (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
+            await game.ResolveAsync();
+            Removed(game, second, reading);
+            Removed(game, picked, reading);
+            untouched.Remove(second);
+        }
+        else
+        {
+            await game.ResolveAsync();
+            Removed(game, picked, reading);
+        }
+
+        spell.Zone.Should().Be(ZoneType.Graveyard, "a finished instant or sorcery goes to its owner's graveyard (CR 608.2n)");
+        // An Aura whose creature left goes to the graveyard (CR 704.5m); nothing else does.
+        untouched.Where(p => p.Zone != ZoneType.Battlefield).Should().OnlyContain(p => p.HasSubtype(CardSubtype.Aura));
+    }
+
+    /// <summary>CR 608.2b, 701.6a, 400.7: a countered spell removes nothing; a target that left and came back is a new object
+    /// the spell does not remove.</summary>
+    internal static async Task CounteredAndBlinked(string name, Variant variant)
+    {
+        _ = variant;
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var reading = ReadingOf(name);
+        using var game = Table.New(Variant.Plain, Deck);
+        var (you, foe) = (game.Alice, game.Bob);
+        game.SetTurn(you);
+        await Board(game, you, LineText.IsA(row, "Instant"));
+        var picked = Pick(Named(game, you, Parts(reading).Words), you);
+        var before = Permanents(game);
+
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, ManaOf(row));
+        (await game.CastAsync(you, spell, picked)).Should().BeTrue();
+        await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+        await game.ResolveAsync();
+        Permanents(game).Select(Id).Should().BeEquivalentTo(before.Select(Id), "a countered spell does not resolve (CR 701.6a)");
+
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        game.AddMana(you, ManaOf(row));
+        (await game.CastAsync(you, spell, picked)).Should().BeTrue();
+        var card = (Card)picked;
+        var controller = card.Controller!;
+        using (game.Game.EnterScope())
+        {
+            game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Exile);
+            if (!picked.IsToken) game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Battlefield, controller);
+        }
+        var others = Permanents(game);
+        await game.ResolveAsync();
+        Permanents(game).Where(p => !p.HasSubtype(CardSubtype.Aura)).Select(Id).Should()
+            .BeEquivalentTo(others.Where(p => !p.HasSubtype(CardSubtype.Aura)).Select(Id), "the new object was never the target (CR 400.7)");
+    }
+}

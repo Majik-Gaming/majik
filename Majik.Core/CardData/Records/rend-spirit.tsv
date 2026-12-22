@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rend Spirit	hash	453fa2372433401c	
+Rend Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Rend Spirit	1	family:targeted-removal-spell(destroy;target Spirit)	Destroy target Spirit.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vanquish	hash	c77b231ad2357460	
+Vanquish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Vanquish	1	family:targeted-removal-spell(destroy;target blocking creature)	Destroy target blocking creature.

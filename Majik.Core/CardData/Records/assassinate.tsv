@@ -1,0 +1,4 @@
+card	line	proved by	text
+Assassinate	hash	59f5a70fece3b511	
+Assassinate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Assassinate	1	family:targeted-removal-spell(destroy;target tapped creature)	Destroy target tapped creature.

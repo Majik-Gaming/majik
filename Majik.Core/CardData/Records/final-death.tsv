@@ -1,0 +1,4 @@
+card	line	proved by	text
+Final Death	hash	d4ea7c40ea72205a	
+Final Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Final Death	1	family:targeted-removal-spell(exile;target creature)	Exile target creature.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Plummet	hash	153df9b0ffba669a	
-Plummet	0	-	{1}{G} Instant
-Plummet	1	-	Destroy target creature with flying.
+Plummet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Plummet	1	family:targeted-removal-spell(destroy;target creature with flying)	Destroy target creature with flying.

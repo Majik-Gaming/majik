@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deathmark	hash	d6d501b934e72dc5	
+Deathmark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Deathmark	1	family:targeted-removal-spell(destroy;target green or white creature)	Destroy target green or white creature.

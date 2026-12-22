@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grotesque Demise	hash	121a42dae5b27d24	
+Grotesque Demise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Grotesque Demise	1	family:targeted-removal-spell(exile;target creature with power 3 or less)	Exile target creature with power 3 or less.

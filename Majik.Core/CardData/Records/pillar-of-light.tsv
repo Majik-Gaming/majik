@@ -1,4 +1,4 @@
 card	line	proved by	text
 Pillar of Light	hash	6ac4790a8f254d96	
-Pillar of Light	0	-	{2}{W} Instant
-Pillar of Light	1	-	Exile target creature with toughness 4 or greater.
+Pillar of Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Pillar of Light	1	family:targeted-removal-spell(exile;target creature with toughness 4 or greater)	Exile target creature with toughness 4 or greater.

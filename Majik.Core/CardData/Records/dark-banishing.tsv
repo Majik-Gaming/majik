@@ -1,4 +1,4 @@
 card	line	proved by	text
 Dark Banishing	hash	062bc26d14bbfbcf	
-Dark Banishing	0	-	{2}{B} Instant
-Dark Banishing	1	-	Destroy target nonblack creature. It can't be regenerated.
+Dark Banishing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Dark Banishing	1	family:targeted-removal-spell(destroy;target nonblack creature;no-regeneration)	Destroy target nonblack creature. It can't be regenerated.

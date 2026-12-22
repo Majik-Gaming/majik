@@ -1,0 +1,4 @@
+card	line	proved by	text
+Angelic Edict	hash	bb6f1181ec9d960f	
+Angelic Edict	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Angelic Edict	1	family:targeted-removal-spell(exile;target creature or enchantment)	Exile target creature or enchantment.
