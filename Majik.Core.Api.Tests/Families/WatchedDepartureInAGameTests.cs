@@ -209,6 +209,50 @@ public sealed class WatchedDepartureInAGameTests
         game.Alice.LifeTotal.Should().Be(132);
     }
 
+    // CR 603.2c: two events are two occurrences, also when no player has had priority between them.
+    [Fact]
+    public async Task TwoEventsBeforeAnyPriorityAreTwoTriggers()
+    {
+        using var game = Seats();
+        var watcher = Put(game, game.Alice, "Vengeful Townsfolk");
+        var (first, second) = (Put(game, game.Alice), Put(game, game.Alice));
+        Move(game, ZoneType.Graveyard, first);
+        Move(game, ZoneType.Graveyard, second);
+        Waiting(game).Should().Be(2);
+        await game.ResolveAsync();
+        watcher.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
+    }
+
+    // CR 603.10a, 613.1d: a permanent that was an enchantment only by an effect left as one.
+    [Fact]
+    public void ATypeGivenByAnEffectIsOneItLastHad()
+    {
+        using var game = Seats();
+        Put(game, game.Alice, "Femeref Enchantress");
+        var (plain, enchanted) = (Put(game, game.Bob), Put(game, game.Bob));
+        game.Services.Effects.Register(TypeEffects.AddType(enchanted, CardType.Enchantment));
+        Move(game, ZoneType.Graveyard, plain);
+        Waiting(game).Should().Be(0);
+        Move(game, ZoneType.Graveyard, enchanted);
+        Waiting(game).Should().Be(1);
+    }
+
+    // CR 704.5m, 109.5: the host dies, its Aura follows, and that departure is the Aura controller's.
+    [Fact]
+    public async Task AnAuraThatFollowsItsHostIsItsControllersEnchantment()
+    {
+        using var game = Seats();
+        var (mine, theirs) = (Put(game, game.Alice, "Starfield Mystic"), Put(game, game.Bob, "Starfield Mystic"));
+        var host = Put(game, game.Bob);
+        var aura = Put(game, game.Alice, "Pacifism");
+        aura.AttachTo(host);
+        Move(game, ZoneType.Graveyard, host);
+        Waiting(game).Should().Be(0);
+        await game.ResolveAsync();
+        aura.Zone.Should().Be(ZoneType.Graveyard);
+        (mine.Counters.Count(CounterType.PlusOnePlusOne), theirs.Counters.Count(CounterType.PlusOnePlusOne)).Should().Be((1, 0));
+    }
+
     [Fact]
     public async Task OneOrMoreOtherSeesTheOthersWhenItLeavesWithThem()
     {
