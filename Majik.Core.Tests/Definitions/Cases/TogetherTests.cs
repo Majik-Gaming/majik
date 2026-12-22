@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 using Xunit;
@@ -22,5 +23,7 @@ public sealed class TogetherTests
         Assert.True(new EffectDef.Together(Seq.Of(Pump, modal)).ContainsModalChoice);
         var conditioned = new EffectDef.IfCastSpellPower(new ObjectFilter.PowerCompared(4, AtLeast: true), Pump);
         Assert.True(new EffectDef.Together(Seq.Of(Pump, conditioned)).ReadsCastSpellPower);
+        Assert.Equal(Pump.Intent | BotIntent.Removal,
+            new EffectDef.Together(Seq.Of(new EffectDef.GainControl(0), Pump)).Intent);
     }
 }
