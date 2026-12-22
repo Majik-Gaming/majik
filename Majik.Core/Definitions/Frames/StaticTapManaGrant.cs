@@ -19,6 +19,10 @@ internal sealed record StaticTapManaGrant(ObjectFilter Affected, TapManaDef Gran
         ObjectFilter.Is(CardSubtype.Treasure) & ObjectFilter.YouControl,
         new TapManaDef(Seq.Of("{W}{W}", "{U}{U}", "{B}{B}", "{R}{R}", "{G}{G}"), SacrificeSelf: true));
 
+    internal override string? SourceIn(CardText.DefinitionSourceWriter writer) =>
+        this with { SourceParagraph = null } == TwoOfAnyColorForTreasures
+            ? writer.Using("Majik.Core.Definitions", "StaticTapManaGrant.TwoOfAnyColorForTreasures") : null;
+
     internal override void Materialize(FrameBuildContext context)
     {
         if (!Granted.IsPlainTap)

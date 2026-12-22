@@ -1,0 +1,8 @@
+card	line	proved by	text
+Alchemist's Talent	hash	7bb96bc3cb486e91	
+Alchemist's Talent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment — Class
+Alchemist's Talent	1	AlchemistsTalentInAGameTests.ATokenCopyOfItEntersAtLevelOneAndMakesTwoMore, AlchemistsTalentInAGameTests.CastingItMakesTwoTappedTreasures	When this Class enters, create two tapped Treasure tokens.
+Alchemist's Talent	2	AlchemistsTalentInAGameTests.LevelTwoIsPaidOnceAtSorcerySpeed	{1}{R}: Level 2
+Alchemist's Talent	3	AlchemistsTalentInAGameTests.FromLevelTwoYourTreasuresMakeTwoOfOneColor, AlchemistsTalentInAGameTests.TheGrantEndsWhenTheClassLeaves	Treasures you control have "{T}, Sacrifice this artifact: Add two mana of any one color."
+Alchemist's Talent	4	AlchemistsTalentInAGameTests.LevelThreeIsPaidOnlyFromLevelTwo	{4}{R}: Level 3
+Alchemist's Talent	5	AlchemistsTalentInAGameTests.ASpellPaidWithTreasureManaBurnsEachOpponent, AlchemistsTalentInAGameTests.ASpellPaidWithoutTreasureManaBurnsNoOne, AlchemistsTalentInAGameTests.AnOpponentWhoConcedesDuringTheChoiceTakesNoDamage, AlchemistsTalentInAGameTests.TheDamagedPlayerOrdersTheReplacementsOnTheirDamage	Whenever you cast a spell, if mana from a Treasure was spent to cast it, this Class deals damage equal to that spell's mana value to each opponent.
