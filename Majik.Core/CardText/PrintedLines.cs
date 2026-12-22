@@ -23,7 +23,14 @@ public static class PrintedLines
 
     /// <summary>Line 0, then the lines of the card's rules text (a multi-faced card whose row has none: those of each face
     /// in turn, each named by its face).</summary>
-    public static IReadOnlyList<PrintedLine> Of(CardEntity card) => new Source(card).Lines;
+    public static IReadOnlyList<PrintedLine> Of(CardEntity card)
+    {
+        if (LineReadingCache.Current is not { } cache) return new Source(card).Lines;
+        if (card is not null && cache.Lines.TryGetValue(card, out var held) && held.IsCurrent(card)) return held.Lines;
+        var source = new Source(card!);
+        cache.Lines[card!] = source;
+        return source.Lines;
+    }
 
     internal static bool Contains(CardEntity card, PrintedLine line) =>
         line.Source is { } source && source.Contains(card, line);
@@ -74,9 +81,14 @@ public static class PrintedLines
 
         internal bool Contains(CardEntity card, PrintedLine line)
         {
-            if (!ReferenceEquals(_card, card) || line.Number <= 0 || line.Number >= Lines.Count
-                || !ReferenceEquals(Lines[line.Number], line)
-                || _name != card.Name || _typeLine != card.TypeLine || _oracle != card.OracleText
+            if (line.Number <= 0 || line.Number >= Lines.Count || !ReferenceEquals(Lines[line.Number], line)) return false;
+            return IsCurrent(card);
+        }
+
+        // Whether the card still has the text these lines were cut from.
+        internal bool IsCurrent(CardEntity card)
+        {
+            if (!ReferenceEquals(_card, card) || _name != card.Name || _typeLine != card.TypeLine || _oracle != card.OracleText
                 || _faces.Length != card.Faces.Count) return false;
 
             for (var i = 0; i < _faces.Length; i++)
