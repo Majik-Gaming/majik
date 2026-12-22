@@ -101,7 +101,6 @@ public sealed class ActivatedConditionTests(Xunit.Abstractions.ITestOutputHelper
         var giant = (Permanent)game.Place(game.Alice, "Hill Giant");
         Assert.False(Offered(game, game.Alice, ability));
         var anthem = (Permanent)game.Place(game.Alice, "Glorious Anthem");
-        game.Services.Effects.Register(PtEffects.Lord(anthem, (CardSubtype?)null));
         Assert.Equal(4, giant.GetEffectivePower());
         Assert.True(Offered(game, game.Alice, ability));
         game.Leave(anthem, ZoneType.Graveyard);
