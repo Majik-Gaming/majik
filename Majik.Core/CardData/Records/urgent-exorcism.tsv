@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urgent Exorcism	hash	b24e5b2c3602a1dc	
+Urgent Exorcism	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Urgent Exorcism	1	family:targeted-removal-spell(destroy;target Spirit or enchantment)	Destroy target Spirit or enchantment.

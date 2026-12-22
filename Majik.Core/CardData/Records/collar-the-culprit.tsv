@@ -1,0 +1,4 @@
+card	line	proved by	text
+Collar the Culprit	hash	cb87f7d233473fa1	
+Collar the Culprit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Collar the Culprit	1	family:targeted-removal-spell(destroy;target creature with toughness 4 or greater)	Destroy target creature with toughness 4 or greater.

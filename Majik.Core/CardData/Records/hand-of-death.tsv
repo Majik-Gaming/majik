@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hand of Death	hash	d8e622036c7879ac	
+Hand of Death	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Hand of Death	1	family:targeted-removal-spell(destroy;target nonblack creature)	Destroy target nonblack creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Not on My Watch	hash	594336d89f46c242	
+Not on My Watch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Not on My Watch	1	family:targeted-removal-spell(exile;target attacking creature)	Exile target attacking creature.

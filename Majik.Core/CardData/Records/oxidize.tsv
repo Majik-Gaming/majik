@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oxidize	hash	ade0bd3e2f647d6a	
+Oxidize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Oxidize	1	family:targeted-removal-spell(destroy;target artifact;no-regeneration)	Destroy target artifact. It can't be regenerated.

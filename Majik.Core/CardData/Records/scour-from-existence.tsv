@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scour from Existence	hash	cc80b9c3c6b2fef5	
+Scour from Existence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Instant
+Scour from Existence	1	family:targeted-removal-spell(exile;target permanent)	Exile target permanent.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feast of Dreams	hash	ba689808f632f901	
+Feast of Dreams	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Feast of Dreams	1	family:targeted-removal-spell(destroy;target enchanted creature or enchantment creature)	Destroy target enchanted creature or enchantment creature.

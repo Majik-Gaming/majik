@@ -1,0 +1,4 @@
+card	line	proved by	text
+Feed the Serpent	hash	5607d025c4b13b47	
+Feed the Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Instant
+Feed the Serpent	1	family:targeted-removal-spell(exile;target creature or planeswalker)	Exile target creature or planeswalker.

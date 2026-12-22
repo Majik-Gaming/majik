@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kill Shot	hash	de9477d8efa44ba0	
+Kill Shot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Kill Shot	1	family:targeted-removal-spell(destroy;target attacking creature)	Destroy target attacking creature.

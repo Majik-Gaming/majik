@@ -102,7 +102,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Alharu, Solemn Ritualist", "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
-        "Duskfang Mentor", "Exemplar of Strength", "Fire Nation Salvagers", "Frillscare Mentor", "Hornbash Mentor", "Jukai Preserver", "Keensight Mentor", "Merfolk Skydiver",
+        "Duskfang Mentor", "Exemplar of Strength", "Fire Nation Salvagers", "Frillscare Mentor", "Hornbash Mentor", "Hunter of Eyeblights", "Jukai Preserver", "Keensight Mentor", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental", "Plague Belcher",
         "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
@@ -962,7 +962,9 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         var words = TargetPhraseFamily.Print(spec);
         var tapped = Regex.IsMatch(words, @"\btapped\b");
         var attacking = Regex.IsMatch(words, @"\battacking\b");
-        var target = (Permanent)game.Place(you, "Craw Wurm");
+        // Words that name what you don't control are answered by another player's creatures (CR 115.1).
+        var holder = words.EndsWith(" you don't control", StringComparison.Ordinal) ? game.Bob : you;
+        var target = (Permanent)game.Place(holder, "Craw Wurm");
         if (tapped) target.Tap();
         // An attacker exists only once combat has begun: the creature that is chosen then is a candidate as it attacks.
         var name = attacking || TargetEvaluator.Candidates(spec, game.Context(you), new TargetChooser(you)).Contains(target)
@@ -972,7 +974,7 @@ public sealed class PutCountersOnTargetProof : WholeLineProof<PutCountersOnTarge
         var count = spec.Max == int.MaxValue ? Math.Max(1, spec.Min) : spec.Max;
         while (targets.Count < count)
         {
-            var next = (Permanent)game.Place(you, name);
+            var next = (Permanent)game.Place(holder, name);
             if (tapped) next.Tap();
             targets.Add(next);
         }

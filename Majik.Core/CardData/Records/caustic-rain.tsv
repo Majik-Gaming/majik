@@ -1,0 +1,4 @@
+card	line	proved by	text
+Caustic Rain	hash	4e40c8cc0180c941	
+Caustic Rain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Caustic Rain	1	family:targeted-removal-spell(exile;target land)	Exile target land.

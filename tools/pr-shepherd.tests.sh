@@ -237,7 +237,9 @@ nodes = []
 for p in json.load(sys.stdin):
     contexts = [check(fields) for fields in p.get('contexts', [])]
     for number, conclusion, ago, jobs, *workflow in p.get('ci_runs', []):
-        run = {'runNumber': number, **({'workflow': {'name': workflow[0]}} if workflow else {})}
+        name, path, event = (workflow + [None, None])[:3] if workflow else (None, None, None)
+        flow = {'name': name, **({'resourcePath': path} if path else {})}
+        run = {'runNumber': number, **({'workflow': flow} if workflow else {}), **({'event': event} if event else {})}
         suite = {'createdAt': iso(ago), 'conclusion': conclusion, 'workflowRun': run}
         contexts.extend(check(fields, suite) for fields in jobs)
     for name, state, ago in p.get('statuses', []):
@@ -2767,6 +2769,30 @@ shep --once
 check "a red client-contract on the approved head is not enqueued" no_merge
 check "and named" has "306 NOT-ENQUEUED checks failed on the approved head: client-contract"
 
+# A dispatched run of remote-tests.yml is no check of the head, however it ended.
+remote_path=/o/r/actions/workflows/remote-tests.yml
+# remote <status,conclusion> [workflow path] [event]
+remote() { echo "\"ci_runs\":[[9,\"FAILURE\",0,[[\"test (0, Majik.Core.Tests)\",$1]],\"Remote tests\",\"${2:-$remote_path}\",\"${3:-workflow_dispatch}\"]]"; }
+for ended in '"COMPLETED","FAILURE"' '"COMPLETED","CANCELLED"' '"IN_PROGRESS",""'; do
+    fresh
+    world "$(apr 307 "$(remote "$ended")")"
+    shep --once
+    check "a remote test job ($ended) does not hold the approved head" called "pr merge 307$MERGE_CALL $(sha_of 307)"
+done
+failed='"COMPLETED","FAILURE"'
+fresh
+world "$(apr 308 "$(remote "$failed" /o/r/actions/workflows/other.yml)")"
+shep --once
+check "another workflow named Remote tests still holds the approved head" no_merge
+fresh
+world "$(apr 309 "$(remote "$failed" "$remote_path" pull_request)")"
+shep --once
+check "a run of remote-tests.yml that was not dispatched still holds it" no_merge
+fresh
+world "$(apr 310 "$(remote '"COMPLETED","SUCCESS"'),\"contexts\":[[\"build-test\",\"COMPLETED\",\"FAILURE\"],[\"dco\",\"COMPLETED\",\"SUCCESS\"]]")"
+shep --once
+check "a green remote job does not hide a red required check" no_merge
+
 # Running, missing or unreadable checks are waits, not decisions: no merge, no event.
 for ctx in "$CI_RUNNING" '[]' "$CI_NO_BUILD_TEST" "$SIDE_ONLY"; do
     fresh
@@ -4704,7 +4730,7 @@ for runs in "$CI_PASSED,$LINT_RED,$LINT_GREEN" "$LINT_GREEN,$LINT_RED,$CI_PASSED
     shep --once
     check "another workflow's green job does not hide a red one of the same name" has "checks failed on the approved head: lint"
     check "so the approved head is not enqueued" no_merge
-    check "the poll reads each run's workflow" grep -qF 'workflowRun { runNumber workflow { name } }' "$FAKE_GH/queries"
+    check "the poll reads each run's workflow" grep -qF 'workflowRun { runNumber event workflow { name resourcePath } }' "$FAKE_GH/queries"
 done
 
 # Two attempts with the same times: the failed one counts, whichever the list has first.

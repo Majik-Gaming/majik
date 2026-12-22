@@ -937,6 +937,9 @@ def reported(number):
 
 RED = ('FAILURE', 'TIMED_OUT', 'STARTUP_FAILURE')
 CONTRACT = 'client-contract'   # not required: the engine change against the client
+# The workflow file of tools/test-remote.sh, whose dispatched runs are no check of a
+# head. Matched by file, not by name: any workflow may call itself 'Remote tests'.
+REMOTE = '/actions/workflows/remote-tests.yml'
 
 # (name, green, red) of one check run or status context.
 def judge(node):
@@ -973,6 +976,13 @@ def ci_run(node):
 def workflow_of(node):
     return ((check_suite(node).get('workflowRun') or {}).get('workflow') or {}).get('name') or ''
 
+# A job of a dispatched run of that file. GitHub leaves dispatched runs out of the
+# rollup today; this keeps them out should it stop doing so.
+def remote_test(node):
+    run = check_suite(node).get('workflowRun') or {}
+    return (run.get('event') == 'workflow_dispatch'
+            and ((run.get('workflow') or {}).get('resourcePath') or '').endswith(REMOTE))
+
 def check_finished(node):
     return (node['status'] == 'COMPLETED' if 'name' in node
             else node['state'] not in ('PENDING', 'EXPECTED'))
@@ -983,6 +993,7 @@ def current_check_nodes(commit, sha):
     contexts = commit['statusCheckRollup']['contexts']
     nodes = [n for n in contexts['nodes'] if n and ('name' in n or 'context' in n)]
     complete = len(nodes) == len(contexts['nodes']) and not contexts.get('pageInfo', {}).get('hasNextPage')
+    nodes = [n for n in nodes if not remote_test(n)]
     # The same head can have multiple CI runs after a reopen. Use the workflow's
     # run number to drop jobs that appear only in an older run. Run numbers count
     # within one workflow, and two workflows may name a job alike.
@@ -2789,7 +2800,7 @@ pass() {
                   statusCheckRollup { contexts(first: 100) { pageInfo { hasNextPage } nodes {
                     ... on CheckRun {
                       name status conclusion completedAt startedAt databaseId
-                      checkSuite { createdAt conclusion workflowRun { runNumber workflow { name } } }
+                      checkSuite { createdAt conclusion workflowRun { runNumber event workflow { name resourcePath } } }
                     }
                     ... on StatusContext { context state createdAt }
                   } } } } } }
