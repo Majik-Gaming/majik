@@ -265,6 +265,29 @@ public sealed class GroupGrantedTriggerInAGameTests
         Assert.Equal(Enumerable.Repeat((memnite, table.Alice), copyGranter ? 2 : 1), firings);
     }
 
+    // CR 111.4, 613.1f: a token is a permanent like any other to the grant.
+    [Fact]
+    public async Task ATokenBearerHasTheTrigger()
+    {
+        var table = LiveTable.Create(new Seat(Battlefield: ["Memnite"]), new Seat());
+        using var facade = table.Facade;
+        Built(table, table.Alice, OtherCreaturesDraw());
+        var memnite = Find(table, table.Alice, "Memnite");
+        var firings = Firings(table);
+        Permanent? token = null;
+
+        await table.RunAsync(table.InMain(() =>
+        {
+            token = Majik.Core.Tokens.TokenFactory.CreateCopies(memnite, table.Alice, 1, facade.Zones).Single();
+            return null;
+        }));
+
+        Assert.Empty(table.Problems);
+        Assert.NotNull(token);
+        Assert.Single(token.Abilities.OfType<Majik.Core.Abilities.ITriggeredAbility>());
+        Assert.Empty(firings);
+    }
+
     [Theory]
     [InlineData("alone", 1)]
     [InlineData("together", 2)]
