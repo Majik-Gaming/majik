@@ -176,7 +176,7 @@ public static class WildNacatlFactory
             if (effects is not null && !effects.EffectiveTypes(permanent).Contains(CardType.Land)) continue;
 
             IEnumerable<CardSubtype> subtypes = effects is not null
-                ? effects.Compute(permanent).Subtypes
+                ? effects.EffectiveSubtypes(permanent)
                 : permanent.Subtypes;
 
             if (subtypes.Contains(subtype)) return true;

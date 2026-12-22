@@ -342,8 +342,14 @@ public sealed class LastCombatTests
         Assert.Equal(All(c), scene.Combats[^1]);
     }
 
-    [Fact]
-    public async Task ACopyMadeInTheDeclareBlockersStepRecordsTheDeclarationItWasMadeIn()
+    // A copy goes on from the step it was made in, with the declaration made before it.
+    [Theory]
+    [InlineData(StepStateType.DeclareAttackers, false)]
+    [InlineData(StepStateType.DeclareBlockers, true)]
+    [InlineData(StepStateType.DeclareBlockers, false)]
+    [InlineData(StepStateType.CombatDamage, false)]
+    [InlineData(StepStateType.EndOfCombat, false)]
+    public async Task ACopyMadeInACombatRecordsTheDeclarationItWasMadeAfter(StepStateType within, bool declaring)
     {
         using var scene = new Scene(3);
         var table = scene.Table;
@@ -351,7 +357,8 @@ public sealed class LastCombatTests
         SandboxGame? fork = null;
         table.Services.EventBus.Subscribe<StepStartedEvent>(step =>
         {
-            if (step.StepType == StepStateType.DeclareBlockers)
+            // The declare attackers step after its declaration is the game as the next step begins.
+            if (step.StepType == (within == StepStateType.DeclareAttackers ? StepStateType.DeclareBlockers : within))
                 fork ??= SandboxGame.From(table.Players, new GameRandom(3), _ => new DeterministicBotAgent(),
                     cardRepo: table.Services.Cards);
         });
@@ -361,13 +368,17 @@ public sealed class LastCombatTests
         var (copyA, copyB) = (fork!.State.PlayerFor(a), fork.State.PlayerFor(b));
         var creature = copyA.Zones.Battlefield.CardsView.OfType<Creature>().Single().Ref;
         Assert.False(fork.Game.AttackedInLastCombatOf(copyA, creature, copyB));
-        await fork.ResumeAsync(PhaseStateType.Combat, copyA, turnNumber: 2, maxTurns: 2, attackersDeclared: true);
+        await fork.ResumeAsync(PhaseStateType.Combat, copyA, turnNumber: 2, maxTurns: 2, within: within,
+            declaring: declaring);
 
         Assert.True(fork.Game.AttackedInLastCombatOf(copyA, creature, copyB));
     }
 
-    [Fact] // CR 508.8 — a copy resumed past a declaration in which nothing attacked.
-    public async Task ACopyResumedInACombatWithoutAttackersEmptiesItsRecordOnly()
+    [Theory] // CR 508.8 — a copy resumed past a declaration in which nothing attacked.
+    [InlineData(StepStateType.DeclareAttackers, false)]
+    [InlineData(StepStateType.DeclareBlockers, true)]
+    [InlineData(StepStateType.EndOfCombat, false)]
+    public async Task ACopyResumedInACombatWithoutAttackersEmptiesItsRecordOnly(StepStateType within, bool declaring)
     {
         using var scene = new Scene(3);
         var table = scene.Table;
@@ -380,7 +391,8 @@ public sealed class LastCombatTests
             cardRepo: table.Services.Cards);
         var (copyA, copyB) = (fork.State.PlayerFor(a), fork.State.PlayerFor(b));
         Assert.True(fork.Game.AttackedInLastCombatOf(copyA, creature, copyB));
-        await fork.ResumeAsync(PhaseStateType.Combat, copyA, turnNumber: 5, maxTurns: 5, attackersDeclared: true);
+        await fork.ResumeAsync(PhaseStateType.Combat, copyA, turnNumber: 5, maxTurns: 5, within: within,
+            declaring: declaring);
 
         Assert.False(fork.Game.AttackedInLastCombatOf(copyA, creature, copyB));
         Assert.True(table.Game.AttackedInLastCombatOf(a, creature, b));

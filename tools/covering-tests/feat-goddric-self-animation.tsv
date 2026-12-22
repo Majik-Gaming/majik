@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.GoddricInAGameTests	3	step 4: the animation and the quoted activation
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.GoddricInAGameTests	3	step 4: a self animation in a static frame
+Majik.Core/Layers/LayerPart.cs	Majik.Core.Api.Tests	class	Families.GoddricInAGameTests	3	step 4: creature types replaced, others kept (CR 205.1a)
+Majik.Core/Definitions/Frames/StaticActivatedAbilityGrant.cs	Majik.Core.Api.Tests	class	Families.GoddricInAGameTests	3	step 4: a quoted activation granted by a static

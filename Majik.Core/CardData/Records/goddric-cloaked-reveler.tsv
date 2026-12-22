@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goddric, Cloaked Reveler	hash	1b8f004fe65bc2c7	
+Goddric, Cloaked Reveler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R} Legendary Creature — Human Noble 3/3
+Goddric, Cloaked Reveler	1	family:combat-keyword(haste)	Haste
+Goddric, Cloaked Reveler	2	family:conditional-self-static(first;Dragon 4/4;flying;two or more nonland permanents entered the battlefield under your control this turn;{R}: Dragons you control get +1/+0 until end of turn.)	Celebration — As long as two or more nonland permanents entered the battlefield under your control this turn, Goddric is a Dragon with base power and toughness 4/4, flying, and "{R}: Dragons you control get +1/+0 until end of turn."

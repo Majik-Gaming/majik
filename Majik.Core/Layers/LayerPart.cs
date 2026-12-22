@@ -475,6 +475,13 @@ public abstract record TypeChange
     internal sealed record RemoveTypes(
         ImmutableArray<CardType> Types, ImmutableArray<CardSubtype> Subtypes, ImmutableArray<CardSupertype> Supertypes) : TypeChange
     {
+        public bool Equals(RemoveTypes? other) => other is not null
+            && Types.SequenceEqual(other.Types)
+            && Subtypes.SequenceEqual(other.Subtypes)
+            && Supertypes.SequenceEqual(other.Supertypes);
+
+        public override int GetHashCode() => HashCode.Combine(Types.Length, Subtypes.Length, Supertypes.Length);
+
         internal override ObjectCharacteristics Apply(ObjectCharacteristics row) => row with
         {
             Types = row.Types.Except(Types),

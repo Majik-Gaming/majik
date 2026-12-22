@@ -450,15 +450,17 @@ internal sealed class SearchStrategy : IBotStrategy
             return CombatPlan.None;
 
         // Capture root state. GameContext.CurrentPhase is a StepStateType (fine-grained
-        // step), but SimState wants a PhaseStateType (coarse phase). The engine has
-        // already entered combat; resume from the Combat phase so the sandbox picks up
-        // the BeginningOfCombat window and then surfaces DeclareAttackers.
+        // step), but SimState wants a PhaseStateType (coarse phase). Asked at the
+        // declaration, the copy is in the declare attackers step and surfaces it.
+        var declaring = ctx.CurrentPhase == StepStateType.DeclareAttackers;
         var root = SimState.Capture(
             livePlayers: ctx.AllPlayers,
             activePlayer: ctx.ActivePlayer,
             turnNumber: ctx.TurnNumber,
             phase: PhaseStateType.Combat,
-            searchedSeat: self);
+            searchedSeat: self,
+            step: declaring ? StepStateType.DeclareAttackers : null,
+            declaring: declaring);
 
         // Concurrency gate (live bots only — null gate is the ungated default).
         // Starvation guard: a bounded wait that times out degrades THIS pick to
@@ -727,7 +729,8 @@ internal sealed class SearchStrategy : IBotStrategy
                 activePlayer: ctx.ActivePlayer,
                 turnNumber: ctx.TurnNumber,
                 phase: phase,
-                searchedSeat: self);
+                searchedSeat: self,
+                step: ctx.CurrentPhase);
         }
         catch
         {
