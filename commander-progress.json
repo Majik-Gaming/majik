@@ -1,12 +1,12 @@
 {
   "priority": {
-    "revision": "116e4bfa20c506b2120330103d77850499895761",
-    "measured": "2026-12-22T11:15Z",
+    "revision": "1b7640d58960c1749a1d279e955bbf4fd01cd8d6",
+    "measured": "2026-12-22T11:59Z",
     "decks": [
       {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
       {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":4,"deckProblems":0},"fourSeats":{"refusedCards":4,"deckProblems":0}},
       {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":1,"deckProblems":0},"fourSeats":{"refusedCards":1,"deckProblems":0}},
-      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":4,"deckProblems":0},"fourSeats":{"refusedCards":4,"deckProblems":0}}
+      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":3,"deckProblems":0},"fourSeats":{"refusedCards":3,"deckProblems":0}}
     ],
     "games": {
       "outcome": "AdmissionBlocked",
@@ -14,10 +14,10 @@
     }
   },
   "other": {
-    "revision": "116e4bfa20c506b2120330103d77850499895761",
-    "measured": "2026-12-22T11:15Z",
+    "revision": "1b7640d58960c1749a1d279e955bbf4fd01cd8d6",
+    "measured": "2026-12-22T11:59Z",
     "decks": [
-      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":42,"deckProblems":1},"fourSeats":{"refusedCards":42,"deckProblems":1}},
+      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":41,"deckProblems":1},"fourSeats":{"refusedCards":41,"deckProblems":1}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
