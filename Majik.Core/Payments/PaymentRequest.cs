@@ -69,7 +69,9 @@ public sealed class PaymentRequest
                 .Select(Symbols)
                 .DistinctBy(symbols => string.Concat(symbols))
                 .ToList();
-            return new(units.Distinct().ToList(), costs);
+            // Units that each fit a symbol extend to a full payment, so every one
+            // listed is in some payment, and a client shows no kind it cannot spend.
+            return new(units.Distinct().Where(unit => costs.Any(cost => cost.Any(symbol => symbol.IsPaidBy(unit)))).ToList(), costs);
 
             static IReadOnlyList<CostSymbol> Symbols(ManaCost plain) =>
             [
@@ -223,8 +225,9 @@ public sealed class PaymentRequest
 /// <summary>CR 601.2h — a choice between floating units
 /// (<see cref="PaymentRequest.FloatingChoice"/>). A plan that spends only
 /// <see cref="Units"/> and pays exactly one entry of <see cref="Costs"/> pays.</summary>
-/// <param name="Units">Each kind of floating unit that may be spent on this cost.</param>
-/// <param name="Costs">Each way to pay the cost with them, as its symbols.</param>
+/// <param name="Units">Each kind of floating unit that some payment spends.</param>
+/// <param name="Costs">Each way to pay the cost with them, as its symbols; a
+/// two-brid symbol makes ways of different lengths (CR 107.4e).</param>
 public sealed record FloatingManaChoice(
     IReadOnlyList<ManaUnit> Units,
     IReadOnlyList<IReadOnlyList<CostSymbol>> Costs);

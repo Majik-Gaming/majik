@@ -263,10 +263,13 @@ public sealed class TreasureManaChoiceInAGameTests
                 request.Cost.Match.ForPaymentBy(payer).HybridResolutions().Select(plain => Symbols(plain)).ToList();
 
             var spent = new HashSet<int>();
+            var inAPayment = new HashSet<ManaUnit>();
             for (var set = 0; set < 1 << pool.Length; set++)
             {
                 var chosen = pool.Where((_, i) => (set & (1 << i)) != 0).ToList();
-                if (ways.Any(way => Accepted(request, chosen, way))) spent.Add(chosen.Count(u => u.Treasure));
+                if (!ways.Any(way => Accepted(request, chosen, way))) continue;
+                spent.Add(chosen.Count(u => u.Treasure));
+                inAPayment.UnionWith(chosen);
             }
 
             var choice = request.FloatingChoice;
@@ -274,7 +277,13 @@ public sealed class TreasureManaChoiceInAGameTests
                 $"{u.Color} snow={u.Snow} treasure={u.Treasure} restricted={u.Restriction is not null}"));
             (choice is not null).Should().Be(spent.Count > 1, board);
             if (choice is null) continue;
-            choice.Units.Should().BeEquivalentTo(pool.Where(u => u.CanSpendOn(request.Cost.Spend)).Distinct(), board);
+            choice.Units.Should().BeEquivalentTo(inAPayment, board);
+            // The engine's own payment is one of the choices a client starts from.
+            var proposal = request.Proposal!;
+            proposal.Activations.Should().BeEmpty(board);
+            proposal.Units.Should().OnlyContain(u => choice.Units.Contains(u), board);
+            choice.Costs.Should().Contain(cost => cost.Select(s => s.ToString()).Order()
+                .SequenceEqual(proposal.Assignments.Select(a => a.Pays.ToString()).Order()), board);
             var usable = pool.Where(u => choice.Units.Contains(u)).ToList();
             foreach (var way in choice.Costs)
             {
@@ -320,6 +329,173 @@ public sealed class TreasureManaChoiceInAGameTests
                 return false;
             }
         }
+    }
+
+    // What a client may read: the choice, the listed units and nothing else.
+    // The first way in Costs that can be paid with the most (or least) Treasure mana.
+    private static List<UnitAssignmentDto> PlanFrom(ManaPaymentViewDto prompt, int way, bool treasure)
+    {
+        var left = prompt.FloatingChoice!.Units.Select(key => prompt.Units!.Single(u => u.Key == key))
+            .SelectMany(u => Enumerable.Repeat(u, u.Floating))
+            .OrderBy(u => u.Treasure != treasure).ToList();
+        var plan = new List<UnitAssignmentDto>();
+        Pay(0).Should().BeTrue();
+        return plan;
+
+        bool Pay(int symbol)
+        {
+            var cost = prompt.FloatingChoice!.Costs[way];
+            if (symbol == cost.Count) return true;
+            foreach (var unit in left.Where(u => cost[symbol] == "{1}" || (cost[symbol] == "{S}" ? u.Snow : u.Mana == cost[symbol])).ToList())
+            {
+                left.Remove(unit);
+                plan.Add(new(unit.Key, cost[symbol]));
+                if (Pay(symbol + 1)) return true;
+                plan.RemoveAt(plan.Count - 1);
+                left.Add(unit);
+                left = left.OrderBy(u => u.Treasure != treasure).ToList();
+            }
+            return false;
+        }
+    }
+
+    // CR 107.3, 107.4e, 107.4h, 601.2h, 609.4b: every listed way, built from the
+    // prompt alone, pays a real cast; one symbol short, one too many or an
+    // unlisted unit is refused and the prompt stays.
+    [Theory]
+    [InlineData("Grizzly Bears", "GT G C", 1)]
+    [InlineData("Hurricane", "RT RT G C C", 1)] // {X}{G}, X = 2
+    [InlineData("Kitchen Finks", "GT WT G W C C", 3)] // {1}{G/W}{G/W}
+    [InlineData("Spectral Procession", "WT WT W W C C C C", 4)] // {2/W}{2/W}{2/W}
+    [InlineData("Icehide Golem", "GTS CS G", 1)] // {S}; {G} without snow pays nothing
+    [InlineData("Llanowar Elves", "WT G C", 2)] // False Dawn; {C} pays nothing
+    public async Task EveryListedWay_BuiltFromThePromptAlone_PaysTheCast(string name, string floating, int ways)
+    {
+        for (var way = 0; way < ways; way++)
+        foreach (var treasure in new[] { true, false })
+        {
+            using var game = new TestGame();
+            var payer = game.Alice;
+            var card = game.Place(payer, name, ZoneType.Hand);
+            if (name == "Llanowar Elves")
+                game.Services.Replacements.Register(new Majik.Core.Effects.ReplaceColoredMana(payer, ManaColor.White));
+            foreach (var unit in floating.Split(' '))
+                payer.DepositMana(ManaCost.Parse(unit[..1]), default, ManaDuration.Step, null,
+                    snow: unit.Contains('S'), treasure: unit.Contains('T'));
+            var remote = new RemoteAgent(payer, _ => null);
+            game.SetAgent(payer, remote);
+
+            var asked = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+            remote.PromptRequested += kinds =>
+            {
+                if (kinds.Contains(typeof(ChooseManaCommand))) asked.TrySetResult();
+            };
+
+            var cast = game.CastAsync(payer, card);
+            if (name == "Hurricane") remote.Submit(new ChooseXCommand(2) { PlayerId = payer.Id });
+            await asked.Task.WaitAsync(HangGuard.Bound);
+            var prompt = remote.PendingPayload!.ManaPayment!;
+            prompt.FloatingChoice!.Costs.Should().HaveCount(ways);
+            var plan = PlanFrom(prompt, way, treasure);
+            var unlisted = prompt.Units!.Where(u => u.Floating > 0 && !prompt.FloatingChoice.Units.Contains(u.Key)).ToList();
+            unlisted.Should().HaveCount(name is "Llanowar Elves" or "Icehide Golem" ? 1 : 0);
+            foreach (var wrong in new[]
+                     {
+                         plan.Skip(1).ToList(),
+                         [.. plan, new(plan[0].Unit, "{1}")],
+                         [.. plan.Skip(1), new(unlisted.FirstOrDefault()?.Key ?? "none", plan[0].Pays)],
+                     })
+                FluentActions.Invoking(() => Answer(wrong)).Should().Throw<InvalidOperationException>();
+            cast.IsCompleted.Should().BeFalse();
+            Answer(plan);
+
+            (await cast.WaitAsync(HangGuard.Bound)).Should().BeTrue();
+            OnTheStack(game, card).ManaSpent.Total.Should().Be(plan.Count);
+            OnTheStack(game, card).ManaSpent.Treasure.Should().Be(
+                plan.Count(a => prompt.Units!.Single(u => u.Key == a.Unit).Treasure));
+            payer.ManaPool.Total.Should().Be(floating.Split(' ').Length - plan.Count);
+
+            void Answer(List<UnitAssignmentDto> assignments) => remote.Submit(
+                new ChooseManaCommand([], Plan: new PaymentPlanDto([], assignments)) { PlayerId = payer.Id });
+        }
+    }
+
+    // CR 903.8, 601.2f: the tax is in the cost the choice pays.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CommanderTax_IsPartOfTheChoice(bool treasure)
+    {
+        using var game = new TestGame(new(Commanders: ["Isamaru, Hound of Konda"]),
+            new(Commanders: ["Ghalta, Primal Hunger"]), format: Majik.Core.Rules.GameFormat.Commander);
+        var commander = game.CommandersOf(game.Alice).Single();
+        game.AddMana(game.Alice, "W");
+        (await game.CastAsync(game.Alice, commander)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Leave(commander, ZoneType.Command);
+        await FloatTreasureAsync(game, game.Alice, ManaColor.White);
+        game.AddMana(game.Alice, "2W");
+        var remote = new RemoteAgent(game.Alice, _ => null);
+        game.SetAgent(game.Alice, remote);
+
+        var cast = game.CastAsync(game.Alice, commander);
+        var prompt = remote.PendingPayload!.ManaPayment!;
+        prompt.FloatingChoice!.Costs.Should().ContainSingle().Which.Should().Equal("{W}", "{1}", "{1}");
+        remote.Submit(new ChooseManaCommand([], Plan: new PaymentPlanDto([], PlanFrom(prompt, 0, treasure)))
+            { PlayerId = game.Alice.Id });
+
+        (await cast.WaitAsync(HangGuard.Bound)).Should().BeTrue();
+        OnTheStack(game, commander).ManaSpent.Treasure.Should().Be(treasure ? 1 : 0);
+        game.Alice.ManaPool.Total.Should().Be(1);
+    }
+
+    // CR 601.2h: an answer is judged against the pool as it is then, not as the
+    // prompt showed it.
+    [Fact]
+    public async Task ManaThatLeftThePool_IsRefused_AndTheRestStillPays()
+    {
+        using var game = new TestGame();
+        var payer = game.Alice;
+        var spell = game.Place(payer, "Grizzly Bears", ZoneType.Hand);
+        await FloatTreasureAsync(game, payer, ManaColor.Green);
+        game.AddMana(payer, "1G");
+        var request = TestPayments.Request(payer, "1G", spell);
+        var remote = new RemoteAgent(payer, _ => null);
+        var pending = remote.ChoosePaymentAsync(game.Context(), request);
+        var prompt = remote.PendingPayload!.ManaPayment!;
+        payer.TakeBackMana([payer.ManaPool.Units.Single(u => u.Treasure)]);
+
+        FluentActions.Invoking(() => remote.Submit(new ChooseManaCommand([],
+                Plan: new PaymentPlanDto([], PlanFrom(prompt, 0, treasure: true))) { PlayerId = payer.Id }))
+            .Should().Throw<ManaPaymentRefusedException>();
+        pending.IsCompleted.Should().BeFalse();
+        remote.Submit(new ChooseManaCommand([], Plan: new PaymentPlanDto([], PlanFrom(prompt, 0, treasure: false)))
+            { PlayerId = payer.Id });
+        request.Check(await pending.WaitAsync(HangGuard.Bound)).Should().BeNull();
+    }
+
+    // CR 720.1, 720.3: a player who controls the payer is asked, and the choice
+    // is between the payer's mana, not their own.
+    [Fact]
+    public async Task APlayerWhoControlsThePayer_ChoosesFromThePayersMana()
+    {
+        using var game = new TestGame();
+        var bears = game.Place(game.Bob, "Grizzly Bears", ZoneType.Hand);
+        await FloatTreasureAsync(game, game.Bob, ManaColor.Green);
+        game.AddMana(game.Bob, "1G");
+        game.AddMana(game.Alice, "R");
+        var request = TestPayments.Request(game.Bob, "1G", bears);
+        var remote = new RemoteAgent(game.Alice, _ => null);
+
+        var pending = remote.ChoosePaymentAsync(game.Context(), request);
+        var prompt = remote.PendingPayload!.ManaPayment!;
+        prompt.RemainingCost.Should().Be("{0}");
+        prompt.Units!.Where(u => u.Floating > 0).Select(u => u.Mana).Should().BeEquivalentTo("{G}", "{G}", "{C}");
+        prompt.FloatingChoice!.Units.Should().HaveCount(3);
+        remote.Submit(new ChooseManaCommand([], Plan: new PaymentPlanDto([], PlanFrom(prompt, 0, treasure: true)))
+            { PlayerId = game.Alice.Id });
+
+        request.Check(await pending.WaitAsync(HangGuard.Bound)).Should().BeNull();
     }
 
     // Both new fields are left out when they say nothing, and a prompt saved

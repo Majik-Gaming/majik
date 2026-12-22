@@ -1032,14 +1032,21 @@ public sealed record ManaPaymentViewDto(
 }
 
 /// <summary>
-/// CR 601.2h — a choice between floating units. A <c>PaymentPlanDto</c> with no
-/// activations that assigns only <see cref="Units"/> and pays exactly one entry
-/// of <see cref="Costs"/> is accepted. <c>{1}</c> takes any unit, <c>{S}</c> a
-/// snow unit, and each other symbol a unit of that type.
+/// CR 601.2h — a choice between floating units. The plans that pay from the
+/// pool are the <c>PaymentPlanDto</c>s with no activations and no life whose
+/// assignments pay every symbol of exactly one entry of <see cref="Costs"/>,
+/// each with its own unit from <see cref="Units"/>. The prompt's
+/// <c>Proposal</c> is one of them, and an empty answer pays it.
 /// </summary>
-/// <param name="Units">The <c>ManaUnitDto.Key</c> of each floating unit that
-/// may pay this cost; how many there are is <c>ManaUnitDto.Floating</c>.</param>
-/// <param name="Costs">Each way to pay, as <c>UnitAssignmentDto.Pays</c> symbols.</param>
+/// <param name="Units">The <c>ManaUnitDto.Key</c> of each kind of floating
+/// unit that some payment spends, each key once. A plan may name a key up to
+/// <c>ManaUnitDto.Floating</c> times. Other floating mana stays in the pool.</param>
+/// <param name="Costs">Each way to pay, one <c>UnitAssignmentDto.Pays</c>
+/// symbol for each unit spent: <c>{1}</c> takes any listed unit, <c>{S}</c> one
+/// with <c>ManaUnitDto.Snow</c>, and any other symbol one whose
+/// <c>ManaUnitDto.Mana</c> is that symbol. There is one entry unless the cost
+/// has hybrid symbols or mana may be spent as another colour (CR 107.4e,
+/// 609.4b); <c>{2/W}</c> makes entries of different lengths.</param>
 public sealed record FloatingManaChoiceDto(
     IReadOnlyList<string> Units,
     IReadOnlyList<IReadOnlyList<string>> Costs);
@@ -1068,7 +1075,7 @@ public sealed record ManaAbilityUseDto(Guid PermanentId, int Ability);
 /// <param name="Unit">The unit's key on the prompt (<c>ManaUnitDto.Key</c>);
 /// named once for each such unit spent.</param>
 /// <param name="Pays">The symbol: <c>{W}</c>, <c>{U}</c>, <c>{B}</c>,
-/// <c>{R}</c>, <c>{G}</c>, <c>{C}</c>, or <c>{1}</c> for one generic mana.</param>
+/// <c>{R}</c>, <c>{G}</c>, <c>{C}</c>, <c>{S}</c>, or <c>{1}</c> for one generic mana.</param>
 public sealed record UnitAssignmentDto(string Unit, string Pays);
 
 

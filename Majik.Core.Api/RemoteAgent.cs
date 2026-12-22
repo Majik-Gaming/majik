@@ -1640,7 +1640,10 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         // or made by an ability the player could activate, under a key.
         var abilities = request.Abilities;
         var proposal = request.Proposal;
-        var floating = _player.ManaPool.Units;
+        // CR 720.1, 720.3 — the payer's pool: this seat may make the decisions of
+        // a player it controls.
+        var payer = request.Context.Payer;
+        var floating = payer.ManaPool.Units;
         _pendingUnits = new Dictionary<string, Majik.Core.Mana.ManaUnit>();
         _pendingManaOutputs.Clear();
         var keys = new Dictionary<Majik.Core.Mana.ManaUnit, string>();
@@ -1670,7 +1673,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
         _pendingPayload = new PromptPayload(ManaPayment: new ManaPaymentViewDto(
             request.StackEntryId, request.Source is { } paying ? StateSnapshotter.IdFor(paying, _player) : Guid.Empty,
             request.Source is { } source ? StateSnapshotter.DisplayName(source, _player) : request.Cost.What,
-            cost.ToBraceString(), cost.RemainingAfter(_player.ManaPool.Counts), request.AutoPayAvailable && options.AutoPayUnavailable is null,
+            cost.ToBraceString(), cost.RemainingAfter(payer.ManaPool.Counts), request.AutoPayAvailable && options.AutoPayUnavailable is null,
             options.Sources.Select(o => new ManaSourceOptionDto(
                 StateSnapshotter.IdFor(o.Source, _player), StateSnapshotter.DisplayName(o.Source, _player),
                 o.Produces, o.SpendsPermanent, o.CostNote)
@@ -1678,7 +1681,7 @@ public sealed class RemoteAgent : IPlayerAgent, Majik.Core.Decisions.ILibraryPic
                 IsToken = StateSnapshotter.IsVisibleToken(o.Source, _player),
             }).ToList(),
             options.AutoPayUnavailable is { } why ? ToDto(why) : null,
-            phyrexian, phyrexian is null ? null : _player.LifeTotal,
+            phyrexian, phyrexian is null ? null : payer.LifeTotal,
             options.AutoPayCosts,
             proposal is null ? null : ToDto(proposal, keys, abilities.Count),
             units, abilityOptions)
