@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gavony Unhallowed	hash	38d5b047ea27c22d	
+Gavony Unhallowed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 2/4
+Gavony Unhallowed	1	family:triggered(watched-event;Whenever another creature you control dies^ put a +1/+1 counter on ~.)	Whenever another creature you control dies, put a +1/+1 counter on this creature.

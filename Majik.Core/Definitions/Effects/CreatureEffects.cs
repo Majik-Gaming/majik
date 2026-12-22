@@ -43,8 +43,10 @@ public abstract partial record EffectDef
             get => _abilities;
             init => _abilities = value.Count == 0 || value is [TriggeredAbilityDef or ActivatedAbilityDef] && !value[0].Reads.Any()
                 && value[0].Sets is null
+                // CR 201.5a: a resolving effect gives a token no granter to name.
+                && value[0] is not TriggeredAbilityDef { NamesGranter: true }
                     ? value
-                    : throw new ArgumentException("A token is created with at most one triggered or activated ability without links.",
+                    : throw new ArgumentException("A token is created with at most one triggered or activated ability without links or a granter.",
                         nameof(value));
         }
 

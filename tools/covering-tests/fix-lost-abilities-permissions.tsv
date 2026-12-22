@@ -1,0 +1,11 @@
+Majik.Core/Rules/ZonePlayPermissions.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Rules/FlashGrantRegistry.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Rules/SkipDrawRegistry.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Rules/PlayerStaticAbilities.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Effects/FlashGrantStaticEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Effects/PlayerHexproofEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Effects/PlayerShroudEffect.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Definitions/Frames/StaticFlashPermissionDef.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	Project 348886533: the entry says nothing while its source has no abilities
+Majik.Core/Rules/ZonePlayPermissions.cs	Majik.Core.Api.Tests	class	LostRestrictionReplayTests	-	Project 348886533: save and replay across the loss
+Majik.Core/Rules/ZonePlayPermissions.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	Project 348886533: every pool permanent

@@ -571,6 +571,10 @@ public sealed partial class ManaPaymentResolver
                 g.Abilities.Any(FreeTap) && (chosenFromElsewhere.Contains(g.Source) || !g.Abilities.All(FreeTap))))
             ? KeptApart(cost, filters.Select(a => a.ExtraCost!.Mana!.ForPaymentBy(a.Controller)))
             : null;
+        // A payment that uses every source (a named plan) is not searched past
+        // the point where what is left cannot reach the cost.
+        var bound = everySource ? OutputBound.On(options, ordered, cost, spend, openingReads, FreeTap) : null;
+        var countsAllUsed = everySource && !OutputBoundOff.Value;
         var starts = new List<IManaAbility[]> { Array.Empty<IManaAbility>() };
         if (plainGroups.Length > 0)
         {
@@ -686,8 +690,23 @@ public sealed partial class ManaPaymentResolver
 
         // Whether a payment of at least `total` sources from here could beat the best.
         // Once a witness is found, a question that needs only one is answered.
-        bool CanImprove(int total, ManaPaymentState state) =>
-            best == null || !firstWitness && Rank(total, state).CompareTo(bestRank) < 0;
+        bool CanImprove(int total, ManaPaymentState state)
+        {
+            if (best == null) return true;
+            if (firstWitness) return false;
+            var least = Rank(countsAllUsed ? Math.Max(total, AllUsed()) : total, state);
+            // What is left of the cost says how many more must cost more than a tap.
+            if (bound != null && plainGroups.Length > 0) least.Spending += bound.LeastSpending(state, pending);
+            return least.CompareTo(bestRank) < 0;
+        }
+
+        // A payment that uses every source is at least this long.
+        int AllUsed()
+        {
+            var count = path.Count;
+            foreach (var left in pending.Values) count += left;
+            return count;
+        }
 
         // A cost can enable a later read even if the mana it creates is unused.
         bool MayEnableLaterRead(IManaAbility ability) => orderedPayment
@@ -716,6 +735,7 @@ public sealed partial class ManaPaymentResolver
                 return;
             }
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
+            if (bound?.CanReach(state, counts, pending) == false) return;
 
             var key = ResourceKey(state);
             if (failed.TryGetValue(key, out var seen) && seen <= path.Count || !active.Add(key)) return;

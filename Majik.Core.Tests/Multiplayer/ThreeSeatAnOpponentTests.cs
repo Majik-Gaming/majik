@@ -695,6 +695,24 @@ public class ThreeSeatAnOpponentTests
         ghast.HasEffectiveKeyword("Haste").Should().BeTrue("an opponent has 10 or less life: Carol");
     }
 
+    [Theory]
+    [InlineData("Altac Bloodseeker")]
+    [InlineData("Malakir Cullblade")]
+    [ThreeSeatProof("Altac Bloodseeker", 1, An)]
+    [ThreeSeatProof("Malakir Cullblade", 1, An)]
+    public async Task ACreatureOfEitherOpponentDying_Triggers_AndYourOwnDoesNot(string name)
+    {
+        var watcher = (Permanent)_game.Place(Alice, name);
+        var before = Power(watcher);
+        var victims = Everyone.Select(player => (Permanent)_game.Place(player, "Grizzly Bears")).ToArray();
+
+        foreach (var victim in victims)
+            await DoAsync(() => _game.Leave(victim, ZoneType.Graveyard));
+
+        // Two opponents' creatures: +2/+0 twice, or one +1/+1 counter twice.
+        Power(watcher).Should().Be(before + (name == "Altac Bloodseeker" ? 4 : 2));
+    }
+
     [Fact]
     [ThreeSeatProof("Hired Claw", 2, An)]
     public async Task HiredClaw_ActivatesWhenTheThirdSeatLostLife()

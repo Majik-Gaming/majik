@@ -1,0 +1,5 @@
+card	line	proved by	text
+Laid to Rest	hash	d77c012c53a30fe8	
+Laid to Rest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Laid to Rest	1	family:triggered(watched-event;Whenever a Human you control dies^ draw a card.)	Whenever a Human you control dies, draw a card.
+Laid to Rest	2	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it dies^ you gain 2 life.)	Whenever a creature you control with a +1/+1 counter on it dies, you gain 2 life.

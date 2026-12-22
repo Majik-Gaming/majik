@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian Kirin	hash	6cb1cb537ca58ea2	
+Guardian Kirin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kirin 2/3
+Guardian Kirin	1	family:combat-keyword(flying)	Flying
+Guardian Kirin	2	family:triggered(watched-event;Whenever another creature you control dies^ put a +1/+1 counter on ~.)	Whenever another creature you control dies, put a +1/+1 counter on this creature.

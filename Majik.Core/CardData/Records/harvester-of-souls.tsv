@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harvester of Souls	hash	a60207f0c3fdef89	
+Harvester of Souls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Demon 5/5
+Harvester of Souls	1	family:combat-keyword(deathtouch)	Deathtouch
+Harvester of Souls	2	family:triggered(watched-event;Whenever another nontoken creature dies^ you may draw a card.)	Whenever another nontoken creature dies, you may draw a card.

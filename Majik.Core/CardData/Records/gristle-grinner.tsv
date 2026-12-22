@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gristle Grinner	hash	7d8ce7cd3408896c	
+Gristle Grinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie 3/3
+Gristle Grinner	1	family:triggered(watched-event;Whenever a creature dies^ ~ gets +2/+2 until end of turn.)	Whenever a creature dies, this creature gets +2/+2 until end of turn.
