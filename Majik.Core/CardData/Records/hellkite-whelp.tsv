@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hellkite Whelp	hash	e6c3157810e091fa	
+Hellkite Whelp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Dragon 3/3
+Hellkite Whelp	1	family:combat-keyword(flying)	Flying
+Hellkite Whelp	2	family:triggered(attacks-defender-creature-damage;Whenever ~ attacks^ it deals 1 damage to target creature defending player controls.)	Whenever this creature attacks, it deals 1 damage to target creature defending player controls.

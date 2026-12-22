@@ -100,7 +100,7 @@ public abstract partial record EffectDef
             }
 
             if (Amount.SourceIn(writer) is not { } amount) return null;
-            if (Recipient is Affected.Target && Amount is not QuantityDef.CountOf
+            if (Recipient is Affected.Target { JoinedSource: not null } or Affected.Target { Distributive: true }
                 || Recipient is not (null or Affected.Each or Affected.TriggeringPlayer or Affected.TriggeringPermanentController
                     or Affected.Target)) return null;
             var who = Recipient is null ? $"DamagedPlayers.{Players}" : Recipient.SourceIn(writer);

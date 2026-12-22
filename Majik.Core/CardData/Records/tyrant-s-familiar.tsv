@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tyrant's Familiar	hash	104e1a65a6b30419	
+Tyrant's Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Dragon 5/5
+Tyrant's Familiar	1	family:combat-keyword(flying;haste)	Flying, haste
+Tyrant's Familiar	2	family:conditional-self-static(first;+2/+2;;you control your commander;Whenever this creature attacks%2C it deals 7 damage to target creature defending player controls.)	Lieutenant — As long as you control your commander, this creature gets +2/+2 and has "Whenever this creature attacks, it deals 7 damage to target creature defending player controls."
