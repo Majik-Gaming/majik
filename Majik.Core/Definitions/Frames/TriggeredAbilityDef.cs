@@ -108,35 +108,6 @@ public abstract partial record TriggerDef : IDefinitionData
                 && ReferenceEquals(damage.Recipient, bearer) && damage.RecipientObject == bearer.Ref);
     }
 
-    /// <summary>"Whenever a creature you control leaves the battlefield" (CR 603.6c, 603.10a).</summary>
-    public sealed record ControlledCreatureLeaves : TriggerDef
-    {
-        internal override string Words => "a creature you control leaves the battlefield";
-        internal override Referent Referent => Referent.TriggeringPermanent;
-
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ControlledCreatureDeparture.Instance;
-    }
-
-    private sealed class ControlledCreatureDeparture : ICopiableRulesTrigger
-    {
-        internal static readonly ControlledCreatureDeparture Instance = new();
-        public Type EventType => typeof(CardMovedEvent);
-        ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.LookBack;
-        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) =>
-            occurrence is CardMovedEvent { LeavesBattlefield: true } ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Inapplicable;
-
-        public bool Matches(GameEvent occurrence, ITriggeredAbility ability)
-        {
-            if (occurrence is not CardMovedEvent { LeavesBattlefield: true, LkiController: { } controller } move
-                || ability is not TriggeredAbility firing || !ReferenceEquals(firing.ControllerNow(), controller)
-                || !move.LkiHasType(CardType.Creature) || move.DepartedCard is not Permanent permanent
-                || move.DepartingObject is not { } departed) return false;
-
-            firing.SetTriggeringObject(permanent, departed);
-            return true;
-        }
-    }
-
     /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
     public sealed record BecomesMonstrousSelf : TriggerDef
     {

@@ -135,8 +135,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         ObjectFilter.Or f => IsKnownAtDeparture(f.A) && IsKnownAtDeparture(f.B),
         ObjectFilter.Not f => f.A is ObjectFilter.IsAToken,
         ObjectFilter.WithCounters c => c.AtLeast == 1 && c.Kind == CounterType.PlusOnePlusOne,
-        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsAToken or ObjectFilter.PowerCompared
-            or ObjectFilter.ToughnessCompared => true,
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsAToken
+            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared => true,
         _ => false,
     };
 

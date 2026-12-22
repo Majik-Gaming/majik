@@ -306,8 +306,7 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
     [InlineData("Whenever a creature you control with a -1/-1 counter on it dies, draw a card.", false)]
     [InlineData("Whenever a creature you control with base toughness 4 or greater dies, draw a card.", false)]
     [InlineData("Whenever a creature or enchantment you control dies, draw a card.", false)]
-    [InlineData("Whenever one or more creatures you control die, draw a card.", false)]
-    [InlineData("When another creature you control dies, draw a card.", false)]
+        [InlineData("When another creature you control dies, draw a card.", false)]
     [InlineData("Whenever another creature you control dies, draw a card for each creature you control.", false)]
     public void ALineWithAWordTheTriggerDoesNotCarryIsRefusedWhole(string line, bool read)
     {

@@ -23,7 +23,9 @@ public enum DepartureEvent
 public abstract partial record TriggerDef
 {
     /// <summary>
-    /// "Whenever [this creature or] [a|an|another] [permanent] [you control] dies" (CR 603.6c, 603.10a, 700.4). It looks back:
+    /// "Whenever [this creature or] [a|an|another] [permanent] [you control] dies", "... is put into a graveyard from the
+    /// battlefield", "... leaves the battlefield", "Whenever one or more [permanents] die" and "When enchanted creature dies"
+    /// (CR 603.6c, 603.10a, 700.4). It looks back:
     /// <see cref="What"/> is asked of the permanent while it is still on the battlefield, with every permanent leaving at the
     /// same time, so its types, power, counters and controller are those it had as it left, and a source leaving in the same
     /// move sees the others. There is no one "it" to act on: the card in the graveyard is another object (CR 400.7).
@@ -39,6 +41,13 @@ public abstract partial record TriggerDef
     public sealed record ObjectLeaves(TriggerPlayer Whose, ObjectFilter What, DepartureEvent To, bool Another = false,
         bool OrSelf = false, bool OneOrMore = false, string? PrintedReference = null) : TriggerDef
     {
+        /// <summary>"Enchanted creature", "equipped creature": only the permanent the source is attached to as that permanent
+        /// leaves (CR 303.4, 301.5, 603.10a), whether or not the source leaves with it.</summary>
+        public Affected.AttachedHost? Host { get; init; }
+
+        /// <summary>The line is spelled "When": an Aura's one-time wording. It changes nothing about the event.</summary>
+        public bool SaysWhen { get; init; }
+
         internal override string Words => CardText.Families.ObjectLeavesWords.Of(this) ?? "an object leaves the battlefield";
 
         internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
@@ -49,6 +58,8 @@ public abstract partial record TriggerDef
         {
             if (To != DepartureEvent.Leaves && move.ToZone != ZoneType.Graveyard) return false;
             if (move.DepartedCard is not Permanent leaving) return false;
+            // CR 603.10a: the source and its host are still joined, or the event remembers that they were.
+            if (Host is not null && (ability.Source is not Permanent attachment || !move.LeftWithAttached(attachment))) return false;
             var isSource = ReferenceEquals(leaving, ability.Source);
             if (!(OrSelf && isSource))
             {

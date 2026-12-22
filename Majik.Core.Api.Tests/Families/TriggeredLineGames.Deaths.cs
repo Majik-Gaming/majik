@@ -11,21 +11,36 @@ using Majik.TestSupport;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The games of "Whenever [creature] dies": every creature of a mixed board dies one after another, and the printed
-/// words say which of them the ability triggers on and what it then does (CR 603.10a, 700.4). The words are asked of each
-/// creature as it stands before it dies.</summary>
+/// <summary>The games of "Whenever [permanent] dies", "... is put into a graveyard from the battlefield", "... leaves the
+/// battlefield", "Whenever one or more [permanents] die" and "When enchanted creature dies": the permanents of a mixed board
+/// leave, and the printed words say which departures the ability triggers on and what it then does (CR 603.2c, 603.6c,
+/// 603.10a, 700.4). The words are asked of each permanent as it stands before it leaves.</summary>
 internal static partial class TriggeredLineGames
 {
-    [GeneratedRegex(@"^Whenever (?<subject>.+) dies$")]
-    private static partial Regex DeathWords();
+    [GeneratedRegex(@"^(?:When|Whenever) (?<many>one or more )?(?<subject>.+?) (?<verb>dies|die"
+        + @"|(?:is|are) put into a graveyard from the battlefield|leaves? the battlefield)$")]
+    private static partial Regex DepartureWords();
 
     [GeneratedRegex(@"\bwith toughness (?<n>\d+) or (?<way>greater|less)\b")]
     private static partial Regex Toughened();
 
-    /// <summary>Whether the printed words name this creature's death, asked while it is on the battlefield.</summary>
+    private static (bool Many, string Subject, string Verb) Departing(string trigger)
+    {
+        var m = DepartureWords().Match(trigger);
+        m.Success.Should().BeTrue($"'{trigger}' is a departure");
+        return (m.Groups["many"].Success, m.Groups["subject"].Value, m.Groups["verb"].Value);
+    }
+
+    private static bool OnlyToTheGraveyard(string trigger) => !Departing(trigger).Verb.StartsWith("leave", StringComparison.Ordinal);
+
+    internal static bool NamesAHost(string trigger) =>
+        DepartureWords().Match(trigger) is { Success: true } m && IsHost(m.Groups["subject"].Value);
+
+    /// <summary>Whether the printed words name this permanent's departure, asked while it is on the battlefield.</summary>
     internal static bool DiesNamed(string trigger, Permanent victim, Permanent source, Player you)
     {
-        var subject = DeathWords().Match(trigger).Groups["subject"].Value;
+        var subject = Departing(trigger).Subject;
+        if (IsHost(subject)) return ReferenceEquals(source.AttachedTo, victim);
         if (subject.StartsWith("~ or ", StringComparison.Ordinal))
         {
             if (ReferenceEquals(victim, source)) return true;
@@ -42,9 +57,12 @@ internal static partial class TriggeredLineGames
 
         if (Take(@"\ban opponent controls\b")) ok &= !ReferenceEquals(victim.Controller, you);
         if (Take(@"\bnontoken\b")) ok &= !victim.IsToken;
-        if (Take(@"\btoken\b")) ok &= victim.IsToken;
+        if (Take(@"\btokens?\b")) ok &= victim.IsToken;
         if (Take(@"\bcreature or planeswalker\b")) ok &= victim.HasType(CardType.Creature) || victim.HasType(CardType.Planeswalker);
         if (Take(@"\bcreature or artifact\b")) ok &= victim.HasType(CardType.Creature) || victim.HasType(CardType.Artifact);
+        if (Take(@"\bartifact or enchantment\b")) ok &= victim.HasType(CardType.Artifact) || victim.HasType(CardType.Enchantment);
+        if (Take(@"\bartifacts?\b(?! creature)")) ok &= victim.HasType(CardType.Artifact);
+        if (Take(@"\benchantments?\b")) ok &= victim.HasType(CardType.Enchantment);
         if (Toughened().Match(subject) is { Success: true } bound)
         {
             var n = int.Parse(bound.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
@@ -53,26 +71,26 @@ internal static partial class TriggeredLineGames
             Take(@"\bwith toughness \d+ or (greater|less)\b");
         }
 
-        subject = Regex.Replace(subject, "^an? ", "");
+        subject = Regex.Replace(subject, @"^an?\b", "").Trim();
         return ok && Picks(subject, victim, source, you, []);
     }
 
-    /// <summary>The creatures that die: the mixed board of each player, a token of each, and one for each word the line
+    /// <summary>The permanents that leave: the mixed board of each player, a token of each, and one for each word the line
     /// names that the board lacks.</summary>
     private static List<Permanent> Victims(TestGame game, TriggeredWords words, Player you)
     {
         var victims = new List<Permanent>();
+        var subject = Departing(words.Trigger).Subject;
         foreach (var player in game.Players)
         {
             var theirs = Board.Fill(game, player);
             victims.AddRange(theirs);
             using (game.Game.EnterScope())
                 victims.AddRange(TokenFactory.CreateCopies(theirs[3], player, 1, game.Services.Zones));
-            var subject = DeathWords().Match(words.Trigger).Groups["subject"].Value;
             foreach (Match word in Regex.Matches(subject, @"\b[A-Z]\w+\b"))
                 if (Enum.TryParse<CardSubtype>(word.Value, out var subtype))
                     victims.Add(Fixture(game, player, subtype));
-            if (subject.Contains("artifact", StringComparison.Ordinal))
+            if (subject.Contains("artifact", StringComparison.Ordinal) || subject.Contains("permanent", StringComparison.Ordinal))
                 victims.Add((Permanent)game.Place(player, "Sol Ring"));
             if (subject.Contains("planeswalker", StringComparison.Ordinal))
             {
@@ -94,32 +112,83 @@ internal static partial class TriggeredLineGames
         return card;
     }
 
-    /// <summary>A creature on a mixed board whose death the words name; the source stays.</summary>
+    /// <summary>A permanent on a mixed board whose departure the words name; the source stays. An attachment is joined to
+    /// it.</summary>
     internal static Permanent ANamedVictim(TestGame game, TriggeredWords words, Player you, Permanent source)
     {
         foreach (var player in game.Players)
             for (var i = 0; i < 10; i++) game.Place(player, Land, ZoneType.Library);
-        return Victims(game, words, you).First(victim => DiesNamed(words.Trigger, victim, source, you));
+        var victims = Victims(game, words, you);
+        if (NamesAHost(words.Trigger)) source.AttachTo(victims.First(v => v.HasType(CardType.Creature)));
+        return victims.First(victim => DiesNamed(words.Trigger, victim, source, you));
     }
 
-    /// <summary>Each victim dies in turn and then the source; the ability resolves after each death the words name, and no
-    /// other death changes anything.</summary>
+    private static readonly ZoneType[] Elsewhere = [ZoneType.Graveyard, ZoneType.Exile, ZoneType.Hand, ZoneType.Library];
+
+    private static void Depart(TestGame game, IReadOnlyList<ZoneMove> moves)
+    {
+        using var scope = game.Game.EnterScope();
+        game.Services.Zones.MoveCardsTo([.. moves]);
+    }
+
+    /// <summary>The permanents leave and the ability resolves after each departure the words name; no other departure changes
+    /// anything. Words about "one or more" get the permanents they do not name together, then all but one of those they do
+    /// together, then the last; any other words get one at a time, and a creature's "dies" one that is exiled instead.</summary>
     public static async Task PlayDeaths(TestGame game, Player you, TriggeredWords words, Permanent source)
     {
         foreach (var player in game.Players)
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
         var victims = Victims(game, words, you);
-        victims.Add(source);
+        var (many, _, _) = Departing(words.Trigger);
+        var graveyard = OnlyToTheGraveyard(words.Trigger);
         var fired = 0;
-        foreach (var victim in victims)
+        if (NamesAHost(words.Trigger))
         {
-            if (victim.Zone != ZoneType.Battlefield) continue;
-            var expected = DiesNamed(words.Trigger, victim, source, you);
+            var host = victims.First(v => ReferenceEquals(v.Controller, you) && v.HasType(CardType.Creature) && !v.IsToken);
+            source.AttachTo(host);
+            victims.Remove(host);
+            victims.Add(host);
+        }
+        else if (!many)
+            victims.Add(source);
+
+        var groups = new List<(List<ZoneMove> Moves, bool Named)>();
+        ZoneMove Move(Permanent victim, int i) => new(victim, graveyard ? ZoneType.Graveyard : Elsewhere[i % Elsewhere.Length]);
+        if (many)
+        {
+            var named = victims.Where(v => DiesNamed(words.Trigger, v, source, you)).ToList();
+            named.Should().HaveCountGreaterThan(2, words.Trigger);
+            var others = victims.Except(named).Select(Move).ToList();
+            if (others.Count > 0) groups.Add((others, false));
+            groups.Add(([.. named.SkipLast(1).Select(Move)], true));
+            groups.Add(([Move(named[^1], 0)], true));
+        }
+        else
+        {
+            // CR 700.4: exiled, it did not die and was put into no graveyard.
+            if (graveyard)
+            {
+                var spared = victims.First(v => !ReferenceEquals(v, source) && !ReferenceEquals(source.AttachedTo, v)
+                    && (NamesAHost(words.Trigger) || DiesNamed(words.Trigger, v, source, you)));
+                victims.Remove(spared);
+                groups.Add(([new ZoneMove(spared, ZoneType.Exile)], false));
+            }
+
+            groups.AddRange(victims.Select((victim, i) => (new List<ZoneMove> { Move(victim, i) }, false)));
+        }
+
+        foreach (var (moves, named) in groups)
+        {
+            var leaving = moves.Where(move => ((Permanent)move.Card).Zone == ZoneType.Battlefield).ToList();
+            if (leaving.Count == 0) continue;
+            var expected = many ? named
+                : leaving[0].To != ZoneType.Exile || !graveyard
+                    ? DiesNamed(words.Trigger, (Permanent)leaving[0].Card, source, you) : false;
+            var label = $"'{words.Trigger}': {string.Join(", ", leaving.Select(m => $"{((Permanent)m.Card).Name} to {m.To}"))}";
             var board = new Board([], []);
             if (words.Optional && expected) game.Script(you).QueueYesNo(true);
-            DiesDrawProof.Kill(game, victim);
-            var pending = game.Services.Triggers.PendingCount;
-            pending.Should().Be(expected ? 1 : 0, $"'{words.Trigger}' and {victim.Name} under {victim.Owner?.Name}");
+            Depart(game, leaving);
+            game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
             var before = Look(game, words, source, you, null, [], board);
             await game.ResolveAsync();
             var after = Capture(game, words);
@@ -133,6 +202,6 @@ internal static partial class TriggeredLineGames
                     before with { Named = [] }, after);
         }
 
-        fired.Should().BeGreaterThan(0, $"some death on this board is '{words.Trigger}'");
+        fired.Should().BeGreaterThan(0, $"some departure on this board is '{words.Trigger}'");
     }
 }

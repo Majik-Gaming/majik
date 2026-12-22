@@ -35,7 +35,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     /// <summary>Whether the words count the source's own entry: "~ enters", and "~ or another [noun] enters".</summary>
     public bool EntersItself => Trigger.Contains("~ enters", StringComparison.Ordinal)
-        || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal) && !Trigger.EndsWith(" dies", StringComparison.Ordinal);
+        || Trigger.StartsWith("Whenever ~ or ", StringComparison.Ordinal) && Trigger.Contains(" enter", StringComparison.Ordinal);
 
     /// <summary>Whether the change lasts only while the ability's source is there.</summary>
     public bool WhileSource { get; init; }
@@ -64,7 +64,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         + @"|Whenever you expend \d+"
         + @"|Whenever you cast (?:an artifact|a creature|an enchantment) spell"
         + @"|Whenever (?:an opponent|a player) casts a spell"
-        + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? dies"
+        + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
+        + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
+        + @"|When(?:ever)? (?:enchanted|equipped) creature (?:dies|leaves the battlefield)"
         + @"|Whenever (?:~ or )?(?:an?|another|one or more) [^,]+? enters?(?: under (?:your|an opponent's) control)?"
         + @"|At the beginning of (?:your upkeep|your draw step|your end step|combat on your turn)), (?<effect>.+)\.$")]
     private static partial Regex Line();

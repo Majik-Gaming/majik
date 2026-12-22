@@ -35,7 +35,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         || !EmbeddedCardRepository.HasFactory(card.Name)
         || PrintedLines.Of(card).Count(other => IsDeathLine(other.Text)) < 2;
 
-    private static bool IsDeathLine(string text) => text.Contains(" dies, ", StringComparison.Ordinal);
+    private static bool IsDeathLine(string text) => text.Contains(" dies, ", StringComparison.Ordinal)
+        || text.Contains(" die, ", StringComparison.Ordinal) || text.Contains(" the battlefield, ", StringComparison.Ordinal);
 
     [Theory]
     [MemberData(nameof(Readings))]
@@ -80,12 +81,15 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             DiesDrawProof.Kill(game, victim);
             game.Services.Triggers.PendingCount.Should().Be(1, reading.Parameters);
             game.Leave(source, ZoneType.Exile);
+            // Words about leaving the battlefield can name the source's own leaving, a second firing.
+            var firings = game.Services.Triggers.PendingCount;
+            if (words.Optional && firings > 1) game.Script(you).QueueYesNo(true);
             var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
 
             await game.ResolveAsync();
 
-            you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws, reading.Parameters);
-            you.LifeTotal.Should().Be(life + words.Gains, reading.Parameters);
+            you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws * firings, reading.Parameters);
+            you.LifeTotal.Should().Be(life + words.Gains * firings, reading.Parameters);
             source.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
         }
     }
@@ -106,8 +110,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
             DiesDrawProof.Kill(game, victim);
 
-            victim.Zone.Should().NotBe(ZoneType.Graveyard, reading.Parameters);
-            game.Services.Triggers.PendingCount.Should().Be(0, reading.Parameters);
+            victim.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
+            // CR 614.6: it still left the battlefield.
+            game.Services.Triggers.PendingCount.Should().Be(
+                words.Trigger.Contains("the battlefield", StringComparison.Ordinal)
+                    && words.Trigger.Contains("leave", StringComparison.Ordinal) ? 1 : 0, reading.Parameters);
         }
     }
 
@@ -122,7 +129,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     /// <summary>A card of the test's own carrying the reading: it has the types the words name, so that "a" would catch it.</summary>
     private static Permanent Source(TestGame game, Player owner, TriggeredWords words, TriggeredAbilityDef? frame)
     {
-        var definition = CardDefinition.Creature("Fixture Source", "", 3, 8);
+        // CR 301.5, 303.4m: an attachment names its host by either word.
+        var definition = TriggeredLineGames.NamesAHost(words.Trigger)
+            ? CardDefinition.Artifact("Fixture Source", "").WithSubtypes(CardSubtype.Equipment)
+            : CardDefinition.Creature("Fixture Source", "", 3, 8);
         var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")
             .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
@@ -174,6 +184,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 Regex.Replace(line, "you control", "an opponent controls"),
                 Regex.Replace(line, "an opponent controls", "you control"),
                 line.Replace("another ", "a ", StringComparison.Ordinal),
+                line.Replace("other ", "", StringComparison.Ordinal),
+                line.Replace(" dies,", " leaves the battlefield,", StringComparison.Ordinal),
+                line.Replace(" leaves the battlefield,", " dies,", StringComparison.Ordinal),
+                line.Replace(" is put into a graveyard from the battlefield,", " leaves the battlefield,", StringComparison.Ordinal),
                 line.Replace("nontoken ", "", StringComparison.Ordinal),
                 line.Replace("creature token", "nontoken creature", StringComparison.Ordinal),
                 Regex.Replace(line, @"(power|toughness) (\d+)", m => $"{m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 2}"),

@@ -1,0 +1,3 @@
+Majik.Core/Definitions/Frames/TriggerDef.ObjectLeaves.cs	Majik.Core.Api.Tests	class	Families.WatchedDepartureInAGameTests	-	Project 349027306: the departures and the attached host
+Majik.Core/CardText/Families/Triggers/ObjectLeavesTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.WatchedDepartureInAGameTests	-	Project 349027306: the words of the departures
+Majik.Core/CardText/Families/LinkedAnchorTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.LinkedAnchorChoiceInAGameTests	-	Project 349027306: the Dragons trigger is data
