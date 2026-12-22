@@ -117,6 +117,7 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Combat.AttackRestrictionRegistryProvider._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Costs.ManaPaymentResolver.BudgetOverride"] = "Ambient: a search budget for the current flow",
         ["Majik.Core.Costs.ManaPaymentResolver.CoveredOutputsTried"] = "Ambient: a test activates the covered outputs, to compare both choices of sources",
+        ["Majik.Core.Costs.ManaPaymentResolver.OutputBoundOff"] = "Ambient: a test searches past a payment that cannot be reached, to compare the plans",
         ["Majik.Core.Costs.ManaPaymentResolver.GroupingOff"] = "Ambient: a test turns source grouping off, to compare both searches",
         ["Majik.Core.Costs.ManaPaymentResolver.LastSearchStates"] = "Ambient: the last search's size, per thread",
         ["Majik.Core.Costs.ManaPaymentResolver.OrderedSearchStatesTotal"] = "Ambient: ordered-search states since a test reset it, per thread",

@@ -144,6 +144,87 @@ public sealed class ManaPaymentCoveredOutputTests(ITestOutputHelper output)
         AssertTaken(game, cost, ManaSpendContext.None, chosen!, text);
     }
 
+    // CR 601.2g, 106.4. A named plan is not searched past the point its sources cannot reach the cost, or past
+    // one no plan could better. On boards of every kind, naming any of the sources, the plan is the one the search
+    // that goes on finds, step for step and unit for unit, and the same namings are refused.
+    [Theory]
+    [InlineData(2000)]
+    [InlineData(3000)]
+    [InlineData(4000)]
+    public void OnRandomBoards_TheNamedPlanIsTheSameWithoutTheOutputBound(int first)
+    {
+        const int cap = 4000, boards = 400;
+        int paid = 0, refused = 0, narrowed = 0, capped = 0;
+        for (var seed = first; seed < first + boards; seed++)
+        {
+            using var game = Board(seed, out var cost, out var spend);
+            var random = new System.Random(seed);
+            var all = game.Alice.Zones.Battlefield.GetCards()
+                .Where(card => Payment.AbilitiesOf(card, PaymentContext.For(game.Alice).Layers).Count > 0).ToList();
+            // Every source half the time, else some of them.
+            var named = random.Next(2) == 0 ? all : all.Where(_ => random.Next(4) != 0).ToList();
+            if (named.Count == 0) continue;
+            var board = $"seed {seed} {cost}{(spend.Spell is null ? "" : " for a creature spell")}: "
+                + string.Join(", ", game.Alice.Zones.Battlefield.GetCards().Select(card => card.Name))
+                + $"; naming {string.Join(", ", named.Select(card => card.Name))}";
+            var total = TotalCost.OfMana(cost, spend);
+            var context = PaymentContext.For(game.Alice);
+
+            using var limit = ManaPaymentResolver.WithStateCap(cap);
+            ManaPaymentResolver.ResetSearchStates();
+            var plan = Payment.PlanFrom(total, context, named);
+            var with = ManaPaymentResolver.SearchStatesTotal;
+            ManaPaymentResolver.ResetSearchStates();
+            PaymentPlan full;
+            using (ManaPaymentResolver.WithoutOutputBound()) full = Payment.PlanFrom(total, context, named);
+            var without = ManaPaymentResolver.SearchStatesTotal;
+            if (without >= cap) { capped++; continue; }
+
+            Text(plan).Should().Be(Text(full), board);
+            with.Should().BeLessThanOrEqualTo(without, board);
+            if (with < without) narrowed++;
+            if (Payment.Validate(total, plan, context).Problem is null) paid++; else refused++;
+        }
+        output.WriteLine($"paid {paid}, refused {refused}, fewer states on {narrowed}, over the cap {capped}");
+        paid.Should().BeGreaterThan(boards / 8);
+        refused.Should().BeGreaterThan(boards / 4);
+        narrowed.Should().BeGreaterThan(boards / 8);
+        capped.Should().BeLessThan(boards / 20);
+    }
+
+    // CR 106.12, 605.4a: an amount multiplied by a replacement, or added to by a triggered mana ability, is
+    // in what an ability shows when the payment begins.
+    [Theory]
+    [InlineData("Mana Reflection")]
+    [InlineData("Mirari's Wake")]
+    public void BesideAMultiplier_TheNamedPlanIsTheSameWithoutTheOutputBound(string multiplier)
+    {
+        using var game = new TestGame();
+        game.Enter(game.Alice, multiplier);
+        foreach (var name in new[] { "Goldspan Dragon", "Glitters", "Treasure", "Treasure", "Treasure", "Forest", "Gruul Turf" })
+            Place(game, name);
+        var context = PaymentContext.For(game.Alice);
+        var named = game.Alice.Zones.Battlefield.GetCards()
+            .Where(card => Payment.AbilitiesOf(card, context.Layers).Count > 0).ToList();
+
+        var paid = 0;
+        for (var amount = 4; amount <= 30; amount++)
+        {
+            var total = TotalCost.OfMana(ManaCost.Parse($"{{{amount}}}{{R}}{{G}}"), ManaSpendContext.None);
+            var plan = Payment.PlanFrom(total, context, named);
+            using (ManaPaymentResolver.WithoutOutputBound())
+                Text(plan).Should().Be(Text(Payment.PlanFrom(total, context, named)), $"{amount} beside {multiplier}");
+            if (Payment.Validate(total, plan, context).Problem is null) paid++;
+        }
+        paid.Should().BeInRange(5, 26);
+    }
+
+    private static string Text(PaymentPlan plan) =>
+        string.Join(";", plan.Activations.Select(use => $"{use.Source.CardId}.{use.Ability}.{use.Output}."
+            + $"{string.Join("", (use.ActivationPayment ?? []).Select(unit => unit.Color))}."
+            + string.Join(",", (use.CostObjects ?? []).Select(card => card.InstanceId))))
+        + "|" + string.Join(";", plan.Assignments.Select(a => $"{a.Unit.Color}{a.Unit.Source.CardId}{a.Pays}"));
+
     private static void AssertTaken(TestGame game, ManaCost cost, ManaSpendContext spend, IReadOnlyList<ICard> chosen, string board)
     {
         var total = TotalCost.OfMana(cost, spend);

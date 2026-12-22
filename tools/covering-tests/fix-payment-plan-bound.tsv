@@ -1,0 +1,3 @@
+# A named payment plan is bounded by what its sources can still make (Project 351631397).
+Majik.Core/Costs/ManaPaymentOutputBound.cs	Majik.Core.Tests	class	Costs.ManaPaymentCoveredOutputTests	-	Project item 351631397: the named plan with and without the bound, on random boards
+Majik.Core/Costs/ManaPaymentOutputBound.cs	Majik.Core.Api.Tests	class	GrantedTreasureManaSearchBoundTests	-	Project item 351631397: the state bound of a named plan
