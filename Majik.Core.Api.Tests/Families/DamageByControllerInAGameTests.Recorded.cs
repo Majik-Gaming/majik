@@ -106,6 +106,23 @@ public sealed partial class DamageByControllerInAGameTests
         await AssertDrawnAfterLeaving(game, wurm, [3, 3, 0, 0]);
     }
 
+    // CR 120.4. Damage one instruction deals to several recipients is committed as a group; each row names the controller.
+    [Fact]
+    public async Task DamageDealtToEachCreatureCountsForItsController()
+    {
+        using var game = FourSeats();
+        var wurm = Wurm(game, game.Players[2]);
+        var other = (Permanent)game.Place(game.Players[3], "Craw Wurm");
+        var caster = game.Players[1];
+        game.SetTurn(caster);
+        game.AddMana(caster, "RR");
+        Assert.True(await game.CastAsync(caster, game.Place(caster, "Pyroclasm", ZoneType.Hand)));
+        await game.ResolveAsync();
+        Assert.Equal((2, 2), (wurm.MarkedDamage, other.MarkedDamage));
+
+        await AssertDrawnAfterLeaving(game, wurm, [0, 2, 0, 0]);
+    }
+
     // CR 109.5, 510.2. Its own controller is one of the players, and combat damage dealt at once is a row for each source.
     [Fact]
     public async Task ItsOwnControllersSourcesCountToo()
