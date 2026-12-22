@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Players;
 
 namespace Majik.Core.Rules;
@@ -16,6 +17,10 @@ namespace Majik.Core.Rules;
 /// control have flash." — are consulted via <see cref="FlashGrantRegistry"/>
 /// so the grant applies even while the card is in hand (i.e. at the moment
 /// of the sorcery-speed gate).
+///
+/// The one judge of a spell's own timing: a caller reads the card as the face
+/// being cast (<see cref="Card.ReadAsFace"/>, or the cast's own face on the
+/// spell) and the answer is that spell's (CR 117.1a, 601.3e).
 /// </summary>
 public static class TimingRules
 {
@@ -25,8 +30,12 @@ public static class TimingRules
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
         if (CurrentTypes.HasType(card, CardType.Instant)) return true;
-        if (card.Abilities.OfType<KeywordAbility>().Any(k =>
-            string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase)))
+        // CR 709.3a, 715.3b — a card read as another face (a split half, an inset) has that face's
+        // abilities only, so the front's flash is not lent to it.
+        if (card is Card { CastFace: { Selection: not FaceSelection.Front } face }
+                ? face.HasFlash
+                : card.Abilities.OfType<KeywordAbility>().Any(k =>
+                    string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase)))
         {
             return true;
         }

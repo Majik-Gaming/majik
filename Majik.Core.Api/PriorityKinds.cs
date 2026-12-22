@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
+using Majik.Core.Players;
 using Majik.Core.Rules;
 using Majik.Core.StateMachine;
 
@@ -67,21 +68,20 @@ public static class PriorityKinds
         }
 
         // CR 302.1 / 307.1 / 117.1a — spells need either sorcery speed
-        // (own main + empty stack) for vanilla cards or instant speed
-        // (Instant card type or Flash keyword) anytime. Skip the
+        // (own main + empty stack) or a spell that may be cast at instant
+        // speed, asked of TimingRules as the cast itself asks it. Skip the
         // mana-source check entirely: the user might legitimately want
         // to float mana / activate a ritual first.
-        var hasCastable = hand.Any(c =>
-            !c.HasType(CardType.Land) && (sorceryWindow || IsInstantSpeed(c))
+        var hasCastable = hand.Any(c => sorceryWindow
             // CR 715.3, 720.3 — an inset is a spell of its own, on a land too.
-            || c is Card { AdventureSpec: { } inset } && (sorceryWindow || !inset.IsSorcery));
+            ? !c.HasType(CardType.Land) || c is Card { AdventureSpec: not null }
+            : AnySpellAtInstantSpeed(c, ctx.Self));
         // So does a cast an effect permits from outside the hand (CR 601.3),
         // unless its cost can't be paid at all (CR 118.6): a standing
         // permission lists such a card for as long as it lasts.
         hasCastable = hasCastable
             || CastOptions.Permitted(ctx.Self, ctx).Any(o => !UnpayableCost.Applies(o.Card, o.Alternative)
-                && (sorceryWindow || IsInstantSpeed(o.Card)
-                    || o.Alternative is AdventureAlternativeCost { Spec.IsSorcery: false }));
+                && (sorceryWindow || OfferedSpellAtInstantSpeed(o, ctx.Self)));
         if (hasCastable)
         {
             kinds.Add(typeof(CastSpellCommand));
@@ -207,12 +207,22 @@ public static class PriorityKinds
         return SummoningSicknessTapGate.CanTapForAbility(source);
     }
 
-    /// <summary>Card is castable at instant speed: Instant card type, or
-    /// any card with the Flash keyword (CR 702.8).</summary>
-    private static bool IsInstantSpeed(ICard card)
+    /// <summary>CR 117.1a, 601.3e: whether some spell this card can be cast as may be cast at instant speed.
+    /// Only a card with another spell than its printed one is read face by face.</summary>
+    private static bool AnySpellAtInstantSpeed(ICard card, Player caster) =>
+        AtInstantSpeed(card, caster)
+        || (card is Card { AdventureSpec: not null } or Card { MdfcState: not null } || SplitCards.For(card) is not null)
+            && CastFaces.AnyFaceMeets(card, caster, face => AtInstantSpeed(face, caster));
+
+    private static bool OfferedSpellAtInstantSpeed(CastOption option, Player caster)
     {
-        if (card.HasType(CardType.Instant)) return true;
-        return card.Abilities.OfType<KeywordAbility>().Any(k =>
-            string.Equals(k.Keyword, "Flash", StringComparison.OrdinalIgnoreCase));
+        var face = option.BackFace == true
+            ? CastFaces.BackFace(option.Card, caster)
+            : CastFaces.For(option.Card, option.Alternative);
+        using var asCast = face is not null && option.Card is Card card ? card.ReadAsFace(face) : null;
+        return AtInstantSpeed(option.Card, caster);
     }
+
+    private static bool AtInstantSpeed(ICard spell, Player caster) =>
+        !spell.HasType(CardType.Land) && TimingRules.CanCastAtInstantSpeed(spell, caster);
 }

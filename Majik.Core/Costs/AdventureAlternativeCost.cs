@@ -1,7 +1,6 @@
 using Majik.Core.CardData.Adventures;
 using Majik.Core.Cards;
 using Majik.Core.Players;
-using Majik.Core.StateMachine;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
@@ -29,12 +28,8 @@ namespace Majik.Core.Costs;
 ///     casts from opponent's library via Ragavan etc. take the printed
 ///     creature path through <see cref="ExileCastAlternativeCost"/>).
 ///
-/// Sorcery-speed gating for sorcery Adventures (CR 117.1 + CR 715.3b —
-/// "while on the stack as an Adventure, the spell has only its
-/// alternative characteristics") is enforced in
-/// <see cref="Majik.Core.Game.SpellCastFlow"/> via
-/// <see cref="IsLegalInContext"/> — same pattern Pitch alt-cost uses for
-/// its own contextual ("if it's not your turn") gate.
+/// Timing is not judged here: <see cref="Majik.Core.Rules.TimingRules"/> judges the card read as the
+/// inset (CR 117.1a, 715.3b).
 /// </summary>
 public sealed class AdventureAlternativeCost : IFaceCastCost
 {
@@ -60,8 +55,7 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
     /// </summary>
     public ZoneType? PostResolutionZone => Kind == InsetKind.Omen ? null : ZoneType.Exile;
 
-    /// <summary>True when the Adventure half is a Sorcery (vs Instant).
-    /// Drives the sorcery-speed gate.</summary>
+    /// <summary>True when the Adventure half is a Sorcery (vs Instant).</summary>
     public bool IsSorcerySpeed { get; }
 
     public AdventureAlternativeCost(ManaCost adventureCost, bool isSorcerySpeed)
@@ -107,24 +101,6 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
     // CR 608.2g, 715.3 — an effect's permission can name another player's adventurer card.
     public bool ConditionsHold(ICard card, Player caster) =>
         caster is not null && card is Card { AdventureSpec: not null };
-
-    /// <summary>
-    /// CR 117.1 + CR 715.3b — sorcery-speed gate. For Sorcery Adventures
-    /// the cast must occur on the caster's turn during a main phase with
-    /// an empty stack (the empty-stack/main-phase check is enforced by
-    /// the rest of <see cref="Majik.Core.Game.SpellCastFlow"/>; this
-    /// hook only enforces the "caster is active player" half — same
-    /// shape <see cref="PitchAlternativeCost.IsLegalInContext"/> uses).
-    /// Instant Adventures always return true.
-    /// </summary>
-    public bool IsLegalInContext(Player activePlayer, Majik.Core.StateMachine.StepStateType? currentPhase, bool stackIsEmpty, Player caster)
-    {
-        if (!IsSorcerySpeed) return true;
-        if (!ReferenceEquals(caster, activePlayer)) return false;
-        if (currentPhase is { } phase && !phase.IsMain()) return false;
-        if (!stackIsEmpty) return false;
-        return true;
-    }
 
     public void OnResolved(ICard card, Player caster)
     {

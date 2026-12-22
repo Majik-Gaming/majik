@@ -354,7 +354,7 @@ public class AdventureCastPipelineTests
             _alice, mr, def, agent, ctx, alternativeCost: alt);
 
         await act.Should().ThrowAsync<InvalidOperationException>()
-            .WithMessage("*sorcery-speed restriction*");
+            .WithMessage("*requires sorcery speed*");
     }
 
     // -----------------------------------------------------------------------

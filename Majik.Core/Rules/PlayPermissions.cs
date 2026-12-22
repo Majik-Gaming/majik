@@ -221,7 +221,10 @@ public static class PlayPermissions
 
     private static bool IsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land);
 
-    private static bool CanBeSpell(ICard card) => !IsLand(card) || FaceDownCastCost.Of(card) is not null;
+    // CR 305.9 — a land is never cast as itself, but it is cast face down (CR 708.4) or as its inset
+    // (CR 715.3). Which permission covers that spell is the dry run's question (CR 601.3e).
+    private static bool CanBeSpell(ICard card) =>
+        !IsLand(card) || FaceDownCastCost.Of(card) is not null || card is Card { AdventureSpec: not null };
 
     private sealed class PrintedPermissionUse : IGraveyardCastGate
     {
