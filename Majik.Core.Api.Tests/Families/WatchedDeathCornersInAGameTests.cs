@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
+using Majik.Core.CardText;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
@@ -113,7 +114,7 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
     public void AStolenCreatureIsItsControllers()
     {
         using var game = Seats();
-        var mob = Put(game, game.Alice, "Unruly Mob"); // Whenever another Human you control dies
+        var mob = Put(game, game.Alice, "Unruly Mob"); // Whenever another creature you control dies
         var theirs = Put(game, game.Bob, "Thraben Inspector");
         var mine = Put(game, game.Alice, "Thraben Inspector");
         Steal(game, theirs, game.Alice);
@@ -289,6 +290,32 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
         Waiting(game).Should().Be(firings);
     }
 
+    // CR 603.2: a word the records do not carry refuses the whole line.
+    [Theory]
+    [InlineData("Whenever another creature you control dies, put a +1/+1 counter on ~.", true)]
+    [InlineData("Whenever a creature you control with toughness 4 or greater dies, draw a card.", true)]
+    [InlineData("Whenever another creature you control dies, put a +1/+1 counter on it.", false)]
+    [InlineData("Whenever another creature you control dies, return it to its owner's hand.", false)]
+    [InlineData("Whenever another creature you control dies, put a +1/+1 counter on ~. This ability triggers only once each turn.", false)]
+    [InlineData("Whenever another creature you control dies, you may put a +1/+1 counter on ~.", false)]
+    [InlineData("Whenever another creature you control dies, you may pay {1}. If you do, draw a card.", false)]
+    [InlineData("Whenever another creature you control dies, if you control an artifact, draw a card.", false)]
+    [InlineData("Whenever another creature you control dies during your turn, draw a card.", false)]
+    [InlineData("Whenever another nonartifact creature you control dies, draw a card.", false)]
+    [InlineData("Whenever another attacking creature you control dies, draw a card.", false)]
+    [InlineData("Whenever a creature you control with a -1/-1 counter on it dies, draw a card.", false)]
+    [InlineData("Whenever a creature you control with base toughness 4 or greater dies, draw a card.", false)]
+    [InlineData("Whenever a creature or enchantment you control dies, draw a card.", false)]
+    [InlineData("Whenever one or more creatures you control die, draw a card.", false)]
+    [InlineData("When another creature you control dies, draw a card.", false)]
+    [InlineData("Whenever another creature you control dies, draw a card for each creature you control.", false)]
+    public void ALineWithAWordTheTriggerDoesNotCarryIsRefusedWhole(string line, bool read)
+    {
+        var card = new CardEntity { Name = "Fixture Watcher", TypeLine = "Creature", OracleText = line };
+        var frame = Grammar.Engine.ReadLine<TriggeredAbilityDef>(line, card, out _);
+        (frame is not null).Should().Be(read, line);
+    }
+
     // A death the words do not name allocates nothing for the listener (plan section 6).
     [Fact]
     public void AMissAllocatesNothingForEachListener()
@@ -305,7 +332,10 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
         }
 
         Bytes(1); // warm
-        output.WriteLine($"misses: {Bytes(1) / 1024} KiB with 1 listener, {Bytes(11) / 1024} KiB with 11");
+        var (one, eleven) = (Bytes(1), Bytes(11));
+        output.WriteLine($"misses: {one / 1024} KiB with 1 listener, {eleven / 1024} KiB with 11");
+        // A thousand more misses: one object of the smallest size for each would be 24,000 bytes.
+        (eleven - one).Should().BeLessThan(16_000);
     }
 
     // Plan section 6: M deaths and L listeners are M x L filter tests. The numbers are printed, not asserted on the clock.
