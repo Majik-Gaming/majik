@@ -278,4 +278,72 @@ public sealed class TargetedFightInAGameTests
             first => first.LegalCandidates.Should().BeEquivalentTo(new[] { mine }),
             second => second.LegalCandidates.Should().BeEquivalentTo(opponents));
     }
+
+    [Theory]
+    [InlineData(Fights, "changes control", true)]
+    [InlineData(Fights, "changes control", false)]
+    [InlineData(Fights, "leaves and returns", true)]
+    [InlineData(Fights, "leaves and returns", false)]
+    [InlineData(Opposed, "changes control", false)]
+    [InlineData(Opposed, "leaves", true)]
+    public async Task ALoyaltyFightDealsNoDamageWhenEitherTargetIsIllegal(string line, string how, bool own)
+    {
+        using var game = new TestGame(carol: new());
+        var walker = PutWalker(game, game.Alice, line);
+        var mine = Put(game, game.Alice, "Craw Wurm");
+        var theirs = Put(game, game.Bob, "Craw Wurm");
+        var changed = own ? mine : theirs;
+        var hits = game.Record<DamageDealtEvent>();
+        game.SetTurn(game.Alice);
+        (await Fight(game, game.Alice, walker, mine, theirs)).Should().BeTrue();
+
+        if (how == "changes control")
+            game.Services.Effects.Register(ControlEffects.Gain(changed, own ? game.Carol : game.Alice));
+        else
+        {
+            ScenarioKit.Leave(game, changed, ZoneType.Exile);
+            if (how == "leaves and returns")
+                using (game.Game.EnterScope())
+                    game.Services.Zones.MoveCard(changed, ZoneType.Exile, ZoneType.Battlefield, own ? game.Alice : game.Bob);
+        }
+        await game.ResolveAsync();
+
+        hits.Should().BeEmpty("CR 608.2b, 701.14b");
+    }
+
+    // CR 608.2b, 109.5: at three seats another opponent's creature is still one you don't control.
+    [Fact]
+    public async Task TheFightStillHappensWhenAnotherOpponentTakesTheirCreature()
+    {
+        using var game = new TestGame(carol: new());
+        var mine = Put(game, game.Alice, "Craw Wurm");
+        var theirs = Put(game, game.Bob, "Grizzly Bears");
+        await ScenarioKit.Cast(game, game.Alice, "Pounce", "1G", mine, theirs);
+
+        game.Services.Effects.Register(ControlEffects.Gain(theirs, game.Carol));
+        await game.ResolveAsync();
+
+        theirs.Zone.Should().Be(ZoneType.Graveyard);
+        mine.MarkedDamage.Should().Be(2);
+    }
+
+    // CR 702.11b, 702.18a: hexproof stops an opponent's spell only, shroud stops every one.
+    [Fact]
+    public async Task HexproofAndShroudLimitTheTargets()
+    {
+        using var game = new TestGame();
+        var hexproofOfMine = Put(game, game.Alice, "Craw Wurm");
+        var shroudOfMine = Put(game, game.Alice, "Craw Wurm");
+        var hexproofOfTheirs = Put(game, game.Bob, "Grizzly Bears");
+        var theirs = Put(game, game.Bob, "Grizzly Bears");
+        game.Services.Effects.Register(AbilityEffects.Grant(hexproofOfMine, "Hexproof"));
+        game.Services.Effects.Register(AbilityEffects.Grant(shroudOfMine, "Shroud"));
+        game.Services.Effects.Register(AbilityEffects.Grant(hexproofOfTheirs, "Hexproof"));
+
+        await ScenarioKit.Cast(game, game.Alice, "Go for Blood", "1R", hexproofOfMine, theirs);
+
+        Assert.Collection(game.Script(game.Alice).TargetRequestsSeen,
+            first => first.LegalCandidates.Should().BeEquivalentTo(new[] { hexproofOfMine }),
+            second => second.LegalCandidates.Should().BeEquivalentTo(new[] { theirs }));
+    }
 }

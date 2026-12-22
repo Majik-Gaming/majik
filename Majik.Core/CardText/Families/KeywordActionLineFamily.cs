@@ -223,7 +223,7 @@ public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilie
         && Families.TargetedFightEffectFamily.Sources([.. spell.Targets]) is var (mine, theirs)
             ? AbilitySourceCall.Needing(
                 $"Spell(static targets => targets.Target({mine}).Target({theirs}),\n            new EffectDef.Fight(0, 1))",
-                "Majik.Core.Targeting")
+                Families.TargetedFightEffectFamily.SourceNamespaces)
             : null;
 }
 

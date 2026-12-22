@@ -135,7 +135,6 @@ public sealed class TotalPowerConditionTests(Xunit.Abstractions.ITestOutputHelpe
         game.AddMana(game.Alice, "1");
         Assert.False(Offered(game, game.Alice, ability));
         var anthem = (Permanent)game.Place(game.Alice, "Glorious Anthem");
-        game.Services.Effects.Register(PtEffects.Lord(anthem, (CardSubtype?)null));
         // 3 + 3 + 4 is 10.
         Assert.True(Offered(game, game.Alice, ability));
         game.Leave(anthem, ZoneType.Graveyard);

@@ -158,4 +158,36 @@ public sealed class OtherSubtypeBonusesInAGameTests
         ScenarioKit.Leave(game, source);
         (mine.GetEffectivePower(), mine.GetEffectiveToughness()).Should().Be((2, 2));
     }
+
+    // CR 109.5, 611.3a: the anthem follows its controller and its ability. CR 613.4b–c: it adds to a base set later.
+    [Fact]
+    public void TheAnthemFollowsItsControllerItsAbilityAndALaterBase()
+    {
+        using var game = new TestGame(carol: new());
+        var mine = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var theirs = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var third = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var source = (Permanent)game.Place(game.Alice, "Dictate of Heliod");
+        var effects = game.Services.Effects;
+        StaticBonusProof.Stats(mine).Should().Be((4, 4));
+
+        var stolen = ControlEffects.Gain(theirs, game.Alice);
+        effects.Register(stolen);
+        StaticBonusProof.Stats(theirs).Should().Be((4, 4), "it is a creature Alice controls now");
+        effects.Unregister(stolen);
+        StaticBonusProof.Stats(theirs).Should().Be((2, 2));
+
+        var given = ControlEffects.Gain(source, game.Carol);
+        effects.Register(given);
+        StaticBonusProof.Stats(mine).Should().Be((2, 2));
+        StaticBonusProof.Stats(theirs).Should().Be((2, 2));
+        StaticBonusProof.Stats(third).Should().Be((4, 4));
+        effects.Unregister(given);
+
+        effects.Register(PtEffects.BecomesPtUntilEndOfTurn(mine, 0, 1));
+        StaticBonusProof.Stats(mine).Should().Be((2, 3));
+
+        effects.Register(AbilityEffects.LoseAll(source));
+        StaticBonusProof.Stats(mine).Should().Be((0, 1), "the source has no ability");
+    }
 }

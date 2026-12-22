@@ -10,7 +10,9 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
 {
-    private const string Mine = "target creature you control fights ";
+    private const string Mine = "target creature you control";
+    private const string Verb = " fights ";
+    private const string Opposed = "target creature an opponent controls";
 
     public string Id => "effect.targeted-fight";
 
@@ -28,39 +30,39 @@ public sealed class TargetedFightEffectFamily : INodeFamily<EffectDef.Fight>
 
     public EffectDef.Fight? Read(Phrase phrase, IGrammar grammar)
     {
-        var text = phrase.Text;
-        if (!text.StartsWith(Mine, StringComparison.Ordinal) && !text.StartsWith("Target creature you control fights ", StringComparison.Ordinal))
-            return null;
-        var other = SliceInfo.Lower(text[Mine.Length..]);
-        var theirs = other == TargetSpec.CreaturePermanentYouDontControl.Description ? TargetSpec.CreaturePermanentYouDontControl
-            : other == TargetSpec.CreaturePermanentAnOpponentControls.Description ? TargetSpec.CreaturePermanentAnOpponentControls
-            : null;
-        if (theirs is null) return null;
-        var first = grammar.DeclareTarget(TargetSpec.CreaturePermanentYouControl);
+        var text = SliceInfo.Lower(phrase.Text);
+        if (!text.StartsWith(Mine + Verb, StringComparison.Ordinal)
+            || TheirsOf(text[(Mine + Verb).Length..], grammar) is not { } theirs
+            || grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = Mine }) is not { } mine) return null;
+        var first = grammar.DeclareTarget(mine);
         return new EffectDef.Fight(first, grammar.DeclareTarget(theirs));
     }
 
+    // The shared target reader has no reading of "you don't control"; its one typed form is the named spec.
+    private static TargetSpec? TheirsOf(string text, IGrammar grammar) =>
+        text == TargetSpec.CreaturePermanentYouDontControl.Description ? TargetSpec.CreaturePermanentYouDontControl
+            : text == Opposed ? grammar.Read<TargetSpec>(NodeKind.Filter, new Phrase(text))
+            : null;
+
     public string Render(EffectDef.Fight node, IRenderer renderer) =>
-        $"{renderer.Target(node.First).Description} fights {renderer.Target(node.Second).Description}";
+        $"{renderer.Target(node.First).Description}{Verb}{renderer.Target(node.Second).Description}";
 
     /// <summary>The spell of a printed fight line: the two targets and the fight.</summary>
     internal static SpellDef? SpellOf(string theirs)
     {
-        var second = theirs == TargetSpec.CreaturePermanentYouDontControl.Description ? TargetSpec.CreaturePermanentYouDontControl
-            : theirs == TargetSpec.CreaturePermanentAnOpponentControls.Description ? TargetSpec.CreaturePermanentAnOpponentControls
+        var session = Grammar.Engine.Start();
+        return session.Read<EffectDef.Fight>(NodeKind.Effect, new Phrase(Mine + Verb + theirs)) is { } fight
+            ? new SpellDef(new Seq<TargetSpec>(session.Targets), fight)
             : null;
-        return second is null
-            ? null
-            : new SpellDef(Seq.Of(TargetSpec.CreaturePermanentYouControl, second), new EffectDef.Fight(0, 1));
     }
 
     /// <summary>The source of a fight's two targets, or null when they are not the two this family declares.</summary>
     internal static (string Mine, string Theirs)? Sources(IReadOnlyList<TargetSpec> targets) =>
-        targets is [var mine, var theirs] && mine == TargetSpec.CreaturePermanentYouControl
-            ? theirs == TargetSpec.CreaturePermanentYouDontControl
-                ? ("TargetSpec.CreaturePermanentYouControl", "TargetSpec.CreaturePermanentYouDontControl")
-                : theirs == TargetSpec.CreaturePermanentAnOpponentControls
-                    ? ("TargetSpec.CreaturePermanentYouControl", "TargetSpec.CreaturePermanentAnOpponentControls")
-                    : null
-            : null;
+        targets is [var mine, var theirs] && SpellOf(theirs.Description) is { } spell && spell.Targets.SequenceEqual(targets)
+            && TargetSpecSource.TryWrite(mine) is { } first && TargetSpecSource.TryWrite(theirs) is { } second
+                ? (first, second)
+                : null;
+
+    /// <summary>The namespaces the sources of the two targets need.</summary>
+    internal static readonly string[] SourceNamespaces = ["Majik.Core.CardText.Families", "Majik.Core.Cards.Types", "Majik.Core.Targeting"];
 }

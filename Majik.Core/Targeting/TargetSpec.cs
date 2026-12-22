@@ -72,14 +72,6 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     internal static TargetSpec CreaturePermanentYouDontControl { get; } = new(
         Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.OpponentControls), 1, 1, TargetRules.None)
     { Description = "target creature you don't control" };
-    /// <summary>One creature you control, represented by a typed filter (CR 109.5).</summary>
-    internal static TargetSpec CreaturePermanentYouControl { get; } = new(
-        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl), 1, 1, TargetRules.None)
-    { Description = "target creature you control" };
-    /// <summary>One creature an opponent controls, represented by a typed filter (CR 102.2, 109.5).</summary>
-    internal static TargetSpec CreaturePermanentAnOpponentControls { get; } = new(
-        Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.AnOpponentControls), 1, 1, TargetRules.None)
-    { Description = "target creature an opponent controls" };
     /// <summary>"target creature an opponent controls".</summary>
     public static TargetSpec CreatureAnOpponentControls() => Target("target creature an opponent controls");
     /// <summary>"any target" (CR 115.4: a creature, a player, a planeswalker or a battle).</summary>

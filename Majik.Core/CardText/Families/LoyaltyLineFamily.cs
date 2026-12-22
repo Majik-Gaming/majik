@@ -86,7 +86,7 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
         if (frame.Effect is EffectDef.Fight && TargetedFightEffectFamily.Sources([.. frame.Targets]) is var (mine, theirs))
             return AbilitySourceCall.Needing(
                 $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, Seq.Of({mine}, {theirs}), "
-                + "new EffectDef.Fight(0, 1)))", "Majik.Core.Definitions", "Majik.Core.Targeting");
+                + "new EffectDef.Fight(0, 1)))", ["Majik.Core.Definitions", .. TargetedFightEffectFamily.SourceNamespaces]);
         var writer = new DefinitionSourceWriter(cardName);
         return ((EffectDef.CreateCreatureTokens)frame.Effect).SourceIn(writer) is { } effect
             ? AbilitySourceCall.Needing(
