@@ -300,7 +300,7 @@ public sealed class PrintedClassTreasureGameTests
 
         var printed = BuildTalent(game);
         printed.AbilitiesOfEveryFace.OfType<UnreadSectionLine>().Select(line => line.Text)
-            .Should().Equal(PrintedLines.Of(row)[3].Text, PrintedLines.Of(row)[5].Text);
+            .Should().Equal(PrintedLines.Of(row)[3].Text);
         CardImplementation.IsImplementedInFull(printed, out _).Should().BeFalse();
     }
 

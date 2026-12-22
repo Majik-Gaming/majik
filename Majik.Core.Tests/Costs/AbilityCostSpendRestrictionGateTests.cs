@@ -228,6 +228,28 @@ public class AbilityCostSpendRestrictionGateTests
         _alice.ManaPool.Colorless.Should().Be(1, "one {C} paid the {1} cost");
     }
 
+    // CR 109.2, 601.2h — whether the source is a permanent is recorded as the
+    // activation starts: a cost of the same activation may move it before the
+    // mana is paid.
+    [Fact]
+    public void AbilitiesOfAKind_IsJudgedByWhereTheSourceWasWhenTheActivationBegan()
+    {
+        var source = new Artifact("Mind Stone", manaCost: "2");
+        source.SetOwner(_alice);
+        source.SetController(_alice);
+        var restriction = PrintedSpendRestriction.Parse(
+            "Spend this mana only to activate abilities of artifacts.", source)!.Restriction;
+        _game.Place(_alice, source);
+        var onBattlefield = ManaSpendContext.ForAbilityCost(source);
+
+        _game.Services.Zones.MoveCard(source, ZoneType.Battlefield, ZoneType.Graveyard, _alice);
+        var inGraveyard = ManaSpendContext.ForAbilityCost(source);
+
+        onBattlefield.Permits(restriction).Should().BeTrue("the copy kept by the cost keeps the answer");
+        onBattlefield.Taking([source]).Permits(restriction).Should().BeTrue();
+        inGraveyard.Permits(restriction).Should().BeFalse();
+    }
+
     [Fact]
     public void UnrestrictedMana_PaysAbilityCost_AnyContext()
     {
