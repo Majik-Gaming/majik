@@ -4,10 +4,15 @@
   covering-tests.py [<base>]   print, per test project, the `dotnet test` line for
                                the tests that cover the diff against <base>
                                (default origin/main), ready to paste; runs nothing
+  covering-tests.py --move-rows [<commit>] [--name <name>]
+                               move the rows a branch added to tools/covering-tests.tsv
+                               into tools/covering-tests/<name>.tsv (name: the branch)
   covering-tests.py --self-test
 
-Run it through tools/covering-tests.sh. The routing is data: tools/covering-tests.tsv
-maps changed paths to test classes and namespaces. This file only parses that table,
+Run it through tools/covering-tests.sh. The routing is data: rows that map changed
+paths to test classes and namespaces, in tools/covering-tests.tsv (frozen: nothing is
+added there) and tools/covering-tests/*.tsv (one new file for each branch, so two
+branches never append at one point). This file only parses those rows,
 reads the diff, and prints. A path, a base or a table cell is never put on a command
 line unchecked: every name printed was matched against a strict identifier pattern
 first, and the line is one `tools/test-slot.sh -- dotnet test` command in single
@@ -24,6 +29,9 @@ import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 TABLE = "tools/covering-tests.tsv"
+ROWS_DIR = "tools/covering-tests"
+ROWS_README = "README.md"
+MOVE = "tools/covering-tests.sh --move-rows"
 FIXTURES = "scripts/covering-tests-fixtures"
 DEFAULT_BASE = "origin/main"
 
@@ -44,6 +52,7 @@ TARGET_RE = re.compile(rf"^{IDENT}(?:\.{IDENT})*$")
 PROJECT_RE = re.compile(r"^Majik\.[A-Za-z0-9]+(?:\.[A-Za-z0-9]+)*$")
 PATH_RE = re.compile(r"^[A-Za-z0-9._@+*?/-]+$")
 SECONDS_RE = re.compile(r"^[0-9]+(?:\.[0-9]+)?$")
+ROWS_NAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]*\.tsv$")
 MAX_LINE = 24000  # one pasted command stays under this many characters
 SLOT = "tools/test-slot.sh"
 LAST_LINE = "A green selection does not certify a head: CI is the full run."
@@ -73,7 +82,7 @@ class Problem(Exception):
         self.code = code
 
 
-Row = collections.namedtuple("Row", "line path project kind target seconds evidence")
+Row = collections.namedtuple("Row", "line path project kind target seconds evidence source")
 
 
 def show(text):
@@ -149,20 +158,79 @@ def parse_table(text, projects, source=TABLE):
             errors.extend(f"{where}: {b}" for b in bad)
             continue
         seen.add(key)
-        rows.append(Row(number, path, project, kind, target, None if seconds == "-" else float(seconds), evidence))
+        rows.append(Row(number, path, project, kind, target, None if seconds == "-" else float(seconds), evidence, source))
     if not rows and not errors:
         errors.append(f"{source}: no rows")
     return rows, errors
 
 
+def rows_files(root):
+    """(names, errors) of the row files in ROWS_DIR, sorted. Anything else in the folder is an error,
+    so that a misnamed file is never silently left unread."""
+    folder = pathlib.Path(root) / ROWS_DIR
+    if not os.path.lexists(folder):
+        return [], []
+    if folder.is_symlink() or not folder.is_dir():
+        return [], [f"{ROWS_DIR}: not a folder"]
+    names, errors = [], []
+    for name in sorted(os.listdir(folder)):
+        if name == ROWS_README:
+            continue
+        if not ROWS_NAME_RE.fullmatch(name):
+            errors.append(f"{ROWS_DIR}/{show(name)}: not a row file: name it [a-z0-9][a-z0-9._-]*.tsv")
+        else:
+            names.append(name)
+    return names, errors
+
+
+def merge_duplicates(rows):
+    """(rows, notes): one row for each (path, project, kind, target). Two branches may add the same
+    row in two files, so this is no error: the first stays, with the largest recorded seconds."""
+    kept, notes = {}, []
+    for row in rows:
+        key = (row.path, row.project, row.kind, row.target)
+        first = kept.get(key)
+        if first is None:
+            kept[key] = row
+            continue
+        notes.append(f"{row.source}:{row.line}: repeats {first.source}:{first.line}")
+        if row.seconds is not None and (first.seconds is None or row.seconds > first.seconds):
+            kept[key] = first._replace(seconds=row.seconds)
+    return list(kept.values()), notes
+
+
+def read_rows(root, projects):
+    """(rows, errors, notes, found) of the old table and the row files. found is False when
+    there is neither."""
+    root = pathlib.Path(root)
+    names, errors = rows_files(root)
+    sources = [f"{ROWS_DIR}/{name}" for name in names]
+    if os.path.lexists(root / TABLE):
+        sources.insert(0, TABLE)
+    rows = []
+    for source in sources:
+        text = read_text(root / source)
+        if text is None:
+            errors.append(f"{source}: not a readable file of at most {MAX_FILE} bytes")
+            continue
+        # The old table may hold only its header once its rows have gone.
+        if source == TABLE and names and not data_lines(text):
+            continue
+        found, bad = parse_table(text, projects, source)
+        rows.extend(found)
+        errors.extend(bad)
+    rows, notes = merge_duplicates(rows)
+    return rows, errors, notes, bool(sources or errors)
+
+
 def always_budget_errors(rows):
     """Why the @always rows break the bounds of #6171: a class over ALWAYS_CLASS_LIMIT seconds, or a set over ALWAYS_TOTAL_LIMIT."""
     always = [r for r in rows if r.path == ALWAYS]
-    errors = [f"{TABLE}:{r.line}: @always {r.target} records {r.seconds} s; a class of {ALWAYS_CLASS_LIMIT:.0f} s or more is selected by path"
+    errors = [f"{r.source}:{r.line}: @always {r.target} records {r.seconds} s; a class of {ALWAYS_CLASS_LIMIT:.0f} s or more is selected by path"
               for r in always if r.seconds is not None and r.seconds >= ALWAYS_CLASS_LIMIT]
     total = sum(r.seconds or 0.0 for r in always)
     if total >= ALWAYS_TOTAL_LIMIT:
-        errors.append(f"{TABLE}: the @always rows record {total:.1f} s; the budget is under {ALWAYS_TOTAL_LIMIT:.0f} s (#6171)")
+        errors.append(f"the @always rows of {TABLE} and {ROWS_DIR}/ record {total:.1f} s; the budget is under {ALWAYS_TOTAL_LIMIT:.0f} s (#6171)")
     return errors
 
 
@@ -271,7 +339,7 @@ def selected_index(root, selection):
     return index
 
 
-def table_source_errors(rows, index, source=TABLE):
+def table_source_errors(rows, index):
     """Rows whose target is not in the sources: stale, or in the global namespace."""
     errors = []
     for row in rows:
@@ -279,9 +347,9 @@ def table_source_errors(rows, index, source=TABLE):
             name = row.target.rsplit(".", 1)[-1]
             hint = " (declared in the global namespace, where a row cannot name it)" \
                 if (row.project, name) in index.global_classes else ""
-            errors.append(f"{source}:{row.line}: stale target: no class {row.target} in {row.project}{hint}")
+            errors.append(f"{row.source}:{row.line}: stale target: no class {row.target} in {row.project}{hint}")
         elif row.kind == "namespace" and row.target not in index.namespaces[row.project]:
-            errors.append(f"{source}:{row.line}: stale target: no namespace {row.target} in {row.project}")
+            errors.append(f"{row.source}:{row.line}: stale target: no namespace {row.target} in {row.project}")
     return errors
 
 
@@ -412,7 +480,7 @@ def unmatched_notes(unmatched, projects):
     if len(groups) > 12:
         notes.append(f"... and {len(groups) - 12} more directories")
     if notes:
-        notes.append("add a row to tools/covering-tests.tsv for narrow coverage, or run the tests you know cover it")
+        notes.append("add a row in tools/covering-tests/<your branch>.tsv for narrow coverage, or run the tests you know cover it")
     for project in sorted(unrouted_tests):
         notes.append(f"{project}: changed test project files without a row; run the affected tests and map their coverage")
     return notes
@@ -474,15 +542,141 @@ def tracked_test_files(root, projects):
     return out
 
 
+# ---- rows added to the old table ----------------------------------------------------
+
+
+def data_lines(text):
+    """The row lines of a table: neither blank nor a comment."""
+    lines = (line[:-1] if line.endswith("\r") else line for line in text.split("\n"))
+    return [line for line in lines if line.strip() and not line.lstrip().startswith("#")]
+
+
+def text_at(root, commit, path):
+    """The text of a file at a commit, or None when the commit has no such file."""
+    shown = git(root, "show", f"{commit}:{path}", check=False)
+    return shown.stdout.decode("utf-8", "replace") if shown.returncode == 0 else None
+
+
+def added_rows(root, commit):
+    """The row lines of the old table that the table at commit does not have."""
+    text = read_text(pathlib.Path(root) / TABLE)
+    before = text_at(root, commit, TABLE)
+    if text is None or before is None:
+        return []
+    left = collections.Counter(data_lines(before))
+    added = []
+    for line in data_lines(text):
+        if left[line]:
+            left[line] -= 1
+        else:
+            added.append(line)
+    return added
+
+
+def moved_message(count):
+    return (f"{count} row(s) added to {TABLE}, which takes no new rows: they go in a file of {ROWS_DIR}/ "
+            f"named for your branch. Run `{MOVE}` and commit the result.")
+
+
+def default_commit(root):
+    """What the old table is compared with: the main being merged, else the merge base with main."""
+    merging = git(root, "rev-parse", "--verify", "--quiet", "MERGE_HEAD", check=False)
+    if merging.returncode == 0:
+        return merging.stdout.decode().strip()
+    found = git(root, "merge-base", resolve_commit(root, DEFAULT_BASE), "HEAD", check=False)
+    if found.returncode != 0:
+        raise Problem(f"{DEFAULT_BASE} and HEAD have no common ancestor here; name the commit of main", 2)
+    return found.stdout.decode().strip()
+
+
+def row_file_name(name):
+    slug = re.sub(r"[^a-z0-9._-]+", "-", name.lower()).strip("-._")[:80].rstrip("-._")
+    if not slug:
+        raise Problem(f"no file name can be made from '{show(name)}'; pass --name", 2)
+    return f"{slug}.tsv"
+
+
+def move_rows(root, commit=None, name=None, out=None):
+    """Move the rows that were added to the old table since <commit> into the branch's row file, and
+    put the old table back to what <commit> has, less the rows the branch removed from it."""
+    out = out or sys.stdout
+    root = pathlib.Path(root)
+    commit = resolve_commit(root, commit) if commit else default_commit(root)
+    # A commit this tree does not hold yet would have its new rows read as removed by the branch.
+    heads = ["HEAD"]
+    if git(root, "rev-parse", "--verify", "--quiet", "MERGE_HEAD", check=False).returncode == 0:
+        heads.append("MERGE_HEAD")
+    if not any(git(root, "merge-base", "--is-ancestor", commit, head, check=False).returncode == 0 for head in heads):
+        raise Problem(f"{commit[:12]} is not merged into this branch; merge it first, or name the merge base", 2)
+    text = read_text(root / TABLE)
+    before = text_at(root, commit, TABLE)
+    # Markers are not rows: moved with them, they would end up in the branch's file.
+    if text is not None and any(line.startswith(("<<<<<<< ", ">>>>>>> ")) for line in text.split("\n")):
+        raise Problem(f"{TABLE} has conflict markers; keep the rows of both sides, then run this again", 2)
+    added = added_rows(root, commit)
+    if not added:
+        print(f"covering-tests: no rows to move from {TABLE}", file=out)
+        return 0
+    if not name:
+        branch = git(root, "symbolic-ref", "--quiet", "--short", "HEAD", check=False)
+        name = branch.stdout.decode("utf-8", "replace").strip()
+        if not name:
+            raise Problem("HEAD is detached; pass --name <branch>", 2)
+    target = f"{ROWS_DIR}/{row_file_name(name)}"
+    # Each added row goes with the comment lines right above it, if main does not have them.
+    old_comments = set(before.split("\n"))
+    wanted = collections.Counter(added)
+    block, comments = [], []
+    for line in text.replace("\r\n", "\n").split("\n"):
+        if line.lstrip().startswith("#"):
+            if line not in old_comments:
+                comments.append(line)
+            continue
+        if wanted[line]:
+            wanted[line] -= 1
+            block.extend(comments)
+            block.append(line)
+        comments = []
+
+    existing = read_text(root / target) if os.path.lexists(root / target) else ""
+    if existing is None:
+        raise Problem(f"{target}: not a readable file", 2)
+    have = {tuple(line.split("\t")[:4]) for line in data_lines(existing)}
+    new = []
+    for line in block:
+        key = tuple(line.split("\t")[:4])
+        if not line.lstrip().startswith("#"):
+            if key in have:
+                continue
+            have.add(key)
+        new.append(line)
+    if existing and not existing.endswith("\n"):
+        existing += "\n"
+    (root / ROWS_DIR).mkdir(parents=True, exist_ok=True)
+    (root / target).write_bytes((existing + "".join(line + "\n" for line in new)).encode("utf-8"))
+
+    removed = collections.Counter(data_lines(before)) - collections.Counter(data_lines(text))
+    kept = []
+    for line in before.split("\n"):
+        if removed[line.rstrip("\r")]:
+            removed[line.rstrip("\r")] -= 1
+        else:
+            kept.append(line)
+    (root / TABLE).write_bytes("\n".join(kept).encode("utf-8"))
+    print(f"covering-tests: moved {len(added)} row(s) from {TABLE} to {target}; commit both", file=out)
+    return 0
+
+
 # ---- the command -------------------------------------------------------------------
 
 
 def load_table(root):
-    text = read_text(pathlib.Path(root) / TABLE)
-    if text is None:
-        raise Problem(f"{TABLE} is missing", 2)
     projects = test_projects(root)
-    rows, errors = parse_table(text, projects)
+    rows, errors, _, found = read_rows(root, projects)
+    if not found:
+        raise Problem(f"{TABLE} is missing", 2)
+    if not rows and not errors:
+        errors.append(f"{TABLE}: no rows")
     if errors:
         raise Problem("\n".join(errors))
     return rows, projects
@@ -504,6 +698,9 @@ def run(root, base, out, err):
             raise Problem("\n".join(stale))
         lines = render(selection)
         seconds, unknown = estimate(selection, rows)
+        added = added_rows(root, mb)
+        if added:
+            notes.append(moved_message(len(added)))
         for note in notes:
             print(f"covering-tests: {note}", file=err)
         print(f"# {len(paths)} changed file(s) since {mb[:12]}; about {seconds:.0f} s of recorded test time"
@@ -525,6 +722,23 @@ def main(argv):
         module = importlib.util.module_from_spec(spec)
         spec.loader.exec_module(module)
         return module.self_test()
+    if argv[:1] == ["--move-rows"]:
+        rest, name = argv[1:], None
+        if "--name" in rest:
+            at = rest.index("--name")
+            if at + 1 >= len(rest):
+                print(__doc__, file=sys.stderr)
+                return 2
+            name = rest[at + 1]
+            del rest[at:at + 2]
+        if len(rest) > 1 or (rest and rest[0].startswith("-")):
+            print(__doc__, file=sys.stderr)
+            return 2
+        try:
+            return move_rows(ROOT, rest[0] if rest else None, name)
+        except Problem as problem:
+            print(f"covering-tests: {problem}", file=sys.stderr)
+            return problem.code
     if len(argv) > 1 or (argv and argv[0].startswith("--") and argv[0] != "--"):
         print(__doc__, file=sys.stderr)
         return 2
