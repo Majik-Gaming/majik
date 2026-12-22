@@ -1,16 +1,19 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -123,6 +126,116 @@ public sealed class DirectedAttackRequirementTests
         Assert.Equal(0, request.RequirementsToObey);
         Assert.Null(request.Check(CombatPlan.None));
         Assert.Null(request.Check(At(creature, table.Bob)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task PayingToObeyOneRequirementDoesNotExcuseAFreeOne(bool goaded)
+    {
+        using var table = Table();
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        for (var i = 0; i < 4; i++) table.Enter(a, "Forest");
+        table.Enter(c, "Ghostly Prison");
+        var taxed = goaded ? Hellion(table, a) : Hellion(table, a, To(c));
+        if (goaded) Assert.True(table.Game.Goad(b, taxed));
+        var free = Hellion(table, a, To(b));
+        var request = await BeginCombat(table, a, taxed, free);
+        var paidAlone = At(taxed, c);
+
+        Assert.NotNull(request.Check(paidAlone));
+        Assert.Null(request.Check(new([new(taxed, c), new(free, b)])));
+        var repaired = request.Repair(paidAlone);
+        Assert.Null(request.Check(repaired));
+        Assert.Same(b, Assert.Single(repaired.Attackers, d => ReferenceEquals(d.Attacker, free)).DefendingPlayerOrPlaneswalker);
+    }
+
+    [Fact]
+    public async Task ACreatureThatCantAttackThatPlayerMayStayHomeOrAttackAnother()
+    {
+        using var table = Table();
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        var creature = Hellion(table, a, To(c));
+        var walker = table.Place(c, new Planeswalker("Jace", "2UU", startingLoyalty: 3));
+        table.Place(c, "Island");
+        table.Services.Effects.Register(RuleEffects.ForbidsAttackThisTurn(creature, AttackedKinds.Player,
+            ObjectFilter.For(PlayerRef.DefendingPlayer, ObjectFilter.YouControlA(ObjectFilter.Is(CardSubtype.Island)))));
+
+        var request = await BeginCombat(table, a, creature);
+
+        Assert.Empty(request.MustAttack);
+        Assert.Null(request.Check(CombatPlan.None));
+        Assert.Null(request.Check(At(creature, b)));
+        Assert.Null(request.Check(At(creature, walker)));
+        Assert.NotNull(request.Check(At(creature, c)));
+    }
+
+    [Fact]
+    public async Task OneThatCantAttackAloneIsRequiredOnlyBesideAnother()
+    {
+        using var table = Table();
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        var creature = Hellion(table, a, To(c));
+        creature.AddAbility(new KeywordAbility(CombatDeclarationRules.CantAttackAloneKeyword, creature, a));
+        var other = Hellion(table, a);
+
+        var lone = await BeginCombat(table, a, creature);
+        Assert.Equal(0, lone.RequirementsToObey);
+        Assert.Null(lone.Check(CombatPlan.None));
+
+        var both = Request(table, a, creature, other);
+        Assert.NotNull(both.Check(CombatPlan.None));
+        Assert.NotNull(both.Check(new([new(creature, b), new(other, c)])));
+        Assert.Null(both.Check(new([new(creature, c), new(other, b)])));
+        Assert.Null(both.Check(both.Repair(CombatPlan.None)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnObjectThatLeftBeforeItResolvesGetsNoRequirement(bool returns)
+    {
+        using var table = Table();
+        var (a, c) = (table.Alice, table.Carol);
+        Creature creature = null!;
+        creature = Hellion(table, a, () =>
+        {
+            table.Services.Zones.MoveCardTo(creature, ZoneType.Exile);
+            if (returns) table.Services.Zones.MoveCardTo(creature, ZoneType.Battlefield);
+            return c.Id;
+        });
+
+        var request = await BeginCombat(table, a, creature);
+
+        Assert.Equal(returns ? ZoneType.Battlefield : ZoneType.Exile, creature.Zone);
+        Assert.Equal(0, Obeyed(request, creature, c));
+        Assert.False(table.Services.Effects.HasDirectedAttack(creature));
+    }
+
+    [Fact]
+    public void TheCountIsExactWhenEffectsEndAndGoOnAgain()
+    {
+        using var table = Table();
+        var (a, c) = (table.Alice, table.Carol);
+        var creature = Hellion(table, a);
+        var effects = table.Services.Effects;
+        var (first, second) = (RuleEffects.MustAttackPlayerThisCombat(creature, c), RuleEffects.MustAttackPlayerThisCombat(creature, c));
+        effects.Register(first);
+        effects.Register(second);
+        Assert.Equal(2, effects.DirectedAttacksObeyed(creature, c));
+
+        effects.Unregister(first);
+        effects.Unregister(first);
+        Assert.Equal(1, effects.DirectedAttacksObeyed(creature, c));
+        effects.Resume(first);
+        effects.Resume(first);
+        Assert.Equal(2, effects.DirectedAttacksObeyed(creature, c));
+
+        effects.ExpireEndOfCombat();
+        effects.ExpireEndOfCombat();
+        Assert.False(effects.HasDirectedAttack(creature));
+        effects.Register(RuleEffects.MustAttackPlayerThisCombat(creature, c));
+        Assert.Equal(1, effects.DirectedAttacksObeyed(creature, c));
     }
 
     [Fact]
