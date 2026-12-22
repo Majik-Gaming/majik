@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
@@ -218,6 +219,41 @@ public sealed class ZenithFestivalInAGameTests
         game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.PlayLand(mountain));
         await game.RunTurnAsync(game.Alice, turn: 3);
         mountain.Zone.Should().Be(ZoneType.Battlefield, "it may still be played in your next turn");
+    }
+
+    /// <summary>CR 709.4b, 715.3d, 611.2a: each face of a card with several is offered from exile at its own price, and
+    /// none once the permission has ended.</summary>
+    [Fact]
+    public async Task CardsWithSeveralFaces_OfferEachFace_WhileThePermissionLasts()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Stock(game, game.Alice, "Bonecrusher Giant", "Wear // Tear", "Island", "Island");
+        Stock(game, game.Bob, "Island", "Island");
+        game.Place(game.Bob, "Mind Stone");
+        game.Place(game.Bob, "Glorious Anthem");
+        var exiled = Library(game.Alice).Take(2).ToList();
+        var card = Put(game, ZoneType.Hand);
+        await CastFromHand(game, card, 2);
+        await game.ResolveAsync();
+
+        string[] Ways(ICard face)
+        {
+            game.AddMana(game.Alice, "{R}{R}{W}{W}");
+            return [.. (KeywordLines.Offer(game, game.Alice).CastOptions ?? [])
+                .Where(o => o.CardInstanceId == face.InstanceId).Select(o => o.Id)];
+        }
+
+        Ways(exiled[0]).Should().BeEquivalentTo("exile", "exile-adventure");
+        Ways(exiled[1]).Should().BeEquivalentTo("exile-split-left", "exile-split-right");
+
+        await game.RunTurnAsync(game.Bob, turn: 2);
+        game.SetTurn(game.Alice, turn: 3);
+        Ways(exiled[0]).Should().BeEquivalentTo("exile", "exile-adventure");
+        await game.BeginStepAsync(StepStateType.Cleanup);
+        game.SetTurn(game.Alice, turn: 5);
+
+        foreach (var face in exiled) Ways(face).Should().BeEmpty();
     }
 
     /// <summary>CR 707.10, 707.10a: the copy of the harmonized spell has its X, exiles its controller's own cards and
