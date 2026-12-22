@@ -1,0 +1,4 @@
+card	line	proved by	text
+Call the Cavalry	hash	4138bbac1ea08b69	
+Call the Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Call the Cavalry	1	family:fixed-creature-token-spell(Create two 2/2 white Knight creature tokens with vigilance.)	Create two 2/2 white Knight creature tokens with vigilance.

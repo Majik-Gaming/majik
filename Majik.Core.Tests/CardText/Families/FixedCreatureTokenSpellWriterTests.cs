@@ -33,8 +33,8 @@ public sealed class FixedCreatureTokenSpellWriterTests
     [InlineData("Create three 1/1 red Goblin creature token.")]
     [InlineData("Create a 1/1 red Goblin creature tokens.")]
     [InlineData("Create 4 1/1 red Goblin creature tokens.")]
-    [InlineData("Create five 1/1 red Goblin creature tokens.")]
-    [InlineData("Create four 1/1 red Goblin creature tokens with haste.")]
+    [InlineData("Create eleven 1/1 red Goblin creature tokens.")]
+    [InlineData("Create four 1/1 red Goblin creature tokens with toxic 1.")]
     [InlineData("Create four tapped 1/1 red Goblin creature tokens.")]
     [InlineData("Create four 2147483648/1 red Goblin creature tokens.")]
     [InlineData("Create four 1/1 red Goblin creature tokens. Draw a card.")]
@@ -60,17 +60,6 @@ public sealed class FixedCreatureTokenSpellWriterTests
     private const string SpiderText = "Create a 1/2 green Spider creature token with reach.";
 
     [Theory]
-    [InlineData("Instant")]
-    [InlineData("Sorcery")]
-    public void AFixedReachSpiderIsNotAStandaloneSpell(string type)
-    {
-        var card = new CardEntity { Name = "Fixture", TypeLine = type, OracleText = SpiderText };
-        Assert.Null(Family.Read(card, SpiderText));
-        Assert.Null(Family.DefineSpell(new LineReading(FixedCreatureTokenSpellFamily.FamilyName, SpiderText)));
-        Assert.Null(((IAbilitySourceWriter)Family).TryWriteSpell(new SpellDef(default, FixedReachSpider()), card.Name));
-    }
-
-    [Theory]
     [InlineData(true)]
     [InlineData(false)]
     public void AFixedReachSpiderIsNotASelfEntryOrDeathTrigger(bool enters)
@@ -83,6 +72,24 @@ public sealed class FixedCreatureTokenSpellWriterTests
         var when = enters ? (TriggerDef)new TriggerDef.EntersSelf("this creature") : new TriggerDef.DiesSelf("this creature");
         var frame = new TriggeredAbilityDef(when, FixedReachSpider(), default);
         Assert.Null(((IAbilitySourceWriter)family).TryWriteAbility(frame, row.Name));
+    }
+
+    [Fact]
+    public void AColorlessOrMulticoloredTokenIsWrittenAsItsOwnSource()
+    {
+        var writer = (IAbilitySourceWriter)Family;
+        var colorless = new EffectDef.CreateCreatureTokens(QuantityDef.Of(2), 1, 1, Seq<ManaColor>.Empty,
+            Seq.Of(CardSubtype.Servo), default) { ExtraTypes = Seq.Of(CardType.Artifact) };
+        var gold = new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 3, 2, Seq.Of(ManaColor.Red, ManaColor.White),
+            Seq.Of(CardSubtype.Spirit), Seq.Of("Flying", "Vigilance"));
+
+        var first = Assert.IsType<AbilitySourceCall>(writer.TryWriteSpell(new SpellDef(default, colorless), "Fixture")).Call;
+        var second = Assert.IsType<AbilitySourceCall>(writer.TryWriteSpell(new SpellDef(default, gold), "Fixture")).Call;
+
+        Assert.Contains("Seq<ManaColor>.Empty, Seq.Of(CardSubtype.Servo), default)", first, StringComparison.Ordinal);
+        Assert.Contains("{ ExtraTypes = Seq.Of(CardType.Artifact) }", first, StringComparison.Ordinal);
+        Assert.Contains("Seq.Of(ManaColor.Red, ManaColor.White), Seq.Of(CardSubtype.Spirit), Seq.Of(\"Flying\", \"Vigilance\"))",
+            second, StringComparison.Ordinal);
     }
 
     private static EffectDef.CreateCreatureTokens FixedReachSpider() =>

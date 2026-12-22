@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elemental Summoning	hash	bc669499036434f3	
+Elemental Summoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U/R}{U/R} Sorcery — Lesson
+Elemental Summoning	1	family:fixed-creature-token-spell(Create a 4/4 blue and red Elemental creature token.)	Create a 4/4 blue and red Elemental creature token.
