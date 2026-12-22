@@ -10,6 +10,19 @@ public static class CommanderAdmission
     public static IReadOnlyList<DeckProblem> Problems(CommanderGateDeck deck, ICardRepository cards, int seats) =>
         DeckCheck.Problems(deck.List, [], GameFormat.Commander, cards, seats);
 
+    /// <summary>
+    /// Prepares a fixture deck for the check: a list made from printings repeats a basic land, one row each, so
+    /// rows of one card are added up into one. The copies stay the same, so a second copy of any other card is
+    /// still refused (CR 903.5b). A commander row, and a row with no copies, is not merged into the others.
+    /// </summary>
+    public static CommanderGateDeck MergeRows(CommanderGateDeck deck, ICardRepository cards) => deck with
+    {
+        List = deck.List
+            .GroupBy(entry => (Name: CanonicalName(cards, entry.Name).ToUpperInvariant(), entry.IsCommander, entry.Count > 0))
+            .Select(rows => rows.First() with { Count = rows.Sum(entry => entry.Count) })
+            .ToArray(),
+    };
+
     public static CommanderAuditResult Audit(StockCommanderLists stock, string revision, ICardRepository cards) =>
         Audit(stock, revision, cards, Problems);
 

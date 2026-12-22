@@ -43,6 +43,7 @@ try {
         exit 2
     }
     $decks = @($all | Where-Object { $_.Name -cnotin $priority }) + @($stock.Decks)
+    $decks = @($decks | ForEach-Object { [Majik.Bot.Probes.CommanderAdmission]::MergeRows($_, $cards) })
 
     $rows = foreach ($deck in $decks) {
         $distinct = @($deck.List | ForEach-Object { Get-Canonical $cards $_.Name } | Sort-Object -CaseSensitive -Unique).Count
