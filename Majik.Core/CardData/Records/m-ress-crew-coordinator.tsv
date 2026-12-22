@@ -1,0 +1,4 @@
+card	line	proved by	text
+M'Ress, Crew Coordinator	hash	80ac09ce0a452072	
+M'Ress, Crew Coordinator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Caitian Officer 4/4
+M'Ress, Crew Coordinator	1	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create two 1/1 red Officer creature tokens.)	Landfall — Whenever a land you control enters, create two 1/1 red Officer creature tokens.

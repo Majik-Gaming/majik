@@ -25,7 +25,7 @@ namespace Majik.Core.CardText.Families;
 public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
 {
     // A line that ends in a quoted ability has its full stop inside the quote (CR 111.3).
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?:(?<body>(?:When|Whenever|At) [^""\n—]+)\.|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*\.""))$")]
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?:(?<body>(?:When|Whenever|At) [^""\n—]+)\.|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*\.'?"")|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) '[^""\n]*\.'))$")]
     private static partial Regex Printed();
 
     // CR 107.3m and 608.2h: the effect must define X.
@@ -54,6 +54,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var word = m.Groups["word"].Success ? m.Groups["word"].Value : null;
         if (word is not null && IsRestrictingWord(word)) return null;
         if (HandCastLibraryRevealPartition.Read(phrase.Text) is { } reveal) return reveal;
+        if (LeavesDamageDrawPartition.Read(phrase.Text, phrase.Card) is { } leaving) return leaving;
         var body = m.Groups["body"].Value;
         var hasX = VariableX().IsMatch(body);
         if (hasX)
@@ -65,7 +66,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
         // The event and the effect are cut at a comma outside the quote.
-        var quote = body.IndexOf('"', StringComparison.Ordinal);
+        var quote = QuotedAbility.OpeningOf(body);
         for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0 && (quote < 0 || cut < quote);
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
@@ -249,6 +250,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     {
         if (GroupedOpponentModalPartition.Render(node, renderer) is { } modal) return modal;
         if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
+        if (LeavesDamageDrawPartition.Render(node) is { } leaving) return leaving;
         renderer.UseTargets([.. node.Targets]);
         var effect = CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)

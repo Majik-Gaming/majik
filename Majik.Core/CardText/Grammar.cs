@@ -80,8 +80,16 @@ public sealed class Grammar
 
         public INodeFamily Family { get; }
 
-        public object? Read(Phrase phrase, IGrammar grammar) =>
-            Unwrap(() => _read(phrase, grammar));
+        // Asked of every family for every phrase: no closure is made for a call.
+        public object? Read(Phrase phrase, IGrammar grammar)
+        {
+            try { return _read(phrase, grammar); }
+            catch (TargetInvocationException e) when (e.InnerException is not null)
+            {
+                System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(e.InnerException).Throw();
+                throw;
+            }
+        }
 
         public string Render(object node, IRenderer renderer) => Unwrap(() => _render(node, renderer))!;
 
@@ -150,9 +158,8 @@ public sealed class Grammar
             {
                 var node = entry.Read(phrase, this);
                 // A trial declares no target for good: what the family that read declared is kept and declared again below.
-                var declared = _targets.GetRange(mark, _targets.Count - mark);
+                if (node is TNode read) found.Add((entry.Family.Id, read, _targets.GetRange(mark, _targets.Count - mark)));
                 _targets.RemoveRange(mark, _targets.Count - mark);
-                if (node is TNode read) found.Add((entry.Family.Id, read, declared));
             }
 
             if (found.Count == 0) return default;

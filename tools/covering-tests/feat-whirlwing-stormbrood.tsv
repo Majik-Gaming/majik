@@ -1,0 +1,12 @@
+Majik.Core/CardText/Families/FlashPermissionFamily.cs	Majik.Core.Api.Tests	class	Families.FlashPermissionLinesInAGameTests	-	the permission per card and in each scenario
+Majik.Core/Definitions/Frames/StaticFlashPermissionDef.cs	Majik.Core.Api.Tests	class	Families.FlashPermissionLinesInAGameTests	-	the typed permission in real games
+Majik.Core/Definitions/Frames/StaticFlashPermissionDef.cs	Majik.Core.Api.Tests	class	Families.WhirlwingStormbroodInAGameTests	-	a face of a card under the permission
+Majik.Core/CardText/Families/PutCountersSpellFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersSpellInAGameTests	-	the family per-card games
+Majik.Core/CardText/Families/PutCountersSpellFamily.cs	Majik.Core.Api.Tests	class	Families.InsetFaceReadingTests	-	the inset line is read on its face
+Majik.Core/CardData/Defined/Generated/WhirlwingStormbroodDynamicSoar.cs	Majik.Core.Api.Tests	class	Families.WhirlwingStormbroodInAGameTests	-	both faces in real games
+Majik.Core/CardText/Families/FlashPermissionFamily.cs	Majik.Core.Api.Tests	class	Families.YevaInAGameTests	-	the own printed permission is scoped and proved
+Majik.Core/Definitions/Frames/StaticFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed permission is rebuilt on the copy
+Majik.Core/Definitions/Frames/StaticFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed permission materializes its ability
+Majik.Core/Definitions/Frames/StaticFlashPermissionDef.cs	Majik.Core.Api.Tests	class	Families.FlashPermissionSpellsInAGameTests	-	every zone, face-down and changeling spells, priced permissions, forks and replay
+Majik.Core/Definitions/Frames/StaticFlashPermissionDef.cs	Majik.Bot.Tests	class	BotsAndFlashPermissionsTests	-	bots are given the spells the permission covers
+Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.FlashPermissionSpellsInAGameTests	-	a real Omen on each way off the stack

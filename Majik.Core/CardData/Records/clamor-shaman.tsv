@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clamor Shaman	hash	44f61c0a52d08ee7	
+Clamor Shaman	0	-	{2}{R} Creature — Goblin Shaman 1/1
+Clamor Shaman	1	-	Riot
+Clamor Shaman	2	family:triggered(attacks;Whenever ~ attacks^ target creature an opponent controls can't block this turn.)	Whenever this creature attacks, target creature an opponent controls can't block this turn.

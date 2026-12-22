@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grim Physician	hash	69f9beaffc1b01dd	
+Grim Physician	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/1
+Grim Physician	1	family:triggered(dies;When ~ dies^ target creature an opponent controls gets -1/-1 until end of turn.)	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.

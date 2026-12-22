@@ -1,6 +1,6 @@
 using FluentAssertions;
-using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -24,21 +24,16 @@ namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-[PlaysFamily(GreenCreatureFlashPermissionFamily.FamilyName)]
 public sealed partial class YevaInAGameTests
 {
     internal const string Yeva = "Yeva, Nature's Herald";
-    private const string Family = "line." + GreenCreatureFlashPermissionFamily.FamilyName;
+    private const string Family = "line." + FlashPermissionFamily.FamilyName;
     private const string Bear = "Grizzly Bears";
     private const string Text = "You may cast green creature spells as though they had flash.";
-    private static readonly GreenCreatureFlashPermissionFamily Reader = new();
-
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
-
-    public static TheoryData<string> Cards() => Reader.Cards();
+    private static readonly FlashPermissionFamily Reader = new();
 
     [Theory]
-    [MemberData(nameof(Cards))]
+    [InlineData(Yeva)]
     public async Task ThePrintedGrantLetsItsControllerCastAnOrdinaryGreenCreatureOnAnOpponentsTurn(string name)
     {
         using var game = new TestGame();
@@ -96,7 +91,7 @@ public sealed partial class YevaInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.ThreeSeats)]
+    [ProvesFamily(Family, Scenario.ThreeSeats, Partition = FlashPermissionFamily.CombinedPartition)]
     public async Task OnlyTheSourcesControllerGetsTimingForGreenCreatureSpells()
     {
         using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
@@ -127,7 +122,7 @@ public sealed partial class YevaInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.ControlChange)]
+    [ProvesFamily(Family, Scenario.ControlChange, Partition = FlashPermissionFamily.CombinedPartition)]
     public async Task StolenYevaReadsTheActualCasterAndLeavesZonePermissionToTheCastPipeline()
     {
         using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
@@ -254,7 +249,7 @@ public sealed partial class YevaInAGameTests
     }
 
     [Fact]
-    [ProvesFamily(Family, Scenario.Copy)]
+    [ProvesFamily(Family, Scenario.Copy, Partition = FlashPermissionFamily.CombinedPartition)]
     public async Task ATokenCopyGrantsToItsOwnControllerAfterTheOriginalLeaves()
     {
         using var game = Table.New(Variant.ThreeSeats, ScenarioKit.Library);
@@ -279,23 +274,9 @@ public sealed partial class YevaInAGameTests
         Offered(game, game.Carol, second).Should().BeFalse();
     }
 
-    [Fact]
-    [ProvesFamily(Family, Scenario.Baseline)]
-    public async Task OnlyTheExactGreenCreaturePermissionSurvivesTheMutations()
-    {
-        var proof = ProofRunner.For(new GreenCreatureFlashPermissionProof());
-        var reading = proof.Cases.Should().ContainSingle().Which;
-        await proof.Baseline(reading);
-        (await proof.KillsLineRemoval(reading)).Should().BeTrue();
-        foreach (var mutant in proof.Mutations(reading))
-            (await proof.Kills(reading, mutant)).Should().BeTrue("the printed permission fixes each term, including {0}", mutant);
-    }
-
     [Theory]
-    [InlineData("You may cast creature spells as though they had flash.")]
     [InlineData("You may cast green spells as though they had flash.")]
     [InlineData("You may cast green creature spells from your hand as though they had flash.")]
-    [InlineData("You may cast blue creature spells as though they had flash.")]
     [InlineData("You may cast green creature spells as though they had flash during your turn.")]
     [InlineData("Each player may cast green creature spells as though they had flash.")]
     public void NearbyPermissionsKeepTheirOwnUnprovedWording(string line)
@@ -334,42 +315,4 @@ public sealed partial class YevaInAGameTests
     private static Task<bool> CastFromExile(TestGame game, Player caster, Card card) =>
         game.ActAsync(caster, new PriorityAction.CastSpell(card, [],
             AlternativeCost: new ExileCastAlternativeCost("Yeva proof", card.RuntimeExileCastCost!)));
-}
-
-public sealed class GreenCreatureFlashPermissionProof : WholeLineProof<GreenCreatureFlashPermissionFamily>
-{
-    protected override CardEntity Host(LineReading node) => EmbeddedCardRepository.Shared.GetByName(YevaInAGameTests.Yeva)!;
-
-    public override void Arrange(LineReading node, Scene scene)
-    {
-        scene.Game.SetTurn(scene.Game.Bob, StepStateType.Upkeep, turn: 2);
-        scene.Facts["bear"] = scene.Game.Place(scene.You, "Grizzly Bears", ZoneType.Hand);
-        scene.Game.AddMana(scene.You, "1G");
-    }
-
-    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
-    {
-        var source = (Permanent)scene.Game.Place(scene.You, YevaInAGameTests.Yeva);
-        if (omitLine) source.RemoveAbility(source.Abilities.OfType<StaticCreatureFlashPermissionDef.Permission>().Single());
-        var bear = (ICard)scene.Facts["bear"]!;
-        scene.Facts["offered"] = YevaInAGameTests.Offered(scene.Game, scene.You, bear);
-        scene.Facts["cast"] = await scene.Game.CastAsync(scene.You, bear);
-    }
-
-    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
-    {
-        scene.Facts["offered"].Should().Be(true);
-        scene.Facts["cast"].Should().Be(true);
-        ((ICard)scene.Facts["bear"]!).Zone.Should().Be(ZoneType.Stack);
-        scene.You.ManaPool.IsEmpty.Should().BeTrue();
-    }
-
-    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
-    {
-        yield return node with { Parameters = "blue-creature" };
-        yield return node with { Parameters = "creature" };
-        yield return node with { Parameters = "green-spell" };
-        yield return node with { Parameters = "green-creature-from-hand" };
-        yield return node with { Parameters = "green-creature-on-your-turn" };
-    }
 }

@@ -74,6 +74,9 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
         var session = Grammar.Engine.Start();
         if (session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(text[(join + 2)..^1])) is not { } put
             || session.Targets is not [var target]
+            // These partitions have no proof of "an opponent controls": they stay closed to it, wherever the words stand in
+            // the phrase, and line.triggered reads the line (Project item 350776190).
+            || target.Filter is ZoneSelector { Filter: var filter } && NamesAnOpponent(filter)
             || FrameOf(when, put.Counter, put.Count, target) is not { } frame || frame.Effect != put
             || PutCountersEffectFamily.NameOf(put.Counter) is not { } kind) return null;
 
@@ -83,6 +86,15 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
         var recordText = label is null ? text : $"{label}: {text}";
         return PrintLine(reading) == recordText ? reading : null;
     }
+
+    private static bool NamesAnOpponent(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.ControlledByAnOpponent => true,
+        ObjectFilter.And(var a, var b) => NamesAnOpponent(a) || NamesAnOpponent(b),
+        ObjectFilter.Or(var a, var b) => NamesAnOpponent(a) || NamesAnOpponent(b),
+        ObjectFilter.Not(var a) => NamesAnOpponent(a),
+        _ => false,
+    };
 
     // The five triggers of a creature's own: the partition, the record a definition holds (the words that name the
     // creature are the reading's, not the frame's) and those words.

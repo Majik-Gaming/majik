@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Dragon	hash	51c51e9bc3d3a22e	
+Black Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B}{B} Creature — Dragon 4/4
+Black Dragon	1	family:combat-keyword(flying)	Flying
+Black Dragon	2	family:triggered(enters;Acid Breath — When ~ enters^ target creature an opponent controls gets -3/-3 until end of turn.)	Acid Breath — When this creature enters, target creature an opponent controls gets -3/-3 until end of turn.

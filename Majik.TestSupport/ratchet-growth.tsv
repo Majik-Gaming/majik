@@ -70,3 +70,6 @@ process-wide-state	Majik.Core.Costs.ManaPaymentResolver.PlainPhaseStatesTotal	0	
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.GroupingOff	0	1	#6467: a test-only switch that flows with its own async context, so tests can compare a payment with and without source grouping
 process-wide-state	Majik.Core.Simulation.SeatCanonicalForm+Shape.Known	0	1	#6031: a cache of how each type of a game copy is walked, derived from code only, as SimRebinder keeps
 process-wide-state	Majik.Core.Simulation.SeatCanonicalForm.Plain	0	1	#6031: a cache of which types can hold an identity, derived from code only, as SimRebinder keeps
+process-wide-state	Majik.Core.CardText.LineReadingCache._current	0	1	per thread, set only inside one definition generator call and dropped with it, so a card is cut into lines once instead of once per family (the generator scan budget)
+process-wide-state	Majik.Core.Costs.ManaPaymentResolver.CoveredOutputsTried	0	1	AsyncLocal test switch: compare a choice of sources with and without the covered-output rule (Project 351232545)
+process-wide-state	Majik.Core.Costs.ManaPaymentResolver.StateCap	0	1	AsyncLocal test switch: a state bound that fails stops the search instead of running without end (Project 351232545)

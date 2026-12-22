@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hypersonic Dragon	hash	91e51aeea1147a90	
+Hypersonic Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Dragon 4/4
+Hypersonic Dragon	1	family:combat-keyword(flying;haste)	Flying, haste
+Hypersonic Dragon	2	family:flash-permission(sorcery)	You may cast sorcery spells as though they had flash.
