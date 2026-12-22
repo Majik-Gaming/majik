@@ -19,7 +19,7 @@ public abstract partial record EffectDef
     /// <summary>"Choose an opponent at random", and what the words after it do with "that player". The candidates are the
     /// controller's opponents still in the game (CR 102.2, 800.4a) that <see cref="Among"/> allows, in seat order. The
     /// choice is made as this resolves (CR 608.2d) from the game's public random stream, with exactly one draw for two or
-    /// more candidates and none for one or none: that fixes the sequence a seed gives. Nothing else draws from it, so an
+    /// more candidates and none for one or none: that fixes the sequence a seed gives. The draw is made only here, so an
     /// offer, a preview or an evaluation never moves it. With no candidate, only <see cref="Otherwise"/> runs.</summary>
     public sealed record ChooseRandomOpponent : EffectDef
     {

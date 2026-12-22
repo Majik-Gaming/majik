@@ -405,6 +405,7 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
             Control = Control?.ForCopy(),
             Rule = Rule,
             Condition = Condition,
+            Summary = Summary,
         };
         return copy;
     }

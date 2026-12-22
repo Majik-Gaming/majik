@@ -325,6 +325,11 @@ public sealed class RandomOpponentTests
 
         var chosen = Assert.Single(Named(table, a, creature));
         Assert.Equal($"attacks {chosen.Name} this combat if able", Assert.Single(added).Effect.Description);
+
+        var fork = SandboxGame.From(table.Players, new GameRandom(3), _ => new DeterministicBotAgent(),
+            cardRepo: table.Services.Cards);
+        Assert.Equal($"attacks {chosen.Name} this combat if able",
+            Assert.Single(fork.Game.Services.Effects.RegisteredEffects).Description);
     }
 
     [Fact]

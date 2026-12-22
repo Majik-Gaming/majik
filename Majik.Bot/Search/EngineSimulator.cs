@@ -402,8 +402,7 @@ public sealed class EngineSimulator : ISearchSimulator
                 ct: cts.Token,
                 // Root block search resumes combat with the attackers already declared.
                 attackersDeclared: root.AttackersDeclared,
-                // A search rooted in a combat phase was asked inside it: its beginning has happened.
-                combatBegun: root.Phase == PhaseStateType.Combat);
+                combatBegun: CombatBegun(root, sandbox));
             pendingRun = run;
 
             // Drain pass-only priority windows until a substantive decision or game over.
@@ -495,7 +494,7 @@ public sealed class EngineSimulator : ISearchSimulator
             // Root block search: same pre-declared-attack resume as Advance so
             // a rollout launched from a block root plays the SAME combat.
             attackersDeclared: root.AttackersDeclared,
-            combatBegun: root.Phase == PhaseStateType.Combat);
+            combatBegun: CombatBegun(root, sandbox));
 
         // Synchronously wait — this is intentional (MCTS rollouts are
         // inherently sequential within a simulation). The run always terminates
@@ -535,6 +534,16 @@ public sealed class EngineSimulator : ISearchSimulator
     }
 
     // ── Helpers ───────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// A search rooted in a combat phase was asked inside it: its beginning has happened, and what triggered then is done
+    /// or in the copy (CR 507.2, 603.2b). A copy that left out a waiting or stacked trigger is the exception: that
+    /// trigger is still to come in the game and only the announcement makes it happen in the copy, so the step begins again.
+    /// </summary>
+    private static bool CombatBegun(SimState root, SandboxGame sandbox) =>
+        root.Phase == PhaseStateType.Combat
+        && sandbox.State.OccurrenceIssues.IsEmpty
+        && !sandbox.State.StackCopyIssues.Any(issue => issue.Kind == StackCopyKind.Trigger);
 
     // Only a sampled world's hands may be read by the leaf score.
     private double LeafScore(SimState root, GameContext ctx, Player seat, IDeckStrategy? deck) =>
