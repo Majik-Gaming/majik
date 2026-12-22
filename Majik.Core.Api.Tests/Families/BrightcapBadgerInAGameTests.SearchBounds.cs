@@ -1,6 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Game.Offering;
 using Majik.Core.Zones;
 using Majik.Core.Payments;
@@ -58,6 +60,54 @@ public sealed class BrightcapBadgerPaymentBoundTests(ITestOutputHelper output)
         {
             output.WriteLine($"{saprolings} Saprolings, {what}: {ManaPaymentResolver.SearchStatesTotal} states");
             ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(StateBound, what);
+        }
+    }
+
+    /// <summary>CR 613. Each Brightcap adds one continuous effect: a layer pass over twice the board costs about
+    /// twice as much, and a read with nothing changed makes no pass.</summary>
+    [Fact]
+    public void TheGrantsLayerPassGrowsLinearly_AndAReadWithNothingChangedAllocatesNothing()
+    {
+        var half = Measure(50);
+        var whole = Measure(100);
+
+        // Linear growth is a ratio of about 2; a pass that reads the board for each permanent is about 4.
+        whole.Pass.Should().BeLessThan(half.Pass * 3);
+        // Room for the list enumerator of each read and incidental runtime work, as in the layer cache's own test.
+        whole.Cached.Should().BeLessThan(64 * 1024);
+
+        (long Pass, long Cached) Measure(int saprolings)
+        {
+            using var game = new TestGame();
+            var you = game.Alice;
+            game.Place(you, "Brightcap Badger // Fungus Frolic");
+            game.Place(you, "Brightcap Badger // Fungus Frolic");
+            var tokens = Enumerable.Range(0, saprolings)
+                .Select(_ => BrightcapBadgerInAGameTests.Saproling(game, you)).ToList();
+            int Read() => tokens.Sum(token => ((Creature)token).GetPower() + ((Creature)token).GetToughness());
+            for (var warm = 0; warm < 20; warm++)
+            {
+                Change();
+                Read();
+            }
+
+            var before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 20; i++)
+            {
+                Change();
+                Read();
+            }
+            var pass = GC.GetAllocatedBytesForCurrentThread() - before;
+
+            Read();
+            before = GC.GetAllocatedBytesForCurrentThread();
+            for (var i = 0; i < 100_000 / saprolings; i++) Read();
+            var cached = GC.GetAllocatedBytesForCurrentThread() - before;
+            output.WriteLine($"{saprolings} Saprolings: {pass / 20} bytes a pass, {cached} bytes for the cached reads");
+            return (pass, cached);
+
+            void Change() => game.Services.Effects.Register(
+                TypeEffects.GrantSupertype(tokens[0], CardSupertype.Legendary));
         }
     }
 
