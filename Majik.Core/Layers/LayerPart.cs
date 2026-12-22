@@ -386,6 +386,15 @@ public abstract record TypeChange
         _ => false,
     };
 
+    /// <summary>Whether every object keeps or lacks <paramref name="subtype"/>, which is no land type, as before (CR 205.1).</summary>
+    internal bool Preserves(CardSubtype subtype) => this switch
+    {
+        AddTypes add => !add.Subtypes.Contains(subtype),
+        RemoveTypes remove => !remove.Subtypes.Contains(subtype),
+        SetLandSubtypes => true, // CR 305.7: only the land types change.
+        _ => false,
+    };
+
     private static bool PreservesLandTypes(ImmutableArray<CardType> types, ImmutableArray<CardSubtype> subtypes, CardSubtype? kind)
     {
         if (types.Contains(CardType.Land)) return false;

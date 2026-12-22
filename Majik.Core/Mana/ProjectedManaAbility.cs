@@ -25,6 +25,16 @@ internal sealed class ProjectedManaAbility(IManaAbility ability, ManaBundle bund
         { ActivationPayment = projection?.ActivationPayment, CostObjects = objects };
     }
 
+    /// <summary><paramref name="ability"/>, making <paramref name="units"/> instead.</summary>
+    internal static IManaAbility WithUnits(IManaAbility ability, IReadOnlyList<ManaUnit> units)
+    {
+        var projection = ability as ProjectedManaAbility;
+        return new ProjectedManaAbility(projection?.Ability ?? ability,
+            (projection?.Bundle ?? new ManaBundle(units, [])) with { Units = units }, projection?.Spend,
+            projection?.ChoiceIndex ?? 0)
+        { ActivationPayment = projection?.ActivationPayment, CostObjects = projection?.CostObjects };
+    }
+
     internal static bool IsUnrestricted(IManaAbility output) =>
         output is ProjectedManaAbility projected ? !projected.Restricted : output.SpendRestriction == null;
 

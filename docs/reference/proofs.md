@@ -95,7 +95,31 @@ The launcher builds one isolated snapshot of the requested revision and runs the
 
 Exit 0 means all eighteen games passed. Exit 1 means a completed admission or gameplay failure produced a current report. Exit 2 means the launcher could not verify or publish current evidence. Ordinary developer test runs can still omit the stock fixture.
 
-The public status page reads `tools/status-page/commander-progress.json`. Refresh the priority figures from the stock acceptance report and its matching admission report. Measure the other 36 selected precons from the local [MTGJSON lists](https://mtgjson.com/downloads/all-decks/) with `CommanderAdmission.Problems` at two and four seats. Count distinct canonical names refused as unimplemented, unplayable or unknown. Count other validation issues separately. Record each group's merged engine revision and publish deck names and aggregate counts only. The stock full-game result applies to the four priority decks.
+#### The status page's Commander figures
+
+The public status page reads `tools/status-page/commander-progress.json`. CI cannot measure it, because the deck lists are private local files. `tools/status-page/refresh-commander.mjs` refreshes it on the machine that holds them. Never edit the file by hand, and never commit a deck list, a card name from one, or a local path.
+
+Put the two fixtures in one private folder outside every checkout: `majik-four-precons-full-lists.json` (the four stock lists above) and `majik-selected-40-local-fixture.json` (all 40 selected precons, from the local [MTGJSON lists](https://mtgjson.com/downloads/all-decks/), as objects with `name` and `list`). Name the folder with `--fixtures` or `MAJIK_COMMANDER_FIXTURES`.
+
+```bash
+node tools/status-page/refresh-commander.mjs --fixtures <folder>                              # the timed run
+node tools/status-page/refresh-commander.mjs --fixtures <folder> --no-pr --out <file>         # measure only
+node tools/status-page/refresh-commander.mjs --fixtures <folder> --force                      # measure now
+```
+
+A timed run fetches `main` and stops there unless a merge since the last measurement touched the engine projects the Console is built from, and the last measurement was over an hour ago. Otherwise it builds `Majik.Console` once in its own worktree (`-m:2`, removed afterwards), runs `commander-audit`, `commander-acceptance-evidence` and `commander-measure.ps1` (`CommanderAdmission.Problems` at two and four seats for all 40), and refuses to write when the revisions differ, the decks are not the 40 published ones, or the figures disagree with the acceptance report. When a count changed it opens a draft pull request (branch `chore/commander-progress-<sha>`), which a reviewer merges as usual; it never merges. A change in the four priority decks is published at once, a change only in the other 36 at most once a day, and nothing is built while a refresh pull request is open. A second copy refuses to start.
+
+**Once the four priority decks are admitted** the page needs the eighteen recorded games. The timed run then refuses (once a day) and prints the revision: run `tools/commander-acceptance.ps1` for it (above), then `refresh-commander.mjs --acceptance <report>`.
+
+**Running it on a timer (Windows, once per machine).** This one command registers it every 30 minutes, with no console window. Use the engine's main checkout, which `sync-main-checkouts` keeps current. Give both paths in full (the task starts in the system folder); put `\"` around one with a space. `/TR` takes at most 261 characters:
+
+```powershell
+schtasks /Create /TN "Majik Commander refresh" /SC MINUTE /MO 30 /TR "conhost.exe --headless node <engine checkout>\tools\status-page\refresh-commander.mjs --fixtures <folder>"
+```
+
+The task runs as the person who created it, only while that person is signed in (a locked screen is fine). Runs missed while the PC is off or asleep are not repeated: the next one, within 30 minutes, does the work. It does not wait for a quiet PC or take a test slot: it starts no `testhost`, builds with `-m:2` at most once an hour, and Windows starts scheduled tasks below normal priority.
+
+The task needs `git`, `node`, `dotnet`, `pwsh` and a signed-in `gh` on the user's `PATH`. It logs to `refresh.log` in `~/.majik/commander-refresh` (or `MAJIK_COMMANDER_STATE`), which also holds its state, lock and build worktree. A refusal or failure shows only there, and on the page as an old measurement date.
 
 ### Whole-line family proofs (L10, #5380)
 
