@@ -107,6 +107,13 @@ public sealed record ChoiceRequest(
     /// </summary>
     public bool Cancellable { get; init; }
 
+    /// <summary>
+    /// CR 701.38a. Set on a ballot and on nothing else: whose vote it is, for a bot to weigh
+    /// (<see cref="VotePolicy"/>). Only <see cref="Majik.Core.Keywords.VoteAction"/> sets it
+    /// (<c>VoteGuardTests</c>). Not shown to a person.
+    /// </summary>
+    public VoteHint? Vote { get; init; }
+
     /// <summary>Rule 704.5j. Pairwise conflicts frozen when this legend choice was offered.</summary>
     public Rules.Sba.Checks.LegendConflictOffer? Legends { get; init; }
 
@@ -157,3 +164,7 @@ public sealed record ChoiceRequest(
     public ChoiceRequest WithCandidates(IReadOnlyList<object> candidates) =>
         this with { Candidates = candidates };
 }
+
+/// <summary>CR 701.38a. What a ballot tells a bot: <paramref name="Controller"/> is the controller of the
+/// spell or ability whose vote it is.</summary>
+public sealed record VoteHint(Majik.Core.Players.Player Controller);

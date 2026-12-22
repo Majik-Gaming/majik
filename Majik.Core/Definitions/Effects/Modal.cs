@@ -5,6 +5,26 @@ using Majik.Core.Targeting;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>"Choose one. If you control a commander as you cast this spell, you may choose both instead." The
+/// <see cref="EffectDef.Modal.Max"/> printed is the most that can ever be chosen; <paramref name="Otherwise"/> is the most
+/// while <paramref name="Condition"/> does not hold. It is read once, as the modes are announced (CR 601.2b, 700.2).</summary>
+public sealed record ModeLimit : IDefinitionData
+{
+    public ModeLimit(ConditionDef condition, int otherwise)
+    {
+        ArgumentNullException.ThrowIfNull(condition);
+        // A spell being cast is no permanent: only a condition about players and what they control can be judged for it.
+        if (!condition.AsksOnlyPlayers)
+            throw new ArgumentException($"{condition.GetType().Name} cannot be judged for a player alone.", nameof(condition));
+        Condition = condition;
+        Otherwise = otherwise;
+    }
+
+    public ConditionDef Condition { get; }
+
+    public int Otherwise { get; }
+}
+
 public abstract partial record EffectDef
 {
     /// <summary>"Choose one -": the modes chosen as the spell or ability was announced (CR 700.2), done in
@@ -12,14 +32,17 @@ public abstract partial record EffectDef
     /// lays them out mode by mode, and a mode reads its own slots.</summary>
     public sealed record Modal : EffectDef
     {
-        public Modal(int min, int max, Seq<ModeDef> modes)
+        public Modal(int min, int max, Seq<ModeDef> modes, ModeLimit? limit = null)
         {
             if (modes.Count < 2) throw new ArgumentException("A modal spell has at least two modes.", nameof(modes));
             if (min < 0 || min > max) throw new ArgumentException($"Cannot choose {min} to {max} modes.", nameof(min));
             if (max > modes.Count) throw new ArgumentException($"Cannot choose {max} of {modes.Count} modes.", nameof(max));
+            if (limit is not null && (limit.Otherwise < Math.Max(1, min) || limit.Otherwise >= max))
+                throw new ArgumentException($"The most without the condition, {limit.Otherwise}, is not from {Math.Max(1, min)} to below {max}.", nameof(limit));
             Min = min;
             Max = max;
             Modes = modes;
+            Limit = limit;
         }
 
         public int Min { get; }
@@ -27,6 +50,9 @@ public abstract partial record EffectDef
         public int Max { get; }
 
         public Seq<ModeDef> Modes { get; }
+
+        /// <summary>Null: <see cref="Max"/> can always be chosen.</summary>
+        public ModeLimit? Limit { get; }
 
         // CR 700.2c. A generated mode derives its prompt from the typed effect and its own targets.
         internal static Modal ChooseOne(params EffectDef[] effects) => new(1, 1, Seq.Of(
@@ -48,7 +74,7 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Min != 1 || Max != 1 || Modes.Any(mode => mode.Targets.Count != 0)) return null;
+            if (Limit is not null || Min != 1 || Max != 1 || Modes.Any(mode => mode.Targets.Count != 0)) return null;
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
             {
@@ -60,7 +86,7 @@ public abstract partial record EffectDef
 
         internal string? TargetedSourceIn(DefinitionSourceWriter writer)
         {
-            if (Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0)) return null;
+            if (Limit is not null || Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0)) return null;
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
             {

@@ -14,6 +14,13 @@ never leaves fewer slots for "dotnet test".
   tools/test-slot.ps1 -Slots 1 -- dotnet test Majik.sln --no-build -m:1
   tools/test-slot.sh  -- dotnet test Majik.Core.Tests --no-build    (Git Bash)
   tools/test-slot.sh  -Timeout 3h -- dotnet test ...
+  tools/test-slot.sh  --full "<reason>" -- dotnet test Majik.Core.Tests --no-build
+
+"dotnet test" of Majik.Core.Tests or Majik.Core.Api.Tests (by project, directory,
+assembly, solution or the current directory) without --filter runs for a long
+time on a shared slot, so it is refused (exit 2) before it waits. A deliberate
+full run passes --full "<reason>" (or -Full:<reason>) before "--"; the reason is
+printed on stderr. Listing tests needs neither.
 
 Normal slots: at most 3. $env:MAJIK_TEST_SLOTS can set a lower ceiling;
 -Slots can lower the count for one call. Light slots use -Slots, else
@@ -63,6 +70,16 @@ slot. It also stops the run when the shell that called it dies, so do not detach
 a run from its shell. The compiler server is left running; MSBuild nodes are not
 reused inside a run. A slot left by a wrapper without a job object (an older
 checkout) stays busy while its command runs.
+
+A call that takes a slot, or is stopped while it waits for one, leaves one line
+in a local record: UTC start, wait and run time in ms, a category from a fixed
+list, whether a filter was given, and the exit code. No paths, arguments or
+names. tools/test-slot-times.ps1 summarizes a date range. The record is in
+%LOCALAPPDATA%\majik\test-slot-times (times.jsonl and one older file, at most
+2 MiB each). Writing it never changes the run: it gives up after a few seconds
+without a word. A wrapper killed from outside leaves no line.
+$env:MAJIK_TEST_SLOT_LOG_DIR overrides the folder; without it, a private
+MAJIK_TEST_SLOT_DIR keeps the record in a folder beside it ("<dir>-times").
 
 Windows only. The slot files (slot-N.lock, light-N.lock) are in
 %ProgramData%\majik\test-slots. For test-slot.tests.ps1 only:
@@ -121,6 +138,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
@@ -170,6 +188,98 @@ public static class MajikTestSlotJob
     static readonly object Gate = new object();
     static IntPtr job;
 
+    // The record of this run's wait and run time (test-slot-times.ps1). Each
+    // file holds at most MaxLog bytes; there are two.
+    const long MaxLog = 2 * 1024 * 1024;
+    static string logDirectory, logCategory;
+    static bool logFiltered;
+    static DateTime logStart;
+    static Stopwatch logClock;
+    static long logWaited = -1;
+
+    // Called when the run starts to wait. "category" is from a fixed list.
+    public static void Record(string directory, string category, bool filtered)
+    {
+        logCategory = category;
+        logFiltered = filtered;
+        logStart = DateTime.UtcNow;
+        logClock = Stopwatch.StartNew();
+        logDirectory = directory;
+    }
+
+    public static void Acquired()
+    {
+        if (logClock != null) logWaited = logClock.ElapsedMilliseconds;
+    }
+
+    // Writes the record, once. On a thread of its own and not waited for long:
+    // a locked, full or unreachable folder must not hold up the run.
+    public static void Finish(int code)
+    {
+        string directory = logDirectory;
+        if (directory == null) return;
+        logDirectory = null;
+        try
+        {
+            long now = logClock.ElapsedMilliseconds;
+            string line = String.Format(CultureInfo.InvariantCulture,
+                "{{\"start\":\"{0:yyyy-MM-ddTHH:mm:ss.fffZ}\",\"waitMs\":{1},\"runMs\":{2},\"category\":\"{3}\",\"filter\":{4},\"exit\":{5}}}\n",
+                logStart, logWaited < 0 ? now : logWaited,
+                logWaited < 0 ? "null" : (now - logWaited).ToString(CultureInfo.InvariantCulture),
+                logCategory, logFiltered ? "true" : "false", code);
+            var writer = new Thread(() => Append(directory, line));
+            writer.IsBackground = true;
+            writer.Start();
+            writer.Join(3000);
+        }
+        catch (Exception) { }
+    }
+
+    // One writer at a time, by way of a lock file that Windows frees if the
+    // writer dies. Anything that goes wrong loses the line and nothing else.
+    static void Append(string directory, string line)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, "times.jsonl");
+            for (var watch = Stopwatch.StartNew(); ; Thread.Sleep(10))
+            {
+                try
+                {
+                    using (new FileStream(Path.Combine(directory, "times.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                    {
+                        var current = new FileInfo(path);
+                        if (current.Exists && current.Length + line.Length + 1 > MaxLog)
+                        {
+                            string older = Path.Combine(directory, "times.1.jsonl");
+                            File.Delete(older);
+                            File.Move(path, older);
+                        }
+                        using (var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))
+                        {
+                            // A line cut short (a full disk) must not take this one with it.
+                            if (stream.Length > 0)
+                            {
+                                stream.Seek(-1, SeekOrigin.End);
+                                if (stream.ReadByte() != '\n') line = "\n" + line;
+                            }
+                            stream.Seek(0, SeekOrigin.End);
+                            byte[] bytes = System.Text.Encoding.ASCII.GetBytes(line);
+                            stream.Write(bytes, 0, bytes.Length);
+                        }
+                    }
+                    return;
+                }
+                catch (IOException)
+                {
+                    if (watch.ElapsedMilliseconds > 2000) return;
+                }
+            }
+        }
+        catch (Exception) { }
+    }
+
     static void KillOnClose(bool on)
     {
         var limits = new ExtendedLimits();
@@ -199,6 +309,7 @@ public static class MajikTestSlotJob
                 if (job == IntPtr.Zero) return;
                 try { Console.Error.WriteLine("test-slot: the caller (pid " + caller.Id + ") is gone; stopping the run"); }
                 catch (Exception) { }
+                Finish(130);
                 TerminateJobObject(job, 130);
             }
         });
@@ -436,6 +547,7 @@ public static class MajikTestSlotJob
         say.IsBackground = true;
         say.Start();
         say.Join(5000);
+        Finish(code);
         TerminateJobObject(job, (uint)code);
     }
 
@@ -707,24 +819,34 @@ $ownsProcess = $false   # true when this process exists to run this script
 $typed = @(Get-TypedArgument $args)
 if (-not $ownsProcess) {
     # Called from a PowerShell session: run in a process of our own, which can go
-    # into a job object without taking the session with it.
+    # into a job object without taking the session with it. Windows PowerShell
+    # turns a child's redirected stderr into an error, which "Stop" would throw.
+    $ErrorActionPreference = 'Continue'
     & (Get-Process -Id $PID).Path -NoProfile -ExecutionPolicy Bypass -File $PSCommandPath @typed
     exit $LASTEXITCODE
 }
 $slots = $null
 $timeout = $null
 $light = $false
+$fullReason = ''
 $next = 0
-while ($next -lt $typed.Count -and $typed[$next] -match '^(?:-?-(Light)|-(Slots|Timeout)(?::(.*))?)$') {
+while ($next -lt $typed.Count -and $typed[$next] -match '^(?:-?-(Light)|(?:-(Slots|Timeout)|-?-(Full))(?::(.*))?)$') {
     if ($Matches[1]) { $light = $true; $next++; continue }
-    $option = $Matches[2]
-    $value = $Matches[3]
+    $option = "$($Matches[2])$($Matches[3])"
+    $value = $Matches[4]
     if (-not $value) { $next++; $value = $typed[$next] }
-    if ($option -eq 'Slots') { $slots = $value } else { $timeout = [string]$value }
+    if ($option -eq 'Full') {
+        $fullReason = ([string]$value).Trim()
+        # From a PowerShell session "--" is consumed, so a missing reason takes the command.
+        if (-not $fullReason -or $fullReason.StartsWith('-') -or $fullReason -match '(^|[\\/])dotnet(\.\w+)?$') {
+            Stop-Usage '--full needs a reason: --full "<why the whole suite must run>"' 2
+        }
+    }
+    elseif ($option -eq 'Slots') { $slots = $value } else { $timeout = [string]$value }
     $next++
 }
 if ($next -lt $typed.Count -and $typed[$next] -eq '--') { $next++ }
-if ($next -ge $typed.Count) { Stop-Usage 'usage: test-slot.ps1 [--light] [-Slots N] [-Timeout <n>[s|m|h]] -- <command> [arguments]' 2 }
+if ($next -ge $typed.Count) { Stop-Usage 'usage: test-slot.ps1 [--light] [-Slots N] [-Timeout <n>[s|m|h]] [--full <reason>] -- <command> [arguments]' 2 }
 $name = $typed[$next]
 $rest = @($typed | Select-Object -Skip ($next + 1))
 
@@ -746,20 +868,44 @@ function Test-SolutionDirectory([string] $Directory) {
     return $projects.Count -ne 1
 }
 
-function Assert-SerializedTest([string[]] $Arguments) {
-    # VSTest CLI options with a separate value: a filter, logger or output name
-    # can look like a project path or an MSBuild switch.
-    $valueOptions = @(
-        '-a', '--arch', '--artifacts-path', '--blame-crash-dump-type', '--blame-hang-dump-type', '--blame-hang-timeout',
-        '-c', '--configuration', '--collect', '-d', '--diag', '-e', '--environment', '-f', '--framework', '--filter',
-        '-l', '--logger', '-o', '--output', '--os', '-p', '--p', '/p', '-property', '--property', '/property',
-        '-r', '--runtime', '--results-directory', '-s', '--settings',
-        '--test-adapter-path', '-v', '--verbosity'
-    )
+# The large suites a "dotnet test" target runs: a project, assembly, solution or
+# a directory that holds one.
+function Get-LargeSuite([string] $Target) {
+    $names = @($Target)
+    if (Test-Path -LiteralPath $Target -PathType Container -ErrorAction SilentlyContinue) {
+        $pattern = if (Test-SolutionDirectory $Target) { '*.sln*' } else { '*.*proj' }
+        $names = @(Get-ChildItem -LiteralPath $Target -Filter $pattern -File -Force -ErrorAction SilentlyContinue |
+            ForEach-Object FullName)
+    }
+    foreach ($name in $names) {
+        $text = if ($name -match '\.sln[fx]?$') {
+            Get-Content -LiteralPath $name -Raw -ErrorAction SilentlyContinue
+        } else { ($name -split '[\\/]')[-1] }
+        [regex]::Matches([string]$text, '(?i)(?<![\w.])Majik\.Core(?:\.Api)?\.Tests(?=\.(?:csproj|dll))') |
+            ForEach-Object Value
+    }
+}
+
+# VSTest CLI options with a separate value: a filter, logger or output name
+# can look like a project path or an MSBuild switch.
+$valueOptions = @(
+    '-a', '--arch', '--artifacts-path', '--blame-crash-dump-type', '--blame-hang-dump-type', '--blame-hang-timeout',
+    '-c', '--configuration', '--collect', '-d', '--diag', '-e', '--environment', '-f', '--framework', '--filter',
+    '-l', '--logger', '-o', '--output', '--os', '-p', '--p', '/p', '-property', '--property', '/property',
+    '-r', '--runtime', '--results-directory', '-s', '--settings',
+    '--test-adapter-path', '-v', '--verbosity'
+)
+
+# Refuses a "dotnet test" that may start several testhosts, or runs a whole large
+# suite without saying why.
+function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
     $explicit = $false
     $solution = $false
     $serial = $false
     $parallel = $false
+    $filtered = $false
+    $listing = $false
+    $targets = @()
     $end = [Array]::IndexOf([object[]]$Arguments, '--')
     if ($end -lt 0) { $end = $Arguments.Count }
     # MSBuild expands these before interpreting an option's value or node count.
@@ -769,6 +915,9 @@ function Assert-SerializedTest([string[]] $Arguments) {
     for ($i = 0; $i -lt $end; $i++) {
         $argument = $Arguments[$i]
         if ($argument -in '-?', '-h', '--help', '/?') { return }
+        if ($argument -eq '--filter' -and $i + 1 -lt $end -and $Arguments[$i + 1]) { $filtered = $true }
+        if ($argument -match '^--filter[:=].') { $filtered = $true; continue }
+        if ($argument -in '-t', '--list-tests') { $listing = $true; continue }
         if ($argument -in $valueOptions) { $i++; continue }
         if ($argument -match '^(?:--?|/)(?:m|maxcpucount)(?::(.*))?$') {
             $nodes = 0
@@ -777,7 +926,8 @@ function Assert-SerializedTest([string[]] $Arguments) {
         }
         if ($argument -match '^--solution(?:[:=].*)?$') {
             $solution = $true
-            if ($argument -eq '--solution') { $i++ }
+            if ($argument -eq '--solution') { $i++; if ($i -lt $end) { $targets += $Arguments[$i] } }
+            else { $targets += $argument -replace '^--solution[:=]' }
             continue
         }
         if ($argument -eq '--project') {
@@ -791,17 +941,31 @@ function Assert-SerializedTest([string[]] $Arguments) {
         }
         if ($argument -match '\.sln[fx]?$') {
             $solution = $true
+            $targets += $argument
         } elseif (Test-Path -LiteralPath $argument -PathType Container -ErrorAction SilentlyContinue) {
             $explicit = $true
+            $targets += $argument
             if (Test-SolutionDirectory $argument) { $solution = $true }
         } elseif ($argument -match '\.(?:[a-z]*proj|dll|exe)$') {
             $explicit = $true
+            $targets += $argument
         }
     }
 
     if (($solution -or (-not $explicit -and (Test-SolutionDirectory '.'))) -and (-not $serial -or $parallel)) {
         Stop-Usage 'dotnet test on a solution requires -m:1 before -- and no conflicting MSBuild parallelism; or name one test project' 2
     }
+
+    if ($filtered -or $listing) { return }
+    if (-not $targets) { $targets = @('.') }
+    $suites = @($targets | ForEach-Object { Get-LargeSuite $_ } | Sort-Object -Unique)
+    if (-not $suites) { return }
+    if ($FullReason) {
+        [Console]::Error.WriteLine("test-slot: full run of $($suites -join ', '), reason: $FullReason")
+        return
+    }
+    Stop-Usage ("without --filter this runs the whole of $($suites -join ' and '). Add --filter `"...`", " +
+        "or for a deliberate full run put --full `"<reason>`" before --") 2
 }
 
 # A light slot is for runs that start no testhost: refuse one that plainly would.
@@ -840,7 +1004,60 @@ $dotnetTest = $false
 if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
     $verbAt = Get-DotnetVerbIndex $rest
     $dotnetTest = $verbAt -ge 0 -and $rest[$verbAt] -eq 'test'
-    if ($dotnetTest) { Assert-SerializedTest @($rest | Select-Object -Skip ($verbAt + 1)) }
+    if ($dotnetTest) { Assert-TestArguments @($rest | Select-Object -Skip ($verbAt + 1)) $fullReason }
+}
+
+# The record's category: a name from this list, never words of the command.
+$suiteNames = 'Core.Tests', 'Core.Api.Tests', 'Bot.Tests', 'Bot.Tests.Integration', 'Server.Tests'
+function Get-Category {
+    if ($light) { return 'light' }
+    if ($rest -contains '--guards-held') { return 'guards' }
+    if ([IO.Path]::GetFileNameWithoutExtension($name) -ne 'dotnet') { return 'other' }
+    $at = Get-DotnetVerbIndex $rest
+    if ($at -lt 0 -or $rest[$at] -notin 'test', 'vstest') { return 'other' }
+    $targets = @()
+    for ($i = $at + 1; $i -lt $rest.Count -and $rest[$i] -ne '--'; $i++) {
+        if ($rest[$i] -in $valueOptions) { $i++; continue }
+        if ($rest[$i] -notmatch '^-') { $targets += $rest[$i] }
+    }
+    # Without a target, dotnet takes what is in the current directory.
+    if (-not $targets) { $targets = @((Get-Location).ProviderPath) }
+    foreach ($target in $targets) {
+        # "." and ".." name a directory, so the name is taken from the full path.
+        # A target that is no usable path keeps the name it was given.
+        $full = $target
+        try { $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($target) } catch { }
+        $leaf = ($full.TrimEnd('\', '/') -split '[\\/]')[-1] -replace '\.(csproj|dll)$'
+        foreach ($suite in $suiteNames) { if ($leaf -eq "Majik.$suite") { return $suite } }
+        if ($leaf -match '\.sln[fx]?$') { return 'solution' }
+        try { if ((Test-Path -LiteralPath $full -PathType Container) -and (Test-SolutionDirectory $full)) { return 'solution' } }
+        catch { }
+    }
+    return 'other-tests'
+}
+
+function Test-Filtered {
+    if ($rest -contains '--guards-held') { return $true }
+    foreach ($argument in $rest) {
+        if ($argument -eq '--') { break }
+        if ($argument -match '^(--|/)(filter|testcasefilter)([:=]|$)') { return $true }
+    }
+    return $false
+}
+
+# A record that cannot be set up is left out; the run goes on.
+function Start-Record {
+    try {
+        $folder = $env:MAJIK_TEST_SLOT_LOG_DIR
+        if (-not $folder -and $env:MAJIK_TEST_SLOT_DIR) { $folder = $env:MAJIK_TEST_SLOT_DIR.TrimEnd('\', '/') + '-times' }
+        if (-not $folder) {
+            $local = [Environment]::GetFolderPath('LocalApplicationData')
+            if (-not $local) { return }
+            $folder = Join-Path $local 'majik\test-slot-times'
+        }
+        $folder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($folder)
+        [MajikTestSlotJob]::Record($folder, (Get-Category), (Test-Filtered))
+    } catch { }
 }
 
 $DefaultLimit = 1800   # seconds
@@ -911,6 +1128,7 @@ try {
         Enter-RunJob $jobName
         $inJob = $true
         Watch-Caller
+        Start-Record
 
         $directory = $env:MAJIK_TEST_SLOT_DIR
         if (-not $directory) {
@@ -922,6 +1140,7 @@ try {
         $prefix = if ($light) { 'light' } else { 'slot' }
         $kind = if ($light) { 'light slot' } else { 'slot' }
         $slot = Wait-Slot $directory ([int]$slots) $prefix $kind
+        [MajikTestSlotJob]::Acquired()
         $record = @{
             pid     = $PID
             since   = [DateTime]::UtcNow.Ticks
@@ -999,6 +1218,8 @@ try {
         $slot.SetLength(0)
         $slot.Dispose()
     }
+    # After the slot is free. A run stopped by the job itself recorded it there.
+    if ($inJob) { [MajikTestSlotJob]::Finish($(if ($finished) { $code } else { 130 })) }
     # Ctrl+C skips "exit $code" below, and the process would then report success.
     if (-not $finished) { $host.SetShouldExit(130) }
 }

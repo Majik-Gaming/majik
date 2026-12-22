@@ -46,6 +46,8 @@ Where a spell may be cast from is judged at 601.2a by `Game/Casting/CastFrom.cs`
 
 `EffectDef.CastFromHandForFree` offers the controller one cast from their current hand during resolution (CR 608.2g). When it follows a draw instruction, the offer includes the drawn cards and stays private to that player. The cast pipeline checks the proposed spell face or the combined mana value of a fused spell (CR 202.3, 601.3e, 702.102). It still requires any additional costs and cost increases.
 
+`EffectDef.MayPutFromHand` is the one typed node for "you may put a (kind of card) from your hand onto the battlefield" while an ability resolves. The kind is a `CostSpellFilter` read from the card in the hand (`PermanentCard` for "a permanent card"), and the optional mana value bound is a `QuantityDef` read once as the instruction begins; a bound of 0 offers cards of mana value 0, lands included (CR 202.3). The card is put, not cast or played. A line that says more about the entry (how it enters, what it was put with, how many) adds a field to this node, never a second node.
+
 A permission is not an alternative cost, though the engine carries some as one, so a way of casting says whether it charges the card's own mana cost: `IAlternativeCost.ChargesItsManaCost`, read from the grant on the card. A card with no mana cost can't be cast a way that does (CR 118.6), and can be cast for an alternative cost, "without paying its mana cost" included (CR 118.6a). `Costs/UnpayableCost` is the one judge, asked at 601.2a, so the offer and the cast agree. A permission to play a card from exile, or a flashback given to one in a graveyard, names which it is with `PermittedCastPrice` (`ExilePlayPermission.Grant`, `Card.GrantRuntimeExileCast`, `Card.GrantRuntimeFlashback`); a graveyard-cast or escape grant takes no price and is the card's mana cost (`Card.GrantRuntimeGraveyardCast`, `GrantRuntimeGraveyardNonOwnerCast`, `GrantRuntimeEscape`). No grant takes a number read off the card: a missing mana cost reads as zero. A card given a flashback at its mana cost and a free one has both, and its caster chooses which (CR 702.34, 601.2b). The madness window, a price of its own, is `Card.GrantMadnessCast` (CR 702.35b).
 
 "You may play that card" from exile (#5890) is one grant, `ExilePlayPermission.Grant` (`GrantUntil` with its duration): a spell is cast for the price it names, a land is played as any land is, in a main phase of its player's own turn with the stack empty and with the turn's land drop (CR 116.2a, 305.1, 305.2); the offer to a client and to a bot is `PlayPermissions.Lands`. A "you may cast" line is the cast half alone. The permission belongs to the player it was given to, whoever controls its source after (CR 109.5, 113.7a), and to the exiled object, so it ends when the card leaves exile (CR 400.7). Its duration is a value of `ExilePlayExpiry`, kept by `ScheduleRevocation` alone and carried into a copy of the game with the other registrations: `EndOfTurn` ("this turn", "until end of turn"; CR 514.2), `EndOfYourNextTurn` (CR 514.2), `UntilYourNextEndStep` (the first End step of the player's that begins after the grant; CR 513.1). A card never counts steps for it, and ends it only by the action `Grant` returned, which takes both halves from that object and player alone. `ExilePlayGrantGuardTests` fails a file that grants the cast half alone for a printed "play" line.
@@ -136,6 +138,14 @@ for the resolution instructions separately. A rules copy retains the
 printed protection (CR 707.10). A grant consumed by the next successful cast
 or paid for during casting applies only to the original spell.
 
+A typed modal spell whose largest number of modes depends on the game ("If you control a
+commander as you cast this spell, you may choose both instead") holds a `ModeLimit`: a condition
+and the most that can be chosen while it does not hold. `AnnounceChoices` judges it once, for the
+caster, as the modes are announced (CR 601.2b, 700.2); `SpellDefinition.MaxModes` stays the printed
+maximum. A spell being cast is no permanent, so the condition is asked with
+`ConditionDef.HoldsFor(player, spell)`. A kind of condition that asks only about players and what
+they control says so with `AsksOnlyPlayers`; any other is refused when the definition is built.
+
 At resolution, `ChosenModes.InPrintedOrder` selects the announced modes that count
 and returns them in printed order (CR 608.2c, 700.2d). The spell program retains the
 announced mode indices, and each occurrence keeps the corresponding target positions
@@ -159,7 +169,7 @@ The cast or activation proposal owns the announced number until it puts its obje
 
 A proposed commander spell contributes its current spell mana value during payment (CR 601.2a–b, 202.3e, 903.3e). The cast proposal supplies the designated object and announced X while its physical zone move is pending. A reversed cast restores the card's contribution from its original zone (CR 732.1).
 
-Typed spell-cast triggers keep the announced mana value from `SpellCastEvent` in each firing (CR 202.3, 601.2i, 603.2). The value includes the announced face and each X. It survives the spell leaving the stack, later casts of the same card, and simulation copies. The cast-specific read distinguishes a zero mana value from a firing for another event. A controller cast trigger can listen from any legal origin, or use `SpellCastFromHand` when its frame requires a hand cast.
+Typed spell-cast triggers keep the announced mana value from `SpellCastEvent` in each firing (CR 202.3, 601.2i, 603.2). The value includes the announced face and each X. It survives the spell leaving the stack, later casts of the same card, and simulation copies. The cast-specific read distinguishes a zero mana value from a firing for another event. A controller cast trigger can listen from any legal origin, or use `SpellCastFromHand` when its frame requires a hand cast. The `cast-mana-value-bounce` trigger partition pairs that unfiltered cast with an optional opposing nonland permanent target capped at the value, returned to its owner's hand (CR 400.3, 608.2b).
 
 A target bounded by that value compares the permanent's current mana value with the firing's captured value (CR 202.3, 603.3d, 608.2b). Mode availability, the target prompt, retargeting and resolution make the same comparison. A permanent that changes type, control or mana value is checked again against the announced requirement.
 
@@ -594,6 +604,8 @@ A battlefield-to-graveyard self-return trigger keeps the source's departing refe
 A card definition's triggered ability is `TriggeredAbilityDef(TriggerDef when, EffectDef effect, targets)` (CR 603.1). The `TriggerDef` cases are the printed conditions (it enters, it attacks, it deals combat damage to an opponent, your creatures deal combat damage to a player, one of your steps begins); a new condition adds a case there, not a factory. A target phrase bounded by "mana value X or less" uses `Selector.Described(phrase, QuantityDef)`, which counts X as the target is chosen and again as the ability resolves (CR 601.2c, 603.3d, 608.2b). A delayed triggered ability that waits only for the rest of the turn sets `ExpiresAtCleanup` (CR 603.7b).
 
 A self-entry or declared-attack goad trigger announces one unrestricted creature target through the trigger drain (CR 115, 603.3d). After the target recheck, the typed goad effect applies that slot through the game's shared goad designation until the firing controller's next turn (CR 608.2b, 701.15). A creature entering attacking has an entry, but makes no attack declaration (CR 508.4).
+
+"Whenever a goaded creature attacks" is `TriggerDef.ObjectAttacks` for any player's creature that is goaded as it is declared: one firing for each, never re-asked at resolution (CR 508.3a, 603.2c, 701.15). "It deals N damage to its controller" uses that creature as the dealer and reads its controller as the ability resolves, or its last known controller (`Affected.TriggeringPermanentController`, CR 608.2h).
 
 A Vehicle's attack trigger can announce one target, create a cohort, then deal damage from a live subtype count. The sole target must still be legal before either instruction runs. The entry batch completes before the damage instruction counts the firing controller's permanents (CR 603.3d, 608.2b–c, 608.2h).
 

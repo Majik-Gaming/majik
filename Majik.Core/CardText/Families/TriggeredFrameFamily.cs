@@ -125,7 +125,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var session = Grammar.Engine.Start(phrase.Card);
         if (session.Read<TriggerDef>(NodeKind.Trigger, new Phrase(head, phrase.Card)) is not { } trigger) return null;
         // An unfiltered controller cast needs a whole-line partition with its own proof.
-        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null }) return null;
+        if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
+            return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
             return (tokens, []);
@@ -147,7 +148,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         {
             if (grouped.To != TriggerPlayer.APlayer || word is not null || condition is not null
                 || effect != GroupedDamageHandEntryPartition.Instruction) return null;
-            return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
+            return (new TriggeredAbilityDef(trigger,
+                new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())), []);
         }
         if (effect == OwnedCommanderEntryPartition.Instruction)
         {
@@ -237,6 +239,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
+            ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)
             ?? (node.Effect is EffectDef.GainControl control
                 ? control.Duration is null ? DeathGainControlPartition.Render(node, renderer)
                     : ExpendArtifactControlPartition.Render(node, renderer)

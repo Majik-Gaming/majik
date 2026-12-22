@@ -83,6 +83,7 @@ public sealed record SpellDef : IDefinitionData
             EffectFactory: Effects,
             ModeIntents: [.. modal.Modes.Select(mode => mode.Effect.Intent)],
             MinModes: modal.Min,
-            MaxModes: modal.Max);
+            MaxModes: modal.Max)
+            { ModeLimit = modal.Limit };
     }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hammerhead Tyrant	hash	880838eaa56d2a12	
+Hammerhead Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Dragon 6/6
+Hammerhead Tyrant	1	family:combat-keyword(flying)	Flying
+Hammerhead Tyrant	2	family:triggered(cast-mana-value-bounce;Whenever you cast a spell^ return up to one target nonland permanent an opponent controls with mana value less than or equal to that spell's mana value to its owner's hand.)	Whenever you cast a spell, return up to one target nonland permanent an opponent controls with mana value less than or equal to that spell's mana value to its owner's hand.

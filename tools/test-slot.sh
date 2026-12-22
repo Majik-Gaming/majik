@@ -4,6 +4,8 @@
 #   tools/test-slot.sh --light [-Timeout ...] -- tools/<name>.tests.sh
 # --light is for a run that starts no testhost: its own class of slots (#6286).
 # A mutation loop calls this once for each mutant, never once around the loop.
+# A Core or Api test run without --filter is refused unless the whole run is
+# deliberate: tools/test-slot.sh --full "<reason>" -- dotnet test ...
 #
 #   tools/test-slot.sh [-Slots N] [-Timeout ...] --guards [--no-build] [--project <Name>]... [--shard <name>] [dotnet args, e.g. -c Release]
 # CI runs it on every pull request head and merge queue entry (ci.yml, the
@@ -50,8 +52,8 @@ if [[ $unslotted && $light ]]; then
     # The wrapper's own options go; what is left is the command.
     while (($#)); do
         case ${1,,} in
-            --light | -light | -slots:* | -timeout:*) shift ;;
-            -slots | -timeout) if (($# < 2)); then break; fi; shift 2 ;;
+            --light | -light | -slots:* | -timeout:* | -full:* | --full:*) shift ;;
+            -slots | -timeout | -full | --full) if (($# < 2)); then break; fi; shift 2 ;;
             --) shift; break ;;
             *) break ;;
         esac

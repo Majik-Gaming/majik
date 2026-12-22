@@ -8,8 +8,9 @@ The test projects, the commands, the harness and the rules for tests. The rules 
 dotnet build Majik.sln
 tools/test-slot.sh --guards                # every guard and inventory test; CI runs it in legs, locally to diagnose
 tools/test-slot.sh --guards --project Majik.Core.Api.Tests --shard families   # one CI leg
-tools/test-slot.sh -- dotnet test Majik.sln -m:1
-tools/test-slot.sh -- dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj
+tools/test-slot.sh --full "why every test must run here" -- dotnet test Majik.sln -m:1
+tools/test-slot.sh --full "why every test must run here" -- dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj
+tools/test-slot.sh -- dotnet test Majik.Bot.Tests
 tools/test-slot.sh -- dotnet test Majik.Core.Tests --filter "FullyQualifiedName~StateBasedActionsTests.LegendRule"
 tools/test-slot.sh -- dotnet test Majik.Core.Tests --filter "FullyQualifiedName=Majik.Core.Tests.Rules.LegendRuleTests.LegendRule_AppliesOnlyToCreaturesAndPlaneswalkers"
 
@@ -82,6 +83,16 @@ A wrapped run ends everything it started, and stops when the shell that called i
 
 On Windows, either wrapper runs a `.sh` command with Git Bash and returns the script's exit code. Git for Windows must be on `PATH`.
 
+### Whole runs of the large suites
+
+A `dotnet test` without `--filter` that would run all of `Majik.Core.Tests` or `Majik.Core.Api.Tests` is refused with exit **2** before it joins the slot queue: an accidental full run holds a shared slot for a long time. This covers a project, its directory or assembly, a solution or solution filter that lists one, and the current directory when no input is named. CI is the full run, so a local one is for diagnosis. A deliberate one gives its reason before `--`, and the wrapper prints it on stderr:
+
+```bash
+tools/test-slot.sh --full "guards-api leg fails only as a whole suite" -- dotnet test Majik.Core.Api.Tests --no-build
+```
+
+In PowerShell, `tools/test-slot.ps1` takes `--full "<reason>"` or `-Full:"<reason>"`. An empty reason is refused. Filtered runs, `--list-tests`, `--guards` and its shards, and the other test projects need nothing. The filter must be `dotnet test`'s own `--filter`: one in a run settings file or after `--` is not read. `dotnet vstest` and a `dotnet test` handed to a shell are not checked. A checkout whose wrapper has no `--full` fails on the option; merge `main` into it.
+
 ### Light runs
 
 A run that starts no `testhost` (the `pr-shepherd` and `pr-refresh` suites, script self-tests) takes `--light` (#6286). Light slots are a second class with their own count (4; `-Slots` or `MAJIK_TEST_SLOTS_LIGHT`), so a light run never leaves fewer slots for `dotnet test`, and both wrappers share them as they share the normal ones. The limit of 3 test runs is unchanged, and `--light` does not get round it:
@@ -118,6 +129,19 @@ A run may hold its slot for **30 minutes**; `--guards` may hold its one slot for
 `dotnet test` through the wrapper also gets `--blame-hang` with a third of the limit (10 minutes by default, 20 under `--guards`) and a mini dump, unless you pass your own `--blame-hang` options. When no test finishes for that long, the run fails and the project's `TestResults/` folder (git-ignored) keeps a `Sequence_*.xml` that names the tests that were running and the dump of where they stopped. A dump can be large: delete it when you are done.
 
 A waiting run's message marks any slot held longer than its limit (`[held 97 min, over ...]`). A wrapper from a checkout without the limit enforces none, so it can show there: merge `main` into that checkout.
+
+### Wait and run times
+
+The wrapper keeps a local record, so that slow test commands can be split into time spent waiting for a slot and time spent running. A call that takes a slot, or is stopped while it waits for one, adds one line of JSON: the UTC time it started to wait, `waitMs`, `runMs` (`null` if it never got a slot; it covers the whole command, with any build and test discovery, not the build `--guards` does before it queues), `category`, `filter` (whether a test filter was given) and `exit`. The category is one of a fixed list: a test project's name without `Majik.` (`Core.Tests`, `Core.Api.Tests`, `Bot.Tests`, `Bot.Tests.Integration`, `Server.Tests`), `solution`, `other-tests`, `guards`, `light` or `other`. A line holds no path, argument or name. Nested calls, refused calls (exit 2 or 127 before queueing), a wrapper killed from outside and the Linux runner leave no line.
+
+The record is in a per-user local folder (`majik\test-slot-times` under the local application data folder; `MAJIK_TEST_SLOT_LOG_DIR` names another): `times.jsonl` and one older `times.1.jsonl`, at most 2 MiB each. Writing it never changes a run's output or exit code; a locked, full or missing folder costs the line and at most a few seconds. A checkout whose wrapper predates the record adds nothing to it.
+
+```bash
+pwsh -NoProfile -File tools/test-slot-times.ps1                                    # everything kept
+pwsh -NoProfile -File tools/test-slot-times.ps1 -From 2026-12-21 -To 2026-12-21    # a range of UTC days, inclusive
+```
+
+For each category it prints the number of runs, how many never got a slot, were filtered, failed or hit the time limit, and the total, median and 90th percentile of wait and run seconds. The `all but light` line and the share of time spent waiting leave light runs out: they wait for slots of their own.
 
 ## Test rules
 
