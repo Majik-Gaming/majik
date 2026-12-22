@@ -147,6 +147,12 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Whenever this creature blocks, you may have it fight Fixture Warden, the Hungry.")]
     [InlineData("Whenever this creature dies, you may have it fight Fixture Warden, the Hungry.")]
     [InlineData("Whenever this creature attacks, you may have it fight Fixture Warden, the Hungry and draw a card.")]
+    [InlineData("Whenever another creature attacks, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever a creature you control enters, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature deals combat damage to a player, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature becomes blocked, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("Whenever this creature attacks and isn't blocked, you may have it fight Fixture Warden, the Hungry.")]
+    [InlineData("At the beginning of your upkeep, you may have it fight Fixture Warden, the Hungry.")]
     public void ANearMissOfTheGranterFightIsUnread(string quote) => ReadGranter(quote).Should().BeNull();
 
     // CR 201.5a: these quotes name their granter in a way no phrase reads. The attached lines have no family.

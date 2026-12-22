@@ -583,8 +583,10 @@ public sealed class GrothamaInAGameTests
             Assert.Equal(end, End(replay));
         }
 
+        // The fingerprint names each card by its id, so every build of the position takes the same ids.
         static LiveTable Position()
         {
+            using var ids = DeterministicIdScope.Push(new DeterministicIdSource(313));
             var table = LiveTable.Create(new Seat(Battlefield: ["Grizzly Bears", Grothama]), new Seat(Battlefield: [Grothama]));
             table.KeepOpeningHands = true;
             return table;
