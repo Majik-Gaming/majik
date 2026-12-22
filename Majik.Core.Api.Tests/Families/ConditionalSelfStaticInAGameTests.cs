@@ -37,6 +37,8 @@ public sealed class ConditionalSelfStaticInAGameTests
     private const string Lieutenant = "Lieutenant — As long as you control your commander, this creature gets +2/+2 and has flying"
         + " and \"Whenever this creature deals combat damage to a player, draw a card.\"";
 
+    private const string Dies = "As long as you control your commander, this creature has \"When this creature dies, draw a card.\"";
+
     private static readonly ConditionalSelfStaticFamily Family = new();
 
     /// <summary>A 3/5 whose one line is <paramref name="line"/>, built from the family's reading of it.</summary>
@@ -255,6 +257,94 @@ public sealed class ConditionalSelfStaticInAGameTests
         game.Alice.Zones.Hand.Count.Should().Be(hand);
     }
 
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ADeathAbilityLooksBackWhenTheCommanderDiesInTheSameEvent(bool commanderFirst)
+    {
+        using var game = Commanders();
+        var card = Fixture(game, game.Alice, Dies);
+        var commander = game.Place(game.Alice, Commander(game, game.Alice));
+        game.Script(game.Alice).QueueYesNo(false);
+        var hand = game.Alice.Zones.Hand.Count;
+        using var scope = game.Game.EnterScope();
+
+        game.Services.Zones.MoveCardsTo(commanderFirst
+            ? [new(commander, ZoneType.Graveyard), new(card, ZoneType.Graveyard)]
+            : [new(card, ZoneType.Graveyard), new(commander, ZoneType.Graveyard)]);
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.Count.Should().Be(hand + 1, "it had the ability just before the event (CR 603.10a)");
+    }
+
+    [Fact]
+    public async Task ADeathAfterTheCommanderHasLeftDrawsNothing()
+    {
+        using var game = Commanders();
+        var card = Fixture(game, game.Alice, Dies);
+        var commander = game.Place(game.Alice, Commander(game, game.Alice));
+        game.Script(game.Alice).QueueYesNo(false);
+        var hand = game.Alice.Zones.Hand.Count;
+
+        game.Leave(commander, ZoneType.Exile);
+        game.Leave(card, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.Count.Should().Be(hand);
+    }
+
+    [Fact]
+    public async Task TheAbilityChangesHandsWhileTheConditionStaysTrue()
+    {
+        using var game = Commanders();
+        var card = Fixture(game, game.Alice, Lieutenant);
+        game.Place(game.Alice, Commander(game, game.Alice));
+        game.Place(game.Bob, Commander(game, game.Bob));
+        game.Services.Effects.Register(ControlEffects.Gain(card, game.Bob));
+        ExpectHeld(card, true);
+        var hand = game.Alice.Zones.Hand.Count;
+
+        (await Hits(game, card, game.Alice)).Should().Be(1, "Bob draws (CR 113.8)");
+        game.Alice.Zones.Hand.Count.Should().Be(hand);
+    }
+
+    [Fact]
+    public void AFaceDownCommanderCountsAndACopyOfItDoesNot()
+    {
+        using var game = Commanders();
+        var card = Fixture(game, game.Alice, Lieutenant);
+        var commander = (Permanent)game.Place(game.Alice, Commander(game, game.Alice));
+        using var scope = game.Game.EnterScope();
+        var copy = TokenFactory.CreateCopies(commander, game.Alice, 1, game.Services.Zones).Single();
+        commander.MarkFaceDown();
+        ExpectHeld(card, true, "being a commander is no characteristic (CR 903.3, 708.2)");
+
+        game.Leave(commander, ZoneType.Exile);
+        copy.Zone.Should().Be(ZoneType.Battlefield);
+        ExpectHeld(card, false, "a copy of a commander is not one (CR 707.2, 903.3)");
+    }
+
+    [Fact]
+    public void AForkFiresItsOwnAbilityAndLosesItAlone()
+    {
+        using var game = Commanders();
+        var card = Fixture(game, game.Alice, Lieutenant);
+        var commander = game.Place(game.Alice, Commander(game, game.Alice));
+        using var scope = game.Game.EnterScope();
+        var fork = Core.Simulation.GameStateCloner.Clone(game.Players);
+        var other = fork.Players[0].Game!;
+        var copy = (Permanent)fork.CardMap[card.InstanceId];
+        using (other.EnterScope())
+        {
+            DamageFunnel.Deal(fork.Players[1], 1, copy, combat: true, events: other.Services.EventBus);
+            other.Services.Triggers.PendingCount.Should().Be(1);
+            other.Services.Zones.MoveCard((Card)fork.CardMap[commander.InstanceId], ZoneType.Battlefield, ZoneType.Exile);
+            ExpectHeld(copy, false);
+        }
+        game.Services.Triggers.PendingCount.Should().Be(0);
+        ExpectHeld(card, true);
+    }
+
     [Fact]
     public async Task TheGrantedDrawReplaysFromTheCombatStack()
     {
@@ -361,8 +451,17 @@ public sealed class ConditionalSelfStaticInAGameTests
     [InlineData("As long as you control your commander, this creature has \"Whenever nothing reads this, draw.\"")]
     [InlineData("As long as you control your commander, this creature gets +2/+2 and has \"Whenever this creature attacks, draw a card.\""
         + " and \"Whenever this creature blocks, draw a card.\"")]
-    public void ALineItCannotCarryIsUnread(string text) =>
-        Family.Read(new CardEntity { Name = "Fixture Lieutenant", TypeLine = "Creature" }, text).Should().BeNull();
+    [InlineData("As long as you control a legendary creature, this creature has trample.")]
+    [InlineData("As long as you control another legendary creature, this creature has trample.")]
+    [InlineData("Max speed — This creature gets +2/+2 as long as it's enchanted.")]
+    [InlineData("Boast — This creature gets +2/+2 as long as it's enchanted.")]
+    [InlineData("I — This creature gets +2/+2 as long as it's enchanted.")]
+    public void ALineItCannotCarryIsUnread(string text)
+    {
+        // The line has to be the card's own: any other text is unread whatever it says.
+        var row = new CardEntity { Name = "Fixture Lieutenant", TypeLine = "Creature", OracleText = text };
+        Family.Read(row, PrintedLines.Of(row)[1]).Should().BeNull();
+    }
 
     [Theory]
     [InlineData("As long as you control your commander, this creature gets +2/+2 and has flying.", "first;+2/+2;flying;you control your commander;")]

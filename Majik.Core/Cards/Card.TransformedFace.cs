@@ -117,7 +117,10 @@ public partial class Card
 
     internal bool HasAttachedAbility(IAbility ability)
     {
-        if (this is Permanent { ActiveEffects: { } effects } permanent) effects.SyncSelfAbilityGrants(permanent);
+        // No grant supplies a printed static ability's marker, so asking for one needs no grant's condition read again:
+        // every layer pass asks it of every static ability on the battlefield.
+        if (ability is not FrameBuildContext.StaticAbility && this is Permanent { ActiveEffects: { } effects } permanent)
+            effects.SyncSelfAbilityGrants(permanent);
         return _abilities.Contains(ability) && IsOnUpFace(ability);
     }
 

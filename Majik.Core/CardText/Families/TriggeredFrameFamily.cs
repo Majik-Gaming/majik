@@ -84,7 +84,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         return result.Node;
     }
 
-    private static bool IsRestrictingWord(string word) => word == SpeedRules.MaxSpeed || word == BoastAbility.Keyword
+    /// <summary>The word before a dash is a keyword that says when the ability works or is used, not an ability word or a
+    /// flavor word (CR 207.2c, 207.2d): a line read without it would lose that.</summary>
+    internal static bool IsRestrictingWord(string word) => word == SpeedRules.MaxSpeed || word == BoastAbility.Keyword
         || (!ActivatedFrameFamily.IsAbilityWord(word) && KeywordNames.TryCanonical(word, out _));
 
     private const string IfWord = "if ";

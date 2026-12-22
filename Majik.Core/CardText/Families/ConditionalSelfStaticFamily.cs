@@ -14,7 +14,8 @@ namespace Majik.Core.CardText.Families;
 /// condition last, "This creature gets +1/+1 as long as C.". The subject is the card's own name or "this creature". It
 /// gives a change of power and toughness with a sign on each number, keywords that work from their marker alone, at most
 /// one quoted triggered ability read against the card itself (the card is its bearer), or a combination as printed. An
-/// ability word before the line has no rules meaning (CR 207.2c); it is kept and printed back.
+/// ability word before the line has no rules meaning (CR 207.2c); it is kept and printed back. A keyword before a dash
+/// ("Max speed") does have one, and its line is not read.
 /// <para>The condition is one of the printed conditions (<see cref="ConditionDef"/>) as the selector of the source
 /// (<see cref="Selector.SourceMatching"/>): the layers ask it as the first part applies (CR 613.6) and the ability stays
 /// while it is false (CR 611.3a). Left unread: any other subject, a condition only a live activation can judge, one about
@@ -98,6 +99,7 @@ public sealed partial class ConditionalSelfStaticFamily : WholeLineFamily, IAbil
         if (card is null || !text.Contains(AsLongAs[3..], StringComparison.OrdinalIgnoreCase) || !CanRead(card)) return null;
         var bare = LineText.Bare(text);
         var word = AbilityWord().Match(bare) is { Success: true } labelled ? labelled.Groups["word"].Value : null;
+        if (word is not null && TriggeredFrameFamily.IsRestrictingWord(word)) return null;
         var line = word is null ? bare : bare[(word.Length + WordDash.Length)..];
         var reading = line.StartsWith(AsLongAs, StringComparison.Ordinal) ? ReadConditionFirst(line, card) : ReadConditionLast(line, card);
         if (reading is null) return null;
