@@ -41,17 +41,18 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
     {
         ["Broodcaller Scourge"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Chaos Warp"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Esika's Chariot"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
         ["Kodama of the East Tree"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Matter Reshaper"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Sheltered by Ghosts"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Tameshi, Reality Architect"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Will of the Temur"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
     };
 
     /// <summary>Playable cards the text search names although no Saga can take their route, and why.</summary>
     private static readonly IReadOnlyDictionary<string, string> HarmlessText = new Dictionary<string, string>
     {
         ["Boseiju, Who Endures"] = "destroys an enchantment, but puts only a land card onto the battlefield",
-        ["Esika's Chariot"] = "copies a token, by the awaited copy effect; no playable card makes a token of a noncreature enchantment",
     };
 
     [Fact]

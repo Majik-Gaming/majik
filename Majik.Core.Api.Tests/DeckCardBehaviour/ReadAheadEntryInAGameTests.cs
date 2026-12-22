@@ -195,6 +195,38 @@ public sealed class ReadAheadEntryInAGameTests
         asked.Should().Equal([table.Alice.Id]);
     }
 
+    /// <summary>CR 614.12, 702.155a, 707.2. Will of the Temur makes a token copy of another player's Saga, and Esika's
+    /// Chariot copies that token as it attacks: the player who makes each token chooses its chapter.</summary>
+    [Fact]
+    public async Task ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter()
+    {
+        var table = LiveTable.Create(
+            new Seat(Hand: ["Will of the Temur"],
+                Battlefield: ["Esika's Chariot", "Colossal Dreadmaw", .. Enumerable.Repeat("Island", 6)]),
+            new Seat(Battlefield: [War]));
+        var chariot = (Permanent)table.In(table.Alice, ZoneType.Battlefield, "Esika's Chariot");
+        var war = (Permanent)table.In(table.Bob, ZoneType.Battlefield, War);
+        table.PreferTargets.AddRange([war.InstanceId, table.In(table.Alice, ZoneType.Battlefield, "Colossal Dreadmaw").InstanceId]);
+        table.Attack.Add(chariot.InstanceId);
+        var asked = new List<Guid>();
+        table.Observe = p =>
+        {
+            var chapter = p.Label?.Contains("Read ahead", StringComparison.Ordinal) == true;
+            if (chapter) asked.Add(p.PlayerId);
+            table.ModeAnswer = chapter && asked.Count == 1 ? 1 : 0;
+        };
+
+        await table.RunAsync(table.InMain(() => Cast(table, "Will of the Temur"),
+            () => new ActivateAbilityCommand(chariot.InstanceId, chariot.Abilities.OfType<ActivatedAbility>()
+                .Single(a => a.Label?.StartsWith("Crew ", StringComparison.Ordinal) == true).Id)));
+
+        table.Problems.Should().BeEmpty();
+        asked.Should().Equal(table.Alice.Id, table.Alice.Id);
+        table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
+            .Where(p => p.IsToken && p.SagaState is not null).Select(p => p.SagaState!.LoreCounters)
+            .Should().BeEquivalentTo([2, 1], "II was chosen for the first token and I for its copy");
+    }
+
     /// <summary>CR 101.4, 610.3, 614.12, 702.155a. One sweep ends both exiles, so the Sagas of two players come
     /// back in one event: each player is asked for their own Saga, in turn order, whatever was exiled first.</summary>
     [Theory]
