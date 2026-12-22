@@ -16,7 +16,9 @@ namespace Majik.Core.Mana;
 /// mana from any spell or ability the sentence does not name.
 /// <para>
 /// Read: "to cast &lt;spells&gt;" and "to activate abilities of &lt;sources&gt;" (either
-/// order, joined by "or"), where a spell or source is described by card types,
+/// order, joined by "or"). "Abilities of &lt;kind&gt;" means abilities of permanents
+/// of that kind (CR 109.2); "abilities of &lt;kind&gt; sources" reaches the source
+/// in any zone. Here a spell or source is described by card types,
 /// subtypes, "legendary", "colorless", "multicolored", "noncreature", "of the
 /// chosen type", "with mana value N or greater" and "with {X} in its mana cost".
 /// Anything else (cast from a zone, kicked, foretell, face up, "pay a cost that
@@ -58,6 +60,9 @@ public static class PrintedSpendRestriction
         @"^activate\s+(?:an\s+ability|abilities)(?:\s+of\s+(?<sources>.+))?$",
         RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
+    private static readonly Regex NamesSources = new(
+        @"\bsources?$", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
+
     /// <summary>Whether <paramref name="line"/> carries a "Spend this mana only"
     /// sentence.</summary>
     public static bool IsRestricted(string? line) => line is not null && Sentence.IsMatch(line);
@@ -82,7 +87,7 @@ public static class PrintedSpendRestriction
             return new Printed(SpendRestriction.ForCreatureSpell(CostSpellFilter.CreatureOfSubtype(subtype)), false);
 
         var spellTests = new List<Func<Majik.Core.Spells.ISpell, bool>>();
-        var abilityTests = new List<Func<ICard?, bool>>();
+        var abilityTests = new List<Func<ManaSpendContext, bool>>();
         var description = new List<string>();
         foreach (var clause in ClauseSplit.Split(body))
         {
@@ -117,7 +122,7 @@ public static class PrintedSpendRestriction
         var restriction = new SpendRestriction(
             string.Join(" or ", description),
             spell => spells.Any(t => t(spell)),
-            abilities.Length == 0 ? null : ctx => abilities.Any(t => t(ctx.AbilitySource)));
+            abilities.Length == 0 ? null : ctx => abilities.Any(t => t(ctx)));
         return new Printed(restriction, m.Groups["uncounterable"].Success);
     }
 
@@ -212,9 +217,12 @@ public static class PrintedSpendRestriction
 
     // "creatures", "creature sources", "a creature source of the chosen type",
     // "land sources", "colorless Eldrazi", "an artifact source".
-    private static List<Func<ICard?, bool>>? SourceAlternatives(string phrase, ICard source)
+    private static List<Func<ManaSpendContext, bool>>? SourceAlternatives(string phrase, ICard source)
     {
-        var result = new List<Func<ICard?, bool>>();
+        // CR 109.2 — without "source(s)" the description names a permanent. The
+        // closing word covers every alternative: "creature or land sources".
+        var anyZone = NamesSources.IsMatch(OfTheChosenType.Replace(phrase, string.Empty));
+        var result = new List<Func<ManaSpendContext, bool>>();
         foreach (var part in AlternativeSplit.Split(phrase).Select(p => p.Trim()).Where(p => p.Length > 0))
         {
             var tests = new List<Func<ICard, bool>>();
@@ -233,7 +241,8 @@ public static class PrintedSpendRestriction
                 if (Characteristic(token) is not { } test) return null;
                 tests.Add(test);
             }
-            result.Add(card => card is not null && tests.All(t => t(card)));
+            result.Add(spend => (anyZone || spend.AbilitySourceIsPermanent)
+                && spend.AbilitySource is { } card && tests.All(t => t(card)));
         }
         return result.Count == 0 ? null : result;
     }

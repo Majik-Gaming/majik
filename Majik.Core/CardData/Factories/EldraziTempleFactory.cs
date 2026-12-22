@@ -86,12 +86,13 @@ public static class EldraziTempleFactory
         // CR 106.4 — "Spend this mana only to cast Eldrazi spells or activate
         // abilities of Eldrazi." Both halves now enforced: the spell predicate
         // (Eldrazi-subtype spell) rides ManaPaymentResolver; the ability
-        // predicate (the activated ability's source is an Eldrazi) rides the
-        // ability-cost spend context.
+        // predicate (the ability is one of an Eldrazi permanent, CR 109.2: not
+        // of a card in a hand or graveyard) rides the ability-cost spend
+        // context.
         var eldraziRestriction = new SpendRestriction(
             "Eldrazi spell or ability",
             spell => spell.Card.HasSubtype(CardSubtype.Eldrazi),
-            ctx => ctx.SourceHasSubtype(CardSubtype.Eldrazi));
+            ctx => ctx.AbilitySourceIsPermanent && ctx.SourceHasSubtype(CardSubtype.Eldrazi));
 
         land.AddAbility(new ManaAbility(
             land, owner, ManaCost.Parse("CC"),
