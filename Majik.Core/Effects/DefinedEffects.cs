@@ -260,6 +260,11 @@ public sealed class DefinedEffect : ContinuousEffect, IDefinedEffect
     /// null for any other.</summary>
     internal RuleBinding? Rule { get; init; }
 
+    /// <summary>What the public log says of this effect, when its source's name alone would not say it.</summary>
+    internal string? Summary { get; init; }
+
+    public override string Description => Summary ?? base.Description;
+
     public override bool ChangesCharacteristics => _layer != Layer.Rules;
 
     /// <summary>What the effect does.</summary>

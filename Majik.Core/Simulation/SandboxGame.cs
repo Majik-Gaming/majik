@@ -193,6 +193,9 @@ public sealed class SandboxGame
     /// copy was made in the declare blockers step and has the source game's
     /// combat, so the resumed turn enters combat PAST the declaration (CR 509,
     /// the blocker ask). False runs the combat phase from its beginning.</para>
+    ///
+    /// <para><paramref name="combatBegun"/>: the copy was made inside a combat phase, so the beginning of combat step
+    /// has begun there and is not announced again.</para>
     /// </summary>
     public Task<GameDriver.GameResult> ResumeAsync(
         PhaseStateType resumePhase,
@@ -200,6 +203,7 @@ public sealed class SandboxGame
         int turnNumber,
         int maxTurns,
         CancellationToken ct = default,
-        bool attackersDeclared = false)
-        => Driver.ResumeGameAsync(resumePhase, activePlayer, turnNumber, maxTurns, ct, attackersDeclared);
+        bool attackersDeclared = false,
+        bool combatBegun = false)
+        => Driver.ResumeGameAsync(resumePhase, activePlayer, turnNumber, maxTurns, ct, attackersDeclared, combatBegun);
 }

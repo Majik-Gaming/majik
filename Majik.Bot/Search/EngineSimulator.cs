@@ -401,7 +401,9 @@ public sealed class EngineSimulator : ISearchSimulator
                 maxTurns: root.TurnNumber + 100, // Advance stops at the first non-pass decision.
                 ct: cts.Token,
                 // Root block search resumes combat with the attackers already declared.
-                attackersDeclared: root.AttackersDeclared);
+                attackersDeclared: root.AttackersDeclared,
+                // A search rooted in a combat phase was asked inside it: its beginning has happened.
+                combatBegun: root.Phase == PhaseStateType.Combat);
             pendingRun = run;
 
             // Drain pass-only priority windows until a substantive decision or game over.
@@ -492,7 +494,8 @@ public sealed class EngineSimulator : ISearchSimulator
             ct: CancellationToken.None,
             // Root block search: same pre-declared-attack resume as Advance so
             // a rollout launched from a block root plays the SAME combat.
-            attackersDeclared: root.AttackersDeclared);
+            attackersDeclared: root.AttackersDeclared,
+            combatBegun: root.Phase == PhaseStateType.Combat);
 
         // Synchronously wait — this is intentional (MCTS rollouts are
         // inherently sequential within a simulation). The run always terminates
