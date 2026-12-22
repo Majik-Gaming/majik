@@ -19,6 +19,11 @@ public static class TotalCostPaymentPolicy
     {
         ArgumentNullException.ThrowIfNull(request);
         answer = Array.Empty<object>();
+        if (request.HarmonizeAnswer is { } harmonize)
+        {
+            answer = harmonize;
+            return true;
+        }
         if (request.PaysPartOfTotal is not { } hint || !request.Intent.HasAny(BotIntent.TotalCostPayment)) return false;
 
         answer = hint.Recommended.Take(Math.Max(0, request.Max)).Cast<object>().ToList();

@@ -313,6 +313,8 @@ public static class CostReduction
         Player? activePlayer = null)
     {
         ArgumentNullException.ThrowIfNull(canPay);
+        // CR 601.2f — a cost that reduces the total pays for that much more X.
+        if (additional is not null) upTo += additional.OfType<IReducesTotalCost>().Sum(cost => Math.Max(0, cost.ReductionAmount));
         for (var x = Math.Max(0, upTo); x >= 0; x--)
             if (IsXAllowed(card, caster, x, alternative)
                 && canPay(TotalCost(card, caster, allPlayers, alternative, additional, xValue: x, activePlayer: activePlayer))) return x;

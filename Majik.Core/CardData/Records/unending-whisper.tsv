@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unending Whisper	hash	390709f859528b54	
+Unending Whisper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Unending Whisper	1	family:draw-cards(1)	Draw a card.
+Unending Whisper	2	family:harmonize-keyword({5}{U})	Harmonize {5}{U}

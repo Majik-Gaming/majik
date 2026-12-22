@@ -159,8 +159,9 @@ internal sealed class BecomeCast : ICastStage
         if (card is Card concreteForSpent) concreteForSpent.SetManaSpent(spent);
 
         // CR 702.34a / 702.133a — flashback (and jump-start, which casts with a
-        // FlashbackAlternativeCost) exiles the card on any exit from the stack.
-        if (alternativeCost is FlashbackAlternativeCost)
+        // FlashbackAlternativeCost) exiles the card on any exit from the stack;
+        // so does harmonize (CR 702.180a).
+        if (alternativeCost is FlashbackAlternativeCost or HarmonizeAlternativeCost)
         {
             spell.ExileWhenLeavesStack = true;
         }

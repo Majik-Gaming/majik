@@ -58,7 +58,6 @@ public class MissingCastWaysAreRefusedTests
     [InlineData("Abundant Maw", "Emerge", 4859)]
     [InlineData("Augury Raven", "Foretell", 4859)]
     [InlineData("Brotherhood Ambushers", "Freerunning", 4859)]
-    [InlineData("Mammoth Bellow", "Harmonize", 4859)]
     [InlineData("Radical Idea", "Jump-start", 4859)]
     [InlineData("Raging Goblinoids", "Mayhem", 4859)]
     [InlineData("Aerie Bowmasters", "Megamorph", 4859)]

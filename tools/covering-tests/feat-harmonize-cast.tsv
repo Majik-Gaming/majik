@@ -1,0 +1,6 @@
+Majik.Core/Game/Casting/HarmonizeChoice.cs	Majik.Core.Api.Tests	class	HarmonizeInAGameTests	-	CR 702.180: offer, creature tap, payment and exile in real games
+Majik.Core/Costs/HarmonizeTapCost.cs	Majik.Core.Api.Tests	class	HarmonizeInAGameTests	-	CR 702.180: offer, creature tap, payment and exile in real games
+Majik.Core/Costs/HarmonizeAlternativeCost.cs	Majik.Core.Api.Tests	class	HarmonizeInAGameTests	-	CR 702.180: offer, creature tap, payment and exile in real games
+Majik.Core/Spells/SpellStackExit.cs	Majik.Core.Api.Tests	class	HarmonizeInAGameTests	-	CR 702.180: offer, creature tap, payment and exile in real games
+Majik.Core/CardText/Families/HarmonizeKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.HarmonizeProofTests	-	family proof of the harmonize line
+Majik.Core/Spells/SpellProgram.cs	Majik.Core.Tests	class	Simulation.HarmonizeForkTests	-	a forked harmonize spell is still exiled
