@@ -164,6 +164,32 @@ public sealed class DefendingPlayerDamageInAGameTests
         victim.MarkedDamage.Should().Be(7);
     }
 
+    // CR 508.5, 506.4c: the walker leaves combat with its controller, and the defending player stays the one attacked.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATakenPlaneswalkerDoesNotChangeTheDefendingPlayer(bool afterTheTarget)
+    {
+        using var game = Commanders(seats: 3);
+        var familiar = Ready(game, game.Alice);
+        Command(game, game.Alice);
+        var walker = (Permanent)game.Place(game.Carol, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Planeswalker("Fixture Walker", "{3}", 4).Build(), game.Carol));
+        var bystander = Victim(game, game.Bob);
+        var victim = Victim(game, game.Carol);
+        game.Script(game.Alice).OtherTargets = request => [request.LegalCandidates[0]];
+        await Declare(game, game.Alice, (familiar, walker));
+
+        if (afterTheTarget) await Announce(game, game.Alice);
+        game.Services.Effects.Register(ControlEffects.Gain(walker, game.Bob));
+        game.CheckStateBasedActions();
+        if (!afterTheTarget) await Announce(game, game.Alice);
+        await game.ResolveAsync();
+
+        Request(game, game.Alice).LegalCandidates.Should().Equal(victim);
+        (victim.MarkedDamage, bystander.MarkedDamage).Should().Be((7, 0));
+    }
+
     [Fact]
     public async Task AnAttackOnABattleOffersItsProtectorsCreatures()
     {
@@ -274,6 +300,46 @@ public sealed class DefendingPlayerDamageInAGameTests
 
         victim.MarkedDamage.Should().Be(defenders ? 0 : 7);
         skite.Zone.Should().Be(defenders ? ZoneType.Graveyard : ZoneType.Battlefield);
+    }
+
+    // CR 700.2b, 603.3c: a mode is offered only when this attack's defending player has a creature. No printed card has the
+    // target in a mode yet. A copy keeps the defending player of the firing it copies (CR 707.10, 707.10b).
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AModeIsJudgedByTheDefendingPlayerAndACopyKeepsThatPlayer(bool defended)
+    {
+        using var game = Commanders(seats: 4);
+        var frame = new TriggeredAbilityDef(new TriggerDef.AttacksSelf("this creature"), new EffectDef.Modal(1, 1, Seq.Of(
+            new ModeDef("Put a +1/+1 counter on this creature.", default,
+                new EffectDef.PutCounters(new Affected.ThisObject(), Majik.Core.Counters.CounterType.PlusOnePlusOne, 1)),
+            new ModeDef("It deals 2 damage to target creature defending player controls.",
+                Seq.Of(TargetSpec.CreatureDefendingPlayerControls),
+                new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(2))))));
+        var attacker = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(
+            CardDefinition.Creature("Fixture attacker", "{R}", 3, 3).WithAbility(frame).Build(), game.Alice));
+        attacker.ClearSummoningSickness();
+        Victim(game, game.Carol);
+        var victim = defended ? Victim(game, game.Bob) : null;
+        game.Script(game.Alice).QueueMode(defended ? 1 : 0);
+        if (defended) game.Script(game.Alice).QueueTargets([victim!]);
+
+        await Declare(game, game.Alice, (attacker, game.Bob));
+        await Announce(game, game.Alice);
+
+        var original = game.Services.Stack.TargetableEntries().OfType<Majik.Core.Stack.StackEntry>().Single();
+        ((TriggeredAbility)original.Object).ModeOfEntry(original.Id)!.Value.Choice.Should().Equal(defended ? 1 : 0);
+        game.Script(game.Alice).TargetRequestsSeen.Should().HaveCount(defended ? 1 : 0);
+        if (defended)
+        {
+            Request(game, game.Alice).LegalCandidates.Should().Equal(victim!);
+            var copy = Majik.Core.Stack.OntoTheStack.CopyTriggeredMode(game.Services.Stack, original, game.Carol, game.Services.EventBus);
+            copy.DefendingPlayer.Should().BeSameAs(game.Bob);
+        }
+        await game.ResolveAsync();
+
+        attacker.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne).Should().Be(defended ? 0 : 1);
+        if (defended) victim!.MarkedDamage.Should().Be(4, "the ability and its copy each deal 2");
     }
 
     // ---- control: "your commander" and the trigger follow the Familiar's controller ----

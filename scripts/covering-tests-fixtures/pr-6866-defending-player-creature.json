@@ -1,0 +1,63 @@
+{
+ "name": "pr-6866-defending-player-creature",
+ "pr": 6866,
+ "base": "11a555328f056d33ce9e2ddcfe580ba1aba02182",
+ "head": "cde9d6ee593f7f2468d2e3828367e1f173f20ba5",
+ "digest": "07662850d5078277ea3698923c6eca438df8e911ae9064318e27ecb84998716b",
+ "logged": false,
+ "touched": [
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.ConditionalSelfStaticLinesInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Api.Tests",
+   "class": "Families.DefendingPlayerDamageInAGameTests"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Combat.DefendingPlayerGuardTests"
+  },
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Multiplayer.ThreeSeatDefendingPlayerTests"
+  }
+ ],
+ "expect": [
+  {
+   "project": "Majik.Core.Tests",
+   "class": "Multiplayer.ThreeSeatTableTests",
+   "methods": [
+    "TheTable_IsCurrent"
+   ],
+   "via": "path"
+  }
+ ],
+ "paths": [
+  "Majik.Core.Api.Tests/Families/ConditionArrangement.cs",
+  "Majik.Core.Api.Tests/Families/ConditionalSelfStaticLinesInAGameTests.cs",
+  "Majik.Core.Api.Tests/Families/ConditionalSelfStaticProof.cs",
+  "Majik.Core.Api.Tests/Families/DefendingPlayerDamageInAGameTests.cs",
+  "Majik.Core.Tests/Combat/DefendingPlayerGuardTests.cs",
+  "Majik.Core.Tests/Multiplayer/ThreeSeatDefendingPlayerTests.cs",
+  "Majik.Core/Abilities/TriggerManager.cs",
+  "Majik.Core/Abilities/TriggeredAbility.cs",
+  "Majik.Core/CardData/Catalog/Facts/partition-triggered--61747461636b732d646566656e6465722d63726561747572652d64616d616765.tsv",
+  "Majik.Core/CardData/Defined/Generated/HellkiteWhelp.cs",
+  "Majik.Core/CardData/Defined/Generated/TyrantsFamiliar.cs",
+  "Majik.Core/CardData/Records/hellkite-whelp.tsv",
+  "Majik.Core/CardData/Records/tyrant-s-familiar.tsv",
+  "Majik.Core/CardText/Families/TriggeredDamageEffectFamily.cs",
+  "Majik.Core/CardText/Families/TriggeredPartitions/AttackDefenderCreatureDamagePartition.cs",
+  "Majik.Core/CardText/TargetSpecSource.cs",
+  "Majik.Core/Definitions/DefinitionTargets.cs",
+  "Majik.Core/Definitions/Effects/DealDamage.cs",
+  "Majik.Core/Targeting/Selector.cs",
+  "Majik.Core/Targeting/TargetChange.cs",
+  "Majik.Core/Targeting/TargetCollection.cs",
+  "Majik.Core/Targeting/TargetEvaluator.cs",
+  "Majik.Core/Targeting/TargetSpec.cs",
+  "docs/reference/decisions-and-declarations.md"
+ ],
+ "run": 50964853249
+}
