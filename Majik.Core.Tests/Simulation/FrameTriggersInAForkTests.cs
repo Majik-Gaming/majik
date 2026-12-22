@@ -568,6 +568,40 @@ public sealed class FrameTriggersInAForkTests
         }
     }
 
+    // CR 603.4: the fact the cast trigger fixed about the mana spent is the copy's own when it rechecks the "if".
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATreasurePaidCastFiringKeepsItsInterveningIfAndItsValueInForks(bool stacked)
+    {
+        using var live = Game();
+        var source = (Permanent)DefinitionBuild.Build(CardDefinition.Creature(Fixture, "", 2, 2).WithAbility(
+            new TriggeredAbilityDef(new TriggerDef.SpellCast(TriggerPlayer.You, null),
+                new EffectDef.DealDamage(DamagedPlayers.Opponents, new QuantityDef.TriggeringSpellManaValue()))
+            { If = new ConditionDef.TreasureManaSpentOnTriggeringSpell() }), live.Alice);
+        live.Place(live.Alice, source);
+        live.SetTurn(live.Alice);
+        var treasure = (Permanent)TokenFactory.CreateTreasure(live.Alice);
+        if (treasure.Zone != ZoneType.Battlefield) live.Place(live.Alice, treasure);
+        var mana = treasure.Abilities.OfType<IManaAbility>().First(a => a.ManaGenerated.Green > 0);
+        (await live.ActAsync(live.Alice, new PriorityAction.ActivateManaAbility(treasure, mana))).Should().BeTrue();
+        live.AddMana(live.Alice, "1");
+        (await live.CastAsync(live.Alice, live.Place(live.Alice, "Grizzly Bears", ZoneType.Hand))).Should().BeTrue();
+        if (stacked) await StackAsync(live);
+        var before = Fingerprint(live.Game);
+
+        var fork = Copy(live.Game, supplied: true);
+        var child = Copy(fork.Game, supplied: true);
+        foreach (var copy in new[] { fork, child })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            await DriveAsync(copy);
+            copy.Game.Players.Select(player => player.LifeTotal).Should().Equal(20, 18, 18);
+        }
+
+        Fingerprint(live.Game).Should().Be(before);
+    }
+
     [Fact]
     public async Task AnAdventureUsesItsAnnouncedFaceThroughATaxAndTheCreatureCastFromExile()
     {
