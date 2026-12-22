@@ -72,14 +72,16 @@ public static class PriorityKinds
         // mana-source check entirely: the user might legitimately want
         // to float mana / activate a ritual first.
         var hasCastable = hand.Any(c =>
-            !c.HasType(CardType.Land)
-            && (sorceryWindow || IsInstantSpeed(c)));
+            !c.HasType(CardType.Land) && (sorceryWindow || IsInstantSpeed(c))
+            // CR 715.3, 720.3 — an inset is a spell of its own, on a land too.
+            || c is Card { AdventureSpec: { } inset } && (sorceryWindow || !inset.IsSorcery));
         // So does a cast an effect permits from outside the hand (CR 601.3),
         // unless its cost can't be paid at all (CR 118.6): a standing
         // permission lists such a card for as long as it lasts.
         hasCastable = hasCastable
             || CastOptions.Permitted(ctx.Self, ctx).Any(o => !UnpayableCost.Applies(o.Card, o.Alternative)
-                && (sorceryWindow || IsInstantSpeed(o.Card)));
+                && (sorceryWindow || IsInstantSpeed(o.Card)
+                    || o.Alternative is AdventureAlternativeCost { Spec.IsSorcery: false }));
         if (hasCastable)
         {
             kinds.Add(typeof(CastSpellCommand));

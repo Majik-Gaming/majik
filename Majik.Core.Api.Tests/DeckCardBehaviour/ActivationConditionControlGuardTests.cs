@@ -41,6 +41,7 @@ public sealed class ActivationConditionControlGuardTests
         { "Nimbus Maze", "W", "Island" },
         { "Fanatic of Rhonas", "GGGG", "Shivan Dragon" },
         { "Whisperer of the Wilds", "GG", "Shivan Dragon" },
+        { "Temple of the False God", "CC", "Five lands" },
     };
 
     public static TheoryData<string, string> BattlefieldLines => new()
@@ -145,6 +146,13 @@ public sealed class ActivationConditionControlGuardTests
                 game.Place(qualifyingPlayer, "Ornithopter");
                 game.Place(qualifyingPlayer, "Memnite");
                 if (!bobMeetsCondition) game.Place(qualifyingPlayer, "Darksteel Citadel");
+            }
+            else if (requirement == "Five lands")
+            {
+                // Bob controls the stolen land and is exactly one land short in the negative case.
+                for (var i = 0; i < (bobMeetsCondition ? 4 : 3); i++) game.Place(game.Bob, "Forest");
+                if (!bobMeetsCondition)
+                    for (var i = 0; i < 5; i++) game.Place(game.Alice, "Forest");
             }
             else
             {

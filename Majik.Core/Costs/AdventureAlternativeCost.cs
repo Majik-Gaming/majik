@@ -1,3 +1,4 @@
+using Majik.Core.CardData.Adventures;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Majik.Core.StateMachine;
@@ -7,10 +8,11 @@ using Majik.Core.Zones;
 namespace Majik.Core.Costs;
 
 /// <summary>
-/// CR 715 — Adventure. Cast an adventurer card from hand as its
+/// CR 715, 720 — an Adventure or an Omen. Cast an adventurer-layout card from hand as its
 /// alternative-characteristics (Instant or Sorcery) spell, paying the
-/// Adventure mana cost INSTEAD of the printed creature cost (CR 715.3,
-/// 715.3a). On resolution the card is exiled instead of going to the
+/// inset's mana cost INSTEAD of the printed cost (CR 715.3,
+/// 715.3a, 720.3). An Omen that resolves is shuffled into its owner's library and gives no permission.
+/// An Adventure that resolves is exiled instead of going to the
 /// graveyard or the battlefield (CR 715.3d); while it remains in exile
 /// the player who cast the adventure may cast the creature from exile for its
 /// printed mana cost — modelled via the existing
@@ -36,7 +38,7 @@ namespace Majik.Core.Costs;
 /// </summary>
 public sealed class AdventureAlternativeCost : IFaceCastCost
 {
-    public string Description => $"Adventure {AlternativeManaCost}";
+    public string Description => $"{Kind} {AlternativeManaCost}";
     public ManaCost AlternativeManaCost => WithoutPayingManaCost ? ManaCost.Zero : _adventureCost;
     private readonly ManaCost _adventureCost;
 
@@ -44,15 +46,19 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
     /// cost (CR 118.9a).</summary>
     public bool WithoutPayingManaCost { get; init; }
 
+    /// <summary>Adventure, unless the inset the cost was built from is an Omen.</summary>
+    public InsetKind Kind => Spec?.Kind ?? InsetKind.Adventure;
+
     /// <summary>
     /// CR 715.3d — Adventure spells exile on resolution instead of being
-    /// put into their owner's graveyard. Engine plumbing: stamped onto
+    /// put into their owner's graveyard. Null for an Omen: <see cref="OnResolved"/> marks the card, and the
+    /// resolver reads an override before that mark. Engine plumbing: stamped onto
     /// <see cref="Spells.Spell.PostResolutionZoneOverride"/> by
     /// <see cref="Majik.Core.Game.SpellCastFlow"/> at cast time; consulted
     /// by <see cref="Majik.Core.Services.StackResolver"/> instead of the
     /// printed-type default.
     /// </summary>
-    public ZoneType? PostResolutionZone => ZoneType.Exile;
+    public ZoneType? PostResolutionZone => Kind == InsetKind.Omen ? null : ZoneType.Exile;
 
     /// <summary>True when the Adventure half is a Sorcery (vs Instant).
     /// Drives the sorcery-speed gate.</summary>
@@ -66,31 +72,32 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
 
     /// <summary>The adventure <paramref name="spec"/> describes, for its
     /// card: its mana cost and timing, and the spell cast.</summary>
-    public AdventureAlternativeCost(Majik.Core.CardData.Adventures.AdventureSpec spec)
+    public AdventureAlternativeCost(AdventureSpec spec)
         : this((spec ?? throw new ArgumentNullException(nameof(spec))).ManaCost, spec.IsSorcery)
     {
         Spec = spec;
     }
 
     /// <summary>The adventure, when the cost was built from one.</summary>
-    public Majik.Core.CardData.Adventures.AdventureSpec? Spec { get; }
+    public AdventureSpec? Spec { get; }
 
     /// <inheritdoc/>
-    public string FaceName => Spec?.Name ?? "Adventure";
+    public string FaceName => Spec?.Name ?? Kind.ToString();
 
     /// <summary>
-    /// CR 715.3 — the adventure spell: the card's <see cref="Card.AdventureSpec"/>
-    /// definition, with targets resolved as chosen.
+    /// CR 715.3 — the inset spell: the card's <see cref="Card.AdventureSpec"/>
+    /// definition, with targets resolved as chosen. A definition's inset face is bound to this card.
     /// </summary>
     public Majik.Core.Game.SpellDefinition? Definition(ICard card, Player caster, Majik.Core.Game.GameContext ctx) =>
-        (Spec ?? (card as Card)?.AdventureSpec)?.BuildDefinition(caster, raw => raw);
+        (Spec ?? (card as Card)?.AdventureSpec) switch
+        {
+            { Face: { Spell: { } spell } face } => spell.ToSpellDefinition(card, face.Printed),
+            var adventure => adventure?.BuildDefinition(caster, raw => raw),
+        };
 
     /// <summary>CR 715.3b — on the stack an adventure has only its
     /// alternative characteristics: its name, mana cost and type.</summary>
-    public SpellFace? Face(ICard card) =>
-        (Spec ?? (card as Card)?.AdventureSpec) is { } adventure
-            ? SpellFace.Spell(adventure.Name, adventure.ManaCost, adventure.AdventureType) with { Selection = Definitions.FaceSelection.Back }
-            : null;
+    public SpellFace? Face(ICard card) => (Spec ?? (card as Card)?.AdventureSpec)?.SpellFace;
 
     // CR 715.3 — an adventure is cast from any zone its card may be cast from;
     // which zone is CastFrom's question (CR 601.3), not the cost's.
@@ -121,6 +128,13 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
 
     public void OnResolved(ICard card, Player caster)
     {
+        if (Kind == InsetKind.Omen)
+        {
+            // CR 720.3, 701.24 — the resolver moves the card to its owner's library and shuffles it.
+            (card as Card)?.MarkShuffleIntoLibraryOnResolution();
+            return;
+        }
+
         // CR 715.3d — "while [the card] remains exiled, that player may
         // play it." The card is still on the stack here; StackResolver moves
         // it to exile (Spell.PostResolutionZoneOverride) and the permission

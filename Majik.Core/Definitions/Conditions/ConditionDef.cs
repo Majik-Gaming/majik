@@ -38,6 +38,18 @@ public abstract partial record ConditionDef : IDefinitionData
     /// reads the live card only where no last known information is needed, so a family refuses these (#6301 step 1).</summary>
     internal virtual bool AsksTheSource => false;
 
+    /// <summary>Whether the condition has a meaning for a player alone, with no permanent: it asks about players, their zones
+    /// and the battlefield, and nothing of an object the ability is from. A kind says so itself; one that does not is refused
+    /// where only a player can be asked (<see cref="HoldsFor"/>).</summary>
+    internal virtual bool AsksOnlyPlayers => false;
+
+    /// <summary>Asked of a player who is casting <paramref name="spell"/> (CR 601.2b), which is no permanent yet; only a kind that
+    /// <see cref="AsksOnlyPlayers"/> can be asked, and none of those reads the object.</summary>
+    internal bool HoldsFor(Player you, Card spell) =>
+        AsksOnlyPlayers
+            ? LiveDefinition.Matches(AsFilter(), new LiveScope(null, you, you.Game?.Services.Effects), spell)
+            : throw new NotSupportedException($"{GetType().Name} cannot be judged for a player alone.");
+
     /// <summary>Bind the filter once. At the event and at resolution, read it with the firing's controller and source object
     /// (CR 603.3a, 603.4, 109.5). A source that left and returned is a new object and counts as "another" (CR 400.7).</summary>
     internal virtual Func<TriggeredAbility, bool> BindTriggerCheck()
@@ -114,18 +126,24 @@ public abstract partial record ConditionDef : IDefinitionData
     /// <summary>CR 702.179e. “You have max speed.”</summary>
     public sealed record MaxSpeed : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouHaveMaxSpeed;
     }
 
     /// <summary>"You're poisoned" (CR 122.1f): a poison counter. Also asked of the defending player.</summary>
     public sealed record YouArePoisoned : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouArePoisoned;
     }
 
     /// <summary>"You're the monarch" (CR 724). Also asked of the defending player.</summary>
     public sealed record YouAreTheMonarch : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouAreTheMonarch;
     }
 
@@ -135,6 +153,8 @@ public abstract partial record ConditionDef : IDefinitionData
     {
         internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
 
+        internal override bool AsksOnlyPlayers => LiveDefinition.NeedsNoSource(Filter);
+
         internal override ObjectFilter AsFilter() => ObjectFilter.OnTheBattlefield(Filter);
     }
 
@@ -143,6 +163,8 @@ public abstract partial record ConditionDef : IDefinitionData
     {
         internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
 
+        internal override bool AsksOnlyPlayers => LiveDefinition.NeedsNoSource(Filter);
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlAtLeast(Count, Filter);
     }
 
@@ -150,6 +172,8 @@ public abstract partial record ConditionDef : IDefinitionData
     /// the layers, add up to <paramref name="AtLeast"/> or more. A negative power takes from the total.</summary>
     public sealed record CreaturesYouControlTotalPower(int AtLeast) : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         public int AtLeast { get; } = AtLeast >= 1 ? AtLeast : throw new ArgumentOutOfRangeException(nameof(AtLeast));
 
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlTotalPower(AtLeast);
@@ -158,12 +182,16 @@ public abstract partial record ConditionDef : IDefinitionData
     /// <summary>You control at least one creature whose effective power is the greatest on the battlefield.</summary>
     public sealed record YouControlGreatestPowerCreature : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlAGreatestPowerCreature;
     }
 
     /// <summary>"Each player has no cards in hand" (CR 402.1): every player still in the game has an empty hand.</summary>
     public sealed record EachPlayerHasNoCardsInHand : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         internal override ObjectFilter AsFilter() => ObjectFilter.EachPlayerHasNoCardsInHand;
     }
 
@@ -171,6 +199,8 @@ public abstract partial record ConditionDef : IDefinitionData
     /// <paramref name="AtMost"/> cards or fewer.</summary>
     public sealed record ALibraryHasAtMost(int AtMost) : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         public int AtMost { get; } = AtMost >= 1 ? AtMost : throw new ArgumentOutOfRangeException(nameof(AtMost));
 
         internal override ObjectFilter AsFilter() => ObjectFilter.ALibraryHasAtMost(AtMost);
@@ -180,6 +210,8 @@ public abstract partial record ConditionDef : IDefinitionData
     /// from any sources, adds up to <paramref name="AtLeast"/> or more. Damage to a permanent is no player's.</summary>
     public sealed record AnOpponentWasDealtDamage(int AtLeast) : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         public int AtLeast { get; } = AtLeast >= 1 ? AtLeast : throw new ArgumentOutOfRangeException(nameof(AtLeast));
 
         internal override ObjectFilter AsFilter() => ObjectFilter.AnOpponentWasDealtDamage(AtLeast);
@@ -189,6 +221,8 @@ public abstract partial record ConditionDef : IDefinitionData
     /// or more as attackers, in the turn's combats together. One put onto the battlefield attacking was never declared (CR 508.4).</summary>
     public sealed record YouAttackedWithAtLeast(int Creatures) : ConditionDef
     {
+        internal override bool AsksOnlyPlayers => true;
+
         public int Creatures { get; } = Creatures >= 1 ? Creatures : throw new ArgumentOutOfRangeException(nameof(Creatures));
 
         internal override ObjectFilter AsFilter() => ObjectFilter.YouAttackedWithCreatures(Creatures);
@@ -201,6 +235,8 @@ public abstract partial record ConditionDef : IDefinitionData
     {
         internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
 
+        internal override bool AsksOnlyPlayers => LiveDefinition.NeedsNoSource(Filter);
+
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlA(Filter);
     }
 
@@ -208,6 +244,8 @@ public abstract partial record ConditionDef : IDefinitionData
     public sealed record YouControlNone(ObjectFilter Filter) : ConditionDef
     {
         internal override bool AsksTheSource => LiveDefinition.ReadsTheSource(Filter);
+
+        internal override bool AsksOnlyPlayers => LiveDefinition.NeedsNoSource(Filter);
 
         internal override ObjectFilter AsFilter() => !ObjectFilter.YouControlA(Filter);
     }

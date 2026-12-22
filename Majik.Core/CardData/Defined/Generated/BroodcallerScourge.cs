@@ -13,5 +13,5 @@ public static partial class BroodcallerScourge
         .WithSubtypes(CardSubtype.Dragon)
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.YourCreatureSubtypeGroupHitsAPlayer(CardSubtype.Dragon),
-            new EffectDef.MayPutPermanentFromHandWithinDamage()));
+            new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())));
 }

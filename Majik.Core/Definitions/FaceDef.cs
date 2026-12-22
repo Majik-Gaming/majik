@@ -34,6 +34,14 @@ public sealed record FaceDef : IDefinitionData
 
     public SpellDef? Spell { get; }
 
+    /// <summary>The spell of an inset face with no card at hand (<see cref="CardData.Adventures.AdventureSpec.Of"/>):
+    /// a cast binds it to its card instead.
+    /// Every delegate read from one face is equal to the next, so the specs of one face are too.</summary>
+    internal Func<Players.Player, Func<object, object>, Game.SpellDefinition> InsetSpell => BindInsetSpell;
+
+    private Game.SpellDefinition BindInsetSpell(Players.Player caster, Func<object, object> resolve) =>
+        Spell!.ToSpellDefinition(null, Printed.Name, Printed.ManaCost);
+
     /// <summary>CR 714.2d. The greatest chapter number of the face's chapter lines; 0 with none.</summary>
     public int FinalChapter => Abilities.OfType<ChapterDef>().SelectMany(line => line.Chapters).DefaultIfEmpty().Max();
 }
