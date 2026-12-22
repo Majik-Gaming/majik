@@ -16,7 +16,7 @@ public sealed class InsetFaceReadingTests
 {
     private static readonly string[] OptedIn =
         ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell", "discard-then-draw-spell",
-            "flash-permission", "put-counters-spell"];
+            "flash-permission", "put-counters-spell", "group-tap-mana", "triggered"];
 
     private static CardEntity Pool(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
 
@@ -26,6 +26,8 @@ public sealed class InsetFaceReadingTests
     [InlineData("Stormshriek Feral // Flush Out", 3, "discard-then-draw-spell")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 1, "flash")]
     [InlineData("Whirlwing Stormbrood // Dynamic Soar", 2, "combat-keyword")]
+    [InlineData("Brightcap Badger // Fungus Frolic", 1, "group-tap-mana")]
+    [InlineData("Brightcap Badger // Fungus Frolic", 2, "triggered")]
     [InlineData("Brightcap Badger // Fungus Frolic", 3, "fixed-creature-token-spell")]
     public void AFaceLineIsReadOnItsOwnFace_AndCitesBackToThatOneLine(string name, int number, string family)
     {
@@ -67,6 +69,20 @@ public sealed class InsetFaceReadingTests
 
         FamilyRegistry.LineFamily("fixed-creature-token-spell").Read(card, front).Should().BeNull();
         FamilyRegistry.LineFamily("fixed-creature-token-spell").Read(card, front.RecordText).Should().BeNull();
+    }
+
+    // "triggered" claims on a face only its partition proved there, the end-step token: no other card's trigger.
+    [Fact]
+    public void TheTriggeredFamilyClaimsOnAFaceOnlyTheShapeProvedThere()
+    {
+        var family = FamilyRegistry.LineFamily("triggered");
+
+        var read = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(card => card.Layout == "adventure")
+            .SelectMany(card => PrintedLines.Of(card).Where(line => line.Number > 0 && family.Read(card, line) is not null)
+                .Select(line => $"{card.Name} {line.Number}"));
+
+        read.Should().Equal("Brightcap Badger // Fungus Frolic 2");
     }
 
     [Fact]
@@ -111,7 +127,7 @@ public sealed class InsetFaceReadingTests
     }
 
     [Theory]
-    [InlineData("Brightcap Badger // Fungus Frolic", "line 1 (Brightcap Badger)")]
+    [InlineData("Fae of Wishes // Granted", "line 3 (Granted)")]
     public void ARefusalNamesTheFaceAndTheLine(string name, string named)
     {
         var result = DefinitionGenerator.Generate(Pool(name));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Citanul Hierophants	hash	9945c36d99cb4239	
+Citanul Hierophants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Human Druid 3/2
+Citanul Hierophants	1	family:group-tap-mana({G};Creatures you control)	Creatures you control have "{T}: Add {G}."

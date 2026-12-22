@@ -1,0 +1,6 @@
+card	line	proved by	text
+Brightcap Badger // Fungus Frolic	hash	b9e6972574d34133	
+Brightcap Badger // Fungus Frolic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} // {2}{G} Creature — Badger Druid // Instant — Adventure 3/4
+Brightcap Badger // Fungus Frolic	1	family:group-tap-mana({G};Each Fungus and Saproling you control)	Brightcap Badger: Each Fungus and Saproling you control has "{T}: Add {G}."
+Brightcap Badger // Fungus Frolic	2	family:triggered(your-end-step-token;At the beginning of your end step^ create a 1/1 green Saproling creature token.)	Brightcap Badger: At the beginning of your end step, create a 1/1 green Saproling creature token.
+Brightcap Badger // Fungus Frolic	3	family:fixed-creature-token-spell(Create two 1/1 green Saproling creature tokens.)	Fungus Frolic: Create two 1/1 green Saproling creature tokens.
