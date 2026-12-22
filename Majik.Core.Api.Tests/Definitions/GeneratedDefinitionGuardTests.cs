@@ -60,7 +60,7 @@ public sealed class GeneratedDefinitionGuardTests
             yield return $"check 2: {row.Name}: its file differs from the generator's UTF-8 bytes: {Command}";
 
         // A Class is read by its sections and no family claims a line: its done record holds a game for each (check 6).
-        foreach (var line in card.Lines.Where(l => row.Layout != "class" && !claimed(l)))
+        foreach (var line in card.Lines.Where(l => l.Citation != ClassSectionSource.Reading && !claimed(l)))
             yield return $"check 3: {row.Name} line {line.Line} has no claim for {line.Citation}, so it must have no file";
 
         var abilities = committed.Faces.SelectMany(f => f.Abilities).ToList();

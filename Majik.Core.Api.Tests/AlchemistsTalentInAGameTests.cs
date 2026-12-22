@@ -11,14 +11,17 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Game;
+using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Services;
 using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -194,9 +197,9 @@ public sealed class AlchemistsTalentInAGameTests
     // CR 616.1: the damaged player orders the replacements on their own damage.
     [Theory]
     [Validates(Talent, 5)]
-    [InlineData(0)]
-    [InlineData(1)]
-    public async Task TheDamagedPlayerOrdersTheReplacementsOnTheirDamage(int order)
+    [InlineData(0, 18)]
+    [InlineData(1, 17)]
+    public async Task TheDamagedPlayerOrdersTheReplacementsOnTheirDamage(int order, int life)
     {
         using var game = new TestGame(carol: new());
         await LevelThree(game);
@@ -208,8 +211,8 @@ public sealed class AlchemistsTalentInAGameTests
 
         var asked = game.Script(game.Bob).ReplacementOrdersAsked.Should().ContainSingle().Subject;
         asked.Should().HaveCount(2);
-        // Doubling 2 then preventing 1 takes 3; preventing 1 then doubling takes 2.
-        game.Bob.LifeTotal.Should().BeOneOf(17, 18);
+        // Preventing 1 of 2 then doubling takes 2; doubling 2 then preventing 1 takes 3.
+        game.Bob.LifeTotal.Should().Be(life);
         game.Carol.LifeTotal.Should().Be(16);
     }
 
@@ -234,6 +237,70 @@ public sealed class AlchemistsTalentInAGameTests
         asked.Should().BeTrue("Bob was ordering the replacements");
         game.Bob.LifeTotal.Should().Be(20);
         game.Carol.LifeTotal.Should().Be(16);
+    }
+
+    // CR 613.1f, 716.2b, 716.4: a level is no ability, so a Class that loses its abilities and gets them back is still
+    // the level it was. Meanwhile it has no grant, no trigger and no level-up ability.
+    [Fact]
+    public async Task ItKeepsItsLevelWhileItHasNoAbilities()
+    {
+        using var game = new TestGame();
+        var talent = await Enter(game);
+        await LevelUp(game, talent, Level2, "1R");
+        var treasure = NewTreasure(game, game.Alice);
+        var humility = new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardType.Enchantment)),
+                new LayerPart.Abilities(new AbilityChange.RemoveAllAbilities())),
+            Layer.Abilities, (Permanent)game.Place(game.Bob, "Grizzly Bears"));
+        game.Services.Effects.Register(humility);
+
+        Doubles(treasure).Should().BeEmpty();
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "4R");
+        talent.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
+
+        game.Services.Effects.Unregister(humility);
+        talent.ClassState!.CurrentLevel.Should().Be(2);
+        Doubles(treasure).Should().HaveCount(5);
+        (await game.ActivateAsync(game.Alice, Bar(talent, Level3))).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Services.Effects.Register(humility);
+        await CastBearsWithTreasure(game, "G", "1");
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(20, "the Class has no trigger");
+
+        game.Services.Effects.Unregister(humility);
+        await CastBearsWithTreasure(game);
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(18);
+    }
+
+    // CR 106.3, 613.1d: a token that stopped being a Treasure keeps its printed ability but makes no Treasure mana, and
+    // mana made while it was one stays Treasure mana.
+    [Theory]
+    [InlineData(false, 20)]
+    [InlineData(true, 18)]
+    public async Task ManaCountsByWhatTheTokenWasAsItMadeIt(bool before, int life)
+    {
+        using var game = new TestGame();
+        await LevelThree(game);
+        var treasure = NewTreasure(game, game.Alice);
+        if (before) await Tap(game, game.Alice, treasure, "G");
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardType.Artifact)),
+                new LayerPart.Type(TypeChange.Remove(subtypes: [CardSubtype.Treasure]))),
+            Layer.Type, (Permanent)game.Place(game.Bob, "Grizzly Bears")));
+        if (!before)
+        {
+            Doubles(treasure).Should().BeEmpty();
+            await Tap(game, game.Alice, treasure, "G");
+        }
+        game.AddMana(game.Alice, "1");
+
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(life);
     }
 
     // The entry trigger on the stack resolves the same in the live game, a copy of it, a copy of that copy, and
@@ -312,6 +379,112 @@ public sealed class AlchemistsTalentInAGameTests
         }
     }
 
+    // CR 716.2a, 605.3a, 603.4: a player's game from level 1 to the damage. The game replayed from a save
+    // is the same with each level ability on the stack, at each level, with the granted mana floating and with the cast
+    // trigger on the stack. A copy of the game, and a copy of that copy, hold each level and resolve the trigger; a copy
+    // cannot run a stacked activated ability yet (#5533).
+    [Fact]
+    public async Task EachLevelAndTheCastTriggerSurviveForksAndSaveAndReplay()
+    {
+        const int seed = 7164;
+        static GameFacade Position() => LiveTable.Create(new Seat(Hand: ["Grizzly Bears"],
+            Battlefield: [Talent, "Glittering Stockpile", .. Enumerable.Repeat("Mountain", 7)]), new Seat()).Facade;
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var live = Position();
+        var talent = Find(live.Alice, Talent);
+        var stockpile = Find(live.Alice, "Glittering Stockpile");
+        var bears = live.Alice.Zones.Hand.GetCards().Single(c => c.Name == "Grizzly Bears");
+        using var stop = new CancellationTokenSource();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        await live.StartFullGameAsync(maxTurns: 1, rng: new GameRandom(seed), ct: stop.Token);
+        try
+        {
+            var prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+            await Until(() => live.LiveStack.Count == 1, p => Level(p, Level2));
+            await CheckReplay();
+            await Until(() => live.LiveStack.Count == 0, _ => null);
+            await CheckCopies(level: 2, life: 20);
+            await Until(() => live.LiveStack.Count == 1, p => Level(p, Level3));
+            await CheckReplay();
+            await Until(() => live.LiveStack.Count == 0, _ => null);
+            await CheckCopies(level: 3, life: 20);
+            await Until(() => live.Alice.ManaPool.Units.Any(),
+                _ => new ActivateManaAbilityCommand(stockpile.InstanceId, "G"));
+            live.Alice.ManaPool.Units.Should().HaveCount(2).And.OnlyContain(unit => unit.Treasure && unit.Color == ManaColor.Green);
+            await CheckReplay();
+            await Until(() => live.LiveStack.Top is ITriggeredAbility, p =>
+                p.LegalActions?.CastableCardIds.Contains(bears.InstanceId) == true
+                    ? new CastSpellCommand(bears.InstanceId, [], null, null) : null);
+            await CheckCopies(level: 3, life: 18);
+            await Until(() => live.LiveStack.Count == 0, _ => null);
+            live.Bob.LifeTotal.Should().Be(18);
+
+            GameCommand? Level(PromptDto p, string bar)
+            {
+                var ability = Bar(talent, bar);
+                return p.LegalActions?.ActivatableAbilities.Any(a => a.AbilityId == ability.Id) == true
+                    ? new ActivateAbilityCommand(talent.InstanceId, ability.Id) : null;
+            }
+
+            // The lands pay {1}{R} and then {4}{R}; the floating mana pays for the spell.
+            Guid[] Mountains() => [.. live.Alice.Zones.Battlefield.GetCards().OfType<Land>().Where(land => !land.IsTapped)
+                .Take(talent.ClassState!.CurrentLevel == 1 ? 2 : 5).Select(land => land.InstanceId)];
+
+            async Task Until(Func<bool> done, Func<PromptDto, GameCommand?> act)
+            {
+                while (!done())
+                {
+                    var command = prompt.ChoiceView is { Kind: "PickOne" } && prompt.Candidates is { Count: 2 } outputs
+                        ? new ChoiceCommand("PickOne", [outputs[1].InstanceId])
+                        : (prompt.PlayerId == live.Alice.Id ? act(prompt) : null)
+                            ?? (prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand))
+                                ? new ChooseManaCommand(Mountains()) : SnapshotReplayTests.NextCommand(live, prompt));
+                    await live.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+                    prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+                }
+            }
+
+            async Task CheckCopies(int level, int life)
+            {
+                var fork = SandboxGame.From(live.Seats, new GameRandom(seed), _ => new ScriptedAgent { PlainAnswers = true },
+                    liveStack: live.LiveStack);
+                var nested = SandboxGame.From(fork.State.Players, new GameRandom(seed),
+                    _ => new ScriptedAgent { PlainAnswers = true }, liveStack: fork.State.Stack);
+                foreach (var copy in new[] { nested, fork })
+                {
+                    var copied = Find(copy.State.Players[0], Talent);
+                    copied.ClassState!.CurrentLevel.Should().Be(level);
+                    using (copy.Driver.Open())
+                        await copy.Driver.PriorityRoundAsync().WaitAsync(HangGuard.Bound);
+                    copy.State.Players.Select(p => p.LifeTotal).Should().Equal(20, life);
+                }
+                live.Bob.LifeTotal.Should().Be(20, "the copies share nothing with the live game");
+                await CheckReplay();
+            }
+
+            async Task CheckReplay()
+            {
+                var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+                using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+                using var replay = await GameFacade.FromSnapshot(saved, Position, ct: stop.Token).WaitAsync(HangGuard.Bound);
+                Find(replay.Alice, Talent).ClassState!.CurrentLevel.Should().Be(talent.ClassState!.CurrentLevel);
+                replay.Alice.ManaPool.Units.Select(u => (u.Color, u.Treasure)).Should()
+                    .Equal(live.Alice.ManaPool.Units.Select(u => (u.Color, u.Treasure)));
+                StateFingerprint.Of(replay.Seats, replay.LiveStack, replay.Triggers.PendingCount)
+                    .Should().Be(StateFingerprint.Of(live.Seats, live.LiveStack, live.Triggers.PendingCount));
+            }
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+
+        static Permanent Find(Player player, string name) =>
+            player.Zones.Battlefield.GetCards().OfType<Permanent>().Single(c => c.Name == name);
+    }
+
     private static void BurnReplacements(TestGame game)
     {
         game.Place(game.Alice, "Furnace of Rath");
@@ -320,9 +493,10 @@ public sealed class AlchemistsTalentInAGameTests
             (intent, _) => intent with { Amount = intent.Amount - 1 }));
     }
 
-    private static async Task CastBearsWithTreasure(TestGame game)
+    private static async Task CastBearsWithTreasure(TestGame game, string treasure = "GG", string? other = null)
     {
-        await Tap(game, game.Alice, NewTreasure(game, game.Alice), "GG");
+        await Tap(game, game.Alice, NewTreasure(game, game.Alice), treasure);
+        if (other is not null) game.AddMana(game.Alice, other);
         (await game.CastAsync(game.Alice, game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand))).Should().BeTrue();
     }
 
@@ -365,13 +539,6 @@ public sealed class AlchemistsTalentInAGameTests
         var wanted = ManaCost.Parse(mana);
         var ability = card.Abilities.OfType<IManaAbility>().First(a => a.ManaGenerated.Equals(wanted));
         (await game.ActAsync(player, new PriorityAction.ActivateManaAbility(card, ability))).Should().BeTrue();
-    }
-
-    private static async Task PutTriggers(TestGame game)
-    {
-        using var scope = game.Game.EnterScope();
-        await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
-            game.Players.ToDictionary(p => p, p => (IPlayerAgent)game.Script(p)), game.Context());
     }
 
     private static int[] Lives(TestGame game) => [.. game.Players.Select(p => p.LifeTotal)];
