@@ -8,3 +8,5 @@ Majik.Core/Definitions/Effects/AttackChosenPlayer.cs	Majik.Core.Tests	class	Comb
 Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Bot.Tests	class	DirectedAttackBotTests	-	Heuristic and search bots obey it
 Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	Combat.GoadTests	-	Requirements add up with goad
 Majik.Core/Definitions/Effects/AttackChosenPlayer.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The effect has a registered structural sample
+Majik.Bot.Tests/**	Majik.Bot.Tests	class	BotDecidesByWorkNotTimeGuardTests	-	#6869: a new bot test capped a search by the clock
+Majik.Core/Definitions/Effects/AttackChosenPlayer.cs	Majik.Core.Tests	class	Layers.SimultaneousDurationGuardTests	-	#6869: group writes stay inside a duration checkpoint

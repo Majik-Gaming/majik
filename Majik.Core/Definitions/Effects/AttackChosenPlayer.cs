@@ -32,7 +32,9 @@ public abstract partial record EffectDef
         internal override ValueTask Resolve(EffectContext context)
         {
             if (context.ChosenPlayer is not { } player) return ValueTask.CompletedTask;
-            foreach (var pick in Who.Resolve(context))
+            var group = Who.Resolve(context);
+            using var change = Affecting.ChangeTogether(group);
+            foreach (var pick in group)
             {
                 if (pick is not Permanent { Zone: ZoneType.Battlefield } permanent) continue;
                 var effects = permanent.Controller?.Game?.Services.Effects ?? permanent.ActiveEffects;

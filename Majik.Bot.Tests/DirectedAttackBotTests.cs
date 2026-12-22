@@ -30,7 +30,7 @@ public sealed class DirectedAttackBotTests
                 game.Services.Effects.Register(RuleEffects.MustAttackPlayerThisCombat(creature, chosen));
         });
         var config = search
-            ? new BotConfig("Burn", Strategy: "mcts", MaxMctsIterations: 16, SearchConcurrency: 1)
+            ? new BotConfig("Burn", Strategy: "mcts", MaxMctsIterations: 16)
             : new BotConfig("Burn");
         game.SetAgent(game.Alice, new BotPlayerAgent(game.Alice, config));
         var attacks = game.Record<CreatureAttacksEvent>();
