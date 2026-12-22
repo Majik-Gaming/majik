@@ -1,0 +1,14 @@
+# Lost abilities in casting restrictions and rule effects (Project 348886533).
+Majik.Core/Effects/StandingSource.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Effects/StandingSource.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Rules/CastingRestrictions.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Rules/CastingRestrictions.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Cards/BattlefieldRegistrations.cs	Majik.Core.Tests	class	Layers.LostRegistrationsInAGameTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Cards/BattlefieldRegistrations.cs	Majik.Core.Tests	class	Layers.LostRegistrationsGuardTests	-	CR 613.1f: what a permanent with no abilities installed says nothing
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Layers.LostAbilitiesOneCheckGuardTests	-	One answer for a lost ability
+Majik.Core/Effects/StandingSource.cs	Majik.Core.Api.Tests	class	LostRestrictionReplayTests	-	A game saved while a permanent has no abilities is rebuilt with the same offers
+Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Api.Tests	class	LostRestrictionReplayTests	-	A game saved while a permanent has no abilities is rebuilt with the same offers

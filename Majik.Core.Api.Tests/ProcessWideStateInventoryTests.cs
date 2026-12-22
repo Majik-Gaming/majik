@@ -133,6 +133,7 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.Effects.DamageFunnel.Depth"] = "Ambient: damage being dealt on this flow",
         ["Majik.Core.Effects.DamageFunnel.Open"] = "Ambient: damage being dealt on this flow",
         ["Majik.Core.Effects.DamageSourceScope.Resolving"] = "Ambient: the damage source of this flow",
+        ["Majik.Core.Effects.StandingSource.t_current"] = "Ambient: whose registration this thread is installing",
         ["Majik.Core.Effects.UntapStepRestrictions._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Events.EventBusRegistry._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Game.AdditionalCombatRegistryProvider._ambient"] = "Ambient: the running game's store",
