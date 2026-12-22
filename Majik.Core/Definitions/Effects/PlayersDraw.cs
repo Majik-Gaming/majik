@@ -25,11 +25,11 @@ public abstract partial record EffectDef
         {
             var players = Who.Resolve(context);
             if (players.Count == 0) return;
-            var count = Count.Evaluate(context);
-            if (count <= 0) return;
+            // CR 608.2h — every number is fixed before anyone draws; each may be that player's own.
+            var counts = players.ToDictionary(player => player, player => Count.Evaluate(context.WithChosenPlayer(player)));
             foreach (var player in players)
-                if (!player.HasLost)
-                    await Fx.DrawCardsAsync(player, count, context.Resolution).ConfigureAwait(false);
+                if (counts[player] > 0 && !player.HasLost)
+                    await Fx.DrawCardsAsync(player, counts[player], context.Resolution).ConfigureAwait(false);
         }
     }
 }
