@@ -6,8 +6,8 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"Put [N] +1/+1 counters on target creature." and "... on target creature you control." as the one paragraph
-/// instruction of an instant or sorcery (CR 113.3a, 115.1a, 122.6), an adventurer card's inset read alone (CR 715.2b,
-/// 720.2b). The counters are placed all at once, so a replacement applies to them as one event (CR 614.16). The
+/// instruction of an instant or sorcery (CR 113.3a, 115.1a, 122.6), an adventurer card's inset read alone (CR 715.3b,
+/// 720.3b). The counters are placed all at once, so a replacement applies to them as one event (CR 614.16). The
 /// parameters are <c>count;target</c>, the target in its printed words.</summary>
 public sealed class PutCountersSpellFamily : WholeLineFamily, IAbilitySourceWriter
 {

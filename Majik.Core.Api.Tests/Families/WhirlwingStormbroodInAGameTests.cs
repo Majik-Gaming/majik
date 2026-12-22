@@ -44,7 +44,7 @@ public sealed class WhirlwingStormbroodInAGameTests
         await game.ResolveAsync();
 
         mine.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(3);
-        second.Zone.Should().Be(ZoneType.Library, "the Omen is shuffled into its owner's library (CR 720.3c)");
+        second.Zone.Should().Be(ZoneType.Library, "the Omen is shuffled into its owner's library (CR 720.3d)");
         first.Zone.Should().Be(ZoneType.Battlefield);
     }
 
