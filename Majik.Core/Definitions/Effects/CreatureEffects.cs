@@ -39,9 +39,11 @@ public abstract partial record EffectDef
             if (!CreatureTokenEffectFamily.CanWrite(this) || Count.SourceIn(writer) is not { } count) return null;
             var keywords = Keywords.Count == 0 ? "default" : $"Seq.Of({DefinitionLiterals.Literal(Keywords[0])})";
             var abilities = "";
-            if (Abilities is [ActivatedAbilityDef activated])
+            if (Abilities.Count != 0)
             {
-                if (PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer) is not { } ability) return null;
+                // An ability that has no spelling leaves the token unwritten, never written without it.
+                if (Abilities[0] is not ActivatedAbilityDef activated
+                    || PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer) is not { } ability) return null;
                 abilities = $"\n            {{ Abilities = Seq.Of<FrameDef>({ability}) }}";
             }
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);
