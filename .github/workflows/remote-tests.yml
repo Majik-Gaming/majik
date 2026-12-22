@@ -1,0 +1,105 @@
+name: Remote tests
+# tools/test-remote.sh dispatches this to run long test selections on GitHub's
+# standard runners instead of an agent's machine (docs/reference/ci-and-merging.md).
+# It is not a check: nothing requires it and it certifies no head.
+run-name: remote-tests ${{ inputs.request_id }}
+
+on:
+  push: {branches: [ci/remote-tests]} # TEMPORARY, registers the workflow; removed before review
+  workflow_dispatch:
+    inputs:
+      request_id:
+        description: Unique id the caller finds its run by
+        required: true
+      sha:
+        description: Commit to test
+        required: true
+      base:
+        description: Commit of main the counts that only fall are compared with
+        required: true
+      selections:
+        description: gzip+base64 JSON of the selections (scripts/remote-tests.py payload)
+        required: true
+      matrix:
+        description: JSON list of {index, project, slot}
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    if: github.event_name == 'workflow_dispatch'
+    name: test (${{ matrix.index }}, ${{ matrix.project }})
+    # Standard runners only; larger runners are billed.
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      JOB_LIMIT_MIN: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 8
+      matrix:
+        include: ${{ fromJSON(inputs.matrix) }}
+    # At most 8 remote test jobs at once in the repository, so pull request CI
+    # and the merge queue keep the rest of the organization's 60 (SLOTS in
+    # scripts/remote-tests.py). A job waits in its group's queue, first come
+    # first served, and holds no runner while it waits.
+    concurrency:
+      group: remote-tests-slot-${{ matrix.slot }}
+      cancel-in-progress: false
+      queue: max
+    steps:
+      - name: Job start
+        run: echo "JOB_START=$(date +%s)" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ inputs.sha }}
+          persist-credentials: false
+
+      # The counts that only fall are compared with where the branch left main,
+      # as on the machine it came from (Majik.TestSupport/Ratchet.cs).
+      - name: Fetch the base commit
+        env:
+          BASE: ${{ inputs.base }}
+        run: |
+          [[ $BASE =~ ^[0-9a-f]{40}$ ]] || { echo "base is not a commit id" >&2; exit 2; }
+          git fetch --no-tags --depth=1 origin "$BASE"
+          git update-ref refs/remotes/origin/main "$BASE"
+          echo "MAJIK_RATCHET_BASE=$BASE" >> "$GITHUB_ENV"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        env:
+          DOTNET_INSTALL_DIR: ${{ runner.tool_cache }}/dotnet
+        with:
+          global-json-file: global.json
+
+      # Restore only, with the keys ci.yml saves on main: this workflow never
+      # adds to the repository's cache, which is full, so it evicts nothing.
+      - name: NuGet cache (read only)
+        uses: actions/cache/restore@v6
+        with:
+          path: ~/.nuget/packages
+          key: nuget-${{ matrix.project == 'Majik.Core.Tests' && 'core-tests' || matrix.project == 'Majik.Core.Api.Tests' && 'api-tests' || 'bot-server-gate' }}-${{ runner.os }}-${{ hashFiles('**/*.csproj', 'Directory.Packages.props', 'global.json') }}
+          restore-keys: nuget-${{ matrix.project == 'Majik.Core.Tests' && 'core-tests' || matrix.project == 'Majik.Core.Api.Tests' && 'api-tests' || 'bot-server-gate' }}-${{ runner.os }}-
+
+      - name: Build and test
+        env:
+          SELECTIONS: ${{ inputs.selections }}
+          INDEX: ${{ matrix.index }}
+          SLOT: ${{ matrix.slot }}
+          RESULT_DIR: ${{ runner.temp }}/remote-result
+          # As a local run: an item state GitHub does not give is a warning (#6206).
+          MAJIK_GATE_UNREADABLE: warn
+        run: python3 scripts/remote-tests.py run
+
+      - name: Upload the result
+        if: always()
+        uses: actions/upload-artifact@v7
+        with:
+          name: remote-result-${{ matrix.index }}
+          path: ${{ runner.temp }}/remote-result
+          if-no-files-found: ignore
+          retention-days: 3
