@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
@@ -101,6 +102,8 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
             || frame.Costs.Count == 0 || !frame.Costs.All(AcceptsCost) || TurnChangeRows.Of(frame.Effect) is not { } change
             || OwnedElsewhere(frame))
             return false;
+        // A line that changes its source names it; without the words there is nothing to print.
+        if (change.Who is Affected.ThisObject { PrintedReference: null }) return false;
         // A source that is sacrificed to pay cannot be what its own ability changes (CR 400.7).
         if (change.Who is Affected.ThisObject && frame.Costs.Any(cost => cost is CostDef.SacrificeSelf)) return false;
         return change.Who is Affected.Target
@@ -108,10 +111,14 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
             : frame.Targets.Count == 0;
     }
 
+    // A sacrificed object's noun is one word: generated sources hold no other rules text.
+    private static readonly Regex OneWordNoun = new("^(an?|another) [A-Za-z]+$", RegexOptions.CultureInvariant);
+
     private static bool AcceptsCost(CostDef cost) =>
         cost is CostDef.Mana mana ? ManaCostFamily.IsFixedCost(mana.Cost)
+        : cost is CostDef.Sacrifice sacrifice ? sacrifice is { Count: 1, Group: null } && OneWordNoun.IsMatch(sacrifice.Noun)
         : cost is CostDef.TapSelf or CostDef.SacrificeSelf or CostDef.Life or CostDef.RemoveCounters
-            or CostDef.Sacrifice { Count: 1, Group: null } or CostDef.Discard { Count: 1, Filter: null, Group: null };
+            or CostDef.Discard { Count: 1, Filter: null, Group: null };
 
     private static string PartitionOfFrame(ActivatedAbilityDef frame)
     {

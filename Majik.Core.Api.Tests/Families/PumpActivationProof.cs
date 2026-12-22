@@ -98,6 +98,8 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
     private Permanent[] _affected = [];
     private object[] _offered = [];
     private object[] _legal = [];
+    private Permanent[] _untapped = [];
+    private ActivatedAbility? _ability;
     private bool _sorcery;
     private int _uses;
     private int _expectedUses;
@@ -128,12 +130,15 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
 
     internal async Task ActivateAsync(ActivatedAbility ability)
     {
+        _ability = ability;
         _sorcery = ability.IsSorcerySpeed;
         _expectedUses = Allowed;
         // A sorcery-speed or own-turn activation waits for its controller's turn (CR 602.5d).
         if (_sorcery || frame.Timing.Window == ActivationWindow.YourTurn) game.SetTurn(you);
         if (frame.Targets.Count > 0)
             _legal = [.. Battlefield().Where(p => (!frame.Targets[0].Rules.NotItsSource || p != source) && Picks(frame.Targets[0].Filter, p))];
+        // Only mana the line prints is paid: a land or rock the board holds stays untapped.
+        _untapped = [.. Battlefield().Where(p => p != source && !p.IsTapped)];
         for (var use = 0; use < _expectedUses; use++)
         {
             foreach (var cost in frame.Costs.OfType<CostDef.Mana>())
@@ -172,6 +177,8 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
         _uses.Should().Be(_expectedUses);
         _sorcery.Should().Be(frame.Timing.SorcerySpeed);
         you.ManaPool.Total.Should().Be(0);
+        _untapped.Should().OnlyContain(p => !p.IsTapped, "nothing else pays");
+        _ability!.IsUsedUpOnTurn(1).Should().Be(frame.Timing.OnceEachTurn);
         if (frame.Targets.Count > 0) _offered.Should().BeEquivalentTo(_legal);
         _affected.Should().NotBeEmpty("the board holds something for the line to change");
 

@@ -18,7 +18,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The games of <see cref="PumpActivationFamily"/>: every reading on the fixture board, and each claimed card as
 /// printed, under a changed controller, at three seats and as a copy.</summary>
 [Trait("Category", "Guard")]
-[CatalogOwner(typeof(PumpActivationFamily))]
 [PlaysFamily(PumpActivationFamily.FamilyName)]
 public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
 {
