@@ -11,6 +11,7 @@ using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
+using Majik.Core.Players.Agents;
 using Majik.Core.Services;
 using Majik.Core.Targeting;
 using Majik.Core.Tests.Simulation;
@@ -102,10 +103,21 @@ public sealed class ManaPaymentExchangeableTokenTests
         using var game = MarkBoard(out _);
         Treasures(game, 2);
         foreach (var grantor in grantors) game.Enter(game.Alice, grantor);
-        var (payable, counted) = Ask(game, "{9}{G}{G}");
-        var (before, each) = Ask(game, "{9}{G}{G}", byIdentity: false);
-        (payable, before).Should().Be((true, true));
+        // A choice of sources compares every payment; a yes/no question stops at the first.
+        var (sources, counted) = Choose(byIdentity: true);
+        var (before, each) = Choose(byIdentity: false);
+        sources.Should().NotBeNull();
+        sources!.Count(card => card.Name == "Treasure").Should().Be(before!.Count(card => card.Name == "Treasure"));
         counted.Should().BeLessThan(each / 4);
+
+        (IReadOnlyList<ICard>?, long) Choose(bool byIdentity)
+        {
+            using var off = byIdentity ? null : ManaPaymentResolver.WithoutTokenIdentity();
+            ManaPaymentResolver.ResetSearchStates();
+            var chosen = PaymentContext.For(game.Alice).Search.SelectSourcesAllowing(
+                game.Alice, ManaCost.Parse("{9}{G}{G}"), BotManaPolicy.MadeToBeSpent);
+            return (chosen, ManaPaymentResolver.SearchStatesTotal);
+        }
     }
 
     // A grant that does not say which source and definition it came from is not exchanged.
