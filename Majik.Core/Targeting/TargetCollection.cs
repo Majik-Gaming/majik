@@ -137,11 +137,13 @@ public static class TargetCollection
         Action<IReadOnlyList<IReadOnlyList<object>>>? progress = null, Func<object, bool>? payable = null,
         int x = 0, ObjectRef? incarnation = null, Player? thatPlayer = null, int? requirementTotal = null,
         DamageDivisionSpec? division = null, ManaAvailability? pricing = null,
-        IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true, int? triggeringSpellManaValue = null) =>
+        IReadOnlyList<IReadOnlyList<object>>? prior = null, bool announceDivision = true, int? triggeringSpellManaValue = null,
+        Player? defendingPlayer = null) =>
         CollectCoreAsync(requests, card, view, agent is null ? null : AgentDecisions.Of(agent),
             agent?.WantsSynthesizedTargetCandidates == true, action is not null, ct, progress,
             source, action ?? "trigger", chooser, legalCounts: null, 0, requirementTotal, thatPlayer,
-            payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision, triggeringSpellManaValue);
+            payable, x, incarnation, announcement: true, division, pricing, prior, announceDivision, triggeringSpellManaValue,
+            defendingPlayer);
 
     internal readonly record struct Announcement(
         List<IReadOnlyList<object>> Targets, IReadOnlyList<DamageAllocation>? Division, bool Possible);
@@ -170,7 +172,8 @@ public static class TargetCollection
         ManaAvailability? pricing = null,
         IReadOnlyList<IReadOnlyList<object>>? prior = null,
         bool announceDivision = true,
-        int? triggeringSpellManaValue = null)
+        int? triggeringSpellManaValue = null,
+        Majik.Core.Players.Player? defendingPlayer = null)
     {
         var count = requests?.Count ?? 0;
         var collected = prior as List<IReadOnlyList<object>>
@@ -193,6 +196,7 @@ public static class TargetCollection
             SourceIsSpell: throwOnInsufficient && verb == "cast" && card != null, X: announcedX)
         {
             ThatPlayer = thatPlayer,
+            DefendingPlayer = defendingPlayer,
             SourceObject = sourceObject ?? proposedSource,
             TriggeringSpellManaValue = triggeringSpellManaValue,
         };

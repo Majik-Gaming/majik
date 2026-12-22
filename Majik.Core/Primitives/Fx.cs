@@ -421,11 +421,13 @@ public static class Fx
         }
 
         List<ICard>? drawn = null;
-        for (var i = 0; i < count; i++)
+        for (var i = 0; i < count && !player.HasLost; i++)
         {
             if (player.Replacements is { } bus &&
                 await bus.ApplyAsync(new DrawCardIntent(player), ctx).ConfigureAwait(false) is null)
                 continue;
+            // CR 800.4a — a player who left while the draw was being replaced makes no more draws.
+            if (player.HasLost) break;
             if (!CompleteDrawAttempt(player, ref drawn)) break;
         }
         return drawn is null ? Array.Empty<ICard>() : drawn;

@@ -8,7 +8,7 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Resource;
 public sealed class EachPlayerDrawsTemplate : ISpellTemplate
 {
     private static readonly Regex Pattern = new(
-        @"each\s+player\s+draws\s+(?<n>\d+|a|one|two|three|four|five|six|seven)\s+cards?",
+        @"each\s+player\s+draws\s+(?<n>\d+|x|a|one|two|three|four|five|six|seven)\s+cards?",
         RegexOptions.IgnoreCase);
 
     public int Priority => 50;
@@ -27,6 +27,5 @@ public sealed class EachPlayerDrawsTemplate : ISpellTemplate
     }
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        ResourceSpellFactory.EachPlayerDrawsSpell(
-            SpellTemplateHelpers.WordToInt(@params["n"]));
+        PlayersDrawSpell.Bind(ctx, targetWords: null, @params["n"]);
 }

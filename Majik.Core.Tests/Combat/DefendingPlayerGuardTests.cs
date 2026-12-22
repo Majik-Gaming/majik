@@ -42,6 +42,8 @@ public sealed class DefendingPlayerGuardTests
         ["TriggeringAttack.Defender"] = "the attack one firing triggered on (CR 508.5)",
         ["TriggeredAbility.DefendingPlayer"] = "this firing's attack, or its source's (CR 802.2a)",
         ["ResolutionContext.DefendingPlayer"] = "the resolving ability's firing, or its source (CR 802.2a)",
+        ["TargetChooser.DefendingPlayer"] = "the firing whose targets are being chosen or checked (CR 603.3d, 608.2b)",
+        ["SelectorView.DefendingPlayer"] = "that same firing, as its target filter reads it (CR 508.5, 802.2a)",
         ["AttackingCreature.Defending"] = "one attacking creature's damage assignment (CR 510.1)",
         ["AttackerDeclarationDto.DefenderId"] = "one declared attacker, on the wire",
         ["DeclaredAttackerPayload.DefendingPlayerId"] = "one declared attacker, on the wire",
