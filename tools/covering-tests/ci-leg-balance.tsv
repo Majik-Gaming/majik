@@ -1,0 +1,3 @@
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenNamedDifferentialTests	-	Named rows split off the differential class (CI leg time)
+Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenNamedDifferentialTests	-	Named rows split off the differential class (CI leg time)
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenNamedDifferentialTests	-	Named rows split off the differential class (CI leg time)

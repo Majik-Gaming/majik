@@ -3,14 +3,14 @@
   "Majik.Core.Tests": {
     "definitions": ["CardData.Factories", "Definitions", "Simulation", "CardText"],
     "card-data": ["CardData"],
-    "payment-search": ["Costs.ManaPaymentExchangeableTokenDifferentialTests", "Costs.ManaPaymentExchangeableTokenTests", "Costs.ManaPaymentGroupedSourceDifferentialTests"],
+    "payment-search": ["Costs.ManaPaymentExchangeableTokenDifferentialTests", "Costs.ManaPaymentExchangeableTokenNamedDifferentialTests", "Costs.ManaPaymentExchangeableTokenTests", "Costs.ManaPaymentGroupedSourceDifferentialTests"],
     "costs": ["Costs"],
     "engine-mechanics": ["Primitives", "Combat", "TargetingGuards", "Effects", "Keywords", "Layers", "TargetingPipeline", "Analyzers"],
     "engine": []
   },
   "Majik.Core.Api.Tests": {
-    "deck-behaviour": ["DeckCardBehaviour"],
-    "catalog": ["Catalog", "DoneRecords", "Families.FamilyMutationLane3"],
+    "deck-behaviour": ["DeckCardBehaviour", "DeckValidation.DeckValidationTableTests"],
+    "catalog": ["Catalog", "DoneRecords", "NodePilot", "Families.FamilyMutationLane3"],
     "families": ["Families"],
     "rest": []
   }
