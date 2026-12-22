@@ -842,6 +842,14 @@ def row_file_checks():
         repo.git("add", "-A")
         repo.git("commit", "-q", "-m", "merged")
 
+        write(root, ct.TABLE, MINI_TABLE + "<<<<<<< HEAD\n" + row_line("a/b") + "\n=======\n>>>>>>> main\n")
+        try:
+            status = ct.move_rows(root, "main", name="marked", out=io.StringIO())
+        except ct.Problem as problem:
+            status = problem.code
+        check(status == 2 and not (root / folder / "marked.tsv").exists(), "--move-rows refuses a table with conflict markers")
+        repo.git("checkout", "-q", "--", ct.TABLE)
+
         # Order and duplicates: the same row in two files is one row, with the larger seconds.
         write(root, f"{folder}/a.tsv", row_line("Majik.Core/Costs/Dup.cs", seconds="2") + "\n")
         write(root, f"{folder}/b.tsv", row_line("Majik.Core/Costs/Dup.cs", seconds="5") + "\n")

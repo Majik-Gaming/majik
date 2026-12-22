@@ -610,6 +610,9 @@ def move_rows(root, commit=None, name=None, out=None):
         raise Problem(f"{commit[:12]} is not merged into this branch; merge it first, or name the merge base", 2)
     text = read_text(root / TABLE)
     before = text_at(root, commit, TABLE)
+    # Markers are not rows: moved with them, they would end up in the branch's file.
+    if text is not None and any(line.startswith(("<<<<<<< ", ">>>>>>> ")) for line in text.split("\n")):
+        raise Problem(f"{TABLE} has conflict markers; keep the rows of both sides, then run this again", 2)
     added = added_rows(root, commit)
     if not added:
         print(f"covering-tests: no rows to move from {TABLE}", file=out)
