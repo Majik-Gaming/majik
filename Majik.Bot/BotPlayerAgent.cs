@@ -515,6 +515,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             // Graveyard cards exiled as a cost: the policy shared by both bots.
             if (GraveyardExileCostPolicy.TryChoose(req, out var exileAnswer))
                 return exileAnswer;
+            // Several hand cards put onto the battlefield: the policy shared by both bots.
+            if (HandEntryPolicy.TryChoose(req, out var entryAnswer))
+                return entryAnswer;
             // What pays part of a total cost (delve, improvise, convoke): the
             // policy shared by both bots.
             if (TotalCostPaymentPolicy.TryChoose(req, out var partAnswer))
