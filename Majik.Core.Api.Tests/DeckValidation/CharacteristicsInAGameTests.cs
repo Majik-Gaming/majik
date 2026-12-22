@@ -431,7 +431,7 @@ public sealed class CharacteristicsInAGameTests
         option.Should().NotBeNull($"{inset.Name} is offered with lands that make {inset.ManaCost}");
         onStack.Should().NotBeNull($"{inset.Name} was on the stack");
         Matches(onStack!, inset, stackX: null, where: "on the stack (the inset, CR 715.3b, 720.3b)");
-        // As it resolves an Omen is shuffled into its owner's library and an Adventure is exiled (CR 720.3d, 715.3d).
+        // As it resolves an Omen is shuffled into its owner's library and an Adventure is exiled (CR 720.3, 715.3d).
         var (zone, player) = (card.Zone, t.Facade.GetStateFor(t.Alice.Id)!.Players.Single(p => p.Id == t.Alice.Id));
         if (inset.Subtypes.Contains("Omen"))
         {
