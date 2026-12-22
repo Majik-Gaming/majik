@@ -111,6 +111,90 @@ public sealed class OrbOfDragonkindManaInAGameTests
         game.Alice.ManaPool.Total.Should().Be(pays ? 1 : 2);
     }
 
+    // CR 109.2 - "abilities of Dragons" are abilities of permanents: a Dragon card's plainscycling and eternalize are not.
+    [Theory]
+    [InlineData(ZoneType.Hand, "WW", "")]
+    [InlineData(ZoneType.Graveyard, "WW", "CC")]
+    public async Task DoesNotPayAnAbilityOfADragonCard_OutsideTheBattlefield(ZoneType zone, string pair, string other)
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var dragon = game.Place(game.Alice, "Timeless Dragon", zone);
+        game.Place(game.Alice, "Plains", ZoneType.Library);
+        game.SetTurn(game.Alice);
+        await Tap(game, game.Alice, orb, pair);
+        if (other.Length > 0) game.AddMana(game.Alice, other);
+        var ability = dragon.Abilities.OfType<ActivatedAbility>().Single(a => ActivationZone.Of(a) == zone);
+        bool Offered() => PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects)
+            .ActivatableAbilities.Any(a => a.PermanentInstanceId == dragon.InstanceId);
+
+        Offered().Should().BeFalse("only restricted mana could complete the cost");
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeFalse();
+        dragon.Zone.Should().Be(zone);
+        game.Alice.ManaPool.Total.Should().Be(pair.Length + other.Length);
+
+        // The same ability with as much unrestricted mana: the restriction is what refused it.
+        game.AddMana(game.Alice, "WW");
+        Offered().Should().BeTrue();
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task PaysAChangeling_WhichIsADragonSpellInEveryZone()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var card = game.Place(game.Alice, "Changeling Outcast", ZoneType.Hand);
+        await Tap(game, game.Alice, orb, "BB");
+
+        (await game.CastAsync(game.Alice, card)).Should().BeTrue("changeling works in every zone (CR 702.73a)");
+        game.Alice.ManaPool.Total.Should().Be(1);
+    }
+
+    // Haven's mana pays a Dragon creature spell but no noncreature one and no ability; the Orb's pays all three.
+    [Fact]
+    public void BesideOtherSources_GroupingTheSearch_ChangesNoAnswer()
+    {
+        var random = new System.Random(6865);
+        string[] pool = [Orb, Orb, "Haven of the Spirit Dragon", "Prismatic Lens", "Mountain", "Swamp", "Eldrazi Temple"];
+        string[] costs = ["{R}", "{B}{B}", "{2}{R}{R}", "{W}{U}{B}{R}{G}", "{4}{R}", "{3}{B}", "{1}{G}{U}"];
+        var payable = 0;
+        var disagreements = new List<string>();
+        for (var board = 0; board < 120; board++)
+        {
+            using var game = new TestGame();
+            var names = Enumerable.Range(0, random.Next(2, 6)).Select(_ => pool[random.Next(pool.Length)]).ToList();
+            foreach (var name in names) game.Place(game.Alice, name);
+            var creature = (Card)game.Place(game.Alice, "Shivan Dragon", ZoneType.Hand);
+            var noncreature = (Card)game.Place(game.Alice, "Nameless Inversion", ZoneType.Hand);
+            var onBattlefield = (Card)game.Place(game.Alice, "Shivan Dragon");
+            var other = (Card)game.Place(game.Alice, "Hill Giant", ZoneType.Hand);
+            game.SetTurn(game.Alice);
+            using var scope = game.Game.EnterScope();
+            var cost = costs[random.Next(costs.Length)];
+            foreach (var (what, card, spend) in new[]
+                     {
+                         ("creature", creature, ManaSpendContext.ForProspectiveCast(creature, game.Alice)),
+                         ("noncreature", noncreature, ManaSpendContext.ForProspectiveCast(noncreature, game.Alice)),
+                         ("ability", onBattlefield, ManaSpendContext.ForAbilityCost(onBattlefield)),
+                         ("other", other, ManaSpendContext.ForProspectiveCast(other, game.Alice)),
+                     })
+            {
+                bool Ask() => new ManaAvailability(new PaymentContext(game.Alice, game.Services.Effects))
+                    .CanPayWithAnySource(ManaCost.Parse(cost), spend, card);
+                var grouped = Ask();
+                bool alone;
+                using (ManaPaymentResolver.WithoutGrouping()) alone = Ask();
+                if (grouped) payable++;
+                if (grouped != alone)
+                    disagreements.Add($"{what} {cost} [{string.Join(", ", names)}]: grouped {grouped}, each source {alone}");
+            }
+        }
+
+        disagreements.Should().BeEmpty();
+        payable.Should().BeInRange(60, 420, "the seeds cover both answers");
+    }
+
     [Fact]
     public async Task AWardCost_IsNotADragonSpellOrAbility()
     {
