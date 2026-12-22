@@ -941,13 +941,10 @@ public sealed partial class ContinuousEffectsService
     // (a selector of a later layer, ability grants being reconciled) stops at the type layers, so it cannot
     // re-enter the full pass it is part of. Outside a pass the full result is computed and kept, as a state
     // check or a declaration reads many characteristics of the same permanent.
-    private IReadOnlySet<CardSupertype> SupertypesForRead(Permanent permanent)
-    {
-        if (_cache.TryGetValue(permanent, out var full) && full.gen == _generation) return full.chars.Supertypes;
-        return t_passes is { Count: > 0 } || _syncingAbilityGrants
+    private IReadOnlySet<CardSupertype> SupertypesForRead(Permanent permanent) =>
+        t_passes is { Count: > 0 } || _syncingAbilityGrants
             ? TypeLine(permanent).supertypes
             : LayeredForRead(permanent).Supertypes;
-    }
 
     private KeywordSet KeywordsForRead(Permanent permanent) => LayeredForRead(permanent).Keywords;
 
@@ -1023,7 +1020,11 @@ public sealed partial class ContinuousEffectsService
     {
         t_passes ??= new HashSet<(ContinuousEffectsService, Permanent, PassKind)>();
         if (kind == PassKind.Full && t_passes.Count > 0) CountNestedFullPass();
-        if (t_passes.Add((this, permanent, kind))) return true;
+        if (t_passes.Add((this, permanent, kind)))
+        {
+            if (kind == PassKind.Types) TypesPasses++;
+            return true;
+        }
         if (!_observing && ReportedReentry.TryAdd(permanent, new object()))
         {
             // Nothing is thrown: the report carries where it was raised
@@ -1043,6 +1044,9 @@ public sealed partial class ContinuousEffectsService
     /// <summary>How many times a full layer pass was asked for while a pass of this service was running,
     /// for any permanent. NoFullPassInsideAPassGuardTests holds it at zero.</summary>
     internal int NestedFullPasses { get; private set; }
+
+    /// <summary>How many type-line passes (layers 1-4) have run: at most one for each permanent and generation.</summary>
+    internal int TypesPasses { get; private set; }
 
     private void CountNestedFullPass()
     {
