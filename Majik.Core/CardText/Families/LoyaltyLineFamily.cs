@@ -8,10 +8,11 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A whole loyalty line (<see cref="LoyaltyFrameFamily"/>) that creates one fixed creature token (CR 111.2, 606). The
-/// games prove that effect and no other, so no other is claimed. The line is read only on a one-face planeswalker whose
+/// A whole loyalty line (<see cref="LoyaltyFrameFamily"/>) that creates one fixed creature token (CR 111.2, 606), has
+/// two creatures fight (CR 701.14), or adds a mana of a chosen color and makes creature spells uncounterable for the turn
+/// (CR 101.2, 106.4). The games prove those effects and no other, so no other is claimed. The line is read only on a one-face planeswalker whose
 /// every other printed line a whole-line family reads: the games play the generated definition, so a line of a card that
-/// is built another way is not claimed. The parameters are the change in loyalty and the token sentence, such as
+/// is built another way is not claimed. The parameters are the change in loyalty and the effect's words, such as
 /// "-2;create a 2/2 green Wolf creature token".
 /// </summary>
 public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
@@ -51,6 +52,14 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
     {
         Targets.Count: 0, Effect: EffectDef.CreateCreatureTokens tokens,
     } && CreatureTokenEffectFamily.IsFixedSingle(tokens)
+        || frame is
+        {
+            Targets.Count: 0,
+            Effect: EffectDef.Sequence
+            {
+                Steps: [EffectDef.AddManaOfChosenColor, EffectDef.SpellsYouCastCannotBeCounteredThisTurn { Type: CardType.Creature }],
+            },
+        }
         || frame is { Effect: EffectDef.Fight { First: 0, Second: 1 } } && TargetedFightEffectFamily.Sources([.. frame.Targets]) is not null;
 
     private static string Render(LoyaltyAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
@@ -59,7 +68,8 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
     {
         var session = Grammar.Engine.Start();
         session.UseTargets([.. frame.Targets]);
-        return $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{session.Render(NodeKind.Effect, frame.Effect)}";
+        var words = LoyaltyFrameFamily.RenderEffect(session, frame.Effect);
+        return $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{SliceInfo.Lower(words)}";
     }
 
     // The frame a citation's parameters stand for: only the canonical spelling, the one the reader writes.
@@ -70,7 +80,9 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
         var session = Grammar.Engine.Start();
         if (parts.Length != 2
             || !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var change)
-            || session.Read<EffectDef>(NodeKind.Effect, new Phrase(parts[1], null)) is not { } effect) return null;
+            || (session.Read<EffectDef>(NodeKind.Effect, new Phrase(parts[1], null))
+                ?? LoyaltyFrameFamily.ReadManaThenUncounterable(session, new Phrase(parts[1], null), parts[1])) is not { } effect)
+            return null;
         var frame = new LoyaltyAbilityDef(change, new Seq<TargetSpec>(session.Targets), effect);
         return IsProved(frame) && Parameters(frame) == reading.Parameters ? frame : null;
     }
@@ -88,7 +100,7 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
                 $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, Seq.Of({mine}, {theirs}), "
                 + "new EffectDef.Fight(0, 1)))", ["Majik.Core.Definitions", .. TargetedFightEffectFamily.SourceNamespaces]);
         var writer = new DefinitionSourceWriter(cardName);
-        return ((EffectDef.CreateCreatureTokens)frame.Effect).SourceIn(writer) is { } effect
+        return frame.Effect.SourceIn(writer) is { } effect
             ? AbilitySourceCall.Needing(
                 $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, Seq<TargetSpec>.Empty, {effect}))",
                 [.. writer.Namespaces.Union(["Majik.Core.Definitions", "Majik.Core.Targeting"])])

@@ -220,7 +220,7 @@ public static class TargetPolicy
                     // #4299 / CR 701.5b: not an uncounterable spell while a counterable opposing one is there.
                     // Nor the bot's own spell while an opposing one is there (a second
                     // counterspell cast in response to its first would counter that one).
-                    => ctx.Stack.Top is Majik.Core.Spells.ISpell { CannotBeCountered: true }
+                    => ctx.Stack.Top is Majik.Core.Spells.ISpell top && !Majik.Core.Players.Agents.TargetPoolDefaults.IsCounterable(top)
                         || ReferenceEquals(ctx.Stack.Top?.Controller, self)
                         ? ctx.Stack.GetAll().LastOrDefault(o => !ReferenceEquals(o.Controller, self)
                             && Majik.Core.Players.Agents.TargetPoolDefaults.IsCounterable(o)) ?? ctx.Stack.Top

@@ -29,7 +29,7 @@ public static class TargetPoolDefaults
         var stackObjects = pool.OfType<IStackObject>().ToList();
         // #4299 / CR 701.5b: an uncounterable spell is a legal target, but countering
         // it changes nothing; keep the guess only when no counterable one is left.
-        var guessWastes = guess is Majik.Core.Spells.ISpell { CannotBeCountered: true }
+        var guessWastes = guess is Majik.Core.Spells.ISpell wasted && !IsCounterable(wasted)
             && stackObjects.Any(o => !ReferenceEquals(o.Controller, self) && IsCounterable(o));
         if (guess != null && !guessWastes && pool.Contains(guess, ReferenceEqualityComparer.Instance)) return guess;
 
@@ -45,7 +45,7 @@ public static class TargetPoolDefaults
 
     /// <summary>False for a spell that "can't be countered" (CR 701.5b); abilities
     /// and every other stack object can be countered by what counters them.</summary>
-    public static bool IsCounterable(IStackObject o) => o is not Majik.Core.Spells.ISpell { CannotBeCountered: true };
+    public static bool IsCounterable(IStackObject o) => Majik.Core.Rules.CounterRules.CanBeCountered(o);
 
     /// <summary>False when a required target of a non-modal spell can only be
     /// one of <paramref name="ctx"/>'s own player's spells or abilities: legal,
