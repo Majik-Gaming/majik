@@ -55,5 +55,6 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
         Verbs.First(verb => verb.Restrictions == restrictions).Words;
 
     public string Render(EffectDef.RestrictCombat node, IRenderer renderer) =>
-        $"{renderer.Render(NodeKind.Filter, node.Who)} {VerbOf(node.Restrictions)}{Duration}";
+        $"{renderer.Render(NodeKind.Filter, node.Who)} {VerbOf(node.Restrictions)}"
+        + (node.Duration is { } lasts ? " " + renderer.Render(NodeKind.Duration, lasts) : Duration);
 }

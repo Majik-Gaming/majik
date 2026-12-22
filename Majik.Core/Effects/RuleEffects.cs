@@ -444,6 +444,17 @@ public static class RuleEffects
         new(Definition(Selector.Source, new RuleChange.CantUntapDuringStep(), condition), Layer.Rules,
             target, you, durationSource: source) { Rule = new RuleBinding() };
 
+    /// <summary>CR 508.1c, 509.1b, 611.2b, 400.7 — "<paramref name="target"/> can't attack" or "can't block" for as long as the
+    /// condition holds on <paramref name="source"/> as it is now and <paramref name="you"/>. It is bound to this object, and
+    /// it is one effect for one restriction: a rule reads an effect's first part only.</summary>
+    internal static DefinedEffect CantWhile(CombatRestriction restriction, Permanent target, ICard? source, Player you,
+        DurationDef.Conditional condition) =>
+        new(Definition(Selector.Source, ChangeFor(restriction), condition), Layer.Rules,
+            target ?? throw new ArgumentNullException(nameof(target)), you, durationSource: source)
+        {
+            Rule = new RuleBinding(),
+        };
+
     private static DefinedEffect Lasting(Action remove, DurationDef duration) =>
         new(Definition(Selector.Permanents(), new RuleChange.Lasting(), duration), Layer.Rules, anchor: null)
         {
