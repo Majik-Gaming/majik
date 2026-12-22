@@ -297,6 +297,20 @@ public sealed class WatchedDepartureInAGameTests
         game.Alice.LifeTotal.Should().Be(dies ? 22 : 21);
     }
 
+    // CR 603.6c, 800.4a: what a leaving player owns leaves the game, which is leaving the battlefield and no death.
+    [Fact]
+    public async Task APlayerWhoLeavesTakesTheirCreaturesOffTheBattlefieldWithNoDeath()
+    {
+        using var game = Seats(3);
+        Watcher(game, game.Alice, "Whenever a creature leaves the battlefield, you gain 1 life.");
+        Watcher(game, game.Alice, "Whenever a creature dies, you gain 10 life.");
+        Put(game, game.Bob);
+        game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        Waiting(game).Should().Be(1);
+        await game.ResolveAsync();
+        game.Alice.LifeTotal.Should().Be(21);
+    }
+
     // CR 603.3a, 603.10a: a firing that waits or is on the stack is in a fork, and in a fork of the fork.
     [Theory]
     [InlineData(false)]
