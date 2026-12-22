@@ -56,8 +56,8 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         if (printed.Face is not null || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || ReadFrame(card, printed.Text) is not { } frame) return null;
         var reading = new LineReading(Name, $"{PartitionOfFrame(frame)};{printed.Text}", NameIn(frame));
-        // A line that cannot be rebuilt from its reading is not claimed.
-        return From(reading) is not null ? reading : null;
+        // A line that cannot be rebuilt from its reading, or has no definition form, is not claimed.
+        return Define(reading) is not null ? reading : null;
     }
 
     /// <summary>The frame of an unconditional printed line, for a card built from its text. A land listed in

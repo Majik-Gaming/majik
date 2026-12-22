@@ -83,6 +83,8 @@ public static class UnimplementedCards
         ["Phoenix Chick"] = new(3968, "Whenever you attack with three or more creatures, you may pay {R}{R}. If you do, return this card from your graveyard to the battlefield tapped and attacking with a +1/+1 counter on it."),
         // #4446 — a line that puts a creature onto the battlefield attacking (CR 508.4), or
         // the other line of a Mobilize card, is not built (#4431 guard).
+        ["Battle Cry Goblin"] = new(4446, "Pack tactics \u2014 Whenever this creature attacks, if you attacked with creatures with total power 6 or greater this combat, create a 1/1 red Goblin creature token that's tapped and attacking."),
+        ["Mardu Ascendancy"] = new(4446, "Whenever a nontoken creature you control attacks, create a 1/1 red Goblin creature token that's tapped and attacking."),
         ["Alesha, Who Smiles at Death"] = new(4446, "Whenever Alesha attacks, you may pay {W/B}{W/B}. If you do, return target creature card with power 2 or less from your graveyard to the battlefield tapped and attacking."),
         ["Altaïr Ibn-La'Ahad"] = new(4446, "Whenever Altaïr attacks, exile up to one target Assassin creature card from your graveyard with a memory counter on it. Then for each creature card you own in exile with a memory counter on it, create a tapped and attacking token that's a copy of it. Exile those tokens at end of combat."),
         ["Andúril, Flame of the West"] = new(4446, "Whenever equipped creature attacks, create two tapped 1/1 white Spirit creature tokens with flying. If that creature is legendary, instead create two of those tokens that are tapped and attacking."),

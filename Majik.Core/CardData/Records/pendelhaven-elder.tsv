@@ -1,4 +1,0 @@
-card	line	proved by	text
-Pendelhaven Elder	hash	4eb907def9c316f9	
-Pendelhaven Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Shaman 1/1
-Pendelhaven Elder	1	family:pump-activation(group;{T}: Each 1/1 creature you control gets +1/+2 until end of turn.)	{T}: Each 1/1 creature you control gets +1/+2 until end of turn.

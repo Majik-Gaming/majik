@@ -29,6 +29,14 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
         // "Sacrifice an artifact": judged as a creature cost only on a board
         // whose artifacts are all creatures (here, itself).
         ["Arcbound Ravager"] = "a +1/+1 counter on itself, from an artifact",
+        ["Blighted Shaman"] = "a creature gets +2/+2 until end of turn",
+        ["Clickslither"] = "gives itself +2/+2 and trample until end of turn",
+        ["Dai Li Censor"] = "gives itself +2/+2 until end of turn",
+        ["Goblin Lookout"] = "Goblins get +2/+0 until end of turn",
+        ["Goblin Soothsayer"] = "red creatures get +1/+1 until end of turn",
+        ["Mogg Raider"] = "target creature gets +1/+1 until end of turn",
+        ["Orc General"] = "other Orcs get +1/+1 until end of turn",
+        ["Phyrexian Ghoul"] = "gives itself +2/+2 until end of turn",
         ["Bloodthrone Vampire"] = "gives itself +2/+2 until end of turn",
         ["Dross Hopper"] = "gives itself flying until end of turn",
         ["Goblin Sledder"] = "target creature gets +1/+1 until end of turn",
