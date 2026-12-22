@@ -1,0 +1,6 @@
+card	line	proved by	text
+Bat'leth	hash	17a017de8c4842ff	
+Bat'leth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact — Equipment
+Bat'leth	1	family:triggered(enters;When ~ enters^ target creature an opponent controls gets -2/-2 until end of turn.)	When this Equipment enters, target creature an opponent controls gets -2/-2 until end of turn.
+Bat'leth	2	family:equipped-creature-gets(+2/+0)	Equipped creature gets +2/+0.
+Bat'leth	3	family:equip({2})	Equip {2}

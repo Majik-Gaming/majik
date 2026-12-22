@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nebelgast Intruder	hash	de4e20d8c711784e	
+Nebelgast Intruder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Spirit 2/1
+Nebelgast Intruder	1	family:flash(this)	Flash
+Nebelgast Intruder	2	family:combat-keyword(flying)	Flying
+Nebelgast Intruder	3	family:triggered(enters;When ~ enters^ up to one target creature an opponent controls gets -2/-0 until end of turn.)	When this creature enters, up to one target creature an opponent controls gets -2/-0 until end of turn.

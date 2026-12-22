@@ -123,6 +123,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" that's attacking alone", new ObjectFilter.IsAttackingAlone()),
         (" blocking this creature", new ObjectFilter.BlocksSource()),
         (" you control", ObjectFilter.YouControl),
+        (" an opponent controls", ObjectFilter.AnOpponentControls),
     ];
 
     private static readonly ObjectFilter Colorless = !(ObjectFilter.Is(ManaColor.White) | ObjectFilter.Is(ManaColor.Blue)
@@ -154,15 +155,18 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return ReadTerms(words);
     }
 
-    // A controller after two complete noun phrases qualifies both. A trailing
+    // A controller after two complete noun phrases qualifies both (CR 102.2, 109.5: "an opponent controls" too). A trailing
     // characteristic can qualify just the final noun ("artifact or creature with flying").
     // Leave that wording unread until its scope has a proof.
     private static ObjectFilter? WithRider(string text, ObjectFilter rider)
     {
         var noun = ReadFilter(text);
-        if (noun is null || rider != ObjectFilter.YouControl && HasAlternativeNouns(noun)) return null;
+        if (noun is null || !IsController(rider) && HasAlternativeNouns(noun)) return null;
         return noun & rider;
     }
+
+    private static bool IsController(ObjectFilter rider) =>
+        rider == ObjectFilter.YouControl || rider == ObjectFilter.AnOpponentControls;
 
     private static bool HasAlternativeNouns(ObjectFilter term) => term switch
     {

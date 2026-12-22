@@ -74,6 +74,8 @@ public sealed class PutCountersOnTargetFamily : WholeLineFamily, IAbilitySourceW
         var session = Grammar.Engine.Start();
         if (session.Read<EffectDef.PutCounters>(NodeKind.Effect, new Phrase(text[(join + 2)..^1])) is not { } put
             || session.Targets is not [var target]
+            // These partitions have no proof of "an opponent controls": they stay closed to it (Project item 350776190).
+            || target.Description.EndsWith(" an opponent controls", StringComparison.Ordinal)
             || FrameOf(when, put.Counter, put.Count, target) is not { } frame || frame.Effect != put
             || PutCountersEffectFamily.NameOf(put.Counter) is not { } kind) return null;
 

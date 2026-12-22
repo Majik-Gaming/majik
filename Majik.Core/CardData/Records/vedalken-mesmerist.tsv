@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vedalken Mesmerist	hash	0d0378b1e9584e14	
+Vedalken Mesmerist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Vedalken Wizard 2/1
+Vedalken Mesmerist	1	family:triggered(attacks;Whenever ~ attacks^ target creature an opponent controls gets -2/-0 until end of turn.)	Whenever this creature attacks, target creature an opponent controls gets -2/-0 until end of turn.

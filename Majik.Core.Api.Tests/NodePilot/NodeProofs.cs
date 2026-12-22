@@ -190,6 +190,10 @@ public sealed class TargetPhraseProof : TreeProof<TargetSpec>
         "target creature blocking this creature",
         "target commander creature",
         "target commander creature you control",
+        "target creature an opponent controls",
+        "another target creature an opponent controls",
+        "target tapped creature an opponent controls",
+        "target Human or artifact an opponent controls",
     ];
 
     public override ActivatedAbilityDef Wrap(TargetSpec node) =>

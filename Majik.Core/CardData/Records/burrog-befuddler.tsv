@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burrog Befuddler	hash	5864417fb601fbc1	
+Burrog Befuddler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Frog Wizard 2/1
+Burrog Befuddler	1	family:flash(this)	Flash
+Burrog Befuddler	2	family:triggered(enters;When ~ enters^ target creature an opponent controls gets -1/-0 until end of turn.)	When this creature enters, target creature an opponent controls gets -1/-0 until end of turn.

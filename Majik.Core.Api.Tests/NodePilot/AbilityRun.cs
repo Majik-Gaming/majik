@@ -159,7 +159,9 @@ public sealed partial class AbilityRun
     internal void UseMatchingTargetAsBearer()
     {
         var witness = Zoo.All.First(pair => ReferenceEquals(pair.Object, _chosen.Single())).Traits;
-        if (witness.BlocksSource) return;
+        // "An opponent controls": no match can be the source, which you control (CR 602.2).
+        if (witness.BlocksSource || TargetWords.Read(_tree.Targets.Single().Description).Alternatives
+                .All(terms => terms.Any(l => l is { Lit: Lit.YouControl, Positive: false }))) return;
         foreach (var (obj, traits) in Zoo.All.ToArray())
         {
             // CR 205.3m: a kindred artifact can carry the same creature subtype.
