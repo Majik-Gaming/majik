@@ -525,7 +525,7 @@ public sealed class TurnDriver
     /// The one way a step of a turn is entered. True when it begins: the step in progress ends, this one is
     /// announced (CR 500.6) and the caller performs its turn-based actions. False for the step a copy was
     /// made in, which has begun already: it is entered in silence. What triggered as it began is done or
-    /// carried into the copy; an ability the copy could not carry triggers for it again, alone (CR 603.2).
+    /// carried into the copy; an ability the copy could not carry triggers for it again, alone (CR 603.2b).
     /// </summary>
     private bool Begin(StepStateType step)
     {

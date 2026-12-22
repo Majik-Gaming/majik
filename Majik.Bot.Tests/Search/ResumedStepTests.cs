@@ -264,7 +264,7 @@ public sealed class ResumedStepTests
         copy.Value.Announced.Should().BeEmpty();
     }
 
-    /// <summary>A trigger the copy could not carry happens there once; the ones it carried are not repeated.</summary>
+    /// <summary>A trigger the copy could not carry happens there once; the ones it carried are not repeated (CR 603.2b).</summary>
     [Theory]
     [InlineData(3)]
     [InlineData(4)]
