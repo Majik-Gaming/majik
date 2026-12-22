@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inspiring Roar	hash	28ad2fbc20ad2f9f	
+Inspiring Roar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Inspiring Roar	1	family:put-counters-spell(1;each creature you control)	Put a +1/+1 counter on each creature you control.
