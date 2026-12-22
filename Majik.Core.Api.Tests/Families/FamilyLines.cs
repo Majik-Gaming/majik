@@ -1,6 +1,7 @@
 using System.Reflection;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -143,10 +144,16 @@ public static class FamilyLines
         return [.. found.OrderBy(l => l.Card, StringComparer.Ordinal).ThenBy(l => l.Line)];
     }
 
-    // CR 715.3, 720.3. An adventurer card with no definition is built without its inset, so a family that reads a
-    // face alone cannot claim its line from that game. Whole-row claims of hand-built adventurer cards stand.
+    // CR 715.3, 720.3. A game of an adventurer card built without its inset is not a game of the card: the committed
+    // table of faces not built says which those are (PrintedStructureTests keeps it current). A family that reads one
+    // face alone also needs the card's definition: its plays do not yet cast a hand-built card face by face.
+    private static readonly Lazy<HashSet<string>> FacesNotBuilt = new(() => Ratchet.Rows(
+        Ratchet.Working.Read("Majik.Core.Api.Tests/DeckValidation/missing-faces.tsv")
+            ?? throw new FileNotFoundException("missing-faces.tsv")).Select(row => row[0]).ToHashSet(StringComparer.Ordinal));
+
     private static bool CanBePlayedWhole(WholeLineFamily family, CardEntity card) =>
-        !family.ReadsFacesAlone || card.Layout != "adventure" || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+        card.Layout != "adventure" || !FacesNotBuilt.Value.Contains(card.Name)
+        && (!family.ReadsFacesAlone || NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
 
     /// <summary>What a done record's line says.</summary>
     public static string Citation(this WholeLineFamily family, FoundLine line) => family.Cite(line.Reading);
