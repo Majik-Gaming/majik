@@ -1,6 +1,7 @@
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Xunit;
 
 namespace Majik.Core.Tests.CardText.Families;
@@ -65,4 +66,21 @@ public sealed class CreatureTokenShapeReadingTests
     [InlineData("Create a 1/1 white Soldier creature token that's attacking.")]
     public void EveryOtherWordingStaysUnread(string text) =>
         Assert.Null(Family.Read(new CardEntity { Name = "Fixture", TypeLine = "Sorcery", OracleText = text }, text));
+
+    // The node reader refuses these itself: a caller other than the spell family does not compare what prints back. An ability in
+    // quotes that the older shape has is not read on a wider one.
+    [Theory]
+    [InlineData("create a 8/8 blue Octopus creature token")]
+    [InlineData("create an 1/1 blue Octopus creature token")]
+    [InlineData("create a 1/1 white, blue and black Soldier creature token")]
+    [InlineData("create a 1/1 white Soldier creature token with flying, vigilance")]
+    [InlineData("create a 1/1 colorless Dragon creature token with \"{R}: This token gets +1/+0 until end of turn.\"")]
+    [InlineData("create a 1/1 red Dragon artifact creature token with \"{R}: This token gets +1/+0 until end of turn.\"")]
+    public void TheEffectReaderRefusesWhatItWouldNotPrintBack(string phrase) =>
+        Assert.Null(Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(phrase)));
+
+    [Fact]
+    public void TheEffectReaderStillReadsTheQuotedAbilityOnTheOlderShape() =>
+        Assert.IsType<EffectDef.CreateCreatureTokens>(Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect,
+            new Phrase("create a 1/1 red Dragon creature token with \"{R}: This token gets +1/+0 until end of turn.\"")));
 }
