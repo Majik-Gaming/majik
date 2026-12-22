@@ -15,6 +15,7 @@ namespace Majik.Core.Tests.Layers;
 /// CR 611.2b, 613.6-613.8, 707.2, 708.2a, 800.4a — which removals a standing rule answers to, how long it stays
 /// silent, and whose rule it is: the same answers <see cref="LostAbilitiesInAGameTests"/> proves for abilities.
 /// </summary>
+[Trait("NotAGuard", "plays games; it only reads the registration inventory of one of them")]
 public sealed partial class LostRegistrationsInAGameTests
 {
     private static readonly ObjectFilter OtherCreatures = ObjectFilter.Is(CardType.Creature) & ObjectFilter.Other;
