@@ -358,6 +358,104 @@ public sealed class GrothamaInAGameTests
         Assert.Equal(good, BaselineAnswers.YesByIntent(intent));
     }
 
+    // CR 702.12b, 704.5g. An indestructible attacker loses nothing by the fight; an indestructible Grothama is not killed.
+    [Theory]
+    [InlineData("Grizzly Bears", true, true)]
+    [InlineData("Typhoid Rats", false, false)]
+    public void TheOfferReadsIndestructible(string attacker, bool attackerHasIt, bool good)
+    {
+        using var game = new TestGame();
+        var grothama = Put(game, game.Bob);
+        var bearer = Put(game, game.Alice, attacker);
+        using (game.Game.EnterScope())
+            game.Services.Effects.Register(AbilityEffects.PermanentsHave(grothama,
+                attackerHasIt ? !ObjectFilter.YouControl : ObjectFilter.YouControl, GrantedAbility.Keyword("Indestructible")));
+        game.CheckStateBasedActions();
+        Attack(game, bearer, game.Bob);
+
+        var fight = ((TriggerProgram.FrameProgram)Assert.Single(Stacked(game)).Program!).Frame.OptionalFight!;
+        using var scope = game.Game.EnterScope();
+
+        Assert.Equal(good, BaselineAnswers.YesByIntent(fight.IntentFor(new(new(bearer), new(grothama)), game.Alice)));
+    }
+
+    // CR 702.2b, 702.15b, 701.14a. A creature with deathtouch and lifelink: both apply to damage dealt by a fight.
+    [Fact]
+    public async Task DeathtouchAndLifelinkApplyInTheFight()
+    {
+        using var game = FourSeats();
+        var bob = game.Players[1];
+        var grothama = Put(game, game.Players[0]);
+        var nighthawk = Put(game, bob, "Vampire Nighthawk");
+        var (life, before) = (bob.LifeTotal, Hands(game));
+        Attack(game, nighthawk, game.Players[2]);
+        game.Script(bob).QueueYesNo(true);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ZoneType.Graveyard, grothama.Zone);
+        Assert.Equal(ZoneType.Graveyard, nighthawk.Zone);
+        Assert.Equal(life + 2, bob.LifeTotal);
+        Assert.Equal([before[0], before[1] + 2, before[2], before[3]], Hands(game));
+    }
+
+    // CR 508.4: a creature put onto the battlefield attacking was not declared, so it has not attacked.
+    [Fact]
+    public async Task ACreaturePutOntoTheBattlefieldAttackingDoesNotTrigger()
+    {
+        using var game = FourSeats();
+        var (bob, carol) = (game.Players[1], game.Players[2]);
+        Put(game, game.Players[0]);
+        var garrison = Put(game, bob, "Hanweir Garrison");
+        var asked = 0;
+        game.Script(bob).OtherOptionalAnswer = () => { asked++; return false; };
+        game.Script(bob).QueueAttackers(new CombatPlan([new AttackerDeclaration((Creature)garrison, carol)]));
+
+        await game.RunTurnAsync(bob);
+
+        Assert.Equal(3, bob.Zones.Battlefield.CardsView.OfType<Creature>().Count());
+        Assert.Equal(1, asked);
+    }
+
+    // CR 603.3, 201.5a. Three attackers and two Grothamas: six triggers, waiting or on the stack, fight the same Grothamas
+    // in a copy of the game and in a copy of that copy as they do in the game.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACopyAndItsCopyKeepEachOfSeveralTriggersGranter(bool stacked)
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(314));
+        using var game = FourSeats();
+        var alice = game.Players[0];
+        Permanent[] grothamas = [Put(game, game.Players[1]), Put(game, game.Players[2])];
+        var bears = Enumerable.Range(0, 3).Select(_ => Put(game, alice, "Grizzly Bears")).ToArray();
+        using (game.Game.EnterScope())
+        {
+            foreach (var bear in bears)
+                game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)bear, game.Players[3]));
+            if (stacked) game.Services.Triggers.PutPendingTriggersOnStack(alice);
+        }
+        var fork = Copy(game.Players, game.Services.Stack);
+        var nested = Copy(fork.Game.Players, fork.State.Stack);
+        game.Script(alice).OtherOptionalAnswer = () => true;
+
+        await game.ResolveAsync();
+
+        var marked = grothamas.Select(grothama => grothama.MarkedDamage).ToArray();
+        Assert.Equal(6, marked.Sum());
+        foreach (var copy in new[] { nested, fork })
+        {
+            using (copy.Driver.Open())
+                for (var round = 0; round < 12 && copy.Game.Services.Stack.Count + copy.Game.Services.Triggers.PendingCount > 0; round++)
+                    await copy.Driver.PriorityRoundAsync();
+            Assert.Equal(marked, grothamas.Select(grothama => ((Permanent)copy.State.CardMap[grothama.InstanceId]).MarkedDamage));
+        }
+
+        static SandboxGame Copy(IReadOnlyList<Player> seats, Majik.Core.Stack.Stack? stack) => SandboxGame.From(seats, new GameRandom(5),
+            _ => new ScriptedAgent { PlainAnswers = true, OtherOptionalAnswer = () => true }, liveStack: stack,
+            cardRepo: Majik.Core.CardData.EmbeddedCardRepository.Shared);
+    }
+
     // CR 603.3, 113.7a. A copy of the game, and a copy of that copy, fight their own Grothama. The bot answers there, taking
     // the Rats' fight and declining the Bears'.
     [Theory]
