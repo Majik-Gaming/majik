@@ -29,6 +29,11 @@ try {
         }
         $null = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $file).Path)
     }
+    # --acceptance measures at the revision the games were played at, which may be older than MergeRows.
+    if (-not [Majik.Bot.Probes.CommanderAdmission].GetMethod('MergeRows')) {
+        [Console]::Error.WriteLine("This revision is too old for this script: it cannot add up repeated deck rows (Majik-Gaming/majik#6930). Measure a newer revision.")
+        exit 2
+    }
 
     $cards = [Majik.Core.CardData.EmbeddedCardRepository]::Shared
     $all = [System.Text.Json.JsonSerializer]::Deserialize(
