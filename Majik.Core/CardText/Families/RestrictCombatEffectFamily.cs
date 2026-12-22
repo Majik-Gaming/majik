@@ -50,9 +50,10 @@ public sealed class RestrictCombatEffectFamily : INodeFamily<EffectDef.RestrictC
         return null;
     }
 
-    /// <summary>The printed verb of <paramref name="restrictions"/>.</summary>
+    /// <summary>The printed verb of <paramref name="restrictions"/>. "Can't attack" alone is no "this turn" wording this
+    /// family reads, so it is not in <see cref="Verbs"/>: only a conditional duration has it.</summary>
     internal static string VerbOf(Seq<CombatRestriction> restrictions) =>
-        Verbs.First(verb => verb.Restrictions == restrictions).Words;
+        restrictions is [CombatRestriction.CannotAttack] ? "can't attack" : Verbs.First(verb => verb.Restrictions == restrictions).Words;
 
     public string Render(EffectDef.RestrictCombat node, IRenderer renderer) =>
         $"{renderer.Render(NodeKind.Filter, node.Who)} {VerbOf(node.Restrictions)}"

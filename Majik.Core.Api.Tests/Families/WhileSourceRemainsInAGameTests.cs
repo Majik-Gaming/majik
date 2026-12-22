@@ -27,7 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>CR 611.2b, 400.7 — one resolved instruction takes control, removes all abilities and stops combat for as long
 /// as its source remains on the battlefield (Project item 350776190).</summary>
-public sealed class WhileSourceRemainsInAGameTests
+public sealed partial class WhileSourceRemainsInAGameTests
 {
     private static DurationDef.Conditional Remains => new(Seq.Of(
         new DurationCondition(DurationObject.Source, DurationState.OnBattlefield)));
