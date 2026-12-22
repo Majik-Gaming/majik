@@ -143,8 +143,8 @@ public sealed class ReadAheadEntryInAGameTests
     }
 
     /// <summary>CR 702.155a, 714.3a. Cast, with chapters the engine reads: only the chosen chapter
-    /// triggers. A printed read-ahead Saga cannot be cast until its chapters are proved (#3845), so this
-    /// Saga has read ahead from Barbara Wright.</summary>
+    /// triggers. This Saga prints no read ahead: it has it from Barbara
+    /// Wright (a printed one is played by <c>ElderDragonWarInAGameTests</c>).</summary>
     [Fact]
     public async Task ACastReadAheadSaga_EntersAtTheChosenChapter_AndSkipsTheOnesBefore()
     {

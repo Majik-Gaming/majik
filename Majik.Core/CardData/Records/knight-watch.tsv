@@ -1,0 +1,4 @@
+card	line	proved by	text
+Knight Watch	hash	6983f5ed3d7c7160	
+Knight Watch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Knight Watch	1	family:fixed-creature-token-spell(Create two 2/2 white Knight creature tokens with vigilance.)	Create two 2/2 white Knight creature tokens with vigilance.

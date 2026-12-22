@@ -1,0 +1,13 @@
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.CreatureTokenShapesInAGameTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.CreatureTokenShapeReadingTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.FixedCreatureTokenSpellWriterTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.CreatureTokenShapesInAGameTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Tests	class	CardText.Families.CreatureTokenShapeReadingTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Tests	class	CardText.Families.FixedCreatureTokenSpellWriterTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Api.Tests	class	Families.CreatureTokenShapesInAGameTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Api.Tests	class	Families.FixedCreatureTokenSpellInAGameTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.CreatureTokenShapeReadingTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/FixedCreatureTokenSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.FixedCreatureTokenSpellWriterTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	CardText.TriggeredEffectReadersTests	-	Project 350919877 slice 1: fixed creature tokens of every keyword shape in spells

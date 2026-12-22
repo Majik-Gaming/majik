@@ -1,0 +1,7 @@
+card	line	proved by	text
+The Elder Dragon War	hash	d6e114d0a89b1ada	
+The Elder Dragon War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Enchantment — Saga
+The Elder Dragon War	1	family:read-ahead()	Read ahead
+The Elder Dragon War	2	family:chapter(I;~ deals 2 damage to each creature and each opponent)	I — This Saga deals 2 damage to each creature and each opponent.
+The Elder Dragon War	3	family:chapter(II;discard any number of cards; then draw that many cards)	II — Discard any number of cards, then draw that many cards.
+The Elder Dragon War	4	family:chapter(III;create a 4/4 red Dragon creature token with flying)	III — Create a 4/4 red Dragon creature token with flying.

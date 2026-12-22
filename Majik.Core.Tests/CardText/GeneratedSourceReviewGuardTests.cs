@@ -182,7 +182,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Seq.Of(\"Flying\"));")]
-    [InlineData("new EffectDef.CreateCreatureTokens(Keywords: Seq.Of<string>(\"Flying\"), Count: count, Power: 5, Toughness: 5, Color: color, Subtypes: subtypes);")]
+    [InlineData("new EffectDef.CreateCreatureTokens(Keywords: Seq.Of<string>(\"Flying\"), Count: count, Power: 5, Toughness: 5, Colors: colors, Subtypes: subtypes);")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(\"Flying\"), default, false);")]
     [InlineData("new EffectDef.AnimateSelf(Power: 2, Toughness: 2, Subtypes: default, Colors: default, Keywords: Seq.Of(\"Flying\"), AddedTypes: default, ReplaceCreatureSubtypes: false);")]
     [InlineData("new CopyExceptionsDef(PowerToughness: (4, 4), AddKeywords: Seq.Of(\"Flying\"));")]

@@ -223,7 +223,11 @@ internal static class UncalledOverloadScan
         using var game = new TestGame();
         game.UseRiotCounterForUnscriptedEntry();
         var card = build(game);
-        if (card is Permanent) game.Enter(game.Alice, card);
+        if (card is Permanent)
+        {
+            game.Place(game.Alice, card, ZoneType.Hand);
+            game.MoveOntoBattlefield(game.Alice, card);
+        }
         else game.Place(game.Alice, card, ZoneType.Hand);
 
         var found = new Dictionary<string, int>(StringComparer.Ordinal);
