@@ -97,7 +97,8 @@ public sealed class PaymentRequest
         ArgumentNullException.ThrowIfNull(answer);
         if (answer.IsCancelled) return null;
         if (answer.Plan is { } plan) return Payment.Validate(Cost, plan, Context).Problem;
-        return EmptyAnswerPays ? null : Options.AutoPayUnavailable;
+        return EmptyAnswerPays ? null
+            : Context.Search.WhyNoAutoPay(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer), Cost.Spend, Context.Exclude);
     }
 
     /// <summary>
@@ -167,8 +168,7 @@ public sealed class PaymentRequest
         if (answer.Sources.Count == 0)
         {
             if (answer.PhyrexianLife is null)
-                return autoAvailable ? null
-                    : resolver.OptionsFor(actor, mana, spend, exclude, autoAvailable: false).AutoPayUnavailable;
+                return autoAvailable ? null : resolver.WhyNoAutoPay(actor, mana, spend, exclude);
             var poolPays = (spend is { } sp ? actor.SpendablePool(sp) : actor.ManaPool.Counts).CanPay(mana.PayPhyrexian(answer.PhyrexianLife));
             if (poolPays || resolver.TryAutoSelectSources(actor, mana, answer, out _, exclude, spend)) return null;
             return leftToMana ? ManaPaymentResolver.PhyrexianChoiceNeeded(mana, answer.PhyrexianLife)
