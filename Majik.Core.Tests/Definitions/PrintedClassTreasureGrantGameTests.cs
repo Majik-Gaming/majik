@@ -11,6 +11,7 @@ using Majik.Core.Payments;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Services;
+using Majik.Core.Tests.Simulation;
 using Majik.Core.Targeting;
 using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
@@ -289,6 +290,98 @@ public sealed class PrintedClassTreasureGrantGameTests
         request.Check(PaymentAnswer.Of(reversed)).Should().NotBeNull("the grant ends with the Dragon");
         (await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid.Should().BeTrue();
         dragon.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 613.1f, 613.8a: whether the grant exists depends on the effect that removes the Dragon's abilities, so the
+    // removal applies first whichever of the two is older.
+    [Theory]
+    [InlineData(false, false)]
+    [InlineData(false, true)]
+    [InlineData(true, false)]
+    [InlineData(true, true)]
+    public void AGoldspanThatLosesItsAbilitiesGrantsNothing(bool removerFirst, bool copy)
+    {
+        using var game = new TestGame();
+        var remover = removerFirst ? game.Enter(game.Bob, "Dress Down") : null;
+        var dragon = (Permanent)game.Enter(game.Alice, "Goldspan Dragon");
+        if (copy)
+        {
+            var token = TokenFactory.CreateCopies(dragon, game.Alice, 1, game.Services.Zones).Single();
+            game.Leave(dragon, ZoneType.Exile);
+            dragon = token;
+        }
+        var treasure = Treasure(game, game.Alice);
+        if (remover is null) Doubles(treasure).Should().HaveCount(5);
+
+        remover ??= game.Enter(game.Bob, "Dress Down");
+        Doubles(treasure).Should().BeEmpty();
+        Singles(treasure).Should().HaveCount(5);
+        game.Leave(remover, ZoneType.Graveyard);
+
+        Doubles(treasure).Should().HaveCount(5);
+        dragon.ChangeController(game.Bob);
+        Doubles(treasure).Should().BeEmpty();
+        Doubles(Treasure(game, game.Bob)).Should().HaveCount(5);
+    }
+
+    // CR 601.2g: a bot's payment sacrifices as few Treasures as it can, and makes two mana only where one would not do.
+    [Theory]
+    [InlineData(0, 1, "1", 1, 0)]
+    [InlineData(0, 3, "2", 1, 0)]
+    [InlineData(0, 3, "3", 2, 0)]
+    [InlineData(0, 3, "4", 2, 0)]
+    [InlineData(0, 3, "RG", 2, 0)]
+    [InlineData(0, 3, "RR", 1, 0)]
+    [InlineData(1, 3, "2", 1, 0)]
+    [InlineData(1, 3, "3", 1, 0)]
+    [InlineData(2, 3, "2", 0, 0)]
+    [InlineData(2, 3, "4", 1, 0)]
+    [InlineData(2, 3, "2RR", 1, 0)]
+    [InlineData(2, 3, "2RG", 1, 0)]
+    public async Task ABotsPaymentSacrificesTheFewestTreasures(int lands, int treasures, string cost, int spent, int left)
+    {
+        foreach (var grantor in new[] { "Goldspan Dragon", Talent })
+        {
+            using var game = new TestGame();
+            if (grantor == Talent) await LevelTwo(game, await Enter(game, game.Alice));
+            else game.Place(game.Alice, grantor);
+            for (var i = 0; i < lands; i++) game.Place(game.Alice, "Forest");
+            var tokens = Enumerable.Range(0, treasures).Select(_ => Treasure(game, game.Alice)).ToArray();
+            var request = TestPayments.Request(game.Alice, cost);
+
+            var sources = request.Context.Search.SelectSourcesAllowing(game.Alice, request.Mana, BotManaPolicy.MadeToBeSpent);
+            sources.Should().NotBeNull();
+            var plan = request.PlanFrom(sources!);
+            (await Payment.ExecuteAsync(request.Cost, plan, request.Context, game.Context())).Paid.Should().BeTrue();
+            game.Alice.ManaPool.Total.Should().Be(left, "{0} pays {1}", grantor, cost);
+
+            tokens.Count(token => token.Zone != ZoneType.Battlefield).Should().Be(spent, "{0} pays {1}", grantor, cost);
+        }
+    }
+
+    // CR 613: the grant of a copied game is that game's own, for a definition and for a factory card.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACopyOfTheGameHoldsItsOwnGrant(bool goldspan)
+    {
+        using var game = new TestGame();
+        Permanent source;
+        if (goldspan) source = (Permanent)game.Enter(game.Alice, "Goldspan Dragon");
+        else await LevelTwo(game, source = await Enter(game, game.Alice));
+        var treasure = Treasure(game, game.Alice);
+
+        using var copy = new GameCopy(game);
+        Doubles(copy.Of(treasure)).Should().HaveCount(5);
+        using (var nested = copy.Fork())
+        {
+            nested.Of(copy.Of(source)).ChangeController(nested.Of(copy.Of(game.Bob)));
+            Doubles(nested.Of(copy.Of(treasure))).Should().BeEmpty();
+        }
+        Doubles(copy.Of(treasure)).Should().HaveCount(5);
+        copy.Of(source).ChangeController(copy.Of(game.Bob));
+        Doubles(copy.Of(treasure)).Should().BeEmpty();
+        Doubles(treasure).Should().HaveCount(5);
     }
 
     private static async Task<Permanent> Enter(TestGame game, Player player)

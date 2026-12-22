@@ -99,7 +99,8 @@ public sealed partial class ManaPaymentResolver
                 if (ability.ConditionRead is { } condition && !proof._conditions.ContainsKey(condition)
                     && (condition.BoardSelection is { } selection
                         && FixedSelection(selection, source, ManaPaymentState.CreaturePowerCondition(step) is not null)
-                        || reflected && condition.From == ManaReadFrom.CouldProduce))
+                        || reflected && condition.From == ManaReadFrom.CouldProduce
+                        || fixedTypes && GrantStays(condition)))
                     proof._conditions.Add(condition, condition.Live());
                 if (stableDeposits && ability.OutputRead is { BoardSelection: { } selected } output
                     && FixedSelection(selected, source))
@@ -122,6 +123,12 @@ public sealed partial class ManaPaymentResolver
                 if (staysFixed) proof._postCostAmounts.Add(postCost, amount);
             }
             return proof;
+
+            // CR 605.3a, 611.3a, 613.1f. The granter can't leave (fixedTypes) and nothing the grant's filter reads can
+            // change, so each bearer has the ability until it is itself sacrificed.
+            bool GrantStays(ManaRead<bool> condition) => condition.Grant is not null && (condition.Inputs & changes) == 0
+                && (condition.Characteristics & ~(CharacteristicSet.Controller | CharacteristicSet.Types
+                    | CharacteristicSet.Subtypes)) == CharacteristicSet.None;
 
             bool FixedSelection(ViewSelector selection, Permanent source, bool payerPowerOnly = false) =>
                 PaymentCharacteristicStability.IsFixed(payer, selection.Reads | CharacteristicSet.Controller,

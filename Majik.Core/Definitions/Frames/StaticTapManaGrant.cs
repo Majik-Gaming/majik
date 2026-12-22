@@ -26,8 +26,7 @@ internal sealed record StaticTapManaGrant(ObjectFilter Affected, TapManaDef Gran
         context.WhileOnBattlefield(this, source => [EffectOn(source)], requireAbility: true, inASection: true);
     }
 
-    /// <summary>The effect of one registration, for a definition and for a factory card that prints the same words.</summary>
-    internal DefinedStaticEffect EffectOn(Permanent source)
+    private DefinedStaticEffect EffectOn(Permanent source)
     {
         // Each registration has its own granted definition instance, even when several copies grant the same mana.
         var (affected, definition) = (Affected, Granted with { });

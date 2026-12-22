@@ -63,13 +63,12 @@ public static class GoldspanDragonFactory
         Create(owner, triggers: null, zoneService: null);
 
     /// <summary>Goldspan Dragon as a game builds it: its grant to its controller's Treasures is held while it is
-    /// on the battlefield.</summary>
+    /// on the battlefield and has the ability (CR 611.3a, 613.8a).</summary>
     public static Creature Create(CardBuildContext ctx)
     {
         ArgumentNullException.ThrowIfNull(ctx);
         var card = Create(ctx.Owner, ctx.Services.Triggers, ctx.Services.Zones);
-        ctx.ContinuousEffectWhileOnBattlefield(card,
-            static source => StaticTapManaGrant.TwoOfAnyColorForTreasures.EffectOn(source));
+        StaticTapManaGrant.TwoOfAnyColorForTreasures.Materialize(new FrameBuildContext(card, ctx, faceOrdinal: 0));
         return card;
     }
 

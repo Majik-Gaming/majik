@@ -125,7 +125,10 @@ internal static class PaymentCharacteristicStability
         {
             var selectionReads = (definition.Affects is ViewSelector view ? view.Reads : CharacteristicSet.All)
                 | CharacteristicSet.Controller | legacyReads;
-            varies |= SelectorVaries(definition.Affects, anchor, you);
+            // CR 611.3a. A departing member of a group that is given an activated or mana ability takes only its own
+            // away: the others keep theirs, and a read that counts the group asks its own selector.
+            varies |= definition.Affects is ZoneSelector { Zone: ZoneType.Battlefield } members && OnlyGivesActivated(definition)
+                ? FilterVaries(members.Filter, you) : SelectorVaries(definition.Affects, anchor, you);
             if (definition.Duration is DurationDef.Conditional conditional)
             {
                 varies |= hasDepartures && (bound?.DependsOnDepartureOf(departures!) ?? true);
@@ -332,6 +335,10 @@ internal static class PaymentCharacteristicStability
         LayerPart.Copy copy => copy.Spec.Values.Abilities.Select(ability => ability.Def).OfType<AbilityDef.Static>(),
         _ => [],
     };
+
+    private static bool OnlyGivesActivated(ContinuousEffectDef definition) => definition.Parts.All(part =>
+        part is LayerPart.Abilities { Change: AbilityChange.AddAbilities add }
+        && add.Added.All(ability => ability is AbilityDef.Activated or Definitions.TapManaDef));
 
     private static CharacteristicSet GrantedWrites(LayerPart part) => StaticAbilitiesOf(part)
         .SelectMany(ability => ability.Effect.Parts)

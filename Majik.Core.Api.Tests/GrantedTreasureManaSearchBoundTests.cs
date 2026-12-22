@@ -74,11 +74,39 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
                 output.WriteLine($"{grantor}{(glitters ? "+glitters" : "")}: {lands} lands, {treasures} Treasures: "
                     + $"payable {payable}, X hint {hint}, naming every source {named}");
                 if (treasures == 3) fewest = payable;
-                // With a read of the board beside them, each Treasure's two abilities are more to rule out.
-                Assert.True(payable <= (glitters ? 128 : 64) * lands, $"Visited {payable} states for payable on {lands} lands.");
-                Assert.True(hint <= (glitters ? 128 : 64) * lands, $"Visited {hint} states for the X hint on {lands} lands.");
+                Assert.True(payable <= 64 * lands, $"Visited {payable} states for payable on {lands} lands.");
+                Assert.True(hint <= 64 * lands, $"Visited {hint} states for the X hint on {lands} lands.");
                 Assert.True(named <= 128 * lands, $"Visited {named} states naming every source on {lands} lands.");
                 Assert.True(payable <= 5 * fewest, $"{fewest} states with 3 Treasures became {payable} with {treasures}.");
+            }
+        }
+    }
+
+    // CR 601.2g, 611.3a: one cost of every color asks for each Treasure's ten outputs. The grant is proved to stay
+    // through the payment, so the search is no wider than it was when one ability made the two mana.
+    [Theory]
+    [InlineData("goldspan", false, false)]
+    [InlineData("goldspan", true, false)]
+    [InlineData("goldspan", false, true)]
+    [InlineData("goldspan", true, true)]
+    [InlineData("both", false, false)]
+    [InlineData("both", true, false)]
+    [InlineData("both", false, true)]
+    [InlineData("both", true, true)]
+    public async Task ACostOfEveryColorStaysBounded(string grantor, bool glitters, bool filter)
+    {
+        foreach (var (lands, treasures) in new[] { (8, 7), (8, 15), (20, 10), (20, 15) })
+        {
+            using var game = await Board(grantor, glitters, lands, treasures);
+            if (filter) game.Place(game.Alice, "Boros Signet");
+            var context = PaymentContext.For(game.Alice);
+            foreach (var cost in new[] { $"{{{lands}}}WUBRR", $"{{{lands + treasures / 2}}}RG" })
+            {
+                ManaPaymentResolver.ResetSearchStates();
+                Assert.True(Payment.IsPayable(TotalCost.OfMana(ManaCost.Parse(cost), ManaSpendContext.None), context));
+                var states = ManaPaymentResolver.SearchStatesTotal;
+                output.WriteLine($"{grantor} {glitters} {filter}: {lands} lands, {treasures} Treasures, {cost}: {states}");
+                Assert.True(states <= 64 * lands, $"Visited {states} states for {cost} on {lands} lands and {treasures} Treasures.");
             }
         }
     }
@@ -88,9 +116,9 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
         var game = new TestGame();
         var you = game.Alice;
         for (var i = 0; i < lands; i++) game.Place(you, "Forest");
-        if (grantor is "talent" or "two") await LevelTwoTalent(game);
+        if (grantor is "talent" or "two" or "both") await LevelTwoTalent(game);
         if (grantor == "two") await LevelTwoTalent(game);
-        if (grantor == "goldspan") game.Place(you, "Goldspan Dragon");
+        if (grantor is "goldspan" or "both") game.Place(you, "Goldspan Dragon");
         for (var i = 0; i < treasures; i++) TokenFactory.CreateTreasure(you, game.Services.Zones);
         if (glitters)
         {
