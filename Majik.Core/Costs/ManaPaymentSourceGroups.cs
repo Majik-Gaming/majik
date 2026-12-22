@@ -97,6 +97,8 @@ public sealed partial class ManaPaymentResolver
         && ability is not ProjectedManaAbility { CostObjects: not null };
 
     // Null when a choice the activation makes is another object's (a trigger's).
+    // Not whether the mana is from a Treasure: nothing the search asks reads it
+    // (CR 106.3), and the step taken keeps its own units.
     private static string? Signature(SourceGroup group, List<SpendRestriction> restrictions, List<ManaRider> riders)
     {
         var key = new StringBuilder(group.Source.Name).Append('|').Append(group.Required);
@@ -112,7 +114,7 @@ public sealed partial class ManaPaymentResolver
                 .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0).Append(':');
             foreach (var unit in ProjectedManaAbility.UnitsOf(ability))
             {
-                key.Append((int)unit.Color).Append(unit.Snow ? 's' : '.').Append(unit.Treasure ? 'T' : '.').Append((int)unit.Lasts)
+                key.Append((int)unit.Color).Append(unit.Snow ? 's' : '.').Append((int)unit.Lasts)
                     .Append('r').Append(unit.Restriction is null ? -1 : restrictions.IndexOf(unit.Restriction)).Append('t');
                 var rider = -1;
                 if (unit.Rider is not null && (rider = riders.IndexOf(unit.Rider)) < 0)

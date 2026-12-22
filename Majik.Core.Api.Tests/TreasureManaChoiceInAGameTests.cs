@@ -223,4 +223,148 @@ public sealed class TreasureManaChoiceInAGameTests
         forest.IsTapped.Should().BeFalse();
         payer.ManaPool.Total.Should().Be(1);
     }
+
+    // CR 601.2g-h: the prompt always has an answer for a seat that cannot name
+    // units: auto-pay is offered, pays the spell and gives up nothing on the board.
+    [Theory]
+    [InlineData("")]
+    [InlineData("Treasure")]
+    [InlineData("Forest,Gruul Signet,Treasure,Phyrexian Tower")]
+    public async Task ASeatThatCannotNameUnits_CastsWithAutoPay(string board)
+    {
+        using var game = new TestGame();
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Green);
+        game.AddMana(game.Alice, "1G");
+        var sources = board.Split(',', StringSplitOptions.RemoveEmptyEntries).Select(name =>
+            name == "Treasure" ? (Permanent)TokenFactory.CreateTreasure(game.Alice, game.Services.Zones)
+                : (Permanent)game.Place(game.Alice, name)).ToList();
+        var remote = new RemoteAgent(game.Alice, _ => null);
+        game.SetAgent(game.Alice, remote);
+
+        var cast = game.CastAsync(game.Alice, bears);
+        var prompt = remote.PendingPayload!.ManaPayment!;
+        prompt.AutoPayAvailable.Should().BeTrue();
+        prompt.AutoPayCosts.Should().BeNullOrEmpty();
+        remote.Submit(new ChooseManaCommand([]) { PlayerId = game.Alice.Id });
+
+        (await cast.WaitAsync(HangGuard.Bound)).Should().BeTrue();
+        OnTheStack(game, bears).ManaSpent.Total.Should().Be(2);
+        game.Alice.ManaPool.Total.Should().Be(1);
+        sources.Should().OnlyContain(source => source.Zone == ZoneType.Battlefield && !source.IsTapped);
+    }
+
+    // CR 601.2h: a choice that pays part of the cost, or names a unit twice, is
+    // refused and the same prompt stays open for a legal one.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AnIllegalChoice_IsAskedAgain(bool twice)
+    {
+        using var game = new TestGame();
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Green);
+        game.AddMana(game.Alice, "1G");
+        var remote = new RemoteAgent(game.Alice, _ => null);
+        game.SetAgent(game.Alice, remote);
+
+        var cast = game.CastAsync(game.Alice, bears);
+        var marked = remote.PendingPayload!.ManaPayment!.Units!.Single(u => u.Treasure).Key;
+        UnitAssignmentDto[] illegal = twice ? [new(marked, "{G}"), new(marked, "{1}")] : [new(marked, "{G}")];
+        FluentActions.Invoking(() => remote.Submit(
+            new ChooseManaCommand([], Plan: new PaymentPlanDto([], illegal)) { PlayerId = game.Alice.Id })).Should().Throw<Exception>();
+        cast.IsCompleted.Should().BeFalse();
+        game.Alice.ManaPool.Total.Should().Be(3);
+
+        var other = remote.PendingPayload!.ManaPayment!.Units!.First(u => !u.Treasure && u.Mana == "{C}").Key;
+        remote.Submit(new ChooseManaCommand([], Plan: new PaymentPlanDto([], [new(marked, "{G}"), new(other, "{1}")]))
+            { PlayerId = game.Alice.Id });
+        (await cast.WaitAsync(HangGuard.Bound)).Should().BeTrue();
+        OnTheStack(game, bears).ManaSpent.Treasure.Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(2)]
+    public async Task AnXSpell_CountsTheTreasureManaPaidForX(int treasures)
+    {
+        using var game = new TestGame();
+        var hurricane = game.Place(game.Alice, "Hurricane", ZoneType.Hand);
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Red);
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Red);
+        game.AddMana(game.Alice, "2G");
+        game.Script(game.Alice).QueueX(2);
+        game.Script(game.Alice).QueueMana(request =>
+        {
+            var pool = request.Context.Payer.ManaPool.Units;
+            return PaymentAnswer.Of(new PaymentPlan([],
+                [new(pool.Single(u => u.Color == ManaColor.Green && !u.Treasure), CostSymbol.Of(ManaColor.Green)),
+                    .. pool.Where(u => u.Color != ManaColor.Green && u.Treasure == treasures > 0).Select(u => new UnitAssignment(u, CostSymbol.Generic))], []));
+        });
+
+        (await game.CastAsync(game.Alice, hurricane)).Should().BeTrue();
+
+        OnTheStack(game, hurricane).ManaSpent.Treasure.Should().Be(treasures);
+    }
+
+    // CR 609.4b: False Dawn lets white mana pay {G}, so the white Treasure mana
+    // and the green mana are two ways to pay.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ManaSpentAsAnotherColour_IsAChoiceToo(bool treasure)
+    {
+        using var game = new TestGame();
+        var elves = game.Place(game.Alice, "Llanowar Elves", ZoneType.Hand);
+        await FloatTreasureAsync(game, game.Alice, ManaColor.White);
+        game.AddMana(game.Alice, "G");
+        game.Services.Replacements.Register(new Majik.Core.Effects.ReplaceColoredMana(game.Alice, ManaColor.White));
+        game.Script(game.Alice).QueueMana(request => PaymentAnswer.Of(new PaymentPlan([],
+            [new(request.Context.Payer.ManaPool.Units.Single(u => u.Treasure == treasure),
+                CostSymbol.Of(treasure ? ManaColor.White : ManaColor.Green))], [])));
+
+        (await game.CastAsync(game.Alice, elves)).Should().BeTrue();
+
+        game.Script(game.Alice).PaymentsAsked.Should().ContainSingle();
+        OnTheStack(game, elves).ManaSpent.Treasure.Should().Be(treasure ? 1 : 0);
+    }
+
+    // CR 106.6: Treasure mana that may not be spent on this spell is no choice.
+    [Fact]
+    public async Task RestrictedTreasureMana_IsNoChoiceForASpellItCannotPay()
+    {
+        using var game = new TestGame();
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Red);
+        var mine = game.Alice.ManaPool.Units.Single();
+        var spell = ManaSpendContext.ForProspectiveCast(game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand), game.Alice);
+        var plain = mine with { Treasure = false };
+        var ziggurat = (Permanent)game.Place(game.Alice, "Ancient Ziggurat");
+        var restricted = mine with { Restriction = ziggurat.Abilities.OfType<ManaAbility>().First().SpendRestriction };
+        restricted.CanSpendOn(spell).Should().BeFalse();
+
+        ManaUnitSelection.TreasureSpendVaries(ManaPool.Empty.Add([plain, restricted]), ManaCost.Parse("{R}"), spell).Should().BeFalse();
+        ManaUnitSelection.TreasureSpendVaries(ManaPool.Empty.Add([plain, mine]), ManaCost.Parse("{R}"), spell).Should().BeTrue();
+    }
+
+    // CR 732.1, 608.2g: backing out of the choice while a cascade resolves casts
+    // nothing, spends nothing and the game goes on.
+    [Fact]
+    public async Task CancellingATaxedCascadeCast_CastsNothing()
+    {
+        using var game = new TestGame();
+        var elf = game.Place(game.Alice, "Bloodbraid Elf", ZoneType.Hand);
+        var bears = game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
+        game.AddMana(game.Alice, "2RG");
+        (await game.CastAsync(game.Alice, elf)).Should().BeTrue();
+        game.Place(game.Bob, "Sphere of Resistance");
+        await FloatTreasureAsync(game, game.Alice, ManaColor.Green);
+        game.AddMana(game.Alice, "1");
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueMana(PaymentAnswer.Cancelled);
+
+        await game.ResolveAsync();
+
+        bears.Zone.Should().Be(ZoneType.Library);
+        game.Alice.ManaPool.Total.Should().Be(2);
+    }
 }

@@ -41,7 +41,7 @@ public sealed class CastPayment
     /// with different amounts of mana from Treasures.</summary>
     internal static bool LeavesTreasureChoice(TotalCost cost, PaymentContext context) =>
         cost.Spend.Spell is not null && cost.ManaToPay.PhyrexianPips.Count == 0
-        && Mana.ManaUnitSelection.TreasureSpendVaries(context.Payer.ManaPool, cost.Match, cost.Spend);
+        && Mana.ManaUnitSelection.TreasureSpendVaries(context.Payer.ManaPool, cost.Match.ForPaymentBy(context.Payer), cost.Spend);
 
     /// <summary>
     /// CR 601.2g-h — how <paramref name="cost"/>, the locked-in total of

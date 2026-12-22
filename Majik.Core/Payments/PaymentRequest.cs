@@ -49,7 +49,7 @@ public sealed class PaymentRequest
     /// symbol: the prompt asks only which mana (CR 601.2h), so a program that
     /// names sources to tap has none to name.</summary>
     public bool FloatingManaPays =>
-        Mana.PhyrexianPips.Count == 0 && Context.Payer.SpendablePool(Cost.Spend).CanPay(Cost.Match);
+        Mana.PhyrexianPips.Count == 0 && Context.Payer.SpendablePool(Cost.Spend).CanPay(Cost.Match.ForPaymentBy(Context.Payer));
 
     /// <summary>The plan the engine would pay with (<see cref="Payment.Propose"/>);
     /// null when it will not choose (only a source that is sacrificed can
