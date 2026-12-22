@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -1322,26 +1323,22 @@ public static class OracleTriggeredAbilityBinder
             });
         }
 
-        // Sejiri Steppe — "target creature you control gains protection from
-        // the color of your choice until end of turn." CR 702.16; CR 514.2.
-        // The colour choice has no agent surface yet (same deferral as the
-        // named SejiriSteppeFactory / Crumbling Vestige) — defaults to white.
+        // Sejiri Steppe — "target creature you control gains protection from the color of your choice until end of
+        // turn." (CR 702.16, 514.2.) The colour is chosen as it resolves (CR 608.2d).
         if (TargetCreatureYouControlGainsProtection.IsMatch(effectText))
         {
             yield return new Effect(
                 "target creature you control gains protection from chosen colour EOT",
                 async ctx =>
                 {
+                    var you = ctx.YouOf(controller);
                     var creature = await ChooseTargetCreatureAsync(
-                        ctx, ctx.YouOf(controller), allPlayers, controllerOnly: true,
+                        ctx, you, allPlayers, controllerOnly: true,
                         Majik.Core.Cards.BotIntent.Protection).ConfigureAwait(false);
-                    if (creature == null || creature.Zone != ZoneType.Battlefield) return;
-                    if (creature.ActiveEffects == null) return;
-                    // CR 700.2a — "of your choice"; no agent colour surface yet,
-                    // default white (an arbitrary but legal WUBRG colour).
-                    var grant = Majik.Core.Effects.AbilityEffects.Gains(creature, Majik.Core.Effects.GrantedAbility.Protection("white"));
-                    creature.ActiveEffects.Register(grant);
-                    grant.Sync();
+                    if (creature is null) return;
+                    await ChosenProtection.GrantChosenAsync(
+                        ctx, you, ctx.Source?.Name ?? "Protection", [creature], ChosenProtection.Colors)
+                        .ConfigureAwait(false);
                 });
         }
 
@@ -1544,21 +1541,17 @@ public static class OracleTriggeredAbilityBinder
         }
 
         // ---- Sejiri Steppe — "target creature you control gains protection
-        // from the color of your choice until end of turn." (CR 702.16) ----
+        // from the color of your choice until end of turn." (CR 702.16); the colour is chosen as it resolves. ----
         if (TargetCreatureYouControlGainsProtection.IsMatch(effectText))
         {
             var eff = new Effect("~: target creature you control gains protection EOT", ctx =>
             {
-                var creature = ChosenCreature(self.Trigger)
-                    ?? FirstCreature(Players(ctx.Game), controllerOnly: true, ctx.You(source));
-                if (creature == null || creature.Zone != ZoneType.Battlefield) return ValueTask.CompletedTask;
-                if (creature.ActiveEffects == null) return ValueTask.CompletedTask;
-                // CR 700.2a — "of your choice"; no agent colour surface yet,
-                // default white (an arbitrary but legal WUBRG colour).
-                var grant = Majik.Core.Effects.AbilityEffects.Gains(creature, Majik.Core.Effects.GrantedAbility.Protection("white"));
-                creature.ActiveEffects.Register(grant);
-                grant.Sync();
-                return ValueTask.CompletedTask;
+                var you = ctx.You(source);
+                var creature = ChosenCreature(self.Trigger);
+                return creature is null
+                    ? ValueTask.CompletedTask
+                    : ChosenProtection.GrantChosenAsync(
+                        ctx, you, source.Name, [creature], ChosenProtection.Colors);
             });
             return (eff, self, TargetRequest.For(
                     TargetSpec.Target("target creature you control"),

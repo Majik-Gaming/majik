@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Simulation;
 
@@ -46,6 +47,10 @@ namespace Majik.Core.Rules;
 /// <see cref="AddManaAbilityRestriction"/>, which
 /// <see cref="ManaAbility.CanActivate"/> consults (CR 605.1a).
 ///
+/// CR 604.1, 613.1f: an entry made by a permanent's own battlefield registration
+/// records that permanent (<see cref="StandingSource"/>) and says nothing while it
+/// has lost its abilities.
+///
 /// Tests that mutate the registry should call <see cref="Clear"/> in a
 /// fixture/dispose path to avoid leakage across cases.
 /// </summary>
@@ -57,19 +62,19 @@ public static class ActivatedAbilityRestrictions
         // Each entry: (token, chosen-name). The same token may register only
         // one chosen name in practice (one Needle = one chosen name) but the
         // structure tolerates re-registration without enforcing uniqueness.
-        internal readonly List<(object Token, string Name)> ByName = new();
+        internal readonly List<(object Token, string Name, Permanent? Source)> ByName = new();
         // Each entry: (token, predicate). Predicate returns true when the
         // ability should be suppressed. Mana-ability exemption applies before
         // predicates are consulted (see IsActivatedAbilityRestricted).
-        internal readonly List<(object Token, Predicate<IActivatedAbility> Match)> ByPredicate = new();
+        internal readonly List<(object Token, Predicate<IActivatedAbility> Match, Permanent? Source)> ByPredicate = new();
         // Each entry: (token, predicate) over MANA abilities, for a source
         // whose text also stops mana abilities (CR 605.1a: a mana ability is
         // an activated ability; Stony Silence prints no exemption).
-        internal readonly List<(object Token, Predicate<IManaAbility> Match)> ManaByPredicate = new();
+        internal readonly List<(object Token, Predicate<IManaAbility> Match, Permanent? Source)> ManaByPredicate = new();
         // Each entry: (token, predicate) over LOYALTY abilities (CR 606.3: a
         // loyalty ability is an activated ability, so "activated abilities of
         // [filter] can't be activated" stops it when the planeswalker matches).
-        internal readonly List<(object Token, Predicate<LoyaltyAbility> Match)> LoyaltyByPredicate = new();
+        internal readonly List<(object Token, Predicate<LoyaltyAbility> Match, Permanent? Source)> LoyaltyByPredicate = new();
         internal readonly object Gate = new();
 
         /// <summary>#5824 — a copy of the game has the same restrictions, in the
@@ -78,10 +83,11 @@ public static class ActivatedAbilityRestrictions
         {
             lock (Gate)
             {
-                foreach (var (token, name) in ByName) copy.ByName.Add((rebinder.Bound(token), name));
-                foreach (var (token, match) in ByPredicate) copy.ByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match)));
-                foreach (var (token, match) in ManaByPredicate) copy.ManaByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match)));
-                foreach (var (token, match) in LoyaltyByPredicate) copy.LoyaltyByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match)));
+                Permanent? Of(Permanent? source) => (Permanent?)rebinder.Rebind(source);
+                foreach (var (token, name, source) in ByName) copy.ByName.Add((rebinder.Bound(token), name, Of(source)));
+                foreach (var (token, match, source) in ByPredicate) copy.ByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
+                foreach (var (token, match, source) in ManaByPredicate) copy.ManaByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
+                foreach (var (token, match, source) in LoyaltyByPredicate) copy.LoyaltyByPredicate.Add((rebinder.Bound(token), rebinder.Bound(match), Of(source)));
             }
         }
     }
@@ -120,7 +126,7 @@ public static class ActivatedAbilityRestrictions
                     return;
                 }
             }
-            store.ByName.Add((token, name));
+            store.ByName.Add((token, name, StandingSource.Current));
         }
     }
 
@@ -152,7 +158,7 @@ public static class ActivatedAbilityRestrictions
         {
             foreach (var entry in store.ByName)
             {
-                if (names.Has(entry.Name))
+                if (!StandingSource.IsLost(entry.Source) && names.Has(entry.Name))
                 {
                     return true;
                 }
@@ -188,7 +194,7 @@ public static class ActivatedAbilityRestrictions
             {
                 if (ReferenceEquals(entry.Token, token) && ReferenceEquals(entry.Match, match)) return;
             }
-            store.ManaByPredicate.Add((token, match));
+            store.ManaByPredicate.Add((token, match, StandingSource.Current));
         }
     }
 
@@ -216,7 +222,7 @@ public static class ActivatedAbilityRestrictions
             if (store.ManaByPredicate.Count == 0) return false;
             foreach (var entry in store.ManaByPredicate)
             {
-                if (entry.Match(ability)) return true;
+                if (!StandingSource.IsLost(entry.Source) && entry.Match(ability)) return true;
             }
             return false;
         }
@@ -241,7 +247,7 @@ public static class ActivatedAbilityRestrictions
             {
                 if (ReferenceEquals(entry.Token, token) && ReferenceEquals(entry.Match, match)) return;
             }
-            store.LoyaltyByPredicate.Add((token, match));
+            store.LoyaltyByPredicate.Add((token, match, StandingSource.Current));
         }
     }
 
@@ -273,7 +279,7 @@ public static class ActivatedAbilityRestrictions
         {
             foreach (var entry in store.LoyaltyByPredicate)
             {
-                if (entry.Match(ability)) return true;
+                if (!StandingSource.IsLost(entry.Source) && entry.Match(ability)) return true;
             }
             return false;
         }
@@ -306,7 +312,7 @@ public static class ActivatedAbilityRestrictions
                     return;
                 }
             }
-            store.ByPredicate.Add((token, match));
+            store.ByPredicate.Add((token, match, StandingSource.Current));
         }
     }
 
@@ -362,7 +368,7 @@ public static class ActivatedAbilityRestrictions
         {
             foreach (var entry in store.ByPredicate)
             {
-                if (entry.Match(ability)) return true;
+                if (!StandingSource.IsLost(entry.Source) && entry.Match(ability)) return true;
             }
             return false;
         }
