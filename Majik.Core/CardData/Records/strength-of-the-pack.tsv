@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strength of the Pack	hash	4e7b8f077d14b194	
+Strength of the Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Strength of the Pack	1	family:put-counters-spell(2;each creature you control)	Put two +1/+1 counters on each creature you control.
