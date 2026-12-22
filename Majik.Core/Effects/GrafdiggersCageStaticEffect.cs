@@ -155,6 +155,7 @@ public sealed class GrafdiggersCageStaticEffect
 
     private void Sync()
     {
+        using var standing = StandingSource.Of(_source as Majik.Core.Cards.Permanent);
         if (_source?.Zone == ZoneType.Battlefield)
         {
             if (_registered) return;

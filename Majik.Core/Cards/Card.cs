@@ -1034,10 +1034,10 @@ public partial class Card : ICard
     }
 
     internal void InstallBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
-        (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Add(entry, _zone, BattlefieldFaceOrdinal);
+        (_battlefieldRegistrations ??= new BattlefieldRegistrations(this)).Add(entry, _zone, BattlefieldFaceOrdinal);
 
     internal void ImportBattlefieldRegistration(BattlefieldRegistrations.Entry entry) =>
-        (_battlefieldRegistrations ??= new BattlefieldRegistrations()).Import(entry);
+        (_battlefieldRegistrations ??= new BattlefieldRegistrations(this)).Import(entry);
 
     /// <summary>The registrations this card made while on the battlefield, as they were handed in (CR 707.2: a copy of it makes the same).</summary>
     internal IReadOnlyList<BattlefieldRegistrations.Entry> BattlefieldRegistrationsMade =>

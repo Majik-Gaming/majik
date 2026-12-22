@@ -354,7 +354,7 @@ public class Permanent : Card
 
     /// <summary>Every ability of its own is gone (a later effect may have given it others). For an effect of a
     /// static ability that has no ability object to ask for (<see cref="Effects.ReplacementBus"/>).</summary>
-    internal bool HasLostItsOwnAbilities => CurrentAbilityLoss() is not null;
+    internal bool HasLostItsOwnAbilities => ActiveEffects?.HasLostStandingAbilities(this) ?? IsFaceDown;
 
     /// <summary>A "loses all abilities" applies, which takes what a subtype gives too (CR 613.1f). For a
     /// Siege's defeat ability (CR 310.11b), which is no object on the card (<see cref="Services.SiegeDefeat"/>).</summary>

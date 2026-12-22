@@ -23,7 +23,8 @@ public sealed class LostAbilitiesOneCheckGuardTests
             "EffectiveManaAbilities.cs", "LiveDefinition.cs", "LandTypeSetting.cs"]),
         ("RemovesAllAbilities", ["ContinuousEffectsService.LostAbilities.cs", "DefinedEffects.cs"]),
         ("HasLostPrintedAbilities", []),
-        ("HasLostItsOwnAbilities", ["Permanent.cs", "ReplacementBus.cs"]),
+        ("HasLostItsOwnAbilities", ["Permanent.cs", "ReplacementBus.cs", "StandingSource.cs"]),
+        ("HasLostStandingAbilities", ["Permanent.cs", "ContinuousEffectsService.LostAbilities.cs"]),
         // A Siege's intrinsic ability (CR 310.11b) comes from its subtype and is no object on the card.
         ("HasLostTheAbilitiesItsTypesGive", ["Permanent.cs", "SiegeDefeat.cs"]),
         // The lists that leave nothing out: for copying, building and registering, never for the rules.

@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Zones;
@@ -54,7 +55,7 @@ public static class CastingRestrictions
     {
         // Each entry: (token, player). A player is restricted while at least
         // one entry targeting them exists.
-        internal readonly List<(object Token, Player Player)> SorcerySpeed = new();
+        internal readonly List<(object Token, Player Player, Permanent? Source)> SorcerySpeed = new();
         // "Spells <player> controls can't be countered" turn-scoped rider
         // (Veil of Summer). Stored as a flat set of player IDs; cleared at
         // end of turn by the caller (or via Clear in tests).
@@ -63,11 +64,11 @@ public static class CastingRestrictions
         // their hand" (Drannith Magistrate, Aven Mindcensor, Ethersworn
         // Canonist's cousin). Same (token, player) shape as the sorcery-
         // speed list so multiple sources can stack without trampling.
-        internal readonly List<(object Token, Player Player)> CastFromHandOnly = new();
+        internal readonly List<(object Token, Player Player, Permanent? Source)> CastFromHandOnly = new();
         // CR 601.3 — "<named card> can't be cast" (Meddling Mage). Stored as
         // (token, cardName) entries; a name is blocked while at least one entry
         // targeting it exists.
-        internal readonly List<(object Token, string Name)> NamedCardBlocks = new();
+        internal readonly List<(object Token, string Name, Permanent? Source)> NamedCardBlocks = new();
         // CR 601.3 — per-player named-card block (Reflector Mage: "That player
         // can't cast spells with the same name as that creature until your
         // next turn"). Stored as (token, playerId, cardName); a name is
@@ -96,19 +97,19 @@ public static class CastingRestrictions
         // from the per-player turn-scoped NoncreatureRestrictedPlayers rail
         // above (Ranger-Captain), which blocks ALL noncreature spells for a
         // specific player; this rail blocks a SINGLE mana value for everyone.
-        internal readonly List<(object Token, int ManaValue)> NoncreatureManaValueBlocks = new();
+        internal readonly List<(object Token, int ManaValue, Permanent? Source)> NoncreatureManaValueBlocks = new();
         // CR 601.3 — global "no player may cast spells from this zone" rail
         // (Grafdigger's Cage: "Players can't cast spells from graveyards or
         // libraries."). Stored as (token, zone); a zone is blocked for every
         // player while at least one entry targeting it exists. Distinct from
         // CastFromHandOnly, which is per-player and inverts the gate (allow
         // Hand only); this rail blocklists specific zones for everyone.
-        internal readonly List<(object Token, ZoneType Zone)> GlobalCastZoneBlocks = new();
+        internal readonly List<(object Token, ZoneType Zone, Permanent? Source)> GlobalCastZoneBlocks = new();
         // CR 601.3 — "<player> can't cast spells" total cast block, keyed by
         // source token. DuringTurnOf limits it to that player's turns (Voice
         // of Victory: "Your opponents can't cast spells during your turn."),
         // read against ActivePlayerId when asked.
-        internal readonly List<(object Token, Player Player, Player? DuringTurnOf)> CannotCastAnySpellEntries = new();
+        internal readonly List<(object Token, Player Player, Player? DuringTurnOf, Permanent? Source)> CannotCastAnySpellEntries = new();
         // CR 514.2 — "<player> can't cast spells this turn" (Orim's Chant,
         // Render Silent). Ends with the turn (EndTurn).
         internal readonly List<Guid> CannotCastThisTurn = new();
@@ -125,7 +126,7 @@ public static class CastingRestrictions
         // single-fixed-value NoncreatureManaValueBlocks rail (Sanctum Prelate)
         // and from the total CannotCastAnySpellEntries rail (Grand Abolisher):
         // this rail gates on even parity across every spell type.
-        internal readonly List<(object Token, Player Player)> EvenManaValueCastBlocks = new();
+        internal readonly List<(object Token, Player Player, Permanent? Source)> EvenManaValueCastBlocks = new();
         // CR 601.3 — "noncreature spells with mana value N or greater can't be
         // cast" rail (Gaddock Teeg: "Noncreature spells with mana value 4 or
         // greater can't be cast."). Stored as (token, threshold) entries; a
@@ -135,7 +136,7 @@ public static class CastingRestrictions
         // responsibility). Distinct from the exact-single-value
         // NoncreatureManaValueBlocks rail (Sanctum Prelate): this rail blocks an
         // open-ended "N or greater" band rather than one fixed value.
-        internal readonly List<(object Token, int Threshold)> NoncreatureManaValueAtLeastBlocks = new();
+        internal readonly List<(object Token, int Threshold, Permanent? Source)> NoncreatureManaValueAtLeastBlocks = new();
         // CR 601.3 — "noncreature spells with {X} in their mana costs can't be
         // cast" rail (Gaddock Teeg: "Noncreature spells with {X} in their mana
         // costs can't be cast."). Stored as a flat list of source tokens; a
@@ -143,7 +144,7 @@ public static class CastingRestrictions
         // (CR 107.3) is blocked while at least one entry is registered. Global /
         // symmetric; gating to noncreature spells and the {X}-in-cost test are
         // ActionValidator's responsibility.
-        internal readonly List<object> NoncreatureXCostBlocks = new();
+        internal readonly List<(object Token, Permanent? Source)> NoncreatureXCostBlocks = new();
         // CR 701.5b — "The next spell you cast this turn can't be countered."
         // One-shot per-player flag: consumed (cleared) on the first spell the
         // registered player casts. Distinct from the all-turn uncounterable rail
@@ -180,7 +181,7 @@ public static class CastingRestrictions
         // entry for every player while the source is on the battlefield and
         // tears them down when it leaves; the per-turn nonartifact-cast counter
         // above is the looked-back state that flips the gate on.
-        internal readonly List<(object Token, Player Player)> CanonistNonartifactEntries = new();
+        internal readonly List<(object Token, Player Player, Permanent? Source)> CanonistNonartifactEntries = new();
         // CR 601.3 / 611 — "Each player can't cast more than N spells each turn"
         // TRUE STATIC cap (Eidolon of Rhetoric / Archon of Emeria). Two pieces,
         // mirroring the Canonist nonartifact rail above:
@@ -199,7 +200,7 @@ public static class CastingRestrictions
         // shared-field race where the static-cap turn-start reseed could clobber
         // (or be clobbered by) the Feat's same-turn allowance.
         internal readonly Dictionary<Guid, int> SpellsCastThisTurn = new();
-        internal readonly List<(object Token, Player Player, int Cap)> SpellsPerTurnCapEntries = new();
+        internal readonly List<(object Token, Player Player, int Cap, Permanent? Source)> SpellsPerTurnCapEntries = new();
         internal readonly object Gate = new();
 
         /// <summary>Restrictions a source or an effect put here (the per-turn
@@ -365,7 +366,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.SorcerySpeed.Add((token, player));
+            store.SorcerySpeed.Add((token, player, StandingSource.Current));
         }
     }
 
@@ -396,7 +397,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.SorcerySpeed)
             {
-                if (ReferenceEquals(entry.Player, player)) return true;
+                if (ReferenceEquals(entry.Player, player) && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -499,7 +500,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.CastFromHandOnly.Add((token, player));
+            store.CastFromHandOnly.Add((token, player, StandingSource.Current));
         }
     }
 
@@ -531,7 +532,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.CastFromHandOnly)
             {
-                if (ReferenceEquals(entry.Player, player)) return true;
+                if (ReferenceEquals(entry.Player, player) && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -560,7 +561,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.NamedCardBlocks.Add((token, cardName));
+            store.NamedCardBlocks.Add((token, cardName, StandingSource.Current));
         }
     }
 
@@ -596,7 +597,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.NamedCardBlocks)
             {
-                if (names.Has(entry.Name))
+                if (names.Has(entry.Name) && !StandingSource.IsLost(entry.Source))
                 {
                     return true;
                 }
@@ -750,7 +751,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.NoncreatureManaValueBlocks.Add((token, manaValue));
+            store.NoncreatureManaValueBlocks.Add((token, manaValue, StandingSource.Current));
         }
     }
 
@@ -783,7 +784,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.NoncreatureManaValueBlocks)
             {
-                if (entry.ManaValue == manaValue) return true;
+                if (entry.ManaValue == manaValue && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -810,7 +811,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.GlobalCastZoneBlocks.Add((token, zone));
+            store.GlobalCastZoneBlocks.Add((token, zone, StandingSource.Current));
         }
     }
 
@@ -843,7 +844,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.GlobalCastZoneBlocks)
             {
-                if (entry.Zone == zone) return true;
+                if (entry.Zone == zone && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -871,7 +872,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.CannotCastAnySpellEntries.Add((token, player, duringTurnOf));
+            store.CannotCastAnySpellEntries.Add((token, player, duringTurnOf, StandingSource.Current));
         }
     }
 
@@ -918,7 +919,8 @@ public static class CastingRestrictions
             foreach (var entry in store.CannotCastAnySpellEntries)
             {
                 if (ReferenceEquals(entry.Player, player)
-                    && (entry.DuringTurnOf is null || entry.DuringTurnOf.Id == store.ActivePlayerId))
+                    && (entry.DuringTurnOf is null || entry.DuringTurnOf.Id == store.ActivePlayerId)
+                    && !StandingSource.IsLost(entry.Source))
                 {
                     return true;
                 }
@@ -1032,7 +1034,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.EvenManaValueCastBlocks.Add((token, player));
+            store.EvenManaValueCastBlocks.Add((token, player, StandingSource.Current));
         }
     }
 
@@ -1067,7 +1069,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.EvenManaValueCastBlocks)
             {
-                if (ReferenceEquals(entry.Player, player)) return true;
+                if (ReferenceEquals(entry.Player, player) && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -1099,7 +1101,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.NoncreatureManaValueAtLeastBlocks.Add((token, threshold));
+            store.NoncreatureManaValueAtLeastBlocks.Add((token, threshold, StandingSource.Current));
         }
     }
 
@@ -1133,7 +1135,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.NoncreatureManaValueAtLeastBlocks)
             {
-                if (manaValue >= entry.Threshold) return true;
+                if (manaValue >= entry.Threshold && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -1158,9 +1160,9 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.NoncreatureXCostBlocks)
             {
-                if (ReferenceEquals(entry, token)) return;
+                if (ReferenceEquals(entry.Token, token)) return;
             }
-            store.NoncreatureXCostBlocks.Add(token);
+            store.NoncreatureXCostBlocks.Add((token, StandingSource.Current));
         }
     }
 
@@ -1176,7 +1178,7 @@ public static class CastingRestrictions
         var store = Current;
         lock (store.Gate)
         {
-            store.NoncreatureXCostBlocks.RemoveAll(e => ReferenceEquals(e, token));
+            store.NoncreatureXCostBlocks.RemoveAll(e => ReferenceEquals(e.Token, token));
         }
     }
 
@@ -1190,7 +1192,12 @@ public static class CastingRestrictions
     public static bool IsNoncreatureXCostBlocked()
     {
         var store = Current;
-        lock (store.Gate) return store.NoncreatureXCostBlocks.Count > 0;
+        lock (store.Gate)
+        {
+            foreach (var entry in store.NoncreatureXCostBlocks)
+                if (!StandingSource.IsLost(entry.Source)) return true;
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------------
@@ -1276,7 +1283,7 @@ public static class CastingRestrictions
                     return;
                 }
             }
-            store.CanonistNonartifactEntries.Add((token, player));
+            store.CanonistNonartifactEntries.Add((token, player, StandingSource.Current));
         }
     }
 
@@ -1311,7 +1318,7 @@ public static class CastingRestrictions
         {
             foreach (var entry in store.CanonistNonartifactEntries)
             {
-                if (ReferenceEquals(entry.Player, player)) return true;
+                if (ReferenceEquals(entry.Player, player) && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -1336,7 +1343,11 @@ public static class CastingRestrictions
             var hasRestriction = false;
             foreach (var entry in store.CanonistNonartifactEntries)
             {
-                if (ReferenceEquals(entry.Player, player)) { hasRestriction = true; break; }
+                if (ReferenceEquals(entry.Player, player) && !StandingSource.IsLost(entry.Source))
+                {
+                    hasRestriction = true;
+                    break;
+                }
             }
             if (!hasRestriction) return false;
             return store.NonartifactSpellsCastThisTurn.TryGetValue(player.Id, out var v)
@@ -1429,11 +1440,11 @@ public static class CastingRestrictions
                 if (ReferenceEquals(entry.Token, token)
                     && ReferenceEquals(entry.Player, player))
                 {
-                    store.SpellsPerTurnCapEntries[i] = (token, player, cap);
+                    store.SpellsPerTurnCapEntries[i] = (token, player, cap, entry.Source);
                     return;
                 }
             }
-            store.SpellsPerTurnCapEntries.Add((token, player, cap));
+            store.SpellsPerTurnCapEntries.Add((token, player, cap, StandingSource.Current));
         }
     }
 
@@ -1473,7 +1484,7 @@ public static class CastingRestrictions
             var tightest = int.MaxValue;
             foreach (var entry in store.SpellsPerTurnCapEntries)
             {
-                if (ReferenceEquals(entry.Player, player) && entry.Cap < tightest)
+                if (ReferenceEquals(entry.Player, player) && entry.Cap < tightest && !StandingSource.IsLost(entry.Source))
                 {
                     tightest = entry.Cap;
                 }

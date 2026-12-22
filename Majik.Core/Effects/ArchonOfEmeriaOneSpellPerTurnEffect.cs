@@ -130,6 +130,7 @@ public sealed class ArchonOfEmeriaOneSpellPerTurnEffect
 
     private void Sync()
     {
+        using var standing = StandingSource.Of(_source as Majik.Core.Cards.Permanent);
         var shouldBeActive = _source.Zone == ZoneType.Battlefield;
 
         if (shouldBeActive && !_active)

@@ -23,7 +23,7 @@ namespace Majik.Core.Cards;
 /// card that is a copy is a blank 2/2 too (CR 708.10), so its copied
 /// registrations are undone with the others.</para>
 /// </summary>
-internal sealed class BattlefieldRegistrations
+internal sealed class BattlefieldRegistrations(Card holder)
 {
     private readonly List<Entry> _entries = new();
     private int _offBattlefieldEntries;
@@ -44,7 +44,7 @@ internal sealed class BattlefieldRegistrations
     internal void Add(Entry entry, ZoneType zone, int upFace)
     {
         Import(entry);
-        if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate();
+        if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate(holder);
     }
 
     /// <summary>Carry a registration as it stands. Its effect, if active, has already been restored.</summary>
@@ -70,7 +70,7 @@ internal sealed class BattlefieldRegistrations
         foreach (var entry in _entries)
             if (entry.Zone == zone && !entry.IsOnFace(upFace)) entry.Deactivate();
         foreach (var entry in _entries)
-            if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate();
+            if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate(holder);
     }
 
     internal void OnControllerChanged()
@@ -79,7 +79,7 @@ internal sealed class BattlefieldRegistrations
         {
             if (e.Zone != ZoneType.Battlefield || !e.IsActive) continue;
             e.Deactivate();
-            e.Activate();
+            e.Activate(holder);
         }
     }
 
@@ -114,8 +114,11 @@ internal sealed class BattlefieldRegistrations
 
         internal Effects.CopyGifts? FromCopy { get; set; }
 
-        public void Activate()
+        public void Activate(Card holder)
         {
+            // CR 604.1 — what is installed is the holder's own ability; one another object gave it is not.
+            using var source = Effects.StandingSource.Of(
+                Given || Zone != ZoneType.Battlefield ? null : holder as Permanent);
             if (FromCopy is not { } copy) _undo ??= Register();
             else if (Zone == ZoneType.Battlefield) _undo ??= copy.RegisterOnBattlefield(Register);
         }
