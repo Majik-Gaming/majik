@@ -1,0 +1,4 @@
+Majik.Core/CardText/QuotedAbility.cs	Majik.Core.Api.Tests	class	Families.DragonEggInAGameTests	-	Project 350769385: the quoted ability a token is created with, read whole or not at all
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.DragonEggInAGameTests	-	Project 350769385: a token keeps its ability through doubling, copies, forks and replay
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.DragonEggInAGameTests	-	Project 350769385: a token instruction with a quoted ability
+Majik.Core/CardText/Families/TriggeredPartitions/SelfDeathAbilityTokenPartition.cs	Majik.Core.Api.Tests	class	Families.DragonEggInAGameTests	-	Project 350769385: the proof games of a death that leaves a token with its own ability

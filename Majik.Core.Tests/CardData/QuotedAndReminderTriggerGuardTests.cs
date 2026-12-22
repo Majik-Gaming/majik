@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.TestSupport;
 using Xunit;
@@ -93,9 +94,7 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
         {
             if (row.OracleText is not { } oracle || !QuotedOrReminder().IsMatch(oracle)) continue;
             checkedCards++;
-            var blanked = QuotedOrReminder().Replace(oracle, match => match.Value[0] == '('
-                ? "(x)"
-                : match.Value.EndsWith(".\"", StringComparison.Ordinal) ? "\"x.\"" : "\"x\"");
+            var blanked = string.Join('\n', oracle.Split('\n').Select(line => IsOwnTokenInstruction(row, line) ? line : Blank(line)));
             var bound = Described(Bind(game, row, oracle));
             var withoutThem = Described(Bind(game, row, blanked));
             if (bound != withoutThem) wrong.Add($"{row.Name}: {bound} / {withoutThem}");
@@ -104,6 +103,16 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
         checkedCards.Should().BeGreaterThan(5000, "the pool was read");
         wrong.Should().BeEmpty();
     }
+
+    // CR 111.3: the ability a token is created with is quoted inside the card's own instruction, so the trigger that
+    // creates the token is the card's. Only a line the triggered line family reads whole is left as printed.
+    private static bool IsOwnTokenInstruction(CardEntity row, string line) =>
+        line.Contains("creature token", StringComparison.Ordinal) && line.EndsWith(".\"", StringComparison.Ordinal)
+        && new TriggeredLineFamily().Read(row, line) is not null;
+
+    private static string Blank(string line) => QuotedOrReminder().Replace(line, match => match.Value[0] == '('
+        ? "(x)"
+        : match.Value.EndsWith(".\"", StringComparison.Ordinal) ? "\"x.\"" : "\"x\"");
 
     /// <summary>A card whose only trigger words are quoted or reminder text binds no trigger of its own from its
     /// text, on the whole binder chain.</summary>

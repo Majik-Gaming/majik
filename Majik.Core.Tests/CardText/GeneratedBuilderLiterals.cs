@@ -115,7 +115,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value),
-            Rule.ThisObject => value == "it" || SourceReference(literal, value),
+            Rule.ThisObject => value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value),
             Rule.Keyword => IsPlainKeyword(value) || IsProtection(value),
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
             Rule.PlainKeyword => IsPlainKeyword(value),
@@ -128,6 +128,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             _ => false,
         };
     }
+
+    // CR 111.3, 201.5: an ability a token is created with calls the token "this token". The words are data only there.
+    private static bool TokenSelfReference(LiteralExpressionSyntax literal, string value) =>
+        value is "This token" or "this token" && literal.Ancestors().OfType<AssignmentExpressionSyntax>().Any(assignment =>
+            assignment is { Left: IdentifierNameSyntax { Identifier.ValueText: nameof(EffectDef.CreateCreatureTokens.Abilities) },
+                Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax owner } }
+            && NamesType(owner.Type, typeof(EffectDef.CreateCreatureTokens)));
 
     // The name a face of CardDefinition.Adventurer is built with: the first argument of its card factory.
     private static bool IsFaceName(LiteralExpressionSyntax literal)
