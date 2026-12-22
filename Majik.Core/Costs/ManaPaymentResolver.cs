@@ -221,6 +221,28 @@ public sealed partial class ManaPaymentResolver
             null => 400,
         };
 
+    /// <summary>
+    /// The order in which auto-pay taps sources for the same cost, lowest first;
+    /// the one place it is stated (<see cref="KeepCreatures"/> applies it). 0: not
+    /// a creature (a land that is animated is one). Then the creatures: 1, one that
+    /// can neither attack this turn nor block; 2, one that cannot attack this turn
+    /// but could block; 3, one that could still attack. It cannot attack this turn
+    /// when its controller is not the active player, attackers have been declared
+    /// this turn, or the attack itself is not legal (CR 508.1a, 702.3b); whether it
+    /// could block is asked of the block rules (CR 509.1a).
+    /// </summary>
+    internal int CreatureRank(ICard source, Player payer)
+    {
+        if (source is not Permanent creature || !creature.IsEffectivelyCreature()) return 0;
+        var services = payer.Game?.Services;
+        var effects = _layers ?? services?.Effects;
+        if (services is not null && (services.Effects.ActivePlayer is null || ReferenceEquals(services.Effects.ActivePlayer, payer))
+            && services.TurnState.AttackersDeclaredThisTurn == 0
+            && Combat.BlockLegality.CanAttack(creature, out _, effects)) return 3;
+        var answers = default(DeclarationAnswers);
+        return Combat.BlockLegality.BlockerRefusal(creature, effects, ref answers) is null ? 2 : 1;
+    }
+
     internal static bool SafeCanActivate(IManaAbility ability)
     {
         try { return ability.CanActivate(); }
@@ -279,10 +301,11 @@ public sealed partial class ManaPaymentResolver
     {
         ArgumentNullException.ThrowIfNull(answer);
         if (answer.PhyrexianLife is not { } life || cost.PhyrexianPips.Count == 0)
-            return TryAutoSelectSources(payer, cost, out payment, exclude, spend);
+            return AutoSelect(payer, cost, out payment, exclude, spend, alsoAllow: null, keepCreatures: true);
         payment = SourceChoice.Empty;
         if (!PhyrexianLifeSplits(payer, cost, answer).Any()) return false;
-        if (!AutoSelect(payer, cost.PayPhyrexian(life), out var plain, exclude, spend, alsoAllow: null, reservedLife: life.Count * 2)) return false;
+        if (!AutoSelect(payer, cost.PayPhyrexian(life), out var plain, exclude, spend, alsoAllow: null, reservedLife: life.Count * 2,
+                keepCreatures: true)) return false;
         payment = plain with { PhyrexianLife = life };
         return true;
     }
@@ -301,7 +324,7 @@ public sealed partial class ManaPaymentResolver
     }
 
     private bool AutoSelect(Player payer, ManaCost cost, out SourceChoice payment, ICard? exclude, ManaSpendContext? spend,
-        Func<IManaAbility, bool>? alsoAllow, int reservedLife = 0, bool sourcesOnly = false)
+        Func<IManaAbility, bool>? alsoAllow, int reservedLife = 0, bool sourcesOnly = false, bool keepCreatures = false)
     {
         if (payer == null) throw new ArgumentNullException(nameof(payer));
         if (cost == null) throw new ArgumentNullException(nameof(cost));
@@ -317,7 +340,7 @@ public sealed partial class ManaPaymentResolver
         {
             foreach (var split in PhyrexianLifeSplits(payer, cost, SourceChoice.Empty))
             {
-                if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2, sourcesOnly))
+                if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2, sourcesOnly, keepCreatures))
                 {
                     payment = plainPayment with { PhyrexianLife = split };
                     return true;
@@ -367,12 +390,23 @@ public sealed partial class ManaPaymentResolver
         // (It used to take the sources in battlefield order: Sunbaked Canyon's
         // life before a Mountain; and then any costed set: Ash Zealot's {R}{R}
         // with Canyon, Mana Confluence and a Mountain paid 2 life, not 1.)
-        var (best, tier) = SelectByCostTier();
-        if (best == null) return false;
-        var steps = reservedLife > 0 || NeedsOrderedSearch(candidates.Select(c => c.Abilities).ToList(), spend)
-            ? best : PreferRiderSources(best, tier);
+        var steps = Select();
+        if (steps == null) return false;
+        if (keepCreatures) steps = KeepCreatures(payer, candidates, steps, spend, Select);
         payment = new SourceChoice(steps.Select(a => (ICard)a.Source).ToArray()) { Steps = steps };
         return true;
+
+        // The selection over `candidates`: the cost tier (#4075), then the riders (#4384).
+        List<IManaAbility>? Select(IReadOnlyList<(ICard Card, IReadOnlyList<IManaAbility> Abilities)>? only = null)
+        {
+            var everyCandidate = candidates;
+            if (only is not null) candidates = only.ToList();
+            var (best, tier) = SelectByCostTier();
+            var selected = best is null || reservedLife > 0 || NeedsOrderedSearch(candidates.Select(c => c.Abilities).ToList(), spend)
+                ? best : PreferRiderSources(best, tier);
+            candidates = everyCandidate;
+            return selected;
+        }
 
         // The cheapest tier of costs that pays (see above) and its selection.
         // Tier k + 1 has every option of tier k, so whether a tier pays rises
@@ -712,7 +746,7 @@ public sealed partial class ManaPaymentResolver
         ICard? exclude = null, ManaSpendContext? spend = null)
     {
         ArgumentNullException.ThrowIfNull(alsoAllow);
-        return AutoSelect(payer, cost, out var selected, exclude, spend, alsoAllow, sourcesOnly: true)
+        return AutoSelect(payer, cost, out var selected, exclude, spend, alsoAllow, sourcesOnly: true, keepCreatures: true)
             ? selected.Sources : null;
     }
 
