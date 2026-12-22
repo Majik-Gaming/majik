@@ -880,6 +880,10 @@ public sealed class CombatKeywordLinesInAGameTests
             {
                 bystanderDamage.Should().BeEmpty("combat only involves the combatants and the defending player (CR 510.1b–d)");
             }
+            // Dragonhawk's separate attack trigger exiles one card (its own power is the only one of 4 or greater),
+            // which these games leave there: 2 damage to each opponent at that turn's end step (CR 603.7).
+            if (attacks.Any(a => a.Attacker.Name == "Dragonhawk, Fate's Tempest"))
+                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - 2 };
             ScenarioKit.Unchanged(new Snapshot(expected), Snapshot.Of(g), bystanderSeat);
             foreach (var (card, wasTapped) in bystanderPermanents!)
             {

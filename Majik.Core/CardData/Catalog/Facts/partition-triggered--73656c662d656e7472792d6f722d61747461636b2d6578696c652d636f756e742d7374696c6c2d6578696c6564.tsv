@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	self-entry-or-attack-exile-count-still-exiled	Baseline	passed	SelfEntryOrAttackExileCountPartitionTests.ThePrintedLineAndItsHostileMutations	-
+triggered	self-entry-or-attack-exile-count-still-exiled	ControlChange	passed	SelfEntryOrAttackExileCountPartitionTests.EveryCardCountsAndDealsForTheControllerOfAStolenBearer	-
+triggered	self-entry-or-attack-exile-count-still-exiled	LastKnownInformation	passed	SelfEntryOrAttackExileCountPartitionTests.ASourceThatLeftStillDealsTheDamage	-
+triggered	self-entry-or-attack-exile-count-still-exiled	ThreeSeats	passed	SelfEntryOrAttackExileCountPartitionTests.EveryCardDealsToEachOpponentAtThreeSeats [each opponent]	-
+triggered	self-entry-or-attack-exile-count-still-exiled	Replacement	passed	SelfEntryOrAttackExileCountPartitionTests.ACardReplacedOnItsWayToExileIsNotCounted	-
+triggered	self-entry-or-attack-exile-count-still-exiled	Copy	passed	SelfEntryOrAttackExileCountPartitionTests.EveryCardCountsAndDealsForATokenCopy	-

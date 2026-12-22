@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragonhawk, Fate's Tempest	hash	2a56de19273437ad	
+Dragonhawk, Fate's Tempest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Bird Dragon 5/5
+Dragonhawk, Fate's Tempest	1	family:combat-keyword(flying)	Flying
+Dragonhawk, Fate's Tempest	2	family:triggered(self-entry-or-attack-exile-count-still-exiled;Whenever ~ enters or attacks^ exile the top X cards of your library^ where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step^ ~ deals 2 damage to each opponent for each of those cards that are still exiled.)	Whenever Dragonhawk enters or attacks, exile the top X cards of your library, where X is the number of creatures you control with power 4 or greater. You may play those cards until your next end step. At the beginning of your next end step, Dragonhawk deals 2 damage to each opponent for each of those cards that are still exiled.

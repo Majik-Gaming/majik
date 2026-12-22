@@ -17,7 +17,7 @@ namespace Majik.Core.CardText.Families;
 /// condition on a trigger that looks back (<see cref="TriggerDef.DiesSelf"/>, <see cref="TriggerDef.EntersOrDiesSelf"/>) leave
 /// the line unread, until the last known information of the source is asked (#6301). An "if" anywhere else belongs to the
 /// effect (CR 608.2c) and fills nothing here. "You may draw a card" fills the optional slot (CR 603.5).
-/// A counted entry damage instruction or an attack partition can bind X to its printed resolution quantity
+/// A counted entry damage instruction, an attack partition or a counted exile can bind X to its printed resolution quantity
 /// (CR 107.3m, 608.2h). A line with an unbound X or words no record carries stays unread.
 /// An ability word or flavor word before a dash is kept to print the line back (CR 207.2c, 207.2d); a keyword
 /// there is not read.
@@ -58,6 +58,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (hasX)
         {
             if (word is null && AttackSubtypeTokenDamagePartition.Read(phrase, body, grammar) is { } attack) return attack;
+            if (word is null && SelfEntryOrAttackExileCountPartition.Read(phrase, body, grammar) is { } exiles) return exiles;
             if (!body.EndsWith(ArtifactManaValueAttackPartition.EffectText, StringComparison.Ordinal)
                 && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
         }
@@ -248,6 +249,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         renderer.UseTargets([.. node.Targets]);
         var effect = CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
+            ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (NotPutWithHandEntryPartition.Matches(node) ? NotPutWithHandEntryPartition.Instruction : null)
