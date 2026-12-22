@@ -5,3 +5,4 @@ Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Tests	class	Effects.NoFullPassIn
 Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Effects.SupertypeReadsInAGameTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4
 Majik.Core/Effects/LiveDefinition.cs	Majik.Core.Tests	class	Effects.NoFullPassInsideAPassGuardTests	-	Project 350928004: a supertype read inside a layer pass stops at layer 4
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	Families.SupertypeReadPerformanceTests	-	Project 350928004: the bound on a supertype read in the pass
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Effects.SupertypeReadAgreementTests	-	Project 350928004: the short supertype read agrees with the full pass on random boards

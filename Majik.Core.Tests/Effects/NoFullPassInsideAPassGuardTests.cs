@@ -25,12 +25,21 @@ namespace Majik.Core.Tests.Effects;
 [Trait("Category", "Guard")]
 public sealed class NoFullPassInsideAPassGuardTests
 {
-    // Each kind that reads power or toughness, which a full pass alone settles today (majik#5949).
-    private static readonly HashSet<string> Nesting =
-    [
-        "controls the greatest power", "exact power and toughness", "greatest power", "power at least", "power at most",
-        "power greater than the source", "power less than the source", "you control total power",
-    ];
+    // Reads of power or toughness, which a full pass alone settles today.
+    private const string PowerReads = "majik#5949, Project item 341744104";
+
+    // Each kind that still runs a full pass inside a pass, with the item that ends it.
+    private static readonly Dictionary<string, string> Nesting = new()
+    {
+        ["controls the greatest power"] = PowerReads,
+        ["exact power and toughness"] = PowerReads,
+        ["greatest power"] = PowerReads,
+        ["power at least"] = PowerReads,
+        ["power at most"] = PowerReads,
+        ["power greater than the source"] = PowerReads,
+        ["power less than the source"] = PowerReads,
+        ["you control total power"] = PowerReads,
+    };
 
     // Kinds the layer pass of the live game refuses outright, so they read nothing there.
     private static readonly HashSet<string> Refused = ["card types among"];
@@ -99,7 +108,7 @@ public sealed class NoFullPassInsideAPassGuardTests
         var found = results.Where(c => c.Passes > 0).Select(c => c.Name).Order(StringComparer.Ordinal).ToList();
 
         results.Where(c => c.Passes is null).Select(c => c.Name).Should().BeEquivalentTo(Refused);
-        found.Should().BeEquivalentTo(Nesting,
+        found.Should().BeEquivalentTo(Nesting.Keys,
             "a read inside a pass stops at the layer that settles it; a kind that no longer nests leaves the list");
     }
 
@@ -160,6 +169,11 @@ public sealed class NoFullPassInsideAPassGuardTests
     public void TheScan_CatchesACallInAHelperAndInALambda() =>
         Calls(typeof(ReadsAnother)).Should().NotBeEmpty();
 
+    /// <summary>A card's effect is nested in its factory and may ask a helper of the factory (Wild Nacatl).</summary>
+    [Fact]
+    public void TheScan_CatchesACallInAHelperOfTheEnclosingClass() =>
+        Calls(typeof(ReadsThroughTheEnclosingClass)).Should().NotBeEmpty();
+
     private static IEnumerable<string> Calls(Type effect)
     {
         const BindingFlags all = BindingFlags.Instance | BindingFlags.Static | BindingFlags.Public
@@ -189,12 +203,28 @@ public sealed class NoFullPassInsideAPassGuardTests
         || typeof(Permanent).IsAssignableFrom(target.DeclaringType) && PermanentEntryPoints.Contains(target.Name)
         || target.DeclaringType == typeof(Creature) && target.Name is "get_Power" or "get_Toughness";
 
-    // The effect's own methods, those it inherits from an effect base, and its closures.
+    // The effect's own methods, those it inherits from an effect base, its closures, and those of the class it is nested in.
     private static bool IsWithin(Type? declaring, Type effect)
     {
+        if (declaring is not null && Outermost(declaring) == Outermost(effect)) return true;
         for (var outer = declaring; outer is not null; outer = outer.DeclaringType)
             if (outer != typeof(ContinuousEffect) && outer.IsAssignableFrom(effect)) return outer != typeof(object);
         return false;
+    }
+
+    private static Type Outermost(Type type)
+    {
+        while (type.DeclaringType is { } outer) type = outer;
+        return type;
+    }
+
+    private static bool Flies(Permanent permanent) => permanent.ActiveEffects!.Compute(permanent).Keywords.Contains("Flying");
+
+    private sealed class ReadsThroughTheEnclosingClass(Permanent other) : ContinuousEffect
+    {
+        public override Layer Layer => Layer.PT_Modify;
+        public override bool AppliesTo(Creature creature) => Flies(other);
+        public override void Apply(CreatureCharacteristics chars) { }
     }
 
     private sealed class ReadsAnother(Permanent other) : ContinuousEffect

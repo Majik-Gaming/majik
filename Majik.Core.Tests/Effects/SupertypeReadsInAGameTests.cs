@@ -394,6 +394,21 @@ public sealed class SupertypeReadsInAGameTests : IDisposable
         Effects.Compute((Permanent)target).Supertypes.Should().Equal(CardSupertype.Legendary);
     }
 
+    /// <summary>Outside a pass the full result is computed and kept: a types pass first would be a second pass.</summary>
+    [Fact]
+    public void ASupertypeReadOutsideAPass_RunsNoTypesPassOfItsOwn()
+    {
+        var bear = Bear(Alice);
+        MadeLegendary(bear);
+        Effects.BumpGeneration();
+        var before = Effects.TypesPasses;
+
+        bear.GetEffectiveSupertypes().Should().Equal(CardSupertype.Legendary);
+        Effects.Compute((Permanent)bear);
+
+        Effects.TypesPasses.Should().Be(before);
+    }
+
     [Fact]
     public void Rule613_1d_WildNacatlsReadTheirLandsWithoutAFullPassOfThem()
     {
