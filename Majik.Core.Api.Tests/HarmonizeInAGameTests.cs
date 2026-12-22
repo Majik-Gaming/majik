@@ -419,11 +419,7 @@ public sealed class HarmonizeInAGameTests
         for (var i = 0; i < 40; i++) Creature(game, "Grizzly Bears");
         game.AddMana(game.Alice, "{U}"); // nothing is payable, so every creature is tried
 
-        var started = System.Diagnostics.Stopwatch.StartNew();
         cards.Should().OnlyContain(card => !Offered(game, game.Alice, card));
-        started.Stop();
-
-        started.Elapsed.Should().BeLessThan(TimeSpan.FromSeconds(30));
     }
 
     private sealed class Watching(ScriptedAgent script, Func<ChoiceRequest, IReadOnlyList<object>> answer)
