@@ -1111,7 +1111,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)
     {
-        var sources = TryPickManaSources(ctx.Self, request.Mana, request.Cost.Spend);
+        var sources = request.FloatingManaPays ? null : TryPickManaSources(ctx.Self, request.Mana, request.Cost.Spend);
         return Task.FromResult(request.OrBackOut(sources is { Count: > 0 }
             ? request.AnswerFrom(sources)
             : Majik.Core.Payments.PaymentAnswer.Proposed));

@@ -30,7 +30,9 @@ public sealed class PaymentRequest
         Source = source;
         StackEntryId = stackEntryId;
         _proposal = new Lazy<PaymentPlan?>(() => Payment.Propose(Cost, Context));
-        _options = new Lazy<ManaPaymentOptions>(() =>
+        // Floating mana that pays leaves nothing for a source to pay. Proving that
+        // of each source beside a filter and several Treasures is a long search.
+        _options = new Lazy<ManaPaymentOptions>(() => FloatingManaPays && AutoPayAvailable ? new([], null, []) :
             Context.Search.OptionsFor(Context.Payer, Cost.Match.ForPaymentBy(Context.Payer), Cost.Spend, Context.Exclude, AutoPayAvailable));
     }
 
@@ -45,6 +47,12 @@ public sealed class PaymentRequest
     /// <summary>The mana to pay (<see cref="TotalCost.ManaToPay"/>).</summary>
     public ManaCost Mana => Cost.ManaToPay;
 
+    /// <summary>The floating mana already pays and there is no Phyrexian
+    /// symbol: the prompt asks only which mana (CR 601.2h), so a program that
+    /// names sources to tap has none to name.</summary>
+    public bool FloatingManaPays =>
+        Mana.PhyrexianPips.Count == 0 && Context.Payer.SpendablePool(Cost.Spend).CanPay(Cost.Match.ForPaymentBy(Context.Payer));
+
     /// <summary>The plan the engine would pay with (<see cref="Payment.Propose"/>);
     /// null when it will not choose (only a source that is sacrificed can
     /// pay, #3683), and the player makes their own.</summary>
@@ -55,7 +63,8 @@ public sealed class PaymentRequest
     public bool AutoPayAvailable => Proposal is not null;
 
     /// <summary>What the prompt offers: the sources the player may name and
-    /// why there is no proposal (#3916).</summary>
+    /// why there is no proposal (#3916). No source when the floating mana
+    /// already pays (<see cref="FloatingManaPays"/>).</summary>
     public ManaPaymentOptions Options => _options.Value;
 
     /// <summary>Every mana ability the payer could activate for this cost

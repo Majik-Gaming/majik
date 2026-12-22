@@ -27,6 +27,8 @@ public sealed class FlashFamily : WholeLineFamily
             ],
         };
 
+    protected override bool ReadsInsetFaces => true;
+
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         card is not null && LineText.HasOneFace(card) && !LineText.IsA(card, "Instant") && !LineText.IsA(card, "Sorcery")
         && !LineText.IsA(card, "Land") && LineText.Bare(text) == Keyword
