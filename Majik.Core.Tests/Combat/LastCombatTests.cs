@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.CardText;
 using Majik.Core.Combat;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -137,17 +138,81 @@ public sealed class LastCombatTests
     [Theory]
     [InlineData("nothing")]
     [InlineData("planeswalker")]
+    [InlineData("battle")]
     public async Task AnAttackOnNoPlayerIsNoAttackOnAPlayer(string attacked)
     {
         using var scene = new Scene(3);
         var table = scene.Table;
         var (a, b, c) = (table.Alice, table.Bob, table.Carol);
-        object? target = attacked == "planeswalker" ? table.Enter(b, "Jace Beleren") : null;
+        object? target = null;
+        if (attacked == "planeswalker") target = table.Enter(b, "Jace Beleren");
+        if (attacked == "battle")
+        {
+            // CR 310.11a — Bob protects it.
+            table.Script(a).QueueChoice(_ => [b]);
+            target = await table.EnterAsync(a, "Invasion of Gobakhan // Lightshield Array");
+            await table.ResolveAsync();
+        }
         scene.Attack(b, target, null);
 
         await scene.Play(2, 8);
 
         Assert.Equal([All(b, c), All(c), All(b, c)], scene.Combats.Where((_, at) => at % 3 == 0));
+    }
+
+    [Theory]
+    [InlineData("removed from combat")]
+    [InlineData("stolen for a while")]
+    public async Task ACreatureThatLeftCombatStillAttacked(string how)
+    {
+        using var scene = new Scene(3);
+        var table = scene.Table;
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        AsBlockersAreDeclared(table, () =>
+        {
+            if (how == "removed from combat") scene.Creature.RemoveFromCombat();
+            else scene.Creature.ChangeController(c);
+            Assert.False(scene.Creature.IsAttacking());
+        });
+        scene.Attack(b, null);
+
+        await scene.Play(2, 2);
+        Assert.False(table.Game.AttackedInLastCombatOf(c, scene.Creature.Ref, b));
+        scene.Creature.ChangeController(a);
+        await scene.Play(5, 5);
+
+        Assert.Equal(All(c), scene.Combats[^1]);
+    }
+
+    [Fact] // CR 508.4 — attacking, but it never attacked; and another creature's attack is not its own.
+    public async Task ACreaturePutAttackingBesideAnAttackerDidNotAttack()
+    {
+        using var scene = new Scene(3);
+        var table = scene.Table;
+        var (a, b, c) = (table.Alice, table.Bob, table.Carol);
+        var bear = (Creature)table.Place(a, "Grizzly Bears");
+        AsBlockersAreDeclared(table, () =>
+        {
+            table.Game.Combat!.PutAttacking(scene.Creature, AttackTarget.Player(c));
+            Assert.True(scene.Creature.IsAttacking());
+        });
+        table.Script(a).QueueAttackers(_ => new CombatPlan([new AttackerDeclaration(bear, b)]));
+        scene.Attack(null, null);
+
+        await scene.Play(2, 2);
+        Assert.True(table.Game.AttackedInLastCombatOf(a, bear.Ref, b));
+        await scene.Play(5, 5);
+
+        Assert.Equal(All(b, c), scene.Combats[^1]);
+    }
+
+    private static void AsBlockersAreDeclared(TestGame table, Action happens)
+    {
+        var seen = 0;
+        table.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType == StepStateType.DeclareBlockers && ++seen == 1) happens();
+        });
     }
 
     [Fact]
@@ -189,12 +254,12 @@ public sealed class LastCombatTests
         using var scene = new Scene(3);
         var table = scene.Table;
         var (a, b, c) = (table.Alice, table.Bob, table.Carol);
-        scene.Attack(b);
+        scene.Attack(c);
         await scene.Play(2, 2);
 
         scene.Creature.ChangeController(b);
         await scene.Table.PlayOnAsync(b, turn: 3, lastTurn: 3);
-        // Bob's combats never held it, whatever Alice's did.
+        // Bob's combats never held it: Carol is allowed although it attacked them in Alice's.
         Assert.Equal(All(a, c), scene.Combats[^1]);
 
         if (ownerHasACombatWithoutIt)
@@ -204,7 +269,7 @@ public sealed class LastCombatTests
         scene.Creature.ChangeController(a);
         await scene.Play(7, 7);
 
-        Assert.Equal(ownerHasACombatWithoutIt ? All(b, c) : All(c), scene.Combats[^1]);
+        Assert.Equal(ownerHasACombatWithoutIt ? All(b, c) : All(b), scene.Combats[^1]);
     }
 
     [Theory]
@@ -232,6 +297,29 @@ public sealed class LastCombatTests
         await scene.Play(5, 5);
 
         Assert.Equal(creature == "the same" ? All(c) : All(b, c), scene.Combats[^1]);
+    }
+
+    [Fact] // CR 400.7, 608.2h — the ability is still about the object it triggered from.
+    public async Task AnAbilityWhoseSourceWasBlinkedReadsTheObjectItCameFrom()
+    {
+        using var scene = new Scene(3);
+        var table = scene.Table;
+        var (b, c) = (table.Bob, table.Carol);
+        scene.Attack(b);
+        await scene.Play(2, 2);
+        var blinked = false;
+        table.Services.EventBus.Subscribe<StackObjectAddedEvent>(_ =>
+        {
+            if (blinked) return;
+            blinked = true;
+            table.Services.Zones.MoveCardTo(scene.Creature, ZoneType.Exile);
+            table.Services.Zones.MoveCardTo(scene.Creature, ZoneType.Battlefield);
+        });
+
+        await scene.Play(5, 5);
+
+        Assert.True(blinked);
+        Assert.Equal(All(c), scene.Combats[^1]);
     }
 
     [Fact]
@@ -276,5 +364,25 @@ public sealed class LastCombatTests
         await fork.ResumeAsync(PhaseStateType.Combat, copyA, turnNumber: 2, maxTurns: 2, attackersDeclared: true);
 
         Assert.True(fork.Game.AttackedInLastCombatOf(copyA, creature, copyB));
+    }
+
+    [Fact] // CR 508.8 — a copy resumed past a declaration in which nothing attacked.
+    public async Task ACopyResumedInACombatWithoutAttackersEmptiesItsRecordOnly()
+    {
+        using var scene = new Scene(3);
+        var table = scene.Table;
+        var (a, b) = (table.Alice, table.Bob);
+        scene.Attack(b);
+        await scene.Play(2, 2);
+        var creature = scene.Creature.Ref;
+
+        var fork = SandboxGame.From(table.Players, new GameRandom(3), _ => new DeterministicBotAgent(),
+            cardRepo: table.Services.Cards);
+        var (copyA, copyB) = (fork.State.PlayerFor(a), fork.State.PlayerFor(b));
+        Assert.True(fork.Game.AttackedInLastCombatOf(copyA, creature, copyB));
+        await fork.ResumeAsync(PhaseStateType.Combat, copyA, turnNumber: 5, maxTurns: 5, attackersDeclared: true);
+
+        Assert.False(fork.Game.AttackedInLastCombatOf(copyA, creature, copyB));
+        Assert.True(table.Game.AttackedInLastCombatOf(a, creature, b));
     }
 }

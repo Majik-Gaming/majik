@@ -123,10 +123,6 @@ public sealed class CombatState
         bool BlockersDeclared,
         bool CombatDamageDealt)
     {
-        /// <summary>The attacks as they stood when the declaration completed (CR 508.1b); what has since left
-        /// combat is still among them.</summary>
-        public ImmutableList<Attack> Declaration { get; init; } = ImmutableList<Attack>.Empty;
-
         public static readonly Data Empty = new(
             ImmutableList<Attack>.Empty,
             ImmutableList<Block>.Empty,
@@ -509,18 +505,17 @@ public sealed class CombatState
             attack.Attacker.NoteAttackedOnTurn(Game.TurnNumber);
             Game.Services.TurnState.RecordAttackerDeclared(AttackingPlayerId, attack.Attacker.Ref);
         }
-        // Nothing reads it before the combat phase ends, so no new generation.
-        _data = _data with { Declaration = _data.Attacks };
     }
 
-    /// <summary>Each creature declared attacking a player this combat, with that player (CR 508.1b, 508.4).</summary>
+    /// <summary>Each creature declared attacking a player this combat, with that player (CR 508.1b, 508.4), also
+    /// once it has left combat.</summary>
     internal ImmutableArray<(ObjectRef Creature, Guid Attacked)> DeclaredAttacksOnPlayers()
     {
-        var declaration = _data.Declaration;
-        if (declaration.IsEmpty) return [];
-        var attacks = ImmutableArray.CreateBuilder<(ObjectRef, Guid)>(declaration.Count);
-        foreach (var attack in declaration)
-            if (attack.Declared && attack.Target.IsPlayer) attacks.Add((attack.Attacker, attack.Target.DefendingPlayer));
+        var history = _data.EverAttacking;
+        if (history.IsEmpty) return [];
+        var attacks = ImmutableArray.CreateBuilder<(ObjectRef, Guid)>(history.Count);
+        foreach (var (creature, attack) in history)
+            if (attack is { Declared: true, Target.IsPlayer: true }) attacks.Add((creature, attack.Target.DefendingPlayer));
         return attacks.ToImmutable();
     }
 
