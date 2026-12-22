@@ -53,7 +53,8 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
                 Keywords: before.Keywords.Union(parts.Keywords.Select(k => k.ToLowerInvariant())).Order(StringComparer.Ordinal).ToArray());
 
             // "It's enchanted" asks the creature, whoever controls the Aura; the others ask for your permanents.
-            if (condition.AsFilter() is Core.Targeting.ObjectFilter.YouControlOne or Core.Targeting.ObjectFilter.YouControlSeveral)
+            if (condition.AsFilter() is Core.Targeting.ObjectFilter.YouControlOne or Core.Targeting.ObjectFilter.YouControlSeveral
+                or Core.Targeting.ObjectFilter.NonlandEntriesForYou)
             {
                 ConditionArrangement.Satisfy(game, table.Foe, card, condition.AsFilter());
                 Expect(card, before, $"{name}: an opponent's permanents do not count");

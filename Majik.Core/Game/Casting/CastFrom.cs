@@ -95,7 +95,7 @@ internal static class CastFrom
     // them is a price of a card cast as from the hand.
     private static bool IsAPriceAlone(IAlternativeCost? alternative) =>
         ReferenceEquals(alternative?.PermissionCost, alternative) && alternative is not (
-        FlashbackAlternativeCost or EscapeAlternativeCost or MadnessAlternativeCost
+        FlashbackAlternativeCost or EscapeAlternativeCost or HarmonizeAlternativeCost or MadnessAlternativeCost
         or PayLifeEqualToManaValueAlternativeCost
         or CastFromExileAlternativeCost or ExileCastAlternativeCost
         or GraveyardCastAlternativeCost or GraveyardNonOwnerCastAlternativeCost);

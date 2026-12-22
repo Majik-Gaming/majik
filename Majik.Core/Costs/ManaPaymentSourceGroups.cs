@@ -45,13 +45,7 @@ public sealed partial class ManaPaymentResolver
             .Where(named => named.Skip(1).Any()).SelectMany(named => named).ToArray();
         if (names.Length == 0) return alike;
 
-        // A feeder need not be groupable to distinguish two filters. Include
-        // its declared restriction even when it currently projects zero units.
-        var feeders = groups.SelectMany(g => g.Abilities);
-        var restrictions = opening.Units.Select(u => u.Restriction)
-            .Concat(feeders.SelectMany(ProjectedManaAbility.UnitsOf).Select(u => u.Restriction))
-            .Concat(feeders.Where(ManaPaymentState.HasVariableOutput).Select(a => ManaPaymentState.BaseAbility(a).SpendRestriction))
-            .OfType<SpendRestriction>().Distinct().ToList();
+        var restrictions = RestrictionsOf(groups.SelectMany(g => g.Abilities), opening);
         var riders = new List<ManaRider>();
         var ids = new Dictionary<string, int>(StringComparer.Ordinal);
         var members = new Dictionary<int, List<ICard>>();
@@ -77,6 +71,14 @@ public sealed partial class ManaPaymentResolver
         }
         return alike;
     }
+
+    // A feeder need not be groupable to distinguish two filters. Include
+    // its declared restriction even when it currently projects zero units.
+    private static List<SpendRestriction> RestrictionsOf(IEnumerable<IManaAbility> feeders, ManaPool opening) =>
+        opening.Units.Select(u => u.Restriction)
+            .Concat(feeders.SelectMany(ProjectedManaAbility.UnitsOf).Select(u => u.Restriction))
+            .Concat(feeders.Where(ManaPaymentState.HasVariableOutput).Select(a => ManaPaymentState.BaseAbility(a).SpendRestriction))
+            .OfType<SpendRestriction>().Distinct().ToList();
 
     // A token matched by identity may read what changes: its equal reads the same.
     private static bool IsGroupable(IManaAbility ability, OpeningReads? openingReads, bool sacrificesSource, bool byIdentity = false) =>

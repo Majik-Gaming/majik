@@ -1152,6 +1152,10 @@ public partial class Card : ICard
     /// </summary>
     public Majik.Core.CardData.FlashbackDescriptor? PrintedFlashback { get; private set; }
 
+    /// <summary>CR 702.180a — the card's printed harmonize cost; null for a
+    /// card without harmonize.</summary>
+    public Majik.Core.ValueObjects.ManaCost? PrintedHarmonize { get; internal set; }
+
     /// <summary>
     /// CR 601.3, 118.8 — the cost of the printed "You may cast this card from
     /// your graveyard by … in addition to paying its other costs", worded as an
@@ -2942,6 +2946,7 @@ public partial class Card : ICard
         // printed costs
         PrintedFlashback = src.PrintedFlashback;        // printed flashback (CR 702.34a)
         PrintedSuspend = src.PrintedSuspend;            // printed suspend (CR 702.62a)
+        PrintedHarmonize = src.PrintedHarmonize;        // printed harmonize (CR 702.180a)
         PrintedOffspring = src.PrintedOffspring;
         PrintedKickerCost = src.PrintedKickerCost;      // printed kicker (CR 702.33a)
         DefaultChosenColor = src.DefaultChosenColor;

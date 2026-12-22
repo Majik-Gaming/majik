@@ -521,7 +521,7 @@ public sealed class PricedPermissionFacesInAGameTests
         game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Harnfel, Horn of Bounty");
     }
 
-    // CR 406.3a — a card exiled face down is offered to the seat that may cast it and to no other.
+    // CR 406.3 — a card exiled face down is offered to the seat that may cast it and to no other.
     [Fact]
     public void AFaceDownExiledCard_IsOfferedOnlyToItsCaster()
     {

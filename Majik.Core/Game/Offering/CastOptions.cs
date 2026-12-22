@@ -90,6 +90,11 @@ internal static class CastOptions
     /// <summary>An escape cost an effect gives the card (Underworld Breach).</summary>
     public const string GrantedEscapeId = "escape-granted";
 
+    /// <summary>CR 702.180 — cast from the graveyard for the harmonize cost;
+    /// the creature to tap is asked as the spell is cast.</summary>
+    public const string HarmonizeKind = "Harmonize";
+    public const string HarmonizeId = "harmonize";
+
     public const string NormalId = "normal";
     public const string FlashbackId = "flashback";
     public const string GrantedFlashbackId = "flashback-granted";
@@ -566,6 +571,15 @@ internal static class CastOptions
         {
             yield return new CastOption(FlashbackId, card, ZoneType.Graveyard, FlashbackKind, printed.ManaCost,
                 $"Flashback — {printed.RawCostText}", new FlashbackAlternativeCost(printed.ManaCost), Additional: null);
+        }
+
+        // CR 702.180a — harmonize. The creature to tap is chosen as the spell
+        // is cast, so the option shows the cost before any tap.
+        if (PrintedCastCosts.Harmonize(concrete) is { } harmonize)
+        {
+            yield return new CastOption(HarmonizeId, card, ZoneType.Graveyard, HarmonizeKind, harmonize,
+                $"Harmonize {card.Name} for {Braces(harmonize)} (tap a creature to pay less)",
+                new HarmonizeAlternativeCost(harmonize), Additional: null);
         }
 
         // CR 702.138a — escape: cast from the graveyard for the escape cost,

@@ -33,7 +33,7 @@ public class FactoryLiveStackScanTests
         // #4001 fixed Boromir, Glen Elendra Archmage, Kozilek, Muck Drubb,
         // Nimble Obstructionist, Pyromancer Ascension, Sea Gate Stormcaller and
         // Vexing Bauble: their effects read the resolving game's stack.
-        "HydroelectricSpecimenFactory", "VenserShaperSavantFactory",
+        "HydroelectricSpecimenFactory",
         "VoiceOfResurgenceFactory",
     };
 

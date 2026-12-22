@@ -197,6 +197,8 @@ export SHEPHERD_REFRESH=$T/bin/pr-refresh SHEPHERD_SLEEP=$T/bin/sleepstub SHEPHE
 export SHEPHERD_PRUNE_GIB=0 SHEPHERD_WAKE_GIB=0
 export SHEPHERD_DIR=$T/dir
 export MAJIK_COMMANDER_STATE=$T/commander # never this machine's own refresh
+# No fixtures, so no refresh is started but by the cases that make the folder; and never the real script.
+export MAJIK_COMMANDER_FIXTURES=$T/fixtures SHEPHERD_COMMANDER=$T/bin/commander
 NOW=1800000000
 
 # world <spec> [main] — the pull requests GraphQL answers, from a JSON list. Each entry:
@@ -4876,6 +4878,85 @@ check "--once prints it" has "COMMANDER-REFRESH the timed run has not succeeded"
 check "and the pull requests are still read" last_is QUIET
 loop 3 --dry-run
 check "a dry loop prints it once" test "$(grep -c ' COMMANDER-REFRESH ' <<<"$OUT")" == 1
+
+fresh
+world '[]'
+refreshed 60 0
+echo 'failed 1' >>"$T/commander/health"
+loop 2
+check "a failed refresh is said at once, once" test "$(event_count 'COMMANDER-REFRESH the last refresh failed')" == 1
+refreshed 30 0
+loop 1
+check "and cleared by the next success" test "$(event_count 'COMMANDER-REFRESH cleared')" == 1
+
+# ---- the refresh started when main moves --------------------------------------------------------
+
+cat >"$T/bin/commander" <<'EOF'
+#!/usr/bin/env bash
+echo "$*" >>"$FAKE_GH/../commander-calls"
+[[ ! -f $FAKE_GH/../commander-slow ]] || exec sleep 60
+EOF
+chmod +x "$T/bin/commander"
+MAIN_A=$(printf 'a%.0s' {1..40}) MAIN_B=$(printf 'b%.0s' {1..40})
+# started <count> — waits a moment for the detached command, then compares
+started() {
+    local _
+    for _ in {1..10}; do
+        (($(cat "$T/commander-calls" 2>/dev/null | wc -l) < $1)) || break
+        sleep 0.5
+    done
+    (($1 > 0)) || sleep 1
+    (($(cat "$T/commander-calls" 2>/dev/null | wc -l) == $1))
+}
+reset_refresh() { fresh; rm -rf "$T/commander-calls" "$T/commander-slow" "$T/fixtures"; }
+
+reset_refresh
+world '[]' "$MAIN_A"
+loop 2
+check "no private fixtures on this machine: no refresh is started" started 0
+mkdir "$T/fixtures"
+shep --once
+check "--once starts none" started 0
+loop 2 --dry-run
+check "nor does a dry run" started 0
+loop 3
+check "a loop starts one refresh for the head of main" started 1
+check "after a merge, with the fixtures" grep -qxF -- "--after-merge --fixtures $T/fixtures" "$T/commander-calls"
+loop 2
+check "not again for the same head, also after a restart" started 1
+world '[]' "$MAIN_B"
+loop 2
+check "one for the new head" started 2
+
+reset_refresh
+mkdir "$T/fixtures"
+touch "$T/commander-slow"
+world '[]' "$MAIN_A"
+before=$SECONDS
+loop 3
+check "the loop does not wait for a refresh" test "$((SECONDS - before))" -lt 45
+check "which was started" started 1
+check "and the passes go on" test "$(cat "$FAKE_GH/graphql-count")" == 3
+
+# The refresh outlives a loop that is killed outright, and must not keep its directory locked.
+reset_refresh
+mkdir "$T/fixtures"
+touch "$T/commander-slow"
+world '[]' "$MAIN_A"
+echo "kill -9 \"\$PPID\"" >"$FAKE_GH/on-sleep/1"
+loop 3
+check "the loop was killed with a refresh running" started 1
+rm "$FAKE_GH/on-sleep/1"
+loop 2
+check "and the next loop takes the directory" test "$CODE" == 130
+
+reset_refresh
+mkdir "$T/fixtures"
+world '[]' "$MAIN_A"
+SHEPHERD_COMMANDER=$T/bin/absent loop 3
+check "a refresh that cannot start is one event" test "$(event_count 'COMMANDER-REFRESH could not start')" == 1
+check "and the loop goes on" test "$(cat "$FAKE_GH/graphql-count")" == 3
+rm -rf "$T/fixtures"
 
 
 if ((failures)); then
