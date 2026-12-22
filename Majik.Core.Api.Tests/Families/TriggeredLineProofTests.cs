@@ -869,7 +869,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             var card = game.Game.CreateCard(game.Alice, claim.Card);
             var installed = card.Abilities.OfType<TriggeredAbility>().Where(a => a.KeywordName is null).ToArray();
             var printed = PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(claim.Card)!)
-                .Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.RecordText));
+                .Count(l => l.Number > 0 && PrintedTrigger.IsMatch(l.Text));
             if (installed.Length > printed) wrong.Add($"{claim.Card}: {installed.Length} triggered abilities for {printed} lines");
             // A keyword the card does not print is as wrong as a trigger it does not print.
             var text = EmbeddedCardRepository.Shared.GetByName(claim.Card)!.OracleText ?? "";
