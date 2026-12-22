@@ -695,12 +695,8 @@ public sealed partial class ManaPaymentResolver
             if (pays && pending.Values.All(n => n == 0) && state.CanFinish(spend, reservedLife, keepLastLife))
             {
                 if (!manual || AllCanHelp()) (best, bestRank) = (path.ToList(), Rank(path.Count, state));
-                // A source used for nothing so far may help once a filter has
-                // spent floating mana the pool paid with: a witness looks on.
-                else if (witnessOnly) goto searchOn;
                 return;
             }
-        searchOn:
             if (path.Count == depthLimit || !CanImprove(path.Count + 1, state)) return;
 
             var key = ResourceKey(state);

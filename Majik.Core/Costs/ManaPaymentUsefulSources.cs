@@ -58,12 +58,15 @@ public sealed partial class ManaPaymentResolver
             var life = split.Count * 2;
             var ways = WaysWithMana(mana);
             var answered = new Dictionary<string, ManaSourceOption?>(StringComparer.Ordinal);
+            // Each source of a payment helps it, so an output that cannot help
+            // is in none: a Treasure's other colors are not searched.
+            var useful = proof is null ? options : Useful(ways);
             // What helps at once, alone: no filter, so finding these pay is quick.
-            var atOnce = proof is null ? [] : options.Select(group =>
+            var atOnce = proof is null ? [] : useful.Select(group =>
                 (IReadOnlyList<IManaAbility>)group.Where(a => HelpsAtOnce(a, ways, pool)).ToArray()).ToArray();
             bool? payable = null;
             // Whether anything pays this split, asked only when it matters.
-            bool Payable() => payable ??= Pays(atOnce.Where(group => group.Count != 0).ToArray()) || Pays(options);
+            bool Payable() => payable ??= Pays(atOnce.Where(group => group.Count != 0).ToArray()) || Pays(useful);
             bool Pays(IReadOnlyList<IReadOnlyList<IManaAbility>> from) => from.Count != 0
                 && FindPayment(payer.ManaPool, from, mana, spend, everySource: false, manual: false,
                     reservedLife: life, anyWitness: true) is not null;
@@ -92,7 +95,7 @@ public sealed partial class ManaPaymentResolver
                         listed[i] = twin is null ? null : twin with { Source = cards[i] };
                         continue;
                     }
-                    if (proof.CannotHelp(i, ways, pool))
+                    if (useful[i].Count == 0)
                     {
                         Keep(i, null);
                         continue;
@@ -102,7 +105,7 @@ public sealed partial class ManaPaymentResolver
                 // it, and asking about each would search as long as this does.
                 if (!Payable()) break;
                 LastSearchStates = 0;
-                var witness = FindPayment(payer.ManaPool, options, mana, spend, everySource: false, required: i,
+                var witness = FindPayment(payer.ManaPool, useful, mana, spend, everySource: false, required: i,
                     manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue);
                 if (witness is null && fixedBoard && LastSearchStates >= ListQuestionStates) ListQuestionsCut++;
                 Keep(i, witness is null ? null : SourceOptionOf(cards[i], Helping(i, witness)));
@@ -112,6 +115,21 @@ public sealed partial class ManaPaymentResolver
                 helpful[i].Count == 0 ? [witness.First(a => ReferenceEquals(a.Source, cards[i]))] : helpful[i];
         }
         return listed.OfType<ManaSourceOption>().ToList();
+
+        // CR 602.5b: nor is an ability whose condition is false and stays so.
+        IReadOnlyList<IReadOnlyList<IManaAbility>> Useful(IReadOnlyList<ManaCost> ways)
+        {
+            var alike = new Dictionary<string, bool[]>(StringComparer.Ordinal);
+            return options.Select((group, i) =>
+            {
+                if (signatures[i] is not { } signature || !alike.TryGetValue(signature, out var helps))
+                {
+                    helps = group.Select(a => reads?.Condition(a) is not false && !proof!.CannotHelp(i, ways, pool, a)).ToArray();
+                    if (signatures[i] is { } first) alike.Add(first, helps);
+                }
+                return (IReadOnlyList<IManaAbility>)group.Where((_, at) => helps[at]).ToArray();
+            }).ToArray();
+        }
     }
 
     // Makes mana one of the ways lacks, for nothing but itself.
@@ -246,11 +264,14 @@ public sealed partial class ManaPaymentResolver
             units.Any(u => _filters[filter].Takes[u.Color] > 0 && u.CanSpendOn(_filters[filter].Spend));
 
         /// <summary>Whether no payment of one of <paramref name="ways"/> with
-        /// <paramref name="floating"/> mana can use source <paramref name="source"/>.</summary>
-        internal bool CannotHelp(int source, IReadOnlyList<ManaCost> ways, ManaCounts floating)
+        /// <paramref name="floating"/> mana can use source <paramref name="source"/>,
+        /// or can use it for <paramref name="only"/> when that is given.</summary>
+        internal bool CannotHelp(int source, IReadOnlyList<ManaCost> ways, ManaCounts floating, IManaAbility? only = null)
         {
+            var outputs = only is null ? _outputs[source] : [ProjectedManaAbility.CountsOf(only)];
             var reached = new HashSet<int>();
-            var next = new Queue<IEnumerable<ManaUnit>>([_units[source]]);
+            var next = new Queue<IEnumerable<ManaUnit>>([only is null ? _units[source]
+                : ProjectedManaAbility.UnitsOf(only).Where(u => u.Color != ManaColor.Generic)]);
             while (next.TryDequeue(out var units))
             {
                 foreach (var filter in _filters.Keys)
@@ -264,7 +285,7 @@ public sealed partial class ManaPaymentResolver
             }
             foreach (var way in ways)
             {
-                if (MayHelp(_outputs[source], last: -1, source, reached, way, floating)) return false;
+                if (MayHelp(outputs, last: -1, source, reached, way, floating)) return false;
                 foreach (var filter in reached)
                     if (MayHelp(_filtered[filter], filter, source, reached, way, floating)) return false;
             }

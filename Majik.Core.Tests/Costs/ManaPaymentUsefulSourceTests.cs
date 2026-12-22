@@ -1,6 +1,10 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Services;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -125,6 +129,7 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     [
         "Forest", "Island", "Mountain", "Swamp", "Plains", "Treasure", "Sol Ring", "Gruul Turf", "Karplusan Forest",
         "Gruul Signet", "Dimir Signet", "Prophetic Prism", "Fire-Lit Thicket", "Cavern of Souls", "Mana Confluence",
+        "Bleachbone Verge", "Temple of the False God",
     ];
 
     private static readonly string[] RandomCosts =
@@ -159,6 +164,148 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
         output.WriteLine($"seed {seed}: listed {listed}, unlisted {unlisted}");
         listed.Should().BeGreaterThan(300);
         unlisted.Should().BeGreaterThan(300);
+    }
+
+    // ── Treasures with one- and two-mana outputs (CR 605.1a, 613.1f) ────
+
+    // {T}, Sacrifice this artifact: Add two mana of any one color, for the
+    // permanents that match: Goldspan Dragon's grant with another filter.
+    private static void GrantTwoMana(TestGame game, ObjectFilter affected)
+    {
+        var granter = (Permanent)game.Place(game.Alice, "Darksteel Ingot");
+        granter.Tap();
+        var definition = StaticTapManaGrant.TwoOfAnyColorForTreasures.Granted with { };
+        game.Services.Effects.Register(AbilityEffects.PermanentsHave(granter, affected, new GrantedAbility(definition,
+            bearer => [.. definition.Outputs.Select(ManaCost.Parse).Select(mana => definition.Plain(bearer,
+                bearer.Controller!, mana, ManaRead.GrantedTap(granter, bearer, definition, affected)))])));
+    }
+
+    // A Treasure told apart from the others by a type and by a counter.
+    private static void Mark(Permanent treasure)
+    {
+        treasure.AddSubtype(CardSubtype.Clue);
+        CountersService.Add(treasure, CounterType.Charge);
+    }
+
+    // "some": only the marked Treasures have the grant. "counted": the same by
+    // their counters, a read that is not proved to stay. "only": the marked ones
+    // have lost their printed ability, so they make two mana and never one.
+    private static void Grant(TestGame game, string grant)
+    {
+        switch (grant)
+        {
+            case "dragon": game.Place(game.Alice, "Goldspan Dragon"); break;
+            case "two dragons": Place(game, "Goldspan Dragon", 2); break;
+            case "some": GrantTwoMana(game, ObjectFilter.Is(CardSubtype.Clue) & ObjectFilter.YouControl); break;
+            case "counted": GrantTwoMana(game, ObjectFilter.HasCounters() & ObjectFilter.YouControl); break;
+            case "only":
+                game.Services.Effects.Register(new DefinedStaticEffect(
+                    ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardSubtype.Treasure) & ObjectFilter.HasCounters()),
+                        new LayerPart.Abilities(new AbilityChange.RemoveAllAbilities())),
+                    Layer.Abilities, (Permanent)game.Place(game.Bob, "Grizzly Bears")));
+                game.Place(game.Alice, "Goldspan Dragon");
+                break;
+        }
+    }
+
+    private static int Outputs(Permanent treasure, int size) =>
+        treasure.Abilities.OfType<IManaAbility>().Count(a => a.ManaGenerated.TotalValue == size);
+
+    [Theory]
+    [InlineData("dragon", 5, 5, 5, 5)]
+    [InlineData("two dragons", 5, 10, 5, 10)]
+    [InlineData("some", 5, 0, 5, 5)]
+    [InlineData("counted", 5, 0, 5, 5)]
+    [InlineData("only", 5, 5, 0, 5)]
+    public void TheGrantsOfTheseBoardsAreWhatTheySay(string grant, int ones, int twos, int markedOnes, int markedTwos)
+    {
+        using var game = new TestGame();
+        var treasures = Treasures(game, 2);
+        Mark(treasures[1]);
+        Grant(game, grant);
+
+        (Outputs(treasures[0], 1), Outputs(treasures[0], 2)).Should().Be((ones, twos));
+        (Outputs(treasures[1], 1), Outputs(treasures[1], 2)).Should().Be((markedOnes, markedTwos));
+    }
+
+    [Theory]
+    [InlineData("dragon", 11)]
+    [InlineData("two dragons", 12)]
+    [InlineData("some", 13)]
+    [InlineData("counted", 14)]
+    [InlineData("only", 15)]
+    public void OnRandomBoardsWithGrantedTreasures_TheListIsExactlyTheExhaustiveOne(string grant, int seed)
+    {
+        var random = new System.Random(seed);
+        int listed = 0, unlisted = 0;
+        for (var board = 0; board < 60; board++)
+        {
+            using var game = new TestGame(new TestSeat(Life: new[] { 1, 3, 20 }[random.Next(3)]));
+            foreach (var treasure in Treasures(game, random.Next(1, 4)))
+                if (random.Next(2) == 0) Mark(treasure);
+            Grant(game, grant);
+            Put(game, new[] { "Gruul Signet", "Dimir Signet", "Fire-Lit Thicket" }[random.Next(3)]);
+            var others = random.Next(0, 3);
+            for (var i = 0; i < others; i++) Put(game, RandomSources[random.Next(RandomSources.Length)]);
+            var floating = string.Concat(Enumerable.Range(0, random.Next(4)).Select(_ => "WUBRGC"[random.Next(6)]));
+            if (floating.Length > 0) game.AddMana(game.Alice, floating);
+
+            var (yes, no) = Compare(game, RandomCosts[random.Next(RandomCosts.Length)], label: $"{grant} board {board}");
+            listed += yes;
+            unlisted += no;
+        }
+        output.WriteLine($"{grant}: listed {listed}, unlisted {unlisted}");
+        listed.Should().BeGreaterThan(80);
+        unlisted.Should().BeGreaterThan(20);
+    }
+
+    // CR 106.6, 107.4h: snow mana, restricted mana and mana with a rider, for a
+    // creature spell.
+    [Theory]
+    [InlineData(21)]
+    [InlineData(22)]
+    public void OnRandomBoardsForASpell_WithRestrictedAndSnowMana_TheListIsExactlyTheExhaustiveOne(int seed)
+    {
+        string[] sources = ["Pillar of the Paruns", "Ancient Ziggurat", "Cavern of Souls", "Snow-Covered Forest",
+            "Snow-Covered Island", "Treasure", "Mana Confluence", "Island", "Gruul Signet", "Fire-Lit Thicket", "Dimir Signet"];
+        string[] costs = ["{G}{W}", "{1}{G}", "{2}{R}", "{G/W}{G/W}", "{1}{R/P}", "{G/P}{W}", "{U}{U}", "{S}{G}"];
+        var random = new System.Random(seed);
+        int listed = 0, unlisted = 0;
+        for (var board = 0; board < 250; board++)
+        {
+            using var game = new TestGame(new TestSeat(Life: new[] { 1, 3, 20 }[random.Next(3)]));
+            var count = random.Next(2, 6);
+            for (var i = 0; i < count; i++) Put(game, sources[random.Next(sources.Length)]);
+            var floating = string.Concat(Enumerable.Range(0, random.Next(3)).Select(_ => "WUBRGC"[random.Next(6)]));
+            if (floating.Length > 0) game.AddMana(game.Alice, floating);
+            var spell = game.Place(game.Alice, "Qasali Pridemage", Majik.Core.Zones.ZoneType.Hand);
+
+            var (yes, no) = Compare(game, costs[random.Next(costs.Length)],
+                ManaSpendContext.ForProspectiveCast(spell, game.Alice), label: $"seed {seed} board {board}");
+            listed += yes;
+            unlisted += no;
+        }
+        output.WriteLine($"seed {seed}: listed {listed}, unlisted {unlisted}");
+        listed.Should().BeGreaterThan(100);
+        unlisted.Should().BeGreaterThan(50);
+    }
+
+    // CR 602.5b: an ability whose condition is false, and which nothing on the
+    // board can make true, is no way to pay: the land is not listed for it.
+    [Theory]
+    [InlineData("Bleachbone Verge", "{W}", false)]
+    [InlineData("Bleachbone Verge|Swamp", "{W}", true)]
+    [InlineData("Temple of the False God", "{2}", false)]
+    public void ASourceWhoseConditionIsFalse_IsNotListedForIt(string names, string cost, bool usable)
+    {
+        using var game = new TestGame();
+        var source = Put(game, names.Split('|')[0]);
+        foreach (var name in names.Split('|').Skip(1)) Put(game, name);
+        Place(game, "Gruul Signet");
+        Treasures(game, 2);
+
+        Compare(game, cost);
+        List(game, cost).Options.Sources.Any(s => ReferenceEquals(s.Source, source)).Should().Be(usable);
     }
 
     [Theory]
@@ -232,11 +379,13 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     [InlineData("Springleaf Drum")]
     [InlineData("Whisperer of the Wilds")]
     [InlineData("Mox Opal")]
-    [InlineData("Goldspan Dragon")]
+    // CR 613.1f: the grant ends when the Tower or the Altar takes the Dragon.
+    [InlineData("Goldspan Dragon|Phyrexian Tower")]
+    [InlineData("Goldspan Dragon|Phyrexian Altar")]
     public void ABoardThatCanChange_IsStillSearchedForEachSource(string other)
     {
         using var game = new TestGame();
-        foreach (var name in new[] { other, "Gruul Signet", "Treasure", "Treasure" }) Put(game, name);
+        foreach (var name in other.Split('|').Concat(["Gruul Signet", "Treasure", "Treasure"])) Put(game, name);
         game.AddMana(game.Alice, "R");
         var alice = game.Alice;
         var spend = ManaSpendContext.None;
@@ -265,13 +414,15 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
     }
 
     private static (TestGame Game, List<Permanent> Treasures) Wide(int treasures, int forests, string floating,
-        bool thicket = false)
+        bool thicket = false, string grant = "none")
     {
         var game = new TestGame();
         Place(game, "Forest", forests);
         Place(game, "Gruul Signet");
         if (thicket) Place(game, "Fire-Lit Thicket");
         var made = Treasures(game, treasures);
+        for (var i = 1; i < made.Count && grant == "some"; i += 2) Mark(made[i]);
+        Grant(game, grant);
         game.AddMana(game.Alice, floating);
         return (game, made);
     }
@@ -346,6 +497,60 @@ public sealed class ManaPaymentUsefulSourceTests(ITestOutputHelper output)
 
         output.WriteLine($"{ManaPaymentResolver.SearchStatesTotal} states, {problem?.Kind}");
         ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(1_000);
+    }
+
+    [Theory]
+    [InlineData("dragon")]
+    [InlineData("two dragons")]
+    [InlineData("some")]
+    public void GrantedTreasures_KeepEveryBound(string grant)
+    {
+        foreach (var treasures in new[] { 1, 3, 7 })
+        foreach (var forests in new[] { 8, 20 })
+        foreach (var (cost, floating, thicket) in new[]
+                 {
+                     ("{R/P}", "RGG", false), ("{U}{U}", "U", false), ("{U}{U}", "U", true), ("{1}{R/P}", "C", false),
+                     ("{2}{U}", "C", false), ("{1}{B/P}{B/P}", "B", false),
+                 })
+        {
+            var (game, made) = Wide(treasures, forests, floating, thicket, grant);
+            using var owned = game;
+            var board = $"{grant}: {cost} with {treasures} Treasures, {forests} Forests, Thicket {thicket}";
+            output.WriteLine(board);
+
+            var (options, states) = List(game, cost);
+
+            states.Should().BeLessThan(1_000, board);
+            if (cost == "{R/P}") options.Sources.Should().BeEmpty(board);
+            if (cost == "{U}{U}") options.Sources.Select(s => s.Source).Should().Equal(made, board);
+        }
+        // A filter that is not needed, but that a Treasure can feed; the land's
+        // own {C} feeds the other filter to no use.
+        foreach (var treasures in new[] { 1, 3, 7 })
+        foreach (var (cost, floating) in new[] { ("{R}", ""), ("{2}{B}{R}", "CUG"), ("{1}{R}", "") })
+        {
+            using var game = new TestGame();
+            var made = Treasures(game, treasures);
+            if (grant == "some") foreach (var treasure in made.Where((_, i) => i % 2 == 0)) Mark(treasure);
+            foreach (var name in new[] { "Dimir Signet", "Fire-Lit Thicket", "Mana Confluence", "Island" }) Put(game, name);
+            Grant(game, grant);
+            if (floating.Length > 0) game.AddMana(game.Alice, floating);
+
+            var (options, states) = List(game, cost);
+
+            states.Should().BeLessThan(1_000, $"{grant}: {cost} with {treasures} Treasures");
+            options.Sources.Select(s => s.Source.Name).Should().Contain("Fire-Lit Thicket").And.Contain("Treasure");
+        }
+        foreach (var treasures in new[] { 1, 3, 7 })
+        {
+            var (game, _) = Wide(treasures, 8, "RGG", grant: grant);
+            using var owned = game;
+            ManaPaymentResolver.ResetSearchStates();
+            new ManaPaymentResolver(game.Services.Effects).ProblemWith(game.Alice, ManaCost.Parse("{R}"),
+                Payment.ManaSources(game.Alice).Cast<ICard>().ToList(), spend: null, exclude: null, "Gut Shot");
+            output.WriteLine($"{grant}: naming all with {treasures}: {ManaPaymentResolver.SearchStatesTotal}");
+            ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(1_000);
+        }
     }
 
     // A source the list's state limit leaves undecided is left out of the list,
