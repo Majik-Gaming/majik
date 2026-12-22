@@ -26,6 +26,10 @@ public readonly record struct ZoneMove(ICard Card, ZoneType To, Player? Controll
     /// for every other entry, also a later one of the same card.</summary>
     internal int? CastX { get; init; }
 
+    /// <summary>The ability that puts the card onto the battlefield, kept for "unless it was put onto the battlefield
+    /// with this ability"; null for every other move.</summary>
+    internal PutWithAbility? PutWith { get; init; }
+
     /// <summary>CR 401.7. Where in its owner's library the card goes: 0 is the top, null the
     /// bottom. Read only for a move to a library.</summary>
     internal int? LibraryIndex { get; init; }
@@ -498,6 +502,7 @@ public partial class ZoneService
             FaceDownReveal = !isReversal && from != to && to != ZoneType.Battlefield
                 ? RevealFaceDown(card, from, lki.LeftFaceDown) : null,
             CastX = to == ZoneType.Battlefield ? intent?.CastX : null,
+            PutWith = to == ZoneType.Battlefield ? intent?.PutWith : null,
         };
         var sacrifice = intent is null ? null : SacrificeOf(intent, from, card, lki);
         if (sacrifice is not null) sacrifice.Move = moved;

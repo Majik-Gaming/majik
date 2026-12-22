@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -20,13 +21,19 @@ public abstract partial record EffectDef
     /// line states no bound.</param>
     public sealed record MayPutFromHand(CostSpellFilter What, QuantityDef? MaximumManaValue = null) : EffectDef
     {
+        /// <summary>The entry records the ability that made it, for a trigger that says "unless it was put onto the
+        /// battlefield with this ability".</summary>
+        public bool StampsEntry { get; init; }
+
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (SpellCostReductionFamily.SourceOf(What, writer.Namespaces) is not { } what) return null;
-            if (MaximumManaValue is null) return $"new EffectDef.MayPutFromHand({what})";
-            return MaximumManaValue.SourceIn(writer) is { } bound ? $"new EffectDef.MayPutFromHand({what}, {bound})" : null;
+            var stamps = StampsEntry ? " { StampsEntry = true }" : "";
+            if (MaximumManaValue is null) return $"new EffectDef.MayPutFromHand({what}){stamps}";
+            return MaximumManaValue.SourceIn(writer) is { } bound
+                ? $"new EffectDef.MayPutFromHand({what}, {bound}){stamps}" : null;
         }
 
         internal override async ValueTask Resolve(EffectContext context)
@@ -52,7 +59,11 @@ public abstract partial record EffectDef
                 || chosen.Ref != reference || chosen.Zone != ZoneType.Hand || !hand.CardsView.Contains(chosen)
                 || !Eligible(chosen)) return;
 
-            await ZoneService.PutOntoBattlefieldAsync(chosen, you, resolution).ConfigureAwait(false);
+            // CR 603.3a, 707.10: "this ability" is the source object and its copy effect, whoever controls the firing.
+            var entry = StampsEntry && resolution.SourceObject is { } source
+                ? ZoneService.PutOntoBattlefieldWithAsync(chosen, you, resolution, new(source, resolution.CopyEffect))
+                : ZoneService.PutOntoBattlefieldAsync(chosen, you, resolution);
+            await entry.ConfigureAwait(false);
         }
     }
 }
