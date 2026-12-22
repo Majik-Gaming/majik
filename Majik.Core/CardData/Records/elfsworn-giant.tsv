@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elfsworn Giant	hash	d2c737d332769e0a	
+Elfsworn Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Giant 5/3
+Elfsworn Giant	1	family:combat-keyword(reach)	Reach
+Elfsworn Giant	2	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 1/1 green Elf Warrior creature token.)	Landfall — Whenever a land you control enters, create a 1/1 green Elf Warrior creature token.
