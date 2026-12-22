@@ -10,10 +10,11 @@ on:
 permissions:
   contents: read
 
-# A branch build cannot cancel publication of main.
+# A branch build cannot cancel publication of main. A build of main that has started always publishes: a newer push
+# waits (only the newest waiting run is kept), so frequent merges cannot keep the page from updating.
 concurrency:
   group: ${{ github.ref == 'refs/heads/main' && 'pages' || format('pages-build-{0}', github.ref) }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   build:
