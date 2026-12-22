@@ -63,8 +63,9 @@ public sealed class ChapterLineProof : WholeLineProof<ChapterLineFamily>
         var frame = Define(node);
         var effect = (ChapterEffectProof)scene.Facts["effect"]!;
         var made = (List<int>)scene.Facts["made"]!;
-        made.Should().Equal(Enumerable.Range(1, frame.Chapters.Max()).Select(n => frame.Chapters.Contains(n) ? effect.EachTime : 0));
-        effect.Check(made.Count - 1);
+        made.Should().Equal(Enumerable.Range(1, frame.Chapters.Max())
+            .Select(n => frame.Chapters.Contains(n) ? effect.EachTime(frame.Effect!) : 0));
+        effect.Check(frame.Effect!, made.Count - 1);
         ((Permanent)scene.Facts["saga"]!).Zone.Should().Be(ZoneType.Graveyard, "its last chapter has left the stack");
     }
 

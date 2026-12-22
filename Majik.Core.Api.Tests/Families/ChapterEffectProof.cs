@@ -13,19 +13,20 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>What a chapter of one effect does in the proof game: how to set it up, what to count and what to check.</summary>
 internal abstract class ChapterEffectProof
 {
-    /// <summary>What <see cref="Done"/> rises by when a chapter resolves.</summary>
-    internal abstract int EachTime { get; }
+    /// <summary>What <see cref="Done"/> rises by when a chapter of <paramref name="expected"/> resolves.</summary>
+    internal abstract int EachTime(EffectDef expected);
 
     /// <summary>How much the effect has done in this game.</summary>
     internal abstract int Done();
 
-    /// <summary>The effect on every object it touched, after <paramref name="turns"/> turns were run.</summary>
-    internal abstract void Check(int turns);
+    /// <summary>What the game did against <paramref name="expected"/>, the effect of the reading that is checked (not the
+    /// one played), after <paramref name="turns"/> turns were run.</summary>
+    internal abstract void Check(EffectDef expected, int turns);
 
     internal static ChapterEffectProof For(ChapterDef frame, Scene scene) => frame.Effect switch
     {
         EffectDef.CreateCreatureTokens tokens => new Tokens(tokens, scene),
-        EffectDef.DealDamage damage => new Damage(damage, scene),
+        EffectDef.DealDamage => new Damage(scene),
         EffectDef.DiscardThenDrawThatMany => new Loot(frame.Chapters.Count, scene),
         _ => throw new NotSupportedException($"No chapter proof for {frame.Effect?.GetType().Name}."),
     };
@@ -66,18 +67,20 @@ internal abstract class ChapterEffectProof
     {
         private List<Permanent> Made => ChapterSagaGame.Tokens(scene.You, token.Subtypes[0].ToString());
 
-        internal override int EachTime => ((QuantityDef.Fixed)token.Count).Value;
+        internal override int EachTime(EffectDef expected) =>
+            ((QuantityDef.Fixed)((EffectDef.CreateCreatureTokens)expected).Count).Value;
 
         internal override int Done() => Made.Count;
 
-        internal override void Check(int turns)
+        internal override void Check(EffectDef expected, int turns)
         {
-            foreach (var made in Made)
+            var wanted = (EffectDef.CreateCreatureTokens)expected;
+            foreach (var made in ChapterSagaGame.Tokens(scene.You, wanted.Subtypes[0].ToString()))
             {
-                made.GetEffectivePower().Should().Be(token.Power);
-                made.GetEffectiveToughness().Should().Be(token.Toughness);
-                CardColors.GetColors(made).Should().Equal(token.Color);
-                made.HasEffectiveKeyword("Flying").Should().Be(token.Keywords.Contains("Flying"));
+                made.GetEffectivePower().Should().Be(wanted.Power);
+                made.GetEffectiveToughness().Should().Be(wanted.Toughness);
+                CardColors.GetColors(made).Should().Equal(wanted.Color);
+                made.HasEffectiveKeyword("Flying").Should().Be(wanted.Keywords.Contains("Flying"));
             }
         }
     }
@@ -104,38 +107,40 @@ internal abstract class ChapterEffectProof
             _draws = scene.Game.Record<CardDrawnEvent>();
         }
 
-        internal override int EachTime => Thrown;
+        internal override int EachTime(EffectDef expected) => Thrown;
 
         internal override int Done() => _discards.Count;
 
         // Each turn after the first draws a card of its own.
-        internal override void Check(int turns) => _draws.Count.Should().Be(_discards.Count + turns,
-            "a card is drawn for each one discarded");
+        internal override void Check(EffectDef expected, int turns)
+        {
+            expected.Should().BeOfType<EffectDef.DiscardThenDrawThatMany>();
+            _draws.Count.Should().Be(_discards.Count + turns, "a card is drawn for each one discarded");
+        }
     }
 
     /// <summary>A wall on each side, and each recipient's damage as it is dealt (CR 120.3).</summary>
     private sealed class Damage : ChapterEffectProof
     {
         private readonly Scene _scene;
-        private readonly int _amount;
         private readonly List<ICard> _walls;
         private readonly List<DamageDealtEvent> _dealt;
 
-        internal Damage(EffectDef.DealDamage damage, Scene scene)
+        internal Damage(Scene scene)
         {
             _scene = scene;
-            _amount = ((QuantityDef.Fixed)damage.Amount).Value;
             _walls = [.. scene.Game.Players.Select(p => (ICard)scene.Game.Place(p, "Wall of Stone"))];
             _dealt = scene.Game.Record<DamageDealtEvent>();
         }
 
-        internal override int EachTime => _walls.Count + _scene.Game.Players.Count - 1;
+        internal override int EachTime(EffectDef expected) => _walls.Count + _scene.Game.Players.Count - 1;
 
         internal override int Done() => _dealt.Count;
 
-        internal override void Check(int turns)
+        internal override void Check(EffectDef expected, int turns)
         {
-            _dealt.Should().OnlyContain(d => d.Amount == _amount);
+            var amount = ((QuantityDef.Fixed)((EffectDef.DealDamage)expected).Amount).Value;
+            _dealt.Should().OnlyContain(d => d.Amount == amount);
             _dealt.Select(d => d.TargetPlayer).Where(p => p is not null).Should().OnlyContain(p => !ReferenceEquals(p, _scene.You));
             _dealt.Where(d => d.TargetCard is not null).Select(d => d.TargetCard).Distinct().Should().BeEquivalentTo(_walls);
         }
