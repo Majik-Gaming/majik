@@ -42,8 +42,11 @@ public abstract partial record EffectDef
             if (Abilities.Count != 0)
             {
                 // An ability that has no spelling leaves the token unwritten, never written without it.
-                if (Abilities[0] is not ActivatedAbilityDef activated
-                    || PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer) is not { } ability) return null;
+                // The slot holds a triggered or an activated ability, and each has its own writer.
+                var ability = Abilities[0] is ActivatedAbilityDef activated
+                    ? PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer)
+                    : TriggeredLineFamily.SourceOf((TriggeredAbilityDef)Abilities[0], writer);
+                if (ability is null) return null;
                 abilities = $"\n            {{ Abilities = Seq.Of<FrameDef>({ability}) }}";
             }
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);

@@ -5,13 +5,14 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>One to four creature tokens with identical printed characteristics (CR 111.2, 111.3, 701.7a).</summary>
 public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.CreateCreatureTokens>
 {
-    [GeneratedRegex(@"\A[Cc]reate (?<count>a|two|three|four) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<color>white|blue|black|red|green) (?<subtypes>[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)?) creature token(?<plural>s)?(?: with (?<keyword>flying|reach))?\z",
+    [GeneratedRegex(@"\A[Cc]reate (?<count>a|two|three|four) (?<power>0|[1-9][0-9]*)/(?<toughness>[1-9][0-9]*) (?<color>white|blue|black|red|green) (?<subtypes>[A-Z][A-Za-z]*(?: [A-Z][A-Za-z]*)?) creature token(?<plural>s)?(?: with (?<keyword>flying|reach|defender))?\z",
         RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -55,7 +56,7 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         Seq<FrameDef> abilities = default;
         if (split)
         {
-            if (QuotedAbility.Read(quoted, subtypes) is not { } frame || !IsTokenActivation(frame)) return null;
+            if (QuotedAbility.Read(quoted, subtypes) is not { } frame || !IsTokenAbility(frame)) return null;
             abilities = Seq.Of(frame);
         }
 
@@ -92,6 +93,16 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         && PumpUntilEndOfTurnFamily.Activation.Of(activated) is { Limited: false, Self: { } self }
         && string.Equals(self, "this token", StringComparison.OrdinalIgnoreCase);
 
+    /// <summary>The abilities a token can be written with: its fixed self-pump activation, or "When this token dies, create
+    /// [a token]." whose token has at most that activation (CR 603.6c, 700.4), so a quote is at most two levels deep.</summary>
+    internal static bool IsTokenAbility(FrameDef frame) => IsTokenActivation(frame) || frame is TriggeredAbilityDef
+    {
+        When: TriggerDef.DiesSelf { PrintedReference: { } self },
+        Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 1 } } made,
+        FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, Targets.Count: 0,
+    } && string.Equals(self, "this token", StringComparison.OrdinalIgnoreCase)
+        && (made.Abilities.Count == 0 || IsTokenActivation(made.Abilities[0])) && CanWrite(made);
+
     internal static bool IsFixedReachSpider(EffectDef.CreateCreatureTokens node) => node is
     {
         Count: QuantityDef.Fixed { Value: 1 }, Power: 1, Toughness: 2, Color: ManaColor.Green,
@@ -106,9 +117,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         Subtypes: [_] or [_, _],
     } && node.Subtypes.All(CreatureTypes.IsCreatureType) && node.Subtypes.Distinct().Count() == node.Subtypes.Count
         && (IsFixedReachSpider(node) || node is
-        { Count: QuantityDef.Fixed { Value: >= 1 and <= 4 }, Keywords: [] or ["Flying"] }
+        { Count: QuantityDef.Fixed { Value: >= 1 and <= 4 }, Keywords: [] or ["Flying"] or ["Defender"] }
         or { Count: QuantityDef.CreaturesAttackingYou, Keywords: ["Reach"], Abilities.Count: 0 })
-        && (node.Abilities.Count == 0 || IsTokenActivation(node.Abilities[0]));
+        && (node.Abilities.Count == 0 || IsTokenAbility(node.Abilities[0]));
 
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
