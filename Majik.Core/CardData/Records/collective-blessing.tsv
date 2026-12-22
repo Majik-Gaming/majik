@@ -1,0 +1,4 @@
+card	line	proved by	text
+Collective Blessing	hash	15f630f7ca13e707	
+Collective Blessing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G}{W} Enchantment
+Collective Blessing	1	family:static-bonus(creatures-you-control +3/+3)	Creatures you control get +3/+3.

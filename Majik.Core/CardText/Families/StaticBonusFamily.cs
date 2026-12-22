@@ -62,7 +62,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         {
             Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#5940",
-            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords, GroupPt, GroupPtOther],
+            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords, GroupPt, GroupPtOther, GroupPtControlled],
             Exclusions =
             [
                 new ScenarioExclusion(Scenario.Replacement,
@@ -86,6 +86,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         null => null,
         { GroupSubtype: not null, ExcludesSource: true } => GroupPtOther,
         { GroupSubtype: not null } => GroupPt,
+        { IsGroup: true, Change: not null } => GroupPtControlled,
         { IsGroup: true } => GroupKeywords,
         { Change.Toughness: < 0 } => AttachedLowersToughness,
         { Change: not null, Keywords.IsEmpty: false } => AttachedPtKeywords,
@@ -122,7 +123,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (reading.Self is not null || reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
         if (parts.GroupSubtype is { } subtype && parts.Change is { } groupPt) return PrintGroupPt(subtype, groupPt, parts.ExcludesSource);
-        if (parts.IsGroup) return PrintGroup(parts);
+        if (parts.IsGroup) return parts.Change is { } all ? PrintControlledPt(all) : PrintGroup(parts);
         var subject = parts.Equipment ? "Equipped creature" : "Enchanted creature";
         var keywords = parts.Keywords.IsEmpty ? null : $"has {List(parts.Keywords)}";
         return (parts.Change, keywords) switch
@@ -142,6 +143,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         return Seq.Of<AbilityDef>(parts switch
         {
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
+            { IsGroup: true, Change: { } change } => new AbilityDef.Static(ControlledPtEffect(change)),
             { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
             _ => new AbilityDef.Static(Effect(parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
         });
@@ -272,7 +274,11 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         }
         var subject = m.Groups["subject"].Value;
         var parts = new Parts(subject, change, keywords, ExcludesSource: subject == OtherControlled);
-        if (parts.IsGroup) return change is null && keywords.Length == 1 ? parts : null;
+        // A group takes one keyword, or (every creature you control only) a change that is not a penalty.
+        if (parts.IsGroup)
+            return change is null ? keywords.Length == 1 ? parts : null
+                : keywords.IsEmpty && subject == Controlled
+                    && m.Groups["power"].Value[0] == '+' && m.Groups["toughness"].Value[0] == '+' ? parts : null;
         return change is null && keywords.IsEmpty ? null : parts;
     }
 

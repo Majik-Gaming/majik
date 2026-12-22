@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fortifying Provisions	hash	d200b63b881695d7	
+Fortifying Provisions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Fortifying Provisions	1	family:static-bonus(creatures-you-control +0/+1)	Creatures you control get +0/+1.
+Fortifying Provisions	2	family:food(you;1;this enters)	When this enchantment enters, create a Food token.

@@ -130,4 +130,32 @@ public sealed class OtherSubtypeBonusesInAGameTests
         effects.Unregister(dinosaur);
         StaticBonusProof.Stats(bear).Should().Be((2, 2));
     }
+
+    // CR 611.3a, 613.4c: every creature you control, also an animated land; two sources add up.
+    [Theory]
+    [InlineData("Glorious Anthem", 1, 1)]
+    [InlineData("Fire Nation's Conquest", 1, 0)]
+    public void TheAnthemBoostsEveryCreatureYouControlOnly(string name, int power, int toughness)
+    {
+        using var game = new TestGame(carol: new());
+        var mine = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        var theirs = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var third = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var land = (Permanent)game.Place(game.Alice, "Forest");
+        game.Services.Effects.Register(TypeEffects.AddType(land, CardType.Creature));
+        game.Services.Effects.Register(PtEffects.AnimatedBasePt(land, 3, 3));
+
+        var source = (Permanent)game.Place(game.Alice, name);
+        var second = (Permanent)game.Place(game.Alice, name);
+
+        (mine.GetEffectivePower(), mine.GetEffectiveToughness()).Should().Be((2 + 2 * power, 2 + 2 * toughness));
+        (land.GetEffectivePower(), land.GetEffectiveToughness()).Should().Be((3 + 2 * power, 3 + 2 * toughness));
+        foreach (var creature in new[] { theirs, third })
+            (creature.GetEffectivePower(), creature.GetEffectiveToughness()).Should().Be((2, 2));
+
+        ScenarioKit.Leave(game, second);
+        (mine.GetEffectivePower(), mine.GetEffectiveToughness()).Should().Be((2 + power, 2 + toughness));
+        ScenarioKit.Leave(game, source);
+        (mine.GetEffectivePower(), mine.GetEffectiveToughness()).Should().Be((2, 2));
+    }
 }

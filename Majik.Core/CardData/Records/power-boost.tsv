@@ -1,0 +1,4 @@
+card	line	proved by	text
+Power Boost	hash	b693facdeb0ba429	
+Power Boost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Power Boost	1	family:static-bonus(creatures-you-control +1/+0)	Creatures you control get +1/+0.

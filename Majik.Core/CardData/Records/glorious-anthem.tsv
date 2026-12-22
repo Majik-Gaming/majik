@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glorious Anthem	hash	e1c270f1a53a8a1a	
+Glorious Anthem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Enchantment
+Glorious Anthem	1	family:static-bonus(creatures-you-control +1/+1)	Creatures you control get +1/+1.

@@ -11,6 +11,7 @@ public sealed partial class StaticBonusFamily
 {
     public const string GroupPt = "group-pt";
     public const string GroupPtOther = "group-pt-other";
+    public const string GroupPtControlled = "group-pt-controlled";
 
     private const string Get = " get ";
 
@@ -20,9 +21,16 @@ public sealed partial class StaticBonusFamily
         if (verb < 0 || !line.EndsWith('.') || !line.AsSpan(0, verb).EndsWith(" you control", StringComparison.Ordinal)
             || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")
             || ParseBonus(line.AsSpan(verb + Get.Length, line.Length - verb - Get.Length - 1)) is not { } change
-            || AffectedGroupFamily.ReadDeclarationGroup(line[..verb]) is not { } group
-            || SubtypeGroupOf(group) is not { } subject) return null;
+            || AffectedGroupFamily.ReadDeclarationGroup(line[..verb]) is not { } group) return null;
 
+        // Every creature you control, with no subtype (CR 109.5): its citation is the group's words.
+        if (group == ControlledGroup)
+        {
+            var all = new LineReading(Name, Cite(Controlled, change, []));
+            return PrintLine(all) == line ? all : null;
+        }
+
+        if (SubtypeGroupOf(group) is not { } subject) return null;
         var partition = subject.ExcludesSource ? GroupPtOther : GroupPt;
         var reading = new LineReading(Name, $"{partition} {subject.Subtype} {Signed(change.Power)}/{Signed(change.Toughness)}");
         return PrintLine(reading) == line ? reading : null;
@@ -71,12 +79,19 @@ public sealed partial class StaticBonusFamily
         _ => null,
     };
 
+    private static string PrintControlledPt((int Power, int Toughness) change) =>
+        $"{SliceInfo.Sentence(AffectedGroupFamily.PrintDeclarationGroup(ControlledGroup.Filter)!)}"
+        + $"{Get}{Signed(change.Power)}/{Signed(change.Toughness)}.";
+
+    private static ContinuousEffectDef ControlledPtEffect((int Power, int Toughness) change) =>
+        ContinuousEffectDef.Of(ControlledGroup, new LayerPart.PtModify(PtFormula.Of(change.Power, change.Toughness)));
+
     private static ContinuousEffectDef GroupPtEffect(CardSubtype subtype, (int Power, int Toughness) change, bool excludesSource) =>
         ContinuousEffectDef.Of(SubtypeGroup(subtype, excludesSource), new LayerPart.PtModify(PtFormula.Of(change.Power, change.Toughness)));
 
     private static AbilitySourceCall? WriteGroupPt(ContinuousEffectDef effect)
     {
-        if (effect.Affects is not ZoneSelector group || SubtypeGroupOf(group) is null
+        if (effect.Affects is not ZoneSelector group || group != ControlledGroup && SubtypeGroupOf(group) is null
             || effect.Duration != DurationDef.WhileAbilityExists
             || effect.Parts is not [LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } }]
             || p.Value < 0 || t.Value < 0 || TargetSpecSource.WriteFilter(group.Filter) is not { } filter) return null;

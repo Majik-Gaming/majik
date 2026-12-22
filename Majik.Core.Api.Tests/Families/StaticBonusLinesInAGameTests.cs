@@ -57,9 +57,13 @@ public sealed class StaticBonusLinesInAGameTests
         EmbeddedCardRepository.HasFactory(card.Name)
         && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
             || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword))
-        && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) || HasExactOtherBonus(card, line));
+        && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text)
+            || HasExactBonus(card, line));
 
-    private static bool HasExactOtherBonus(CardEntity card, PrintedLine line) =>
+    // A factory may install its own effect for these lines, so only a definition that holds the family's ability is played.
+    private static bool IsWholeTeamBonus(string text) => text.StartsWith("Creatures you control get ", StringComparison.Ordinal);
+
+    private static bool HasExactBonus(CardEntity card, PrintedLine line) =>
         NamedCardFactory.DefinitionOf(card.Name)?.Faces is [var face]
         && Family.Read(card, line) is { } reading
         && Family.Define(reading) is { Count: 1 } defined
@@ -80,7 +84,7 @@ public sealed class StaticBonusLinesInAGameTests
 
         using var game = Table.New(variant);
         var table = Table.Of(game);
-        var bystanders = parts.GroupSubtype is null ? []
+        var bystanders = parts.GroupSubtype is null && parts is not { IsGroup: true, Change: not null } ? []
             : table.Bystanders.Select(seat => (Permanent)game.Place(seat, Host)).ToArray();
         var before = Snapshot.Of(game);
         var first = (Permanent)game.Place(table.You, Host);
@@ -88,6 +92,7 @@ public sealed class StaticBonusLinesInAGameTests
         var theirs = (Permanent)game.Place(table.Foe, Host);
 
         if (parts.GroupSubtype is { } subtype) PlayGroupPt(game, table, name, parts, subtype, first, second, theirs, bystanders);
+        else if (parts is { IsGroup: true, Change: not null }) PlayControlledPt(game, table, name, parts, first, second, theirs, bystanders);
         else if (parts.IsGroup) PlayGroup(game, table, name, parts, first, second, theirs);
         else if (parts.Equipment) await PlayEquipment(game, table, name, parts, first, second, theirs);
         else await PlayAura(game, table, name, parts, first, second, theirs);
@@ -119,6 +124,28 @@ public sealed class StaticBonusLinesInAGameTests
 
         ScenarioKit.Leave(game, source);
         Expect(first, parts, false, "the bonus ends when the source leaves");
+    }
+
+    // Every creature of the source's controller, and no other player's (CR 109.5, 611.3a, 613.4c).
+    private static void PlayControlledPt(TestGame game, Table table, string name, StaticBonusFamily.Parts parts,
+        Permanent first, Permanent second, Permanent theirs, Permanent[] others)
+    {
+        Expect(first, parts, false, "the source has yet to enter");
+        var source = table.Arrive(name);
+        source.Controller.Should().BeSameAs(table.You);
+        var noncreature = (Permanent)game.Place(table.You, "Forest");
+
+        Expect(first, parts, true, $"{name} gives each creature of its controller {Printed(parts)}");
+        Expect(second, parts, true, "every creature of that player");
+        Expect(theirs, parts, false, "an opponent controls this creature");
+        foreach (var other in others) Expect(other, parts, false, "nor does the third seat get it");
+        noncreature.IsEffectivelyCreature().Should().BeFalse();
+        var later = (Permanent)game.Place(table.You, Host);
+        Expect(later, parts, true, "a creature that comes later has it too (CR 611.3a)");
+
+        ScenarioKit.Leave(game, source);
+        Expect(first, parts, false, "the bonus ends when the source leaves");
+        Expect(later, parts, false, "the bonus ends when the source leaves");
     }
 
     private static void PlayGroup(TestGame game, Table table, string name, StaticBonusFamily.Parts parts,

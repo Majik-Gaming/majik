@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gaea's Anthem	hash	b1e45efba7ca70c8	
+Gaea's Anthem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Enchantment
+Gaea's Anthem	1	family:static-bonus(creatures-you-control +1/+1)	Creatures you control get +1/+1.

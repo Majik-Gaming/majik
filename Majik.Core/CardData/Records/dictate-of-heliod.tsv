@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dictate of Heliod	hash	7d4f05e859614e52	
+Dictate of Heliod	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Enchantment
+Dictate of Heliod	1	family:flash(this)	Flash
+Dictate of Heliod	2	family:static-bonus(creatures-you-control +2/+2)	Creatures you control get +2/+2.

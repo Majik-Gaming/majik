@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Nation's Conquest	hash	a4273215d1a35336	
+Fire Nation's Conquest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Fire Nation's Conquest	1	family:static-bonus(creatures-you-control +1/+0)	Creatures you control get +1/+0.
