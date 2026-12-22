@@ -175,7 +175,7 @@ def self_test():
         {"id": 7, "name": "bot-server-gate (guards-core)", "conclusion": "failure"},
         {"id": 8, "name": "bot-server-gate (guards-other)", "conclusion": "failure"},
         {"id": 10, "name": "core-tests (engine-mechanics)", "conclusion": "cancelled"},
-        {"id": 4, "name": "core-tests (factories)", "conclusion": "success"},
+        {"id": 4, "name": "core-tests (definitions)", "conclusion": "success"},
         {"id": 5, "name": "build-test", "conclusion": "failure"},
         {"id": 6, "name": "optional-report", "conclusion": "skipped"},
     ]

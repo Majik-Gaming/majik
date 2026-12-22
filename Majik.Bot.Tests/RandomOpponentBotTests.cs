@@ -71,7 +71,7 @@ public sealed class RandomOpponentBotTests
             var next = game.Players[0];
             var sim = new EngineSimulator(ArchetypeWeights.ForArchetype("Burn"));
             var root = SimState.Capture(game.Players, game.Alice, turnNumber: seed, phase: PhaseStateType.Combat,
-                searchedSeat: game.Alice);
+                searchedSeat: game.Alice, step: StepStateType.BeginningOfCombat);
 
             var (decision, sandbox) = sim.AdvanceWithSandbox(root, []);
 
@@ -144,7 +144,7 @@ public sealed class RandomOpponentBotTests
         });
 
         await fork.ResumeAsync(phase, fork.State.PlayerFor(game.Alice), turnNumber: 1, maxTurns: 1,
-            combatBegun: phase == PhaseStateType.Combat);
+            within: phase == PhaseStateType.Combat ? StepStateType.BeginningOfCombat : null);
 
         triggered.Should().Be(begins);
         required.Should().Equal(Enumerable.Repeat(1, extra + 1));
@@ -163,5 +163,6 @@ public sealed class RandomOpponentBotTests
     private static (SimDecision Decision, SandboxGame Sandbox) Search(TestGame game, PhaseStateType phase,
         Action<SandboxGame>? built = null) =>
         new EngineSimulator(ArchetypeWeights.ForArchetype("Burn")).AdvanceWithSandbox(
-            SimState.Capture(game.Players, game.Alice, turnNumber: 1, phase: phase, searchedSeat: game.Alice), [], built);
+            SimState.Capture(game.Players, game.Alice, turnNumber: 1, phase: phase, searchedSeat: game.Alice,
+                step: StepStateType.BeginningOfCombat), [], built);
 }

@@ -61,7 +61,7 @@ public sealed partial class ArachnogenesisInAGameTests
         var nestedAlice = nested.State.PlayerFor(firstAlice);
         ShieldCount(nested.Game.Services).Should().Be(1);
         await nested.ResumeAsync(PhaseStateType.Combat, nested.State.PlayerFor(first.State.PlayerFor(live.Bob)),
-            turnNumber: 2, maxTurns: 2, attackersDeclared: true);
+            turnNumber: 2, maxTurns: 2, within: StepStateType.DeclareBlockers, declaring: true);
         nested.Game.Players.Should().OnlyContain(player => player.LifeTotal == 20);
         CheckSpiders(nestedAlice, 1);
         ShieldCount(nested.Game.Services).Should().Be(0);

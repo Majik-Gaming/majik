@@ -585,9 +585,9 @@ public sealed class GameDriver
     /// correct per-sandbox instances. Then:</para>
     /// <list type="number">
     ///   <item>Runs the partial (resumed) turn via
-    ///     <see cref="TurnDriver.RunTurnFromPhaseAsync"/> — skipping untap,
-    ///     upkeep, draw, and turn-tracker resets — from
-    ///     <paramref name="resumePhase"/> to end of turn.</item>
+    ///     <see cref="TurnDriver.RunTurnFromPhaseAsync"/> — skipping untap
+    ///     and turn-tracker resets — from <paramref name="within"/>, or from
+    ///     <paramref name="resumePhase"/> when that is null, to end of turn.</item>
     ///   <item>Continues FULL turns from <paramref name="turnNumber"/> + 1 up
     ///     to <paramref name="maxTurns"/> via the shared
     ///     <see cref="RunTurnsFromAsync"/> loop, alternating from
@@ -601,21 +601,19 @@ public sealed class GameDriver
     ///   <see cref="RunGameAsync"/>). Must be &gt; <paramref name="turnNumber"/>
     ///   for any subsequent turns to run.</param>
     /// <param name="ct">Cancellation token.</param>
-    /// <param name="attackersDeclared">Root block search: this game is a copy
-    ///   made in the declare blockers step, and its combat
-    ///   (<see cref="Game.Combat"/>) is the source game's declared attack.
-    ///   Only meaningful when <paramref name="resumePhase"/> is
-    ///   <see cref="PhaseStateType.Combat"/> — the partial turn then enters
-    ///   combat PAST the declaration (CR 509, the blocker ask). False runs
-    ///   the combat phase from its beginning.</param>
+    /// <param name="within">The step this copy was made in, which it enters without beginning it again
+    ///   (<see cref="TurnDriver.RunTurnFromPhaseAsync"/>). Null: <paramref name="resumePhase"/> has yet to
+    ///   begin.</param>
+    /// <param name="declaring">The copy was made while <paramref name="within"/>'s attackers or blockers were
+    ///   being declared (CR 508.1, 509.1), so they are asked for.</param>
     public async Task<GameResult> ResumeGameAsync(
         PhaseStateType resumePhase,
         Player activePlayer,
         int turnNumber,
         int maxTurns,
         CancellationToken ct = default,
-        bool attackersDeclared = false,
-        bool combatBegun = false)
+        StepStateType? within = null,
+        bool declaring = false)
     {
         // The same scope RunGameAsync enters, so every trigger / effect / id /
         // registry call inside this sandbox run resolves against THIS game's
@@ -629,8 +627,8 @@ public sealed class GameDriver
         if (TryFinalizeOnSurvivorCount(turnNumber, activePlayer) is { } early)
             return early;
 
-        // Resume the partial turn at the requested phase (no untap/upkeep/draw).
-        await _turnDriver.RunTurnFromPhaseAsync(activePlayer, turnNumber, resumePhase, ct, attackersDeclared, combatBegun);
+        // Resume the partial turn from the step it was in, or the requested phase.
+        await _turnDriver.RunTurnFromPhaseAsync(activePlayer, turnNumber, resumePhase, ct, within, declaring);
 
         // After the resumed partial turn, check terminal again.
         if (TryFinalizeOnSurvivorCount(turnNumber, activePlayer) is { } afterPartial)

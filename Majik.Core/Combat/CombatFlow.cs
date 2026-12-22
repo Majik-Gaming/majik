@@ -268,6 +268,24 @@ public sealed class CombatFlow
             await grantStepPriority(StepStateType.DeclareBlockers, ct);
         }
 
+        await RunCombatDamageAsync(attacker, agents, ctx, ct, grantStepPriority, enterStep);
+    }
+
+    /// <summary>
+    /// CR 510 — the combat damage steps of the game's combat, after the declare blockers step: called at the
+    /// end of <see cref="RunCombatFromBlocksAsync"/>, and directly for a copy made in the declare blockers
+    /// step after its blocks, which are not declared again.
+    /// </summary>
+    internal async Task RunCombatDamageAsync(
+        Player attacker,
+        IReadOnlyDictionary<Player, IPlayerAgent> agents,
+        GameContext ctx,
+        CancellationToken ct,
+        Func<StepStateType, CancellationToken, Task>? grantStepPriority,
+        Action<StepStateType>? enterStep)
+    {
+        if (attacker.Game is not { Combat: { } combat } game) return;
+
         // CR 104.1 — a game that ended during blockers has no damage step.
         if (game.Players.Count(static player => !player.HasLost) < 2) return;
 
