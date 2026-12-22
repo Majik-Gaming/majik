@@ -94,6 +94,18 @@ public sealed class ChapterLineInAGameTests
         Family.ParametersOf(transform, line).Should().BeNull();
     }
 
+    // Its chapters are hand-written bodies, so a proof of the line as data is not a proof of the card.
+    [Fact]
+    public void ASagaWithHandWrittenChaptersIsNotClaimed()
+    {
+        var card = EmbeddedCardRepository.Shared.GetByName("The Huntsman's Redemption")!;
+        const string line = "I — Create a 3/3 green Beast creature token.";
+        PrintedLines.Of(card).Should().Contain(l => l.RecordText == line);
+
+        Family.ParametersOf(card, line).Should().BeNull();
+        Family.ParametersOf(Row(card.OracleText!), line).Should().NotBeNull("only the hand-written body keeps it unread");
+    }
+
     [Fact]
     public void AOneFaceSagaIsGeneratedAndItsBytesAreStable()
     {
