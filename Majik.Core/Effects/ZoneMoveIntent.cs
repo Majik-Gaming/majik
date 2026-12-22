@@ -48,6 +48,9 @@ public sealed record ZoneMoveIntent(
 
     /// <summary>The resolving permanent spell's X, available during this entry (CR 107.3m).</summary>
     internal int? CastX { get; init; }
+
+    /// <summary>The ability that puts the card onto the battlefield, when its instruction asks for that fact to be kept.</summary>
+    internal Abilities.PutWithAbility? PutWith { get; init; }
     public Services.AuraEntry? AuraEntry { get; init; }
     internal Guid? BattleProtectorId { get; init; }
 
