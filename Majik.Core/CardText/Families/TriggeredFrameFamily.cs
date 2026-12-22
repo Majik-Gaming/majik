@@ -140,6 +140,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (condition is not null && !CanAsk(trigger, condition)) return null;
         if (WatchedEventPartition.Watches(trigger))
             return condition is null ? WatchedEventPartition.Read(phrase, session, trigger, effect, word) : null;
+        if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
+            return taking;
         if (AttackingHandEntryPartition.Read(trigger, effect, word, condition) is { } attacking) return (attacking, []);
         // Pack tactics is proved with the attacking hand entry only.
         if (condition is { AsksTheAttack: true }) return null;
@@ -262,6 +264,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var effect = CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
+            ?? EntersTakeAndStopPartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
             ?? (NotPutWithHandEntryPartition.Matches(node) ? NotPutWithHandEntryPartition.Instruction : null)
