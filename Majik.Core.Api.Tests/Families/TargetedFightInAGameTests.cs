@@ -194,6 +194,24 @@ public sealed class TargetedFightInAGameTests
 
     // ---- The loyalty lines.
 
+    // The whole-line family claims the line, defines the frame the games below play, and writes its source.
+    [Theory]
+    [InlineData(Fights, "TargetSpec.CreaturePermanentYouDontControl")]
+    [InlineData(Opposed, "ObjectFilter.AnOpponentControls")]
+    public void TheLoyaltyLineFamilyClaimsAndWritesTheFight(string line, string theirs)
+    {
+        var family = new LoyaltyLineFamily();
+        var card = new CardEntity { Name = Walker, TypeLine = "Legendary Planeswalker — Walker", Layout = "normal", OracleText = line };
+        var reading = family.Read(card, PrintedLines.Of(card).Single(printed => printed.Text == line));
+
+        reading.Should().NotBeNull();
+        family.TryRender(reading!).Should().Be(line);
+        var ability = family.Define(reading!)!.Value.Single();
+        ability.Should().Be(Read(line));
+        ((IAbilitySourceWriter)family).TryWriteAbility(ability, Walker)!.Value.Call.Should()
+            .Contain("ObjectFilter.YouControl").And.Contain(theirs).And.Contain("new EffectDef.Fight(0, 1)");
+    }
+
     [Theory]
     [InlineData(Fights)]
     [InlineData(Opposed)]
