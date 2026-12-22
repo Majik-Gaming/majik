@@ -1,10 +1,8 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
-using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Cards.Types;
 using Majik.Core.Random;
@@ -247,7 +245,7 @@ public sealed class OrbOfDragonkindManaInAGameTests
     public async Task AtFourSeats_ANewControllerWhoLeaves_TakesTheManaWithThem()
     {
         using var game = new TestGame(carol: new(), dave: new());
-        var orb = Steal(game, game.Alice, game.Carol);
+        var orb = ScenarioKit.Steal(game, game.Alice, game.Carol, Orb);
         game.SetTurn(game.Carol);
         await Tap(game, game.Carol, orb, "RR");
         game.Alice.ManaPool.IsEmpty.Should().BeTrue();
@@ -257,6 +255,7 @@ public sealed class OrbOfDragonkindManaInAGameTests
         game.CheckStateBasedActions();
 
         game.Carol.HasLost.Should().BeTrue();
+        orb.Controller.Should().Be(game.Alice, "control effects of a player who leaves end (CR 800.4a)");
         foreach (var other in game.Players.Where(p => p != game.Carol)) other.ManaPool.IsEmpty.Should().BeTrue();
     }
 
@@ -365,21 +364,7 @@ public sealed class OrbOfDragonkindManaInAGameTests
 
     private static ManaCost Mana(string pair) => ManaCost.Parse(string.Concat(pair.Select(c => $"{{{c}}}")));
 
-    private static Permanent PlaceOrb(TestGame game, Player player)
-    {
-        var family = FamilyRegistry.LineFamily("pay-and-tap-for-mana");
-        var definition = CardDefinition.Artifact(Orb, "");
-        definition.WithAbility(family.Define(new LineReading("pay-and-tap-for-mana", PayAndTapForManaFamily.DragonPairs))!.Value.Single());
-        return (Permanent)game.Place(player, DefinitionBuild.Build(definition.Build(), player));
-    }
-
-    private static Permanent Steal(TestGame game, Player owner, Player controller)
-    {
-        var orb = PlaceOrb(game, owner);
-        using var scope = game.Game.EnterScope();
-        orb.SetController(controller);
-        return orb;
-    }
+    private static Permanent PlaceOrb(TestGame game, Player player) => (Permanent)game.Place(player, Orb);
 
     private static ManaAbility Makes(Permanent orb, string pair) =>
         orb.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated == Mana(pair));
