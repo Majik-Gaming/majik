@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thanos, Death's Consort	hash	6dfe4456bf3b6af8	
+Thanos, Death's Consort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Legendary Creature — Eternal Villain 3/3
+Thanos, Death's Consort	1	family:combat-keyword(lifelink)	Lifelink
+Thanos, Death's Consort	2	family:triggered(watched-event;Whenever another creature dies^ put a +1/+1 counter on ~.)	Whenever another creature dies, put a +1/+1 counter on Thanos.
