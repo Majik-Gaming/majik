@@ -129,7 +129,7 @@ const data = { summary, kinds, shared, families, next, commit };
 let commander;
 try {
   const progress = JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
-  commander = renderCommanderProgress(progress, commit);
+  commander = renderCommanderProgress(progress);
 } catch (error) {
   fail(`commander-progress.json: ${error.message}`);
 }
