@@ -138,6 +138,12 @@ public sealed record ChoiceRequest(
     public Majik.Core.Costs.TotalCostPaymentHint? PaysPartOfTotal { get; init; }
 
     /// <summary>
+    /// What a bot taps for harmonize (CR 702.180b): empty to decline. Not shown
+    /// to a person; null for every other choice.
+    /// </summary>
+    public IReadOnlyList<object>? HarmonizeAnswer { get; init; }
+
+    /// <summary>
     /// Materialize the live candidate pool — the union of <see cref="Candidates"/>
     /// and any objects produced by <see cref="CandidateGatherer"/> (deduped by
     /// reference). When neither yields anything, returns <see cref="Candidates"/>

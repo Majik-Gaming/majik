@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wild Ride	hash	3cbddb5ac62d6fc8	
+Wild Ride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Wild Ride	1	family:pump-until-end-of-turn(spell-grant;3;0;Haste)	Target creature gets +3/+0 and gains haste until end of turn.
+Wild Ride	2	family:harmonize-keyword({4}{R})	Harmonize {4}{R}
