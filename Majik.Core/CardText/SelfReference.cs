@@ -37,6 +37,16 @@ public static class SelfReference
 
     private static string MarkReferences(string line, CardEntity card)
     {
+        var text = MarkNames(line, card, Mark);
+        if (!text.Contains("this ", StringComparison.OrdinalIgnoreCase)) return text;
+        var words = string.Join('|', Nouns(card).Select(Regex.Escape));
+        return Regex.Replace(text, $@"\b[Tt]his (?:{words})\b", Mark, RegexOptions.CultureInvariant);
+    }
+
+    /// <summary>Mark with <paramref name="mark"/> only the references by the card's full or short name (CR 201.5c), not
+    /// "this creature". In a quoted ability the name is the granter and "this creature" the bearer (CR 201.5a).</summary>
+    internal static string MarkNames(string line, CardEntity card, string mark)
+    {
         var references = Names(card).OrderByDescending(n => n.Name.Length).ToArray();
         StringBuilder? marked = null;
         var end = 0;
@@ -51,7 +61,7 @@ public static class SelfReference
                 if (IsSourceRole(line, start, after, name, shortened))
                 {
                     marked ??= new StringBuilder(line.Length);
-                    marked.Append(line, end, start - end).Append(Mark);
+                    marked.Append(line, end, start - end).Append(mark);
                     end = after;
                 }
 
@@ -61,10 +71,7 @@ public static class SelfReference
             }
         }
 
-        var text = marked?.Append(line, end, line.Length - end).ToString() ?? line;
-        if (!text.Contains("this ", StringComparison.OrdinalIgnoreCase)) return text;
-        var words = string.Join('|', Nouns(card).Select(Regex.Escape));
-        return Regex.Replace(text, $@"\b[Tt]his (?:{words})\b", Mark, RegexOptions.CultureInvariant);
+        return marked?.Append(line, end, line.Length - end).ToString() ?? line;
     }
 
     private static bool IsNameCharacter(char c) => char.IsLetterOrDigit(c);

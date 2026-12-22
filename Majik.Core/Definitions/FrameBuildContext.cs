@@ -231,13 +231,18 @@ public sealed class FrameBuildContext
             .SelectMany(change => change.Added)
             .Select(added => added switch
             {
+                // A trigger that names its granter cannot be built without one: it is made per source below.
                 TriggeredAbilityDef trigger => GrantedAbility.Triggered(trigger),
                 ActivatedAbilityDef activation => StaticActivatedAbilityGrant.Granted(activation),
                 _ => null,
             })
             .SingleOrDefault(found => found is not null);
+        // CR 201.5a. A quote that names its granter is given by this object, so its grant is made for it.
+        var naming = granted?.Def as TriggeredAbilityDef is { NamesGranter: true } named ? named : null;
         WhileInZone(zone, Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
-            grant: granted is null ? null : new AbilityGrant(granted), zone: zone)], requirement));
+            grant: granted is null ? null
+                : new AbilityGrant(naming is null ? granted : GrantedAbility.Triggered(naming, source)),
+            zone: zone)], requirement));
     }
 
     // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
