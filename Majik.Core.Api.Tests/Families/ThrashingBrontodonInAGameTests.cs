@@ -163,6 +163,7 @@ public sealed class ThrashingBrontodonInAGameTests
 
         game.AddMana(game.Bob, "1W");
         Assert.True(await game.CastAsync(game.Bob, blessing, target));
+        game.Script(game.Bob).QueueChoiceIndex(5); // artifacts, after the five colours
         using (game.Game.EnterScope())
             await game.Services.Resolver.ResolveTopAsync(game.Services.Stack, game.Script, game.Context(game.Bob));
 
@@ -376,6 +377,7 @@ public sealed class ThrashingBrontodonInAGameTests
                 new Seat(Hand: [Brontodon], Battlefield: ["Liquimetal Coating", "Forest", "Forest", "Forest", "Forest"]),
                 new Seat(Hand: ["Apostle's Blessing"], Battlefield: ["Memnite", "Plains", "Plains"]));
             table.KeepOpeningHands = true;
+            table.PreferNames.Add("Artifacts");
             return table;
         }
 

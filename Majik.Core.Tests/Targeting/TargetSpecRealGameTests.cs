@@ -187,8 +187,10 @@ public class TargetSpecRealGameTests
         var bears = Bears(_game.Bob);
         _game.Script(_game.Alice).QueueTargets([bears]);
         // Apostle's Blessing: target artifact or creature you control gains
-        // protection from artifacts (the default pick) until end of turn.
+        // protection from artifacts or a color until end of turn; artifacts follows
+        // the five colours.
         BobRespondsWith("Apostle's Blessing", "1W", bears);
+        _game.Script(_game.Bob).QueueChoiceIndex(5);
 
         // Meteor Golem (an artifact): when it enters, destroy target nonland
         // permanent an opponent controls.
