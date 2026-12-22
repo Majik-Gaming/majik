@@ -143,6 +143,10 @@ internal abstract record TriggerProgram
         internal sealed override bool CanBuild => true;
         internal sealed override int Targets => 0;
         protected abstract StepStateType Step { get; }
+
+        /// <summary>Whether "your next [step]": only a step of the ability's controller counts (CR 603.7e).</summary>
+        protected virtual bool ControllersStepOnly => false;
+
         protected abstract ValueTask Resolve(About about, ResolutionContext ctx);
 
         internal sealed override TriggeredAbility Build(object bearer, Player builtFor, TriggerIdentity? identity) =>
@@ -152,7 +156,8 @@ internal abstract record TriggerProgram
         {
             var about = operands.About;
             return new(identity, operands.Source, controller,
-                new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == Step && e.Timestamp > Created),
+                new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == Step && e.Timestamp > Created
+                    && (!ControllersStepOnly || ReferenceEquals(e.Player, controller))),
                 about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
             {
                 Program = this,
@@ -171,6 +176,15 @@ internal abstract record TriggerProgram
     {
         protected override StepStateType Step => StepStateType.End;
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.NextEndStep.ReturnTrackedToCommand(about, ctx);
+    }
+
+    internal sealed record YourNextEndStepStillExiledProgram(DateTime Created, string Text, int DamagePerCard)
+        : DelayedObjectProgram(Created, Text)
+    {
+        protected override StepStateType Step => StepStateType.End;
+        protected override bool ControllersStepOnly => true;
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) =>
+            Primitives.YourNextEndStep.DealForStillExiled(about, ctx, DamagePerCard);
     }
 
     /// <summary>A keyword whose builder in <see cref="KeywordTriggers"/> made the ability.</summary>
