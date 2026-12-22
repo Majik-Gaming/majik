@@ -50,7 +50,8 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
         ? Definition.Faces[0].Printed.ManaCost : Cost;
     public IEnumerable<PrintedFace> TypeLine => IsRoom ? [Definition.Faces[0].Printed] : Printed;
     internal SpellFace AsSpellFace() => new(ActiveNames.Display, ValueObjects.ManaCost.Parse(Cost),
-        TypeLine.SelectMany(p => p.Types).Distinct().ToArray(), TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray(), Selection);
+        TypeLine.SelectMany(p => p.Types).Distinct().ToArray(), TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray(), Selection)
+    { HasFlash = Faces.Any(face => face.HasFlash) };
     public int? Power => Printed.FirstOrDefault()?.Power;
     public int? Toughness => Printed.FirstOrDefault()?.Toughness;
     public (int Power, int Toughness)? Stats => Printed.FirstOrDefault() is { PrintedPower: not null, PrintedToughness: not null } p

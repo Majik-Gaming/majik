@@ -1,7 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.StateMachine;
 
 namespace Majik.Core.Costs;
 
@@ -25,18 +24,10 @@ public interface IFaceCastCost : IAlternativeCost
     /// has on the stack, or null when unknown (it then keeps the card's).</summary>
     SpellFace? Face(ICard card);
 
-    /// <summary>CR 117.1 / 307.1 — the spell's own timing: a sorcery is cast
-    /// only in its caster's main phase with an empty stack.</summary>
+    /// <summary>CR 117.1 / 307.1 — whether the spell is a sorcery by itself. It does not decide when it
+    /// may be cast: <see cref="Majik.Core.Rules.TimingRules"/> does, for the card read as
+    /// <see cref="Face"/>.</summary>
     bool IsSorcerySpeed { get; }
-
-    /// <summary>CR 117.1 — the timing check for <see cref="IsSorcerySpeed"/>.</summary>
-    bool IsLegalInContext(Player activePlayer, StepStateType? currentPhase, bool stackIsEmpty, Player caster)
-    {
-        if (!IsSorcerySpeed) return true;
-        if (!ReferenceEquals(caster, activePlayer)) return false;
-        if (currentPhase is { } phase && !phase.IsMain()) return false;
-        return stackIsEmpty;
-    }
 
     /// <summary>An effect casts the face without paying its mana cost
     /// (CR 118.9a): the total starts from nothing, not the face's cost.</summary>
