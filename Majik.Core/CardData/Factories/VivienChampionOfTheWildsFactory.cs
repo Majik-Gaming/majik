@@ -1,6 +1,7 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
@@ -112,15 +113,10 @@ public static class VivienChampionOfTheWildsFactory
         var vivien = (Planeswalker)CardDefinitionFactory.Build(definition, owner);
         Permanent abilitySource = vivien;
 
-        // CR 117.1a / 702.8 — "You may cast creature spells as though they had
-        // flash." Battlefield-gated FlashGrantRegistry predicate matching the
-        // controller's CREATURE cards (inverse of Valley Floodcaller's
-        // noncreature predicate).
-        // CR 611.3a, 708.2a — a static ability of Vivien: in force while she is on the
-        // battlefield face up; the card owns that lifetime.
-        FlashGrantRegistry.WhileOnBattlefield(
-            vivien,
-            static c => c.HasType(CardType.Creature));
+        // CR 109.5, 611.3a, 702.8a — "You may cast creature spells as though they had flash.": the permission of
+        // every card with the line, for the player casting, while Vivien has the ability.
+        new StaticFlashPermissionDef(new CostSpellFilter.Type(CardType.Creature))
+            .Materialize(new FrameBuildContext(vivien, faceOrdinal: 0));
 
         // -- +1: Until your next turn, up to one target creature gains vigilance
         //    and reach. (CR 606 + CR 611) -------------------------------------

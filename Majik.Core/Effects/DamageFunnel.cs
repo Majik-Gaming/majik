@@ -387,7 +387,7 @@ public static class DamageFunnel
         for (var i = 0; i < ready.Count; i++)
         {
             if (dealt[i] <= 0) continue;
-            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, ready[i].Info?.Object);
+            Record(ready[i].Source, ready[i].Recipient, dealt[i], combat: false, ready[i].Info?.Controller, ready[i].Info?.Object);
             results[ready[i].Index] = (dealt[i], ready[i].Recipient);
         }
         // CR 120.3 — one damage event per recipient and source.
@@ -431,7 +431,7 @@ public static class DamageFunnel
         // event sees the total that includes it.
         if (combat && dealt > 0 && target is Player hit) CountCommanderDamage(source, hit, dealt);
         // #5774 — and before it, so whatever reads the event finds it in the turn's history.
-        if (dealt > 0) Record(source, target, dealt, combat);
+        if (dealt > 0) Record(source, target, dealt, combat, info?.Controller);
         // CR 120.3 — one damage event per funnel call, published here, so a
         // "deals damage" / "is dealt damage" trigger does not depend on which
         // code dealt the damage.
@@ -477,7 +477,8 @@ public static class DamageFunnel
     /// now, or, for a source that has moved on since the resolving ability named it or since it
     /// left the battlefield, the object it was (CR 608.2h).
     /// </summary>
-    private static void Record(object? source, object target, int dealt, bool combat, ObjectRef? named = null)
+    private static void Record(
+        object? source, object target, int dealt, bool combat, Player? controller, ObjectRef? named = null)
     {
         var card = source as Card;
         var targetPlayer = target as Player;
@@ -487,7 +488,11 @@ public static class DamageFunnel
         var turn = (targetPlayer ?? targetCard!.Controller ?? targetCard.Owner)?.Game?.Services.TurnState;
         turn?.RecordDamage(new DamageDealt(
             named ?? card?.ObjectMeant(DamageSourceScope.ObjectOf(DamageSourceScope.Current)) ?? default,
-            targetPlayer?.Id, targetCard?.Ref, dealt, combat) { UnknownSource = card is null });
+            targetPlayer?.Id, targetCard?.Ref, dealt, combat)
+        {
+            UnknownSource = card is null,
+            SourceController = controller?.Id,
+        });
     }
 
     /// <summary>The <see cref="DamageDealtEvent"/> for damage the funnel dealt
