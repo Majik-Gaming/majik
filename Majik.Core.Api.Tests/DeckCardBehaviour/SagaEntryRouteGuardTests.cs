@@ -1,6 +1,7 @@
 using System.Reflection;
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.Effects;
 using Majik.Core.Services;
@@ -44,6 +45,7 @@ public sealed partial class SagaEntryRouteGuardTests(ITestOutputHelper output)
         ["Esika's Chariot"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
         ["Kodama of the East Tree"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Matter Reshaper"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
+        ["Selvala's Stampede"] = nameof(VoteSpellInAGameTests.AnEnchantmentPutInFromHandMakesItsEntryChoice),
         ["Sheltered by Ghosts"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Tameshi, Reality Architect"] = nameof(ReadAheadEntryInAGameTests.ASagaPutInByARouteAsksForItsChapter),
         ["Will of the Temur"] = nameof(ReadAheadEntryInAGameTests.ATokenCopyOfASaga_AndACopyOfThatToken_EachAskForTheirChapter),
