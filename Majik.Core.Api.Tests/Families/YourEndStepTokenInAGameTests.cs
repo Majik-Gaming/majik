@@ -173,9 +173,15 @@ public sealed partial class YourEndStepTokenInAGameTests
             yield return line.Replace("your end step", "each end step", StringComparison.Ordinal);
             yield return line.Replace("create a", "create two", StringComparison.Ordinal)
                 .Replace(" token.", " tokens.", StringComparison.Ordinal);
-            yield return line.Replace("1/1", "2/2", StringComparison.Ordinal);
-            yield return line.Replace("green", "red", StringComparison.Ordinal);
-            yield return line.Replace("Saproling", "Elf", StringComparison.Ordinal);
+            // Each of these differs from the line whatever token it prints.
+            var words = Token().Match(line);
+            yield return Changed("p", words.Groups["p"].Value == "2" ? "3" : "2");
+            yield return Changed("t", words.Groups["t"].Value == "2" ? "3" : "2");
+            yield return Changed("colour", words.Groups["colour"].Value == "red" ? "white" : "red");
+            yield return Changed("type", words.Groups["type"].Value == "Elf" ? "Goblin" : "Elf");
+
+            string Changed(string group, string value) =>
+                line[..words.Groups[group].Index] + value + line[(words.Groups[group].Index + words.Groups[group].Length)..];
         }
     }
 }
