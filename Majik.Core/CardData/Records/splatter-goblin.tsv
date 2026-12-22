@@ -1,0 +1,4 @@
+card	line	proved by	text
+Splatter Goblin	hash	c4ad466a448d7aaa	
+Splatter Goblin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Goblin 2/1
+Splatter Goblin	1	family:triggered(dies;When ~ dies^ target creature an opponent controls gets -1/-1 until end of turn.)	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.

@@ -116,6 +116,7 @@ public sealed class CastFromHandOnlyRestrictionEffect
 
     private void Sync()
     {
+        using var standing = StandingSource.Of(_source as Majik.Core.Cards.Permanent);
         if (_activeWhile())
         {
             if (_registered) return;

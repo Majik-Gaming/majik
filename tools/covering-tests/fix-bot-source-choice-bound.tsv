@@ -1,0 +1,3 @@
+# A bot's choice of sources leaves out covered outputs (Project 351232545).
+Majik.Core/Costs/ManaPaymentCoveredOutputs.cs	Majik.Core.Tests	class	Costs.ManaPaymentCoveredOutputTests	-	Project item 351232545: the choice with and without the rule, and beside a pool reader
+Majik.Core/Costs/ManaPaymentCoveredOutputs.cs	Majik.Core.Api.Tests	class	GrantedTreasureManaSearchBoundTests	-	Project item 351232545: the state bound of a choice of sources

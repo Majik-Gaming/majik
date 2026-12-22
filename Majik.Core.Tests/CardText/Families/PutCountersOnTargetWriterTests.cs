@@ -166,7 +166,6 @@ public sealed class PutCountersOnTargetWriterTests
     }
 
     [Theory]
-    [InlineData("When this creature dies, put a +1/+1 counter on target creature an opponent controls.")]
     [InlineData("Whenever this creature attacks, put a flying counter on target creature and you gain 1 life.")]
     [InlineData("Whenever this creature attacks or blocks, put a +1/+1 counter on target creature.")]
     [InlineData("When this creature dies or attacks, put a +1/+1 counter on target creature.")]
@@ -209,6 +208,24 @@ public sealed class PutCountersOnTargetWriterTests
         var refused = Refused(Row("Zz Fixture Counter", text: line));
 
         refused.Should().ContainSingle().Which.Should().Contain("line 1 is not read whole by any family");
+    }
+
+    // "An opponent controls" is the triggered frame's to prove, wherever the words stand in the target phrase.
+    [Theory]
+    [InlineData("target creature an opponent controls")]
+    [InlineData("target creature an opponent controls with power 3 or less")]
+    [InlineData("target creature an opponent controls with flying")]
+    [InlineData("up to one target creature an opponent controls")]
+    public void AnOpponentsTarget_IsNotTheCountersFamilys_AndTheTriggeredFrameReadsIt(string target)
+    {
+        foreach (var trigger in new[] { "When this creature enters", "When this creature dies", "Whenever this creature attacks" })
+        {
+            var line = $"{trigger}, put a -1/-1 counter on {target}.";
+            var row = Row("Zz Fixture Counter", text: line);
+
+            new PutCountersOnTargetFamily().Read(row, line).Should().BeNull(line);
+            new TriggeredLineFamily().Read(row, line).Should().NotBeNull(line);
+        }
     }
 
     [Fact]

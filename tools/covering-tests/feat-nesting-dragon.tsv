@@ -1,0 +1,6 @@
+Majik.Core/CardText/Families/TriggeredPartitions/LandfallCreatureTokenPartition.cs	Majik.Core.Api.Tests	class	Families.LandfallCreatureTokenInAGameTests	-	Project 350769385: the proof games of landfall creature tokens
+Majik.Core/CardText/Families/CreatureTokenEffectFamily.cs	Majik.Core.Api.Tests	class	Families.LandfallCreatureTokenInAGameTests	-	Project 350769385: tokens of one or two creature types
+Majik.Core/CardText/Families/TriggeredLineFamily.Source.cs	Majik.Core.Api.Tests	class	Families.LandfallCreatureTokenInAGameTests	-	Project 350769385: the writer of a registered partition with two tokens
+Majik.Core/Definitions/Effects/CreatureEffects.cs	Majik.Core.Api.Tests	class	Families.LandfallCreatureTokenInAGameTests	-	Project 350769385: the generated source of a two-subtype token
+Majik.Core/CardText/QuotedAbility.cs	Majik.Core.Api.Tests	class	Families.LandfallCreatureTokenInAGameTests	-	Project 350769385: a quote inside a quote
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	Families.LandfallCreatureTokenInAGameTests	-	Project 350769385: a line that ends in a single quote

@@ -6,8 +6,9 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>"Target player draws two cards", "each player draws X cards" (CR 121.2c): the number is fixed once, for the
-    /// resolving object's controller, before anybody draws (CR 107.3, 109.5, 608.2h). Then each named player in turn order
+    /// <summary>"Target player draws two cards", "each player draws X cards" (CR 121.2c): every number is fixed
+    /// before anybody draws (CR 107.3, 608.2h): the count reads "you" as the resolving object's controller (CR 109.5) and "that
+    /// player" as the one drawing. Then each named player in turn order
     /// makes all of their draws before the next player starts, through the one draw path, which replaces the number and each
     /// draw for that player (CR 121.2a, 121.6b). State-based actions wait for the instruction's end (CR 704.3), so an empty
     /// library loses only then (CR 704.5b).</summary>
@@ -25,11 +26,12 @@ public abstract partial record EffectDef
         {
             var players = Who.Resolve(context);
             if (players.Count == 0) return;
-            var count = Count.Evaluate(context);
-            if (count <= 0) return;
-            foreach (var player in players)
-                if (!player.HasLost)
-                    await Fx.DrawCardsAsync(player, count, context.Resolution).ConfigureAwait(false);
+            // CR 608.2h — every number is fixed before anyone draws; each may be that player's own.
+            var counts = new int[players.Count];
+            for (var i = 0; i < counts.Length; i++) counts[i] = Count.Evaluate(context.WithChosenPlayer(players[i]));
+            for (var i = 0; i < counts.Length; i++)
+                if (counts[i] > 0 && !players[i].HasLost)
+                    await Fx.DrawCardsAsync(players[i], counts[i], context.Resolution).ConfigureAwait(false);
         }
     }
 }

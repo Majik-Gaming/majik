@@ -541,12 +541,14 @@ public sealed partial class ContinuousEffectsService
         private readonly Dictionary<Permanent, (long gen, int power, int toughness)> _powerToughness;
         private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes, IReadOnlySet<CardSupertype> supertypes)> _types;
         private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
+        private readonly Dictionary<Permanent, (long gen, bool lost)>? _lost;
 
         internal ReadCaches(ContinuousEffectsService service)
         {
             _service = service;
             (_layered, _powerToughness, _types, _typeLayer) =
                 (service._cache, service._ptCache, service._typesCache, service._typeLayer);
+            (_lost, service._lostCache) = (service._lostCache, null);
             service._cache = new(ReferenceEqualityComparer.Instance);
             service._ptCache = new(ReferenceEqualityComparer.Instance);
             service._typesCache = new(ReferenceEqualityComparer.Instance);
@@ -554,8 +556,8 @@ public sealed partial class ContinuousEffectsService
         }
 
         public void Dispose() =>
-            (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer) =
-                (_layered, _powerToughness, _types, _typeLayer);
+            (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer, _service._lostCache) =
+                (_layered, _powerToughness, _types, _typeLayer, _lost);
     }
 
     /// <summary>
@@ -569,6 +571,7 @@ public sealed partial class ContinuousEffectsService
         _ptCache.Clear();
         _typesCache.Clear();
         _typeLayer = default;
+        _lostCache = null;
         BumpGeneration();
     }
 
@@ -655,7 +658,7 @@ public sealed partial class ContinuousEffectsService
 
     internal bool PreventsUntapDuringStep(Permanent target) =>
         _conditionalEffects != 0 && _effects.Any(e =>
-            DefinedEffects.RuleOf(e) is RuleChange.CantUntapDuringStep && e.IsLive() && e.AppliesTo(target));
+            DefinedEffects.RuleOf(e) is RuleChange.CantUntapDuringStep && IsInForce(e) && e.AppliesTo(target));
 
     /// <summary>CR 611.2b: settle after a real change, before priority or SBAs.
     /// A control teardown can make more durations fail.</summary>
@@ -746,6 +749,9 @@ public sealed partial class ContinuousEffectsService
     private void Install(ContinuousEffect effect)
     {
         _registeringCopy?.StampStaticAbility(effect);
+        effect.StandingSource ??= StandingSource.Current;
+        // Only this effect is that permanent's ability: what its arrival sets off (a grant, a handler) is not.
+        using var others = StandingSource.Of(null);
         // CR 611.2a — "until your next turn" lasts past its registration turn.
         effect.CreatedOnTurn = _currentTurnNumber;
         // CR 609.7 — the object whose spell or ability is resolving made it; the
@@ -882,6 +888,7 @@ public sealed partial class ContinuousEffectsService
         _cache.Clear();
         _ptCache.Clear();
         _typesCache.Clear();
+        _lostCache?.Clear();
         BumpGeneration();
     }
 
@@ -1946,7 +1953,7 @@ public sealed partial class ContinuousEffectsService
             if (effect.Layer != Layer.Rules
                 || DefinedEffects.RuleOf(effect) is not RuleChange.BlockCapacity rule
                 || effect is not IDefinedEffect data
-                || !effect.IsLive() || !effect.AppliesTo(blocker)) continue;
+                || !IsInForce(effect) || !effect.AppliesTo(blocker)) continue;
             if (rule.Additional is not { } additional) return null;
             // CR 107.1b — a negative quantity cannot reduce the number of additional blocks.
             capacity += Math.Max(0, LiveDefinition.Evaluate(additional, new LiveScope(data.Anchor, data.You, this)));
@@ -1959,7 +1966,7 @@ public sealed partial class ContinuousEffectsService
         var count = 0;
         foreach (var effect in _effects)
             if (effect.Layer == Layer.Rules && DefinedEffects.RuleOf(effect) is RuleChange.MustBlockEachAttacker
-                && effect.IsLive() && effect.AppliesTo(blocker)) count++;
+                && IsInForce(effect) && effect.AppliesTo(blocker)) count++;
         return count;
     }
 
@@ -1971,7 +1978,7 @@ public sealed partial class ContinuousEffectsService
         foreach (var (effect, limit) in limits)
         {
             if (maximum is { } current && current <= limit
-                || !effect.IsLive() || !DefinedEffects.PicksAtDeclaration(effect, this, attacker)) continue;
+                || !IsInForce(effect) || !DefinedEffects.PicksAtDeclaration(effect, this, attacker)) continue;
             if (limit == 1) return 1;
             maximum = limit;
         }
@@ -1996,7 +2003,7 @@ public sealed partial class ContinuousEffectsService
             // Whose rule it is comes first: a rule of another creature is passed over before its ability is checked
             // (IsLive reads the creature's abilities) or the other creature's characteristics are read.
             if (onItsAnchor && !ReferenceEquals(data.Anchor, affected)) continue;
-            if (!DefinedEffects.PicksAtDeclaration(effect, this, affected) || !effect.IsLive()
+            if (!DefinedEffects.PicksAtDeclaration(effect, this, affected) || !IsInForce(effect)
                 || !LiveDefinition.Matches(rule.Other, new LiveScope(data.Anchor, data.You, this) { AtDeclaration = true }, other)) continue;
             return effect;
         }
@@ -2053,7 +2060,7 @@ public sealed partial class ContinuousEffectsService
 
     private bool AttackRuleApplies(in AttackPairRule rule, Permanent attacker) =>
         (!rule.OnItsAnchor || ReferenceEquals(rule.Data.Anchor, attacker))
-        && DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker) && rule.Effect.IsLive();
+        && DefinedEffects.PicksAtDeclaration(rule.Effect, this, attacker) && IsInForce(rule.Effect);
 
     private static AttackedKinds KindAttacked(object defender) => defender switch
     {
@@ -2114,7 +2121,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_assignsByToughness is not { Count: > 0 } rules) return false;
         foreach (var effect in rules)
-            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && effect.IsLive()) return true;
+            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && IsInForce(effect)) return true;
         return false;
     }
 
@@ -2122,7 +2129,7 @@ public sealed partial class ContinuousEffectsService
     {
         if (_defenderPermissions is not { Count: > 0 } permissions) return false;
         foreach (var effect in permissions)
-            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && effect.IsLive()) return true;
+            if (DefinedEffects.PicksAtDeclaration(effect, this, creature) && IsInForce(effect)) return true;
         return false;
     }
 
@@ -2178,8 +2185,8 @@ public sealed partial class ContinuousEffectsService
             if (only is not null && !ReferenceEquals(only, permanent) || forbids != change) continue;
             // Match a selector before checking its source ability. Legacy and created effects keep their existing order.
             if (effect is DefinedStaticEffect { Rule.UsesSelector: true }
-                ? Selects(data, permanent, ref answers) && effect.IsLive()
-                : effect.IsLive() && effect.AppliesTo(permanent)) return effect;
+                ? Selects(data, permanent, ref answers) && IsInForce(effect)
+                : IsInForce(effect) && effect.AppliesTo(permanent)) return effect;
         }
         return null;
     }
@@ -2243,14 +2250,14 @@ public sealed partial class ContinuousEffectsService
         && (CopyLayerValues(card)?.Supertypes.Contains(supertype) ?? card.Supertypes.Contains(supertype));
     internal bool ForbidsEnchanting(Permanent host, bool entering) =>
         _effects.Any(effect => DefinedEffects.RuleOf(effect) is Majik.Core.Layers.RuleChange.CantBeEnchanted rule
-            && (entering || !rule.KeepsExisting) && effect.IsLive() && effect.AppliesTo(host));
+            && (entering || !rule.KeepsExisting) && IsInForce(effect) && effect.AppliesTo(host));
 
     /// <summary>CR 101.2 — true while a live <see cref="RuleEffects.StaticVentureLimit"/> of an
     /// opponent of <paramref name="player"/> applies.</summary>
     internal bool LimitsVentures(Player player)
     {
         foreach (var e in _effects)
-            if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.VentureOnceEachTurn && e.IsLive()
+            if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.VentureOnceEachTurn && IsInForce(e)
                 && e is DefinedStaticEffect { Anchor.Controller: { } controller } && controller != player)
                 return true;
         return false;
@@ -2262,7 +2269,7 @@ public sealed partial class ContinuousEffectsService
         var additional = 0;
         foreach (var effect in _effects)
             if (effect is DefinedStaticEffect { Anchor.Controller: { } controller } && controller == player
-                && DefinedEffects.RuleOf(effect) is RuleChange.AdditionalLandPlay && effect.IsLive())
+                && DefinedEffects.RuleOf(effect) is RuleChange.AdditionalLandPlay && IsInForce(effect))
                 additional++;
         return additional;
     }
@@ -2273,7 +2280,7 @@ public sealed partial class ContinuousEffectsService
         var colors = 0;
         foreach (var effect in _effects)
             if (effect is DefinedStaticEffect { Anchor.Controller: { } controller } && controller == player
-                && DefinedEffects.RuleOf(effect) is RuleChange.RetainMana retain && effect.IsLive())
+                && DefinedEffects.RuleOf(effect) is RuleChange.RetainMana retain && IsInForce(effect))
                 colors |= 1 << (int)retain.Color;
         return colors;
     }
@@ -2283,7 +2290,7 @@ public sealed partial class ContinuousEffectsService
     internal bool CantCrew(Permanent permanent)
     {
         foreach (var e in _effects)
-            if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.CantCrew && e.IsLive() && e.AppliesTo(permanent))
+            if (DefinedEffects.RuleOf(e) is Majik.Core.Layers.RuleChange.CantCrew && IsInForce(e) && e.AppliesTo(permanent))
                 return true;
         return false;
     }
@@ -2305,7 +2312,7 @@ public sealed partial class ContinuousEffectsService
         foreach (var e in _effects)
         {
             if (DefinedEffects.RuleOf(e) is not Majik.Core.Layers.RuleChange.CantActivate rule) continue;
-            if (!e.IsLive()) continue;
+            if (!IsInForce(e)) continue;
             if (isManaAbility && rule.ExcludesManaAbilities) continue;
             if (e.AppliesTo(permanent)) return true;
         }

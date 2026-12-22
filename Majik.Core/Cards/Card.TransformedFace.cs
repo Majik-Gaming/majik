@@ -21,7 +21,7 @@ public partial class Card
 
     internal void SyncFaceRegistrations()
     {
-        if (Zone == Zones.ZoneType.Battlefield) _battlefieldRegistrations?.SyncFace(BattlefieldFaceOrdinal);
+        if (Zone == Zones.ZoneType.Battlefield) _battlefieldRegistrations?.SyncFace(this, BattlefieldFaceOrdinal);
     }
 
     private int BattlefieldFaceOrdinal => this is Permanent { IsFaceDown: true } ? -1 : UpFaceOrdinal;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Humbling Elder	hash	4de43b72a61e93c8	
+Humbling Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Monk 1/2
+Humbling Elder	1	family:flash(this)	Flash
+Humbling Elder	2	family:triggered(enters;When ~ enters^ target creature an opponent controls gets -2/-0 until end of turn.)	When this creature enters, target creature an opponent controls gets -2/-0 until end of turn.

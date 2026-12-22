@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sporemound	hash	f169432211372c1f	
+Sporemound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Fungus 3/3
+Sporemound	1	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 1/1 green Saproling creature token.)	Landfall — Whenever a land you control enters, create a 1/1 green Saproling creature token.
