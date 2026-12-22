@@ -20,7 +20,10 @@ internal sealed class CountedPowerToughnessDefCase : FrameCase<CountedPowerTough
         Shown<BuiltAbility>.Nothing("the creature stores the all-zone characteristic directly");
 
     protected override Shown<CopySighting> OnACopy(CountedPowerToughnessDef frame) =>
-        Shown<CopySighting>.Of(new CopySighting(Characteristic, frame.Bind().SourceIndependentCount));
+        // CR 707.10: only a count that asks nothing of a source is carried with the copy's card.
+        Shown<CopySighting>.Of(new CopySighting(Characteristic, frame.Power == frame.Toughness
+            && frame.Power is Quantity.CountOf { Selector: ZoneSelector zone } && LiveDefinition.NeedsNoSource(zone.Filter)
+                ? frame.Power : null));
 
     internal override IEnumerable<object> Different() =>
         [Make() with { Power = Yours(CardSubtype.Island) }, Make() with { Toughness = null }];
