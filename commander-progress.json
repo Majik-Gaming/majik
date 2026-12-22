@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "5c581675637346beef997beb16df205ae4c76df8",
-    "measured": "2026-12-22T20:00Z",
+    "revision": "b44c51f7946c427778fa347a8167fcf62b7ff1cf",
+    "measured": "2026-12-22T20:20Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":41,"deckProblems":1},"fourSeats":{"refusedCards":41,"deckProblems":1}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":45,"deckProblems":3},"fourSeats":{"refusedCards":45,"deckProblems":3}},
@@ -41,7 +41,7 @@
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":53,"deckProblems":3},"fourSeats":{"refusedCards":53,"deckProblems":3}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":54,"deckProblems":0},"fourSeats":{"refusedCards":54,"deckProblems":0}},
       {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":55,"deckProblems":3},"fourSeats":{"refusedCards":55,"deckProblems":3}},
-      {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
+      {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":55,"deckProblems":0},"fourSeats":{"refusedCards":55,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":56,"deckProblems":3},"fourSeats":{"refusedCards":56,"deckProblems":3}},
       {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":56,"deckProblems":4},"fourSeats":{"refusedCards":56,"deckProblems":4}},
       {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":57,"deckProblems":3},"fourSeats":{"refusedCards":57,"deckProblems":3}},
@@ -50,8 +50,8 @@
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":59,"deckProblems":1},"fourSeats":{"refusedCards":59,"deckProblems":1}},
       {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
       {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
+      {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":62,"deckProblems":3},"fourSeats":{"refusedCards":62,"deckProblems":3}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":62,"deckProblems":0},"fourSeats":{"refusedCards":62,"deckProblems":0}},
-      {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":63,"deckProblems":3},"fourSeats":{"refusedCards":63,"deckProblems":3}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":63,"deckProblems":0},"fourSeats":{"refusedCards":63,"deckProblems":0}}
     ]
   }
