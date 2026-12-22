@@ -72,6 +72,15 @@ case "$1 $2" in
         shift
         [[ $asked_i == 0 ]] || echo "$method $path" >>"$FAKE_GH/with-headers"
         args="$*"
+        # A GET answers with $FAKE_GH/get/<the last number of the path>-<annotations|logs>.
+        if [[ $method == GET ]]; then
+            [[ $path != --allow-escape-sequences ]] || { path=$1; shift; }
+            id=${path%/*} kind=${path##*/}
+            echo "$method $path" >>"$FAKE_GH/calls"
+            if [[ -f $FAKE_GH/get/${id##*/}-${kind%%\?*} ]]; then cat "$FAKE_GH/get/${id##*/}-${kind%%\?*}"; exit 0; fi
+            echo 'HTTP 502: bad gateway' >&2
+            exit 1
+        fi
         echo "$method $path ${args//$'\n'/ }" >>"$FAKE_GH/calls"
         if [[ -f $FAKE_GH/limit-path && $path == "$(cat "$FAKE_GH/limit-path")" ]]; then
             left=$(cat "$FAKE_GH/limit-times" 2>/dev/null || echo 1000)
@@ -218,7 +227,9 @@ def iso(ago):
     return datetime.fromtimestamp(now - ago, timezone.utc).strftime('%Y-%m-%dT%H:%M:%SZ')
 def check(fields, suite=None):
     name, status, conclusion, *times = fields
-    return {'name': name, 'status': status, 'conclusion': conclusion,
+    # A trailing text is the job's id, for the reads of its annotations and log.
+    job = times.pop() if times and isinstance(times[-1], str) else None
+    return {'name': name, 'status': status, 'conclusion': conclusion, 'databaseId': job,
             'completedAt': iso(times[0] if times else 0) if status == 'COMPLETED' else None,
             'startedAt': iso(times[1]) if len(times) > 1 else None,
             'checkSuite': suite}
@@ -4569,6 +4580,55 @@ check "and then it is said" test "$(event_count 'RED 511 ')" == 1
 # over from a previous attempt while a failed job is rerun in the same suite.
 OLD_CI='[1,"FAILURE",1200,[["core-tests (retired leg)","COMPLETED","FAILURE",10],["core-tests (engine)","COMPLETED","FAILURE",10],["build-test","COMPLETED","FAILURE",10]]]'
 NEW_CI='[2,"SUCCESS",1000,[["core-tests (engine)","COMPLETED","SUCCESS",900],["build-test","COMPLETED","SUCCESS",800]]]'
+# -- a leg its time limit ended is named as a time limit, not as a test failure
+HOSTED='The job has exceeded the maximum execution time of 12m0s'
+GUARDS_NOTE='guards-core exceeded the build and test deadline. This is a timeout, not a test failure.'
+served() { mkdir -p "$FAKE_GH/get"; printf '%s\n' "$2" >"$FAKE_GH/get/$1-annotations"; printf '%b\n' "${3-}" >"$FAKE_GH/get/$1-logs"; }
+leg() { echo '["'"$1"'","COMPLETED","'"$2"'",0,"'"$3"'"]'; } # leg <name> <conclusion> <job id>
+CUT=$(leg "core-tests (engine-mechanics)" CANCELLED 901)
+PASSED_LOG='2026-12-15T09:00:00.0Z   Passed Engine.Tests.Works [1 ms]'
+cut_pass() { # cut_pass <number> <annotation> <log> <spec>
+    fresh
+    served 901 "$2" "$3"
+    red_pass 0 "$4"
+}
+ONLY_CUT=$(red_checks SUCCESS SUCCESS SUCCESS FAILURE "$CUT")
+TAIL='(0000000); built by unknown'
+cut_pass 520 "$HOSTED" "$PASSED_LOG" "$(draft 520 "$ONLY_CUT")"
+check "a leg cancelled at its limit after its tests passed is a time limit" events_are \
+    "RED 520 build-test $TAIL; time limit, no test failed: core-tests (engine-mechanics)"
+check "from its annotation and its log" called "GET repos/Majik-Gaming/majik/actions/jobs/901/logs"
+loop 1
+check "read once for the head" test "$(count_calls check-runs/901/annotations)" == 1
+cut_pass 521 "$HOSTED" '2026-12-15T09:00:00.0Z \033[31m  Failed Engine.Tests.Activates [3 s]\033[0m\r' "$(draft 521 "$ONLY_CUT")"
+check "a failed test before the limit is said as a test failure" events_are \
+    "RED 521 build-test $TAIL; a test failed before the time limit: core-tests (engine-mechanics)"
+cut_pass 522 "$HOSTED" "$PASSED_LOG" "$(draft 522 "$(red_checks FAILURE SUCCESS SUCCESS FAILURE "$CUT")")"
+check "beside a failed leg, the cancelled one is named too" events_are \
+    "RED 522 build-test, core-tests (engine) $TAIL; time limit, no test failed: core-tests (engine-mechanics)"
+# GitHub may give the whole run as cancelled when a job hit its limit.
+limit_run_cancelled='[{"n":523,"draft":true,"ci_runs":[[1,"CANCELLED",0,[["build-test","COMPLETED","FAILURE",0],'"$CUT"']]],"contexts":[["dco","COMPLETED","SUCCESS",0]]}]'
+cut_pass 523 "$HOSTED" "$PASSED_LOG" "$limit_run_cancelled"
+check "a run GitHub calls cancelled, with a leg at its limit, is said" events_are \
+    "RED 523 build-test $TAIL; time limit, no test failed: core-tests (engine-mechanics)"
+cut_pass 524 'The run was canceled by @someone.' "$PASSED_LOG" "${limit_run_cancelled//523/524}"
+check "a run cancelled by hand is not red" events_are ""
+loop 1
+check "and is not read again" test "$(count_calls check-runs/901/annotations)" == 1
+fresh
+red_pass 0 "${limit_run_cancelled//523/525}"
+check "an unread annotation says nothing yet" events_are ""
+loop 1
+check "and is read again" test "$(count_calls check-runs/901/annotations)" == 2
+served 901 "$HOSTED" "$PASSED_LOG"
+loop 1
+check "and said once it is read" test "$(event_count 'RED 525 ')" == 1
+fresh
+served 902 "$GUARDS_NOTE" "$PASSED_LOG"
+red_pass 0 "$(draft 526 "$(red_checks SUCCESS SUCCESS SUCCESS FAILURE "$(leg "bot-server-gate (guards-core)" FAILURE 902)")")"
+check "a guards leg at its own deadline is named as a time limit" events_are \
+    "RED 526 bot-server-gate (guards-core), build-test $TAIL; time limit, no test failed: bot-server-gate (guards-core)"
+
 # ---- current checks on pull requests out of draft (majik#6405) ---------------------
 
 HANDOFF_CHECKS='[["dco","COMPLETED","SUCCESS"],["client-contract","COMPLETED","SUCCESS"]]'

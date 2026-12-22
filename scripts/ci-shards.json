@@ -1,15 +1,16 @@
 {
-  "_comment": "Test shards for CI (#5261; engine and api rest split again by #6111, measured by test time per top-level namespace). Each project's tests are split by namespace prefix (relative to the project's root namespace). Order matters: a test belongs to the first shard whose prefix matches; the shard with an empty list takes everything no other shard matches, so every test runs exactly once. Used by scripts/ci-shard.py; the matrix in .github/workflows/ci.yml names only the shards.",
+  "_comment": "Test shards for CI (#5261; engine and api rest split again by #6111, measured by test time per top-level namespace; rebalanced and core-tests split into five when four legs passed 70% of their limit on main). Each project's tests are split by namespace prefix (relative to the project's root namespace). Order matters: a test belongs to the first shard whose prefix matches; the shard with an empty list takes everything no other shard matches, so every test runs exactly once. Used by scripts/ci-shard.py; the matrix in .github/workflows/ci.yml names only the shards.",
   "Majik.Core.Tests": {
-    "factories": ["CardData.Factories"],
+    "definitions": ["CardData.Factories", "Definitions", "Simulation", "CardText"],
     "card-data": ["CardData"],
-    "engine-mechanics": ["Costs", "Primitives", "Combat", "TargetingGuards", "Effects"],
+    "costs": ["Costs", "Payments", "Analyzers"],
+    "engine-mechanics": ["Primitives", "Combat", "TargetingGuards", "Effects", "Keywords", "Layers", "TargetingPipeline"],
     "engine": []
   },
   "Majik.Core.Api.Tests": {
-    "deck-behaviour": ["DeckCardBehaviour"],
+    "deck-behaviour": ["DeckCardBehaviour", "DeckValidation"],
     "families": ["Families", "LayerMatrix", "Simulation", "IndependentReprove", "BotReplay"],
-    "catalog": ["Catalog", "NodePilot", "DoneRecords", "DeckValidation"],
+    "catalog": ["Catalog", "DoneRecords"],
     "rest": []
   }
 }
