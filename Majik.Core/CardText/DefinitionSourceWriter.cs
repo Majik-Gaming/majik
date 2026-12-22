@@ -81,6 +81,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
         return condition switch
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
+            ConditionDef.TreasureManaSpentOnTriggeringSpell => "new ConditionDef.TreasureManaSpentOnTriggeringSpell()",
             ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
             ConditionDef.NonlandPermanentsEnteredUnderYourControl c =>
                 $"new ConditionDef.NonlandPermanentsEnteredUnderYourControl({DefinitionLiterals.Number(c.AtLeast)})",

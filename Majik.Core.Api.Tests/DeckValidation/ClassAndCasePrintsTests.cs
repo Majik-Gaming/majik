@@ -53,6 +53,11 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
                 wrong.AddRange(structure.FacesNotBuilt.Select(f => $"{row.Name}: no face {f}"));
 
                 var face = card.PrintedDefinition!.Faces.Single();
+                // A card with a written definition has no printed lines on it: its sections are those of the printed reading,
+                // which the generated definition guard compares with what is written.
+                if (face.Abilities.OfType<FrameDef>().Any(f => f.SourceParagraph is null && f is not ClassLevelDef))
+                    face = PrintedClassAndCaseFaces.Read(new CardDefinition(row.Name, row.Print.Layout,
+                        Seq.Of(new FaceDef(face.Printed, default)))).Faces.Single();
                 Check(card.PrintedDefinition.Layout == row.Print.Layout, "layout differs");
                 var printed = face.Printed.OracleText!.Split('\n')
                     .Select(l => Reminder().Replace(l, "").Trim()).Where(l => l.Length > 0).ToArray();

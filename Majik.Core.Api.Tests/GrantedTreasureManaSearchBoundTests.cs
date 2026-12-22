@@ -1,8 +1,6 @@
 using Majik.Core.Api.Commands;
-using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
-using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -224,8 +222,7 @@ public sealed class GrantedTreasureManaSearchBoundTests(ITestOutputHelper output
 
     private static async Task LevelTwoTalent(TestGame game)
     {
-        var talent = await game.EnterAsync(game.Alice, (Permanent)DefinitionBuild.Build(
-            EmbeddedCardRepository.Shared.GetByName("Alchemist's Talent")!.Print, game.Alice));
+        var talent = (Permanent)await game.EnterAsync(game.Alice, "Alchemist's Talent");
         await game.ResolveAsync();
         foreach (var token in game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()
                      .Where(card => card.Name == "Treasure").ToArray())
