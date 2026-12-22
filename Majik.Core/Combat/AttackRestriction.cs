@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -155,17 +156,29 @@ public sealed class BlockCost
 }
 
 /// <summary>The restrictions, requirements and costs on attacking, and the costs
-/// to block, in force in a game.</summary>
+/// to block, in force in a game. CR 604.1, 613.1f: an entry made by a permanent's
+/// own battlefield registration records that permanent
+/// (<see cref="StandingSource"/>) and says nothing while it has lost its
+/// abilities.</summary>
 public sealed class AttackRestrictionRegistry
 {
-    private readonly List<AttackRestriction> _entries = new();
-    private readonly List<AttackRequirement> _requirements = new();
-    private readonly List<BlockCost> _blockCosts = new();
-    public IReadOnlyList<AttackRestriction> Active => _entries.AsReadOnly();
-    public void Register(AttackRestriction r) => _entries.Add(r);
-    public void Unregister(AttackRestriction r) => _entries.Remove(r);
-    public void Register(AttackRequirement r) => _requirements.Add(r);
-    public void Unregister(AttackRequirement r) => _requirements.Remove(r);
+    private readonly List<(AttackRestriction Entry, Permanent? Source)> _entries = new();
+    private readonly List<(AttackRequirement Entry, Permanent? Source)> _requirements = new();
+    private readonly List<(BlockCost Entry, Permanent? Source)> _blockCosts = new();
+    /// <summary>Every restriction registered, one of a lost ability included.</summary>
+    public IReadOnlyList<AttackRestriction> Active => _entries.ConvertAll(e => e.Entry);
+    public void Register(AttackRestriction r) => _entries.Add((r, StandingSource.Current));
+    public void Unregister(AttackRestriction r) => Remove(_entries, r);
+    public void Register(AttackRequirement r) => _requirements.Add((r, StandingSource.Current));
+    public void Unregister(AttackRequirement r) => Remove(_requirements, r);
+
+    private static bool Remove<T>(List<(T Entry, Permanent? Source)> list, T entry) where T : class
+    {
+        var index = list.FindIndex(e => ReferenceEquals(e.Entry, entry));
+        if (index < 0) return false;
+        list.RemoveAt(index);
+        return true;
+    }
     internal Action? RefreshRequirements { get; set; }
 
     /// <summary>#5824 — a copy of the game has the same restrictions,
@@ -174,10 +187,12 @@ public sealed class AttackRestrictionRegistry
     /// the copy makes for itself.</summary>
     internal void CarryInto(AttackRestrictionRegistry copy, Simulation.SimRebinder rebinder, IReadOnlySet<object>? wiring)
     {
-        foreach (var restriction in _entries) copy.Register(rebinder.Bound(restriction));
-        foreach (var requirement in _requirements)
-            if (wiring?.Contains(requirement) != true) copy.Register(rebinder.Bound(requirement));
-        foreach (var cost in _blockCosts) copy.Register(rebinder.Bound(cost));
+        Permanent? Of(Permanent? source) => (Permanent?)rebinder.Rebind(source);
+        foreach (var (restriction, source) in _entries) copy._entries.Add((rebinder.Bound(restriction), Of(source)));
+        foreach (var (requirement, source) in _requirements)
+            if (wiring?.Contains(requirement) != true) copy._requirements.Add((rebinder.Bound(requirement), Of(source)));
+        foreach (var (cost, source) in _blockCosts) copy._blockCosts.Add((rebinder.Bound(cost), Of(source)));
+        copy.BlockCostVersion += _blockCosts.Count;
     }
 
     internal int RequirementCount
@@ -194,19 +209,24 @@ public sealed class AttackRestrictionRegistry
 
     public void Register(BlockCost cost)
     {
-        _blockCosts.Add(cost);
+        _blockCosts.Add((cost, StandingSource.Current));
         BlockCostVersion++;
     }
 
     public void Unregister(BlockCost cost)
     {
-        if (_blockCosts.Remove(cost)) BlockCostVersion++;
+        if (Remove(_blockCosts, cost)) BlockCostVersion++;
     }
 
     /// <summary>CR 508.1g — the generic mana <paramref name="attacker"/> costs
     /// to attack <paramref name="defender"/>, from every cost in force.</summary>
-    public int CostToAttack(Permanent attacker, object defender) =>
-        _entries.Sum(r => r.CostToAttack(attacker, defender));
+    public int CostToAttack(Permanent attacker, object defender)
+    {
+        var total = 0;
+        foreach (var (restriction, source) in _entries)
+            if (!StandingSource.IsLost(source)) total = checked(total + restriction.CostToAttack(attacker, defender));
+        return total;
+    }
 
     /// <summary>CR 508.1d — how many of the requirements registered here
     /// <paramref name="attacker"/> obeys by attacking
@@ -214,7 +234,7 @@ public sealed class AttackRestrictionRegistry
     public int RequirementsObeyed(Permanent attacker, object defender)
     {
         RefreshRequirements?.Invoke();
-        return _requirements.Count(r => r.ObeyedBy(attacker, defender));
+        return _requirements.Count(r => !StandingSource.IsLost(r.Source) && r.Entry.ObeyedBy(attacker, defender));
     }
 
     /// <summary>CR 509.1d — the generic mana <paramref name="blocker"/> costs
@@ -223,7 +243,8 @@ public sealed class AttackRestrictionRegistry
     {
         // A cached block request asks this for every pair on each read (BlockBoard.TaxesMatch): no allocation.
         var total = 0;
-        foreach (var cost in _blockCosts) total = checked(total + cost.CostToBlock(blocker, attacker));
+        foreach (var (cost, source) in _blockCosts)
+            if (!StandingSource.IsLost(source)) total = checked(total + cost.CostToBlock(blocker, attacker));
         return total;
     }
 
@@ -238,8 +259,9 @@ public sealed class AttackRestrictionRegistry
         {
             var first = seen.Add(block.Blocker);
             int wide = 0, pair = 0;
-            foreach (var cost in _blockCosts)
+            foreach (var (cost, source) in _blockCosts)
             {
+                if (StandingSource.IsLost(source)) continue;
                 if (!cost.IsPerBlocker) pair += cost.CostToBlock(block.Blocker, block.Attacker);
                 else if (first) wide += cost.CostToBlock(block.Blocker, block.Attacker);
             }

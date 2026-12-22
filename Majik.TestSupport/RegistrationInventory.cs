@@ -34,7 +34,8 @@ public static class RegistrationInventory
     /// by its store and list.</summary>
     public static IEnumerable<string> Registries(GameServices services) =>
         RegistryLists(services.Registries).SelectMany(list => list.Entries
-            .Where(entry => !services.Wiring.Contains(entry))
+            // An attack requirement is kept beside its source: the wiring names the requirement.
+            .Where(entry => !services.Wiring.Contains(entry is ITuple { Length: 2 } pair && pair[0] is { } first ? first : entry))
             .Select(entry => $"registry {list.Name} {Describe(entry)}"));
 
     /// <summary>The stores of <see cref="GameRegistries"/> that hold no entries: lookups of a game's
