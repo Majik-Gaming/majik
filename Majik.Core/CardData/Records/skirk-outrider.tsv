@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skirk Outrider	hash	71f5661254033bc7	
+Skirk Outrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin 2/2
+Skirk Outrider	1	family:conditional-self-static(first;+2/+2;trample;you control a Beast;)	As long as you control a Beast, this creature gets +2/+2 and has trample.

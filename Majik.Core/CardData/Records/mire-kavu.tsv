@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mire Kavu	hash	f8279c8de29e2f7b	
+Mire Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Kavu 3/2
+Mire Kavu	1	family:conditional-self-static(last;+1/+1;;you control a Swamp;)	This creature gets +1/+1 as long as you control a Swamp.

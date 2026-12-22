@@ -78,6 +78,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
         return condition switch
         {
             ConditionDef.MaxSpeed => "new ConditionDef.MaxSpeed()",
+            ConditionDef.YouControlYourCommander => "new ConditionDef.YouControlYourCommander()",
             ConditionDef.YouArePoisoned => "new ConditionDef.YouArePoisoned()",
             ConditionDef.YouAreTheMonarch => "new ConditionDef.YouAreTheMonarch()",
             ConditionDef.YouControlGreatestPowerCreature => "new ConditionDef.YouControlGreatestPowerCreature()",
