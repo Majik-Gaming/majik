@@ -39,6 +39,7 @@ public sealed class FlashPermissionSpellsInAGameTests
     private const string Hypersonic = "Hypersonic Dragon";
     private const string Shimmer = "Shimmer Myr";
     private const string Blur = "Blur of Heroism";
+    private const string Vivien = "Vivien, Champion of the Wilds";
     private const string Plenty = "9WWUUBBRRRRGGG";
 
     private static TestGame NewGame(int seats = 2, GameFormat format = GameFormat.Modern)
@@ -229,6 +230,7 @@ public sealed class FlashPermissionSpellsInAGameTests
     [InlineData(Hypersonic, "Rampant Growth")]
     [InlineData(Blur, "The Whizzer, Classic Speedster")]
     [InlineData(Shimmer, "Mind Stone")]
+    [InlineData(Vivien, "Grizzly Bears")]
     public async Task ThePermissionEndsAtOnce_WithTheAbilityOrTheSource(string source, string spell)
     {
         using var game = NewGame(3);
@@ -251,6 +253,29 @@ public sealed class FlashPermissionSpellsInAGameTests
         game.Leave(permanent, ZoneType.Hand);
         YevaInAGameTests.Offered(game, you, held).Should().BeFalse();
         (await game.CastAsync(you, held)).Should().BeFalse();
+    }
+
+    // CR 109.5: "you may cast" is the player casting, whoever owns the card.
+    [Theory]
+    [InlineData(Hypersonic, "Divination")]
+    [InlineData(Blur, "The Whizzer, Classic Speedster")]
+    [InlineData(Shimmer, "Mind Stone")]
+    [InlineData(Vivien, "Grizzly Bears")]
+    public async Task ThePermissionIsForTheCaster_NotTheOwner(string source, string spell)
+    {
+        using var game = NewGame(3);
+        var theirs = (Card)game.Place(game.Bob, spell, ZoneType.Exile);
+        ExilePlayPermission.Grant(theirs, game.Alice, PermittedCastPrice.ItsManaCost);
+        var yours = (Card)game.Place(game.Alice, spell, ZoneType.Exile);
+        ExilePlayPermission.Grant(yours, game.Carol, PermittedCastPrice.ItsManaCost);
+        LastOpponentsUpkeep(game);
+        game.AddMana(game.Alice, Plenty);
+        game.AddMana(game.Carol, Plenty);
+        Offers(game, game.Alice, theirs).Should().BeEmpty();
+        game.Place(game.Alice, source);
+
+        Offers(game, game.Carol, yours).Should().BeEmpty("Carol does not control the source");
+        (await Take(game, game.Alice, theirs, Offers(game, game.Alice, theirs).Should().ContainSingle().Subject)).Should().BeTrue();
     }
 
     private static async Task<(Card Soar, Permanent Bear)> SoarOnTheStack(TestGame game)
