@@ -246,8 +246,9 @@
 #   OK <what>                it can be read again
 #   DISK <what>              free space is still low after the prune check
 #   COMMANDER-REFRESH <what> the timed refresh of the status page's Commander figures
-#                            has had no success for over a day, or needs a person; and
-#                            "cleared" once it succeeds. From its local health file
+#                            has had no success for over a day (said once the loop has
+#                            seen that for 2 hours), or needs a person; and "cleared"
+#                            once it succeeds. From its local health file
 #   STOPPED (exit <n>)       the loop ended
 # A session starts `tools/pr-shepherd.sh --loop` in the background once and
 # follows the file (`tail -n 0 -F DIR/events`). Agents never poll GitHub.
@@ -350,7 +351,9 @@ RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull reque
 MAX_TRIES=3
 KEEP_STATE=259200
 DISK_EVERY=3600      # a prune, and a DISK wake, at most this often
-COMMANDER_STALE=86400 # a timed Commander refresh with no success for longer is reported
+COMMANDER_STALE=86400 # a timed Commander refresh with no success for longer is reported,
+COMMANDER_GRACE=7200  # once the loop has seen it so this long: time for a run after a sleep
+COMMANDER_GAP=1800    # a longer gap between two looks (the PC slept or was off) starts that again
 KEEP_QUIET=2592000   # first-seen and cleared timestamps for quiet timers
 EVENT_BYTES=1048576  # rotate at 1 MiB and keep one previous file
 QUIET_AFTER=45       # minutes without a commit or comment before an agent's pull request wakes
@@ -505,6 +508,20 @@ check_disk() {
 # GitHub call, and the event holds fixed text only. One event when the run stops
 # succeeding or needs a person, one when that is over; the state file keeps what was
 # last said, so a restart does not repeat it. No file: no timed run here.
+
+# commander_waited — whether the loop has seen the run overdue for long enough. A PC
+# that wakes after a day finds it overdue before the timer has had its turn.
+commander_waited() {
+    local at due looked
+    at=$(now) due=$(state_last commander-due) looked=$(state_last commander-look)
+    if ((due == 0 || at < due || at - looked > COMMANDER_GAP)); then
+        due=$at
+        state_put commander-due
+    fi
+    state_put commander-look
+    ((at - due >= COMMANDER_GRACE))
+}
+
 check_commander() {
     local file=${MAJIK_COMMANDER_STATE:-$HOME/.majik/commander-refresh}/health
     local is=ok was succeeded='' person='' key value text
@@ -516,7 +533,8 @@ check_commander() {
                 person) person=$value ;;
             esac
         done 2>/dev/null <"$file"
-        [[ $succeeded =~ ^[0-9]{1,12}$ ]] || return 0 # read as it was being written
+        [[ $succeeded =~ ^[1-9][0-9]{0,11}$ && $person =~ ^[01]$ ]] || return 0 # half written
+        ((succeeded - $(now) <= 3600)) || return 0 # the clock went back: nothing is known
         if (($(now) - succeeded > COMMANDER_STALE)); then
             is=stale
         elif [[ $person == 1 ]]; then
@@ -525,10 +543,14 @@ check_commander() {
     fi
     was=$(awk '$1 ~ /^commander:/ { last = $1 } END { print substr(last, 11) }' "$STATE" 2>/dev/null)
     [[ $is != "${was:-ok}" ]] || return 0
+    if [[ $is == stale && $MODE == loop && $DRY_RUN == 0 ]]; then
+        commander_waited || return 0
+    fi
     case $is in
         stale) text="the timed run has not succeeded since $(stamp_of "$succeeded"): see refresh.log in its state folder" ;;
         person) text="needs a person: the four priority decks are admitted and their games must be recorded (docs/reference/proofs.md)" ;;
-        ok) text="cleared: the timed run succeeded again" ;;
+        ok) text="cleared: the timed run succeeded again"
+            [[ -f $file ]] || text="cleared: no timed run is set up here any more" ;;
     esac
     if [[ $MODE != loop ]]; then
         echo "COMMANDER-REFRESH $text"

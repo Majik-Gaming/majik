@@ -9,7 +9,7 @@
 //   --timed            the scheduled run: tools/pr-shepherd.sh reports it when it stops succeeding
 //   --force            measure now, whatever merged and however recently the last run was
 //   --acceptance FILE  the report of tools/commander-acceptance.ps1: once the four decks are admitted, their
-//                      published figures change only with it
+//                      full-game result is published only with it
 //   --no-pr --out FILE measure and write the figures to FILE; no branch, no pull request, no state
 //
 // MAJIK_COMMANDER_STATE (default ~/.majik/commander-refresh) holds the lock, the log, the state and the build
@@ -60,8 +60,9 @@ function findFixtures(directory) {
 
 /**
  * Builds the published figures from the measured rows, refusing anything that does not add up. A null
- * acceptance means all four priority decks are admitted and no games were reported: their published group,
- * with its own revision and date, is kept.
+ * acceptance means all four priority decks are admitted and no games were reported. A published group that
+ * says so (with or without a recorded result) is kept, with its own revision and date; one that still shows
+ * refusals is replaced by what was measured, with the games still to be recorded.
  */
 export function assemble({ rows, acceptance, current, revision, measured }) {
   if (acceptance !== null && acceptance?.identity?.sourceRevision !== revision)
@@ -95,10 +96,11 @@ export function assemble({ rows, acceptance, current, revision, measured }) {
     fourSeats: { refusedCards: row.fourSeats.refusedCards, deckProblems: row.fourSeats.deckProblems },
   });
   const next = {
-    priority: acceptance === null ? current.priority : {
+    priority: acceptance === null && current.priority.games.outcome !== 'AdmissionBlocked' ? current.priority : {
       revision, measured,
       decks: priorityNames.map(name => publish(rows.find(r => r.name === name))),
-      games: { outcome: acceptance.outcome, observedGames: acceptance.observedGames },
+      games: acceptance === null ? { outcome: 'AwaitingGames', observedGames: 0 }
+        : { outcome: acceptance.outcome, observedGames: acceptance.observedGames },
     },
     other: {
       revision, measured,
@@ -217,7 +219,7 @@ export function refresh({ args, env = process.env, run = runner, now = Date.now(
   try {
     // Before anything can fail: a timed run that never succeeds must be reported too.
     const armed = path.join(stateDir, 'health');
-    if (args.includes('--timed') && !fs.existsSync(armed))
+    if (args.includes('--timed') && !(fs.existsSync(armed) && /^succeeded \d+$/m.test(fs.readFileSync(armed, 'utf8'))))
       fs.writeFileSync(armed, `succeeded ${Math.floor(now / 1000)}\nperson 0\n`);
     const options = parseArgs(args);
     const fixtures = findFixtures(options.fixtures || env.MAJIK_COMMANDER_FIXTURES);
@@ -259,7 +261,7 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
   const current = JSON.parse(git('Reading the published figures', 'show', `${tip}:${progressPath}`));
 
   // A recorded result answers the question; only a page still waiting for one can need a person.
-  const unrecorded = current.priority.games.outcome === 'AdmissionBlocked';
+  const unrecorded = ['AdmissionBlocked', 'AwaitingGames'].includes(current.priority.games.outcome);
   // A run that had nothing to do succeeded; whether it needs a person is as the last measurement left it.
   const idle = message => {
     if (!options.noPr) health(stateDir, now, unrecorded ? undefined : false);
@@ -391,7 +393,7 @@ function publish({ must, tree, tip, next, lines, revision, scratch, report, meas
   const body = path.join(scratch, 'body.md');
   fs.writeFileSync(body, `Measured by \`tools/status-page/refresh-commander.mjs\` at engine \`${revision}\` on ` +
     `${measured}. Counts only.\n\n${lines.map(line => `- ${line}`).join('\n')}\n\n` +
-    (waiting ? 'The four priority decks keep their published figures until their games are recorded.\n\n' : '') +
+    (waiting ? 'The four priority decks pass admission; their full games are still to be recorded.\n\n' : '') +
     `Project item: ${projectItem}\n\nBuilt by: Claude\n\nClient impact: none\n`);
   const url = must('Opening the pull request', 'gh', ['pr', 'create', '--repo', repository, '--draft', '--base', 'main',
     '--head', branch, '--title', title, '--body-file', body]).stdout.trim();

@@ -278,11 +278,14 @@ test('admitted decks without recorded games still publish the other 36 and ask f
   assert.equal(w.run(['--timed']), 0, w.text());
   assert.match(w.text(), new RegExp(`tools/commander-acceptance\\.ps1 -ExpectedRevision ${head}`));
   const written = JSON.parse(w.committed());
-  assert.deepEqual(written.priority, current().priority, 'the published group, with its own revision and date');
+  // The page must not go on showing refusals the decks no longer have.
+  assert.deepEqual(written.priority.games, { outcome: 'AwaitingGames', observedGames: 0 });
+  assert.equal(written.priority.revision, head);
+  assert.ok(written.priority.decks.every(d => d.twoSeats.refusedCards === 0 && d.fourSeats.refusedCards === 0));
   assert.equal(written.other.revision, head);
   assert.equal(written.other.measured, '2030-01-02');
   assert.match(w.body(), /on 2030-01-02\. Counts only/);
-  assert.match(w.body(), /keep their published figures/);
+  assert.match(w.body(), /still to be recorded/);
   assert.equal(w.ran('commander-acceptance-evidence'), 0);
   assert.equal(health(w), `succeeded ${now / 1000}\nperson 1\n`);
   // The next merge is measured again: no day's wait.
@@ -296,7 +299,27 @@ test('after a published Verified result a timed run publishes the other 36 and a
   assert.doesNotMatch(w.text(), /commander-acceptance/);
   assert.deepEqual(JSON.parse(w.committed()).priority, published18().priority);
   assert.equal(JSON.parse(w.committed()).other.revision, head);
-  assert.doesNotMatch(w.body(), /keep their published figures/);
+  assert.doesNotMatch(w.body(), /still to be recorded/);
+  assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\n`);
+});
+
+test('a published wait for the games is kept, with its own revision and date, and still asks for them', () => {
+  const awaiting = () => {
+    const progress = published18();
+    progress.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
+    return progress;
+  };
+  const w = world({ audit: 0, edit: otherMoved, main: awaiting });
+  assert.equal(w.run(['--timed']), 0, w.text());
+  assert.match(w.text(), /commander-acceptance/);
+  assert.deepEqual(JSON.parse(w.committed()).priority, awaiting().priority);
+  assert.equal(health(w), `succeeded ${now / 1000}\nperson 1\n`);
+});
+
+test('an emptied health file is armed again by a timed run that then fails', () => {
+  const w = world({ fail: { 'dotnet build': 1 } });
+  fs.writeFileSync(path.join(w.stateDir, 'health'), '');
+  assert.equal(w.run(['--timed']), 2);
   assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\n`);
 });
 

@@ -4806,9 +4806,22 @@ refreshed 86400 0
 loop 1
 check "a success a day ago is still in time" test "$(commander)" == 0
 
+# look <minutes later>... — a loop looks at each of those times
+look() {
+    local after
+    for after; do
+        now_is $((1800000000 + after * 60))
+        loop 1
+    done
+}
 refreshed 86401 0
 loop 3
-check "no success for over a day is said once" test "$(commander)" == 1
+check "an overdue run is not said at once: a PC that just woke has not run its timer" test "$(commander)" == 0
+look 30 60 90
+check "nor before two hours of looking" test "$(commander)" == 0
+look 120
+now_is 1800000000
+check "no success for over a day is then said once" test "$(commander)" == 1
 check "with when it last succeeded and no local path" events_are \
     "COMMANDER-REFRESH the timed run has not succeeded since $(stamp_at=$((NOW - 86401)); date -u -d "@$stamp_at" +%Y-%m-%dT%H:%M:%SZ): see refresh.log in its state folder"
 loop 1
@@ -4816,16 +4829,31 @@ check "a restart does not say it again" test "$(commander)" == 1
 refreshed 60 0
 loop 2
 check "a later success clears it, once" test "$(commander)" == 2
-check "the cleared event" test "$(event_count 'COMMANDER-REFRESH cleared')" == 1
-refreshed 90000 0
-loop 1
-check "stale again after a clear is said again" test "$(commander)" == 3
+check "the cleared event" test "$(event_count 'COMMANDER-REFRESH cleared: the timed run succeeded')" == 1
 
 fresh
 world '[]'
+refreshed 90000 0
+look 0 30 60
+look 1500 1530 1560 1590
+check "a gap (the PC slept or was off) starts the two hours again" test "$(commander)" == 0
+look 1620
+check "and it is said after them" test "$(commander)" == 1
+rm "$T/commander/health"
+loop 1
+check "a removed timer clears it without claiming a success" test "$(event_count 'COMMANDER-REFRESH cleared: no timed run')" == 1
+now_is 1800000000
+
+fresh
+world '[]'
+refreshed -7200 0
+loop 1
 refreshed 60 1
 loop 2
 check "a run that needs a person is said at once, once" test "$(event_count 'COMMANDER-REFRESH needs a person')" == 1
+refreshed -7200 0
+loop 1
+check "a success in the future (the clock went back) changes nothing" test "$(commander)" == 1
 refreshed 60 0
 loop 1
 check "and cleared" test "$(event_count 'COMMANDER-REFRESH cleared')" == 1
@@ -4834,8 +4862,14 @@ fresh
 world '[]'
 refreshed 90000 0
 printf 'succeeded \n' >"$T/commander/health"
-loop 1
-check "a file read half written says nothing" test "$(commander)" == 0
+shep --once
+check "a file read half written says nothing" lacks "COMMANDER-REFRESH"
+printf 'succeeded 5\n' >"$T/commander/health"
+shep --once
+check "nor one without its second line" lacks "COMMANDER-REFRESH"
+printf 'succeeded 09\nperson 0\n' >"$T/commander/health"
+shep --once
+check "nor a corrupt time" lacks "COMMANDER-REFRESH"
 refreshed 90000 0
 shep --once
 check "--once prints it" has "COMMANDER-REFRESH the timed run has not succeeded"
