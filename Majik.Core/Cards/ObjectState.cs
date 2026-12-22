@@ -237,6 +237,7 @@ internal sealed class CastPermissions
     public bool RuntimeExileCastSpendAsAnyColor;
     public bool RuntimeExileCastIsMadness;
     public bool RuntimeExileCastChargesItsManaCost;
+    public bool RuntimeExileCastNotAsInset;
     public Player? RuntimeExileLandPlayAllowedPlayer;
     public Player? RuntimeGraveyardNonOwnerCastAllowedCaster;
     public ManaCost? RuntimeGraveyardNonOwnerCastCost;

@@ -62,7 +62,7 @@ internal static class CastCosts
         }
 
         // CR 118.8 — the card's own "cast from your graveyard by …".
-        if (alternative is GraveyardCastAlternativeCost { PaysPrintedCost: true }
+        if (alternative?.PermissionCost is GraveyardCastAlternativeCost { PaysPrintedCost: true }
             && card is Card { PrintedGraveyardCastCost: { } clause }
             && AdditionalCostSentence.Parse(clause, caster.Game?.Services.EventBus) is { } printedCosts)
         {
@@ -158,7 +158,8 @@ internal static class CastCosts
             return true;
         }
 
-        if (card is not Card concrete) return false;
+        // A face priced by a permission is that permission's cost alone.
+        if (card is not Card concrete || !ReferenceEquals(proposed.PermissionCost, proposed)) return false;
         return proposed switch
         {
             FlashbackAlternativeCost or EscapeAlternativeCost => IsOwnGraveyardWay(card, caster, proposed),
@@ -201,7 +202,8 @@ internal static class CastCosts
     internal static bool IsPermissionPrice(IAlternativeCost proposed, CastProposal proposal, GameContext game) =>
         !proposal.WhileResolving
         && PlayPermissions.Casts(proposal.Caster, game.AllPlayers, game.ActivePlayer, game.TurnNumber, asCast: true)
-            .Any(way => ReferenceEquals(way.Card, proposal.Card) && way.Cost is { } price && SamePrice(price, proposed));
+            .Any(way => ReferenceEquals(way.Card, proposal.Card) && way.Cost is { } price
+                && SamePrice(price, proposed.PermissionCost));
 
     // CR 118.8 — the optional additional costs a player may announce.
     private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card, Player caster, IAlternativeCost? alternative) => cost switch

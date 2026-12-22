@@ -15,6 +15,16 @@ namespace Majik.Core.Rules;
 public sealed record PermittedCast(ICard Card, ZoneType Zone, string Id, IAlternativeCost? Cost)
 {
     internal bool GrantsCastHaste { get; init; }
+
+    /// <summary>CR 601.2f, 709.3, 715.3a — the price this permission names for
+    /// the card as it reads now, so for whichever spell of it is being cast.
+    /// Null when the permission names no price of its own
+    /// (<see cref="Cost"/> null).</summary>
+    internal Func<IAlternativeCost>? PriceNow { get; init; }
+
+    /// <summary>CR 715.3d — the permission of an Adventure's own exile: the card
+    /// can't be cast as that Adventure again.</summary>
+    internal bool NotItsInset { get; init; }
 }
 
 /// <summary>
@@ -133,11 +143,9 @@ public static class PlayPermissions
             yield return new PermittedCast(top, ZoneType.Library, TopWayId + TopHasteWaySuffix, Cost: null)
             { GrantsCastHaste = true };
         }
-        // A price of the permission's own is offered for the front face only.
-        if (CanBeSpell(top)
-            && covering.Select(g => g.Permission.InsteadOfManaCost).FirstOrDefault(c => c is not null) is { } instead)
+        if (covering.Select(g => g.Permission.InsteadOfManaCost).FirstOrDefault(c => c is not null) is { } instead)
         {
-            yield return new PermittedCast(top, ZoneType.Library, TopInsteadWayId, instead());
+            yield return Priced(top, ZoneType.Library, TopInsteadWayId, instead);
         }
     }
 
@@ -148,22 +156,22 @@ public static class PlayPermissions
             .ToList();
         foreach (var card in player.Zones.Graveyard.GetCards().ToList())
         {
-            if (card is not Card concrete || !CanBeSpell(card)) continue;
+            if (card is not Card concrete || !CanBeSomeSpell(concrete)) continue;
 
             var ways = new List<PermittedCast>();
-            if (concrete.RuntimeGraveyardCastCost is { } stamped)
+            if (concrete.RuntimeGraveyardCastCost is not null)
             {
-                ways.Add(Way(GraveyardWayId, new GraveyardCastAlternativeCost(
-                    $"Cast {card.Name} from your graveyard", stamped)));
+                ways.Add(Way(GraveyardWayId, () => new GraveyardCastAlternativeCost(
+                    $"Cast {card.Name} from your graveyard", concrete.ManaCostValue)));
             }
             else if (concrete.Abilities.Any(a => a is Definitions.GraveyardCastPermissionDef.GraveyardCastPermission))
             {
-                ways.Add(Way(GraveyardWayId, new GraveyardCastAlternativeCost(
+                ways.Add(Way(GraveyardWayId, () => new GraveyardCastAlternativeCost(
                     $"Cast {card.Name} from your graveyard", concrete.ManaCostValue, new PrintedPermissionUse())));
             }
             if (concrete.PrintedGraveyardCastCost is { } printed)
             {
-                ways.Add(Way(GraveyardPrintedWayId, new GraveyardCastAlternativeCost(
+                ways.Add(Way(GraveyardPrintedWayId, () => new GraveyardCastAlternativeCost(
                     $"Cast {card.Name} from your graveyard ({printed})", concrete.ManaCostValue)
                 {
                     PaysPrintedCost = true,
@@ -175,7 +183,7 @@ public static class PlayPermissions
                 var life = grant.Permission.AdditionalLife;
                 var id = GraveyardWayId + (life > 0 ? $"-life{life}" : "") + (grant.Permission.OnceEachTurn ? "-once" : "");
                 if (ways.Any(w => w.Id == id)) continue;
-                ways.Add(Way(id, new GraveyardCastAlternativeCost(
+                ways.Add(Way(id, () => new GraveyardCastAlternativeCost(
                     $"Cast {card.Name} from your graveyard", concrete.ManaCostValue,
                     new StandingPermissionUse(grant, turnNumber), life)));
             }
@@ -186,7 +194,7 @@ public static class PlayPermissions
                 if (!free || way.Id == GraveyardWayId) yield return way;
             }
 
-            PermittedCast Way(string id, IAlternativeCost cost) => new(card, ZoneType.Graveyard, id, cost);
+            PermittedCast Way(string id, Func<IAlternativeCost> price) => Priced(card, ZoneType.Graveyard, id, price);
         }
     }
 
@@ -195,11 +203,15 @@ public static class PlayPermissions
     {
         foreach (var card in players.SelectMany(p => p.Zones.Graveyard.GetCards()).ToList())
         {
-            if (card is not Card concrete || !CanBeSpell(card)) continue;
+            if (card is not Card concrete || !CanBeSomeSpell(concrete)) continue;
             if (!ReferenceEquals(concrete.RuntimeGraveyardNonOwnerCastAllowedCaster, player)) continue;
-            if (concrete.RuntimeGraveyardNonOwnerCastCost is not { } cost) continue;
-            yield return new PermittedCast(card, ZoneType.Graveyard, GraveyardGrantedWayId,
-                new GraveyardNonOwnerCastAlternativeCost($"Cast {card.Name} from a graveyard", cost));
+            if (concrete.RuntimeGraveyardNonOwnerCastCost is null) continue;
+            yield return Priced(card, ZoneType.Graveyard, GraveyardGrantedWayId,
+                () => new GraveyardNonOwnerCastAlternativeCost($"Cast {card.Name} from a graveyard",
+                    // CR 609.4b — mana of any type: the mana cost as that much generic mana.
+                    concrete.RuntimeGraveyardNonOwnerCastAnyTypeMana
+                        ? ValueObjects.ManaCost.Parse("{" + concrete.ManaCostValue.TotalValue + "}")
+                        : concrete.ManaCostValue));
         }
     }
 
@@ -209,13 +221,25 @@ public static class PlayPermissions
     {
         foreach (var card in players.SelectMany(p => p.Zones.Exile.GetCards()).ToList())
         {
-            if (card is not Card concrete || !CanBeSpell(card)) continue;
-            if (!ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, player)) continue;
-            if (concrete.RuntimeExileCastCost is not { } cost) continue;
-            yield return new PermittedCast(card, ZoneType.Exile, ExileWayId,
-                new ExileCastAlternativeCost($"Cast {card.Name} from exile", cost));
+            if (card is not Card concrete || !CanBeSomeSpell(concrete)) continue;
+            if (ExileWay(concrete, player) is { } way) yield return way;
         }
     }
+
+    /// <summary>The permission stamped on a card in exile that lets
+    /// <paramref name="player"/> cast it, or null.</summary>
+    internal static PermittedCast? ExileWay(Card card, Player player)
+    {
+        if (!ReferenceEquals(card.RuntimeExileCastAllowedCaster, player)) return null;
+        if (card.RuntimeExileCastCost is not { } stamped) return null;
+        return Priced(card, ZoneType.Exile, ExileWayId,
+            () => new ExileCastAlternativeCost($"Cast {card.Name} from exile",
+                card.RuntimeExileCastChargesItsManaCost ? card.ManaCostValue : stamped))
+            with { NotItsInset = card.RuntimeExileCastNotAsInset };
+    }
+
+    private static PermittedCast Priced(ICard card, ZoneType zone, string id, Func<IAlternativeCost> price) =>
+        new(card, zone, id, price()) { PriceNow = price };
 
     private static IEnumerable<ZonePlayPermissions.Grant> Holding(Player player, ZoneType zone, bool onTheirTurn) =>
         ZonePlayPermissions.Holding(player, zone).Where(g => onTheirTurn || !g.Permission.DuringYourTurnOnly);
@@ -227,7 +251,12 @@ public static class PlayPermissions
     // CR 305.9 — a land is never cast as itself, but it is cast face down (CR 708.4).
     private static bool CanBeSpell(ICard card) => !IsLand(card) || FaceDownCastCost.Of(card) is not null;
 
-    // CR 715.3 — a permission that names no price also casts a land's inset, for the inset's cost.
+    // CR 709.3, 712.8, 715.3 — a land card may still be cast as another of its faces.
+    private static bool CanBeSomeSpell(Card card) =>
+        CanBeSpellForItsOwnCosts(card)
+        || card.MdfcState is { CanCastEitherFace: true, CastableBackFace.IsLand: false };
+
+    // CR 715.3 — a permission also casts a land's inset.
     private static bool CanBeSpellForItsOwnCosts(ICard card) =>
         CanBeSpell(card) || card is Card { AdventureSpec: not null };
 

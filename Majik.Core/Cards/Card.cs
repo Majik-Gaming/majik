@@ -1486,6 +1486,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = itsManaCost;
         RuntimeExileCastSpendAsAnyColor = spendAsAnyColor;
         RuntimeExileCastIsMadness = isMadness;
+        RuntimeExileCastNotAsInset = false;
     }
 
     /// <summary>
@@ -1510,8 +1511,25 @@ public partial class Card : ICard
             RuntimeExileCastAllowedCaster = allowedCaster,
             RuntimeExileCastCost = itsOwn,
             RuntimeExileCastChargesItsManaCost = true,
+            RuntimeExileCastNotAsInset = true,
             RuntimeExileLandPlayAllowedPlayer = isLand ? allowedCaster : null,
         };
+    }
+
+    /// <summary>CR 715.3d — the permission is the one an Adventure's own exile
+    /// gives: the card can't be cast as that Adventure under it.</summary>
+    internal bool RuntimeExileCastNotAsInset
+    {
+        get => _object?.Permissions?.RuntimeExileCastNotAsInset ?? false;
+        private set => PermissionWrite.RuntimeExileCastNotAsInset = value;
+    }
+
+    /// <summary>CR 712.8a — the object standing in for a double-faced card while
+    /// its back face is cast or played is that card: the permissions to cast it
+    /// are its too.</summary>
+    internal void TakePermissionsOf(Card card)
+    {
+        if (card._object?.Permissions is { } permissions) CurrentObject.Permissions = permissions.Copy();
     }
 
     /// <summary>Clear any runtime exile-cast grant on this card.</summary>
@@ -1522,6 +1540,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = false;
         RuntimeExileCastSpendAsAnyColor = false;
         RuntimeExileCastIsMadness = false;
+        RuntimeExileCastNotAsInset = false;
     }
 
     /// <summary>
