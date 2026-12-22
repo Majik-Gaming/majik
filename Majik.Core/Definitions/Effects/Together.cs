@@ -27,6 +27,10 @@ public abstract partial record EffectDef
                 : $"new EffectDef.Together(Seq.Of<EffectDef>({string.Join(",\n                ", changes)}))";
         }
 
+        internal override bool ReadsCastSpellPower => Changes.Any(change => change.ReadsCastSpellPower);
+
+        internal override bool ContainsModalChoice => Changes.Any(change => change.ContainsModalChoice);
+
         internal override IEnumerable<LinkDef> Links => Changes.SelectMany(change => change.Links);
 
         internal override Cards.BotIntent Intent => Changes.Aggregate(Cards.BotIntent.None, (all, change) => all | change.Intent);
