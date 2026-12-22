@@ -246,6 +246,72 @@ public sealed class RandomOpponentLastCombatInAGameTests
         Assert.False(source.IsTapped);
     }
 
+    [Theory] // Words close to these are another ability: none of them may be read as this one.
+    [InlineData("didn't attack", "attacked")]
+    [InlineData("your last combat", "your last turn")]
+    [InlineData("your last combat", "their last combat")]
+    [InlineData("an opponent at random", "an opponent")]
+    [InlineData("choose an opponent at", "you may choose an opponent at")]
+    [InlineData("on your turn", "on each player's turn")]
+    [InlineData("This creature attacks", "Another creature attacks")]
+    [InlineData("this creature didn't", "Territorial Hellkite didn't")]
+    [InlineData("If you can't", "If you can")]
+    [InlineData("tap this creature", "untap this creature")]
+    [InlineData("tap this creature", "tap Territorial Hellkite")]
+    [InlineData("tap this creature", "tap it")]
+    [InlineData("tap this creature", "tap target creature")]
+    [InlineData("tap this creature", "sacrifice this creature")]
+    [InlineData("tap this creature", "tap this creature and draw a card")]
+    public void ANearMissIsNotRead(string from, string to)
+    {
+        const string line = "At the beginning of combat on your turn, choose an opponent at random that this creature "
+            + "didn't attack during your last combat. This creature attacks that player this combat if able. If you can't "
+            + "choose an opponent this way, tap this creature.";
+        var family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);
+        LineReading? Read(string text) => family.Read(new CardEntity
+        {
+            Name = Hellkite, TypeLine = "Creature — Dragon", Layout = "normal", OracleText = text,
+        }, text);
+
+        Assert.NotNull(Read(line));
+        Assert.Contains(from, line, StringComparison.Ordinal);
+        Assert.Null(Read(line.Replace(from, to, StringComparison.Ordinal)));
+    }
+
+    [Fact] // CR 506.1 — an extra combat reads the one before it in the same turn, and an empty one clears the record.
+    public async Task AnExtraCombatInTheSameTurnTapsItAndTheNextTurnItAttacksAgain()
+    {
+        using var table = new Scene(2);
+        var game = table.Game;
+        game.Services.Registries.AdditionalCombats.EnqueueAdditional();
+        game.Services.EventBus.Subscribe<StepStartedEvent>(step =>
+        {
+            if (step.StepType == StepStateType.EndOfCombat) table.Creature.Untap();
+        });
+
+        await table.Play(2, 4);
+
+        Assert.Equal([game.Bob.Name, "tapped", game.Bob.Name], table.Seen);
+    }
+
+    [Fact] // CR 508.1d, 701.15b — the choice adds one requirement to those of goad.
+    public async Task TheChoiceAddsToGoad()
+    {
+        using var game = new TestGame(carol: new());
+        var source = (Creature)game.Place(game.Alice, Hellkite);
+        Assert.True(game.Game.Goad(game.Bob, source));
+        game.SetTurn(game.Alice);
+
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+
+        var chosen = Assert.Single(Named(game, source));
+        var request = new AttackRequest(game.Alice, [source], game.Players, game.Services.Effects,
+            game.Services.AttackRestrictions);
+        Assert.Same(source, Assert.Single(request.MustAttack));
+        Assert.Equal(chosen == game.Bob ? 2 : 1, request.RequirementsObeyed(source, game.Bob));
+        Assert.Equal(chosen == game.Carol ? 3 : 2, request.RequirementsObeyed(source, game.Carol));
+    }
+
     [Fact] // CR 800.4a — the chosen player leaves before attackers: nothing is required and nothing is tapped.
     public async Task AChosenPlayerWhoLeavesBeforeAttackersTakesTheRequirementWithThem()
     {
@@ -370,7 +436,6 @@ public sealed class RandomOpponentLastCombatInAGameTests
         public Creature Creature { get; }
 
         public List<string> Seen { get; } = [];
-
 
         public Task Play(int turn, int last) => Game.PlayOnAsync(Game.Alice, turn, last);
 
