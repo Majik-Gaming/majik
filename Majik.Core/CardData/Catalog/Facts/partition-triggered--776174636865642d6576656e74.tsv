@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	watched-event	Baseline	passed	WatchedDeathInAGameTests.EveryReadingTriggersOnTheDeathsItsWordsName	-
+triggered	watched-event	ControlChange	passed	WatchedDeathInAGameTests.AStolenSourceWatchesForItsController	-
+triggered	watched-event	LastKnownInformation	missing	-	-
+triggered	watched-event	ThreeSeats	passed	WatchedDeathInAGameTests.AThirdSeatsDeathsAreAskedTheSameWords	-
+triggered	watched-event	Replacement	missing	-	-
+triggered	watched-event	Copy	passed	WatchedDeathInAGameTests.EveryCardsCopyWatchesItsOwnDeaths	-

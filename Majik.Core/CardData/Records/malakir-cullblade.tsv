@@ -1,0 +1,4 @@
+card	line	proved by	text
+Malakir Cullblade	hash	04298cd9d26716e9	
+Malakir Cullblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Warrior 1/1
+Malakir Cullblade	1	family:triggered(watched-event;Whenever a creature an opponent controls dies^ put a +1/+1 counter on ~.)	Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature.

@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/TriggeredPartitions/WatchedEventPartition.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Project 349027306: the proof games of the watched-event partition
+Majik.Core/Definitions/Frames/TriggerDef.ObjectLeaves.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Project 349027306: the death trigger
+Majik.Core/Definitions/Frames/TriggerDef.ObjectLeaves.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathCornersInAGameTests	-	Project 349027306: the corners of the death trigger
+Majik.Core/CardText/Families/Triggers/ObjectLeavesTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Project 349027306: the reader of the death trigger
+Majik.Core/CardText/PermanentPhrase.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Project 349027306: the nouns of a departure

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Altac Bloodseeker	hash	fe17cfae6ff4bf28	
+Altac Bloodseeker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Berserker 2/1
+Altac Bloodseeker	1	family:triggered(watched-event;Whenever a creature an opponent controls dies^ ~ gets +2/+0 and gains first strike and haste until end of turn.)	Whenever a creature an opponent controls dies, this creature gets +2/+0 and gains first strike and haste until end of turn.

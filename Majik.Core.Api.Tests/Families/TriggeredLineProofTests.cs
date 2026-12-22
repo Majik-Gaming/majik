@@ -449,7 +449,8 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 
     private static TriggeredLineProof Proof() => new();
 
-    public static bool Plays(CardEntity card, PrintedLine line) => DragonstormEntryInAGameTests.PlaysLine(card, line);
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        DragonstormEntryInAGameTests.PlaysLine(card, line) && WatchedDeathInAGameTests.PlaysLine(card, line);
 
     // ── Baseline ────────────────────────────────────────────────────────
 

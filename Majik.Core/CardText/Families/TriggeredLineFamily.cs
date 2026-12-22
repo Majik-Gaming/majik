@@ -513,6 +513,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         TriggerDef.AttacksSelf { While: not null } => QualifiedAttackStun,
         TriggerDef.AttacksSelf => Attacks,
         TriggerDef.ObjectAttacks => AttackingSubtypeTokens,
+        // Only the watched-event partition claims a departure; no other effect of one is proved.
+        TriggerDef.ObjectLeaves => "object-leaves",
         TriggerDef.AttacksOrBlocksSelf => "attacks-or-blocks",
         TriggerDef.EntersOrDiesSelf => EntersOrDies,
         TriggerDef.EntersOrAttacksSelf => EntersOrAttacks,
