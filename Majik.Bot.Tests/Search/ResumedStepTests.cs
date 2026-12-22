@@ -122,7 +122,7 @@ public sealed class ResumedStepTests
             void Watch(SandboxGame copy) => copy.Bus.Subscribe<StepStartedEvent>(e => announced.Add(e.StepType));
             var (decision, sandbox) = Sim().AdvanceWithSandbox(Root(ctx, game.Alice), [], Watch);
             var mine = sandbox.State.CardMap[saga.InstanceId];
-            var library = ((Player)sandbox.State.PlayerMap[active]).Zones.Library.GetCards().Count();
+            var library = sandbox.State.Players.Single(p => p.Id == active.Id).Zones.Library.GetCards().Count();
             first = (Lore(saga), Lore(mine), [.. announced], active.Zones.Library.GetCards().Count(), library);
             if (step is not (StepStateType.Upkeep or StepStateType.Draw)) return;
 
@@ -134,7 +134,7 @@ public sealed class ResumedStepTests
                 (decision, sandbox) = Sim().AdvanceWithSandbox(Root(ctx, game.Alice), path, Watch);
             }
             main = (Lore(sandbox.State.CardMap[saga.InstanceId]), [.. announced],
-                ((Player)sandbox.State.PlayerMap[active]).Zones.Library.GetCards().Count());
+                sandbox.State.Players.Single(p => p.Id == active.Id).Zones.Library.GetCards().Count());
         };
 
         // Turn 2 is the Saga's controller's and turn 3 the probed one, so the order of seats puts them there.
@@ -197,11 +197,15 @@ public sealed class ResumedStepTests
     [InlineData(2, StepStateType.CombatDamage)]
     [InlineData(4, StepStateType.DeclareAttackers)]
     [InlineData(4, StepStateType.DeclareBlockers)]
-    public async Task TheCopyGoesOnWithTheCombatItWasMadeIn(int seats, StepStateType step)
+    // CR 510.4 — both damage steps are still to come before the damage, and neither after the last of them.
+    [InlineData(2, StepStateType.DeclareAttackers, "Boros Swiftblade")]
+    [InlineData(2, StepStateType.DeclareBlockers, "Boros Swiftblade")]
+    [InlineData(2, StepStateType.CombatDamage, "Boros Swiftblade")]
+    public async Task TheCopyGoesOnWithTheCombatItWasMadeIn(int seats, StepStateType step, string creature = "Goblin Guide")
     {
         using var game = Table(seats);
         // "Whenever this creature attacks" and "at end of combat" triggers would show a repeat.
-        var attacker = (Creature)game.Place(game.Alice, "Goblin Guide");
+        var attacker = (Creature)game.Place(game.Alice, creature);
         attacker.ClearSummoningSickness();
         game.Place(game.Alice, "Mountain");
         var agents = SeatEveryone(game);
@@ -211,7 +215,9 @@ public sealed class ResumedStepTests
         (int At, List<StepStateType> Steps, int Attacks, int[] Life)? copy = null;
         agents[game.Alice].Window = ctx =>
         {
+            // Between the damage steps the bot does not search (SearchStrategy.PickPriorityAction).
             if (copy is not null || ctx.CurrentPhase != step) return;
+            if (step == StepStateType.CombatDamage && ctx.Combat?.CombatDamageDealt == false) return;
             var fork = SandboxGame.From(ctx.AllPlayers, new GameRandom(3), _ => new Seat(), cardRepo: game.Services.Cards);
             var announced = new List<StepStateType>();
             var attacks = 0;
@@ -341,6 +347,118 @@ public sealed class ResumedStepTests
         await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
 
         lore.Should().Equal(live, live, live);
+    }
+
+    /// <summary>A copy made in the end of combat step, at the round an "at end of combat" ability gives (CR 511.1),
+    /// neither fights again nor begins that step again.</summary>
+    [Fact]
+    public async Task TheCopyMadeAtTheEndOfCombatGoesOnFromThere()
+    {
+        using var game = Table(2);
+        ((Creature)game.Place(game.Alice, "Geist of Saint Traft")).ClearSummoningSickness();
+        var agents = SeatEveryone(game);
+        agents[game.Alice].Attacks = true;
+        var live = new List<StepStateType>();
+        game.Services.EventBus.Subscribe<StepStartedEvent>(e => live.Add(e.StepType));
+        (int At, List<StepStateType> Steps, int BobsLife, int BobsLifeLive)? copy = null;
+        agents[game.Alice].Window = ctx =>
+        {
+            if (copy is not null || ctx.CurrentPhase != StepStateType.EndOfCombat) return;
+            var fork = SandboxGame.From(ctx.AllPlayers, new GameRandom(3), _ => new Seat { Attacks = true }, cardRepo: game.Services.Cards);
+            var announced = new List<StepStateType>();
+            fork.Bus.Subscribe<StepStartedEvent>(e => announced.Add(e.StepType));
+            var at = live.Count;
+            Task.Run(() => Resume(fork, ctx)).GetAwaiter().GetResult();
+            copy = (at, announced, fork.State.PlayerFor(game.Bob).LifeTotal, game.Bob.LifeTotal);
+        };
+
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+
+        copy.Should().NotBeNull();
+        copy!.Value.BobsLifeLive.Should().BeLessThan(20);
+        copy.Value.BobsLife.Should().Be(copy.Value.BobsLifeLive);
+        copy.Value.Steps.Should().Equal(live.Skip(copy.Value.At));
+    }
+
+    /// <summary>The upkeep's copy draws the turn's card, but from the cards the library may hold, not the one the live
+    /// library has on top (CR 401.2): two games that differ only in that order give the same copy.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task TheUpkeepCopyDoesNotShowTheNextCard(bool searchersTurn)
+    {
+        string[] names = ["Forest", "Grizzly Bears", "Giant Growth", "Llanowar Elves", "Swamp", "Lightning Bolt", "Plains", "Island"];
+        var drawn = new List<(string Direct, string Cached, string Resumed)>();
+        foreach (var deck in new[] { names, names.Reverse().ToArray() })
+        {
+            using var game = new TestGame(new TestSeat(Deck: deck), new TestSeat(Deck: deck));
+            game.Place(game.Alice, "Mountain");
+            game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+            var active = searchersTurn ? game.Alice : game.Bob;
+            var agents = SeatEveryone(game);
+            var probed = false;
+            agents[game.Alice].Window = ctx =>
+            {
+                if (probed || ctx.TurnNumber != 3 || ctx.CurrentPhase != StepStateType.Upkeep) return;
+                probed = true;
+                string Drawn(IReadOnlyList<Player> players)
+                {
+                    var before = active.Zones.Hand.GetCards().Select(c => c.InstanceId).ToHashSet();
+                    return players.Single(p => p.Id == active.Id).Zones.Hand.GetCards().Single(c => !before.Contains(c.InstanceId)).Name;
+                }
+                var root = Root(ctx, game.Alice);
+                var sim = Sim();
+                var (decision, _) = sim.AdvanceWithSandbox(root, []);
+                var pass = decision.LegalMoves.First(m => m.IsPass);
+                var direct = sim.AdvanceWithSandbox(root, [pass]).Sandbox;
+                var (_, node) = sim.AdvanceFrom(EngineSimulator.ResolveCloneSource(root), ResumeCtx.ForRoot(root), [], game.Alice.Id);
+                var (_, atRoot) = sim.AdvanceFrom(EngineSimulator.ResolveCloneSource(root), ResumeCtx.ForRoot(root), [pass], game.Alice.Id);
+                var (_, again) = sim.AdvanceFrom(node!.Players, node.Ctx, [pass], game.Alice.Id);
+                drawn.Add((Drawn(direct.State.Players), Drawn(atRoot!.Players), Drawn(again!.Players)));
+            };
+            await game.PlayOnAsync(searchersTurn ? game.Bob : game.Alice, turn: 2, lastTurn: 3);
+            probed.Should().BeTrue();
+        }
+
+        drawn[0].Should().Be(drawn[1]);
+        drawn[0].Cached.Should().Be(drawn[0].Direct);
+        drawn[0].Resumed.Should().Be(drawn[0].Direct);
+    }
+
+    /// <summary>A node cached in any step and resumed again and again stays in that step (CR 500, 703).</summary>
+    [Theory]
+    [InlineData(StepStateType.Upkeep)]
+    [InlineData(StepStateType.Draw)]
+    [InlineData(StepStateType.PostCombatMain)]
+    [InlineData(StepStateType.End)]
+    public async Task ANodeCachedInAnyStepIsResumedInItRepeatedly(StepStateType step)
+    {
+        using var game = Table(2);
+        var saga = game.Place(game.Alice, Saga);
+        game.Place(game.Alice, "Mountain");
+        game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        var agents = SeatEveryone(game);
+        var seen = new List<(StepStateType?, int Lore, int Library)>();
+        (StepStateType?, int, int) live = default;
+        agents[game.Alice].Window = ctx =>
+        {
+            if (seen.Count > 0 || ctx.TurnNumber != 3 || ctx.CurrentPhase != step) return;
+            live = (step, Lore(saga), game.Alice.Zones.Library.GetCards().Count());
+            var root = Root(ctx, game.Alice);
+            var (players, at) = (EngineSimulator.ResolveCloneSource(root), ResumeCtx.ForRoot(root));
+            for (var i = 0; i < 4; i++)
+            {
+                var (_, node) = Sim().AdvanceFrom(players, at, [], game.Alice.Id);
+                (players, at) = (node!.Players, node.Ctx);
+                var alice = players.Single(p => p.Id == game.Alice.Id);
+                seen.Add((at.Step, Lore(alice.Zones.Battlefield.GetCards().Single(c => c.InstanceId == saga.InstanceId)),
+                    alice.Zones.Library.GetCards().Count()));
+            }
+        };
+
+        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 3);
+
+        seen.Should().Equal(live, live, live, live);
     }
 
     /// <summary>A whole game of searching bots with a Saga: it advances once a turn and finishes.</summary>

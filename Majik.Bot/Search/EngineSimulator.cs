@@ -690,9 +690,14 @@ public sealed class EngineSimulator : ISearchSimulator
     /// </summary>
     internal static IReadOnlyList<Player> ResolveCloneSource(SimState root)
     {
-        if (root.WorldSeed is not int seed || root.OpponentDecklist is not { } deck)
-            return root.LivePlayers;                                   // perfect-info: unchanged
         if (root.MaterializedWorldPlayers is { } cached) return cached;
+        if (root.WorldSeed is not int seed || root.OpponentDecklist is not { } deck)
+        {
+            // A copy made in the upkeep draws the turn's card: never the one the live library has on top (CR 401.2).
+            return root.Step == StepStateType.Upkeep
+                ? root.MaterializedWorldPlayers = WithUnknownLibraryOrder(root)
+                : root.LivePlayers;                                    // perfect-info: unchanged
+        }
 
         var worldBase = GameStateCloner.Clone(root.LivePlayers);
         // The sampled cards are the copy's: built, numbered and placed in its
@@ -703,6 +708,15 @@ public sealed class EngineSimulator : ISearchSimulator
                 buildCard: BuildSampledCard);
         root.MaterializedWorldPlayers = worldBase.Players;
         return worldBase.Players;
+    }
+
+    private static IReadOnlyList<Player> WithUnknownLibraryOrder(SimState root)
+    {
+        var copy = GameStateCloner.Clone(root.LivePlayers).Players;
+        var rng = new GameRandom(FixedSeed + root.TurnNumber);
+        using (copy.Select(p => p.Game).FirstOrDefault(g => g is not null)?.EnterScope())
+            foreach (var player in copy) DeterminizationSampler.ForgetLibraryOrder(player, rng);
+        return copy;
     }
 
     /// <summary>

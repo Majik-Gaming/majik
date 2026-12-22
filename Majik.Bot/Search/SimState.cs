@@ -54,6 +54,7 @@ public sealed class SimState
         new(players, active, ctx.TurnNumber, ctx.Phase, searched, step: ctx.Step, declaring: ctx.Declaring)
         {
             HasSampledHands = ctx.HasSampledHands,
+            MaterializedWorldPlayers = players,
         };
 
     /// <summary>
@@ -90,8 +91,9 @@ public sealed class SimState
     /// resampled with REAL prod-built cards (<c>DeckCardBuilder</c>), set lazily by
     /// <see cref="EngineSimulator"/>'s <c>ResolveCloneSource</c> on the first
     /// determinized Advance / Rollout. Every subsequent per-sim sandbox clones FROM
-    /// this base instead of shell-resampling per clone. Always <c>null</c> for
-    /// perfect-info roots (no WorldSeed / decklist).
+    /// this base instead of shell-resampling per clone. For a perfect-info root (no
+    /// WorldSeed / decklist) it is set only in the upkeep, to hide the card about to be drawn;
+    /// for a cached node it is the node's own players.
     ///
     /// <para><b>Mutability + threading contract:</b> deliberately a MUTABLE field
     /// (not a get-only prop) so the simulator can set it once after construction.
