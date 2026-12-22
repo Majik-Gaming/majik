@@ -55,10 +55,12 @@ public sealed class PutAttackingGuardTests
         "Hero of Bladehold",
         "Kaito, Bane of Nightmares",
         "Kari Zev, Skyship Raider",
+        "Minion of the Mighty",
         "Mukotai Ambusher",
         "Nightblade Brigade",
         "Ninja of the Deep Hours",
         "Ninja of the New Moon",
+        "Preeminent Captain",
         "Shock Brigade",
         "Squee, Dubious Monarch",
         "Voice of Victory",
@@ -94,7 +96,8 @@ public sealed class PutAttackingGuardTests
             .Should().BeEmpty("the list holds playable cards of the class only");
         var tests = Source("Majik.Core.Api.Tests", "DeckCardBehaviour", "PutAttackingInAGameTests.cs")
             + Source("Majik.Core.Api.Tests", "NinjutsuCardsInAGameTests.cs")
-            + Source("Majik.Core.Api.Tests", "Families", "GoldlustTriadInAGameTests.cs");
+            + Source("Majik.Core.Api.Tests", "Families", "GoldlustTriadInAGameTests.cs")
+            + Source("Majik.Core.Api.Tests", "Families", "AttackingHandEntryInAGameTests.cs");
         ProvenInAGame.Where(n => !tests.Contains($"\"{n}\"", StringComparison.Ordinal))
             .Should().BeEmpty("each is played in an attacking-entry, ninjutsu, or myriad game proof");
     }

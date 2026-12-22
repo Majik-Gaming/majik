@@ -12,6 +12,8 @@ public abstract partial record ConditionDef
     /// trigger carries it.</summary>
     public sealed record AttackedWithTotalPower(int Minimum) : ConditionDef
     {
+        internal override bool AsksTheAttack => true;
+
         internal override ObjectFilter AsFilter() =>
             throw new NotSupportedException("The declared attacking power is read from the firing's attack.");
 

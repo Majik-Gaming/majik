@@ -13,12 +13,14 @@ internal static class ConditionPhrases
 
     /// <summary>The condition printed after "unless", "if" or "as long as", or null when no family reads it and renders it
     /// back to the same words.</summary>
-    internal static ConditionDef? Condition(string words, CardEntity? card)
+    /// <param name="onAttack">The words are an attack trigger's: a condition that asks the attack is read there only.</param>
+    internal static ConditionDef? Condition(string words, CardEntity? card, bool onAttack = false)
     {
         if (words.Length == 0 || !char.IsLower(words[0])) return null;
         var sentence = char.ToUpperInvariant(words[0]) + words[1..];
         var session = Grammar.Engine.Start(card);
         return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card)) is { } condition
+            && (onAttack || !condition.AsksTheAttack)
             && session.Render(NodeKind.Condition, condition) == sentence
             ? condition
             : null;
