@@ -189,13 +189,10 @@ public sealed class SandboxGame
     /// <para><paramref name="activePlayer"/> must be one of the CLONED players
     /// (e.g. obtained via <c>State.PlayerFor(original)</c>).</para>
     ///
-    /// <para><paramref name="attackersDeclared"/> (root block search): the
-    /// copy was made in the declare blockers step and has the source game's
-    /// combat, so the resumed turn enters combat PAST the declaration (CR 509,
-    /// the blocker ask). False runs the combat phase from its beginning.</para>
-    ///
-    /// <para><paramref name="combatBegun"/>: the copy was made inside a combat phase, so the beginning of combat step
-    /// has begun there and is not announced again.</para>
+    /// <para><paramref name="within"/> is the step the copy was made in. It is entered without beginning it
+    /// again: not announced (CR 500.6) and without its turn-based actions (CR 703), with the source game's combat
+    /// when it is a combat step. <paramref name="declaring"/> says its attackers or blockers are still being
+    /// declared (CR 508.1, 509.1). Null: <paramref name="resumePhase"/> has yet to begin.</para>
     /// </summary>
     public Task<GameDriver.GameResult> ResumeAsync(
         PhaseStateType resumePhase,
@@ -203,7 +200,7 @@ public sealed class SandboxGame
         int turnNumber,
         int maxTurns,
         CancellationToken ct = default,
-        bool attackersDeclared = false,
-        bool combatBegun = false)
-        => Driver.ResumeGameAsync(resumePhase, activePlayer, turnNumber, maxTurns, ct, attackersDeclared, combatBegun);
+        StepStateType? within = null,
+        bool declaring = false)
+        => Driver.ResumeGameAsync(resumePhase, activePlayer, turnNumber, maxTurns, ct, within, declaring);
 }
