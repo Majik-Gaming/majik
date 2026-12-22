@@ -1,0 +1,8 @@
+Majik.Core/Definitions/Frames/LoyaltyAbilityDef.cs	Majik.Core.Api.Tests	class	Families.LoyaltyFrameInAGameTests	-	Project item 350773634: loyalty frame and token line (CR 606)
+Majik.Core/Definitions/Frames/LoyaltyAbilityDef.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineInAGameTests	-	Project item 350773634: loyalty frame and token line (CR 606)
+Majik.Core/CardText/Families/LoyaltyFrameFamily.cs	Majik.Core.Api.Tests	class	Families.LoyaltyFrameInAGameTests	-	Project item 350773634: loyalty frame and token line (CR 606)
+Majik.Core/CardText/Families/LoyaltyLineFamily.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineInAGameTests	-	Project item 350773634: loyalty frame and token line (CR 606)
+Majik.Core/CardText/Families/LoyaltyLineFamily.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	-	Project item 350773634: loyalty frame and token line (CR 606)
+Majik.Core.Api.Tests/Families/LoyaltyLineGame.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineInAGameTests	-	Project item 350773634: loyalty frame and token line (CR 606)
+Majik.Core.Api.Tests/Families/LoyaltyLineGame.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	-	Project item 350773634: loyalty frame and token line (CR 606)
+Majik.Core.Api.Tests/Families/LoyaltyLineProof.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	-	Project item 350773634: loyalty frame and token line (CR 606)
