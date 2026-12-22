@@ -4628,6 +4628,12 @@ served 902 "$GUARDS_NOTE" "$PASSED_LOG"
 red_pass 0 "$(draft 526 "$(red_checks SUCCESS SUCCESS SUCCESS FAILURE "$(leg "bot-server-gate (guards-core)" FAILURE 902)")")"
 check "a guards leg at its own deadline is named as a time limit" events_are \
     "RED 526 bot-server-gate (guards-core), build-test $TAIL; time limit, no test failed: bot-server-gate (guards-core)"
+fresh
+served 901 "$HOSTED"
+rm "$FAKE_GH/get/901-logs"
+red_pass 0 "${limit_run_cancelled//523/527}"
+check "a leg at its limit whose log cannot be read says so" events_are \
+    "RED 527 build-test $TAIL; time limit, log not read: core-tests (engine-mechanics)"
 
 # ---- current checks on pull requests out of draft (majik#6405) ---------------------
 

@@ -127,7 +127,7 @@ for byte), then a second run (it must change nothing). A rewrite needs at least
 one case that changes something and one that skips a site. The runner's own
 behaviour (limit, overlaps, invalid output, folders, globs, exclusions) is tested
 with throwaway rewrites in `Harness/SelfTest.cs`. CI runs `--self-test` in the
-`factories` shard of `core-tests`.
+`script-suites (other)` leg.
 
 ## After a sweep, in the same pull request
 

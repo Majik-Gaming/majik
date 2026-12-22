@@ -226,7 +226,10 @@
 #   RED <number> <failed jobs> (<short head>); built by <provider>[; time limit, no test failed: <legs>]
 #                            a required check failed; once for each head. A leg a
 #                            time limit ended (GitHub's annotation on it, no failed
-#                            test in its log) is named as such, not as a test failure
+#                            test in its log) is named as such, not as a test failure.
+#                            With a failed test in that log it is "a test failed
+#                            before the time limit"; with a log that cannot be read,
+#                            "time limit, log not read"
 #   REFRESH <number> <what>  information only: a conflicted draft is pending, was
 #                            refreshed (head -> new head, waiting for CI), or the
 #                            refresh was refused or discarded, and why. The first
@@ -2039,10 +2042,6 @@ label_pr() {
     $SLEEP 1
 }
 
-# refresh_pr <PR> <kind> <head sha> <why> <auto> — pr-refresh.sh decides: a push,
-# a re-run or a re-enqueue is a REFRESHED; anything it cannot fix is labelled,
-# as is an UNMERGEABLE queue entry it finds no conflict with main for.
-# Sets STATE_WORD and NOTE.
 # time_limits <job id=name;...> — sets LIMIT_NOTE to what a RED event adds about
 # the legs that a time limit ended ('' for none), and LIMIT_UNREAD to 1 when an
 # answer could not be read. A leg whose log names a failed test is not a timeout.
@@ -2080,6 +2079,10 @@ time_limits() {
     ((${#unread[@]} == 0)) || { name=${unread[*]}; LIMIT_NOTE+="; time limit, log not read: ${name//,/, }"; }
 }
 
+# refresh_pr <PR> <kind> <head sha> <why> <auto> — pr-refresh.sh decides: a push,
+# a re-run or a re-enqueue is a REFRESHED; anything it cannot fix is labelled,
+# as is an UNMERGEABLE queue entry it finds no conflict with main for.
+# Sets STATE_WORD and NOTE.
 refresh_pr() {
     local pr=$1 kind=$2 sha=$3 why=$4 auto=$5 key child marker=$DIR/refreshing/$1
     key=${kind%%:*}
