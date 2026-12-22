@@ -90,6 +90,15 @@ public class ThreeSeatAnOpponentControlsTests
     // ── When this enters: target … an opponent controls ─────────────────
 
     [Theory]
+    [ThreeSeatCase("Ambush Gigapede", 2, An, "Grizzly Bears", false, Hit.Destroyed)]
+    [ThreeSeatCase("Bat'leth", 1, An, "Grizzly Bears", false, Hit.Destroyed)]
+    [ThreeSeatCase("Black Dragon", 2, An, "Grizzly Bears", false, Hit.Destroyed)]
+    [ThreeSeatCase("Brinebarrow Intruder", 2, An, "Grizzly Bears", false, Hit.Weakened)]
+    [ThreeSeatCase("Burrog Befuddler", 2, An, "Grizzly Bears", false, Hit.Weakened)]
+    [ThreeSeatCase("Eyeblight Assassin", 1, An, "Grizzly Bears", false, Hit.Weakened)]
+    [ThreeSeatCase("Faerie Duelist", 3, An, "Grizzly Bears", false, Hit.Weakened)]
+    [ThreeSeatCase("Humbling Elder", 2, An, "Grizzly Bears", false, Hit.Weakened)]
+    [ThreeSeatCase("Nebelgast Intruder", 3, An, "Grizzly Bears", false, Hit.Weakened)]
     [ThreeSeatCase("Borrowed Time", 1, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Brutal Cathar // Moonrage Brute", 1, An, "Grizzly Bears", false, Hit.Exiled)]
     [ThreeSeatCase("Cast Out", 2, An, "Grizzly Bears", false, Hit.Exiled)]
@@ -141,6 +150,68 @@ public class ThreeSeatAnOpponentControlsTests
 
         aura.AttachedTo.Should().BeSameAs(host);
         OnlyCarolsWasHit(each, Hit.Exiled, tapped: false);
+    }
+
+    // ── When this dies, attacks or another creature enters ──────────────
+
+    [Theory]
+    [ThreeSeatCase("Front Porch Sentries", 1, An)]
+    [ThreeSeatCase("Grim Physician", 1, An)]
+    [ThreeSeatCase("Shambling Goblin", 1, An)]
+    [ThreeSeatCase("Splatter Goblin", 1, An)]
+    public async Task WhenItDies_ItTargetsACreatureOfEitherOpponent(string card)
+    {
+        var each = GiveEach("Grizzly Bears");
+        var source = (Permanent)_game.Place(Alice, card);
+        _game.Script(Alice).QueueTargets([each[Carol]]);
+
+        _game.Services.Zones.MoveCardTo(source, ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        OnlyCarolsWasHit(each, Hit.Weakened, tapped: false);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Orc Sureshot", 1, An)]
+    public async Task OrcSureshot_AnotherCreatureEntering_TargetsACreatureOfEitherOpponent()
+    {
+        var each = GiveEach("Grizzly Bears");
+        _game.Place(Alice, "Orc Sureshot");
+        _game.Script(Alice).QueueTargets([each[Carol]]);
+
+        _game.Enter(Alice, "Memnite");
+        await _game.ResolveAsync();
+
+        OnlyCarolsWasHit(each, Hit.Weakened, tapped: false);
+    }
+
+    /// <summary>Alice attacks Bob and targets Carol's creature: "an opponent
+    /// controls", not only the defending player.</summary>
+    [Theory]
+    [ThreeSeatCase("Clamor Shaman", 2, An, false)]
+    [ThreeSeatCase("Vedalken Mesmerist", 1, An, true)]
+    public async Task WhenItAttacks_ItTargetsACreatureOfEitherOpponent(string card, bool weakens)
+    {
+        var attacker = (Creature)_game.Place(Alice, card);
+        attacker.ClearSummoningSickness();
+        var each = GiveEach("Grizzly Bears");
+        for (var i = 0; i < 2; i++) _game.Place(Alice, "Island", ZoneType.Library);
+        _game.Script(Alice).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, Bob)]));
+        _game.Script(Alice).QueueTargets([each[Carol]]);
+        bool? carolCannotBlock = null;
+        var carolPower = 2;
+        _game.Services.EventBus.Subscribe<Majik.Core.Events.StepStartedEvent>(step =>
+        {
+            if (step.StepType != Majik.Core.StateMachine.StepStateType.DeclareBlockers) return;
+            carolCannotBlock = _game.Services.Effects.HasRestriction((Permanent)each[Carol], CombatRestriction.CannotBlock);
+            carolPower = ((Creature)each[Carol]).Power;
+        });
+
+        await _game.RunTurnAsync(Alice);
+
+        OnlyTheOpponentsPermanentsWereOffered(each);
+        if (weakens) carolPower.Should().Be(0);
+        else carolCannotBlock.Should().BeTrue();
     }
 
     // ── Spells: target … an opponent controls ───────────────────────────

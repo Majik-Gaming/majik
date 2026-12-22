@@ -446,6 +446,7 @@ public static partial class TargetWords
             (" without flying", new Lit.HasKeyword("flying"), false),
             (" that's attacking alone", new Lit.IsAttackingAlone(), true),
             (" blocking this creature", new Lit.BlocksSource(), true),
+            (" an opponent controls", new Lit.YouControl(), false),
         })
         {
             if (!body.EndsWith(rider, StringComparison.Ordinal)) continue;
@@ -503,6 +504,12 @@ public static partial class TargetWords
         {
             typeAlternatives = [new Signed(new Lit.OfType(first), true), new Signed(new Lit.OfType(second), true)];
             words.RemoveRange(words.Count - 3, 3);
+        }
+        else if (words.Count == 3 && words[1] == "or" && TypeOf(words[0]) is null && TypeOf(words[2]) is { } other)
+        {
+            // "Human or artifact": a creature type on one side, a card type on the other.
+            typeAlternatives = [Word(words[0], phrase), new Signed(new Lit.OfType(other), true)];
+            words.Clear();
         }
         else if (TypeOf(words[^1]) is { } type)
         {

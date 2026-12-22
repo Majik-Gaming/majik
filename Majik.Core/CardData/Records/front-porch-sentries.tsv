@@ -1,0 +1,4 @@
+card	line	proved by	text
+Front Porch Sentries	hash	cd678d368ad17811	
+Front Porch Sentries	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Goblin Soldier 2/2
+Front Porch Sentries	1	family:triggered(dies;When ~ dies^ target creature an opponent controls gets -1/-1 until end of turn.)	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
