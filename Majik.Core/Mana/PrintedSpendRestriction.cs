@@ -205,7 +205,7 @@ public static class PrintedSpendRestriction
             foreach (var token in tokens)
             {
                 if (Characteristic(token) is not { } test) return null;
-                tests.Add(spell => test(spell.Card));
+                tests.Add(spell => test.OfCard(spell.Card));
             }
             result.Add(card => tests.All(t => t(card)));
         }
@@ -225,11 +225,12 @@ public static class PrintedSpendRestriction
         var result = new List<Func<ManaSpendContext, bool>>();
         foreach (var part in AlternativeSplit.Split(phrase).Select(p => p.Trim()).Where(p => p.Length > 0))
         {
-            var tests = new List<Func<ICard, bool>>();
+            var tests = new List<Func<ManaSpendContext, bool>>();
             var words = part;
             if (OfTheChosenType.Match(words) is { Success: true } chosen)
             {
-                tests.Add(card => IsOfChosenType(card, source));
+                tests.Add(spend => CreatureTypes.ChosenFor(source) is not { } name
+                    || CreatureTypes.ToSubtype(name) is { } subtype && spend.SourceHasSubtype(subtype));
                 words = words.Remove(chosen.Index, chosen.Length);
             }
             var tokens = words.Split(' ', StringSplitOptions.RemoveEmptyEntries).ToList();
@@ -239,10 +240,10 @@ public static class PrintedSpendRestriction
             foreach (var token in tokens)
             {
                 if (Characteristic(token) is not { } test) return null;
-                tests.Add(test);
+                tests.Add(test.OfSource);
             }
             result.Add(spend => (anyZone || spend.AbilitySourceIsPermanent)
-                && spend.AbilitySource is { } card && tests.All(t => t(card)));
+                && spend.AbilitySource is not null && tests.All(t => t(spend)));
         }
         return result.Count == 0 ? null : result;
     }
@@ -250,25 +251,35 @@ public static class PrintedSpendRestriction
     // CR 205.3m, 614.12: the creature type chosen as the source entered.
     private static bool IsOfChosenType(ICard card, ICard source) => CreatureTypes.IsOfChosenType(card, source);
 
+    /// <summary>A characteristic asked of a proposed spell's card, and of an ability's source as it is or last was
+    /// (CR 608.2h).</summary>
+    private sealed record Trait(Func<ICard, bool> OfCard, Func<ManaSpendContext, bool> OfSource);
+
     /// <summary>One word of a spell or source description as a test of the
     /// object's characteristics, or null when the word is not read.</summary>
-    private static Func<ICard, bool>? Characteristic(string word)
+    private static Trait? Characteristic(string word)
     {
         var w = word.Trim();
         switch (w.ToLowerInvariant())
         {
-            case "colorless": return card => CardColors.GetColors(card).Count == 0;      // CR 105.2c
-            case "multicolored": return card => CardColors.GetColors(card).Count >= 2;   // CR 105.4
-            case "legendary": return card => card.HasSupertype(CardSupertype.Legendary); // CR 205.4d
-            case "noncreature": return card => !CurrentTypes.HasType(card, CardType.Creature);
+            case "colorless": // CR 105.2c
+                return new(card => CardColors.GetColors(card).Count == 0, spend => spend.SourceColorCount == 0);
+            case "multicolored": // CR 105.4
+                return new(card => CardColors.GetColors(card).Count >= 2, spend => spend.SourceColorCount >= 2);
+            case "legendary": // CR 205.4d
+                return new(card => card.HasSupertype(CardSupertype.Legendary),
+                    spend => spend.SourceHasSupertype(CardSupertype.Legendary));
+            case "noncreature":
+                return new(card => !CurrentTypes.HasType(card, CardType.Creature),
+                    spend => !spend.SourceHasType(CardType.Creature));
         }
         foreach (var form in Singulars(w))
         {
             if (Enum.TryParse<CardType>(form, ignoreCase: true, out var type) && Enum.IsDefined(type))
-                return card => CurrentTypes.HasType(card, type);
+                return new(card => CurrentTypes.HasType(card, type), spend => spend.SourceHasType(type));
             if (Enum.TryParse<CardSubtype>(form, ignoreCase: true, out var subtype) && Enum.IsDefined(subtype)
                 && !int.TryParse(form, out _))
-                return card => CurrentTypes.HasSubtype(card, subtype);
+                return new(card => CurrentTypes.HasSubtype(card, subtype), spend => spend.SourceHasSubtype(subtype));
         }
         return null;
     }

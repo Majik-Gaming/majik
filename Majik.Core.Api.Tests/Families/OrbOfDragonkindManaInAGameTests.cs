@@ -1,0 +1,394 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Cards.Types;
+using Majik.Core.Random;
+using Majik.Core.Rules;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
+using Majik.Core.Game;
+using Majik.Core.Mana;
+using Majik.Core.Payments;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells or activate
+/// abilities of Dragons." (CR 106.4, 106.6, 605.1a): the fifteen results, what the mana pays for, and what it never
+/// pays for.
+/// </summary>
+public sealed class OrbOfDragonkindManaInAGameTests
+{
+    private const string Orb = "Orb of Dragonkind";
+
+    private static readonly string[] Pairs =
+        ["WW", "WU", "WB", "WR", "WG", "UU", "UB", "UR", "UG", "BB", "BR", "BG", "RR", "RG", "GG"];
+
+    [Fact]
+    public async Task EveryPairOfColours_IsOfferedOnce_AndMadeByOneActivation()
+    {
+        using (var look = new TestGame())
+        {
+            var abilities = PlaceOrb(look, look.Alice).Abilities.OfType<ManaAbility>().ToList();
+            abilities.Select(a => a.ManaGenerated).Should().BeEquivalentTo(Pairs.Select(Mana));
+        }
+
+        foreach (var pair in Pairs)
+        {
+            using var game = new TestGame();
+            var orb = PlaceOrb(game, game.Alice);
+            await Tap(game, game.Alice, orb, pair);
+            game.Alice.ManaPool.Total.Should().Be(2, pair);
+            game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(Mana(pair), false), pair);
+            game.Alice.ManaPool.Units.Should().OnlyContain(u => u.Restriction != null && u.Source == orb.Ref);
+            orb.IsTapped.Should().BeTrue();
+        }
+    }
+
+    [Fact]
+    public async Task TheTwoMana_MayPayTwoDifferentCosts()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var dragon = (Permanent)game.Place(game.Alice, "Shivan Dragon");
+        await Tap(game, game.Alice, orb, "RR");
+
+        (await game.ActivateAsync(game.Alice, Ability(dragon))).Should().BeTrue();
+        game.Alice.ManaPool.Total.Should().Be(1);
+        await game.ResolveAsync();
+        (await game.ActivateAsync(game.Alice, Ability(dragon))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        dragon.GetEffectivePower().Should().Be(7);
+    }
+
+    [Theory]
+    [InlineData("Dragon Hatchling", "RR", true)]
+    [InlineData("Nameless Inversion", "BB", true)]
+    [InlineData("Grizzly Bears", "GG", false)]
+    public async Task PaysADragonSpell_AndNoOtherSpell(string name, string pair, bool pays)
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        await Tap(game, game.Alice, orb, pair);
+
+        var cast = await game.CastAsync(game.Alice, card, name == "Nameless Inversion" ? [target] : []);
+
+        cast.Should().Be(pays, name);
+        game.Alice.ManaPool.Total.Should().Be(pays ? 0 : 2);
+    }
+
+    [Theory]
+    [InlineData("Shivan Dragon", "RR", true)]
+    [InlineData("Frozen Shade", "BB", false)]
+    public async Task PaysAnAbilityOfADragonPermanent_AndNoOtherCreaturesAbility(string name, string pair, bool pays)
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var source = (Permanent)game.Place(game.Alice, name);
+        await Tap(game, game.Alice, orb, pair);
+
+        (await game.ActivateAsync(game.Alice, Ability(source))).Should().Be(pays);
+
+        game.Alice.ManaPool.Total.Should().Be(pays ? 1 : 2);
+    }
+
+    [Fact]
+    public async Task AWardCost_IsNotADragonSpellOrAbility()
+    {
+        using var game = new TestGame();
+        var first = PlaceOrb(game, game.Alice);
+        var second = PlaceOrb(game, game.Alice);
+        var warded = (Permanent)game.Place(game.Bob, "Hulking Raptor");
+        var card = game.Place(game.Alice, "Nameless Inversion", ZoneType.Hand);
+        await Tap(game, game.Alice, first, "BB");
+        await Tap(game, game.Alice, second, "BB");
+        (await game.CastAsync(game.Alice, card, warded)).Should().BeTrue();
+        game.Alice.ManaPool.Total.Should().Be(2);
+        await game.ResolveAsync();
+
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        warded.GetEffectivePower().Should().Be(5, "the ward trigger counters it: only restricted mana is left (CR 702.21a)");
+    }
+
+    [Fact]
+    public async Task DoesNotPayAFaceDownCast()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var card = game.Place(game.Alice, "Ironfist Crusher", ZoneType.Hand);
+        await Tap(game, game.Alice, orb, "BB");
+        game.AddMana(game.Alice, "C");
+        var faceDown = FaceDownCastCost.Of(card);
+        faceDown.Should().NotBeNull();
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: faceDown))).Should().BeFalse();
+
+        game.Alice.ManaPool.Total.Should().Be(3);
+    }
+
+    [Fact]
+    public async Task PaysAnAdditionalCost_OfADragonSpell()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var card = game.Place(game.Alice, "Verix Bladewing", ZoneType.Hand);
+        await Tap(game, game.Alice, orb, "RR");
+        game.AddMana(game.Alice, "CCCCC");
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [],
+            AdditionalCosts: [new KickerAdditionalCost(card, ManaCost.Parse("{3}"))]))).Should().BeTrue();
+
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task PaysAnAlternativeCost_OfADragonSpell()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var target = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var card = (Card)game.Place(game.Alice, "Nameless Inversion", ZoneType.Graveyard);
+        game.SetTurn(game.Alice);
+        card.GrantRuntimeGraveyardCast();
+        await Tap(game, game.Alice, orb, "BB");
+        game.Script(game.Alice).QueueTargets([target]);
+        var way = PlayPermissions.Casts(game.Alice, game.Players, game.Alice, game.Context().TurnNumber)
+            .Single(permitted => permitted.Card == card).Cost;
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [target], AlternativeCost: way))).Should()
+            .BeTrue(string.Join("; ", game.Script(game.Alice).ActionsReversed));
+
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task APermanentThatBecomesADragon_HasADragonsAbility_OnlyWhileItIsOne()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var shade = (Permanent)game.Place(game.Alice, "Frozen Shade");
+        await Tap(game, game.Alice, orb, "BB");
+
+        (await game.ActivateAsync(game.Alice, Ability(shade))).Should().BeFalse("a Shade is not a Dragon");
+        var grant = MakeDragon(game, shade);
+        (await game.ActivateAsync(game.Alice, Ability(shade))).Should().BeTrue();
+        await game.ResolveAsync();
+        using (game.Game.EnterScope()) game.Services.Effects.Unregister(grant);
+
+        (await game.ActivateAsync(game.Alice, Ability(shade))).Should().BeFalse("it is no longer a Dragon");
+        game.Alice.ManaPool.Total.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ASourceSacrificedForManaDuringTheActivation_IsJudgedAsItLastExisted()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        var altar = game.Place(game.Alice, "Phyrexian Altar");
+        var dummy = (Permanent)game.Place(game.Alice, "Jousting Dummy");
+        MakeDragon(game, dummy);
+        await Tap(game, game.Alice, orb, "BB");
+        // {3}: the two restricted mana are not enough, so the altar takes the source as the cost is paid.
+        game.Script(game.Alice).QueueManaFrom(altar);
+
+        (await game.ActivateAsync(game.Alice, Ability(dummy))).Should().BeTrue(
+            string.Join("; ", game.Script(game.Alice).ActionsReversed));
+
+        dummy.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue(
+            "the ability is one of a Dragon (CR 608.2h), so the restricted mana pays two of the three");
+    }
+
+    [Fact]
+    public async Task OneOrbsMana_DoesNotPayTheOthersPrice()
+    {
+        using var game = new TestGame();
+        var first = PlaceOrb(game, game.Alice);
+        var second = PlaceOrb(game, game.Alice);
+        await Tap(game, game.Alice, first, "RR");
+
+        (await game.ActAsync(game.Alice,
+            new PriorityAction.ActivateManaAbility(second, Makes(second, "RR")))).Should().BeFalse();
+
+        second.IsTapped.Should().BeFalse();
+        game.Alice.ManaPool.Total.Should().Be(2);
+    }
+
+    [Fact]
+    public async Task UnspentMana_EmptiesAtTheEndOfTheStep()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        game.SetTurn(game.Alice);
+        await Tap(game, game.Alice, orb, "RG");
+
+        await game.BeginStepAsync(StepStateType.BeginningOfCombat);
+
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task AtFourSeats_ANewControllerWhoLeaves_TakesTheManaWithThem()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var orb = Steal(game, game.Alice, game.Carol);
+        game.SetTurn(game.Carol);
+        await Tap(game, game.Carol, orb, "RR");
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+        game.Carol.ManaPool.Total.Should().Be(2);
+
+        using (game.Game.EnterScope()) game.Carol.LoseLife(game.Carol.LifeTotal);
+        game.CheckStateBasedActions();
+
+        game.Carol.HasLost.Should().BeTrue();
+        foreach (var other in game.Players.Where(p => p != game.Carol)) other.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    [Fact]
+    public void TheOffer_ListsADragonSpellTheOrbCompletes_AndNoOtherSpellOfTheSameCost()
+    {
+        using var game = new TestGame();
+        PlaceOrb(game, game.Alice);
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Mountain");
+        var dragon = game.Place(game.Alice, "Verix Bladewing", ZoneType.Hand);
+        var giant = game.Place(game.Alice, "Hill Giant", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+
+        var offered = PriorityLegalActions.Build(game.Context(game.Alice), game.Services.Effects).CastableCardIds;
+
+        offered.Should().Contain(dragon.InstanceId).And.NotContain(giant.InstanceId);
+    }
+
+    [Theory]
+    [InlineData(1, 3)]
+    [InlineData(2, 3)]
+    [InlineData(3, 4)]
+    public async Task TheLargestXOfADragonWithX_IsOffered_AndCanBeCast_AndOneMoreCannot(int orbs, int lands)
+    {
+        // Each Orb takes one mana and makes two: lands + orbs mana in all, one of it the {R}.
+        var largest = lands + orbs - 1;
+        foreach (var x in new[] { largest, largest + 1 })
+        {
+            using var game = new TestGame();
+            for (var i = 0; i < orbs; i++) PlaceOrb(game, game.Alice);
+            for (var i = 0; i < lands; i++) game.Place(game.Alice, "Mountain");
+            var card = (Card)game.Place(game.Alice, "Shivan Devastator", ZoneType.Hand);
+            game.SetTurn(game.Alice);
+            var mana = new ManaAvailability(new PaymentContext(game.Alice, game.Services.Effects));
+            var spend = ManaSpendContext.ForProspectiveCast(card, game.Alice);
+
+            CostReduction.LargestAffordableX(card, game.Alice, game.Players,
+                total => mana.CanPayWithAnySource(total, spend, card), upTo: mana.Potential,
+                activePlayer: game.Alice).Should().Be(largest);
+            game.Script(game.Alice).QueueX(x);
+            (await game.CastAsync(game.Alice, card)).Should().Be(x == largest, $"X = {x}");
+        }
+    }
+
+    [Theory]
+    [InlineData(1, 8)]
+    [InlineData(3, 12)]
+    [InlineData(5, 20)]
+    public void ThePaymentSearch_StaysWithinItsBound_BesideSeveralOrbs(int orbs, int lands)
+    {
+        using var game = new TestGame();
+        for (var i = 0; i < orbs; i++) PlaceOrb(game, game.Alice);
+        for (var i = 0; i < lands; i++) game.Place(game.Alice, "Mountain");
+        var xDragon = (Card)game.Place(game.Alice, "Shivan Devastator", ZoneType.Hand);
+        var fiveColour = (Card)game.Place(game.Alice, "Scion of the Ur-Dragon", ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        var mana = new ManaAvailability(new PaymentContext(game.Alice, game.Services.Effects));
+        var measured = new List<string>();
+
+        // The most that can be paid, one more (the search has to exhaust), and the five colours.
+        foreach (var (card, cost, payable) in new[]
+                 {
+                     (xDragon, $"{{{lands + orbs - 1}}}{{R}}", true),
+                     (xDragon, $"{{{lands + orbs}}}{{R}}", false),
+                     (fiveColour, "{W}{U}{B}{R}{G}", orbs >= 2),
+                 })
+        {
+            ManaPaymentResolver.ResetSearchStates();
+            mana.CanPayWithAnySource(ManaCost.Parse(cost), ManaSpendContext.ForProspectiveCast(card, game.Alice), card)
+                .Should().Be(payable, cost);
+            measured.Add($"{cost}: {ManaPaymentResolver.SearchStatesTotal}");
+            ManaPaymentResolver.SearchStatesTotal.Should().BeLessThanOrEqualTo(2_000, string.Join("; ", measured));
+        }
+
+        Console.WriteLine($"{orbs} Orbs, {lands} lands: {string.Join("; ", measured)}");
+    }
+
+    [Fact]
+    public async Task AForkWithRestrictedManaInThePool_ReachesTheSameFingerprint_AndStillRestrictsIt()
+    {
+        using var game = new TestGame();
+        var orb = PlaceOrb(game, game.Alice);
+        game.SetTurn(game.Alice);
+        await Tap(game, game.Alice, orb, "RG");
+
+        var copy = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent(), game.Services.Stack,
+            game.Services.TurnState, EmbeddedCardRepository.Shared);
+
+        StateFingerprint.Of(copy.State.Players, null, 0).Should()
+            .Be(StateFingerprint.Of(game.Players, null, 0));
+        var unit = copy.State.Players[0].ManaPool.Units.Should().HaveCount(2).And.Subject.First();
+        using var scope = copy.Game.EnterScope();
+        var dragon = (Card)copy.Game.CreateCard(copy.State.Players[0], "Shivan Dragon");
+        var bears = (Card)copy.Game.CreateCard(copy.State.Players[0], "Grizzly Bears");
+        unit.CanSpendOn(ManaSpendContext.ForProspectiveCast(dragon, copy.State.Players[0])).Should().BeTrue();
+        unit.CanSpendOn(ManaSpendContext.ForProspectiveCast(bears, copy.State.Players[0])).Should().BeFalse();
+    }
+
+    private static DefinedEffect MakeDragon(TestGame game, Permanent permanent)
+    {
+        using var scope = game.Game.EnterScope();
+        var grant = TypeEffects.AddSubtype(permanent, CardSubtype.Dragon, tracking: ObjectTracking.None);
+        game.Services.Effects.Register(grant);
+        return grant;
+    }
+
+    private static ManaCost Mana(string pair) => ManaCost.Parse(string.Concat(pair.Select(c => $"{{{c}}}")));
+
+    private static Permanent PlaceOrb(TestGame game, Player player)
+    {
+        var family = FamilyRegistry.LineFamily("pay-and-tap-for-mana");
+        var definition = CardDefinition.Artifact(Orb, "");
+        definition.WithAbility(family.Define(new LineReading("pay-and-tap-for-mana", PayAndTapForManaFamily.DragonPairs))!.Value.Single());
+        return (Permanent)game.Place(player, DefinitionBuild.Build(definition.Build(), player));
+    }
+
+    private static Permanent Steal(TestGame game, Player owner, Player controller)
+    {
+        var orb = PlaceOrb(game, owner);
+        using var scope = game.Game.EnterScope();
+        orb.SetController(controller);
+        return orb;
+    }
+
+    private static ManaAbility Makes(Permanent orb, string pair) =>
+        orb.Abilities.OfType<ManaAbility>().Single(a => a.ManaGenerated == Mana(pair));
+
+    private static ActivatedAbility Ability(Permanent source) => source.Abilities.OfType<ActivatedAbility>().First();
+
+    private static async Task Tap(TestGame game, Player player, Permanent orb, string pair, bool price = true)
+    {
+        if (price) game.AddMana(player, "C");
+        (await game.ActAsync(player, new PriorityAction.ActivateManaAbility(orb, Makes(orb, pair)))).Should().BeTrue();
+    }
+}
