@@ -651,7 +651,11 @@ public sealed class TurnDriver
         SetPhase(StepStateType.EndOfCombat);
         if (_triggerManager.PendingCount > 0 && !GameIsOver()) await PriorityRound(activePlayer, ct);
         // CR 511.3 — as the step ends, every creature is removed from combat.
-        if (activePlayer.Game is { } game) Majik.Core.Combat.CombatFlow.EndCombat(game, _eventBus);
+        if (activePlayer.Game is { } game)
+        {
+            game.RememberCombatPhaseOf(activePlayer);
+            Majik.Core.Combat.CombatFlow.EndCombat(game, _eventBus);
+        }
         // CR 500.5a, 511.2 — "this combat" ends with the combat phase, whether or not anything attacked.
         _continuousEffects?.ExpireEndOfCombat();
     }
@@ -682,6 +686,7 @@ public sealed class TurnDriver
         // CR 508.8 — resume the declared combat even if its attackers have left.
         if (activePlayer.Game?.Combat is null)
         {
+            activePlayer.Game?.RememberCombatPhaseOf(activePlayer);
             _continuousEffects?.ExpireEndOfCombat();
             return;
         }
