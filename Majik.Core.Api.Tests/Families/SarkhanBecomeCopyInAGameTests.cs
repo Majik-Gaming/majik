@@ -185,7 +185,8 @@ public sealed class SarkhanBecomeCopyInAGameTests
         await game.ResolveAsync();
 
         // The second entry's trigger resolves first and is declined; the first one reads the Shivan copy that left.
-        Asked(game).Should().Be(2);
+        game.Script(game.Alice).YesNoAsked.Should().Equal(
+            $"Have {CardName} become a copy of Brimstone Dragon?", $"Have {CardName} become a copy of {Shivan}?");
         ShouldBeShivan(sarkhan);
     }
 

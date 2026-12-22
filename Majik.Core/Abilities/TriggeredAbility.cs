@@ -1424,7 +1424,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         {
             if (Source is not Permanent copier || !context.SourceIsStillThatPermanent(copier)
                 || TriggeringObject is not { } entered) return null;
-            var name = CardNames.Current(entered.Card).Display;
+            // CR 608.2h: the offer names the object that would be copied, as it last existed if it has left.
+            var name = (ObjectViews.Of(entered.Card, entered.Object) is ObjectSnapshot last
+                ? last.Names : CardNames.Current(entered.Card)).Display;
             return name.Length == 0 ? offered
                 : offered with { Question = $"Have {CardNames.Current(copier).Display} become a copy of {name}?" };
         }
