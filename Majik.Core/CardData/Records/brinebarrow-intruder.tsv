@@ -1,0 +1,5 @@
+card	line	proved by	text
+Brinebarrow Intruder	hash	e9fed25c65f89f0f	
+Brinebarrow Intruder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Human Rogue 1/2
+Brinebarrow Intruder	1	family:flash(this)	Flash
+Brinebarrow Intruder	2	family:triggered(enters;When ~ enters^ target creature an opponent controls gets -2/-0 until end of turn.)	When this creature enters, target creature an opponent controls gets -2/-0 until end of turn.

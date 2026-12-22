@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nesting Dragon	hash	07dcbc81b5ef2d36	
+Nesting Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Dragon 5/4
+Nesting Dragon	1	family:combat-keyword(flying)	Flying
+Nesting Dragon	2	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 0/2 red Dragon Egg creature token with defender and "When this token dies^ create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'")	Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and "When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'"

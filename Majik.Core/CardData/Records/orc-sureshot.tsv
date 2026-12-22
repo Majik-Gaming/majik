@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orc Sureshot	hash	015f0156e784ecb9	
+Orc Sureshot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Orc Archer 4/2
+Orc Sureshot	1	family:triggered(object-enters-yours;Whenever another creature you control enters^ target creature an opponent controls gets -1/-1 until end of turn.)	Whenever another creature you control enters, target creature an opponent controls gets -1/-1 until end of turn.

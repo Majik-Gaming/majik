@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zendikar's Roil	hash	7c80d42c0878b020	
+Zendikar's Roil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment
+Zendikar's Roil	1	family:triggered(landfall-creature-token;Landfall — Whenever a land you control enters^ create a 2/2 green Elemental creature token.)	Landfall — Whenever a land you control enters, create a 2/2 green Elemental creature token.

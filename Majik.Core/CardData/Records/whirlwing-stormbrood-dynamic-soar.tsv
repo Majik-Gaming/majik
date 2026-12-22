@@ -1,0 +1,7 @@
+card	line	proved by	text
+Whirlwing Stormbrood // Dynamic Soar	hash	7eb882ffd84334fc	
+Whirlwing Stormbrood // Dynamic Soar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} // {2}{G} Creature — Dragon // Sorcery — Omen 4/3
+Whirlwing Stormbrood // Dynamic Soar	1	family:flash(this)	Whirlwing Stormbrood: Flash
+Whirlwing Stormbrood // Dynamic Soar	2	family:combat-keyword(flying)	Whirlwing Stormbrood: Flying
+Whirlwing Stormbrood // Dynamic Soar	3	family:flash-permission(sorcery spells and Dragon)	Whirlwing Stormbrood: You may cast sorcery spells and Dragon spells as though they had flash.
+Whirlwing Stormbrood // Dynamic Soar	4	family:put-counters-spell(3;target creature you control)	Dynamic Soar: Put three +1/+1 counters on target creature you control.

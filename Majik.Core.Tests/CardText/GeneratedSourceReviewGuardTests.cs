@@ -394,7 +394,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         // A scan of every card is what this selection avoids. About a third of the pool awaits a definition.
         Assert.True(rows.Length <= pool.Count / 2,
             $"The refusal scan covers {rows.Length:N0} of {pool.Count:N0} cards; it should read only those that await a definition.");
-        // The scan averages about 40 KB per card since the triggered frame (#6365).
+        // The scan averages about 28 KB per card. Every family reads every line, so what a family allocates to turn a line
+        // down is paid for every card: cheap tests first, and what is read of a card belongs in LineReadingCache.
         const long averageBudget = 64L * 1024;
         // A card with several triggers read whole costs about 80 KB for each line the generator then tries to write: Olag and
         // Miau, New Friends (two enters triggers, #6546) re-reads at about 260 KB here and 286 KB on the CI runner.
@@ -433,6 +434,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
         output.WriteLine($"{rows.Length:N0} cards, {refused:N0} refused, {allocated:N0} bytes allocated during the generator scan.");
         output.WriteLine($"Largest first generator read: {largestRead:N0} bytes for {largestReadCard}.");
+        output.WriteLine($"{(double)allocated / rows.Length:N0} bytes per card over {DefinitionGenerator.Readers.Count} families, "
+            + $"{(double)allocated / rows.Length / averageBudget:P0} of the {averageBudget:N0} byte budget.");
         Assert.True(refused > 0, "The generator scan must exercise refusal paths.");
         Assert.True(missing.Count == 0, "The definition generator refused these cards without a non-empty reason: "
             + string.Join(", ", missing.Take(20)));

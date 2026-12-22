@@ -2,4 +2,4 @@ card	line	proved by	text
 Yeva, Nature's Herald	hash	6eed1c16e1470c16	
 Yeva, Nature's Herald	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Elf Shaman 4/4
 Yeva, Nature's Herald	1	family:flash(this)	Flash
-Yeva, Nature's Herald	2	family:green-creature-flash-permission(green-creature)	You may cast green creature spells as though they had flash.
+Yeva, Nature's Herald	2	family:flash-permission(green creature)	You may cast green creature spells as though they had flash.

@@ -160,6 +160,13 @@ public sealed partial class AbilityRun
     {
         var witness = Zoo.All.First(pair => ReferenceEquals(pair.Object, _chosen.Single())).Traits;
         if (witness.BlocksSource) return;
+        // "An opponent controls": no match can be the source, which you control (CR 602.2). The whole offer is still compared.
+        if (TargetWords.Read(_tree.Targets.Single().Description).Alternatives
+                .All(terms => terms.Any(l => l is { Lit: Lit.YouControl, Positive: false })))
+        {
+            _compareCandidates = true;
+            return;
+        }
         foreach (var (obj, traits) in Zoo.All.ToArray())
         {
             // CR 205.3m: a kindred artifact can carry the same creature subtype.
@@ -177,6 +184,7 @@ public sealed partial class AbilityRun
     }
 
     private bool _noLegalTarget;
+    private bool _compareCandidates;
     private Permanent? _targetWitness;
     private ActivatedAbilityDef? _playedTree;
     private string? _cardName;
@@ -632,7 +640,7 @@ public sealed partial class AbilityRun
             return;
         }
 
-        if (_targetWitness is not null)
+        if (_targetWitness is not null || _compareCandidates)
         {
             var spec = ((ActivatedAbility)Ability).TargetRequests.Single().Spec;
             var words = TargetWords.Read(_tree.Targets.Single().Description);

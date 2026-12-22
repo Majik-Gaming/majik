@@ -103,6 +103,7 @@ public static class DefinitionGenerator
     private static GenerationResult Generate(CardEntity row, Type? replacing, IReadOnlyList<WholeLineFamily> families)
     {
         ArgumentNullException.ThrowIfNull(row);
+        using var cache = LineReadingCache.Enter();
         var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
         if (!adventurer && row.Layout is not ("normal" or "saga")) return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
         if (!adventurer && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
