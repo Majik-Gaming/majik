@@ -342,10 +342,17 @@ public sealed class ExilePlayInAGameTests
         game.Place(game.Bob, "Plains", ZoneType.Library); // his turn draws it
         var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
         game.SetTurn(game.Alice);
-        game.PushSpell(game.Alice, game.Game.CreateCard(game.Alice, name),
-            [.. name == "Reckless Impulse"
-                ? RecklessImpulseFactory.BuildResolveEffect(game.Alice)
-                : LightUpTheStageFactory.BuildResolveEffect(game.Alice)]);
+        if (name == "Reckless Impulse")
+        {
+            var impulse = game.Place(game.Alice, name, ZoneType.Hand);
+            game.AddMana(game.Alice, "1R");
+            (await game.CastAsync(game.Alice, impulse)).Should().BeTrue();
+        }
+        else
+        {
+            game.PushSpell(game.Alice, game.Game.CreateCard(game.Alice, name),
+                [.. LightUpTheStageFactory.BuildResolveEffect(game.Alice)]);
+        }
         await game.ResolveAsync();
 
         await game.BeginStepAsync(StepStateType.Cleanup);

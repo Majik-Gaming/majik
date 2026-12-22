@@ -90,7 +90,13 @@ test('prioritizes the four precons, then all 36 other precons, then the catalog'
   assert.equal((html.slice(priority, other).match(/scope="row"/g) ?? []).length, 4);
   assert.equal((html.slice(other, catalog).match(/scope="row"/g) ?? []).length, 36);
   assert.ok(html.slice(priority, other).includes(`Required games recorded</dt><dd><strong>${progress().priority.games.observedGames}</strong> <span>of 18</span>`));
-  assert.match(html.slice(priority, catalog), /catalog uses a different revision/);
+  const { priority: group, other: rest } = progress();
+  for (const [from, to, figures] of [[priority, other, group], [other, catalog, rest]]) {
+    const section = html.slice(from, to);
+    assert.ok(section.includes(`Measured <time datetime="${figures.measured}">${figures.measured}</time> at engine`), 'date');
+    assert.match(section, /Measured separately from the card catalog and published only when a count changes, so its date and revision can be older\./);
+  }
+  assert.doesNotMatch(html, /catalog uses a different revision/);
 });
 
 test('shows separate seat counts only when those counts differ', () => {
@@ -103,7 +109,7 @@ test('shows separate seat counts only when those counts differ', () => {
   data.priority.decks[0].fourSeats = { refusedCards: 0, deckProblems: 1 };
   data.other.revision = data.priority.revision;
   data.other.decks[0].name = '<Test & precon>';
-  const html = renderCommanderProgress(data, data.priority.revision);
+  const html = renderCommanderProgress(data);
   const [priority, other] = html.split('<section id="other-precons"');
   assert.match(priority, /Cards refused by table size/);
   assert.equal((priority.match(/class="deck-bar deck-bar-split"/g) ?? []).length, 8);
@@ -113,7 +119,7 @@ test('shows separate seat counts only when those counts differ', () => {
   assert.match(priority, /0 \/ 1 other issues \(2 \/ 4 seats\)/);
   assert.match(other, /Cards refused<span>2 &amp; 4 seats<\/span>/);
   assert.match(other, /&lt;Test &amp; precon&gt;/);
-  assert.doesNotMatch(html, /catalog uses a different revision|<Test & precon>/);
+  assert.doesNotMatch(html, /<Test & precon>/);
 });
 
 test('reports different seat results and format issues in the other precons', () => {
@@ -121,7 +127,7 @@ test('reports different seat results and format issues in the other precons', ()
   const deck = data.other.decks[0];
   deck.twoSeats = { refusedCards: 14, deckProblems: 1 };
   deck.fourSeats = { refusedCards: 19, deckProblems: 2 };
-  const html = renderCommanderProgress(data, data.priority.revision);
+  const html = renderCommanderProgress(data);
   const other = html.split('<section id="other-precons"')[1];
   const row = other.match(/<tr data-deck data-at-two="14" data-at-four="19">([\s\S]+?)<\/tr>/);
   assert.match(row[1], /refusal">14<\/td><td class="numeric refusal">19<\/td>[\s\S]+?numeric">1 \/ 2<\/td>/);
@@ -133,23 +139,29 @@ test('reports different seat results and format issues in the other precons', ()
 test('does not treat the number of recorded games as a passing gate', () => {
   const data = progress();
   data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 18 };
-  assert.throws(() => renderCommanderProgress(data, data.priority.revision), /game gate disagrees/);
+  assert.throws(() => renderCommanderProgress(data), /game gate disagrees/);
   for (const deck of data.priority.decks) {
     deck.twoSeats = { refusedCards: 0, deckProblems: 0 };
     deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
   }
   data.priority.games.outcome = 'GameplayFailed';
-  assert.match(renderCommanderProgress(data, data.priority.revision), /full-game gate did not pass/);
+  assert.match(renderCommanderProgress(data), /full-game gate did not pass/);
   for (const observedGames of [0, 17]) {
     data.priority.games.observedGames = observedGames;
-    assert.throws(() => renderCommanderProgress(data, data.priority.revision), /game gate disagrees/);
+    assert.throws(() => renderCommanderProgress(data), /game gate disagrees/);
   }
   data.priority.games.observedGames = 18;
   data.priority.games.outcome = 'Verified';
-  assert.match(renderCommanderProgress(data, data.priority.revision), /All required games passed/);
+  assert.match(renderCommanderProgress(data), /All required games passed/);
 });
 
-test('rejects private detail fields, invalid counts and duplicate decks', () => {
+test('rejects private detail fields, a missing date, invalid counts and duplicate decks', () => {
+  const undated = progress();
+  delete undated.other.measured;
+  assert.throws(() => renderCommanderProgress(undated), /Unexpected fields/);
+  const badDate = progress();
+  badDate.priority.measured = 'yesterday';
+  assert.throws(() => renderCommanderProgress(badDate), /measurement date/);
   const privateData = progress();
   privateData.other.decks[0].entries = [{ name: 'Private card detail' }];
   assert.throws(() => renderCommanderProgress(privateData), /Unexpected fields/);

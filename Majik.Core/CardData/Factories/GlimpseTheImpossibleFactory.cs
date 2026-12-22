@@ -148,7 +148,7 @@ public static class GlimpseTheImpossibleFactory
                     //  each card put into your graveyard this way."
                     //
                     // fires on first StepStartedEvent(End) strictly after this
-                    // resolve (same fence used by WrennsResolveFactory /
+                    // resolve (same fence used by
                     // MishrasBaubleFactory). TriggerManager auto-unregisters
                     // delayed triggers after they fire.
                     // ----------------------------------------------------------

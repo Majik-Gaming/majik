@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Adventures;
 using Majik.Core.CardData.MDFCs;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -26,8 +27,9 @@ namespace Majik.Core.Definitions;
 public static class DefinitionBuild
 {
     /// <summary>How many printed faces a card of this layout is built with; null for a layout
-    /// the builder has no handler for. Adventure and ModalDfc cards are built with both faces' abilities and are cast as their front
-    /// only (#5484, #5485): DefinitionLayoutGuardTests lets no card be authored in them.</summary>
+    /// the builder has no handler for. An Adventure-layout card whose inset has a spell is also cast as that
+    /// inset (CR 715.3, 720.3). A ModalDfc card is built with both faces' abilities and is cast as its front
+    /// only (#5485): DefinitionLayoutGuardTests lets no card be authored in that layout.</summary>
     internal static int? PrintedFaceCount(Layout layout) => layout switch
     {
         Layout.Normal or Layout.Meld or Layout.Saga or Layout.Class or Layout.Case
@@ -124,6 +126,9 @@ public static class DefinitionBuild
             card.PrintedDefinition = definition;
         }
         card.PrintedBuild = definition;
+        // CR 715.3, 720.3 — the inset is a way to cast the card, not an ability of the permanent.
+        if (definition.Layout == Layout.Adventure && definition.Faces[1].Spell is not null)
+            card.AdventureSpec = AdventureSpec.Of(definition.Faces[1]);
         origin.Stamp(card);
         ConstructionAudit.Current?.RecordRoute(card, "definition");
         return card;

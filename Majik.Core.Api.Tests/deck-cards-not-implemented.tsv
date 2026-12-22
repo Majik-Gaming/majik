@@ -15,7 +15,6 @@ Molten Rain	4237	a spell bound with part of its text dropped (PartialTemplateBin
 Ocelot Pride	4789	built with less than its factory gives (UncalledOverloadLosses, #4885)
 Past in Flames	3617	no rules at all (UnsupportedSpells, split cards with no half supported)
 Pinnacle Monk	4074	a back-face mana line no mode binds (unresolved-mana-lines.tsv)
-Reckless Impulse	3617	no rules at all (UnsupportedSpells, split cards with no half supported)
 Shadowspear	4913	built with an ability the card does not print (#4884, #4885)
 Skateboard	4790	built with less than its factory gives (UncalledOverloadLosses, #4885)
 Soul Spike	4236	a spell bound with part of its text dropped (PartialTemplateBinds)
@@ -26,4 +25,3 @@ Thraben Charm	4233	a spell bound with part of its text dropped (PartialTemplateB
 Umezawa's Jitte	4913	built with an ability the card does not print (#4884, #4885)
 Veil of Summer	3947	a spell bound with part of its text dropped (PartialTemplateBinds)
 World Breaker	4021	a printed line is not run (UnimplementedCards.Lines)
-Wrenn's Resolve	3617	no rules at all (UnsupportedSpells, split cards with no half supported)

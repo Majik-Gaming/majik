@@ -150,7 +150,6 @@ public class UnsupportedSpellsTests
         ["Ponder"] = 4795,
         ["Punishment"] = 3730,
         ["Reanimate"] = 4795,
-        ["Reckless Impulse"] = 3789,
         ["Reforge the Soul"] = 4405,
         ["Rite of Flame"] = 4795,
         ["Scapeshift"] = 4406,
@@ -161,7 +160,6 @@ public class UnsupportedSpellsTests
         ["Terror Tide"] = 4405,
         ["Through the Breach"] = 4407,
         ["Wheel of Fortune"] = 4795,
-        ["Wrenn's Resolve"] = 4408,
         ["Yawgmoth's Will"] = 4795,
         ["Zealous Persecution"] = 4405,
     };
@@ -214,17 +212,17 @@ public class UnsupportedSpellsTests
     [Fact]
     public void AnUnsupportedSpell_IsReportedAsNotImplemented()
     {
-        Repo.GetByName("Reckless Impulse")!.IsImplemented.Should().BeFalse();
-        Repo.IsImplemented("Reckless Impulse").Should().BeFalse();
+        Repo.GetByName("Light Up the Stage")!.IsImplemented.Should().BeFalse();
+        Repo.IsImplemented("Light Up the Stage").Should().BeFalse();
         Repo.GetByName("Lightning Bolt")!.IsImplemented.Should().BeTrue();
-        ImplementedCardNames.Contains("Reckless Impulse").Should().BeTrue(
+        ImplementedCardNames.Contains("Light Up the Stage").Should().BeTrue(
             "the factory still builds the card; only its spell cannot be cast");
     }
 
     /// <summary>
-    /// In a real game Reckless Impulse (no live definition) is never offered,
+    /// In a real game Light Up the Stage (no live definition) is never offered,
     /// while Lightning Bolt, with the same mana, is; a remote cast of
-    /// Reckless Impulse is rejected with a reason that says it is not
+    /// Light Up the Stage is rejected with a reason that says it is not
     /// supported, and no cast of it begins.
     /// </summary>
     [Fact]
@@ -233,9 +231,9 @@ public class UnsupportedSpellsTests
         ICard Wastes() => new Land("Wastes");
         List<ICard> Deck(params string[] real) => Enumerable.Range(0, 20).Select(_ => Wastes())
             .Concat(real.Select(n => DeckCardShellBuilder.Build(Repo.GetByName(n)!))).ToList();
-        var f = GameFacade.Create("Alice", "Bob", Deck("Reckless Impulse", "Lightning Bolt"), Deck(), cardRepo: Repo);
+        var f = GameFacade.Create("Alice", "Bob", Deck("Light Up the Stage", "Lightning Bolt"), Deck(), cardRepo: Repo);
         var alice = f.Alice;
-        foreach (var name in new[] { "Reckless Impulse", "Lightning Bolt" })
+        foreach (var name in new[] { "Light Up the Stage", "Lightning Bolt" })
         {
             var c = alice.Zones.Library.GetCards().First(x => x.Name == name);
             f.Place(alice, c, ZoneType.Hand);
@@ -247,7 +245,7 @@ public class UnsupportedSpellsTests
             OracleManaBinder.BindBasicLandMana(land, alice);
             f.Place(alice, land, ZoneType.Battlefield);
         }
-        var impulse = alice.Zones.Hand.GetCards().First(c => c.Name == "Reckless Impulse");
+        var impulse = alice.Zones.Hand.GetCards().First(c => c.Name == "Light Up the Stage");
         var bolt = alice.Zones.Hand.GetCards().First(c => c.Name == "Lightning Bolt");
 
         var offeredImpulse = false;
@@ -279,7 +277,7 @@ public class UnsupportedSpellsTests
                             {
                                 f.SubmitAsync(new CastSpellCommand(impulse.InstanceId, Array.Empty<Guid>(), null, null)
                                     with { PlayerId = alice.Id }).Wait(HangGuard.Bound);
-                                lock (problems) problems.Add("the cast of Reckless Impulse was accepted");
+                                lock (problems) problems.Add("the cast of Light Up the Stage was accepted");
                                 return;
                             }
                             catch (Exception ex) { rejection = (ex as AggregateException)?.InnerException?.Message ?? ex.Message; }
@@ -303,9 +301,9 @@ public class UnsupportedSpellsTests
 
         problems.Should().BeEmpty();
         offeredBolt.Should().BeTrue("the control spell is castable with the same mana");
-        offeredImpulse.Should().BeFalse("the cast path has no definition for Reckless Impulse");
+        offeredImpulse.Should().BeFalse("the cast path has no definition for Light Up the Stage");
         rejection.Should().Contain("not supported yet");
-        cast.Should().NotContain("Reckless Impulse", "the rejected cast never began");
+        cast.Should().NotContain("Light Up the Stage", "the rejected cast never began");
     }
     /// <summary>
     /// Issue 3640 — the split-card table matches the card data, covers every

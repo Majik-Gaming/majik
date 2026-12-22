@@ -93,7 +93,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return frame is
             {
                 When: TriggerDef.YourStep { Step: StepStateType.Upkeep },
-                Effect: EffectDef.ExileTopForPlay { Count: 1, Expiry: ExilePlayExpiry.EndOfTurn, SaysPlayIt: false },
+                Effect: EffectDef.ExileTopForPlay
+                {
+                    Count: QuantityDef.Fixed { Value: 1 }, Expiry: ExilePlayExpiry.EndOfTurn,
+                    Words: { Pronoun: false, DurationElsewhere: false },
+                },
                 If: null, Optional: false, Word: null, Targets.Count: 0,
             };
 
@@ -137,9 +141,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return IsFixedSelfCreatureToken(frame)
                 || CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
 
-        // Unclaimed land searches and predefined tokens have no game in this fallback:
+        // Unclaimed land searches, predefined tokens and hand entries have no game in this fallback:
         // the games compare the power, toughness, keywords and counters of the board, and see no token made.
-        return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens) &&
+        return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens or EffectDef.MayPutFromHand) &&
             (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
                 ? frame is
                 {
@@ -466,7 +470,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         return session.Render(NodeKind.Ability, frame);
     }
 
-    private static (string Name, bool CreatureOnly)? ProofOf(TriggeredAbilityDef frame)
+    internal static (string Name, bool CreatureOnly)? ProofOf(TriggeredAbilityDef frame)
     {
         if (TriggeredLinePartition.OwnerOf(frame) is { } owner)
             return owner.Accepts(frame) ? (owner.Id, owner.RequiresCreature) : null;

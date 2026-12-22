@@ -1,0 +1,64 @@
+# Measures the 40 selected Commander precons with the engine built at one revision, for refresh-commander.mjs.
+# The deck lists are local and private: nothing here prints a card name, a list or a path. It writes deck
+# names and counts only, to -Out. Exit 0 wrote the figures, 2 refused.
+#
+#   commander-measure.ps1 -Bin <built Majik.Console folder> -Revision <full SHA> -Four <file> -Selected <file> -Out <file>
+#
+# -Four holds the four stock lists (StockCommanderLists); -Selected holds all 40 decks. The four stock lists
+# replace their copies in -Selected, so both figures for them come from the verified lists.
+param(
+    [Parameter(Mandatory)][string]$Bin,
+    [Parameter(Mandatory)][string]$Revision,
+    [Parameter(Mandatory)][string]$Four,
+    [Parameter(Mandatory)][string]$Selected,
+    [Parameter(Mandatory)][string]$Out
+)
+$ErrorActionPreference = 'Stop'
+
+function Get-Canonical($cards, [string]$name) {
+    $card = $cards.GetByName($name)
+    if ($card) { $card.Name } else { $name }
+}
+
+try {
+    foreach ($name in 'Majik.Console', 'Majik.Core', 'Majik.Core.Api', 'Majik.Bot', 'Majik.Bot.Probes') {
+        $file = Join-Path $Bin "$name.dll"
+        if ((Get-Item -LiteralPath $file).VersionInfo.ProductVersion -notlike "*+$Revision") {
+            [Console]::Error.WriteLine("$name was not built at the requested revision.")
+            exit 2
+        }
+        $null = [Reflection.Assembly]::LoadFrom((Resolve-Path -LiteralPath $file).Path)
+    }
+
+    $cards = [Majik.Core.CardData.EmbeddedCardRepository]::Shared
+    $all = [System.Text.Json.JsonSerializer]::Deserialize(
+        [IO.File]::ReadAllText($Selected),
+        [Majik.Bot.Probes.CommanderGateDeck[]],
+        [System.Text.Json.JsonSerializerOptions]::new([System.Text.Json.JsonSerializerDefaults]::Web))
+    $stock = [Majik.Bot.Probes.StockCommanderLists]::ReadAsync($Four).GetAwaiter().GetResult()
+    $priority = @($stock.Decks | ForEach-Object Name)
+    $missing = @($priority | Where-Object { $_ -cnotin @($all | ForEach-Object Name) })
+    if ($missing) {
+        [Console]::Error.WriteLine("The 40-deck fixture lacks a priority deck: $($missing -join ', ').")
+        exit 2
+    }
+    $decks = @($all | Where-Object { $_.Name -cnotin $priority }) + @($stock.Decks)
+
+    $rows = foreach ($deck in $decks) {
+        $distinct = @($deck.List | ForEach-Object { Get-Canonical $cards $_.Name } | Sort-Object -CaseSensitive -Unique).Count
+        $seatRows = foreach ($seats in 2, 4) {
+            $problems = [Majik.Bot.Probes.CommanderAdmission]::Problems($deck, $cards, $seats)
+            $refused = @($problems | Where-Object { $_.Kind -in 'NotImplemented', 'NotPlayable', 'UnknownCard' })
+            $count = @($refused | ForEach-Object { Get-Canonical $cards $_.CardName } | Sort-Object -CaseSensitive -Unique).Count
+            [ordered]@{ refusedCards = $count; deckProblems = $problems.Count - $refused.Count; problems = $problems.Count }
+        }
+        [ordered]@{ name = $deck.Name; distinctCards = $distinct; twoSeats = $seatRows[0]; fourSeats = $seatRows[1] }
+    }
+    ConvertTo-Json -InputObject @($rows) -Depth 5 | Set-Content -Encoding utf8NoBOM -LiteralPath $Out
+    exit 0
+}
+catch {
+    # An engine or parser message can quote a list entry: name the failure's type only.
+    [Console]::Error.WriteLine("The Commander decks could not be measured ($($_.Exception.GetType().Name)).")
+    exit 2
+}

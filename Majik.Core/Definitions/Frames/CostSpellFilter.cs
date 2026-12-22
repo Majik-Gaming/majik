@@ -49,6 +49,12 @@ public abstract record CostSpellFilter
             CurrentTypes.HasType(spell, Value);
     }
 
+    // CR 110.4a. "A permanent card": one with a permanent type.
+    internal sealed record PermanentCard : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) => CurrentTypes.IsPermanentCard(spell);
+    }
+
     internal sealed record Subtype(CardSubtype Value) : CostSpellFilter
     {
         internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) =>

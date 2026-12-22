@@ -30,9 +30,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Resolve effect (via <see cref="BuildResolveEffect"/>)</b>: draws
 ///   two cards top-of-library. Empty library mid-draw flags the player for
 ///   the SBA-driven loss (CR 704.5b) via
-///   <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>. Mirrors the
-///   draw-loop shape used by <see cref="WrennsResolveFactory.BuildResolveEffect"/>
-///   minus the exile-at-EOT rider — Thoughtcast has no follow-up clause.
+///   <see cref="Player.MarkTriedToDrawFromEmptyLibrary"/>.
 /// - A <see cref="KeywordAbility"/> marker "Affinity" is attached so
 ///   keyword-scan callers (oracle inspectors, bot heuristics) can see
 ///   Thoughtcast carries the keyword without inspecting the
@@ -81,8 +79,6 @@ public static class ThoughtcastFactory
 
     /// <summary>
     /// Build Thoughtcast's resolve effect — draw two cards top-of-library.
-    /// Mirrors <see cref="WrennsResolveFactory.BuildResolveEffect"/>'s draw
-    /// loop (sans the exile-at-EOT rider).
     /// </summary>
     public static IReadOnlyList<IEffect> BuildResolveEffect(Player caster)
     {

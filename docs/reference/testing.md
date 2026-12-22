@@ -130,6 +130,19 @@ A run may hold its slot for **30 minutes**; `--guards` may hold its one slot for
 
 A waiting run's message marks any slot held longer than its limit (`[held 97 min, over ...]`). A wrapper from a checkout without the limit enforces none, so it can show there: merge `main` into that checkout.
 
+### Wait and run times
+
+The wrapper keeps a local record, so that slow test commands can be split into time spent waiting for a slot and time spent running. A call that takes a slot, or is stopped while it waits for one, adds one line of JSON: the UTC time it started to wait, `waitMs`, `runMs` (`null` if it never got a slot; it covers the whole command, with any build and test discovery, not the build `--guards` does before it queues), `category`, `filter` (whether a test filter was given) and `exit`. The category is one of a fixed list: a test project's name without `Majik.` (`Core.Tests`, `Core.Api.Tests`, `Bot.Tests`, `Bot.Tests.Integration`, `Server.Tests`), `solution`, `other-tests`, `guards`, `light` or `other`. A line holds no path, argument or name. Nested calls, refused calls (exit 2 or 127 before queueing), a wrapper killed from outside and the Linux runner leave no line.
+
+The record is in a per-user local folder (`majik\test-slot-times` under the local application data folder; `MAJIK_TEST_SLOT_LOG_DIR` names another): `times.jsonl` and one older `times.1.jsonl`, at most 2 MiB each. Writing it never changes a run's output or exit code; a locked, full or missing folder costs the line and at most a few seconds. A checkout whose wrapper predates the record adds nothing to it.
+
+```bash
+pwsh -NoProfile -File tools/test-slot-times.ps1                                    # everything kept
+pwsh -NoProfile -File tools/test-slot-times.ps1 -From 2026-12-21 -To 2026-12-21    # a range of UTC days, inclusive
+```
+
+For each category it prints the number of runs, how many never got a slot, were filtered, failed or hit the time limit, and the total, median and 90th percentile of wait and run seconds. The `all but light` line and the share of time spent waiting leave light runs out: they wait for slots of their own.
+
 ## Test rules
 
 xUnit + FluentAssertions + Moq. Tests mirror source folder layout under `Majik.Core.Tests/`. Arrange with `TestGame` (`Majik.TestSupport/`, a real game built by `GameBuilder`): do not construct players or services in a new test. Its `README.md` lists the API and how to rewrite an old arrange step; the folders not migrated yet still use `Majik.Core.Tests/Helpers/`. Rules-engine tests live under `Majik.Core.Tests/Rules/`.
