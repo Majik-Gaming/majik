@@ -1380,6 +1380,9 @@ Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests
 Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Tests	class	Layers.ConditionalSelfStaticPositionsTests	-	the layer positions of a conditional self static
 Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
 Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
+Majik.Core/Definitions/Conditions/TreasureManaSpentOnTriggeringSpell.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the cast condition in real games
+Majik.Core/Definitions/Quantities/TriggeringSpellManaValue.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the triggering spell mana value in real games
+Majik.Core/Definitions/PrintedClassAndCaseFaces.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the Class level 3 reader
 Majik.Core/Definitions/Effects/BecomeCopyOfTriggeringPermanent.cs	Majik.Core.Api.Tests	class	Families.SarkhanBecomeCopyInAGameTests	-	CR 608.2h, 707.2: the copy, its duration, its forks and its saves
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeCopyPartition.cs	Majik.Core.Tests	class	CardText.EntryBecomeCopyReaderTests	-	Verify the exact wording and exclusive proof partition
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeCopyPartition.cs	Majik.Core.Api.Tests	class	Families.SarkhanBecomeCopyInAGameTests	-	Verify the live proof for the complete printed instruction

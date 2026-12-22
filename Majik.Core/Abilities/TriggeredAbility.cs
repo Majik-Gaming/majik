@@ -597,6 +597,12 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     private bool CapturesSpellManaValue => Program is Simulation.TriggerProgram.FrameProgram
         { Frame.When: Definitions.TriggerDef.SpellCast or Definitions.TriggerDef.SpellCastFromHand };
 
+    // CR 601.2h, 603.4. Fixed as the cast trigger fires, for a frame whose "if" asks it.
+    internal bool TreasureManaSpentOnTriggeringSpell => Firing.TreasureManaSpent;
+
+    private bool ReadsTreasureManaSpent => Program is Simulation.TriggerProgram.FrameProgram
+        { Frame.If: Definitions.ConditionDef.TreasureManaSpentOnTriggeringSpell };
+
     /// <summary>Stamp the amount of the trigger event
     /// (<see cref="TriggeringAmount"/>).</summary>
     public void SetTriggeringAmount(int? amount) => Firing = Firing with { Amount = amount };
@@ -1219,6 +1225,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             },
             Amount = e is Domain.DomainEvents.SpellCastEvent mana && CapturesSpellManaValue
                     ? mana.AnnouncedManaValue : Firing.Amount,
+            TreasureManaSpent = e is Domain.DomainEvents.SpellCastEvent { Spell: Spells.Spell paid }
+                && ReadsTreasureManaSpent && paid.ManaSpent.Treasure > 0,
             TargetingEntry = chosen?.TargetingEntry,
             Attack = e is Domain.DomainEvents.CreatureAttacksEvent attack ? TriggeringAttack.Of(attack) : null,
         };
