@@ -231,6 +231,26 @@ public sealed class OmenInsetInAGameTests
         shuffles.Should().ContainSingle();
     }
 
+    // CR 702.138a, 715.3a, 720.3 — an escape an effect gave the card casts its Omen, for the Omen's cost.
+    [Fact]
+    public async Task AnOmenThatEscaped_IsShuffledIntoTheLibrary()
+    {
+        using var game = NewGame();
+        var card = Give(game, game.Alice, Omen(), ZoneType.Graveyard);
+        card.GrantRuntimeEscape(exileCount: 1);
+        var other = game.Place(game.Alice, "Plains", ZoneType.Graveyard);
+        var shuffles = game.Record<LibraryShuffledEvent>();
+        game.AddMana(game.Alice, "1G");
+
+        await CastInset(game, game.Alice, card);
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+
+        other.Zone.Should().Be(ZoneType.Exile);
+        InLibraryOnce(game.Alice, card);
+        shuffles.Should().ContainSingle();
+    }
+
     [Fact]
     public async Task AReplacementOfTheMoveToTheLibrary_SendsTheOmenElsewhereOnce()
     {

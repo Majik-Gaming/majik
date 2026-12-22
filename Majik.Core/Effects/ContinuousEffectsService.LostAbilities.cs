@@ -36,6 +36,39 @@ public sealed partial class ContinuousEffectsService
             _abilityTakers.Add(effect);
     }
 
+    // HasLostStandingAbilities's answers, by permanent and generation; made when a taker first asks.
+    private Dictionary<Permanent, (long gen, bool lost)>? _lostCache;
+
+    /// <summary>
+    /// CR 613.1f, 305.7, 708.2 — <paramref name="permanent"/> has lost its own abilities now: what a static
+    /// ability of its own registered or made says nothing. For an entry that has no ability object to ask for;
+    /// one that has asks the ability list. With nothing that takes abilities it costs nothing.
+    /// </summary>
+    internal bool HasLostStandingAbilities(Permanent permanent)
+    {
+        if (permanent.IsFaceDown) return true;
+        if (!CanTakeAbilities || permanent.Zone != ZoneType.Battlefield) return false;
+        if (_lostCache is { } known && known.TryGetValue(permanent, out var entry) && entry.gen == _generation)
+            return entry.lost;
+        var generation = _generation;
+        var lost = LatestRemovalOf(permanent) is not null || LosesRulesTextAbilities(permanent);
+        // An answer read inside a layer pass or a grant sync can be a fallback: it is not kept.
+        if (generation == _generation && !_syncingAbilityGrants && (t_passes?.Count ?? 0) == 0)
+            (_lostCache ??= new(ReferenceEqualityComparer.Instance))[permanent] = (generation, lost);
+        return lost;
+    }
+
+    /// <summary>
+    /// CR 611.2, 611.3a, 613.1f, 613.11 — whether a rule-changing effect applies now: it is live, and it is
+    /// not the effect of a static ability its permanent has lost. A rule read asks this, never
+    /// <see cref="ContinuousEffect.IsLive"/> alone. One that names the exact ability it needs is answered by
+    /// the ability list (<see cref="ContinuousEffect.IsLive"/>), which keeps an ability given later.
+    /// </summary>
+    internal bool IsInForce(ContinuousEffect effect) =>
+        effect.IsLive()
+        && !(CanTakeAbilities && effect.RequiredAbility is null
+            && (effect.StaticAbilityOf ?? effect.StandingSource) is { } bearer && HasLostStandingAbilities(bearer));
+
     /// <summary>What <paramref name="permanent"/> has lost now; null for nothing.</summary>
     internal AbilityLoss? LossOf(Permanent permanent)
     {

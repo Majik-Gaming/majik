@@ -274,7 +274,8 @@ public sealed class PrintedZoneAbilityLinesInAGameTests
                 if (!met) Put("Wastes", 2, ZoneType.Hand);
                 break;
             case "if you control an enchantment":
-                if (met) Put("Glorious Anthem", 1);
+                // One that leaves the made creatures as printed.
+                if (met) Put("Phyrexian Arena", 1);
                 break;
             case "if you control a legendary creature":
                 Put(met ? "Isamaru, Hound of Konda" : "Grizzly Bears", 1);

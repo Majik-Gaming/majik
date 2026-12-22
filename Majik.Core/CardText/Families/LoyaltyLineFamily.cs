@@ -50,22 +50,28 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
     private static bool IsProved(LoyaltyAbilityDef frame) => frame is
     {
         Targets.Count: 0, Effect: EffectDef.CreateCreatureTokens tokens,
-    } && CreatureTokenEffectFamily.IsFixedSingle(tokens);
+    } && CreatureTokenEffectFamily.IsFixedSingle(tokens)
+        || frame is { Effect: EffectDef.Fight { First: 0, Second: 1 } } && TargetedFightEffectFamily.Sources([.. frame.Targets]) is not null;
 
     private static string Render(LoyaltyAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
 
-    private static string Parameters(LoyaltyAbilityDef frame) =>
-        $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{Grammar.Engine.Start().Render(NodeKind.Effect, frame.Effect)}";
+    private static string Parameters(LoyaltyAbilityDef frame)
+    {
+        var session = Grammar.Engine.Start();
+        session.UseTargets([.. frame.Targets]);
+        return $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{session.Render(NodeKind.Effect, frame.Effect)}";
+    }
 
     // The frame a citation's parameters stand for: only the canonical spelling, the one the reader writes.
     private LoyaltyAbilityDef? NodeOf(LineReading reading)
     {
         if (reading.Family != Name || reading.Self is not null || reading.Rest is not null) return null;
         var parts = reading.Parameters.Split(';');
+        var session = Grammar.Engine.Start();
         if (parts.Length != 2
             || !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var change)
-            || Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(parts[1], null)) is not { } effect) return null;
-        var frame = new LoyaltyAbilityDef(change, Seq<TargetSpec>.Empty, effect);
+            || session.Read<EffectDef>(NodeKind.Effect, new Phrase(parts[1], null)) is not { } effect) return null;
+        var frame = new LoyaltyAbilityDef(change, new Seq<TargetSpec>(session.Targets), effect);
         return IsProved(frame) && Parameters(frame) == reading.Parameters ? frame : null;
     }
 
@@ -77,6 +83,10 @@ public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not LoyaltyAbilityDef frame || !IsProved(frame)) return null;
+        if (frame.Effect is EffectDef.Fight && TargetedFightEffectFamily.Sources([.. frame.Targets]) is var (mine, theirs))
+            return AbilitySourceCall.Needing(
+                $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, Seq.Of({mine}, {theirs}), "
+                + "new EffectDef.Fight(0, 1)))", ["Majik.Core.Definitions", .. TargetedFightEffectFamily.SourceNamespaces]);
         var writer = new DefinitionSourceWriter(cardName);
         return ((EffectDef.CreateCreatureTokens)frame.Effect).SourceIn(writer) is { } effect
             ? AbilitySourceCall.Needing(

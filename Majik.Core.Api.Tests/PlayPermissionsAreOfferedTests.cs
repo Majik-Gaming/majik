@@ -40,9 +40,9 @@ public class PlayPermissionsAreOfferedTests
             (card, alice) => card.GrantRuntimeGraveyardNonOwnerCast(alice)),
         ["RuntimeExileCastAllowedCaster"] = new("Mind Stone", ZoneType.Exile, true,
             (card, alice) => card.GrantRuntimeExileCast(alice, PermittedCastPrice.ItsManaCost)),
-        ["RuntimeFlashbackCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
+        ["RuntimeFlashbackChargesItsManaCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
             (card, _) => card.GrantRuntimeFlashback(PermittedCastPrice.ItsManaCost)),
-        ["RuntimeEscapeCost"] = new("Lightning Bolt", ZoneType.Graveyard, false,
+        ["RuntimeEscapeExileCount"] = new("Lightning Bolt", ZoneType.Graveyard, false,
             (card, _) => card.GrantRuntimeEscape(exileCount: 1)),
     };
 
@@ -57,9 +57,7 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeExileCastNotAsInset"] = "a limit on that exile cast: an Adventure's own exile (CR 715.3d)",
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",
         ["RuntimeGraveyardNonOwnerCastAnyTypeMana"] = "how that cost may be paid",
-        ["RuntimeFlashbackChargesItsManaCost"] = "whether that flashback cost is the card's mana cost (CR 118.6)",
-        ["RuntimeFreeFlashback"] = "a second, free flashback beside RuntimeFlashbackCost (CR 702.34, 601.2b)",
-        ["RuntimeEscapeExileCount"] = "the cost of RuntimeEscapeCost",
+        ["RuntimeFreeFlashback"] = "a free flashback, alone or beside the one at its mana cost (CR 702.34, 601.2b)",
         ["RuntimeMiracleCost"] = "a cost for a card in hand, in the window as it is drawn (CR 702.94a)",
     };
 

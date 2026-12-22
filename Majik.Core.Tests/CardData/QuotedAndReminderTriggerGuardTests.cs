@@ -119,7 +119,8 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
     // CR 111.3: the ability a token is created with is quoted inside the card's own instruction, so the trigger that
     // creates the token is the card's. Only a line the triggered line family reads whole is left as printed.
     private static bool IsOwnTokenInstruction(CardEntity row, string line) =>
-        line.Contains("creature token", StringComparison.Ordinal) && line.EndsWith(".\"", StringComparison.Ordinal)
+        line.Contains("creature token", StringComparison.Ordinal)
+        && (line.EndsWith(".\"", StringComparison.Ordinal) || line.EndsWith(".'\"", StringComparison.Ordinal))
         && new TriggeredLineFamily().Read(row, line) is not null;
 
     private static string Blank(string line) => QuotedOrReminder().Replace(line, match => match.Value[0] == '('

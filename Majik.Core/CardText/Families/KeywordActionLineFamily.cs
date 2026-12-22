@@ -44,7 +44,7 @@ public abstract class KeywordActionLineFamily : WholeLineFamily
         (KeywordActionFamilies.Surveil, Whole(@"Surveil (?<n>\d+)\.")),
         (KeywordActionFamilies.Mill, Whole(@"Mill " + Count + @"\.")),
         (KeywordActionFamilies.Mill, Whole(@"(?<who>Target player|Target opponent|Each opponent|Each player) mills " + Count + @"\.")),
-        (KeywordActionFamilies.Fight, Whole(@"(?<who>Target creature you control) fights (?<other>target creature you don't control)\.")),
+        (KeywordActionFamilies.Fight, Whole(@"(?<who>Target creature you control) fights (?<other>target creature (?:you don't control|an opponent controls))\.")),
         (KeywordActionFamilies.Investigate, Whole(@"Investigate\.")),
         (KeywordActionFamilies.Proliferate, Whole(@"Proliferate\.")),
         (KeywordActionFamilies.Scry, Whole(This + @"scry (?<n>\d+)\.")),
@@ -210,7 +210,22 @@ public sealed class SurveilFamily() : KeywordActionLineFamily(KeywordActionFamil
 
 public sealed class MillFamily() : KeywordActionLineFamily(KeywordActionFamilies.Mill);
 
-public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilies.Fight);
+public sealed class FightFamily() : KeywordActionLineFamily(KeywordActionFamilies.Fight), IAbilitySourceWriter
+{
+    // CR 701.14 — the spell of the line is the typed fight (CR 115.1a: its two targets are the spell's).
+    public override Definitions.SpellDef? DefineSpell(LineReading reading) =>
+        reading is { Family: KeywordActionFamilies.Fight, Self: null, Rest: null } && PrintLine(reading) is not null
+            ? Families.TargetedFightEffectFamily.SpellOf(reading.Parameters.Split(';')[1])
+            : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(Definitions.SpellDef spell, string cardName) =>
+        spell is { Effect: Definitions.EffectDef.Fight { First: 0, Second: 1 } }
+        && Families.TargetedFightEffectFamily.Sources([.. spell.Targets]) is var (mine, theirs)
+            ? AbilitySourceCall.Needing(
+                $"Spell(static targets => targets.Target({mine}).Target({theirs}),\n            new EffectDef.Fight(0, 1))",
+                Families.TargetedFightEffectFamily.SourceNamespaces)
+            : null;
+}
 
 public sealed class InvestigateFamily() : KeywordActionLineFamily(KeywordActionFamilies.Investigate);
 

@@ -42,7 +42,7 @@ line.commander-identity-mana	6
 line.commander-identity-scry-mana	6
 line.commander-lifelink	7
 line.conditional-combat-restriction	3227
-line.conditional-self-static	728
+line.conditional-self-static	763
 line.controlled-creature-entry-explore	6
 line.convoke	6
 line.could-produce-mana	24
@@ -65,6 +65,7 @@ line.fixture-enters-gain-life	30
 line.flash	6
 line.graveyard-return-activation	7
 line.green-creature-flash-permission	8
+line.harmonize-keyword	56
 line.intrinsic-color-protection	121
 line.land-animation	55
 line.land-search-activation	727
@@ -89,11 +90,11 @@ line.self-pt-trade	160
 line.soulshift	65
 line.source-counter-draw	5
 line.spell-cost-reduction	283
-line.static-bonus	2714
+line.static-bonus	2749
 line.static-combat-restriction	272
 line.static-keyword	6
 line.tap-cost-effect	139
 line.tap-for-mana	468
 line.targeted-damage	845
-line.triggered	3302
+line.triggered	3346
 quantity.signed	16
