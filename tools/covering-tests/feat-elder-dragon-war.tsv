@@ -10,3 +10,6 @@ Majik.Core/CardData/Defined/Generated/TheElderDragonWar.cs	Majik.Core.Tests	clas
 Majik.Core/CardText/Families/ChapterLineFamily.cs	Majik.Core.Api.Tests	class	Families.ChapterLineProofTests	-	Project item 348736817: The Elder Dragon War (CR 714)
 Majik.Core/CardText/Families/ReadAheadFamily.cs	Majik.Core.Api.Tests	class	Families.ReadAheadProofTests	-	Project item 348736817: The Elder Dragon War (CR 714)
 Majik.Core/CardText/Families/ChapterFrameFamily.cs	Majik.Core.Api.Tests	class	Families.ChapterLineInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ElderDragonWarForksAndLoreInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/CardData/Sagas/SagaState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ElderDragonWarForksAndLoreInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)
+Majik.Core/Definitions/Frames/ChapterDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ElderDragonWarForksAndLoreInAGameTests	-	Project item 348736817: The Elder Dragon War (CR 714)

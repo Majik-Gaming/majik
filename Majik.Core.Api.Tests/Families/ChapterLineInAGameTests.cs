@@ -80,6 +80,8 @@ public sealed class ChapterLineInAGameTests
         damage.Self.Should().Be("This Saga");
         Family.TryRender(damage).Should().Be(ChapterDamageInAGameTests.Fire);
         Family.TryRender(damage with { Self = null }).Should().BeNull();
+        Grammar.Engine.ReadAbilitySyntax<ChapterDef>(ChapterDamageInAGameTests.Fire, Row(ChapterDamageInAGameTests.Fire), out _)!
+            .PrintedReference.Should().Be("This Saga", "the chapter a card is built with has them too");
 
         var loot = ReadLast(ChapterDiscardInAGameTests.Loot);
         Family.TryRender(loot).Should().Be(ChapterDiscardInAGameTests.Loot);
