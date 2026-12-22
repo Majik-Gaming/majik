@@ -33,6 +33,7 @@ line.bloodthirst	28
 line.bushido	35
 line.cast-from-hand-keyword-grant	8
 line.changeling	10
+line.chapter	88
 line.color-evasion	10
 line.combat-declaration	12
 line.combat-keyword	808
@@ -79,6 +80,7 @@ line.printed-offspring	99
 line.prowess	49
 line.pump-until-end-of-turn	1918
 line.put-counters-on-target	477
+line.read-ahead	5
 line.regenerate-self	187
 line.sacrifice-for-creature-haste	5
 line.sacrifice-source-fixed-draw	196
