@@ -74,7 +74,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Limit is not null || Min != 1 || Max != 1 || Modes.Any(mode => mode.Targets.Count != 0)) return null;
+            if (Limit is not null) return LimitedSourceIn(writer);
+            if (Min != 1 || Max != 1 || Modes.Any(mode => mode.Targets.Count != 0)) return null;
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
             {
@@ -86,7 +87,8 @@ public abstract partial record EffectDef
 
         internal string? TargetedSourceIn(DefinitionSourceWriter writer)
         {
-            if (Limit is not null || Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0)) return null;
+            if (Limit is not null) return LimitedSourceIn(writer);
+            if (Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0)) return null;
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
             {
@@ -96,6 +98,21 @@ public abstract partial record EffectDef
                 sources.Add($"EffectDef.Modal.CreateMode({targets}, {source})");
             }
             return $"new EffectDef.Modal(1, 1, Seq.Of(\n                {string.Join(",\n                ", sources)}))";
+        }
+
+        // A limited modal is written whole, its printed mode words included, or not at all: never without its limit.
+        private string? LimitedSourceIn(DefinitionSourceWriter writer)
+        {
+            if (writer.Condition(Limit!.Condition) is not { } condition) return null;
+            var sources = new List<string>(Modes.Count);
+            foreach (var mode in Modes)
+            {
+                if (mode.Effect.SourceIn(writer) is not { } source
+                    || ModeTargetsSource(mode.Targets, writer) is not { } targets) return null;
+                sources.Add($"new ModeDef({DefinitionLiterals.Literal(mode.Text)}, {targets}, {source})");
+            }
+            return $"new EffectDef.Modal({DefinitionLiterals.Number(Min)}, {DefinitionLiterals.Number(Max)}, Seq.Of(\n                "
+                + $"{string.Join(",\n                ", sources)}), new ModeLimit({condition}, {DefinitionLiterals.Number(Limit.Otherwise)}))";
         }
 
         private static string? ModeTargetsSource(Seq<TargetSpec> targets, DefinitionSourceWriter writer)
