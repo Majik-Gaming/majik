@@ -1,0 +1,5 @@
+Majik.Core/Definitions/Effects/DiscardThenDraw.cs	Majik.Core.Api.Tests	class	Families.DiscardThenDrawSpellInAGameTests	-	mandatory discard, conditional draw and the Omen that prints it
+Majik.Core/CardText/Families/DiscardThenDrawSpellFamily.cs	Majik.Core.Api.Tests	class	Families.DiscardThenDrawSpellInAGameTests	-	the family's per-card games
+Majik.Core/CardText/Families/DiscardThenDrawSpellFamily.cs	Majik.Core.Api.Tests	class	Families.InsetFaceReadingTests	-	the inset line is read and cites one line
+Majik.Core.Api.Tests/Families/FaceCast.cs	Majik.Core.Api.Tests	class	Families.CombatKeywordLinesInAGameTests	-	family plays cast an adventurer card by face
+Majik.Core.Api.Tests/Families/FaceCast.cs	Majik.Core.Api.Tests	class	Families.PumpUntilEndOfTurnProofTests	-	family plays cast an adventurer card by face
