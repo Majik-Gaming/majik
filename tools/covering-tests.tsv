@@ -1,6 +1,8 @@
 # Which tests cover a diff (Majik-Gaming/majik#6171). Read by tools/covering-tests.sh; checked by
 # `python3 scripts/covering-tests.py --self-test`, which CI runs. How to change it: tools/README.md.
 #
+# FROZEN: add no rows to this file. A new row goes in a file of tools/covering-tests/ named for your
+# branch; `tools/covering-tests.sh --move-rows` moves rows you added here. Removing a stale row is fine.
 # One selector per line, tab-separated, LF, blank lines and # lines ignored:
 #   path      @always, or a repo-relative, case-sensitive glob: * and ? within a segment, ** a whole
 #             segment standing for zero or more segments. A diff that has any changed path at all selects every @always row.
@@ -15,8 +17,9 @@
 #
 # @always holds cheap source, syntax, assembly and inventory scans with no game in them.
 # Mixed scan and game classes and focused behaviour are selected by path.
-# A new miss (a head that went red in CI on a test the selection did not name) is added as a row with its pull request
-# and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
+# A new miss (a head that went red in CI on a test the selection did not name) is added as a row, in that folder,
+# with its pull request and a fixture in scripts/covering-tests-fixtures/fixtures.json, in the same pull request.
+#
 #
 # path	project	kind	target	seconds	evidence
 Majik.Bot.Tests/FullGameGate/GateAllowListPolicy.cs	Majik.Bot.Tests	class	FullGameGate.GateProjectDraftStateTests	-	Project draft status and legacy issue precedence
@@ -31,32 +34,6 @@ Majik.Core/Definitions/Frames/EntersTappedDef.cs	Majik.Core.Api.Tests	class	Fami
 Majik.Core/CardText/PrintedLine.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	printed paragraph and mode context
 Majik.Core/CardText/PrintedLines.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	separate printed contexts per face
 Majik.Core/CardText/LineText.cs	Majik.Core.Tests	class	CardText.PrintedParagraphScopeTests	-	unconditional and ambiguous paragraph lookup
-# Discover effect and resolving action (Project 349775503).
-Majik.Core.Api.Tests/Families/DiscoverInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Facade casting, suspended replay and pre-resolution lifecycle
-Majik.Core/Game/CastCheckpoint.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Discover cast permission and reversal use the offered exile object
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	CR 701.57: committed exile, bounded cast, hand fallback and random bottom
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	Compare resolving cast and hand fallback at the printed bound
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Compare casting from committed exile objects
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	Compare the resolving cast and random bottom
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Tests	class	Keywords.CascadeActionTests	-	Shared library ordering stream and exclusive cascade bound
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Use the shared resolving cast permission
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	The typed effect resolves through the shared action
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	The definition frames build their effects
-Majik.Core/CardText/Families/DiscoverEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverEffectReaderTests	-	Canonical numeric syntax, source writing and compound-line refusal
-Majik.Core/CardText/Families/DiscoverEffectFamily.cs	Majik.Core.Api.Tests	class	Families.FamilyProofGuardTests	-	The effect reader supplies no whole-line proof
-Majik.Core.Tests/CardText/Families/DiscoverEffectReaderTests.cs	Majik.Core.Tests	class	CardText.Families.DiscoverEffectReaderTests	-	Fixed-amount effect tests
-Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover record case registration
-Majik.Core.Tests/Definitions/Cases/EffectDefDiscoverCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Discover record equality and constructor constraints
-Majik.Core.Api.Tests/Families/DiscoverEffectInAGameTests.cs	Majik.Core.Api.Tests	class	Families.DiscoverEffectInAGameTests	-	In-game resolution and replacement tests
-Majik.Core/Keywords/DiscoverAction.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Use the exact discovered card and its chosen face in the follow-up
-Majik.Core/Definitions/EffectContext.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Keep the Discover result in its own instruction alongside announced X
-Majik.Core/CardText/Families/DiscoverTreasureSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.DiscoverTreasureSpellWriterTests	-	Round-trip the complete spell and its shared threshold
-Majik.Core/CardData/Defined/Generated/HitTheMotherLode.cs	Majik.Core.Api.Tests	class	Families.DiscoverTreasureSpellInAGameTests	-	Prove the generated spell in real games
-Majik.Core/Definitions/Quantities/DiscoveredManaValueShortfall.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	Verify the Discover quantity record and its bound
-Majik.Core/Definitions/Effects/Discover.cs	Majik.Core.Api.Tests	class	Families.DiscoverInAGameTests	-	Replay from the suspended choice through the complete follow-up
-Majik.Core.Api.Tests/CastPermissionGuardTests.cs	Majik.Core.Api.Tests	class	CastPermissionGuardTests	-	Review the listed resolving cast callers
-
 Majik.Core/CardText/Families/GraveyardCreatureKeywordGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardCreatureKeywordGrantWriterTests	-	owned graveyard grant syntax and generated frame
 Majik.Core/Definitions/Frames/GraveyardCreatureKeywordGrantDef.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	real attacks and tap costs from an owner's graveyard
 Majik.Core/Cards/BattlefieldRegistrations.cs	Majik.Core.Api.Tests	class	Families.GraveyardCreatureKeywordGrantInAGameTests	-	individual graveyard entry and departure, copy and replay
@@ -484,6 +461,11 @@ Majik.Core/CardText/Families/PumpUntilEndOfTurnFamily*.cs	Majik.Core.Api.Tests	c
 Majik.Core/CardText/Families/IndestructibleFamily.cs	Majik.Core.Api.Tests	class	Families.IndestructibleLinesInAGameTests	-	paired and standalone keyword games
 Majik.Core/CardText/Families/IndestructibleFamily.cs	Majik.Core.Api.Tests	class	Families.KeywordLineFamilyGuardTests	-	exact mixed keyword line and unrelated wordings
 Majik.Core/CardData/Defined/Generated/RhonasTheIndomitable.cs	Majik.Core.Api.Tests	class	Families.ConditionalCombatRestrictionInAGameTests	-	the generated definition retains its conditional attack and block rules
+Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	Families.SarkhanBecomeCopyInAGameTests	-	Prove the generated card
+Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	-	Measure the new entry trigger
+Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Measure the optional entry choice
+Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Tests	class	CardData.CostModifierInventoryTests	2.717	#6857: the generated card is in the cost modifier inventory
+Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	Families.SpellCostReductionLinesInAGameTests	-	#6857: its probes enter beside the copy trigger
 Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Core.Api.Tests	class	Families.AttackPermissionThisTurnInAGameTests	-	#6283: the permission in combat and across object changes
 Majik.Core/Definitions/Effects/AttackAsThoughNoDefender.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: bot use of the permission
 Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Bot.Tests	class	Search.IdleActivationTests	-	#6283: binding the source-aware bot predicate
@@ -601,6 +583,7 @@ Majik.Core/CardText/Families/PaidAttackCombatFamily.cs	Majik.Core.Api.Tests	clas
 Majik.Core/Definitions/Effects/PayForAdditionalCombat.cs	Majik.Core.Api.Tests	class	Families.PaidAttackCombatInAGameTests	-	CR 500.8: paid firings untap the current attackers and insert a combat phase
 Majik.Core/Definitions/Effects/PayForAdditionalCombat.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	The live attack trigger offers its optional resolution payment
 Majik.Core/Definitions/Effects/PayForAdditionalCombat.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The typed payment effect has a structural record example
+Majik.Core/Definitions/Effects/BecomeCopyOfTriggeringPermanent.cs	Majik.Core.Api.Tests	class	Families.SarkhanBecomeCopyInAGameTests	-	CR 608.2h, 707.2: the copy, its duration, its forks and its saves
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Tests	class	CardText.FilteredCreatureAttackReaderTests	-	CR 508.3a: only the supported declared subtype phrase is read
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.UtvaraHellkiteInAGameTests	-	CR 508.3a: one firing per qualifying declared attacker
 Majik.Core/CardText/Families/Triggers/ObjectAttacksTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.AtarkaWorldRenderInAGameTests	-	exact declared attacker, countered firing, subtype changes, and stack replay
@@ -653,6 +636,8 @@ Majik.Core/CardText/Families/TriggeredPartitions/EntryPowerDamagePartition.cs	Ma
 Majik.Core/CardText/Families/TriggeredPartitions/InterveningAttackFormPartition.cs	Majik.Core.Api.Tests	class	Families.NogiInAGameTests	-	the discovered attack partition plays its own baseline and scenarios
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeMonarchPartition.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	the resolving entry firing gives its captured controller the crown
 Majik.Core/CardText/Families/TriggeredPartitions/MonarchUpkeepDragonPartition.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	the upkeep firing requires the crown at both times
+Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeCopyPartition.cs	Majik.Core.Tests	class	CardText.EntryBecomeCopyReaderTests	-	Verify the exact wording and exclusive proof partition
+Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeCopyPartition.cs	Majik.Core.Api.Tests	class	Families.SarkhanBecomeCopyInAGameTests	-	Verify the live proof for the complete printed instruction
 Majik.Core/Definitions/Effects/BecomeMonarch.cs	Majik.Core.Api.Tests	class	Families.SkylineDespotInAGameTests	-	crown transfer through entry, copies and replay
 Majik.Core/CardText/Families/BecomeMonarchEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.SkylineDespotReaderTests	-	the printed entry is scoped, typed and rendered back
 Majik.Core/CardText/Families/TriggeredPartitions/DragonEntryReturnPartition.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	the Dragon entry partition proves the return of the exact source
@@ -988,6 +973,8 @@ Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	clas
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RiderManaClassTests	-	keep the preferred mana rider inventory current
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRiderCastInAGameTests	-	committed delays and immediate modifiers use their original timing
+Majik.Core/Mana/ManaUnitSelection.cs	Majik.Core.Api.Tests	class	TreasureManaChoiceInAGameTests	-	CR 601.2h: which floating mana pays, when the Treasure spend differs
+Majik.Core/Mana/ManaUnitSelection.cs	Majik.Core.Tests	class	Mana.TreasureSpendVariesTests	-	the choice test agrees with every paying set of units
 Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	the exact mana spend is classified before later costs are paid
 Majik.Core/Definitions/Frames/ManaRiderDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed mana riders have a structural example
 Majik.Core/Cards/Types/SubtypeNames.cs	Majik.Core.Tests	class	CardData.PrintedSubtypesGuardTests	-	#4373: round-trip every printed subtype in the embedded pool
@@ -1171,6 +1158,7 @@ Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DeckCardBehav
 Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	ResolutionPaymentReachGuardTests	-	The instant reaches the shared resolution payment under facade play
 Majik.Core.Tests/Definitions/Cases/PaidGraveyardReturnCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover the new typed effect's record example
 Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All typed frames rebuild on their actual bearers across waiting and stacked routes
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All registered frame programs preserve their source and active zones
 Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	A graveyard trigger really asks its controller for the resolution payment
 Majik.Core/CardText/Families/PaidGraveyardReturnTriggerFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	The printed optional payment is measured in a live game
@@ -1207,6 +1195,7 @@ Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnaps
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	A selected library permission grants haste at cast publication
 Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Permission choice survives the costs of proposing a qualifying top card
 Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	A resolving reveal permits only its exact chosen library object
+Majik.Core/Game/CastPayment.cs	Majik.Core.Api.Tests	class	TreasureManaChoiceInAGameTests	-	CR 601.2h: which floating mana pays, when the Treasure spend differs
 Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.cs	Majik.Core.Tests	class	CardText.Families.HandCastLibraryRevealWriterTests	-	exact hand-cast reveal and bounded free spell wording
 Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	six discovered proof cells and Sunbirds printed card
 Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	public reveal and mandatory costs on the resolving free cast
@@ -1274,12 +1263,16 @@ Majik.Core.Api.Tests/Families/CombatKeywordLinesInAGameTests.cs	Majik.Core.Api.T
 Majik.Core.Api.Tests/Families/TriggeredPartitions/ParapetThrasherInAGameTests.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	3	#6810: the gameplay proof leaves line zero to the shared characteristics proof
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherInAGameTests	-	Fixed simultaneous damage excludes the captured combat recipient
 Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherInAGameTests	-	One exiled card with ordinary play timing and costs
+Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Effects/Modal.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherReplayTests	-	Replay preserves used modes, target positions and the captured recipient
 Majik.Core/Definitions/Effects/Modal.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	3	#6810: announce typed modes with real targets before testing fork selection
 Majik.Core.Api.Tests/Families/EtaliFreeCastsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Ordered casts from this exile event, including departure and replay
 Majik.Core.Api.Tests/Families/TriggeredPartitions/AttackExileEachFreeCastsGame.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Discovered attack trigger proof and its mutations
 Majik.Core.Tests/Definitions/Cases/EffectDefExileTopOfEachLibraryAndCastSpellsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discovery of the simultaneous exile and cast effect record
 Majik.Core/CardText/Families/TriggeredPartitions/AttackExileEachFreeCastsPartition.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Admits the complete self-attack trigger
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.SelfEntryOrAttackExileCountPartitionTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Tests	class	CardText.Families.StillExiledReaderTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Simultaneous exile and immediate casts from the committed objects
 Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Exact whole effect and generated trigger rule
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
@@ -1317,6 +1310,7 @@ Majik.Core.Api.Tests/Families/GoldlustTriadInAGameTests.cs	Majik.Core.Api.Tests	
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	CR 513.2 and 603.7c: return the tracked object at the next actual end step
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	NextEndStepCommandReturnVisibilityTests	-	Use the existing stack and public command-zone views
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	CR 513.2 and 603.7c: replay the exact return after accepting an entry offer
+Majik.Core/Primitives/YourNextEndStep.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	CR 400.7 and 903.3: keep an exact owned commander through entry and return
 Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	Replay the suspended command-zone choice and its delayed return
 Majik.Core/CardText/Families/TriggeredPartitions/OwnedCommanderEntryPartition.cs	Majik.Core.Tests	class	CardText.OwnedCommanderEntryReaderTests	-	Verify the exact entry and return wording and exclusive proof partition

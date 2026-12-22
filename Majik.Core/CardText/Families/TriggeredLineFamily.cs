@@ -448,7 +448,10 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     // The line with the source's words as the mark, and those words; null when the line has two ways of naming it.
     private static (string Line, string? Self)? Canonical(string printed, CardEntity card)
     {
-        var line = SelfReference.Normalise(printed, card);
+        // CR 707.9: the name a copy exception states is a value, not a second way of naming the source.
+        var stated = printed.IndexOf("its name is ", StringComparison.Ordinal);
+        var line = stated < 0 ? SelfReference.Normalise(printed, card)
+            : SelfReference.Normalise(printed[..stated], card) + printed[stated..];
         var at = line.IndexOf(SelfReference.Mark, StringComparison.Ordinal);
         if (at < 0) return line == printed ? (line, null) : null;
 

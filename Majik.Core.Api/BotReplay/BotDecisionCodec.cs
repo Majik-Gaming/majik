@@ -119,7 +119,7 @@ public static partial class BotDecisionCodec
         if (answer.Plan is not { } plan) return new ManaSourcesPayload(Array.Empty<Guid>(), answer.IsCancelled);
         var recordedUnits = plan.Assignments.Select(a => new RecordedUnit(CostSymbol.Of(a.Unit.Color).ToString(),
             a.Unit.Source.CardId, a.Unit.Source.Incarnation, a.Unit.Restriction is not null, a.Unit.Rider is not null,
-            a.Pays.ToString()) { Snow = a.Unit.Snow }).ToImmutableArray();
+            a.Pays.ToString()) { Snow = a.Unit.Snow, Treasure = a.Unit.Treasure }).ToImmutableArray();
         var recordedActivations = plan.Activations.Select(a => new RecordedActivation(a.Source.CardId, a.Source.Incarnation, a.Ability)
             { Output = a.Output }).ToArray();
         if (request is not null && (!recordedUnits.IsEmpty || recordedActivations.Length > 0)
@@ -159,6 +159,7 @@ public static partial class BotDecisionCodec
                 if (position < 0) return null;
                 var index = remaining[position];
                 if (remaining.Any(other => pool.Units[other] != assignment.Unit && pool.Units[other].Snow == assignment.Unit.Snow
+                    && pool.Units[other].Treasure == assignment.Unit.Treasure
                     && NamesUnit(located[i], pool.Units[other]) && assignment.Pays.IsPaidBy(pool.Units[other])
                     && pool.Units[other].CanSpendOn(request!.Cost.Spend)))
                     located[i] = located[i] with { PoolIndex = index };
@@ -178,7 +179,8 @@ public static partial class BotDecisionCodec
             var position = remaining.FindLastIndex(index => prefix.Units[index] == unit);
             var index = remaining[position];
             inputs.Add(new RecordedManaInput(index, unit.Color, unit.Source.CardId, unit.Source.Incarnation,
-                unit.Restriction is not null, unit.Rider is not null, unit.Snow, unit.Lasts));
+                unit.Restriction is not null, unit.Rider is not null, unit.Snow, unit.Lasts)
+                { Treasure = unit.Treasure });
             remaining.RemoveAt(position);
         }
         return inputs;
@@ -341,7 +343,7 @@ public static partial class BotDecisionCodec
                 if (input.PoolIndex < 0 || input.PoolIndex >= prefix.Total || !used.Add(input.PoolIndex)) return false;
                 var unit = prefix.Units[input.PoolIndex];
                 if (unit.Color != input.Color || unit.Source != new ObjectRef(input.SourceId, input.Incarnation)
-                    || unit.Lasts != input.Lasts || unit.Snow != input.Snow
+                    || unit.Lasts != input.Lasts || unit.Snow != input.Snow || (input.Treasure && !unit.Treasure)
                     || (unit.Restriction is not null) != input.Restricted || (unit.Rider is not null) != input.Rider)
                     return false;
                 chosen.Add(unit);
@@ -357,12 +359,14 @@ public static partial class BotDecisionCodec
             for (var i = 0; i < recorded.Units.Count; i++)
             {
                 var expected = recorded.Units[i];
-                // Prefer matching snow status. Earlier logs did not record it.
+                // Prefer matching snow and Treasure status. Earlier logs did not record them.
                 var candidates = remaining.Where(index => NamesUnit(expected, pool.Units[index])
                     && symbols[i].IsPaidBy(pool.Units[index]) && pool.Units[index].CanSpendOn(request.Cost.Spend));
                 var at = expected.PoolIndex is { } exact
-                    ? candidates.FirstOrDefault(index => index == exact && pool.Units[index].Snow == expected.Snow, -1)
-                    : candidates.OrderByDescending(index => pool.Units[index].Snow == expected.Snow).FirstOrDefault(-1);
+                    ? candidates.FirstOrDefault(index => index == exact && pool.Units[index].Snow == expected.Snow
+                        && (!expected.Treasure || pool.Units[index].Treasure), -1)
+                    : candidates.OrderByDescending(index => pool.Units[index].Snow == expected.Snow)
+                        .ThenByDescending(index => pool.Units[index].Treasure == expected.Treasure).FirstOrDefault(-1);
                 if (at < 0) return null;
                 remaining.Remove(at);
                 selected.Add(new UnitAssignment(pool.Units[at], symbols[i]));

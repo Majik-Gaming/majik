@@ -36,6 +36,9 @@
         "null",
         "string"
       ]
+    },
+    "treasure": {
+      "type": "boolean"
     }
   },
   "required": [

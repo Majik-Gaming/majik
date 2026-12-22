@@ -179,6 +179,7 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
         var source = table.Put(name);
         var you = table.You;
         source.Controller.Should().BeSameAs(you);
+        OtherLines.DeclineUnscriptedCopyOffer(game, (Permanent)source);
 
         if (variant == Variant.SourceLeaves)
         {

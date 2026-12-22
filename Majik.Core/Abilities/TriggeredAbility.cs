@@ -1427,6 +1427,17 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 Question = first.Length == 0 || second.Length == 0 ? offered.Question : $"Have {first} fight {second}?",
             };
         }
+        // CR 400.7, 608.2d: a source that is no longer that permanent cannot become anything.
+        if (program.Frame.OptionalEntryCopy is not null)
+        {
+            if (Source is not Permanent copier || !context.SourceIsStillThatPermanent(copier)
+                || TriggeringObject is not { } entered) return null;
+            // CR 608.2h: the offer names the object that would be copied, as it last existed if it has left.
+            var name = (ObjectViews.Of(entered.Card, entered.Object) is ObjectSnapshot last
+                ? last.Names : CardNames.Current(entered.Card)).Display;
+            return name.Length == 0 ? offered
+                : offered with { Question = $"Have {CardNames.Current(copier).Display} become a copy of {name}?" };
+        }
         if (program.Frame.OptionalCastCounters is not { } put) return offered;
 
         // CR 400.7, 608.2d: a departed object or a prohibition makes the choice impossible.

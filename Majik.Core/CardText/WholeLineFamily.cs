@@ -55,6 +55,12 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     protected virtual bool ReadsAnchoredChoices => false;
 
+    /// <summary>CR 715.2b, 720.2b — whether a line of one face of an adventurer card is read against that face
+    /// alone, as the line of a one-face card. A family opts in with its own proof.</summary>
+    protected virtual bool ReadsInsetFaces => false;
+
+    internal bool ReadsFacesAlone => ReadsInsetFaces;
+
     private bool ReadsScope(PrintedLine printed) => LineText.IsUnconditional(printed)
         || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed)
         || ReadsAnchoredChoices && LineText.IsUnconditionalAnchoredChoice(printed);
@@ -106,13 +112,20 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     {
         if (card is null) return ReadLine(text, null);
         return LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs, ReadsAnchoredChoices) is { } printed
-            ? ReadPrintedLine(printed, card, text) : null;
+            ? ReadOwned(printed, card, text) : null;
     }
 
     /// <summary>Read an occurrence supplied by <see cref="PrintedLines.Of"/> for the specified card.</summary>
     internal LineReading? Read(CardEntity card, PrintedLine printed) =>
         PrintedLines.Contains(card, printed) && ReadsScope(printed)
-            ? ReadPrintedLine(printed, card, printed.RecordText) : null;
+            ? ReadOwned(printed, card, printed.RecordText) : null;
+
+    private LineReading? ReadOwned(PrintedLine printed, CardEntity card, string text)
+    {
+        if (!ReadsInsetFaces || LineText.AdventurerLine(card, printed) is not var (face, own))
+            return ReadPrintedLine(printed, card, text);
+        return ReadsScope(own) ? ReadPrintedLine(own, face, own.Text) : null;
+    }
 
     protected virtual LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
         ReadLine(text, card);

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sarkhan, Soul Aflame	hash	a6390b8f808f1777	
+Sarkhan, Soul Aflame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Legendary Creature — Human Shaman 2/4
+Sarkhan, Soul Aflame	1	family:spell-cost-reduction(1;Dragon)	Dragon spells you cast cost {1} less to cast.
+Sarkhan, Soul Aflame	2	family:triggered(entry-become-copy;Whenever a Dragon you control enters^ you may have ~ become a copy of it until end of turn^ except its name is Sarkhan^ Soul Aflame and it's legendary in addition to its other types.)	Whenever a Dragon you control enters, you may have Sarkhan become a copy of it until end of turn, except its name is Sarkhan, Soul Aflame and it's legendary in addition to its other types.

@@ -431,7 +431,9 @@ def self_test():
         attributed = {line.split()[0] for line in f if "merge=majik-rows" in line.split()[1:]}
     listed = {pattern for pattern, _, _ in TABLES}
     assert attributed == listed, f".gitattributes and TABLES differ: {sorted(attributed ^ listed)}"
-    missing = sorted(pattern for pattern in listed if not glob.glob(os.path.join(root, pattern)))
+    # A folder that takes one file for each branch (its README.md says so) may hold none.
+    missing = sorted(pattern for pattern in listed if not glob.glob(os.path.join(root, pattern))
+                     and not os.path.isfile(os.path.join(root, os.path.dirname(pattern), "README.md")))
     assert not missing, f"no such table: {missing}"
     print("merge-rows: self-test passed")
     return 0

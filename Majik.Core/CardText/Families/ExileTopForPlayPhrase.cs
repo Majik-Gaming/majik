@@ -41,9 +41,11 @@ internal static class ExileTopForPlayPhrase
         return index < 0 ? null : QuantityDef.Of(index + 2);
     }
 
-    /// <summary>The phrase of a node, or null for a count this does not spell.</summary>
+    /// <summary>The phrase of a node, or null for a count this does not spell or a node with a later sentence about the
+    /// cards, which its frame writes.</summary>
     internal static string? Print(EffectDef.ExileTopForPlay node)
     {
+        if (node.StillExiled is not null) return null;
         var one = node.Count is QuantityDef.Fixed { Value: 1 };
         var number = node.Count is QuantityDef.Fixed { Value: var n } ? n : 0;
         var cards = one ? "card"
