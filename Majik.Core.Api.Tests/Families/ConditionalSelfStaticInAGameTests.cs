@@ -488,7 +488,7 @@ public sealed class ConditionalSelfStaticInAGameTests
 
     [Theory]
     [InlineData("two quotes")]
-    [InlineData("a group")]
+    [InlineData("a group that reads abilities")]
     [InlineData("reads power")]
     public void TheGateStillRefuses(string shape)
     {
@@ -497,7 +497,7 @@ public sealed class ConditionalSelfStaticInAGameTests
         var (affects, added) = shape switch
         {
             "two quotes" => (Selector.SourceMatching(ObjectFilter.YouControlYourCommander), new AbilityDef[] { draws, draws }),
-            "a group" => (Selector.Permanents(ObjectFilter.YouControl), [draws]),
+            "a group that reads abilities" => (Selector.Permanents(ObjectFilter.YouControl & ObjectFilter.HasKeyword("Flying")), [draws]),
             _ => (Selector.SourceMatching(ObjectFilter.PowerAtLeast(4)), [draws]),
         };
         var definition = CardDefinition.Creature("Fixture Lieutenant", "{4}", 3, 5).WithAbility(new AbilityDef.Static(
