@@ -50,6 +50,7 @@ echo "$project" >scripts/gen/gen.csproj
 echo 'namespace Gen; public static class Shared { public static int Three => 3; }' >scripts/gen/Shared.cs
 sed -i 's#</ItemGroup>#<Compile Include="../scripts/gen/Shared.cs" /></ItemGroup>#' App/App.csproj
 git init -q
+git config core.autocrlf false
 git add -A
 git -c user.name=test -c user.email=test@example.invalid commit -q -m base
 git update-ref refs/remotes/origin/main HEAD
