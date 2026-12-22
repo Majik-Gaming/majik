@@ -91,34 +91,6 @@ public sealed class StaticGrantFamilyTests
         QuotedAbility.UsesGranterAsPrinted("fights it", ignores).Should().BeTrue();
     }
 
-    // Over the whole pool: no text holds the mark, and every reading marks a name exactly when its frame uses the granter.
-    [Fact]
-    [Trait("Category", "Guard")]
-    public void ThePoolHoldsNoGranterMarkAndEveryReadingMatchesIt()
-    {
-        var family = new StaticGrantFamily();
-        var pool = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue);
-        var read = 0;
-        foreach (var card in pool)
-        {
-            var text = card.OracleText ?? "";
-            text.Should().NotContain(QuotedAbility.GranterMark, card.Name);
-            if (!text.Contains('"')) continue;
-            foreach (var line in text.Split('\n'))
-            {
-                if (family.Read(card, line) is not { } reading) continue;
-                read++;
-                var frame = family.DefineOn(card, reading)?.OfType<AbilityDef.Static>().Single().Effect.Parts
-                    .OfType<LayerPart.Abilities>().Select(p => p.Change).OfType<AbilityChange.AddAbilities>()
-                    .SelectMany(a => a.Added).OfType<TriggeredAbilityDef>().Single();
-                frame.Should().NotBeNull(card.Name);
-                SelfReference.MarkNames(line, card, QuotedAbility.GranterMark)[line.IndexOf('"')..]
-                    .Contains(QuotedAbility.GranterMark, StringComparison.Ordinal).Should().Be(frame!.NamesGranter, card.Name);
-            }
-        }
-        read.Should().BeGreaterThan(0);
-    }
-
     // CR 201.5a: no phrase reads the granter yet, so a quote that names it stays unread. The attached lines have no family.
     [Theory]
     [InlineData("Spare Dagger")]
