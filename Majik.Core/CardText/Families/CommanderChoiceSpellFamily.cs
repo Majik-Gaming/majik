@@ -30,6 +30,24 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
 
     private static readonly ModeLimit Limit = new(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 1);
 
+    private static readonly EffectDef.PlayersDraw Draw = new(new Drawers.Target(0),
+        new QuantityDef.InView(Quantity.GreatestManaValue(Selector.Permanents(ObjectFilter.YouControl))));
+
+    private static TargetSpec AnyPermanent =>
+        TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()));
+
+    /// <summary>The printed words of a mode this family reads, from its typed targets and effect, or null. A modal's prompt
+    /// is derived from them, so a generated definition holds no rules text.</summary>
+    internal static string? PrintMode(Seq<TargetSpec> targets, EffectDef effect)
+    {
+        if (targets is not [var target]) return null;
+        if (effect is EffectDef.PlayersDraw draw)
+            return draw == Draw && target == TargetSpec.Player() ? DrawWords : null;
+        return effect is EffectDef.CreateTokenCopy { Of: { Slot: 0, Distributive: false, JoinedSource: null }, Except: { Name: null } except }
+            && target == AnyPermanent && CopyExceptionPhrase.Write(except, OwnName) is { } words
+            ? $"{CopyWords}{words}." : null;
+    }
+
     public CommanderChoiceSpellFamily() : base(FamilyName, "CR 113.3a", "CR 601.2b", "CR 700.2", "CR 903.3", "CR 608.2b",
         "CR 608.2c", "CR 608.2h", "CR 707.9b", "CR 111.2", "CR 109.5", "CR 202.3", "CR 121.2")
     {
@@ -68,18 +86,10 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
 
     private static ModeDef? ModeOf(string parameter)
     {
-        if (parameter == DrawMode)
-        {
-            return new ModeDef(DrawWords, Seq.Of(TargetSpec.Player()), new EffectDef.PlayersDraw(
-                new Drawers.Target(0), new QuantityDef.InView(Quantity.GreatestManaValue(
-                    Selector.Permanents(ObjectFilter.YouControl)))));
-        }
-
-        if (!parameter.StartsWith(CopyMode, StringComparison.Ordinal)) return null;
-        var words = parameter[CopyMode.Length..];
-        if (Exceptions(words) is not { } except) return null;
-        var target = TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()));
-        return new ModeDef($"{CopyWords}{words}.", Seq.Of(target),
+        if (parameter == DrawMode) return EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Player()), Draw);
+        if (!parameter.StartsWith(CopyMode, StringComparison.Ordinal)
+            || Exceptions(parameter[CopyMode.Length..]) is not { } except) return null;
+        return EffectDef.Modal.CreateMode(Seq.Of(AnyPermanent),
             new EffectDef.CreateTokenCopy(new Affected.Target(0), except));
     }
 
@@ -101,13 +111,10 @@ public sealed class CommanderChoiceSpellFamily : WholeLineFamily, IAbilitySource
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {
         if (spell is not { Targets.Count: 0, Effect: EffectDef.Modal { Limit: not null } modal }
-            || !modal.Modes.All(mode => IsMine(mode))) return null;
+            || !modal.Modes.All(mode => PrintMode(mode.Targets, mode.Effect) is not null)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         return modal.TargetedSourceIn(writer) is { } source
             ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source})", [.. writer.Namespaces])
             : null;
-
-        static bool IsMine(ModeDef mode) =>
-            mode.Text == DrawWords || mode.Text.StartsWith(CopyWords, StringComparison.Ordinal);
     }
 }

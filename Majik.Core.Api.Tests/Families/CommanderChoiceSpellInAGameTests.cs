@@ -8,6 +8,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Costs;
 using Majik.Core.CardText.Families;
 using Majik.Core.Counters;
 using Majik.Core.Effects;
@@ -428,6 +429,49 @@ public sealed class CommanderChoiceSpellInAGameTests
 
         Held(game.Bob).Should().Be(1);
         game.Bob.HasLost.Should().BeTrue();
+    }
+
+    [Fact]
+    [Validates(Will, 1, 2)]
+    public async Task ADrawReplacementAppliesToEachCard()
+    {
+        using var game = Game();
+        Put(game, game.Alice, "Loxodon Warhammer");
+        var imp = game.Place(game.Alice, "Stinkweed Imp", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueYesNo(true);
+        var library = game.Alice.Zones.Library.Count;
+
+        await Play(game, [Draw], game.Alice);
+
+        // The first of the three draws is dredged (CR 702.52a, 121.6b); the other two are made.
+        imp.Zone.Should().Be(ZoneType.Hand);
+        Held(game.Alice).Should().Be(3);
+        game.Alice.Zones.Library.Count.Should().Be(library - 5 - 2);
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [Validates(Will, 1, 2)]
+    public async Task AnotherPlayersCard_ItsCasterIsAskedAboutTheirCommanderAndCountsTheirPermanents(bool casterHasTheCommander)
+    {
+        using var game = Game();
+        ControlCommander(game, casterHasTheCommander ? game.Alice : game.Bob);
+        Put(game, game.Alice, "Loxodon Warhammer");
+        var spell = game.Place(game.Bob, Will, ZoneType.Exile);
+        spell.GrantRuntimeExileCast(game.Alice, PermittedCastPrice.WithoutPayingItsManaCost);
+        if (casterHasTheCommander) game.Script(game.Alice).QueueModes(Draw);
+        else game.Script(game.Alice).QueueMode(Draw);
+        game.Script(game.Alice).QueueTargets([game.Alice]);
+        game.SetTurn(game.Alice);
+        var way = PlayPermissions.Casts(game.Alice, game.Players, game.Alice, game.Context().TurnNumber)
+            .Single(permitted => permitted.Card == spell).Cost;
+
+        var cast = await game.ActAsync(game.Alice, new PriorityAction.CastSpell(spell, [], AlternativeCost: way));
+        cast.Should().BeTrue(string.Join("; ", game.Script(game.Alice).ActionsReversed));
+        await game.ResolveAsync();
+
+        Held(game.Alice).Should().Be(3);
     }
 
     // ---- targets that go ----

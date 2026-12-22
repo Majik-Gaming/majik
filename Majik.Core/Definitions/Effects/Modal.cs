@@ -66,6 +66,7 @@ public abstract partial record EffectDef
             if (targets is [var target] && effect is Destroy
                 { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, CantBeRegenerated: false })
                 return $"Destroy {target.Description}.";
+            if (CommanderChoiceSpellFamily.PrintMode(targets, effect) is { } printed) return printed;
 
             var renderer = Grammar.Engine.Start();
             renderer.UseTargets(targets);
@@ -74,7 +75,8 @@ public abstract partial record EffectDef
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            if (Limit is not null) return LimitedSourceIn(writer);
+            // A limited modal is written by the targeted form, targets or none: never without its limit.
+            if (Limit is not null) return TargetedSourceIn(writer);
             if (Min != 1 || Max != 1 || Modes.Any(mode => mode.Targets.Count != 0)) return null;
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
@@ -87,8 +89,13 @@ public abstract partial record EffectDef
 
         internal string? TargetedSourceIn(DefinitionSourceWriter writer)
         {
-            if (Limit is not null) return LimitedSourceIn(writer);
-            if (Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0)) return null;
+            if (Limit is null && (Min != 1 || Max != 1 || Modes.All(mode => mode.Targets.Count == 0))) return null;
+            var limit = "";
+            if (Limit is not null)
+            {
+                if (writer.Condition(Limit.Condition) is not { } condition) return null;
+                limit = $", new ModeLimit({condition}, {DefinitionLiterals.Number(Limit.Otherwise)})";
+            }
             var sources = new List<string>(Modes.Count);
             foreach (var mode in Modes)
             {
@@ -97,22 +104,7 @@ public abstract partial record EffectDef
                     || mode.Text != ModeText(mode.Targets, mode.Effect)) return null;
                 sources.Add($"EffectDef.Modal.CreateMode({targets}, {source})");
             }
-            return $"new EffectDef.Modal(1, 1, Seq.Of(\n                {string.Join(",\n                ", sources)}))";
-        }
-
-        // A limited modal is written whole, its printed mode words included, or not at all: never without its limit.
-        private string? LimitedSourceIn(DefinitionSourceWriter writer)
-        {
-            if (writer.Condition(Limit!.Condition) is not { } condition) return null;
-            var sources = new List<string>(Modes.Count);
-            foreach (var mode in Modes)
-            {
-                if (mode.Effect.SourceIn(writer) is not { } source
-                    || ModeTargetsSource(mode.Targets, writer) is not { } targets) return null;
-                sources.Add($"new ModeDef({DefinitionLiterals.Literal(mode.Text)}, {targets}, {source})");
-            }
-            return $"new EffectDef.Modal({DefinitionLiterals.Number(Min)}, {DefinitionLiterals.Number(Max)}, Seq.Of(\n                "
-                + $"{string.Join(",\n                ", sources)}), new ModeLimit({condition}, {DefinitionLiterals.Number(Limit.Otherwise)}))";
+            return $"new EffectDef.Modal({DefinitionLiterals.Number(Min)}, {DefinitionLiterals.Number(Max)}, Seq.Of(\n                {string.Join(",\n                ", sources)}){limit})";
         }
 
         private static string? ModeTargetsSource(Seq<TargetSpec> targets, DefinitionSourceWriter writer)

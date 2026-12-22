@@ -14,6 +14,6 @@ public static partial class WillOfTheTemur
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{5}{U}")
         .Spell(static _ => { }, new EffectDef.Modal(1, 2, Seq.Of(
-                new ModeDef("Create a token that's a copy of target permanent, except it's a 4/4 Dragon creature with flying in addition to its other types.", Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()))), new EffectDef.CreateTokenCopy(new Affected.Target(0), new CopyExceptionsDef(PowerToughness: (4, 4), AddTypes: Seq.Of(CardType.Creature), AddSubtypes: Seq.Of(CardSubtype.Dragon), AddKeywords: Seq.Of("Flying")))),
-                new ModeDef("Target player draws cards equal to the greatest mana value among permanents you control.", Seq.Of(TargetSpec.Player()), new EffectDef.PlayersDraw(new Drawers.Target(0), new QuantityDef.InView(Quantity.GreatestManaValue(Selector.Permanents(ObjectFilter.YouControl)))))), new ModeLimit(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 1)));
+                EffectDef.Modal.CreateMode(Seq.Of(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents(ObjectFilter.Any), 1, 1, new TargetRules()))), new EffectDef.CreateTokenCopy(new Affected.Target(0), new CopyExceptionsDef(PowerToughness: (4, 4), AddTypes: Seq.Of(CardType.Creature), AddSubtypes: Seq.Of(CardSubtype.Dragon), AddKeywords: Seq.Of("Flying")))),
+                EffectDef.Modal.CreateMode(Seq.Of(TargetSpec.Player()), new EffectDef.PlayersDraw(new Drawers.Target(0), new QuantityDef.InView(Quantity.GreatestManaValue(Selector.Permanents(ObjectFilter.YouControl)))))), new ModeLimit(new ConditionDef.YouControl(new ObjectFilter.IsCommander()), 1)));
 }
