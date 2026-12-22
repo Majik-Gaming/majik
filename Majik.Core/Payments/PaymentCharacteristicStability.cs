@@ -42,11 +42,7 @@ internal static class PaymentCharacteristicStability
             var anchor = (effect as IDefinedEffect)?.Anchor ?? effect.Source;
             var source = (effect as StaticAbilityEffect)?.StaticSource ?? anchor;
             var legacyRead = effect.PaymentRead;
-            var grant = DefinedEffects.GrantOf(effect);
-            var opaque = legacyRead is null && (effect is not IDefinedEffect && effect.PaymentDefinition is null
-                || effect is DefinedStaticEffect { SelfGrant: not null })
-                || grant is { HasOpaquePaymentInputs: true } && (legacyRead is null
-                    || grant is { ZoneMembershipInputs: false } && (grant.BuiltFrom is not null || grant.Candidates is not null));
+            var opaque = HasOpaqueInputs(effect);
             var leaves = Departs(source) || Departs(effect.PaymentRecipient)
                 || effect.RequiredAbility is { } required && Departs(required.Card)
                 || hasDepartures && effect.TrackedCards.Any(Departs);
@@ -312,7 +308,17 @@ internal static class PaymentCharacteristicStability
             | (toughness == 0 ? CharacteristicSet.None : CharacteristicSet.Toughness);
     }
 
-    private static bool CouldApply(ContinuousEffect effect, IReadOnlySet<ICard>? departures)
+    /// <summary>Whether some of what <paramref name="effect"/> reads is known only to its own code.</summary>
+    internal static bool HasOpaqueInputs(ContinuousEffect effect)
+    {
+        var grant = DefinedEffects.GrantOf(effect);
+        return effect.PaymentRead is null && (effect is not IDefinedEffect && effect.PaymentDefinition is null
+                || effect is DefinedStaticEffect { SelfGrant: not null })
+            || grant is { HasOpaquePaymentInputs: true } && (effect.PaymentRead is null
+                || grant is { ZoneMembershipInputs: false } && (grant.BuiltFrom is not null || grant.Candidates is not null));
+    }
+
+    internal static bool CouldApply(ContinuousEffect effect, IReadOnlySet<ICard>? departures)
     {
         if (!effect.ChangesCharacteristics && effect is not IDefinedEffect) return false;
         return effect is StaticAbilityEffect { StaticSource: { } source } stat
@@ -320,7 +326,7 @@ internal static class PaymentCharacteristicStability
             : !effect.HasEnded();
     }
 
-    private static IEnumerable<AbilityDef.Static> StaticAbilitiesOf(LayerPart part) => part switch
+    internal static IEnumerable<AbilityDef.Static> StaticAbilitiesOf(LayerPart part) => part switch
     {
         LayerPart.Abilities { Change: AbilityChange.AddAbilities add } => add.Added.OfType<AbilityDef.Static>(),
         LayerPart.Copy copy => copy.Spec.Values.Abilities.Select(ability => ability.Def).OfType<AbilityDef.Static>(),
