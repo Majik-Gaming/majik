@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
@@ -321,10 +320,8 @@ public sealed class WatchedDeathCornersInAGameTests(ITestOutputHelper output)
         for (var i = 0; i < listeners; i++) Put(game, game.Alice, Wake);
         var creatures = Enumerable.Range(0, 100).Select(_ => Put(game, game.Bob)).ToArray();
         var bytes = GC.GetAllocatedBytesForCurrentThread();
-        var clock = Stopwatch.StartNew();
         Kill(game, creatures);
-        output.WriteLine($"{listeners} listeners: {clock.Elapsed.TotalMilliseconds:F1} ms, "
-            + $"{(GC.GetAllocatedBytesForCurrentThread() - bytes) / 1024} KiB");
+        output.WriteLine($"{listeners} listeners: {(GC.GetAllocatedBytesForCurrentThread() - bytes) / 1024} KiB");
         Waiting(game).Should().Be(100 * listeners);
     }
 }

@@ -94,6 +94,14 @@ internal static partial class TriggeredLineGames
         return card;
     }
 
+    /// <summary>A creature on a mixed board whose death the words name; the source stays.</summary>
+    internal static Permanent ANamedVictim(TestGame game, TriggeredWords words, Player you, Permanent source)
+    {
+        foreach (var player in game.Players)
+            for (var i = 0; i < 10; i++) game.Place(player, Land, ZoneType.Library);
+        return Victims(game, words, you).First(victim => DiesNamed(words.Trigger, victim, source, you));
+    }
+
     /// <summary>Each victim dies in turn and then the source; the ability resolves after each death the words name, and no
     /// other death changes anything.</summary>
     public static async Task PlayDeaths(TestGame game, Player you, TriggeredWords words, Permanent source)

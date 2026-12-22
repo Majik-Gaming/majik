@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -8,6 +9,8 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Simulation;
+using Majik.Core.Players;
+using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
 using Xunit.Abstractions;
@@ -61,6 +64,73 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     public Task AThirdSeatsDeathsAreAskedTheSameWords() =>
         new TriggeredLineProof().Sweep(Partition, Variant.ThreeSeats, TriggeredLineProofTests.Plays, output);
 
+    // CR 113.7a, 603.10a: the ability is on the stack without its source; what it does to a player still happens.
+    [Fact]
+    [ProvesFamily(Family, Scenario.LastKnownInformation, Partition = Partition)]
+    public async Task TheSourceLeavesWithTheFiringWaiting()
+    {
+        foreach (var reading in PoolReadings())
+        {
+            using var game = Table.New(deck: ScenarioKit.Library);
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+            var you = Table.Of(game).You;
+            var source = Source(game, you, words, TriggeredLineFamily.Frame(reading));
+            var victim = TriggeredLineGames.ANamedVictim(game, words, you, source);
+            if (words.Optional) game.Script(you).QueueYesNo(true);
+            DiesDrawProof.Kill(game, victim);
+            game.Services.Triggers.PendingCount.Should().Be(1, reading.Parameters);
+            game.Leave(source, ZoneType.Exile);
+            var (hand, life) = (you.Zones.Hand.GetCards().Count(), you.LifeTotal);
+
+            await game.ResolveAsync();
+
+            you.Zones.Hand.GetCards().Count().Should().Be(hand + words.Draws, reading.Parameters);
+            you.LifeTotal.Should().Be(life + words.Gains, reading.Parameters);
+            source.Zone.Should().Be(ZoneType.Exile, reading.Parameters);
+        }
+    }
+
+    // CR 614.6, 700.4: exiled instead, it never dies.
+    [Fact]
+    [ProvesFamily(Family, Scenario.Replacement, Partition = Partition)]
+    public async Task AGraveyardReplacedByExileTriggersNothing()
+    {
+        foreach (var reading in PoolReadings())
+        {
+            using var game = Table.New(deck: ScenarioKit.Library);
+            var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
+            var you = Table.Of(game).You;
+            var source = Source(game, you, words, TriggeredLineFamily.Frame(reading));
+            var victim = TriggeredLineGames.ANamedVictim(game, words, you, source);
+            await ScenarioKit.PutReplacement(game, game.Bob, ScenarioKit.GraveyardReplacement);
+
+            DiesDrawProof.Kill(game, victim);
+
+            victim.Zone.Should().NotBe(ZoneType.Graveyard, reading.Parameters);
+            game.Services.Triggers.PendingCount.Should().Be(0, reading.Parameters);
+        }
+    }
+
+    private static LineReading[] PoolReadings()
+    {
+        var proof = new TriggeredLineProof();
+        var readings = proof.PoolReadings.Where(reading => proof.PartitionOf(reading) == Partition).ToArray();
+        readings.Should().NotBeEmpty();
+        return readings;
+    }
+
+    /// <summary>A card of the test's own carrying the reading: it has the types the words name, so that "a" would catch it.</summary>
+    private static Permanent Source(TestGame game, Player owner, TriggeredWords words, TriggeredAbilityDef? frame)
+    {
+        var definition = CardDefinition.Creature("Fixture Source", "", 3, 8);
+        var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")
+            .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)
+            .OfType<CardSubtype>().ToArray();
+        if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
+        if (frame is not null) definition.WithAbility(frame);
+        return (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
+    }
+
     private sealed class WatchedEventGame : TriggeredPartitionGame
     {
         internal override string Id => Partition;
@@ -68,14 +138,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame)
         {
             var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
-            var definition = CardDefinition.Creature("Fixture Source", "", 3, 8);
-            // The source is what "another" leaves out: it has the types the words name, so that "a" would catch it.
-            var subtypes = Regex.Matches(words.Trigger, @"\b[A-Z]\w+\b")
-                .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)
-                .OfType<CardSubtype>().ToArray();
-            if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
-            if (frame is not null) definition.WithAbility(frame);
-            var source = (Permanent)game.Place(game.Alice, (Card)DefinitionBuild.Build(definition.Build(), game.Alice));
+            var source = Source(game, game.Alice, words, frame);
             return TriggeredLineGames.PlayDeaths(game, game.Alice, words, source);
         }
 

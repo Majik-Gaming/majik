@@ -41,14 +41,11 @@ public abstract partial record TriggerDef
     {
         internal override string Words => CardText.Families.ObjectLeavesWords.Of(this) ?? "an object leaves the battlefield";
 
-        internal override ITriggerCondition Bind(ICard source, Player builtFor)
-        {
-            var perObject = Triggers.OnLeavesBattlefield((move, ability) => Matches(move, ability, builtFor));
-            return OneOrMore ? new BatchedTriggerCondition(perObject) : perObject;
-        }
+        internal override ITriggerCondition Bind(ICard source, Player builtFor) =>
+            OneOrMore ? new OneOrMoreDepartureWatch(this) : new DepartureWatch(this);
 
         // The order is the cheap tests first: the zone, whose it was, "another", and only then the layered reads of the filter.
-        private bool Matches(CardMovedEvent move, ITriggeredAbility ability, Player builtFor)
+        internal bool Matches(CardMovedEvent move, ITriggeredAbility ability)
         {
             if (To != DepartureEvent.Leaves && move.ToZone != ZoneType.Graveyard) return false;
             if (move.DepartedCard is not Permanent leaving) return false;
@@ -56,7 +53,7 @@ public abstract partial record TriggerDef
             if (!(OrSelf && isSource))
             {
                 if (Another && isSource) return false;
-                var you = Triggers.You(ability, builtFor);
+                var you = Triggers.You(ability, ability.Controller);
                 if (!WhoseIsMet(move.LkiController, you)) return false;
                 var bearer = ability.Source as Permanent;
                 // Nothing has moved yet, so the settled characteristics of the battlefield are those each object had as it
@@ -79,4 +76,20 @@ public abstract partial record TriggerDef
             _ => true,
         };
     }
+
+    /// <summary>The watch for <see cref="ObjectLeaves"/> (CR 603.10a). It holds the words and nothing of a game, so a copy of
+    /// the game carries it.</summary>
+    private class DepartureWatch(ObjectLeaves words) : ICopiableRulesTrigger
+    {
+        public Type EventType => typeof(CardMovedEvent);
+        ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.LookBack;
+        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) =>
+            occurrence is CardMovedEvent { LeavesBattlefield: true } ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Inapplicable;
+
+        public bool Matches(GameEvent occurrence, ITriggeredAbility ability) =>
+            occurrence is CardMovedEvent { LeavesBattlefield: true } move && words.Matches(move, ability);
+    }
+
+    // CR 603.2c: one firing for those that leave together.
+    private sealed class OneOrMoreDepartureWatch(ObjectLeaves words) : DepartureWatch(words), IBatchedTriggerCondition;
 }
