@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Players;
@@ -29,6 +30,21 @@ internal static class OtherLines
             game.Script(player).OtherOptionalAnswer = () =>
                 game.Services.Stack.CurrentlyResolving is TriggeredAbility { KeywordName: Fabricate.Keyword } resolving
                 && ReferenceEquals(resolving.Controller, player) ? false : null;
+    }
+
+    /// <summary>
+    /// A probe that enters is something the card's other trigger may offer to copy. Only that offer, made by
+    /// <paramref name="source"/> to its controller, is declined: any other question without an answer still fails.
+    /// </summary>
+    public static void DeclineUnscriptedCopyOffer(TestGame game, Permanent source)
+    {
+        foreach (var player in game.Players)
+            game.Script(player).OtherOptionalAnswer = () =>
+                game.Services.Stack.CurrentlyResolving is TriggeredAbility resolving
+                && ReferenceEquals(resolving.Source, source)
+                && ReferenceEquals(resolving.Controller, player)
+                && (EmbeddedCardRepository.Shared.GetByName(source.Name)?.OracleText?.Contains("become a copy of it", StringComparison.Ordinal) ?? false)
+                    ? false : null;
     }
 
     public static void Answer(TestGame game, CardEntity row) => Answer(game, row, game.Alice, game.Bob);

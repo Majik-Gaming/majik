@@ -50,6 +50,7 @@ public sealed class EntersTriggerLookBackInventoryTests
     {
         ["Animate Dead"] = "correct: its ability says \"if it's on the battlefield\" (CR 603.4)",
         ["Cursed Courtier"] = "correct: a Role token attached to a creature that has left is not created (CR 303.4i)",
+        ["Dragonhawk, Fate's Tempest"] = "correct: the creatures with power 4 or greater are counted as it resolves, without Dragonhawk (CR 608.2h); the table has no other",
         ["Gray Merchant of Asphodel"] = "correct: devotion is counted as it resolves, without the Merchant (CR 608.2h); the table has no other black permanent",
         ["Kessig Malcontents"] = "correct: the Humans you control are counted as it resolves (CR 608.2h)",
         ["Shaman of the Pack"] = "correct: the Elves you control are counted as it resolves (CR 608.2h)",

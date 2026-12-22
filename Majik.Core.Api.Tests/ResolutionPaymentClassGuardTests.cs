@@ -81,7 +81,7 @@ public sealed class ResolutionPaymentClassGuardTests
         ["Majik.Core/CardData/Factories/UnknownShoresFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/Costs/ManaPaymentResolver.cs"] = (2, "the payment rule itself"),
         ["Majik.Core/Payments/Payment.cs"] = (2, "the payment rule itself: whether the floating mana pays before sources are chosen (the proposal, ChooseAsync)"),
-        ["Majik.Core/Payments/PaymentRequest.cs"] = (1, "the refusal check of an answer naming Phyrexian life pips (#3885): does the floating mana pay the rest"),
+        ["Majik.Core/Payments/PaymentRequest.cs"] = (2, "the refusal check of an answer naming Phyrexian life pips (#3885): does the floating mana pay the rest; and whether a prompt asks only which floating mana pays (CR 601.2h; not a payment)"),
         ["Majik.Core/Abilities/ManaAbilityCost.cs"] = (1, ItsOwnCost),
         ["Majik.Core/Costs/CostPayment.cs"] = (1, "an activation's cost paid without a plan: from the mana floating after its mana step (CR 602.2b)"),
         ["Majik.Core/Keywords/WardEffect.cs"] = (1, "ward resolved on the synchronous path, which has no seat to ask"),

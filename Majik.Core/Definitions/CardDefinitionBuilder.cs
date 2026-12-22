@@ -37,6 +37,17 @@ public sealed partial record CardDefinition
 
     public static CardDefinitionBuilder Planeswalker(string name, string manaCost, int loyalty) =>
         new(name, manaCost, CardType.Planeswalker, null, null, loyalty);
+
+    /// <summary>An adventurer card (CR 715, 720): the card's own face, and its inset, an Adventure or an Omen with a
+    /// spell ability. <paramref name="name"/> is the card data's name, both faces'.</summary>
+    public static CardDefinition Adventurer(string name, CardDefinition front, CardDefinition inset)
+    {
+        ArgumentNullException.ThrowIfNull(front);
+        ArgumentNullException.ThrowIfNull(inset);
+        if (front.Layout != Layout.Normal || inset.Layout != Layout.Normal || inset.Faces[0].Spell is null)
+            throw new ArgumentException($"{name}: each face is a one-face card, and the inset has a spell ability.", nameof(inset));
+        return new CardDefinition(name, Layout.Adventure, Seq.Of(front.Faces[0], inset.Faces[0]));
+    }
 }
 
 /// <summary>

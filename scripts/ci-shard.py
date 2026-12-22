@@ -166,6 +166,18 @@ def matrix_results_errors(ci_text):
     return errors
 
 
+def suite_part_errors(ci_text, suite_text):
+    """Each part of tools/test-slot.tests.ps1 has its own CI leg, so no half is left unrun."""
+    declared = re.search(r"^param\(\[ValidateSet\('all', ([^)]+)\)\]\[string\] \$Part", suite_text, re.M)
+    parts = re.findall(r"\w+", declared.group(1)) if declared else []
+    errors = []
+    if not parts or sorted(re.findall(r"^            part: (\w+)$", ci_text, re.M)) != sorted(parts):
+        errors.append("ci.yml: each part of tools/test-slot.tests.ps1 needs one windows-slots leg (`part:`)")
+    if "tools/test-slot.tests.ps1 -Part ${{ matrix.part }}\n" not in ci_text:
+        errors.append("ci.yml: the test-slot suite must be given its leg's part")
+    return errors
+
+
 def self_test():
     errors = []
     for project in [k for k in CONFIG if not k.startswith("_")]:
@@ -209,6 +221,13 @@ def self_test():
     }
     errors += guard_coverage_self_test(ci, test_projects, CONFIG)
     errors += matrix_results_errors(ci)
+    suite = (ROOT / "tools" / "test-slot.tests.ps1").read_text(encoding="utf-8")
+    errors += suite_part_errors(ci, suite)
+    # Each mutation loses a part or its argument; each must be caught.
+    for old, new in (("            part: 2\n", "            part: 1\n"),
+                     (" -Part ${{ matrix.part }}", "")):
+        if not suite_part_errors(ci.replace(old, new), suite):
+            errors.append(f"suite part check missed `{old.strip()}` being lost")
     print("guards legs: " + ", ".join(f"{leg}={'+'.join(p)}{':' + sh if sh else ''}" for leg, p, sh in guard_legs(ci)))
     if errors:
         print("\n".join(errors))

@@ -32,6 +32,8 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         };
     }
 
+    protected override bool ReadsInsetFaces => true;
+
     /// <summary>The keywords the family reads, as a citation names them.</summary>
     public static readonly IReadOnlyList<string> Keywords =
     [
