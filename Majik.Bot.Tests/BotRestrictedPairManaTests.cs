@@ -22,6 +22,9 @@ public class BotRestrictedPairManaTests
         game.SetTurn(player, turn: 4);
         game.Place(player, "Orb of Dragonkind");
         for (var i = 0; i < 3; i++) game.Place(player, "Mountain");
+        // MCTS rollouts need cards to draw: with no library every line loses the same way.
+        foreach (var seat in new[] { player, game.Bob })
+            for (var i = 0; i < 20; i++) game.Place(seat, "Mountain", ZoneType.Library);
         game.Place(player, "Hill Giant", ZoneType.Hand);
         var bot = new BotPlayerAgent(player, new BotConfig("Default", Strategy: strategy, RandomSeed: 7));
 

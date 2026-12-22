@@ -1,5 +1,10 @@
+using System.Text.Json;
+using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
@@ -352,6 +357,58 @@ public sealed class OrbOfDragonkindManaInAGameTests
         var bears = (Card)copy.Game.CreateCard(copy.State.Players[0], "Grizzly Bears");
         unit.CanSpendOn(ManaSpendContext.ForProspectiveCast(dragon, copy.State.Players[0])).Should().BeTrue();
         unit.CanSpendOn(ManaSpendContext.ForProspectiveCast(bears, copy.State.Players[0])).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AReplayedSave_HoldsTheSameRestrictedMana()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(11));
+        using var live = Position();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
+        using var sub = live.SubscribePrompts(p => prompts.Writer.TryWrite(p));
+        var orb = live.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == Orb).InstanceId;
+        await live.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 2, rng: new GameRandom(11));
+        var pending = await Next(prompts);
+        var mountain = live.Alice.Zones.Battlefield.GetCards().Single(card => card.Name == "Mountain").InstanceId;
+        var step = 0;
+        while (live.Alice.ManaPool.Total < 2 || !pending.ExpectedKinds.Contains(nameof(PassPriorityCommand)))
+        {
+            GameCommand command;
+            if (step < 2 && pending.LegalActions is not null && pending.PlayerId == live.Alice.Id)
+                command = step++ == 0
+                    ? new ActivateManaAbilityCommand(mountain, "R")
+                    : new ActivateManaAbilityCommand(orb, "U");
+            else if (pending.ChoiceOptions is { } options)
+                command = new ChoiceCommand(pending.ChoiceView!.Kind,
+                    [options.First(o => o.Label.Contains("add {W}{U}")).Id]);
+            else if (pending.ExpectedKinds.Contains(nameof(ChooseManaCommand)))
+                command = new ChooseManaCommand([]);
+            else
+                command = SnapshotReplayTests.NextCommand(live, pending);
+            pending = await Answer(live, prompts, pending, command);
+        }
+
+        var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(live.SaveSnapshot()))!;
+        using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(11));
+        using var replay = await GameFacade.FromSnapshot(saved, Position).WaitAsync(HangGuard.Bound);
+
+        replay.Alice.ManaPool.Units.Select(u => (u.Color, u.Restriction))
+            .Should().Equal(live.Alice.ManaPool.Units.Select(u => (u.Color, u.Restriction)));
+        replay.Alice.ManaPool.Units.Should().HaveCount(2).And.OnlyContain(u => u.Restriction != null);
+    }
+
+    private static GameFacade Position() => LiveTable.Create(
+        new Seat(Battlefield: [Orb, "Mountain"], Library: ["Island", "Island", "Island"]),
+        new Seat(Library: ["Island", "Island", "Island"])).Facade;
+
+    private static Task<PromptDto> Next(Channel<PromptDto> queue) =>
+        queue.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+    private static async Task<PromptDto> Answer(GameFacade facade, Channel<PromptDto> queue, PromptDto prompt,
+        GameCommand command)
+    {
+        await facade.SubmitAsync(command with { PlayerId = prompt.PlayerId }).WaitAsync(HangGuard.Bound);
+        return await Next(queue);
     }
 
     private static DefinedEffect MakeDragon(TestGame game, Permanent permanent)
