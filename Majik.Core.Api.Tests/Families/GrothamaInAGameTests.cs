@@ -508,17 +508,36 @@ public sealed class GrothamaInAGameTests
         Attack(game, bearer, carol);
         Assert.Equal(2, Stacked(game).Length);
 
-        var copy = SandboxGame.From(game.Players, new GameRandom(3), seat => new SearchAgent(seat),
+        SearchAgent? search = null;
+        var copy = SandboxGame.From(game.Players, new GameRandom(3),
+            seat => seat.Id == alice.Id ? search = new SearchAgent(seat) : new DeterministicBotAgent(),
             liveStack: game.Services.Stack, cardRepo: Majik.Core.CardData.EmbeddedCardRepository.Shared);
         using (copy.Driver.Open())
-            for (var round = 0; round < 8 && copy.Game.Services.Stack.Count > 0; round++)
-                await copy.Driver.PriorityRoundAsync();
+            for (var round = 0; round < 4 && copy.Game.Services.Stack.Count > 0; round++)
+                await PassingAsTheSearchDoes(search!, () => copy.Driver.PriorityRoundAsync());
 
         Assert.Equal(0, copy.Game.Services.Stack.Count);
         Assert.Equal(ZoneType.Battlefield, ((Permanent)copy.State.CardMap[own.InstanceId]).Zone);
         Assert.Equal(0, ((Permanent)copy.State.CardMap[own.InstanceId]).MarkedDamage);
         Assert.Equal(fights ? ZoneType.Graveyard : ZoneType.Battlefield, ((Permanent)copy.State.CardMap[theirs.InstanceId]).Zone);
         Assert.Equal(fights ? ZoneType.Graveyard : ZoneType.Battlefield, ((Permanent)copy.State.CardMap[bearer.InstanceId]).Zone);
+    }
+
+    // A search agent stops at its seat's priority until the search gives it a move; the offer it answers itself. Each
+    // stop is asked for before the game runs on to it. Bounded, so a stop fails the test.
+    private static async Task PassingAsTheSearchDoes(SearchAgent search, Func<Task> play)
+    {
+        var stop = search.NextDecisionAsync();
+        var round = play();
+        for (var stops = 0; await Task.WhenAny(round, stop).WaitAsync(HangGuard.Bound) != round; stops++)
+        {
+            Assert.True(stops < 20, "the search seat was stopped more often than a priority round of two triggers allows");
+            var decision = await stop;
+            stop = search.NextDecisionAsync();
+            // CR 117.3d: a priority decision offers the pass first.
+            search.SupplyMove(decision.LegalMoves[0]);
+        }
+        await round;
     }
 
     // CR 201.5a. A save is a command log. With a Grothama on each side, saved with both granted triggers on the stack and
