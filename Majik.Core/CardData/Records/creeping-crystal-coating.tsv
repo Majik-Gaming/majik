@@ -1,6 +1,6 @@
 card	line	proved by	text
 Creeping Crystal Coating	hash	2bab0cd94e659e2b	
-Creeping Crystal Coating	0	-	{2}{G} Enchantment — Aura
+Creeping Crystal Coating	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment — Aura
 Creeping Crystal Coating	1	family:flash(this)	Flash
-Creeping Crystal Coating	2	-	Enchant creature
+Creeping Crystal Coating	2	family:enchant-creature(creature)	Enchant creature
 Creeping Crystal Coating	3	family:static-grant(Enchanted creature;+0/+3;;Whenever this creature attacks%2C create a Food token.)	Enchanted creature gets +0/+3 and has "Whenever this creature attacks, create a Food token."

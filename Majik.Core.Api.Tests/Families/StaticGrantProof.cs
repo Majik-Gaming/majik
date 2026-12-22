@@ -86,6 +86,9 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         var triggers = mine.Abilities.OfType<ITriggeredAbility>().Count();
         var theirTriggers = theirs.Abilities.OfType<ITriggeredAbility>().Count();
         var (hand, library, counters) = (you.Zones.Hand.Count, you.Zones.Library.Count, mine.Counters.Count(CounterType.PlusOnePlusOne));
+        // An attached reading's subject mutant brings its "you may" quote here.
+        if (StaticGrantFamily.Parse(node.Parameters)!.Quote.Contains("you may ", StringComparison.Ordinal))
+            game.Script(you).QueueYesNo(true);
         DamageFunnel.Deal(game.Bob, 1, mine, combat: true, events: game.Services.EventBus);
         await game.ResolveAsync();
         var (drawn, countered) = (you.Zones.Hand.Count - hand, mine.Counters.Count(CounterType.PlusOnePlusOne) - counters);
@@ -166,10 +169,10 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         var parts = StaticGrantFamily.Parse(node.Parameters)!;
         if (StaticGrantFamily.IsAttached(parts.Subject))
         {
-            CheckAttached(parts, (Worn)scene.Facts[Observed]!);
+            CheckAttached(parts, scene.Facts[Observed].Should().BeOfType<Worn>().Subject);
             return;
         }
-        var seen = (Seen)scene.Facts[Observed]!;
+        var seen = scene.Facts[Observed].Should().BeOfType<Seen>().Subject;
         var (power, toughness) = parts.Change ?? (0, 0);
         var keywords = string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
         seen.Mine.Should().Be((1 + power, 1 + toughness, keywords), "your permanent of the group has the printed change (CR 613.4c)");

@@ -44,11 +44,17 @@ public sealed class StaticGrantLinesInAGameTests
 
     /// <summary>An Aura that prints "Enchant creature" and one attached grant: its enchant line is proved here
     /// (<see cref="AttachedCombatRestrictionInAGameTests"/> claims it).</summary>
-    internal static bool SelectsAura(CardEntity card) =>
-        card.TypeLine.Contains("Aura", StringComparison.Ordinal) && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
-        && PrintedLines.Of(card) is [_, { Face: null } enchant, { Face: null } grant]
-        && new EnchantCreatureFamily().Read(card, enchant) is not null
-        && Family.Read(card, grant) is { } reading && StaticGrantFamily.PartitionOf(reading) == StaticGrantFamily.AttachedTrigger;
+    internal static bool SelectsAura(CardEntity card)
+    {
+        if (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
+            || NamedCardFactory.DeclaredDefinitionOf(card.Name) is null) return false;
+        var printed = PrintedLines.Of(card);
+        // Line 0, "Flash" or nothing, "Enchant creature" and the grant.
+        return printed.Count >= 3 && (printed.Count == 3 || printed.Count == 4 && printed[1] is { Face: null, Text: "Flash" })
+            && printed[^2] is { Face: null } enchant && new EnchantCreatureFamily().Read(card, enchant) is not null
+            && printed[^1] is { Face: null } grant && Family.Read(card, grant) is { } reading
+            && StaticGrantFamily.PartitionOf(reading) == StaticGrantFamily.AttachedTrigger;
+    }
 
     public static TheoryData<string, int> Auras()
     {
