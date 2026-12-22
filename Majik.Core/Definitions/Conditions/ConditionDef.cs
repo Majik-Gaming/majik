@@ -129,6 +129,12 @@ public abstract partial record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => ObjectFilter.YouAreTheMonarch;
     }
 
+    /// <summary>"You control your commander" (CR 903.3): a permanent you control is a commander and you own it.</summary>
+    public sealed record YouControlYourCommander : ConditionDef
+    {
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouControlYourCommander;
+    }
+
     /// <summary>"There is a Mountain on the battlefield", "there's another creature on the battlefield": some permanent of any
     /// player matches <paramref name="Filter"/>. <paramref name="Contracted"/> is the printed "there's".</summary>
     public sealed record ThereIsOnTheBattlefield(ObjectFilter Filter, bool Contracted) : ConditionDef

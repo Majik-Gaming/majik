@@ -214,18 +214,19 @@ public sealed class FrameBuildContext
         var layer = LayerOf(ability);
         var zone = ability.FunctionsIn is null ? ZoneType.Battlefield : ZoneType.Graveyard;
         var requirement = Add(new StaticAbility());
-        var quoted = layer == Layer.Type
-            ? ability.Effect.Parts.OfType<LayerPart.Abilities>()
-                .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
-                .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().SingleOrDefault()
-            : null;
+        // LayerOf has refused every shape with more than the one quoted trigger (CR 613.1f).
+        var quoted = ability.Effect.Parts.OfType<LayerPart.Abilities>()
+            .Select(part => part.Change).OfType<AbilityChange.AddAbilities>()
+            .SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().SingleOrDefault();
         var granted = quoted is null ? null : GrantedAbility.Triggered(quoted);
         WhileInZone(zone, Effects(source => [new DefinedStaticEffect(ability.Effect, layer, source,
             grant: granted is null ? null : new AbilityGrant(granted), zone: zone)], requirement));
     }
 
     // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
-    // The other frames use their power and toughness modifier's layer, or layer 6 for a keyword-only grant.
+    // The other frames use their power and toughness modifier's layer, or layer 6 for a grant alone. A static
+    // ability on its own source can give one quoted trigger beside the keywords (CR 613.1f); its condition is its
+    // selector, asked as the first part applies (CR 613.6).
     // A definition that asks for more is refused until there is a frame that applies it (CR 613.1).
     private Layer LayerOf(AbilityDef.Static ability)
     {
@@ -285,19 +286,21 @@ public sealed class FrameBuildContext
             throw new NotSupportedException($"{_card.Name}: a layer 7c dependency has no frame yet (CR 613.8, #4592).");
         if (givesAbilities > 0)
         {
+            var onItself = !changesType && ability.Effect.Affects is SourceSelector;
             // A group "with flying" that is itself given flying re-enters the layer pass (CR 613.8, #3890).
             if ((filter.Reads & CharacteristicSet.Abilities) != 0)
                 throw new NotSupportedException(
                     $"{_card.Name}: a selector that reads abilities has no frame for an ability change yet (CR 613.8, #3890).");
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
                 if (part.Change is not AbilityChange.AddAbilities add
-                    || add.Added.Any(a => !IsMarker(a) && (!changesType || !IsCombatDraw(a)))
-                    || add.Added.Count(IsCombatDraw) > 1)
+                    || add.Added.Any(a => !IsMarker(a) && !(changesType && IsCombatDraw(a))
+                        && !(onItself && a is TriggeredAbilityDef))
+                    || add.Added.Count(a => a is TriggeredAbilityDef) > 1)
                     throw new NotSupportedException(
                         changesType
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
-                            : $"{_card.Name}: only an added keyword that works from its marker alone has a static ability frame yet "
-                                + "(CR 613.1f, #3842).");
+                            : $"{_card.Name}: only an added keyword that works from its marker alone, and on the source itself one "
+                                + "quoted trigger, have a static ability frame yet (CR 613.1f, #3842).");
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))
             if (!SupportsPt(part.Delta.Power) || !SupportsPt(part.Delta.Toughness))

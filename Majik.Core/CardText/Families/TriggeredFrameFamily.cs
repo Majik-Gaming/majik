@@ -103,7 +103,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionalCombatRestrictionFamily.Condition(rest[..cut], phrase.Card) is not { } condition
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card) is not { } condition
                 || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
