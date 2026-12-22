@@ -1,0 +1,6 @@
+# Territorial Hellkite: the narrowed random choice with the tap fallback (Project 350776408).
+Majik.Core/CardText/Families/ChooseRandomOpponentEffectFamily.cs	Majik.Core.Api.Tests	class	Families.RandomOpponentLastCombatInAGameTests	-	Proof games, replay and the words the reader accepts
+Majik.Core/CardText/Families/TriggeredPartitions/RandomOpponentLastCombatPartition.cs	Majik.Core.Api.Tests	class	Families.RandomOpponentLastCombatInAGameTests	-	Proof games of the narrowed shape
+Majik.Core/Definitions/Effects/Tap.cs	Majik.Core.Api.Tests	class	Families.RandomOpponentLastCombatInAGameTests	-	The fallback taps through the generated definition
+Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.RandomOpponentLastCombatInAGameTests	-	A line naming the card mid-sentence and at a sentence start
+Majik.Core/CardData/Defined/Generated/TerritorialHellkite.cs	Majik.Core.Tests	class	Combat.LastCombatTests	-	The three-seat claim for the printed card
