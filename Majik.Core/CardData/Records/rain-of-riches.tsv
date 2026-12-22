@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rain of Riches	hash	50141dd8a273cd74	
+Rain of Riches	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Enchantment
+Rain of Riches	1	family:treasure(you;2;this enters)	When this enchantment enters, create two Treasure tokens.
+Rain of Riches	2	family:first-treasure-spell-cascade(treasure-mana-cascade)	The first spell you cast each turn that mana from a Treasure was spent to cast has cascade.
