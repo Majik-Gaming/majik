@@ -597,7 +597,8 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     }
 
     // CR 106.3, 608.2h. The ability with each unit's Treasure mark as its source is once
-    // its activation's own cost is paid, or as it last was if that cost took it. Null when that is not known: this order is refused.
+    // its activation's own cost is paid, or as it last was if that cost took it.
+    // Null when that is not known: this order is refused.
     private IManaAbility? MarkedAs(IManaAbility ability, ManaPaymentState paid)
     {
         var units = ProjectedManaAbility.UnitsOf(ability);

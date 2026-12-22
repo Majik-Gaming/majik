@@ -350,7 +350,7 @@ public sealed class TreasureManaInAGameTests
 
     // CR 601.2h, 605.3a: the source's own cost ends the effect that made it a
     // Treasure, so it is none as it makes the mana. The proposal and the live
-    // activation must agree, or the payment is refused.
+    // activation must agree: units the pool does not hold are not the ones spent.
     [Fact]
     public async Task ASourceWhoseOwnCostEndsItsTreasureType_IsNotCounted()
     {
@@ -359,10 +359,18 @@ public sealed class TreasureManaInAGameTests
         var maker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         MakeTreasures(game, maker, ObjectFilter.Is(CardType.Land));
         var stone = game.Place(game.Alice, "Mind Stone", ZoneType.Hand);
-        game.Script(game.Alice).QueueManaFrom([tower]);
+        var planned = new List<bool>();
+        game.Script(game.Alice).QueueMana(request =>
+        {
+            var plan = request.PlanFrom([tower]);
+            Majik.Core.Payments.Payment.Validate(request.Cost, plan, request.Context).IsValid.Should().BeTrue();
+            planned.AddRange(plan.Assignments.Select(x => x.Unit.Treasure));
+            return Majik.Core.Payments.PaymentAnswer.Of(plan);
+        });
 
         (await game.CastAsync(game.Alice, stone)).Should().BeTrue();
 
+        planned.Should().Equal(false, false);
         maker.Zone.Should().Be(ZoneType.Graveyard);
         tower.IsTapped.Should().BeTrue();
         SpentOn(game, stone).Total.Should().Be(2);
@@ -379,11 +387,18 @@ public sealed class TreasureManaInAGameTests
         var maker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
         MakeTreasures(game, maker, ObjectFilter.Is(CardType.Land));
         var stone = game.Place(game.Alice, "Mind Stone", ZoneType.Hand);
-        game.Script(game.Alice).QueueManaFrom([drum, mountain]);
+        var planned = new List<ManaUnit>();
+        game.Script(game.Alice).QueueMana(request =>
+        {
+            var plan = request.PlanFrom([drum, mountain]);
+            planned.AddRange(plan.Units);
+            return Majik.Core.Payments.PaymentAnswer.Of(plan);
+        });
 
         (await game.CastAsync(game.Alice, stone)).Should().BeTrue();
 
         maker.IsTapped.Should().BeTrue();
+        planned.Single(u => u.Source == ((Card)mountain).Ref).Treasure.Should().BeTrue();
         SpentOn(game, stone).Treasure.Should().Be(1);
     }
 
