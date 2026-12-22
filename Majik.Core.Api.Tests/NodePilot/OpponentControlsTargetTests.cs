@@ -115,6 +115,34 @@ public sealed class OpponentControlsTargetTests
     }
 
     [Fact]
+    public async Task ATargetWhoseControllerLeavesTheGame_IsNoLongerThere_CR800_4a()
+    {
+        using var game = Seats(4);
+        var source = Bearer(game, game.Alice, "Target creature an opponent controls gains indestructible");
+        var target = (Permanent)game.Place(game.Bob, new Creature("Foe", "", 2, 2));
+        game.Place(game.Carol, new Creature("Third", "", 2, 2));
+        game.AddMana(game.Alice, "1");
+        (await game.ActivateAsync(game.Alice, Activated(source), target)).Should().BeTrue();
+
+        _ = game.Game.ConcedeWhenNextChecked(game.Bob);
+        await game.ResolveAsync();
+
+        target.HasEffectiveKeyword("indestructible").Should().BeFalse();
+        Offered(game, source).Should().BeEquivalentTo("Third");
+    }
+
+    [Fact]
+    public void AnOpponentsHexproofPermanentIsNotOffered_CR702_11b()
+    {
+        using var game = Seats(3);
+        var source = Bearer(game, game.Alice, "Target creature an opponent controls gains indestructible");
+        game.Place(game.Bob, "Slippery Bogle");
+        game.Place(game.Carol, "Grizzly Bears");
+
+        Offered(game, source).Should().BeEquivalentTo("Grizzly Bears");
+    }
+
+    [Fact]
     public void TheOpponentsAreThoseOfTheAbilitysController_CR109_5()
     {
         using var game = Seats(3);
