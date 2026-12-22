@@ -117,7 +117,7 @@ public sealed partial class ManaPaymentResolver
         List<List<(List<(int Types, SpendRestriction? Only)> Units, int Price)>> OnlyIn(List<IManaAbility> steps, List<IManaAbility> without) =>
             candidates.Where(c => Uses(steps, c.Card) && !Uses(without, c.Card))
                 .Select(c => c.Abilities.Select(a => (ProjectedManaAbility.UnitsOf(a).Select(u => (TypesOf(u), u.Restriction)).ToList(),
-                    a.ExtraCost?.Mana?.TotalValue ?? 0)).ToList()).ToList();
+                    a.ExtraCost?.Mana?.CheapestTotal ?? 0)).ToList()).ToList();
         var (left, tapped) = (OnlyIn(first, other), OnlyIn(other, first));
 
         var later = payer.Zones.Hand.GetCards().Concat(payer.Zones.Command.GetCards()).OfType<Card>().Select(c => c.ManaCostValue).ToList();
