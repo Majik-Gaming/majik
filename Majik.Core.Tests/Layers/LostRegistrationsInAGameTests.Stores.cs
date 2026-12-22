@@ -405,4 +405,135 @@ public sealed partial class LostRegistrationsInAGameTests
         End(game, lose);
         Assert.Equal((3, 3, 2), Ask());
     }
+
+    // A cap and a subtype skip are kept with their source in a copied game too (CR 502.3).
+    [Theory]
+    [InlineData("Choke")]
+    [InlineData("Winter Orb")]
+    public async Task ACopiedGame_ReadsItsOwnSourcesOfAnUntapRule(string name)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var source = await EnterUntapSourceAsync(game, name);
+        Permanent[] islands = [Put(game, game.Bob, "Island"), Put(game, game.Bob, "Island")];
+        var lose = Lose(game, source);
+        static bool Holds(Player bob, Permanent[] lands) =>
+            UntapStepRestrictions.ShouldSkipUntap(lands[1], bob)
+            || UntapStepRestrictions.ApplyCountCaps(lands, bob).Contains(lands[1]);
+        Assert.False(Read(game, () => Holds(game.Bob, islands)));
+
+        using (var copy = new Majik.Core.Tests.Simulation.GameCopy(game))
+        using (copy.Game.EnterScope())
+        {
+            var bob = copy.Of(game.Bob);
+            var copied = islands.Select(copy.Of).ToArray();
+            Assert.False(Holds(bob, copied), "blank in the copy too");
+            copy.Services.Effects.Unregister(copy.Services.Effects.RegisteredEffects
+                .Single(e => DefinedEffects.RemovesAllAbilities(e)));
+            Assert.True(Holds(bob, copied), "the copy's source has its ability back");
+        }
+
+        Assert.False(Read(game, () => Holds(game.Bob, islands)), "the live game is untouched");
+        End(game, lose);
+        Assert.True(Read(game, () => Holds(game.Bob, islands)));
+    }
+
+    [Fact]
+    public async Task ACopyOfABlankCursedTotem_RestrictsOnItsOwn()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        var original = Put(game, game.Alice, "Cursed Totem");
+        var lose = Lose(game, original);
+        Permanent token;
+        using (game.Game.EnterScope())
+            token = Majik.Core.Tokens.TokenFactory.CreateCopies(original, game.Alice, 1, game.Services.Zones).Single();
+        await game.ResolveAsync();
+        var ballista = PutBallista(game, game.Bob);
+        Assert.False(await PingAsync(game, ballista), "the copy has the ability (CR 707.2)");
+
+        Lose(game, token);
+        Assert.True(await PingAsync(game, ballista));
+        End(game, lose);
+        Assert.False(await PingAsync(game, ballista));
+    }
+
+    // CR 611.2, 613.7 — an ability another object gave the permanent is not one of those it lost before.
+    [Fact]
+    public async Task ARestrictionGivenToABlankPermanent_Applies()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        var ballista = PutBallista(game, game.Bob);
+        Lose(game, bears);
+        using (game.Game.EnterScope())
+            bears.AddBattlefieldRegistration(() => CursedTotemStaticEffect.Register(bears), given: true);
+        Assert.False(await PingAsync(game, ballista));
+    }
+
+    // CR 508.1h — the total cost is locked in before mana abilities are activated (508.1i).
+    [Fact]
+    public async Task AnAttackTaxWhoseSourceIsBlankedWhileItIsPaid_IsPaidInFull()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var prison = (Permanent)await game.EnterAsync(game.Alice, "Ghostly Prison");
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        Permanent[] lands = [Put(game, game.Bob, "Forest"), Put(game, game.Bob, "Forest")];
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        ContinuousEffect? lose = null;
+        game.Services.EventBus.Subscribe<Majik.Core.Events.ManaAbilityActivatedEvent>(_ => lose ??= Lose(game, prison));
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new(bears, game.Alice)]));
+        game.Script(game.Bob).QueueYesNo(true);
+        var life = game.Alice.LifeTotal;
+        await game.RunTurnAsync(game.Bob, 2);
+        Assert.NotNull(lose);
+        Assert.All(lands, land => Assert.True(land.IsTapped));
+        Assert.Equal(life - 2, game.Alice.LifeTotal);
+    }
+
+    // The lifecycle classes that watch the event bus write the entry as the card moves, outside its registration.
+    [Fact]
+    public async Task ARestrictionWrittenAsItsSourceMoves_IsThatSourcesOwn_AndWhatItsChoiceSetsOffIsNot()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        var other = new object();
+        var needle = PithingNeedleFactory.Create(game.Alice, _ =>
+        {
+            Majik.Core.Rules.ActivatedAbilityRestrictions.AddNameRestriction(other, "Sol Ring");
+            return "Walking Ballista";
+        }, game.Services.EventBus);
+        await game.EnterAsync(game.Alice, needle);
+        var ballista = PutBallista(game, game.Bob);
+        Assert.False(await PingAsync(game, ballista));
+
+        Lose(game, needle);
+        Assert.True(await PingAsync(game, ballista));
+        Assert.True(Read(game, () => Majik.Core.Rules.ActivatedAbilityRestrictions.IsNameRestricted("Sol Ring")));
+
+        var totem = (Permanent)game.Game.CreateCard(game.Alice, "Grizzly Bears")!;
+        new CursedTotemStaticEffect(totem, game.Services.EventBus).Attach();
+        await game.EnterAsync(game.Alice, totem);
+        Assert.False(await PingAsync(game, ballista));
+        Lose(game, totem);
+        Assert.True(await PingAsync(game, ballista));
+    }
+
+    // CR 701.15b — goad's requirements are the game's, whatever was being installed when they were first made.
+    [Fact]
+    public void AGoadMadeWhileAPermanentIsInstalled_StaysWhenThatPermanentLosesItsAbilities()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Bob);
+        var source = Put(game, game.Alice, "Grizzly Bears");
+        var goaded = Put(game, game.Bob, "Grizzly Bears");
+        using (game.Game.EnterScope())
+        using (StandingSource.Of(source))
+            Assert.True(game.Game.Goad(game.Alice, goaded));
+        Lose(game, source);
+        using var scope = game.Game.EnterScope();
+        Assert.Equal(1, game.Services.AttackRestrictions.RequirementsObeyed(goaded, game.Alice));
+    }
 }
