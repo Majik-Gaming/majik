@@ -186,7 +186,7 @@ public sealed class DefinitionFrameCaseTests
 
         var built = FrameExpectations.Unreached(DefinitionCases.All, reached, onACopy: false);
         built.Should().Contain(p => p.StartsWith("EquipDef:"));
-        built.Should().NotContain(p => p.StartsWith("ActivatedAbilityDef:")).And.NotContain(p => p.StartsWith("ChapterDef:"));
+        built.Should().NotContain(p => p.StartsWith("ActivatedAbilityDef:")).And.NotContain(p => p.StartsWith("ClassLevelDef:"));
         FrameExpectations.Unreached(DefinitionCases.All, reached, onACopy: true).Should().Contain(p => p.StartsWith("EquipDef:"));
     }
 
