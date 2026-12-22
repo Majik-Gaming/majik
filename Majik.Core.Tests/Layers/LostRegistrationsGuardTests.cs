@@ -86,6 +86,7 @@ public sealed class LostRegistrationsGuardTests(ITestOutputHelper output)
         var rulesBefore = Rules(game);
         using var scope = game.Game.EnterScope();
         var player = game.Alice;
+        game.AnswerReadAhead(player, permanent);
         await game.Services.Zones.MoveCardAsync(permanent, ZoneType.Hand, ZoneType.Battlefield,
             new ResolutionContext(player, null, game.Context(player), Array.Empty<IReadOnlyList<object>>()), player);
         // An Aura with nothing to enchant stays in hand (CR 303.4g): what it registers does not depend on a host.

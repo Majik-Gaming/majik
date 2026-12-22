@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Sagas;
 using Majik.Core.Cards;
 using Majik.Core.Events;
 using Majik.Core.Game;
@@ -201,6 +202,30 @@ public sealed class TestGame : IDisposable
     /// <summary><see cref="EnterAsync{T}"/> for a real card by name.</summary>
     public async Task<Card> EnterAsync(Player player, string name) =>
         await EnterAsync(player, (Card)Game.CreateCard(player, name));
+
+    /// <summary>Queues chapter I for a read-ahead Saga about to enter (CR 702.155a), for a test that moves any card of
+    /// the pool onto the battlefield and is not about that choice.</summary>
+    public void AnswerReadAhead(Player player, ICard card)
+    {
+        if (card.Abilities.OfType<ReadAhead>().Any()) Script(player).QueueMode(0);
+    }
+
+    /// <summary>Moves <paramref name="card"/> onto the battlefield from where it is, under <paramref name="player"/>'s
+    /// control: the synchronous move, or for a read-ahead Saga, which only an awaited move may bring in, that move
+    /// with chapter I chosen. For a test that moves any card of the pool.</summary>
+    public void MoveOntoBattlefield(Player player, ICard card)
+    {
+        using var scope = Game.EnterScope();
+        if (!card.Abilities.OfType<ReadAhead>().Any())
+        {
+            Services.Zones.MoveCard(card, card.Zone, ZoneType.Battlefield, player);
+            return;
+        }
+
+        AnswerReadAhead(player, card);
+        var ctx = new ResolutionContext(player, null, _driver.ContextFor(player), Array.Empty<IReadOnlyList<object>>());
+        Services.Zones.MoveCardAsync(card, card.Zone, ZoneType.Battlefield, ctx, player).GetAwaiter().GetResult();
+    }
 
     /// <summary>A spell already on the stack: <paramref name="card"/> in
     /// <paramref name="controller"/>'s stack zone and a spell for it with
