@@ -11,13 +11,20 @@ internal sealed record StaticActivatedAbilityGrant(
     internal override IEnumerable<LinkDef> Reads => Activation.Reads;
     internal string QuotedText => Grammar.Engine.Start().Render(NodeKind.Ability, Activation);
 
-    internal override void Materialize(FrameBuildContext context)
-    {
-        var text = QuotedText;
+    internal override void Materialize(FrameBuildContext context) =>
         context.WhileOnBattlefield(this,
-            source => [AbilityEffects.PermanentsHave(source, Recipients,
-                GrantedAbility.Activated(text,
-                    bearer => Activation.Bind(bearer, bearer.Controller ?? bearer.Owner!, text)))],
+            source => [AbilityEffects.PermanentsHave(source, Recipients, Granted(Activation))],
             requireAbility: true);
+
+    /// <summary>The quoted activated ability as a static ability gives it, each bearer's own (CR 113.7, 113.8).</summary>
+    internal static GrantedAbility Granted(ActivatedAbilityDef activation)
+    {
+        // A quoted ability is offered and shown by its printed words (CR 113.1).
+        var text = Grammar.Engine.Start().Render(NodeKind.Ability, activation);
+        return GrantedAbility.Activated(text, bearer =>
+        {
+            var you = bearer.Controller ?? bearer.Owner!;
+            return activation.Bind(bearer, you, text);
+        });
     }
 }

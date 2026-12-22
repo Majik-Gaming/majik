@@ -49,7 +49,9 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var table = Table.Of(game);
             var card = table.Arrive(name);
             var before = Read(card);
-            var has = (Power: before.Power + (parts.Change?.Power ?? 0), Toughness: before.Toughness + (parts.Change?.Toughness ?? 0),
+            // An animation sets the base power and toughness; a change adds to the printed ones (CR 613.4b, 613.4c).
+            var has = (Power: parts.Becomes?.Power ?? before.Power + (parts.Change?.Power ?? 0),
+                Toughness: parts.Becomes?.Toughness ?? before.Toughness + (parts.Change?.Toughness ?? 0),
                 Keywords: before.Keywords.Union(parts.Keywords.Select(k => k.ToLowerInvariant())).Order(StringComparer.Ordinal).ToArray());
 
             // "It's enchanted" asks the creature, whoever controls the Aura; the others ask for your permanents.
