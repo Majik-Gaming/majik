@@ -31,6 +31,16 @@
         }
       ]
     },
+    "floatingChoice": {
+      "oneOf": [
+        {
+          "type": "null"
+        },
+        {
+          "$ref": "#/components/schemas/FloatingManaChoiceDto"
+        }
+      ]
+    },
     "lifeTotal": {
       "format": "int32",
       "pattern": "^-?(?:0|[1-9]\\d*)$",

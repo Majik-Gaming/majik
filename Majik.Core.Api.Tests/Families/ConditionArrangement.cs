@@ -22,6 +22,8 @@ internal static class ConditionArrangement
     {
         switch (filter)
         {
+            case ObjectFilter.YouControlOne { Matching: ObjectFilter.And { A: ObjectFilter.IsCommander, B: ObjectFilter.OwnedByTheController } }:
+                return Commander(game, player);
             case ObjectFilter.YouControlOne one:
                 return Leaving(game, [Make(game, player, one.Matching)]);
             case ObjectFilter.YouControlSeveral several:
@@ -40,6 +42,25 @@ internal static class ConditionArrangement
             default:
                 throw new NotSupportedException($"No arrangement for {filter}.");
         }
+    }
+
+    // CR 903.3: your commander, from the command zone or wherever an earlier undo left it. The game has to be a Commander one.
+    private static Action Commander(TestGame game, Player player)
+    {
+        var commander = game.CommandersOf(player)[0];
+        if (commander.Zone == ZoneType.Command) game.Place(player, commander);
+        else
+        {
+            using var scope = game.Game.EnterScope();
+            game.Services.Zones.MoveCard(commander, commander.Zone, ZoneType.Battlefield, player);
+        }
+
+        return () =>
+        {
+            // CR 903.9a: it stays in exile.
+            game.Script(player).QueueYesNo(false);
+            game.Leave(commander, ZoneType.Exile);
+        };
     }
 
     private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Graveyard);

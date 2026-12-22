@@ -68,6 +68,11 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>The five colours "one mana of any color" offers.</summary>
     public static readonly IReadOnlyList<string> AnyColor = ["W", "U", "B", "R", "G"];
 
+    /// <summary>The fifteen results of "two mana in any combination of colors", in WUBRG order: each made whole by one
+    /// activation (CR 106.1, 605.3b).</summary>
+    public static readonly IReadOnlyList<string> AnyTwoColors =
+        [.. AnyColor.SelectMany((first, i) => AnyColor.Skip(i).Select(second => first + second))];
+
     /// <summary>The partition of a reading (<see cref="FamilyInfo.Partitions"/>): what one activation makes. Empty for
     /// parameters the family does not read.</summary>
     public static string PartitionOf(LineReading reading) =>
@@ -127,7 +132,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         reading.Self is not null || reading.Rest is not null || TryRender(reading) is null ? null : Seq.Of<AbilityDef>(
             new TapManaDef(new Seq<string>(OptionsOf(reading.Parameters).Select(LineText.Symbols)),
-                SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype ? CostSpellFilter.CreatureOfSubtype(subtype) : null));
+                SpendOnly: RestrictedSubtype(reading.Parameters) is { } subtype
+                    ? new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(subtype)) : null));
 
     private static CardSubtype? RestrictedSubtype(string parameters)
     {
@@ -143,7 +149,7 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
     {
         if (ability is not TapManaDef { Price: null, DamageToController: 0 } tap) return null;
         var options = tap.Outputs.Select(LineText.Letters).ToList();
-        var creatureSubtype = tap.SpendOnly?.CreatureSubtype;
+        var creatureSubtype = tap.SpendOnly?.Spells.CreatureSubtype;
         var parameters = options.SequenceEqual(AnyColor) ? creatureSubtype is { } subtype
                 ? RestrictedParameters + subtype : "any color"
             : AmountOfAnyOneColor(options) is { } amount ? $"{amount} of any one color"
@@ -151,8 +157,8 @@ public sealed class TapForManaFamily : WholeLineFamily, IAbilitySourceWriter
         if (Define(new LineReading(Name, parameters)) is not { } defined || !tap.Equals(defined[0])) return null;
         var outputs = string.Join(", ", tap.Outputs.Select(DefinitionLiterals.Literal));
         return creatureSubtype is { } creature
-            ? AbilitySourceCall.Needing($"WithAbility(new TapManaDef(Seq.Of({outputs}), SpendOnly: new CostSpellFilter.Both("
-                + $"new CostSpellFilter.Subtype(CardSubtype.{creature}), new CostSpellFilter.Type(CardType.Creature))))",
+            ? AbilitySourceCall.Needing($"WithAbility(new TapManaDef(Seq.Of({outputs}), SpendOnly: new SpendOnlyDef("
+                + $"new CostSpellFilter.Both(new CostSpellFilter.Subtype(CardSubtype.{creature}), new CostSpellFilter.Type(CardType.Creature)))))",
                 "Majik.Core.Cards.Types")
             : new AbilitySourceCall($"WithAbility(new TapManaDef(Seq.Of({outputs})))");
     }

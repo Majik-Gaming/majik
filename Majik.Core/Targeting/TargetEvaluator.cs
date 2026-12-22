@@ -27,6 +27,9 @@ public sealed record TargetChooser(Player Controller, object? Source = null, boo
     /// (<see cref="SelectorView.ThatPlayer"/>).</summary>
     public Player? ThatPlayer { get; init; }
 
+    /// <summary>A triggered ability's defending player for this firing (CR 508.5, 802.2a).</summary>
+    internal Player? DefendingPlayer { get; init; }
+
     /// <summary>The announced mana value of the spell that caused this firing.</summary>
     internal int? TriggeringSpellManaValue { get; init; }
 
@@ -109,6 +112,7 @@ public static class TargetEvaluator
             Source = chooser.Source,
             SourceObject = chooser.SourceObject,
             ThatPlayer = chooser.ThatPlayer,
+            DefendingPlayer = chooser.DefendingPlayer,
             TriggeringSpellManaValue = chooser.TriggeringSpellManaValue,
         };
         if (spec.Filter is ZoneSelector { IsOwnedGraveyard: true } graveyard)
@@ -142,6 +146,8 @@ public static class TargetEvaluator
             return capped.Matches(o, chooser);
         if (spec.Filter is TriggeringPlayerPermanentSelector triggered)
             return triggered.Matches(o, chooser.ThatPlayer);
+        if (spec.Filter is DefendingPlayerPermanentSelector defending)
+            return defending.Matches(o, chooser.DefendingPlayer);
         // CR 115.1 — the kind the phrase names. A gathered or fixed pool is the
         // filter itself (a card's own pool may hold what the phrase reader does
         // not model), so the phrase is read only when it is the filter.

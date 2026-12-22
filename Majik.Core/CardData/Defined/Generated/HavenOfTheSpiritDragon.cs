@@ -14,7 +14,7 @@ public static partial class HavenOfTheSpiritDragon
 
     public static CardDefinition Definition { get; } = CardDefinition.Land(CardName)
         .WithAbility(new TapManaDef(Seq.Of("{C}")))
-        .WithAbility(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"), SpendOnly: new CostSpellFilter.Both(new CostSpellFilter.Subtype(CardSubtype.Dragon), new CostSpellFilter.Type(CardType.Creature))))
+        .WithAbility(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"), SpendOnly: new SpendOnlyDef(new CostSpellFilter.Both(new CostSpellFilter.Subtype(CardSubtype.Dragon), new CostSpellFilter.Type(CardType.Creature)))))
         .WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{2}"), new CostDef.TapSelf(), CostDef.SacrificeSelf.ThisLand),
             Seq.Of(GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, (ObjectFilter.OwnedByYou & ((ObjectFilter.Is(CardSubtype.Dragon) & ObjectFilter.Is(CardType.Creature)) | (ObjectFilter.Is(CardSubtype.Ugin) & ObjectFilter.Is(CardType.Planeswalker))))), 1, 1, new TargetRules()))),
             new EffectDef.ReturnCardFromGraveyard(0), TimingDef.AnyTime));

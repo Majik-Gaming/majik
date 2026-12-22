@@ -1,0 +1,5 @@
+card	line	proved by	text
+Arlinn, Voice of the Pack	hash	16a1034b9bf965a7	
+Arlinn, Voice of the Pack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Legendary Planeswalker — Arlinn loyalty 7
+Arlinn, Voice of the Pack	1	family:additional-entry-counters(Each creature you control that's a Wolf or a Werewolf;an)	Each creature you control that's a Wolf or a Werewolf enters with an additional +1/+1 counter on it.
+Arlinn, Voice of the Pack	2	family:loyalty(-2;create a 2/2 green Wolf creature token)	−2: Create a 2/2 green Wolf creature token.

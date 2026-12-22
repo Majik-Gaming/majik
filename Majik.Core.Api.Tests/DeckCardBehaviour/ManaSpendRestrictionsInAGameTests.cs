@@ -63,6 +63,8 @@ public sealed class ManaSpendRestrictionsInAGameTests(ITestOutputHelper output)
         ["Delighted Halfling"] = new(["Delighted Halfling"], "Shock", ["Delighted Halfling"], "Isamaru, Hound of Konda"),
         // Power 1: one mana, for a creature spell with mana value 4 or more or {X}.
         ["Helga, Skittish Seer"] = new(["Helga, Skittish Seer"], "Goblin Guide"),
+        // A Mountain pays its {1}: its two mana pay a Dragon, and no Bear.
+        ["Orb of Dragonkind"] = new(["Orb of Dragonkind", "Mountain"], "Grizzly Bears", ["Orb of Dragonkind", "Mountain"], "Dragon Hatchling"),
     };
 
     /// <summary>

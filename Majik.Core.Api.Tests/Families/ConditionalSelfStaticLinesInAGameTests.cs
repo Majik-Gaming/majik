@@ -43,7 +43,9 @@ public sealed class ConditionalSelfStaticLinesInAGameTests
             var parts = ConditionalSelfStaticFamily.Parse(line.Parameters)!;
             var row = EmbeddedCardRepository.Shared.GetByName(name)!;
             var condition = ConditionPhrases.Condition(parts.Condition, row)!;
-            using var game = Table.New(variant);
+            string[] mine = ["Isamaru, Hound of Konda"];
+            using var game = Table.New(variant, commanders: condition.AsFilter() == Core.Targeting.ObjectFilter.YouControlYourCommander
+                ? [mine, mine, mine] : null);
             var table = Table.Of(game);
             var card = table.Arrive(name);
             var before = Read(card);

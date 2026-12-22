@@ -11,8 +11,8 @@ namespace Majik.Core.Definitions;
 /// done as it resolves. The runtime <see cref="ActivatedAbility"/> it makes holds this
 /// record and its card, is <see cref="ActivatedAbility.RebindSafe"/> and so goes through
 /// the existing re-sourcing (CR 707.2); the game clone remaps its card like any other.
-/// A mana ability (CR 605.1a) is such an ability that meets the rule, a computed property;
-/// a loyalty ability (CR 606) is one with a loyalty cost leaf.
+/// A mana ability (CR 605.1a) is such an ability that meets the rule, a computed property.
+/// A loyalty ability (CR 606) is not this record: it is <see cref="LoyaltyAbilityDef"/>, whose cost is a number.
 /// </summary>
 public sealed record ActivatedAbilityDef : FrameDef
 {

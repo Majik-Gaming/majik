@@ -12,7 +12,8 @@ internal static class DefinitionTargets
         foreach (var spec in targets)
         {
             if (spec.Filter is not (ZoneSelector { Zone: Zones.ZoneType.Battlefield } or ZoneSelector { IsOwnedGraveyard: true }
-                    or CountedSelector or TriggeringPlayerPermanentSelector or CastManaValuePermanentSelector)
+                    or CountedSelector or TriggeringPlayerPermanentSelector or DefendingPlayerPermanentSelector
+                    or CastManaValuePermanentSelector)
                 && !spec.Filter.Equals(Selector.Described(spec.Description)))
                 throw new ArgumentException(
                     $"Target requirement \"{spec.Description}\" holds an unsupported selector: a definition needs a typed selector or TargetSpec.Target.",
