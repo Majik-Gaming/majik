@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.Definitions;
 /// CR 603.4, 608.2h: Alchemist's Talent's level 3 line. A trigger on a cast that was paid with mana a Treasure
 /// produced deals the spell's mana value to each opponent.
 /// </summary>
-public sealed class PrintedClassTreasureCastGameTests
+public sealed partial class PrintedClassTreasureCastGameTests
 {
     private const string Talent = "Alchemist's Talent";
     private const string Line = "Whenever you cast a spell, if mana from a Treasure was spent to cast it, "
