@@ -17,12 +17,13 @@ using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-public sealed partial class DragonEggInAGameTests
+public sealed partial class DragonEggInAGameTests(ITestOutputHelper output)
 {
     internal const string Egg = "Dragon Egg";
     private const string TriggerFamily = "line." + TriggeredLineFamily.FamilyName;

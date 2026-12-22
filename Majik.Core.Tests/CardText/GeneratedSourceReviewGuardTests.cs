@@ -94,6 +94,23 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void AValidSpellingCannotFillAnUndeclaredDestination(string source) =>
         Assert.Contains(UnexpectedText(source), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
 
+    // CR 111.3, 201.5: "this token" names the object only inside an ability the token is created with.
+    [Theory]
+    [InlineData("new Affected.ThisObject(\"This token\");")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, keywords) { Other = Seq.Of(new Affected.ThisObject(\"This token\")) };")]
+    [InlineData("new Other(count) { Abilities = Seq.Of(new Affected.ThisObject(\"This token\")) };")]
+    [InlineData("new Other.EffectDef.CreateCreatureTokens(count) { Abilities = Seq.Of(new Affected.ThisObject(\"This token\")) };")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, keywords) { Abilities = Seq.Of(new Affected.ThisObject(\"This token gets +1/+0\")) };")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, keywords) { Abilities = Seq.Of(new Affected.ThisObject(\"This creature\")) };")]
+    [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, keywords) { Abilities = Seq.Of(new AbilityDef.Keyword(\"This token\")) };")]
+    public void ThisTokenOutsideATokensOwnAbilityIsRejected(string source) =>
+        Assert.Contains(UnexpectedText(source), issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+
+    [Fact]
+    public void ThisTokenInsideATokensOwnAbilityIsBuilderData() =>
+        Assert.Empty(UnexpectedText("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, keywords) "
+            + "{ Abilities = Seq.Of(new Affected.ThisObject(\"This token\")) };"));
+
     [Theory]
     [InlineData(CombatAbilities.Unblockable)]
     [InlineData(CombatAbilities.CantBlock)]

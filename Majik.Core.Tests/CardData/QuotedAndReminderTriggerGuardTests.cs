@@ -21,6 +21,9 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
     [GeneratedRegex(@"""[^""]*""|\([^()]*\)")]
     private static partial Regex QuotedOrReminder();
 
+    [GeneratedRegex(@" (?:with|and) ""[^""]*""$")]
+    private static partial Regex TokenQuote();
+
     [GeneratedRegex(@"\b(When|Whenever|At the beginning)\b", RegexOptions.IgnoreCase)]
     private static partial Regex TriggerWord();
 
@@ -89,7 +92,7 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
     {
         using var game = new TestGame();
         var wrong = new List<string>();
-        var checkedCards = 0;
+        var (checkedCards, tokenLines) = (0, 0);
         foreach (var row in EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: false, limit: int.MaxValue))
         {
             if (row.OracleText is not { } oracle || !QuotedOrReminder().IsMatch(oracle)) continue;
@@ -98,9 +101,18 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
             var bound = Described(Bind(game, row, oracle));
             var withoutThem = Described(Bind(game, row, blanked));
             if (bound != withoutThem) wrong.Add($"{row.Name}: {bound} / {withoutThem}");
+            // A line left as printed is compared with itself above, so what its quote says is asked here: the same line with
+            // no quoted ability has the same triggers.
+            if (!oracle.Split('\n').Any(line => IsOwnTokenInstruction(row, line))) continue;
+            tokenLines++;
+            var plain = string.Join('\n', oracle.Split('\n').Select(line =>
+                IsOwnTokenInstruction(row, line) ? TokenQuote().Replace(line, ".") : Blank(line)));
+            var withoutTheQuote = Described(Bind(game, row, plain));
+            if (bound != withoutTheQuote) wrong.Add($"{row.Name}: {bound} / {withoutTheQuote} without the token's ability");
         }
 
         checkedCards.Should().BeGreaterThan(5000, "the pool was read");
+        tokenLines.Should().BePositive("a token created with an ability is in the pool");
         wrong.Should().BeEmpty();
     }
 
