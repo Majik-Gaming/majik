@@ -1,0 +1,5 @@
+# Opportunistic Dragon: take, strip and stop for as long as the source remains (Project item 350776190).
+Majik.Core/CardText/Families/TriggeredPartitions/EntersTakeAndStopPartition.cs	Majik.Core.Api.Tests	class	Families.OpportunisticDragonInAGameTests	-	Reader, proof games, replay
+Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	Families.OpportunisticDragonInAGameTests	-	The sentence is read and written back
+Majik.Core/Definitions/Effects/Together.cs	Majik.Core.Api.Tests	class	Families.OpportunisticDragonInAGameTests	-	One instruction starts together
+Majik.Core/CardData/Defined/Generated/OpportunisticDragon.cs	Majik.Core.Tests	class	Multiplayer.OpportunisticDragonThreeSeatTests	-	The three-seat claim for the printed card
