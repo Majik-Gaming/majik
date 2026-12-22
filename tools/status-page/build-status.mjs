@@ -1,7 +1,10 @@
-// Build a self-contained, reproducible page from the same checkout as the catalog.
+// Build a self-contained, reproducible page from the same checkout as the catalog. With COMMANDER_DATA_REF the
+// Commander section takes the newer of the checked-in figures and those published to that ref
+// (commander-data.mjs); COMMANDER_MAIN_REF (default HEAD) is main, for checking the commits they name.
 import fs from 'node:fs';
 import path from 'node:path';
-import { execFileSync } from 'node:child_process';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { readFigures } from './commander-data.mjs';
 import { renderCommanderProgress } from './commander-progress.mjs';
 
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
@@ -129,7 +132,14 @@ const data = { summary, kinds, shared, families, next, commit };
 let commander;
 try {
   const progress = JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
-  commander = renderCommanderProgress(progress);
+  const { COMMANDER_DATA_REF: ref, COMMANDER_MAIN_REF: mainRef = 'HEAD' } = process.env;
+  const published = ref ? readFigures({
+    git: (...args) => spawnSync('git', ['-C', import.meta.dirname, ...args], { encoding: 'utf8' }),
+    ref, checkedIn: progress, mainRef,
+  }) : { progress };
+  if (published.bad)
+    console.log('::warning::The newest published Commander figures failed the strict check; older ones are shown.');
+  commander = renderCommanderProgress(published.progress);
 } catch (error) {
   fail(`commander-progress.json: ${error.message}`);
 }
