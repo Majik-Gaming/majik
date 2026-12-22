@@ -108,20 +108,6 @@ internal static class EarlierRecordCases
         protected override EffectDef.Sequence Make() => new EffectDef.Sequence(Seq.Of(
             EffectDef.Pump(new Affected.ThisObject(), QuantityDef.Of(1), QuantityDef.Of(1)),
             EffectDef.Grant(new Affected.ThisObject(), "Flying")));
-
-        // The printed words between the steps and the subjects they print are part of the record (CR 608.2c).
-        internal override IEnumerable<object> Different() =>
-        [
-            Make() with { Joins = Seq.Of(EffectDef.StepJoin.And) },
-            Make() with { Subjects = Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Shared) },
-        ];
-
-        internal override IEnumerable<Action> Refused() =>
-        [
-            () => _ = Make() with { Joins = Seq.Of(EffectDef.StepJoin.And, EffectDef.StepJoin.And) },
-            () => _ = Make() with { Subjects = Seq.Of(EffectDef.StepSubject.Shared) },
-            () => _ = Make() with { Subjects = Seq.Of(EffectDef.StepSubject.Usual, EffectDef.StepSubject.Usual) },
-        ];
     }
 
     internal sealed class EffectDefModalCase : RecordCase<EffectDef.Modal>

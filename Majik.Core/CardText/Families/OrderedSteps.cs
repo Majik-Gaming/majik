@@ -6,7 +6,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// The one reader and renderer of a line of two or more instructions, "you draw two cards and lose 2 life", "target player
-/// loses 3 life and you gain 3 life" (CR 608.2c): an <see cref="EffectDef.Sequence"/> with <see cref="EffectDef.Sequence.Joins"/>.
+/// loses 3 life and you gain 3 life" (CR 608.2c): an <see cref="EffectDef.Instructions"/>.
 /// Each instruction is read by its own family; this finds where one ends and the next begins, and the words between. A
 /// phrase that one family reads whole is never divided, and a phrase that divides two ways is a conflict.
 /// </summary>
@@ -46,7 +46,7 @@ internal static partial class OrderedSteps
     /// <summary>The instructions of <paramref name="text"/>, a sentence or sentences without the last period and with a
     /// lower case first letter, their targets declared in <paramref name="session"/> in printed order (CR 601.2c); null
     /// when it is not wholly two or more of them.</summary>
-    internal static EffectDef.Sequence? Read(string text, CardEntity? card, Grammar.Session session)
+    internal static EffectDef.Instructions? Read(string text, CardEntity? card, Grammar.Session session)
     {
         if (text.Contains('"', StringComparison.Ordinal) || text.Contains('(', StringComparison.Ordinal)) return null;
         var cuts = Joiners().Matches(text);
@@ -101,7 +101,7 @@ internal static partial class OrderedSteps
             lastYours = IsYours(read.Step);
         }
 
-        return new EffectDef.Sequence(new Seq<EffectDef>(steps))
+        return new EffectDef.Instructions(new Seq<EffectDef>(steps))
         {
             Joins = new Seq<EffectDef.StepJoin>(joins),
             Subjects = subjects.All(subject => subject == EffectDef.StepSubject.Usual)
@@ -131,8 +131,8 @@ internal static partial class OrderedSteps
         return (step, subject);
     }
 
-    /// <summary>The words of <paramref name="node"/>, a sequence with joins, as <see cref="Read"/> takes them.</summary>
-    internal static string Render(EffectDef.Sequence node, IRenderer renderer)
+    /// <summary>The words of <paramref name="node"/> as <see cref="Read"/> takes them.</summary>
+    internal static string Render(EffectDef.Instructions node, IRenderer renderer)
     {
         if (node.Joins.Count != node.Steps.Count - 1)
             throw new InvalidOperationException("These instructions have no printed words between them.");

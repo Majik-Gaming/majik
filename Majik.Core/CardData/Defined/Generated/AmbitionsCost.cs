@@ -10,6 +10,6 @@ public static partial class AmbitionsCost
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{3}{B}")
         .Spell(static _ => { },
-            new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(3)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(3)),
                 new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(3)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Shared) });
 }

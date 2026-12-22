@@ -10,6 +10,6 @@ public static partial class NightsWhisper
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{B}")
         .Spell(static _ => { },
-            new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.Draw(new QuantityDef.Fixed(2)),
                 new EffectDef.LoseLife(LifeLosers.You, new QuantityDef.Fixed(2)))) { Joins = Seq.Of(EffectDef.StepJoin.And), Subjects = Seq.Of(EffectDef.StepSubject.Named, EffectDef.StepSubject.Shared) });
 }

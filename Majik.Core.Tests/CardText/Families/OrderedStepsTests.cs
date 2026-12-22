@@ -11,7 +11,7 @@ namespace Majik.Core.Tests.CardText.Families;
 /// and leaves unread every line it does not carry wholly.</summary>
 public sealed class OrderedStepsTests
 {
-    private static (EffectDef.Sequence? Read, Grammar.Session Session) Read(string words)
+    private static (EffectDef.Instructions? Read, Grammar.Session Session) Read(string words)
     {
         var session = Grammar.Engine.Start();
         return (OrderedSteps.Read(words, card: null, session), session);

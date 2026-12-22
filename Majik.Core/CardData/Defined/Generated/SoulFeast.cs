@@ -11,6 +11,6 @@ public static partial class SoulFeast
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{3}{B}{B}")
         .Spell(static targets => targets.Target(TargetSpec.Player()),
-            new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(4)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(4)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(4)))) { Joins = Seq.Of(EffectDef.StepJoin.And) });
 }

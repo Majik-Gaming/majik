@@ -11,6 +11,6 @@ public static partial class SovereignsBite
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{B}")
         .Spell(static targets => targets.Target(TargetSpec.Player()),
-            new EffectDef.Sequence(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(3)),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.LoseLife(LifeLosers.Target, new QuantityDef.Fixed(3)),
                 new EffectDef.GainLife(new QuantityDef.Fixed(3)))) { Joins = Seq.Of(EffectDef.StepJoin.And) });
 }
