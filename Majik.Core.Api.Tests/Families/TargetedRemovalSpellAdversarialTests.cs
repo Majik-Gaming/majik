@@ -83,7 +83,7 @@ public sealed class TargetedRemovalSpellAdversarialTests
     {
         using var game = Seats();
         game.SetTurn(game.Alice);
-        var delver = (Creature)game.Place(game.Bob, "Delver of Secrets // Insectile Aberration");
+        var delver = (Creature)game.Place(game.Bob, "Delver of Secrets");
         using (game.Game.EnterScope()) delver.MdfcState!.Transform();
         delver.Name.Should().Be("Insectile Aberration");
 
