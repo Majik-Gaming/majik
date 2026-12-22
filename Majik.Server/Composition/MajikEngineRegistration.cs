@@ -45,7 +45,7 @@ public static class MajikEngineRegistration
 
         // Bot brain selection (the live MCTS-flip lever — see ServerBotOptions).
         // Bound from the same "Bot" section as the decision-logging flag; env:
-        // Bot__Strategy=mcts (render.yaml) flips prod to the search bot at the
+        // Bot__Strategy=mcts switches this host to the search bot at the
         // #2596-profiled 150it/1500ms + honest archetype inference. Validated
         // HERE so a typo'd env var crashes the boot, not the first vs-bot match.
         var botOptions = configuration.GetSection(ServerBotOptions.SectionName)

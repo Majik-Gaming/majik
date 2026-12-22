@@ -140,6 +140,11 @@ jobs:
         # it still knows every generated table and generator test.
         run: tools/pr-refresh.tests.sh
 
+      - name: Remote test client
+        if: matrix.leg == 'other'
+        # tools/test-remote.sh against a throwaway repository and a stand-in gh.
+        run: tools/test-remote.tests.sh
+
       - name: Codemod harness self-test
         if: matrix.leg == 'other'
         # #5367: scripts/codemod, every rewrite over its fixtures (before, after,
@@ -166,6 +171,7 @@ jobs:
           python3 scripts/ci-slow-legs.py --self-test
           python3 scripts/ci-rules-map.py --self-test
           python3 scripts/covering-tests.py --self-test
+          python3 scripts/remote-tests.py --self-test
 
       - name: Catalog publication and status page fixtures
         if: matrix.leg == 'other'
