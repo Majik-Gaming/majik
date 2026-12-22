@@ -46,6 +46,7 @@ internal sealed partial class TargetChange
                 new TargetChooser(trigger.Controller, trigger.Source as ICard, X: trigger.Firing.CastX ?? 0)
                     {
                         Self = trigger, SourceObject = trigger.SourceObject, ThatPlayer = trigger.TriggeringPlayer,
+                        DefendingPlayer = trigger.DefendingPlayer,
                         TriggeringSpellManaValue = trigger.TriggeringSpellManaValue,
                     }),
             _ => throw new ArgumentException("The stack object must hold changeable targets.", nameof(item)),

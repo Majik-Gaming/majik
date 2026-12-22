@@ -89,6 +89,10 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
         new(new TriggeringPlayerPermanentSelector(CardType.Planeswalker), 1, 1, TargetRules.None)
             { Description = "target planeswalker that player controls" };
 
+    internal static TargetSpec CreatureDefendingPlayerControls { get; } =
+        new(new DefendingPlayerPermanentSelector(CardType.Creature), 1, 1, TargetRules.None)
+            { Description = "target creature defending player controls" };
+
     internal static TargetSpec ArtifactThatOpponentControls { get; } =
         new(new TriggeringPlayerPermanentSelector(CardType.Artifact), 1, 1, TargetRules.None)
             { Description = "target artifact that opponent controls" };

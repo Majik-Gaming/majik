@@ -1139,7 +1139,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         Majik.Core.Targeting.TargetEvaluator.Recheck(
             EffectiveTargetRequests, _held, game, new Majik.Core.Targeting.TargetChooser(Controller, Source as ICard, X: Firing.CastX ?? 0)
             {
-                ThatPlayer = TriggeringPlayer, SourceObject = SourceObject, TriggeringSpellManaValue = TriggeringSpellManaValue,
+                ThatPlayer = TriggeringPlayer, DefendingPlayer = DefendingPlayer, SourceObject = SourceObject,
+                TriggeringSpellManaValue = TriggeringSpellManaValue,
             }, DamageDivision?.TargetSlotIndex);
 
     /// <summary>
