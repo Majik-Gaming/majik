@@ -701,6 +701,8 @@ def run(root, base, out, err):
         added = added_rows(root, mb)
         if added:
             notes.append(moved_message(len(added)))
+        if any(p.startswith("Majik.") and p.endswith((".cs", ".csproj")) for p in paths):
+            notes.append("local builds skip analyzers: before a push also run tools/full-check.sh")
         for note in notes:
             print(f"covering-tests: {note}", file=err)
         print(f"# {len(paths)} changed file(s) since {mb[:12]}; about {seconds:.0f} s of recorded test time"

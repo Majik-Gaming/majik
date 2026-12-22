@@ -4,7 +4,7 @@ The build-time bans, the tables a generator writes, and the counts that only fal
 
 ## Banned members (raw mutators, printed reads, hand-built games, capturing card lambdas)
 
-The build fails on a new raw state mutation (counters, damage, life, tap) or printed-characteristic read (`HasType`, `BasePower`, `is Creature`) in `Majik.Core` / `Majik.Core.Api`; on one player taken from several there (`players.First(p => p != me)`: use `ContextOpponents`, three to five players are legal); on a player, game service, driver or priority loop constructed outside `GameBuilder` there, in `Majik.Bot` or in a test project; on a card zone set by hand in a test; and on a new non-`static` lambda that card behaviour keeps (`Majik.Core/CardData/`). The error names what to use. Leave unused `BannedApiBaseline.tsv` allowances for the scheduled maintenance PR. See `Majik.Core.Analyzers/README.md`.
+The build with analyzers (CI, or `tools/full-check.sh`; a local build skips them) fails on a new raw state mutation (counters, damage, life, tap) or printed-characteristic read (`HasType`, `BasePower`, `is Creature`) in `Majik.Core` / `Majik.Core.Api`; on one player taken from several there (`players.First(p => p != me)`: use `ContextOpponents`, three to five players are legal); on a player, game service, driver or priority loop constructed outside `GameBuilder` there, in `Majik.Bot` or in a test project; on a card zone set by hand in a test; and on a new non-`static` lambda that card behaviour keeps (`Majik.Core/CardData/`). The error names what to use. Leave unused `BannedApiBaseline.tsv` allowances for the scheduled maintenance PR. See `Majik.Core.Analyzers/README.md`.
 
 ## Generated tables and counts that only fall
 
