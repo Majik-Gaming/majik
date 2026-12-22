@@ -72,6 +72,10 @@ public abstract record DurationDef
     /// <summary>CR 514.2 — "until end of turn".</summary>
     public static DurationDef UntilEndOfTurn { get; } = new UntilEndOfTurnDuration();
 
+    /// <summary>CR 500.5a, 511.2 — "this combat": the effect ends with the combat phase it was made in
+    /// (<see cref="Effects.ContinuousEffectsService.ExpireEndOfCombat"/>). Cleanup drops any left (CR 514.2).</summary>
+    public static DurationDef UntilEndOfCombat { get; } = new UntilEndOfCombatDuration();
+
     /// <summary>CR 611.2b — "until your next turn".</summary>
     public static DurationDef UntilYourNextTurn { get; } = new UntilYourNextTurnDuration();
 
@@ -112,6 +116,7 @@ public abstract record DurationDef
 
     private sealed record WhileAbilityExistsDuration : DurationDef;
     private sealed record UntilEndOfTurnDuration : DurationDef;
+    private sealed record UntilEndOfCombatDuration : DurationDef;
     private sealed record UntilYourNextTurnDuration : DurationDef;
     private sealed record IndefiniteDuration : DurationDef;
     private sealed record UntilYouLoseControlDuration : DurationDef;
