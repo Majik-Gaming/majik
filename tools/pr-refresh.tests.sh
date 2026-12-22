@@ -280,6 +280,9 @@ printf '# card, why\nApe\t#1 why\nBear\t#2 why\nCat\t#3 why\nDog\t#4 why\n' >$NO
 printf '# file, sites\nA.cs\t3\nB.cs\t1\n' >$SITES
 printf '# signature, category, issue, reason\nAlpha\tDefect\t1\tx\nBravo\tDefect\t2\tx\n' >$NOCHANGE
 printf '%s merge=majik-rows\n' $NOT_YET $SITES $NOCHANGE >>.gitattributes
+cp "$here/../scripts/covering-tests.py" scripts/
+: >Majik.Core.Tests/Majik.Core.Tests.csproj
+printf '# rows\nMajik.Core/Base.cs\tMajik.Core.Tests\tclass\tBaseTests\t-\tbase\n' >tools/covering-tests.tsv
 git add -A
 git update-index --chmod=+x tools/test-slot.sh tools/pr-refresh.sh
 git commit -qm base
@@ -293,6 +296,7 @@ drop() { sed -i "/^$2\t/d" "$1"; } # drop <list> <key>
 record() { printf 'line\t1\t%s\n' "$1" >Majik.Core/CardData/Records/a-card.tsv; }
 growth() { printf 'r\t%s\t0\t1\twhy\n' "$1" >>Majik.TestSupport/ratchet-growth.tsv; }
 branch pr-clean 'echo x >clean.txt'
+branch pr-covering "printf 'Majik.Core/Ours.cs\tMajik.Core.Tests\tclass\tOursTests\t-\tpr\n' >>tools/covering-tests.tsv"
 branch pr-old-snapshot 'echo theirs >Majik.Server.Tests/Snapshots/openapi.v1.json'
 branch pr-generated 'record theirs-pr'
 branch pr-rows 'growth b'
@@ -323,6 +327,7 @@ drop $NOCHANGE Alpha
 echo 'class Source { int a = 3; }' >Majik.Core/Source.cs
 git rm -q Majik.Server.Tests/Snapshots/openapi.v1.json
 mkdir -p Majik.Server.Tests/Snapshots/openapi && echo main >Majik.Server.Tests/Snapshots/openapi/document.json
+printf 'Majik.Core/Theirs.cs\tMajik.Core.Tests\tclass\tTheirsTests\t-\tpr\n' >>tools/covering-tests.tsv
 git add -A Majik.Server.Tests
 git commit -qam 'main moves' && git push -q origin main
 main_before=$(git rev-parse main)
@@ -340,6 +345,13 @@ no_leftovers() { [[ $(git worktree list | wc -l) == 1 && -z $(git for-each-ref r
 run --branch pr-clean
 check "a clean merge is pushed" line "REFRESHED pr-clean*"
 check "it holds main" merged pr-clean
+
+run --branch pr-covering
+check "rows appended to the old covering-tests table on both sides need no agent" line "RE*ED pr-covering*"
+check "the old table is main's again" test "$(file pr-covering tools/covering-tests.tsv)" == "$(git show main:tools/covering-tests.tsv)"
+check "and the branch's row is in the branch's own file" \
+    test "$(file pr-covering tools/covering-tests/pr-covering.tsv | cut -f4)" == "OursTests"
+check "it holds main" merged pr-covering
 
 # drift <switch> <path> <printf text>: what that generator writes from now on
 drift() { mkdir -p "$FAKE_GH/drift/$1/$(dirname "$2")"; printf "$3" >"$FAKE_GH/drift/$1/$2"; }

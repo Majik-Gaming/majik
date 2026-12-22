@@ -39,6 +39,34 @@ public static class LineText
             : null;
     }
 
+    // CR 715.2b, 720.2b. A face of an adventurer card, as a card with only its own characteristics.
+    internal static CardEntity AdventurerFace(CardEntityFace face) => new()
+    {
+        Name = face.Name,
+        ManaCost = face.ManaCost,
+        TypeLine = face.TypeLine ?? "",
+        OracleText = face.OracleText,
+        Power = face.Power,
+        Toughness = face.Toughness,
+        Loyalty = face.Loyalty,
+        PrintedColorsJson = face.Colors is null ? null : System.Text.Json.JsonSerializer.Serialize(face.Colors),
+        ColorIndicator = face.ColorIndicator,
+        Defense = face.Defense,
+        Layout = "normal",
+    };
+
+    /// <summary>The face of an adventurer card a printed line is on, and that line as the face's own; null for a line
+    /// of any other card.</summary>
+    internal static (CardEntity Face, PrintedLine Line)? AdventurerLine(CardEntity card, PrintedLine line)
+    {
+        if (card.Layout != "adventure" || line.Face is not { } name
+            || card.Faces.Where(face => face.Name == name).Take(2).ToArray() is not [var printed])
+            return null;
+        var face = AdventurerFace(printed);
+        var first = PrintedLines.Of(card).First(other => other.Face == name).Number;
+        return (face, PrintedLines.Of(face)[line.Number - first + 1]);
+    }
+
     // Require the complete record text and a single scope. Repeated identical unrestricted
     // occurrences can share a reading, while a detached section body makes a text-only lookup ambiguous.
     internal static PrintedLine? UnconditionalParagraph(CardEntity card, string text,
@@ -138,7 +166,14 @@ public static class LineText
     public static bool Prints(string rendered, string line, CardEntity? card) =>
         rendered == line
         || (card is not null && rendered.Contains(SelfReference.Mark, StringComparison.Ordinal)
-            && (SelfReference.Normalise(line, card) == rendered || PrintsAfterItsFace(rendered, line, card)));
+            && (SelfReference.Normalise(line, card) == rendered || PrintsAfterItsFace(rendered, line, card)))
+        || (card is not null && PrintsAsItsOwnFace(rendered, line, card));
+
+    // A line of one face of an adventurer card is read against that face, so its reading renders without the face's name.
+    private static bool PrintsAsItsOwnFace(string rendered, string line, CardEntity card) =>
+        card.Layout == "adventure"
+        && card.Faces.FirstOrDefault(f => line.StartsWith(f.Name + ": ", StringComparison.Ordinal)) is { } face
+        && Prints(rendered, line[(face.Name.Length + 2)..], AdventurerFace(face));
 
     /// <summary>A line of one face of a card with several, as the card's lines carry it ("Face: text"): the face's name
     /// stays as printed (it labels the line, it does not refer to the source) and the text after it is read as any line.</summary>

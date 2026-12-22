@@ -103,17 +103,55 @@ public static class DefinitionGenerator
     private static GenerationResult Generate(CardEntity row, Type? replacing, IReadOnlyList<WholeLineFamily> families)
     {
         ArgumentNullException.ThrowIfNull(row);
-        if (row.Layout != "normal") return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
-        if (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal))
+        var adventurer = row is { Layout: "adventure", Faces.Count: 2 };
+        if (!adventurer && row.Layout != "normal") return Refuse($"layout {row.Layout ?? "(missing)"} is not generated");
+        if (!adventurer && (row.Faces.Count != 0 || row.TypeLine.Contains("//", StringComparison.Ordinal)))
             return Refuse("a multi-faced row is not generated");
         if (replacing is null && EmbeddedCardRepository.HasFactory(row.Name) && !Generated.Value.Contains(row.Name))
             return Refuse("it already has a factory or a hand-written definition");
 
+        // Only a family that reads a face alone reads a line of an adventurer card for its definition.
+        if (adventurer) families = [.. families.Where(f => f.ReadsFacesAlone)];
         var reasons = new List<string>();
-        var lines = new List<GeneratedLine>();
+        var lines = new List<(GeneratedLine Line, string? Face)>();
         foreach (var line in PrintedLines.Of(row).Where(l => l.Number > 0))
-            if (Read(row, line, reasons, families) is { } read) lines.Add(read);
+            if (Read(row, line, reasons, families) is { } read) lines.Add((read, line.Face));
 
+        var className = ClassName(row.Name);
+        // A factory shared by several cards still needs its type after one registration is removed.
+        var removedType = replacing?.GetCustomAttributes(typeof(CardNameAttribute), false).Length == 1 ? replacing : null;
+        if (className.Length == 0 || Taken.Value[className].Any(entry =>
+                entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
+            reasons.Add($"its class name '{className}' is another type's");
+
+        // Each face is built from its own characteristics and lines (CR 715.2b, 720.2b).
+        var faces = adventurer
+            ? row.Faces.Select(f => (Row: LineText.AdventurerFace(f),
+                Lines: lines.Where(l => l.Face == f.Name).Select(l => l.Line).ToList())).ToList()
+            : [(Row: row, Lines: lines.Select(l => l.Line).ToList())];
+        var built = new List<CardDefinition>();
+        foreach (var (faceRow, faceLines) in faces)
+            if (Face(faceRow, faceLines, reasons) is { } face) built.Add(face);
+        if (reasons.Count > 0) return new(null, reasons);
+        if (adventurer && built[1].Faces[0].Spell is null)
+            return Refuse($"the inset {row.Faces[1].Name} has no spell ability");
+
+        var definition = adventurer ? CardDefinition.Adventurer(row.Name, built[0], built[1]) : built[0];
+        // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
+        try
+        {
+            DefinitionBuild.Build(definition, GameBuilder.BuildTemplate(null, "generator", new GameOptions()).Seat);
+        }
+        catch (Exception e) when (e is NotSupportedException or ArgumentException or InvalidOperationException)
+        {
+            return Refuse($"the definition builder refuses it: {e.Message}");
+        }
+        return new(new(row.Name, className, definition, [.. lines.Select(l => l.Line)]), []);
+    }
+
+    // One face: its characteristics, its abilities in printed order and its spell ability; null, with the reason added.
+    private static CardDefinition? Face(CardEntity row, IReadOnlyList<GeneratedLine> lines, List<string> reasons)
+    {
         // A face has one spell ability. Additional paragraphs compose only when their ordered effects are supported (CR 608.2c).
         var spells = lines.Where(l => l.Spell is not null).ToList();
         var spell = spells.Count == 1 ? spells[0].Spell : null;
@@ -124,32 +162,19 @@ public static class DefinitionGenerator
                 reasons.Add($"line {spells[1].Line}: a second spell ability, after line {spells[0].Line}'s, is not composed in printed order yet");
         }
 
-        var className = ClassName(row.Name);
-        // A factory shared by several cards still needs its type after one registration is removed.
-        var removedType = replacing?.GetCustomAttributes(typeof(CardNameAttribute), false).Length == 1 ? replacing : null;
-        if (className.Length == 0 || Taken.Value[className].Any(entry =>
-                entry.Card != row.Name && (removedType is null || entry.Type != removedType)))
-            reasons.Add($"its class name '{className}' is another type's");
-
         var builder = Characteristics(row, lines, reasons);
-        if (builder is null || reasons.Count > 0) return new(null, reasons);
+        if (builder is null || reasons.Count > 0) return null;
 
         foreach (var ability in lines.SelectMany(l => l.Abilities)) builder.WithAbility(ability);
         if (spell is not null) builder.WithSpell(spell);
         var definition = builder.Build();
         // A spell ability is the ability of an instant or a sorcery that is followed as the spell resolves (CR 113.3a).
         if (spell is not null && !definition.Faces[0].Printed.Types.Any(t => t is CardType.Instant or CardType.Sorcery))
-            return Refuse($"line {spells[0].Line} is a spell ability, and the card is not an instant or a sorcery");
-        // A keyword that is more than a marker, or a frame the builder cannot make, is found here and never in a game.
-        try
         {
-            DefinitionBuild.Build(definition, GameBuilder.BuildTemplate(null, "generator", new GameOptions()).Seat);
+            reasons.Add($"line {spells[0].Line} is a spell ability, and the card is not an instant or a sorcery");
+            return null;
         }
-        catch (Exception e) when (e is NotSupportedException or ArgumentException or InvalidOperationException)
-        {
-            return Refuse($"the definition builder refuses it: {e.Message}");
-        }
-        return new(new(row.Name, className, definition, lines), []);
+        return definition;
     }
 
     // Keep both printed proofs. The face gets one ordered spell body.
@@ -171,22 +196,23 @@ public static class DefinitionGenerator
             .Select(f => (Family: f, Reading: f.Read(row, line)))
             .Where(r => r.Reading is not null)
             .ToList();
+        var number = line.Face is null ? $"line {line.Number}" : $"line {line.Number} ({line.Face})";
         if (found.Count == 0)
         {
-            reasons.Add($"line {line.Number} is not read whole by any family");
+            reasons.Add($"{number} is not read whole by any family");
             return null;
         }
         var reading = found[0].Reading!;
         if (found.Any(r => r.Reading != reading))
         {
-            reasons.Add($"line {line.Number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
+            reasons.Add($"{number} is read two ways ({string.Join(", ", found.Select(r => r.Family.Name))})");
             return null;
         }
         var family = found[0].Family;
         var (abilities, spell) = DefineReading(row, line, family, reading);
         if (abilities.Count == 0 && spell is null)
         {
-            reasons.Add($"line {line.Number}: the family {family.Name} has no definition form");
+            reasons.Add($"{number}: the family {family.Name} has no definition form");
             return null;
         }
         return new(line.Number, reading, family.Cite(reading), abilities, spell);
