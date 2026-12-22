@@ -15,7 +15,8 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed class InsetFaceReadingTests
 {
     private static readonly string[] OptedIn =
-        ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell", "discard-then-draw-spell"];
+        ["combat-keyword", "flash", "pump-until-end-of-turn", "fixed-creature-token-spell", "discard-then-draw-spell",
+            "flash-permission", "put-counters-spell"];
 
     private static CardEntity Pool(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
 
