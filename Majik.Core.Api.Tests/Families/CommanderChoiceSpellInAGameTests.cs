@@ -137,18 +137,6 @@ public sealed class CommanderChoiceSpellInAGameTests
     }
 
     [Fact]
-    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseOption))]
-    public async Task WithoutACommander_AnAnswerOfBothModesMakesNoDraw()
-    {
-        using var game = Game();
-        var bear = Put(game, game.Alice, "Grizzly Bears");
-
-        await Play(game, [Token, Draw], bear, game.Alice);
-
-        Held(game.Alice).Should().Be(0);
-    }
-
-    [Fact]
     [Validates(Will, 1, 2)]
     public async Task APartnerCommanderCounts()
     {
@@ -352,6 +340,115 @@ public sealed class CommanderChoiceSpellInAGameTests
         await Play(game, [Token], omens);
 
         Held(game.Alice).Should().Be(1, "the token enters, and its trigger draws (CR 707.5)");
+    }
+
+    [Fact]
+    public async Task ATargetThatChangesControllerIsStillCopied_AndTheTokenOutlivesIt()
+    {
+        using var game = Game(3);
+        var dragon = Put(game, game.Bob, "Shivan Dragon");
+        await Cast(game, [Token], dragon);
+        dragon.ChangeController(game.Carol);
+
+        await game.ResolveAsync();
+        game.Leave(dragon, ZoneType.Exile);
+        game.CheckStateBasedActions();
+
+        var token = OnlyToken(game);
+        token.Controller.Should().BeSameAs(game.Alice);
+        ShouldBeADragon(token);
+    }
+
+    [Fact]
+    public async Task ATokenThatAnotherPlayerControlsDoesNotCountForTheCaster()
+    {
+        using var game = Game();
+        var dragon = Put(game, game.Bob, "Shivan Dragon");
+        await Play(game, [Token], dragon);
+        OnlyToken(game).ChangeController(game.Bob);
+        Put(game, game.Alice, "Grizzly Bears");
+
+        await Play(game, [Draw], game.Alice);
+
+        Held(game.Alice).Should().Be(2, "only permanents the caster controls count (CR 109.5)");
+    }
+
+    // The copiable values are those of what the target copies, and not of an animation (CR 707.2).
+    [Fact]
+    public async Task ACopyIsCopiedAsWhatItCopies()
+    {
+        using var game = Game();
+        ControlCommander(game);
+        var ring = Put(game, game.Bob, "Sol Ring");
+        var dragon = Put(game, game.Bob, "Shivan Dragon");
+        await Play(game, [Token], ring);
+        using (game.Game.EnterScope())
+            CopyEffects.RegisterCopy(game.Services.Effects, ring, dragon);
+
+        await Play(game, [Token, Draw], ring, game.Alice);
+
+        Tokens(game).Select(token => token.Name).Should().BeEquivalentTo("Sol Ring", "Shivan Dragon");
+        Held(game.Alice).Should().Be(6);
+    }
+
+    [Fact]
+    public async Task ATokenOfABackFaceHasNoManaValueToCount()
+    {
+        using var game = Game();
+        var delver = (Creature)Put(game, game.Bob, "Delver of Secrets");
+        using (game.Game.EnterScope()) delver.MdfcState!.Transform();
+        await Play(game, [Token], delver);
+        ShouldBeADragon(OnlyToken(game));
+
+        await Play(game, [Draw], game.Alice);
+
+        Held(game.Alice).Should().Be(0, "a copy of a back face has mana value 0 (CR 202.3b), though the original has 1");
+    }
+
+    [Fact]
+    public async Task ATokenThatEntersWithACounterHasIt()
+    {
+        using var game = Game();
+        var worker = (Permanent)await game.EnterAsync(game.Bob, "Arcbound Worker");
+
+        await Play(game, [Token], worker);
+
+        var token = OnlyToken(game);
+        (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((5, 5), "modular 1 applies as it enters (CR 707.5)");
+    }
+
+    // A commander is a card, so a token copy of one is not a commander (CR 903.3): one mode only.
+    [Fact]
+    public async Task ATokenCopyOfACommanderIsNoCommander()
+    {
+        using var game = Game();
+        game.Place(game.Bob, CommanderOf(game, game.Bob));
+        await Play(game, [Token], CommanderOf(game, game.Bob));
+        OnlyToken(game).Name.Should().Be(Commander);
+
+        // The single-mode question is asked: a question that allowed two would find no answer in the script.
+        await Play(game, [Draw], game.Alice);
+
+        Held(game.Alice).Should().Be(1);
+    }
+
+    [Theory]
+    [InlineData("Troll Ascetic", Token)]
+    [InlineData("Leyline of Sanctity", Draw)]
+    [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseOption), typeof(Majik.Core.Decisions.ChooseTargets))]
+    public async Task AHexproofPermanentOrPlayerIsNoTarget(string name, int mode)
+    {
+        using var game = Game();
+        var shield = Put(game, game.Bob, name);
+        var spell = game.Place(game.Alice, Will, ZoneType.Hand);
+        game.AddMana(game.Alice, Mana);
+        game.Script(game.Alice).QueueMode(mode);
+        game.SetTurn(game.Alice);
+
+        (await game.CastAsync(game.Alice, spell, mode == Token ? shield : game.Bob)).Should().BeFalse("CR 702.11b, 702.11c");
+
+        spell.Zone.Should().Be(ZoneType.Hand);
+        game.Services.Stack.IsEmpty.Should().BeTrue();
     }
 
     // ---- mode 2: the draw ----
@@ -562,6 +659,47 @@ public sealed class CommanderChoiceSpellInAGameTests
         Tokens(game).Should().BeEmpty("the main game is unchanged");
         Held(game.Alice).Should().Be(0);
     }
+
+    // A game copied while the second card is being drawn has the token and the first card, and does not finish the
+    // instruction (as for every spell already resolving). Playing it on changes nothing in the live game.
+    [Fact]
+    public async Task AForkTakenBetweenTheDrawsHasWhatHappenedSoFar_AndSharesNothingWithTheLiveGame()
+    {
+        using var game = Game();
+        ControlCommander(game);
+        var relic = Put(game, game.Alice, "Loxodon Warhammer");
+        game.Place(game.Alice, "Stinkweed Imp", ZoneType.Graveyard);
+        await Cast(game, [Token, Draw], relic, game.Alice);
+        var library = game.Alice.Zones.Library.Count;
+        var asked = 0;
+        SandboxGame? fork = null;
+        string? before = null;
+        game.Script(game.Alice).OtherOptionalAnswer = () =>
+        {
+            if (++asked != 2) return false;
+            before = Fingerprint(game.Game);
+            fork = SandboxGame.From(game.Players, new GameRandom(Seed), _ => new ScriptedAgent { PlainAnswers = true },
+                game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+            Fingerprint(game.Game).Should().Be(before, "copying the game changes nothing in it");
+            return false;
+        };
+
+        await game.ResolveAsync();
+
+        asked.Should().Be(3, "each draw may be dredged (CR 121.2, 702.52a)");
+        Held(game.Alice).Should().Be(3);
+        var alice = fork!.State.PlayerFor(game.Alice);
+        alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should().ContainSingle(p => p.IsToken);
+        (alice.Zones.Hand.Count, alice.Zones.Library.Count).Should().Be((1, library - 1));
+
+        var after = Fingerprint(game.Game);
+        using (fork.UncheckedDriver.Open()) await fork.UncheckedDriver.PriorityRoundAsync();
+        ShouldBeADragon(alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsToken));
+        Fingerprint(game.Game).Should().Be(after);
+    }
+
+    private static string Fingerprint(Majik.Core.Game.Game game) =>
+        StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount, includeStackIdentity: true);
 
     [Fact]
     public async Task ASaveWithTheSpellOnTheStack_ReplaysToTheSameGame()

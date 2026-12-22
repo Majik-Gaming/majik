@@ -147,8 +147,9 @@ caster, as the modes are announced (CR 601.2b, 700.2); `SpellDefinition.MaxModes
 maximum. A spell being cast is no permanent, so the condition is asked with
 `ConditionDef.HoldsFor(player, spell)`. A kind of condition that asks only about players and what
 they control says so with `AsksOnlyPlayers`; any other is refused when the definition is built.
-A generated definition writes a limited modal whole (`new ModeDef(...)` with each mode's printed
-words, then the `ModeLimit`) or not at all, never without its limit.
+A generated definition writes a limited modal whole (each mode through `EffectDef.Modal.CreateMode`,
+which derives the prompt from the typed targets and effect, then the `ModeLimit`) or not at all,
+never without its limit.
 
 At resolution, `ChosenModes.InPrintedOrder` selects the announced modes that count
 and returns them in printed order (CR 608.2c, 700.2d). The spell program retains the

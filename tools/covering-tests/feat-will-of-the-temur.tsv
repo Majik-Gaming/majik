@@ -1,2 +1,3 @@
 Majik.Core/CardText/Families/CommanderChoiceSpellFamily.cs	Majik.Core.Api.Tests	class	Families.CommanderChoiceSpellInAGameTests	-	Project 350731739 slice D: modes with a commander, a 4/4 Dragon token copy and a counted draw
 Majik.Core/Definitions/Effects/Modal.cs	Majik.Core.Api.Tests	class	Families.CommanderChoiceSpellInAGameTests	-	Project 350731739 slice D: the written source of a limited modal
+Majik.Core/CardText/Families/CommanderChoiceSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.CommanderChoiceSpellWriterTests	-	Project 350731739 slice D: the line and its limited modal are read and written whole or refused

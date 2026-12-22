@@ -86,6 +86,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, Keywords: subtypes, Keywords: Seq.Of(\"Flying\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Keywords: Seq.Of<CardSubtype>(\"Flying\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Keywords: Seq.Of(unrelated: \"Flying\"));")]
+    [InlineData("new CopyExceptionsDef(Name: \"Flying\");")]
+    [InlineData("new CopyExceptionsDef(AddSubtypes: Seq.Of(\"Flying\"));")]
+    [InlineData("new Other.CopyExceptionsDef(AddKeywords: Seq.Of(\"Flying\"));")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, Seq.Of(\"Flying\"), default, default, default, false);")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(Other.Of(\"Flying\")), default, false);")]
     public void AValidSpellingCannotFillAnUndeclaredDestination(string source) =>
