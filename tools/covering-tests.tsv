@@ -1386,3 +1386,5 @@ Majik.Core/CardText/Families/TriggeredPartitions/EntryBecomeCopyPartition.cs	Maj
 Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	Families.SarkhanBecomeCopyInAGameTests	-	Prove the generated card
 Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.EntersTriggerLookBackInventoryTests	-	Measure the new entry trigger
 Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	Measure the optional entry choice
+Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Tests	class	CardData.CostModifierInventoryTests	2.717	#6857: the generated card is in the cost modifier inventory
+Majik.Core/CardData/Defined/Generated/SarkhanSoulAflame.cs	Majik.Core.Api.Tests	class	Families.SpellCostReductionLinesInAGameTests	-	#6857: its probes enter beside the copy trigger
