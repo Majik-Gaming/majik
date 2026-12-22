@@ -1,5 +1,7 @@
 # Bot-vs-Bot Fuzz Harness + Trigger Audits Implementation Plan
 
+> **Status (checked 2026-12-22):** implemented (`Majik.Bot.Tests.Integration/Fuzz/`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Turn the 4-test bot-vs-bot smoke suite into a seeded fuzz harness that fails on crashes, hangs, engine-invariant violations, and missing triggers (runtime Class A + static Class B).

@@ -1,7 +1,7 @@
 # Bot-vs-Bot Fuzz Harness + Trigger Audits — Design
 
 **Date:** 2026-06-05
-**Status:** Approved, pending implementation plan
+**Status:** implemented (`Majik.Bot.Tests.Integration/Fuzz/`; checked 2026-12-22)
 
 ## Goal
 

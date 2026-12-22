@@ -82,7 +82,7 @@ revision and compares the bytes before any repair. If it fails, dispatch `status
 
 ## pr-refresh.sh: prepare, publish and merge-only (#6178)
 
-`--merge-only` gives the holder of a pull request a way to merge `main` in without acting on the queue. The watcher
+`--merge-only` gives the holder of a pull request a way to merge `main` in without acting on the queue. The other calls
 are used by the watcher to refresh a conflicted draft while it keeps polling (below).
 
 | Call | What it does |

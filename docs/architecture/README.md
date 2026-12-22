@@ -1,5 +1,7 @@
 # Engine architecture improvement plans
 
+> **Status (checked 2026-12-22):** history. Each plan file says whether it was implemented, superseded or abandoned. The execution order and coordination notes below no longer apply.
+
 Output of a 2026-05-30 architecture review (4 parallel deep-dives) across performance and card-implementation ergonomics. Each plan is grounded with `file:line` references and carries a **Coordination with deferrals agent** section, because a concurrent agent is working the v1-deferrals backlog.
 
 ## Execution order (decided with maintainer)

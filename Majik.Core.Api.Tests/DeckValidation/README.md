@@ -1,6 +1,6 @@
 # Deck validation
 
-Each validated deck (Burn, Yawg, EldraziTron) has a generated table, `<deck>-validation.tsv`:
+Each validated deck has a generated table, `<deck>-validation.tsv` (the files in this folder name the decks):
 one row per printed line (line 0 is the card's characteristics) naming the tests
 that prove it. `DeckValidationTableTests` keeps it honest.
 
@@ -10,7 +10,7 @@ Every shared file is shaped so that two PRs that prove different lines touch
 different lines of text:
 
 - The table has a fixed header, rows in a stable order, no totals. Regenerate it
-  with `MAJIK_UPDATE_DECK_VALIDATION=1 dotnet test Majik.Core.Api.Tests -c Release --filter DeckValidationTableTests`
+  with `MAJIK_UPDATE_DECK_VALIDATION=1 tools/test-slot.sh -- dotnet test Majik.Core.Api.Tests -c Release --filter DeckValidationTableTests`
   and commit only the rows that changed.
 - There is no gap count. Lines no test proves yet are listed in `unproved-lines.tsv`,
   one entry per line (deck, card, line, issue; tab separated), sorted. The guard fails when an
@@ -24,9 +24,7 @@ different lines of text:
   `docs/reference/generated-tables.md`).
 - Mark proofs with `[Validates("Card", line)]`. Line 0 of a deck card is claimed only
   by `CharacteristicsInAGameTests`, never by a `[Validates]`.
-- Put new proofs in a new test file per fix (for example `Fix4334FooInAGameTests.cs`),
-  not in the shared `*RemainingLinesInAGameTests.cs` files, which stay as they are
-  and get no new tests.
+- Put new proofs in a new test file per fix, not in a shared one.
 - Never keep a changelog in a source comment; history lives in git.
 
 ## Done records (#4886)

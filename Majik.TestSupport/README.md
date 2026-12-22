@@ -97,7 +97,7 @@ when a test makes many in a loop.
 | `DeckCardBuilder.Build(…)` with services of its own | `_game.Game.CreateCard(p, "Card Name")` |
 | A `static` helper that builds cards | An instance method using `_game` |
 
-`SpellCaster`, `SpellCastFlow` and `ActivationPipeline` are per-action objects, not
+`SpellCastFlow` and `ActivationPipeline` work per action and are not
 game services: a test of one may construct it over `_game.Services`.
 
 A test whose subject is a service's own constructor (for example
@@ -116,7 +116,7 @@ checked in: the guard compares the sums with main's (`Ratchet.cs`, #4869).
   the zone service makes the move, so `Zone = ZoneType.Battlefield` and
   `SetZone` are ignored for the battlefield, graveyard, exile and library. A test
   that kept such a line can pass without testing anything. A new one does not
-  compile (`Majik-Gaming-LLC/majik#4665`); one in a file you migrate is still counted in the
+  compile (`Majik-Gaming/majik#4665`); one in a file you migrate is still counted in the
   baseline, so remove every one, and when a migrated test asserts that something
   did *not* happen, check that the card is in the zone the test thinks it is in.
 - **`Zones.X.AddCard` is a real move** in a game: it announces, replaces and

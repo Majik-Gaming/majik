@@ -1,5 +1,7 @@
 # Targeting overhaul + player-as-target — design
 
+> **Status (checked 2026-12-22):** engine part implemented (`TargetCandidateService`, `PlayerCandidateDto`); the portal part is moot, the portal being deprecated.
+
 Date: 2026-06-16
 Repos: majik.core (engine + wire) and majik.portal (UI). Cross-repo, contract change, api-first deploy.
 

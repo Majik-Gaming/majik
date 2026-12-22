@@ -1,5 +1,7 @@
 # Targeting Overhaul + Player-as-Target Implementation Plan
 
+> **Status (checked 2026-12-22):** engine part implemented (`TargetCandidateService`, `PlayerCandidateDto`); the portal part is moot, the portal being deprecated.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let the human click a player's HUD (and any legal permanent) to choose it as a target, by giving every targeting prompt a complete legal-candidate pool (incl. players) computed centrally and plumbing players onto the wire + the on-board click-to-select UI.

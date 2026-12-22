@@ -1,7 +1,7 @@
 # Bot-Deck Implementation Audit — design
 
 **Date:** 2026-06-07
-**Status:** approved (pre-implementation)
+**Status:** implemented (`BotDeckImplementationAuditTests`; checked 2026-12-22)
 
 ## Problem
 
