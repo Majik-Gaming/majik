@@ -89,6 +89,15 @@ internal static class TargetSpecSource
         ObjectFilter.IsTappedNow => "ObjectFilter.Tapped",
         ObjectFilter.PowerCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.PowerAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
+        ObjectFilter.PermanentManaValue { Value: var value, AtLeast: var atLeast } =>
+            $"ObjectFilter.PermanentManaValue{(atLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
+            + $"({DefinitionLiterals.Number(value)})",
+        ObjectFilter.ToughnessCompared { Value: var value, AtLeast: var atLeast } =>
+            $"ObjectFilter.ToughnessAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
+        ObjectFilter.ColorsCounted { Several: var several } => several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
+        ObjectFilter.Not { A: ObjectFilter.HasCardType type } => $"!{WriteFilter(type)}",
+        ObjectFilter.Not { A: ObjectFilter.HasCardSupertype supertype } => $"!{WriteFilter(supertype)}",
+        ObjectFilter.Not { A: ObjectFilter.HasColor color } => $"!{WriteFilter(color)}",
         ObjectFilter.AnyObject => "ObjectFilter.Any",
         ObjectFilter.And(var left, var right) => Join(left, "&", right),
         ObjectFilter.Or(var left, var right) => Join(left, "|", right),

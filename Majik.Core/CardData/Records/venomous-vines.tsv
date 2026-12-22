@@ -1,0 +1,4 @@
+card	line	proved by	text
+Venomous Vines	hash	4e83a579c8af16a2	
+Venomous Vines	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Venomous Vines	1	family:targeted-removal-spell(destroy;target enchanted permanent)	Destroy target enchanted permanent.

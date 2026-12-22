@@ -1,0 +1,4 @@
+card	line	proved by	text
+Epic Downfall	hash	2754c8422262c1c6	
+Epic Downfall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Epic Downfall	1	family:targeted-removal-spell(exile;target creature with mana value 3 or greater)	Exile target creature with mana value 3 or greater.

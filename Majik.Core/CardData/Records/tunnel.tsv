@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tunnel	hash	fd39ce0a5eb4ca36	
+Tunnel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Tunnel	1	family:targeted-removal-spell(destroy;target Wall;no-regeneration)	Destroy target Wall. It can't be regenerated.

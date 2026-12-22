@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghostly Visit	hash	cf12c722422e8348	
+Ghostly Visit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Ghostly Visit	1	family:targeted-removal-spell(destroy;target nonblack creature)	Destroy target nonblack creature.

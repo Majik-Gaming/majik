@@ -1,0 +1,4 @@
+card	line	proved by	text
+Erase	hash	f59324a7266251c2	
+Erase	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Erase	1	family:targeted-removal-spell(exile;target enchantment)	Exile target enchantment.

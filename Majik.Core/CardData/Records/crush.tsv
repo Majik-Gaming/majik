@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crush	hash	6ff436616e988850	
+Crush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Crush	1	family:targeted-removal-spell(destroy;target noncreature artifact)	Destroy target noncreature artifact.

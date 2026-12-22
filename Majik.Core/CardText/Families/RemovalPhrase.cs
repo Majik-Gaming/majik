@@ -1,0 +1,28 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The chosen battlefield targets after "destroy" or "exile" (CR 115.1, 701.8, 701.13): the target phrase is read by
+/// <see cref="TargetPhraseFamily"/> and becomes a target of the ability being read. One slot is one
+/// <see cref="Affected.Target"/> whatever its count, and names every pick of the slot when it takes more than one.
+/// </summary>
+internal static class RemovalPhrase
+{
+    internal static Affected.Target? Read(Phrase phrase, string targets, IGrammar grammar) =>
+        grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = targets }) is
+            { Filter: ZoneSelector { Zone: ZoneType.Battlefield } } spec
+            ? new Affected.Target(grammar.DeclareTarget(spec), Distributive: spec.Max > 1)
+            : null;
+
+    /// <summary>The slot of <paramref name="who"/> as printed, and whether it takes more than one target.</summary>
+    internal static (string Text, bool Several) Write(Affected who, IRenderer renderer)
+    {
+        if (who is Affected.Target { JoinedSource: null } target && renderer.Target(target.Slot) is var spec
+            && target.Distributive == spec.Max > 1)
+            return (renderer.Render(NodeKind.Filter, spec), spec.Max > 1);
+        throw new InvalidOperationException($"\"Destroy\" and \"exile\" name chosen targets, not {who}.");
+    }
+}

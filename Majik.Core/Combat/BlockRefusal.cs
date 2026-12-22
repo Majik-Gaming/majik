@@ -45,6 +45,7 @@ internal readonly record struct BlockRefusal(string? Text = null, ContinuousEffe
         ObjectFilter.Not { A: ObjectFilter.IsTappedNow } => "is untapped",
         ObjectFilter.Not not => $"is not one that {Clause(not.A)}",
         ObjectFilter.PowerCompared power => $"has power {power.Value} or {(power.AtLeast ? "greater" : "less")}",
+        ObjectFilter.ToughnessCompared tough => $"has toughness {tough.Value} or {(tough.AtLeast ? "greater" : "less")}",
         ObjectFilter.LowerPowerThanSource => "has less power than it",
         ObjectFilter.HigherPowerThanSource => "has greater power than it",
         ObjectFilter.HasColor color => $"is {color.Color.ToString().ToLowerInvariant()}",

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Reave Soul	hash	c8cdbdef0a2c19ab	
-Reave Soul	0	-	{1}{B} Sorcery
-Reave Soul	1	-	Destroy target creature with power 3 or less.
+Reave Soul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Reave Soul	1	family:targeted-removal-spell(destroy;target creature with power 3 or less)	Destroy target creature with power 3 or less.

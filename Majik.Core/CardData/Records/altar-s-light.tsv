@@ -1,0 +1,4 @@
+card	line	proved by	text
+Altar's Light	hash	b19edfc065126ce9	
+Altar's Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+Altar's Light	1	family:targeted-removal-spell(exile;target artifact or enchantment)	Exile target artifact or enchantment.
