@@ -33,8 +33,11 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
     {
         if (!phrase.Text.StartsWith("create ", StringComparison.Ordinal)
             && !phrase.Text.StartsWith("Create ", StringComparison.Ordinal)) return null;
-        var match = Printed().Match(phrase.Text);
-        if (!match.Success) return null;
+        // CR 111.3: the words in quotes are an ability the token is created with.
+        var split = QuotedAbility.TrySplit(phrase.Text, out var head, out var join, out var quoted);
+        var match = Printed().Match(split ? head : phrase.Text);
+        // "with flying and", or "with" alone when no keyword is printed.
+        if (!match.Success || split && match.Groups["keyword"].Success != (join == "and")) return null;
         var count = match.Groups["count"].Value switch { "two" => 2, "three" => 3, "four" => 4, _ => 1 };
         if ((count > 1) != match.Groups["plural"].Success
             || !int.TryParse(match.Groups["power"].ValueSpan, NumberStyles.None, CultureInfo.InvariantCulture, out var power)
@@ -50,21 +53,35 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             keywords = Seq.Of(read.Name);
         }
 
+        Seq<FrameDef> abilities = default;
+        if (split)
+        {
+            if (QuotedAbility.Read(quoted, Seq.Of(subtype)) is not { } frame || !IsTokenActivation(frame)) return null;
+            abilities = Seq.Of(frame);
+        }
+
         var token = new EffectDef.CreateCreatureTokens(QuantityDef.Of(count), power, toughness, color,
-            Seq.Of(subtype), keywords);
+            Seq.Of(subtype), keywords) { Abilities = abilities };
         return CanWrite(token) ? token : null;
     }
 
     internal static bool IsFixedSingle(EffectDef.CreateCreatureTokens node) =>
         node.Count is QuantityDef.Fixed { Value: 1 } && IsFixedWithOptionalFlying(node);
 
+    /// <summary>A fixed token with no ability in quotes: what the games of the older token readers prove.</summary>
     internal static bool IsFixedWithOptionalFlying(EffectDef.CreateCreatureTokens node) =>
-        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, Keywords: [] or ["Flying"] } && CanWrite(node);
+        node is { Count: QuantityDef.Fixed { Value: 1 or 2 }, Keywords: [] or ["Flying"], Abilities.Count: 0 } && CanWrite(node);
+
+    /// <summary>The one ability in quotes a token can be written with: "{cost}: This token gets +P/+T until end of turn."
+    /// (CR 602.1, 514.2).</summary>
+    internal static bool IsTokenActivation(FrameDef frame) => frame is ActivatedAbilityDef activated
+        && PumpUntilEndOfTurnFamily.Activation.Of(activated) is { Limited: false, Self: { } self }
+        && string.Equals(self, "this token", StringComparison.OrdinalIgnoreCase);
 
     internal static bool IsFixedReachSpider(EffectDef.CreateCreatureTokens node) => node is
     {
         Count: QuantityDef.Fixed { Value: 1 }, Power: 1, Toughness: 2, Color: ManaColor.Green,
-        Subtypes: [CardSubtype.Spider], Keywords: ["Reach"],
+        Subtypes: [CardSubtype.Spider], Keywords: ["Reach"], Abilities.Count: 0,
     };
 
     internal static bool CanWrite(EffectDef.CreateCreatureTokens node) => node is
@@ -75,7 +92,8 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         Subtypes: [var subtype],
     } && CreatureTypes.IsCreatureType(subtype) && (IsFixedReachSpider(node) || node is
         { Count: QuantityDef.Fixed { Value: >= 1 and <= 4 }, Keywords: [] or ["Flying"] }
-        or { Count: QuantityDef.CreaturesAttackingYou, Keywords: ["Reach"] });
+        or { Count: QuantityDef.CreaturesAttackingYou, Keywords: ["Reach"], Abilities.Count: 0 })
+        && (node.Abilities.Count == 0 || IsTokenActivation(node.Abilities[0]));
 
     public string Render(EffectDef.CreateCreatureTokens node, IRenderer renderer)
     {
@@ -83,7 +101,9 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
             throw new InvalidOperationException($"{Id} does not write {node}.");
         var number = count switch { 2 => "two", 3 => "three", 4 => "four", _ => "a" };
         var keyword = node.Keywords.Count == 0 ? "" : " with " + renderer.Render(NodeKind.Keyword, new AbilityDef.Keyword(node.Keywords[0]));
+        var ability = node.Abilities.Count == 0 ? ""
+            : $" {(keyword.Length == 0 ? "with" : "and")} \"{QuotedAbility.Render(node.Abilities[0], node.Subtypes)}\"";
         return $"create {number} {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
-            + $"{SliceInfo.Lower(node.Color.ToString())} {node.Subtypes[0]} creature token{(count > 1 ? "s" : "")}{keyword}";
+            + $"{SliceInfo.Lower(node.Color.ToString())} {node.Subtypes[0]} creature token{(count > 1 ? "s" : "")}{keyword}{ability}";
     }
 }

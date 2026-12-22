@@ -160,6 +160,10 @@ public sealed record CastSpellPayload(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? OffspringOfferId { get; init; }
+
+    /// <summary>The offered way of a face cast under a priced permission; null for every other cast.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public string? PermissionOfferId { get; init; }
 }
 
 public sealed record UnlockDoorPayload(Guid PermanentId, int DoorOrdinal) : BotDecisionPayload;

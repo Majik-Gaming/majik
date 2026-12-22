@@ -367,7 +367,11 @@ internal static class EarlierRecordCases
     internal sealed class EffectDefCreateCreatureTokensCase : RecordCase<EffectDef.CreateCreatureTokens>
     {
         protected override EffectDef.CreateCreatureTokens Make() => new EffectDef.CreateCreatureTokens(QuantityDef.Of(1), 2, 1, ManaColor.Red,
-            Seq.Of(CardSubtype.Warrior), Seq.Of("Haste"));
+            Seq.Of(CardSubtype.Warrior), Seq.Of("Haste"))
+        {
+            Abilities = Seq.Of<FrameDef>(new TriggeredAbilityDef(new TriggerDef.DiesSelf("this token"),
+                new EffectDef.Draw(new QuantityDef.Fixed(1)))),
+        };
     }
 
     internal sealed class EffectDefReturnToBattlefieldCase : RecordCase<EffectDef.ReturnToBattlefield>

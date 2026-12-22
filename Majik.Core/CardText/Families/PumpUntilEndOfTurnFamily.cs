@@ -236,6 +236,17 @@ public sealed partial class PumpUntilEndOfTurnFamily : WholeLineFamily, IAbility
         return $"Activated({ManaAndNoTargets(pump.Cost)}, EffectDef.ModifyPt.CreaturesYouControlUntilEndOfTurn({amounts}))";
     }
 
+    /// <summary>The C# of a token's own unrestricted pump activation, as an expression (CR 111.3).</summary>
+    internal static string? TokenActivationSource(ActivatedAbilityDef frame, DefinitionSourceWriter writer)
+    {
+        if (Activation.Of(frame) is not { Limited: false, Self: { } self } pump) return null;
+        writer.Namespaces.UnionWith(["Majik.Core.Layers", "Majik.Core.Definitions"]);
+        return $"new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana({DefinitionLiterals.Literal(pump.Cost)})), default,\n"
+            + $"                new EffectDef.ModifyPt(new Affected.ThisObject({DefinitionLiterals.Literal(self)}), "
+            + $"new QuantityDef.Fixed({DefinitionLiterals.Number(pump.Power)}), new QuantityDef.Fixed({DefinitionLiterals.Number(pump.Toughness)}), "
+            + "DurationDef.UntilEndOfTurn), TimingDef.AnyTime)";
+    }
+
     internal static EffectDef.ModifyPt SelfPump(string self, int power, int toughness) =>
         new(new Affected.ThisObject(self), new QuantityDef.Fixed(power), new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn);
 

@@ -45,6 +45,10 @@ public abstract record PriorityAction
     {
         internal bool? LibraryHaste { get; init; }
         internal string? OffspringOfferId { get; init; }
+
+        /// <summary>The offered way, for a face cast under a permission with a price of its own: two permissions
+        /// can offer one face (CR 601.2b), so the face alone does not name the cast.</summary>
+        internal string? PermissionOfferId { get; init; }
     }
 
     /// <summary>Activate an ability of a permanent the player controls.</summary>

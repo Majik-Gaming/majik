@@ -266,7 +266,7 @@ internal static class CastOptions
         {
             yield return FaceDown(card, faceDown with { Grant = permitted });
         }
-        if (permitted.Cost is not { } cost)
+        if (permitted.Cost is null)
         {
             if (OnlyPlaysAsLand(card)) yield break;
             // The card's own costs, as from the hand (CR 118.9a), faces included:
@@ -292,26 +292,66 @@ internal static class CastOptions
             yield break;
         }
 
+        if (OnlyPlaysAsLand(card)) yield break;
+        // A permission with a price of its own offers each spell of the card at
+        // that price for it (CR 709.3, 712.8, 715.3, 715.3a): which a filter
+        // lets be cast is CastFrom's question (CR 601.3e), asked by the dry run.
+        foreach (var way in FromHand(card, self, ctx))
+        {
+            if (way.Kind is not (NormalKind or SplitHalfKind or AdventureKind or BackFaceKind)) continue;
+            if (way.Kind == BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
+            if (way.Alternative is AdventureAlternativeCost && permitted.NotItsInset) continue;
+            foreach (var option in Priced(permitted, way, self)) yield return option;
+        }
+    }
+
+    // One spell of a card, cast under a priced permission.
+    private static IEnumerable<CastOption> Priced(PermittedCast permitted, CastOption way, Player self)
+    {
+        var card = permitted.Card;
+        var face = way.BackFace == true ? CastFaces.BackFace(card, self) : CastFaces.For(card, way.Alternative);
+        IAlternativeCost price;
+        using (face is not null && card is Card concrete ? concrete.ReadAsFace(face) : null)
+            price = permitted.PriceNow!();
+        IAlternativeCost cost = way.Alternative switch
+        {
+            AdventureAlternativeCost { Spec: { } spec } => new AdventureAlternativeCost(spec) { Permission = price },
+            SplitCardCastCost half => new SplitCardCastCost(half.Spec, half.Fused) { Permission = price },
+            RoomDoorCastCost door => door with { Permission = price },
+            _ => price,
+        };
+
+        // The card's own spell, or the face of a split card, inset or back face.
+        var own = way.Kind == NormalKind && way.BackFace != true;
         var mana = cost.AlternativeManaCost;
+        var name = own ? card.Name : face?.Name ?? card.Name;
         var (kind, label) = permitted.Zone switch
         {
             ZoneType.Library => (FromLibraryTopKind,
-                $"Cast {card.Name} from the top of your library: {LowerFirst(cost.Description)}"),
+                $"Cast {name} from the top of your library: {LowerFirst(price.Description)}"),
             ZoneType.Graveyard => (FromGraveyardKind,
-                $"Cast {card.Name} from the graveyard for {Braces(mana)}"
-                + (cost is GraveyardCastAlternativeCost { LifeCost: > 0 and var life } ? $" and pay {life} life" : "")
+                $"Cast {name} from the graveyard for {Braces(mana)}"
+                + (price is GraveyardCastAlternativeCost { LifeCost: > 0 and var life } ? $" and pay {life} life" : "")
                 // CR 118.8 — the card's own "by … in addition to".
-                + (cost is GraveyardCastAlternativeCost { PaysPrintedCost: true }
+                + (price is GraveyardCastAlternativeCost { PaysPrintedCost: true }
                     && card is Card { PrintedGraveyardCastCost: { } printed } ? $" and {printed}" : "")),
-            _ => (FromExileKind, $"Cast {card.Name} from exile for {Braces(mana)}"),
+            _ => (FromExileKind, $"Cast {name} from exile for {Braces(mana)}"),
         };
-        yield return new CastOption(permitted.Id, card, permitted.Zone, kind, mana, label, cost, Additional: null);
+        var id = own ? permitted.Id : $"{permitted.Id}-{way.Id}";
+        var option = new CastOption(id, card, permitted.Zone, own ? kind : way.Kind, mana, label, cost,
+            Additional: null, way.BackFace);
+        yield return option;
 
         // CR 601.2b / 118.9d — kicker is announced with this cast too.
-        if (PrintedCastCosts.Kicker(card) is { } kicker)
+        if (way.Kind == NormalKind && PrintedCastCosts.Kicker(card) is { } kicker)
         {
-            yield return new CastOption($"{permitted.Id}-{KickedId}", card, permitted.Zone, KickedKind, mana,
-                $"{label}, kicked (kicker {Braces(kicker.KickerCost)})", cost, Additional: [kicker]);
+            yield return option with
+            {
+                Id = $"{id}-{KickedId}",
+                Kind = KickedKind,
+                Label = $"{label}, kicked (kicker {Braces(kicker.KickerCost)})",
+                Additional = [kicker],
+            };
         }
     }
 

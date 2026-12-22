@@ -394,11 +394,11 @@ public sealed class FaceCastTimingInAGameTests
     }
 
     /// <summary>CR 305.9: a permission that only the land itself meets lets nothing be cast, and one with a
-    /// price of its own is not offered for the inset.</summary>
+    /// price of its own casts the inset at that price (CR 715.3a).</summary>
     [Theory]
     [InlineData(TopPlayFilter.Any, false, true)]
     [InlineData(TopPlayFilter.Colorless, false, false)]
-    [InlineData(TopPlayFilter.Any, true, false)]
+    [InlineData(TopPlayFilter.Any, true, true)]
     public void TheWindowOffersALandsInsetFromTheLibrary_ExactlyWhenItIsOffered(TopPlayFilter filter, bool ownPrice, bool offered)
     {
         using var game = NewGame(library: []);

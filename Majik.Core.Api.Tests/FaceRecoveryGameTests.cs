@@ -283,7 +283,7 @@ public sealed class FaceRecoveryGameTests
         }
     }
 
-    private static GameCommand Default(PromptDto p) => p.ExpectedKinds.First() switch
+    internal static GameCommand Default(PromptDto p) => p.ExpectedKinds.First() switch
     {
         nameof(MulliganCommand) => new MulliganCommand(true),
         nameof(ChooseManaCommand) => new ChooseManaCommand([]),
@@ -293,7 +293,7 @@ public sealed class FaceRecoveryGameTests
         _ => throw new InvalidOperationException(string.Join("/", p.ExpectedKinds)),
     };
 
-    private static async Task<GameSnapshot> Drive(GameFacade facade, Func<PromptDto, GameCommand> answer, Func<PromptDto, bool> done, int startingSeat = 0)
+    internal static async Task<GameSnapshot> Drive(GameFacade facade, Func<PromptDto, GameCommand> answer, Func<PromptDto, bool> done, int startingSeat = 0)
     {
         var prompts = Channel.CreateUnbounded<PromptDto>();
         using var sub = facade.SubscribePrompts(p => prompts.Writer.TryWrite(p));

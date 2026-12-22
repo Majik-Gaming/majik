@@ -26,6 +26,7 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
     private const string PtKeywords = ConditionalSelfStaticFamily.PtKeywords;
     private const string Trigger = ConditionalSelfStaticFamily.Trigger;
     private const string PtTrigger = ConditionalSelfStaticFamily.PtTrigger;
+    private const string Animation = ConditionalSelfStaticFamily.Animation;
 
     private static ConditionalSelfStaticProof Proof() => new();
 
@@ -35,6 +36,7 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = PtKeywords)]
     [ProvesFamily(F, Scenario.Baseline, Partition = Trigger)]
     [ProvesFamily(F, Scenario.Baseline, Partition = PtTrigger)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Animation)]
     public async Task Baseline_EveryReadingHoldsOnlyWhileItsConditionDoes()
     {
         var runner = ProofRunner.For(Proof());
@@ -89,7 +91,23 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
     public void Copy_ACopyAsksItsOwnControllersCommander() =>
         new ConditionalSelfStaticInAGameTests().ACopyAsksForItsOwnControllersCommander();
 
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Animation)]
+    public Task ControlChange_TheNewControllerActivatesForTheirDragons() =>
+        new GoddricInAGameTests().ItsNewControllerActivatesForTheirOwnDragons();
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Animation)]
+    public Task ThreeSeats_OnlyTheActivatorsDragons() =>
+        new GoddricInAGameTests().TheAbilityPumpsEveryDragonYouControlAsItResolves(3);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = Animation)]
+    public Task Copy_ACopyIsPrintedAndAsksItsOwnController() =>
+        new GoddricInAGameTests().ACopyIsAPrintedGoddricAndAsksForItsOwnControllersEntries();
+
     [Theory]
+    [InlineData(Animation)]
     [InlineData(Pt)]
     [InlineData(Keywords)]
     [InlineData(PtKeywords)]
@@ -100,6 +118,7 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = PtKeywords)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Trigger)]
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = PtTrigger)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Animation)]
     public void ADepartingCreatureKeepsWhatTheStaticGaveIt(string partition)
     {
         var (line, power, toughness) = partition switch
@@ -107,6 +126,8 @@ public sealed class ConditionalSelfStaticProofTests(ITestOutputHelper output)
             Pt => ("As long as you control an artifact, this creature gets +2/+2.", 5, 7),
             Keywords => ("As long as you control an artifact, this creature has flying.", 3, 5),
             PtKeywords => ("As long as you control an artifact, this creature gets +2/+2 and has flying.", 5, 7),
+            Animation => ("As long as you control an artifact, this creature is a Dragon with base power and toughness 4/4 and "
+                + "\"{R}: Dragons you control get +1/+0 until end of turn.\" (It loses all other creature types.)", 4, 4),
             Trigger => ($"As long as you control an artifact, this creature has \"{ConditionalSelfStaticProof.Draws}\"", 3, 5),
             _ => ($"As long as you control an artifact, this creature gets +2/+2 and has \"{ConditionalSelfStaticProof.Draws}\"", 5, 7),
         };

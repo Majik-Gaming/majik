@@ -1,0 +1,1 @@
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Tests	class	Costs.ManaPaymentUsefulSourceTests	-	Project item 351330461: a granted activated or mana ability gives no subtype, so the payable-source list stays bounded beside a check land

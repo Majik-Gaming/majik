@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragon Egg	hash	6534098f44c80b75	
+Dragon Egg	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Dragon Egg 0/2
+Dragon Egg	1	family:combat-keyword(defender)	Defender
+Dragon Egg	2	family:triggered(self-death-ability-token;When ~ dies^ create a 2/2 red Dragon creature token with flying and "{R}: This token gets +1/+0 until end of turn.")	When this creature dies, create a 2/2 red Dragon creature token with flying and "{R}: This token gets +1/+0 until end of turn."

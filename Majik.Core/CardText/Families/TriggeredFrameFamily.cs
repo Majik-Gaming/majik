@@ -24,7 +24,8 @@ namespace Majik.Core.CardText.Families;
 /// </summary>
 public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityDef>
 {
-    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?<body>(?:When|Whenever|At) [^""\n—]+)\.$")]
+    // A line that ends in a quoted ability has its full stop inside the quote (CR 111.3).
+    [GeneratedRegex(@"^(?:(?<word>[A-Z][A-Za-z' -]+?) — )?(?:(?<body>(?:When|Whenever|At) [^""\n—]+)\.|(?<body>(?:When|Whenever|At) [^""\n—]+ (?:with|and) ""[^""\n]*\.""))$")]
     private static partial Regex Printed();
 
     // CR 107.3m and 608.2h: the effect must define X.
@@ -63,7 +64,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                 && !TriggeredDamageEffectFamily.MayBindX(body)) return null;
         }
         (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? found = null;
-        for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
+        // The event and the effect are cut at a comma outside the quote.
+        var quote = body.IndexOf('"', StringComparison.Ordinal);
+        for (var cut = body.IndexOf(Comma, StringComparison.Ordinal); cut > 0 && (quote < 0 || cut < quote);
              cut = body.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
             if (ReadCut(phrase, body[..cut], body[(cut + Comma.Length)..], word) is not { } read) continue;
@@ -274,6 +277,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         var word = node.Word is null ? "" : node.Word + " — ";
         var intervening = node.If is null ? "" : IfWord + SliceInfo.Lower(renderer.Render(NodeKind.Condition, node.If)) + Comma;
         var optional = node.Optional ? MayWords : "";
-        return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{intervening}{optional}{effect}.";
+        var stop = effect.EndsWith('"') ? "" : ".";
+        return $"{word}{renderer.Render(NodeKind.Trigger, node.When)}{Comma}{intervening}{optional}{effect}{stop}";
     }
 }
