@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eliminate	hash	6813796a2685f87e	
+Eliminate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Eliminate	1	family:targeted-removal-spell(destroy;target creature or planeswalker with mana value 3 or less)	Destroy target creature or planeswalker with mana value 3 or less.

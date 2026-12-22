@@ -8,14 +8,14 @@ namespace Majik.Server.Tests.Composition;
 
 /// <summary>
 /// Locks the server-side bot-strategy configuration seam added for the live
-/// MCTS flip (profiled in #2596 on the production 1-vCPU shape):
+/// MCTS flip (profiled in #2596 on the former hosted 1-vCPU shape):
 ///
 /// <list type="bullet">
 ///   <item>The CODE default stays <c>heuristic</c> — dev, tests, and the
 ///     durable-log rehydration replay (which re-computes bot decisions and
 ///     relies on their determinism) are unchanged unless prod opts in.</item>
-///   <item><c>Bot:Strategy=mcts</c> (env <c>Bot__Strategy</c>, set in
-///     render.yaml) flips the live bot to the search brain at the profiled
+///   <item><c>Bot:Strategy=mcts</c> (env <c>Bot__Strategy</c>)
+///     flips the live bot to the search brain at the profiled
 ///     parameters: 150 iterations / 1500 ms budget — ~115–127 iterations
 ///     actually complete on 1 vCPU — with honest opponent-archetype
 ///     INFERENCE (no hidden-zone peek, <c>OpponentArchetype</c> never set
@@ -337,7 +337,7 @@ public class ServerBotOptionsTests
     [Fact]
     public void AddMajikEngine_ProdShape_MctsOnly_KeepsProfiledDefaults()
     {
-        // The exact prod shape: render.yaml sets ONLY Bot__Strategy=mcts and
+        // The former hosted shape: ONLY Bot__Strategy=mcts is set and
         // the profiled 150it/1500ms + inference defaults ride along from code.
         var factory = ResolveFactory(("Bot:Strategy", "mcts"));
 
@@ -353,8 +353,8 @@ public class ServerBotOptionsTests
         cfg.RolloutDepth.Should().Be("FullTurnPlus",
             "rollout depth is pinned to the engine default (full playout)");
         cfg.TreeStateReuse.Should().BeFalse(
-            "the tree-reuse code default is the root-replay loop — render.yaml " +
-            "flips it ON live via Bot__TreeStateReuse");
+            "the tree-reuse code default is the root-replay loop; " +
+            "Bot__TreeStateReuse turns it on");
         cfg.RootBlockSearch.Should().BeTrue(
             "root block search ships ON under mcts — Bot__RootBlockSearch=false " +
             "is the kill switch back to the BlockCombatEval path");

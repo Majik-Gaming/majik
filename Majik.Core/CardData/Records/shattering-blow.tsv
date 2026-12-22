@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shattering Blow	hash	21110ba5a4f2ad33	
+Shattering Blow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W} Instant
+Shattering Blow	1	family:targeted-removal-spell(exile;target artifact)	Exile target artifact.

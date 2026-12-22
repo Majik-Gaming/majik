@@ -545,10 +545,30 @@ public sealed class CharacteristicsInAGameTests
     // ── the game ────────────────────────────────────────────────────────
 
     private static bool NeedsCombatTarget(Printed printed) =>
-        Repo.GetByName(printed.Name)?.OracleText?.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal) == true;
+        NeedsBlocker(printed)
+        || Repo.GetByName(printed.Name)?.OracleText is { } text
+            && (text.Contains("damage to target attacking or blocking creature.", StringComparison.Ordinal)
+                || RemovalTargetWords(printed.Name)?.Contains("attacking", StringComparison.Ordinal) == true);
+
+    private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature";
+
+    /// <summary>The target words of a card whose text is one destroy or exile instruction; null for any other card.</summary>
+    private static string? RemovalTargetWords(string name) =>
+        Repo.GetByName(name) is { OracleText: { } text } card
+        && FamilyRegistry.LineFamily("targeted-removal-spell").Read(card, text) is { } reading
+            ? reading.Parameters.Split(';')[1] : null;
+
+    // One permanent for each kind of word such a spell names (#348809445): colours, types, a legend, a Human, a Spirit, a Wall,
+    // a flier, a large and tapped creature. The engine picks among the legal ones.
+    private static readonly string[] RemovalFixtures =
+    [
+        "Craw Wurm", "Air Elemental", "Walking Corpse", "Savannah Lions", "Youthful Knight", "Kami of Old Stone",
+        "Wall of Stone", "Isamaru, Hound of Konda", "Nyxborn Marauder", "Mind Stone", "Glorious Anthem", "Wastes",
+    ];
 
     private static bool AtCastStep(LiveTable table, Printed printed) =>
-        NeedsCombatTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareAttackers : table.IsMain;
+        NeedsBlocker(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareBlockers
+        : NeedsCombatTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareAttackers : table.IsMain;
 
     /// <summary>Alice has the card in hand and <paramref name="lands"/>; Bob
     /// has creatures for targets unless they would reduce the printed price
@@ -595,12 +615,22 @@ public sealed class CharacteristicsInAGameTests
         const string auraBearer = StaticBonusLinesInAGameTests.Host;
         string[] opposingCreatures = clearBoard ? [] : shrinksEnchantedCreature
             ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
+        var removal = RemovalTargetWords(printed.Name) is not null;
+        if (removal) enchantment = [];
         var t = LiveTable.Create(
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. SpellItAnswers(text) is { } spell ? new[] { spell } : []],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)]),
-            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. bobAlso], Graveyard: graveyard));
+            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. bobAlso], Graveyard: graveyard));
+        // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
+        if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal))
+            foreach (var creature in t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.IsEffectivelyCreature()))
+                creature.Tap();
+        // "Enchanted permanent" (#348809445): one of Bob's creatures wears an Aura.
+        if (removal && RemovalTargetWords(printed.Name)!.Contains("enchanted permanent", StringComparison.Ordinal))
+            ((Permanent)t.In(t.Bob, ZoneType.Battlefield, "Pacifism"))
+                .AttachTo((Permanent)t.In(t.Bob, ZoneType.Battlefield, "Craw Wurm"));
         t.PreferTargets.Add(t.Bob.Id);
         // CR 704.5f/m: a toughness-reducing Aura needs a bearer that survives so both zones are observed.
         if (shrinksEnchantedCreature && !clearBoard)
@@ -611,6 +641,12 @@ public sealed class CharacteristicsInAGameTests
             t.AttackAnswer = p => p.PlayerId == t.Alice.Id
                 ? new DeclareAttackersCommand([new AttackerDeclarationDto(attacker.InstanceId, t.Bob.Id)]) : null;
             t.PreferTargets.Add(attacker.InstanceId);
+            if (NeedsBlocker(printed))
+            {
+                var blocker = t.In(t.Bob, ZoneType.Battlefield, "Craw Wurm");
+                t.Blocks.Add((blocker.InstanceId, attacker.InstanceId));
+                t.PreferTargets.Add(blocker.InstanceId);
+            }
         }
         // Direct harmful entry choices toward a legal opposing creature so the characteristics
         // check can observe the source after its ability resolves (CR 603.3d, 704.5f).

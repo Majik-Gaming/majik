@@ -1,0 +1,4 @@
+card	line	proved by	text
+Final Reward	hash	6fdc19bebdbcfd54	
+Final Reward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Final Reward	1	family:targeted-removal-spell(exile;target creature)	Exile target creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fade into Antiquity	hash	87ec2bb22c222693	
+Fade into Antiquity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Fade into Antiquity	1	family:targeted-removal-spell(exile;target artifact or enchantment)	Exile target artifact or enchantment.

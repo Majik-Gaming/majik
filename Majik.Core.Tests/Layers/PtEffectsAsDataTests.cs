@@ -76,6 +76,8 @@ public sealed class PtEffectsAsDataTests
         ObjectFilter.PowerAtMost(2),
         ObjectFilter.ToughnessAtLeast(3),
         ObjectFilter.ToughnessAtMost(2),
+        ObjectFilter.Multicolored,
+        ObjectFilter.Monocolored,
         ObjectFilter.PowerLessThanSource,
         ObjectFilter.PowerGreaterThanSource,
         ObjectFilter.AttachedHost,

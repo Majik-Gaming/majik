@@ -1,0 +1,4 @@
+card	line	proved by	text
+Puncturing Light	hash	1578d073cf308255	
+Puncturing Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Puncturing Light	1	family:targeted-removal-spell(destroy;target attacking or blocking creature with power 3 or less)	Destroy target attacking or blocking creature with power 3 or less.

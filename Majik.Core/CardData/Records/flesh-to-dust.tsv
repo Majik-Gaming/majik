@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flesh to Dust	hash	bdedeef4cd6e65a9	
+Flesh to Dust	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Instant
+Flesh to Dust	1	family:targeted-removal-spell(destroy;target creature;no-regeneration)	Destroy target creature. It can't be regenerated.

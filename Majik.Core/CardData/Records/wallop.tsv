@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wallop	hash	a971589c64ff9131	
+Wallop	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Wallop	1	family:targeted-removal-spell(destroy;target blue or black creature with flying)	Destroy target blue or black creature with flying.

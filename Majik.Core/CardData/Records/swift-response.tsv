@@ -1,0 +1,4 @@
+card	line	proved by	text
+Swift Response	hash	fd46e370deaf13e8	
+Swift Response	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Swift Response	1	family:targeted-removal-spell(destroy;target tapped creature)	Destroy target tapped creature.

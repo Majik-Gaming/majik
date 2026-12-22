@@ -1,0 +1,4 @@
+card	line	proved by	text
+Immolating Glare	hash	cabfe16dbe57a5ae	
+Immolating Glare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Immolating Glare	1	family:targeted-removal-spell(destroy;target attacking creature)	Destroy target attacking creature.
