@@ -102,7 +102,6 @@ public sealed partial class LostRegistrationsInAGameTests
 
         End(game, lose);
         Assert.True(Offered(game, game.Alice, subject), "it has its ability back");
-        if (name == "Lantern of Insight") return;
         game.Script(game.Alice).QueueTargets([game.Bob]);
         Assert.True(await game.ActAsync(game.Alice, Action(game, game.Alice, subject)), "and it is taken");
     }
@@ -219,6 +218,96 @@ public sealed partial class LostRegistrationsInAGameTests
         Assert.False(Offered(game, game.Alice, land), "the live game is untouched");
         End(game, lose);
         Assert.True(Offered(game, game.Alice, land));
+    }
+
+    [Theory]
+    [InlineData("Leyline of Sanctity")]
+    [InlineData("Witchbane Orb")]
+    [InlineData("Solitary Confinement")]
+    [InlineData("Serra's Emissary")]
+    [InlineData("Necropotence")]
+    [InlineData("Sigarda's Aid")]
+    public async Task ACopiedGame_ReadsItsOwnSourceOfEveryOtherStore(string name)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        if (name == "Serra's Emissary") game.Script(game.Alice).QueueChoice(options => [options.First(o => o.Equals(Majik.Core.Cards.Types.CardType.Instant))]);
+        var source = await EnterWithItsRuleAsync(game, name);
+        var equipment = game.Place(game.Alice, "Bonesplitter", ZoneType.Hand);
+
+        bool Applies(Player player, ICard card) => name switch
+        {
+            "Leyline of Sanctity" or "Witchbane Orb" => PlayerStaticAbilities.HasHexproof(player),
+            "Solitary Confinement" => PlayerStaticAbilities.HasShroud(player),
+            "Serra's Emissary" => PlayerStaticAbilities.HasProtectionFromCardType(player, Majik.Core.Cards.Types.CardType.Instant),
+            "Necropotence" => SkipDrawRegistry.ShouldSkipDraw(player),
+            _ => FlashGrantRegistry.HasGrantedFlash(card),
+        };
+
+        Assert.True(Read(game, () => Applies(game.Alice, equipment)));
+        var lose = Lose(game, source);
+        using (var copy = new Majik.Core.Tests.Simulation.GameCopy(game))
+        {
+            var (alice, card) = (copy.Of(game.Alice), copy.Of((Card)equipment));
+            using var scope = copy.Game.EnterScope();
+            Assert.False(Applies(alice, card), "blank in the copy too");
+            copy.Services.Effects.Unregister(copy.Services.Effects.RegisteredEffects
+                .Single(e => DefinedEffects.RemovesAllAbilities(e)));
+            Assert.True(Applies(alice, card), "the copy's source has its ability back");
+        }
+        Assert.False(Read(game, () => Applies(game.Alice, equipment)), "the live game is untouched");
+        End(game, lose);
+        Assert.True(Read(game, () => Applies(game.Alice, equipment)));
+    }
+
+    // The cost of an offer made earlier asks its own permission again (CR 601.2e).
+    [Fact]
+    public async Task AnOfferMadeBeforeTheLoss_IsNoLongerPermitted()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        var lurrus = (Permanent)await game.EnterAsync(game.Alice, "Lurrus of the Dream-Den");
+        var bears = (Card)game.Place(game.Alice, "Grizzly Bears", ZoneType.Graveyard);
+        var cost = ((PriorityAction.CastSpell)Action(game, game.Alice, bears)).AlternativeCost!;
+        Assert.True(Read(game, () => cost.CanPayAtCast(bears, game.Alice)));
+
+        var lose = Lose(game, lurrus);
+        Assert.False(Read(game, () => cost.CanPayAtCast(bears, game.Alice)));
+
+        End(game, lose);
+        Assert.True(Read(game, () => cost.CanPayAtCast(bears, game.Alice)));
+    }
+
+    // No card of the pool writes these two from its own static ability yet: the entry is made as one would be.
+    [Fact]
+    public void AStandingTopCardGrantAndHexproofFromAColour_AreGoneWhileTheirSourceHasNoAbilities()
+    {
+        using var game = new TestGame();
+        var source = Put(game, game.Alice, "Grizzly Bears");
+        using (game.Game.EnterScope())
+        using (StandingSource.Of(source))
+        {
+            LibraryTopPlayPermissions.AddGrant(new object(), game.Alice, TopPlayFilter.Any);
+            PlayerStaticAbilities.AddHexproofFrom(new object(), game.Alice, ProtectionQuality.ParseOne("blue"));
+        }
+        static bool Granted(Player player) => LibraryTopPlayPermissions.HasGrant(player, TopPlayFilter.Any);
+        static bool Hexproof(Player player) => PlayerStaticAbilities.HexproofFromQualities(player).Count > 0;
+        Assert.True(Read(game, () => Granted(game.Alice)));
+        Assert.True(Read(game, () => Hexproof(game.Alice)));
+
+        var lose = Lose(game, source);
+        Assert.False(Read(game, () => Granted(game.Alice)));
+        Assert.False(Read(game, () => Hexproof(game.Alice)));
+        using (var copy = new Majik.Core.Tests.Simulation.GameCopy(game))
+        using (copy.Game.EnterScope())
+        {
+            Assert.False(Granted(copy.Of(game.Alice)));
+            Assert.False(Hexproof(copy.Of(game.Alice)));
+        }
+
+        End(game, lose);
+        Assert.True(Read(game, () => Granted(game.Alice)));
+        Assert.True(Read(game, () => Hexproof(game.Alice)));
     }
 
     // ---- player abilities (CR 702.11, 702.16, 702.18)
