@@ -8,7 +8,7 @@ This page is only an index of the most-touched rules, in our own words. Read the
 
 | Rule | Subject |
 |---|---|
-| 103 | Starting the game. The first player of a two-player game skips their first draw step (103.8). |
+| 103 | Starting the game. The first player of a two-player game skips their first draw step (103.8a). |
 | 117 | Priority. State-based actions and then waiting triggered abilities come before a player receives priority (117.5). When all players pass in succession, the top of the stack resolves, or the step ends if the stack is empty (117.4). |
 | 400 | Zones. An object that changes zones becomes a new object (400.7). |
 | 401-406 | Library, hand, battlefield, graveyard, stack, exile. |

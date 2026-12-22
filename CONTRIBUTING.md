@@ -127,4 +127,4 @@ This engine exists under the [Wizards Fan Content Policy](https://company.wizard
 
 ## Reporting problems
 
-GitHub issues are turned off. Report engine, bot, card and desktop client problems in [this repository's Discussions](https://github.com/Majik-Gaming/majik/discussions). Security problems go by email: [`SECURITY.md`](./SECURITY.md).
+GitHub issues are turned off. Report engine, bot, card and desktop client problems in [this repository's Discussions](https://github.com/Majik-Gaming/majik/discussions). Report security problems privately: [`SECURITY.md`](./SECURITY.md).

@@ -20,6 +20,9 @@ HISTORY = ("docs/archive/", "docs/superpowers/", "docs/architecture/",
 EXTENSIONS = (".cs", ".csproj", ".json", ".md", ".mjs", ".props", ".ps1", ".py",
               ".sh", ".sln", ".tsv", ".txt", ".yml", ".yaml", ".gz")
 
+HELP = ("To fix: point the link or path at a tracked file or an existing heading (`git add` a new file first). "
+        "A file of the umbrella repository needs the word \"umbrella\" in its paragraph.")
+
 
 def slug(heading):
     """The anchor GitHub gives a heading."""
@@ -131,6 +134,8 @@ def main():
                 documents[path] = handle.read()
     problems = check(documents, files)
     print("\n".join(problems) if problems else f"check-doc-links: {len(documents)} documents, no dead link or path")
+    if problems:
+        print(HELP)
     return 1 if problems else 0
 
 
