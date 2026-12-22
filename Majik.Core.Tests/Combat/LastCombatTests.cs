@@ -11,6 +11,7 @@ using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
+using Majik.Core.Tests.Multiplayer;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -204,6 +205,33 @@ public sealed class LastCombatTests
         await scene.Play(5, 5);
 
         Assert.Equal(All(b, c), scene.Combats[^1]);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Territorial Hellkite", 2, OpponentWordings.AnOpponent)]
+    public async Task HellkiteAtThreeSeatsAttacksTheOpponentItDidNotAttackLastCombat()
+    {
+        var firsts = new HashSet<string>();
+        for (var seed = 1; seed <= 16; seed++)
+        {
+            var deck = new TestSeat(Deck: [.. Enumerable.Repeat("Mountain", 12)]);
+            using var table = new TestGame(deck, deck, deck, seed: seed);
+            var a = table.Alice;
+            var hellkite = (Creature)table.Place(a, "Territorial Hellkite");
+            table.SetAgent(a, new HeuristicBotAgent());
+            var attacks = table.Record<CreatureAttacksEvent>();
+
+            await table.PlayOnAsync(a, turn: 2, lastTurn: 5);
+
+            var mine = attacks.Where(attack => attack.Attacker == hellkite)
+                .Select(attack => (Player)attack.DefendingPlayerOrPlaneswalker).ToList();
+            Assert.Equal(2, mine.Count);
+            Assert.DoesNotContain(a, mine);
+            Assert.NotSame(mine[0], mine[1]);
+            firsts.Add(mine[0].Name);
+        }
+
+        Assert.Equal(2, firsts.Count);
     }
 
     private static void AsBlockersAreDeclared(TestGame table, Action happens)
