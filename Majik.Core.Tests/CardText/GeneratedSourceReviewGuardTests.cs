@@ -200,6 +200,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         "new CostDef.RemoveCounters(CounterType.Gold, 1, PrintedReference: \"this creature\")")]
     [InlineData("Dragon's Hoard", "new CostDef.RemoveCounters(CounterType.Gold, 1, \"this artifact\")",
         "new CostDef.RemoveCounters(CounterType.Gold, 1, Other: \"this artifact\")")]
+    [InlineData("Selvala's Stampede", "Seq.Of(\"wild\", \"free\")", "Seq.Of(\"wild\", \"tame\")")]
+    [InlineData("Selvala's Stampede", "new QuantityDef.VotesFor(\"wild\")", "new QuantityDef.VotesFor(\"Draw a card.\")")]
     public void TheCommittedAndCurrentWriterOutputPassTheSameReview(string name, string printed, string invalid)
     {
         var row = WriterTestKit.Pool(name);
