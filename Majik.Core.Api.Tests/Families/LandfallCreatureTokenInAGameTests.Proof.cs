@@ -129,25 +129,38 @@ public sealed partial class LandfallCreatureTokenInAGameTests
                 (made.GetEffectivePower(), made.GetEffectiveToughness()));
         }
 
+        // Every mutant changes the line it came from: an unchanged one would be no mutant.
         internal override IEnumerable<string> Mutations(string line)
         {
-            // The landfall Forest pays green, so the cost mutant asks for a colour the board cannot make.
+            // The last power and toughness of a nested line are the inner token's, the first the token's own.
+            var printed = Regex.Matches(line, "[0-9]+/[1-9][0-9]*");
+            foreach (var match in printed.Select(found => found).DistinctBy(found => found.Index))
+                yield return string.Concat(line.AsSpan(0, match.Index), "7/7", line.AsSpan(match.Index + match.Length));
+            var color = Regex.Match(line, "white|blue|black|red|green").Value;
+            yield return Once(line, color, color == "white" ? "black" : "white");
+            var type = Regex.Match(line, "([A-Z][a-z]+) creature").Groups[1].Value;
+            yield return Once(line, type + " creature", (type == "Goblin" ? "Bird" : "Goblin") + " creature");
             if (line.Contains("defender", StringComparison.Ordinal))
             {
-                yield return line.Replace("2/2", "3/3", StringComparison.Ordinal);
-                yield return line.Replace("red Dragon creature", "green Dragon creature", StringComparison.Ordinal);
-                yield return line.Replace("{R}", "{U}", StringComparison.Ordinal);
-                yield return line.Replace("+1/+0", "+2/+0", StringComparison.Ordinal);
-                yield return line.Replace("0/2", "1/1", StringComparison.Ordinal);
+                // The landfall Forest pays green, so the cost mutant asks for a colour the board cannot make.
+                yield return Once(line, "{R}", "{U}");
+                yield return Once(line, "+1/+0", "+2/+0");
                 yield break;
             }
 
-            yield return line.Replace("1/1", "2/2", StringComparison.Ordinal);
-            yield return line.Replace("green", "white", StringComparison.Ordinal);
-            yield return line.Replace("Saproling creature", "Elf creature", StringComparison.Ordinal);
-            yield return line.Replace("creature token.", "creature token with flying.", StringComparison.Ordinal);
-            yield return line.Replace("a 1/1", "two 1/1", StringComparison.Ordinal)
-                .Replace("creature token.", "creature tokens.", StringComparison.Ordinal);
+            yield return line.Contains(" with flying", StringComparison.Ordinal)
+                ? Once(line, " with flying", "")
+                : Regex.Replace(line, "creature (tokens?)", "creature $1 with flying");
+            yield return line.Contains("create a ", StringComparison.Ordinal)
+                ? Once(Once(line, "create a ", "create two "), "creature token", "creature tokens")
+                : Once(Once(line, "create two ", "create a "), "creature tokens", "creature token");
+        }
+
+        private static string Once(string line, string old, string changed)
+        {
+            var at = line.IndexOf(old, StringComparison.Ordinal);
+            Assert.True(at >= 0, $"{line} has no {old}");
+            return string.Concat(line.AsSpan(0, at), changed, line.AsSpan(at + old.Length));
         }
     }
 }
