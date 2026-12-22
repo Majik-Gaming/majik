@@ -996,6 +996,8 @@ Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	clas
 Majik.Core/CardText/Families/DragonSpendHasteFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.RiderManaClassTests	-	keep the preferred mana rider inventory current
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbReplayTests	-	recorded tagged mana and exact spell haste survive replay
 Majik.Core/Mana/ManaRider.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaRiderCastInAGameTests	-	committed delays and immediate modifiers use their original timing
+Majik.Core/Mana/ManaUnitSelection.cs	Majik.Core.Api.Tests	class	TreasureManaChoiceInAGameTests	-	CR 601.2h: which floating mana pays, when the Treasure spend differs
+Majik.Core/Mana/ManaUnitSelection.cs	Majik.Core.Tests	class	Mana.TreasureSpendVariesTests	-	the choice test agrees with every paying set of units
 Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	Families.CarnelianOrbInAGameTests	-	the exact mana spend is classified before later costs are paid
 Majik.Core/Definitions/Frames/ManaRiderDef.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	typed mana riders have a structural example
 Majik.Core/Cards/Types/SubtypeNames.cs	Majik.Core.Tests	class	CardData.PrintedSubtypesGuardTests	-	#4373: round-trip every printed subtype in the embedded pool
@@ -1216,6 +1218,7 @@ Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	LibraryTopSnaps
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	A selected library permission grants haste at cast publication
 Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.ThundermaneInAGameTests	-	Permission choice survives the costs of proposing a qualifying top card
 Majik.Core/Game/Casting/CastFrom.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	A resolving reveal permits only its exact chosen library object
+Majik.Core/Game/CastPayment.cs	Majik.Core.Api.Tests	class	TreasureManaChoiceInAGameTests	-	CR 601.2h: which floating mana pays, when the Treasure spend differs
 Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.cs	Majik.Core.Tests	class	CardText.Families.HandCastLibraryRevealWriterTests	-	exact hand-cast reveal and bounded free spell wording
 Majik.Core/CardText/Families/TriggeredPartitions/HandCastLibraryRevealPartition.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	six discovered proof cells and Sunbirds printed card
 Majik.Core/Definitions/Effects/RevealCastByTriggerManaValue.cs	Majik.Core.Api.Tests	class	Families.SunbirdInvocationInAGameTests	-	public reveal and mandatory costs on the resolving free cast

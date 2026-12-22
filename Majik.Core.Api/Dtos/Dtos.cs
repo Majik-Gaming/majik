@@ -1067,7 +1067,12 @@ public sealed record UnitAssignmentDto(string Unit, string Pays);
 /// ("that spell can't be countered"); null: nothing.</param>
 /// <param name="Snow">A snow source made it, so it can pay {S} (CR 107.4h).</param>
 public sealed record ManaUnitDto(string Key, string Mana, Guid? SourceId, int Floating, string? Restriction, string? Rider,
-    bool Snow = false);
+    bool Snow = false)
+{
+    /// <summary>A Treasure made it (CR 106.3), which a card may ask about; omitted when false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Treasure { get; init; }
+}
 
 /// <summary>A mana ability the player could activate for a payment prompt's
 /// cost (CR 605.3a): a plan names it by permanent and number.</summary>
