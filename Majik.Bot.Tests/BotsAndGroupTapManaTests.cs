@@ -39,7 +39,7 @@ public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
 
         (await game.ActAsync(you, casts.First(cast => ReferenceEquals(cast.Card, elves)))).Should().BeTrue();
         output.WriteLine($"one mana: forest {forest.IsTapped}, creatures {fungus.IsTapped}/{spare.IsTapped}");
-        forest.IsTapped.Should().BeTrue("free sources pay in battlefield order, and the Forest is first");
+        forest.IsTapped.Should().BeTrue("a land pays before a creature");
         fungus.IsTapped.Should().BeFalse();
         spare.IsTapped.Should().BeFalse();
         // With priority again the bot casts the two-mana spell itself; only the two Fungi are left to pay with.
@@ -47,6 +47,30 @@ public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
         bear.Zone.Should().Be(ZoneType.Battlefield);
         fungus.IsTapped.Should().BeTrue();
         spare.IsTapped.Should().BeTrue();
+    }
+
+    // CR 601.2g — the Fungi entered before the Forests: the bot's payment still leaves them able to attack.
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("mcts")]
+    [InlineData("frozen-fb1")]
+    public async Task ABotLeavesFungiUntappedWhileForestsPay(string strategy)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.Place(you, Brightcap);
+        var fungi = new[] { (Permanent)game.Place(you, "Spore Crawler"), (Permanent)game.Place(you, "Spore Crawler") };
+        var forests = new[] { (Permanent)game.Place(you, "Forest"), (Permanent)game.Place(you, "Forest") };
+        var bear = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        game.SetAgent(you, BotSeat.Create(you, "Default", 1, strategy));
+        game.SetTurn(you);
+
+        var cast = LegalActionEnumerator.ForPriority(game.Context(you), you).OfType<PriorityAction.CastSpell>()
+            .First(action => ReferenceEquals(action.Card, bear));
+        (await game.ActAsync(you, cast)).Should().BeTrue();
+
+        forests.Should().OnlyContain(forest => forest.IsTapped);
+        fungi.Should().OnlyContain(fungus => !fungus.IsTapped);
     }
 
     [Theory]

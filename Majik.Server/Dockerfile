@@ -22,6 +22,6 @@ WORKDIR /app
 
 COPY --from=build /app/publish ./
 
-# Render injects PORT (default 10000). ASPNETCORE_URLS pinned to match in render.yaml.
-EXPOSE 10000
+# The aspnet base image listens on 8080; set ASPNETCORE_URLS to change it.
+EXPOSE 8080
 ENTRYPOINT ["dotnet", "Majik.Server.dll"]

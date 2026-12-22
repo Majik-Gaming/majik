@@ -1,0 +1,3 @@
+Majik.Core/Costs/ManaPaymentKeptCreatures.cs	Majik.Core.Api.Tests	class	AutoPayKeepsCreaturesInAGameTests	-	lands pay before creatures in real games
+Majik.Core/Costs/ManaPaymentKeptCreatures.cs	Majik.Core.Tests	class	Costs.ManaPaymentKeptCreaturesTests	-	random boards: only the tapped sources change
+Majik.Core/Costs/ManaPaymentKeptCreatures.cs	Majik.Bot.Tests	class	BotsAndGroupTapManaTests	-	each bot strategy keeps its Fungi untapped

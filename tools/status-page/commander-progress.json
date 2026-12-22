@@ -1,37 +1,37 @@
 {
   "priority": {
-    "revision": "1258588c7d20dd1c362cc7e5bc906ff66cdbc511",
-    "measured": "2026-12-22",
+    "revision": "5c581675637346beef997beb16df205ae4c76df8",
+    "measured": "2026-12-22T20:13Z",
     "decks": [
       {"name":"Tramplesaurus Rex","distinctCards":69,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
-      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":5,"deckProblems":0},"fourSeats":{"refusedCards":5,"deckProblems":0}},
-      {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":3,"deckProblems":0},"fourSeats":{"refusedCards":3,"deckProblems":0}},
-      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":8,"deckProblems":0},"fourSeats":{"refusedCards":8,"deckProblems":0}}
+      {"name":"Animated Army","distinctCards":84,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
+      {"name":"Reign of Dragons","distinctCards":69,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}},
+      {"name":"Temur Roar","distinctCards":89,"twoSeats":{"refusedCards":0,"deckProblems":0},"fourSeats":{"refusedCards":0,"deckProblems":0}}
     ],
     "games": {
-      "outcome": "AdmissionBlocked",
-      "observedGames": 0
+      "outcome": "Verified",
+      "observedGames": 18
     }
   },
   "other": {
-    "revision": "1258588c7d20dd1c362cc7e5bc906ff66cdbc511",
-    "measured": "2026-12-22",
+    "revision": "5c581675637346beef997beb16df205ae4c76df8",
+    "measured": "2026-12-22T20:13Z",
     "decks": [
-      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":42,"deckProblems":1},"fourSeats":{"refusedCards":42,"deckProblems":1}},
+      {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":41,"deckProblems":1},"fourSeats":{"refusedCards":41,"deckProblems":1}},
+      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":45,"deckProblems":3},"fourSeats":{"refusedCards":45,"deckProblems":3}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
       {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
-      {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":46,"deckProblems":3},"fourSeats":{"refusedCards":46,"deckProblems":3}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":48,"deckProblems":2},"fourSeats":{"refusedCards":48,"deckProblems":2}},
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":49,"deckProblems":4},"fourSeats":{"refusedCards":49,"deckProblems":4}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":50,"deckProblems":3},"fourSeats":{"refusedCards":50,"deckProblems":3}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":51,"deckProblems":1},"fourSeats":{"refusedCards":51,"deckProblems":1}},
+      {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":51,"deckProblems":2},"fourSeats":{"refusedCards":51,"deckProblems":2}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":51,"deckProblems":6},"fourSeats":{"refusedCards":51,"deckProblems":6}},
       {"name":"Counter Intelligence","distinctCards":94,"twoSeats":{"refusedCards":52,"deckProblems":3},"fourSeats":{"refusedCards":52,"deckProblems":3}},
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":52,"deckProblems":2},"fourSeats":{"refusedCards":52,"deckProblems":2}},
-      {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":52,"deckProblems":2},"fourSeats":{"refusedCards":52,"deckProblems":2}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":52,"deckProblems":6},"fourSeats":{"refusedCards":52,"deckProblems":6}},
       {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":52,"deckProblems":3},"fourSeats":{"refusedCards":52,"deckProblems":3}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":52,"deckProblems":3},"fourSeats":{"refusedCards":52,"deckProblems":3}},
