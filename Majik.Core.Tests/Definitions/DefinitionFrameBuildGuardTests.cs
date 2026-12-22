@@ -55,14 +55,16 @@ public class DefinitionFrameBuildGuardTests
             var built = (Card)_game.Game.CreateCard(_game.Alice, name);
 
             built.Definition.Should().BeSameAs(definition, name);
-            built.Name.Should().Be(name);
+            // CR 715.4, 720.4 — an adventurer card outside the stack is named for its front face alone.
+            var shown = definition.Layout == Layout.Adventure ? definition.Faces[0].Printed.Name : name;
+            built.Name.Should().Be(shown);
             problems.AddRange(FrameExpectations.BuildProblems(
                 name, definition.Faces[0], built, _game.Services.Replacements.Count - replacementsBefore, DefinitionCases.All, reached));
 
             problems.AddRange(FrameExpectations.OtherFaceCaseProblems(definition, DefinitionCases.All));
 
             // The other arms of the one route make the same card.
-            NamedCardFactory.Create(name, _game.Alice)!.Name.Should().Be(name);
+            NamedCardFactory.Create(name, _game.Alice)!.Name.Should().Be(shown);
             ((Card)DefinitionBuild.Build(definition, _game.Alice)).Definition.Should().BeSameAs(definition, name);
         }
 

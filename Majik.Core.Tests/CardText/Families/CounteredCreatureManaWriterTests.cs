@@ -20,7 +20,7 @@ public sealed class CounteredCreatureManaWriterTests
             .And.Contain("ObjectFilter.Is(CardType.Creature)")
             .And.Contain("ObjectFilter.YouControl")
             .And.Contain("ObjectFilter.HasCounters()")
-            .And.Contain("ManaColor.Green");
+            .And.Contain("new TapManaDef(Seq.Of(\"{G}\"))");
     }
 
     [Theory]

@@ -1,0 +1,24 @@
+{
+  "properties": {
+    "costs": {
+      "items": {
+        "items": {
+          "type": "string"
+        },
+        "type": "array"
+      },
+      "type": "array"
+    },
+    "units": {
+      "items": {
+        "type": "string"
+      },
+      "type": "array"
+    }
+  },
+  "required": [
+    "units",
+    "costs"
+  ],
+  "type": "object"
+}

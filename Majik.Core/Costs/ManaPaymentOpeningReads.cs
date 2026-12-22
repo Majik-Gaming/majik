@@ -85,10 +85,6 @@ public sealed partial class ManaPaymentResolver
                 changes, exactAbilities: true, haste: true, departures: departures, counterWrites: counterWrites);
             var passiveDepartures = departures.All(card => card is Permanent permanent
                 && permanent.Abilities.All(ability => ability is IManaAbility or ITriggeredAbility and not TriggeredManaAbility));
-            var fixedStatics = fixedTypes && passiveDepartures && (departures.Count == 0 || game.Players
-                .SelectMany(player => player.Zones.Battlefield.CardsView).OfType<Permanent>()
-                .All(card => card.Abilities.OfType<TreasureManaModifierStaticAbility>()
-                    .All(modifier => ReferenceEquals(modifier.Source, card))));
             var stableDeposits = !game.Services.Replacements.Has<ManaAddition>()
                 && !game.Services.Effects.ManaTriggerRegistrationMayChange(payer, departures, changes)
                 && !DampingSphereCappedManaAbility.AnyDampingSphereOnBattlefield(game.Players);
@@ -103,10 +99,11 @@ public sealed partial class ManaPaymentResolver
                 if (ability.ConditionRead is { } condition && !proof._conditions.ContainsKey(condition)
                     && (condition.BoardSelection is { } selection
                         && FixedSelection(selection, source, ManaPaymentState.CreaturePowerCondition(step) is not null)
-                        || reflected && condition.From == ManaReadFrom.CouldProduce))
+                        || reflected && condition.From == ManaReadFrom.CouldProduce
+                        || fixedTypes && GrantStays(condition)))
                     proof._conditions.Add(condition, condition.Live());
-                if (stableDeposits && ability.OutputRead is { } output && (output.ReadsStaticAbilityPresence && fixedStatics
-                    || output.BoardSelection is { } selected && FixedSelection(selected, source)))
+                if (stableDeposits && ability.OutputRead is { BoardSelection: { } selected } output
+                    && FixedSelection(selected, source))
                     proof._outputs.Add(output);
                 if (!stableDeposits || ability.PostCostOutput is not { HasFixedInputs: true } postCost
                     || source.Zone != Zones.ZoneType.Battlefield || proof._boundedPostCostOutputs.Contains(postCost))
@@ -126,6 +123,12 @@ public sealed partial class ManaPaymentResolver
                 if (staysFixed) proof._postCostAmounts.Add(postCost, amount);
             }
             return proof;
+
+            // CR 605.3a, 611.3a, 613.1f. The granter can't leave (fixedTypes) and nothing the grant's filter reads can
+            // change, so each bearer has the ability until it is itself sacrificed.
+            bool GrantStays(ManaRead<bool> condition) => condition.Grant is not null && (condition.Inputs & changes) == 0
+                && (condition.Characteristics & ~(CharacteristicSet.Controller | CharacteristicSet.Types
+                    | CharacteristicSet.Subtypes)) == CharacteristicSet.None;
 
             bool FixedSelection(ViewSelector selection, Permanent source, bool payerPowerOnly = false) =>
                 PaymentCharacteristicStability.IsFixed(payer, selection.Reads | CharacteristicSet.Controller,

@@ -170,6 +170,43 @@ public class ThreeSeatDefendingPlayerTests
     }
 
     [Fact]
+    [ThreeSeatProof("Hellkite Whelp", 2, Defending)]
+    public async Task HellkiteWhelp_DamagesACreatureOfTheAttackedPlayer()
+    {
+        var whelp = Put(Alice, "Hellkite Whelp");
+        var bobs = Put(Bob, "Llanowar Elves");
+        var carols = Put(Carol, "Llanowar Elves");
+        Attack((whelp, Carol));
+        _game.Script(Alice).QueueTargets([carols]);
+
+        await _game.RunTurnAsync(Alice);
+
+        carols.Zone.Should().Be(ZoneType.Graveyard);
+        bobs.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Tyrant's Familiar", 2, Defending)]
+    public async Task TyrantsFamiliar_DamagesACreatureOfTheAttackedPlayer()
+    {
+        var seat = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(seat, seat, seat, format: Majik.Core.Rules.GameFormat.Commander);
+        game.Place(game.Alice, (Permanent)game.CommandersOf(game.Alice)[0]);
+        var familiar = (Permanent)game.Place(game.Alice, "Tyrant's Familiar");
+        var bobs = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var carols = (Permanent)game.Place(game.Carol, "Hill Giant");
+        for (var i = 0; i < 3; i++) game.Place(game.Alice, "Island", ZoneType.Library);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(familiar, game.Carol)]));
+        game.Script(game.Alice).QueueTargets([carols]);
+
+        await game.RunTurnAsync(game.Alice);
+
+        carols.Zone.Should().Be(ZoneType.Graveyard);
+        bobs.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
     [ThreeSeatProof("Robber of the Rich", 2, Defending)]
     public async Task RobberOfTheRich_ComparesHandsWithTheAttackedPlayer()
     {

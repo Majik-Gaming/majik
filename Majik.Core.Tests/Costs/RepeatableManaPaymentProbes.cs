@@ -45,12 +45,15 @@ public sealed class RepeatableManaPaymentProbes
         var dragon = game.Place(game.Alice, "Goldspan Dragon");
         var altar = game.Place(game.Alice, "Phyrexian Altar");
         var gold = TokenFactory.CreatePredefined(PredefinedToken.Gold, game.Alice)[0];
-        var treasure = TokenFactory.CreateTreasure(game.Alice);
+        var treasure = TokenFactory.CreateTreasure(game.Alice, game.Services.Zones);
         var cost = TotalCost.OfMana(ManaCost.Parse(demand.ToString()), ManaSpendContext.None);
         var context = PaymentContext.For(game.Alice);
         var sacrifice = ManaAbilityUse.Of(altar, 0) with { CostObjects = [dragon] };
         var coins = ManaAbilityUse.Of(gold, 0);
-        var doubled = ManaAbilityUse.Of(treasure, 0);
+        // Goldspan grants the two-mana ability beside the printed one (CR 613.1f), so it is there only while
+        // the Dragon is: a Treasure used after the Altar has sacrificed the Dragon has only the printed ability.
+        var doubled = ManaAbilityUse.Of(treasure, treasureFirst
+            ? treasure.Abilities.OfType<ManaAbility>().ToList().FindIndex(a => a.ManaGenerated.TotalValue == 2) : 0);
         var plan = Payment.PlanWith(cost, context, treasureFirst ? [coins, doubled, sacrifice] : [sacrifice, coins, doubled]);
 
         (await Payment.ExecuteAsync(cost, plan, context, game.Context())).Paid.Should().BeTrue();

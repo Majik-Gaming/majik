@@ -86,6 +86,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, Keywords: subtypes, Keywords: Seq.Of(\"Flying\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Keywords: Seq.Of<CardSubtype>(\"Flying\"));")]
     [InlineData("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, Keywords: Seq.Of(unrelated: \"Flying\"));")]
+    [InlineData("new CopyExceptionsDef(Name: \"Flying\");")]
+    [InlineData("new CopyExceptionsDef(AddSubtypes: Seq.Of(\"Flying\"));")]
+    [InlineData("new Other.CopyExceptionsDef(AddKeywords: Seq.Of(\"Flying\"));")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, Seq.Of(\"Flying\"), default, default, default, false);")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(Other.Of(\"Flying\")), default, false);")]
     public void AValidSpellingCannotFillAnUndeclaredDestination(string source) =>
@@ -165,6 +168,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("new EffectDef.CreateCreatureTokens(Keywords: Seq.Of<string>(\"Flying\"), Count: count, Power: 5, Toughness: 5, Color: color, Subtypes: subtypes);")]
     [InlineData("new EffectDef.AnimateSelf(2, 2, default, default, Seq.Of(\"Flying\"), default, false);")]
     [InlineData("new EffectDef.AnimateSelf(Power: 2, Toughness: 2, Subtypes: default, Colors: default, Keywords: Seq.Of(\"Flying\"), AddedTypes: default, ReplaceCreatureSubtypes: false);")]
+    [InlineData("new CopyExceptionsDef(PowerToughness: (4, 4), AddKeywords: Seq.Of(\"Flying\"));")]
     public void OnlyTheDeclaredKeywordSequencesTakeKeywordData(string source)
     {
         Assert.Empty(UnexpectedText(source));

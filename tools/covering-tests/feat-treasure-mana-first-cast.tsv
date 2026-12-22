@@ -1,0 +1,7 @@
+# Rows of branch feat/treasure-mana-first-cast (Rain of Riches slice 3).
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	CR 601.2i: the grant reads the spent mana and the turn before the cast is recorded
+Majik.Core/Rules/CastKeywordGrants.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	CR 601.2h-i: the first cast paid with Treasure mana
+Majik.Core/CardText/Families/FirstTreasureSpellCascadeFamily.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	the printed grant is read, proved in games and mutated
+Majik.Core/Definitions/Frames/CostSpellFilter.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	CR 601.2a: the any-spell filter of a spell grant
+Majik.Core/Game/TurnState.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	the casts paid with Treasure mana, kept and copied with the turn
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	each cast is recorded with whether Treasure mana paid

@@ -1,0 +1,90 @@
+using System.Globalization;
+using Majik.Core.CardData;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// A whole loyalty line (<see cref="LoyaltyFrameFamily"/>) that creates one fixed creature token (CR 111.2, 606). The
+/// games prove that effect and no other, so no other is claimed. The line is read only on a one-face planeswalker whose
+/// every other printed line a whole-line family reads: the games play the generated definition, so a line of a card that
+/// is built another way is not claimed. The parameters are the change in loyalty and the token sentence, such as
+/// "-2;create a 2/2 green Wolf creature token".
+/// </summary>
+public sealed class LoyaltyLineFamily : WholeLineFamily, IAbilitySourceWriter
+{
+    public const string FamilyName = "loyalty";
+
+    public LoyaltyLineFamily() : base(FamilyName, "CR 111.2", "CR 111.3", "CR 602.2b", "CR 606.1", "CR 606.3",
+        "CR 606.4", "CR 606.6", "CR 707.2") => Info = Info with
+    {
+        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=350773634",
+        Form = ProofForm.Scenarios,
+    };
+
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
+    {
+        if (printed.Face is not null || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+            || card.Layout is not (null or "normal") || !LineText.IsA(card, CardType.Planeswalker.ToString())) return null;
+        if (FrameOf(printed.RecordText, card) is not { } frame) return null;
+        // The other lines are asked last: this line is already this family's shape.
+        foreach (var line in PrintedLines.Of(card))
+        {
+            if (line.Number == 0 || line.Number == printed.Number || FrameOf(line.RecordText, card) is not null) continue;
+            if (!DefinitionGenerator.Readers.Any(f => f.GetType() != typeof(LoyaltyLineFamily) && f.Read(card, line) is not null))
+                return null;
+        }
+
+        return new LineReading(Name, Parameters(frame));
+    }
+
+    // The frame of a line this family proves, or null.
+    private static LoyaltyAbilityDef? FrameOf(string text, CardEntity card) =>
+        text.IndexOf(": ", StringComparison.Ordinal) is > 0 and <= 4
+        && Grammar.Engine.ReadAbilitySyntax<LoyaltyAbilityDef>(text, card, out _) is { } frame
+        && IsProved(frame) && Render(frame) == text ? frame : null;
+
+    private static bool IsProved(LoyaltyAbilityDef frame) => frame is
+    {
+        Targets.Count: 0, Effect: EffectDef.CreateCreatureTokens tokens,
+    } && CreatureTokenEffectFamily.IsFixedSingle(tokens);
+
+    private static string Render(LoyaltyAbilityDef frame) => Grammar.Engine.Start().Render(NodeKind.Ability, frame);
+
+    private static string Parameters(LoyaltyAbilityDef frame) =>
+        $"{frame.Change.ToString(CultureInfo.InvariantCulture)};{Grammar.Engine.Start().Render(NodeKind.Effect, frame.Effect)}";
+
+    // The frame a citation's parameters stand for: only the canonical spelling, the one the reader writes.
+    private LoyaltyAbilityDef? NodeOf(LineReading reading)
+    {
+        if (reading.Family != Name || reading.Self is not null || reading.Rest is not null) return null;
+        var parts = reading.Parameters.Split(';');
+        if (parts.Length != 2
+            || !int.TryParse(parts[0], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var change)
+            || Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(parts[1], null)) is not { } effect) return null;
+        var frame = new LoyaltyAbilityDef(change, Seq<TargetSpec>.Empty, effect);
+        return IsProved(frame) && Parameters(frame) == reading.Parameters ? frame : null;
+    }
+
+    protected override string? PrintLine(LineReading reading) => NodeOf(reading) is { } frame ? Render(frame) : null;
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        NodeOf(reading) is { } frame ? Seq.Of<AbilityDef>(frame) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
+    {
+        if (ability is not LoyaltyAbilityDef frame || !IsProved(frame)) return null;
+        var writer = new DefinitionSourceWriter(cardName);
+        return ((EffectDef.CreateCreatureTokens)frame.Effect).SourceIn(writer) is { } effect
+            ? AbilitySourceCall.Needing(
+                $"WithAbility(new LoyaltyAbilityDef({DefinitionLiterals.Number(frame.Change)}, Seq<TargetSpec>.Empty, {effect}))",
+                [.. writer.Namespaces.Union(["Majik.Core.Definitions", "Majik.Core.Targeting"])])
+            : null;
+    }
+
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is LoyaltyAbilityDef frame && IsProved(frame) ? Render(frame) : null;
+}
