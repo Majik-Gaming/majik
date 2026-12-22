@@ -113,6 +113,7 @@ public sealed class FlashGrantStaticEffect
         if (_activeWhile())
         {
             if (_registered) return;
+            using var standing = StandingSource.Of(_source);
             FlashGrantRegistry.AddGrant(_token, _predicate);
             _registered = true;
         }

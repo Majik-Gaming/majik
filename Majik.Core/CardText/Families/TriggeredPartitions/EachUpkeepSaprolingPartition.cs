@@ -19,7 +19,7 @@ internal sealed class EachUpkeepSaprolingPartition : TriggeredLinePartition
         When: TriggerDef.EachUpkeep,
         Effect: EffectDef.CreateCreatureTokens
         {
-            Count: QuantityDef.Fixed { Value: 1 }, Power: 1, Toughness: 1, Color: ManaColor.Green,
+            Count: QuantityDef.Fixed { Value: 1 }, Power: 1, Toughness: 1, Colors: [ManaColor.Green], ExtraTypes.Count: 0,
             Subtypes: [CardSubtype.Saproling], Keywords: [], Abilities.Count: 0,
         },
         FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, Targets.Count: 0,

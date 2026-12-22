@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ral's Reinforcements	hash	3ecf66124bef0d83	
+Ral's Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Ral's Reinforcements	1	family:fixed-creature-token-spell(Create two 1/1 blue and red Elemental creature tokens.)	Create two 1/1 blue and red Elemental creature tokens.

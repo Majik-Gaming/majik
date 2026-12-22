@@ -7,6 +7,7 @@ Ajani, Nacatl Pariah // Ajani, Nacatl Avenger	5	each opponent	ThreeSeatEachOppon
 Alabaster Host Intercessor	1	an opponent	-	When this creature enters, exile target creature an opponent controls until this creature leaves the battlefield.
 All Is Dust	1	each player	ThreeSeatEachPlayerTests.AllIsDust_EachPlayerSacrificesTheirColoredPermanents	Each player sacrifices all permanents they control that are one or more colors.
 Alms of the Vein	1	target opponent	-	Target opponent loses 3 life and you gain 3 life.
+Altac Bloodseeker	1	an opponent	ThreeSeatAnOpponentTests.ACreatureOfEitherOpponentDying_Triggers_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, this creature gets +2/+0 and gains first strike and haste until end of turn.
 Ambush Gigapede	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -2/-2 until end of turn.
 Angel of Sanctions	2	an opponent	-	When this creature enters, you may exile target nonland permanent an opponent controls until this creature leaves the battlefield.
 Anointed Peacekeeper	2	an opponent	ThreeSeatAnOpponentControlsTests.AsItEnters_YouChooseWhichOpponentsHandToLookAt	As this creature enters, look at an opponent's hand, then choose any card name.
@@ -250,6 +251,7 @@ Magmakin Artillerist	1	each opponent	-	Whenever you discard one or more cards, t
 Magmakin Artillerist	3	each opponent	-	When you cycle this card, it deals 1 damage to each opponent.
 Magmatic Hellkite	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, destroy target nonbasic land an opponent controls. Its controller searches their library for a basic land card, puts it onto the battlefield tapped with a stun counter on it, then shuffles.
 Maha, Its Feathers Night	3	an opponent	-	Creatures your opponents control have base toughness 1.
+Malakir Cullblade	1	an opponent	ThreeSeatAnOpponentTests.ACreatureOfEitherOpponentDying_Triggers_AndYourOwnDoesNot	Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature.
 Malboro	1	each opponent	-	Bad Breath — When this creature enters, each opponent discards a card, loses 2 life, and exiles the top three cards of their library.
 Mana Geyser	1	an opponent	ManaGeyserThreeSeatTests.TheThirdSeatsManaIncludesTappedLandsOfBothOpponents	Add {R} for each tapped land your opponents control.
 Marauding Blight-Priest	1	each opponent	ThreeSeatEachOpponentTests.WhenYouGainLife_EachOpponentLosesOne	Whenever you gain life, each opponent loses 1 life.
@@ -274,6 +276,7 @@ Oblivion Sower	1	target opponent	ThreeSeatTargetOpponentTests.OblivionSower_TheT
 Obstinate Baloth	2	an opponent	-	If a spell or ability an opponent controls causes you to discard this card, put it onto the battlefield instead of putting it into your graveyard.
 Oko, Thief of Crowns	3	an opponent	ThreeSeatAnOpponentTests.Oko_ExchangesWithACreatureOfEitherOpponent	−5: Exchange control of target artifact or creature you control and target creature an opponent controls with power 3 or less.
 Omnath, Locus of Creation	2	each opponent	ThreeSeatEachOpponentTests.Omnath_ThirdLandfall_DealsFourToEachOpponent	Landfall — Whenever a land you control enters, you gain 4 life if this is the first time this ability has resolved this turn. If it's the second time, add {R}{G}{W}{U}. If it's the third time, Omnath deals 4 damage to each opponent and each planeswalker you don't control.
+Opportunistic Dragon	2	an opponent	OpportunisticDragonThreeSeatTests.EitherOpponentsArtifactMayBeTaken_AndYourOwnMayNot	When this creature enters, choose target Human or artifact an opponent controls. For as long as this creature remains on the battlefield, gain control of that permanent, it loses all abilities, and it can't attack or block.
 Orc Sureshot	1	an opponent	ThreeSeatAnOpponentControlsTests.OrcSureshot_AnotherCreatureEntering_TargetsACreatureOfEitherOpponent	Whenever another creature you control enters, target creature an opponent controls gets -1/-1 until end of turn.
 Orcish Bowmasters	2	an opponent	ThreeSeatAnOpponentTests.OrcishBowmasters_ShootsWhenEitherOpponentDraws	When this creature enters and whenever an opponent draws a card except the first one they draw in each of their draw steps, this creature deals 1 damage to any target. Then amass Orcs 1.
 Orgg	2	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsUntappedPermanent_StopsTheAttackOnThatPlayerOnly	This creature can't attack if defending player controls an untapped creature with power 3 or greater.

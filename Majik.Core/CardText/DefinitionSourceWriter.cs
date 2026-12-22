@@ -67,6 +67,8 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.HigherPowerThanSource => "ObjectFilter.PowerGreaterThanSource",
             ObjectFilter.PowerCompared p =>
                 $"ObjectFilter.PowerAt{(p.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(p.Value)})",
+            ObjectFilter.ToughnessCompared t =>
+                $"ObjectFilter.ToughnessAt{(t.AtLeast ? "Least" : "Most")}({DefinitionLiterals.Number(t.Value)})",
             _ => null,
         };
     }

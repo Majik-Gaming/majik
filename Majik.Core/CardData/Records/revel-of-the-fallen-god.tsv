@@ -1,0 +1,4 @@
+card	line	proved by	text
+Revel of the Fallen God	hash	fd85b7b87b0c9a1f	
+Revel of the Fallen God	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{G}{G} Sorcery
+Revel of the Fallen God	1	family:fixed-creature-token-spell(Create four 2/2 red and green Satyr creature tokens with haste.)	Create four 2/2 red and green Satyr creature tokens with haste.

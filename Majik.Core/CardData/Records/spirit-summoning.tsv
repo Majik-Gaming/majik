@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spirit Summoning	hash	c4bbd34e5729dbb1	
+Spirit Summoning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W}{R/W} Sorcery — Lesson
+Spirit Summoning	1	family:fixed-creature-token-spell(Create a 3/2 red and white Spirit creature token.)	Create a 3/2 red and white Spirit creature token.

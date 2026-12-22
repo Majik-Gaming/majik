@@ -22,7 +22,7 @@ internal sealed class LandfallCreatureTokenPartition : TriggeredLinePartition
         },
         Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: 1 or 2 } } tokens,
         FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null or "Landfall", Targets.Count: 0,
-    } && CreatureTokenEffectFamily.CanWrite(tokens) && (tokens is { Keywords: [] or ["Flying"] or ["Defender"], Abilities.Count: 0 }
+    } && CreatureTokenEffectFamily.IsOneColorToken(tokens) && (tokens is { Keywords: [] or ["Flying"] or ["Defender"], Abilities.Count: 0 }
         || tokens is
         {
             Count: QuantityDef.Fixed { Value: 1 }, Keywords: ["Defender"],

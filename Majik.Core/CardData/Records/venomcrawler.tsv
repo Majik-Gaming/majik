@@ -1,0 +1,5 @@
+card	line	proved by	text
+Venomcrawler	hash	9c648f41e0bf9bc7	
+Venomcrawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Artifact Creature — Demon 2/2
+Venomcrawler	1	family:combat-keyword(lifelink)	Lifelink
+Venomcrawler	2	family:triggered(watched-event;Devourer of Souls — Whenever another creature dies^ put a +1/+1 counter on ~.)	Devourer of Souls — Whenever another creature dies, put a +1/+1 counter on this creature.

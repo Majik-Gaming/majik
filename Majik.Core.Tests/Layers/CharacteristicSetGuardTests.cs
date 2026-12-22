@@ -231,6 +231,8 @@ public sealed class CharacteristicSetGuardTests
         { "exact power and toughness", new ObjectFilter.ExactPt(2, 2), (int)(CharacteristicSet.Types | PowerAndToughness) },
         { "power at least", ObjectFilter.PowerAtLeast(3), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power at most", ObjectFilter.PowerAtMost(2), (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
+        { "toughness at least", ObjectFilter.ToughnessAtLeast(3), (int)(CharacteristicSet.Toughness | CharacteristicSet.Types) },
+        { "toughness at most", ObjectFilter.ToughnessAtMost(2), (int)(CharacteristicSet.Toughness | CharacteristicSet.Types) },
         { "power less than the source", ObjectFilter.PowerLessThanSource, (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "power greater than the source", ObjectFilter.PowerGreaterThanSource, (int)(CharacteristicSet.Power | CharacteristicSet.Types) },
         { "the attached host", ObjectFilter.AttachedHost, (int)(CharacteristicSet.None) },
@@ -264,6 +266,7 @@ public sealed class CharacteristicSetGuardTests
         // At strength 2, changing only the type cannot reveal a threshold of 3.
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
+        if (filter is ObjectFilter.ToughnessCompared toughness) observed |= Read(Select, probeToughness: toughness.Value);
         // The same for the sum: it is 2 at the first strength (the power changes the answer), and the threshold itself reveals the type and the controller.
         if (filter is ObjectFilter.YouControlTotalPowerAtLeast total) observed |= Read(Select, total.AtLeast);
         observed.Should().Be(expected, name);
@@ -371,7 +374,7 @@ public sealed class CharacteristicSetGuardTests
     /// answer compared. The source is an Aura on that permanent.
     /// </summary>
     private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
-        bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false)
+        bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false, int probeToughness = 2)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
@@ -389,7 +392,7 @@ public sealed class CharacteristicSetGuardTests
         var found = CharacteristicSet.None;
         for (var combination = 0; combination < 1 << 7; combination++)
         {
-            var row = printed[at] with { Power = probePower, Toughness = 2, Controller = b.Bob };
+            var row = printed[at] with { Power = probePower, Toughness = probeToughness, Controller = b.Bob };
             var toggles = new[]
             {
                 CharacteristicSet.Colors, CharacteristicSet.Types, CharacteristicSet.Subtypes,
