@@ -30,7 +30,8 @@ public static class ProtectionChoicePolicy
         if (ctx is null) return null;
         bool Opposes(Player other) => !ReferenceEquals(other, ctx.Self);
 
-        foreach (var entry in ctx.Stack.GetAll())
+        // Topmost first: GetAll lists the bottom of the stack first, and the top resolves next (CR 405.5).
+        foreach (var entry in ctx.Stack.GetAll().Reverse())
         {
             if (!Opposes(entry.Controller)) continue;
             var source = entry switch

@@ -29,15 +29,24 @@ internal static class ChosenProtection
     internal static readonly ImmutableArray<object> ColorsAndArtifacts =
         Colors.Add(new Option("Artifacts", "artifacts"));
 
-    internal static async ValueTask<string> ChooseAsync(
-        ResolutionContext context, Player chooser, string sourceName, ImmutableArray<object> options)
+    // Null when a departure leaves nobody to choose, or nothing to choose for. Another player chooses for a controller who
+    // leaves at the question while a recipient remains, such as one that goes back to its owner (CR 800.4a, 800.4g-h).
+    private static async ValueTask<string?> ChooseAsync(
+        ResolutionContext context, Player chooser, string sourceName, IReadOnlyList<HeldTarget> held,
+        ImmutableArray<object> options)
     {
         var request = new ChoiceRequest(ChoiceKind.PickOne, $"{sourceName} — choose protection",
             Min: 1, Max: 1, Candidates: options, Intent: BotIntent.Protection);
-        var answer = await context.Decisions.Ask(
-            DeclarativeChoice.Of(chooser, context.Game?.AsSeenBy(chooser), request), context.Ct).ConfigureAwait(false);
-        return ((Option)answer[0]).Quality;
+        var question = DeclarativeChoice.Of(chooser, context.Game?.AsSeenBy(chooser), request);
+        var answer = await context.Decisions.Ask(question with
+        {
+            Context = context.ForObject(question.Context),
+            RebuildAfterDeparture = original => held.Any(h => Remaining(h) is not null) ? original : null,
+        }, context.Ct).ConfigureAwait(false);
+        return answer is [Option option] ? option.Quality : null;
     }
+
+    private static Permanent? Remaining(HeldTarget held) => held.Current is Permanent { Zone: ZoneType.Battlefield } current ? current : null;
 
     /// <summary>
     /// One choice for the instruction, then each of <paramref name="recipients"/> that is still the object it was when
@@ -51,11 +60,11 @@ internal static class ChosenProtection
         var held = recipients.Where(r => r.Zone == ZoneType.Battlefield).Select(HeldTarget.Take).ToList();
         if (held.Count == 0) return;
 
-        var quality = await ChooseAsync(context, chooser, sourceName, options).ConfigureAwait(false);
+        if (await ChooseAsync(context, chooser, sourceName, held, options).ConfigureAwait(false) is not { } quality) return;
         using var together = Fx.ChangeTogether(chooser);
         foreach (var recipient in held)
         {
-            if (recipient.Current is Permanent { Zone: ZoneType.Battlefield } current)
+            if (Remaining(recipient) is { } current)
                 GrantUntilEndOfTurn(current, quality);
         }
     }
