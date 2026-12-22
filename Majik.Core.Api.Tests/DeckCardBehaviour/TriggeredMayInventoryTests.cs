@@ -136,7 +136,8 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, Unmeasured,
+        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry,
+        DragonEntersWithBattlefieldSource, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -162,6 +163,8 @@ public sealed class TriggeredMayInventoryTests
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line.EndsWith(", " + GroupedDamageHandEntryPartition.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
+        if (line.StartsWith("Whenever a Dragon you control enters, you may have ", StringComparison.Ordinal))
+            return Drive.DragonEntersWithBattlefieldSource;
         if (line == "Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.") return Drive.OpponentCastCounter;
         return Drive.Unmeasured;
     }
@@ -191,7 +194,7 @@ public sealed class TriggeredMayInventoryTests
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
         // Something for "you may put a Soldier creature card from your hand" to choose.
         if (name == "Preeminent Captain") hand.Add("Elite Vanguard");
-        if (inGraveyard || drive == Drive.BeholdDragonOnEntry) hand.Add("Dragon Whelp");
+        if (inGraveyard || drive is Drive.BeholdDragonOnEntry or Drive.DragonEntersWithBattlefieldSource) hand.Add("Dragon Whelp");
         var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : LibraryFor.GetValueOrDefault(name, Library);
         // CR 118.3: the sacrifice payment is only offered with a Food available.
@@ -287,6 +290,7 @@ public sealed class TriggeredMayInventoryTests
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });
                 break;
             case Drive.DragonEntersWithGraveyardSource:
+            case Drive.DragonEntersWithBattlefieldSource:
                 steps.Add(() => LiveTable.Cast(H("Dragon Whelp")));
                 break;
         }

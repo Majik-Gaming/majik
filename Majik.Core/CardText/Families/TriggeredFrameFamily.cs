@@ -177,6 +177,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             var frame = new TriggeredAbilityDef(trigger, new EffectDef.OptionalDiscardDraw(draw));
             return OptionalDiscardDrawPartition.Matches(frame) ? (frame, []) : null;
         }
+        if (word is null && condition is null && effect.StartsWith(MayWords, StringComparison.Ordinal)
+            && EntryBecomeCopyPartition.Read(trigger, effect[MayWords.Length..], phrase.Card) is { } becomes)
+            return (becomes, []);
         if (effect.StartsWith(MayWords, StringComparison.Ordinal))
         {
             if (trigger is TriggerDef.SpellCast { IsNoncreature: true }) return null;
@@ -250,6 +253,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? (NotPutWithHandEntryPartition.Matches(node) ? NotPutWithHandEntryPartition.Instruction : null)
             ?? AttackingHandEntryPartition.Render(node)
             ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
+            ?? EntryBecomeCopyPartition.Render(node)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)
             ?? (node.Effect is EffectDef.GainControl control
