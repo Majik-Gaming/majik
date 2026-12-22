@@ -119,7 +119,8 @@ internal static class LiveDefinition
             or ObjectFilter.InYourTurn or ObjectFilter.NoSpellCastByYouThisTurn or ObjectFilter.OwnedByTheController
             or ObjectFilter.SourceCounters or ObjectFilter.WithCounters or ObjectFilter.IsTheAttachedHost
             or ObjectFilter.SharesTypeWithHost or ObjectFilter.YouAreAtMaxSpeed
-            or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown or ObjectFilter.YouHoldTheBlessing => true,
+            or ObjectFilter.YouHavePoison or ObjectFilter.YouHoldTheCrown or ObjectFilter.YouHoldTheBlessing
+            or ObjectFilter.NonlandEntriesForYou => true,
         _ => false,
     };
 
@@ -217,6 +218,8 @@ internal static class LiveDefinition
             && creature.GetEffectivePower() == f.Power && creature.GetEffectiveToughness() == f.Toughness,
         ObjectFilter.InYourTurn => scope.Effects?.ActivePlayer is { } active && ReferenceEquals(active, scope.You),
         ObjectFilter.NoSpellCastByYouThisTurn => scope.You is { SpellsCastThisTurn: 0 },
+        ObjectFilter.NonlandEntriesForYou f => scope.You is { Game: { } seated } entrant
+            && seated.Services.TurnState.NonlandEntriesOf(entrant) >= f.AtLeast,
         ObjectFilter.OwnedByTheController => ReferenceEquals(obj.Owner, scope.You),
         ObjectFilter.SourceCounters f => Within(scope.Source?.Counters.Count(f.Kind) ?? 0, f.Min, f.Max),
         ObjectFilter.WithCounters f => obj is Permanent counted

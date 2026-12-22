@@ -122,7 +122,7 @@ public class PlayPermissionsAreOfferedTests
     [
         typeof(FlashbackAlternativeCost), typeof(EscapeAlternativeCost), typeof(GraveyardCastAlternativeCost),
         typeof(GraveyardNonOwnerCastAlternativeCost), typeof(ExileCastAlternativeCost),
-        typeof(PayLifeEqualToManaValueAlternativeCost),
+        typeof(PayLifeEqualToManaValueAlternativeCost), typeof(HarmonizeAlternativeCost),
     ];
 
     private static readonly Dictionary<Type, string> NotACastFromAnotherZoneAtPriority = new[]
@@ -177,6 +177,14 @@ public class PlayPermissionsAreOfferedTests
         game.Place(game.Alice, "Bolas's Citadel");
         game.Place(game.Alice, "Mind Stone", ZoneType.Library);
         offered.AddRange(PriorityLegalActions.BuildWithOptions(game.Context(game.Alice)).CastOptions
+            .Select(o => o.Alternative?.GetType()));
+
+        // CR 702.180a: harmonize is the card's own permission to be cast from the graveyard.
+        using var graveyard = new TestGame();
+        graveyard.Place(graveyard.Alice, "Wild Ride", ZoneType.Graveyard);
+        graveyard.Place(graveyard.Alice, "Hill Giant");
+        graveyard.AddMana(graveyard.Alice, "{R}{R}{R}{R}{R}{R}");
+        offered.AddRange(PriorityLegalActions.BuildWithOptions(graveyard.Context(graveyard.Alice)).CastOptions
             .Select(o => o.Alternative?.GetType()));
 
         offered.OfType<Type>().Distinct().Should().BeEquivalentTo(OfferedFromOutsideTheHand);

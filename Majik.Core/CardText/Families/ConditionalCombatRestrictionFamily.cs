@@ -233,6 +233,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
             WriteFilter(several) is { } a ? $"ObjectFilter.YouControlAtLeast({DefinitionLiterals.Number(count)}, {a})" : null,
         ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
         ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
+        ObjectFilter.NonlandEntriesForYou { AtLeast: var entries } =>
+            $"ObjectFilter.YouHadNonlandEntries({DefinitionLiterals.Number(entries)})",
         ObjectFilter.YouAreAtMaxSpeed => "ObjectFilter.YouHaveMaxSpeed",
         ObjectFilter.YouHavePoison => "ObjectFilter.YouArePoisoned",
         ObjectFilter.YouHoldTheCrown => "ObjectFilter.YouAreTheMonarch",

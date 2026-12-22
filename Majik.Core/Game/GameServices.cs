@@ -56,6 +56,7 @@ public sealed class GameServices
         ExtraTurns = extraTurns;
         Priority = priority;
         TurnState = turnState;
+        turnState.NonlandEntriesChanged = () => effects.BumpGeneration(Majik.Core.Effects.GrantMutation.Entries);
         Cards = cards;
         Registries = new GameRegistries(attackRestrictions);
         Decisions = new DecisionChannel(Registries.Agents, controlPlayers);

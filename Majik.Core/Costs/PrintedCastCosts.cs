@@ -74,6 +74,11 @@ public static class PrintedCastCosts
     public static SuspendAlternativeCost? Suspend(ICard card) =>
         card is Card { PrintedSuspend: { } suspend } ? suspend : null;
 
+    /// <summary>CR 702.180a — the printed harmonize cost the cast options
+    /// offer from the graveyard, or null.</summary>
+    public static ValueObjects.ManaCost? Harmonize(ICard card) =>
+        card is Card { PrintedHarmonize: { } cost } ? cost : null;
+
     /// <summary>CR 702.34a — the printed flashback the cast options offer
     /// from the graveyard, or null (a flashback whose cost has a part the
     /// engine cannot charge is never offered).</summary>

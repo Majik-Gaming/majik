@@ -272,6 +272,7 @@ public static class RuleEffects
             Layer.Rules, creature, whileOnBattlefield: true)
         {
             Rule = new RuleBinding(),
+            Summary = $"attacks {player.Name} this combat if able",
         };
     }
 

@@ -24,6 +24,14 @@ internal static class ConditionArrangement
         {
             case ObjectFilter.YouControlOne { Matching: ObjectFilter.And { A: ObjectFilter.IsCommander, B: ObjectFilter.OwnedByTheController } }:
                 return Commander(game, player);
+            case ObjectFilter.NonlandEntriesForYou entries:
+                // CR 400.7: real entries. An entry cannot be taken back, so only the next turn makes it false again.
+                for (var i = 0; i < entries.AtLeast; i++) game.Enter(player, Build(player, ObjectFilter.Any));
+                return () =>
+                {
+                    using var scope = game.Game.EnterScope();
+                    game.Services.TurnState.Reset();
+                };
             case ObjectFilter.YouControlOne one:
                 return Leaving(game, [Make(game, player, one.Matching)]);
             case ObjectFilter.YouControlSeveral several:
@@ -65,7 +73,9 @@ internal static class ConditionArrangement
 
     private static Action Leaving(TestGame game, Permanent[] made) => () => game.Leave(made[0], ZoneType.Graveyard);
 
-    private static Permanent Make(TestGame game, Player player, ObjectFilter filter)
+    private static Permanent Make(TestGame game, Player player, ObjectFilter filter) => game.Place(player, Build(player, filter));
+
+    private static Permanent Build(Player player, ObjectFilter filter)
     {
         var wanted = new Wanted([], [], [], []);
         var token = Collect(filter, wanted);
@@ -85,7 +95,7 @@ internal static class ConditionArrangement
         if (wanted.Subtypes.Contains(CardSubtype.Aura)) builder.WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
         var card = (Permanent)DefinitionBuild.Build(builder.Build(), player);
         if (token) card.IsToken = true;
-        return game.Place(player, card);
+        return card;
     }
 
     private static bool Collect(ObjectFilter filter, Wanted wanted)

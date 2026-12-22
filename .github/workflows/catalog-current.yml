@@ -17,6 +17,12 @@ jobs:
         with:
           ref: main
           persist-credentials: false
+          fetch-depth: 0
+          filter: blob:none
+      # Data only: the figures refresh-commander.mjs publishes. Nothing on that branch is run. No branch yet,
+      # or a failed fetch, leaves the checked-in figures.
+      - name: Read the published Commander figures
+        run: git fetch --no-tags origin +refs/heads/status-data:refs/remotes/origin/status-data || echo "::warning::No published Commander figures were read."
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
@@ -24,17 +30,20 @@ jobs:
         with:
           node-version: 24
       - name: Compare the publication with the pinned checkout
+        env:
+          COMMANDER_DATA_REF: refs/remotes/origin/status-data
+          COMMANDER_MAIN_REF: refs/remotes/origin/main
         run: |
           revision=$(git rev-parse HEAD)
           temp=$(mktemp -d "$RUNNER_TEMP/catalog-current.XXXXXX")
           tools/catalog.sh --out "$temp/built"
-          GITHUB_SHA="$revision" node tools/status-page/build-status.mjs "$temp/expected.html" "$temp/built"
           status=0
           node tools/status-page/catalog-current.mjs check "$temp/built" "$temp/published" "$revision" \
             https://majik-gaming.github.io/majik/catalog/ || status=$?
           if ! curl --fail --silent --show-error --max-time 30 -H 'Cache-Control: no-cache' \
             "https://majik-gaming.github.io/majik/?revision=$revision-$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT" \
-            -o "$temp/published.html" || ! cmp "$temp/expected.html" "$temp/published.html"; then
+            -o "$temp/published.html" || ! GITHUB_SHA="$revision" node tools/status-page/catalog-current.mjs page \
+            "$temp/published.html" "$temp/expected.html" "$temp/built"; then
             message="Published status page differs from the rebuild of $revision or could not be downloaded."
             echo "::error::$message"
             echo "$message" >> "$GITHUB_STEP_SUMMARY"

@@ -134,6 +134,12 @@ public sealed class FrameBuildContext
         if (_host is null) _card.SetPrintedKickerCost(cost);
     }
 
+    internal void PrintedHarmonize(ValueObjects.ManaCost cost)
+    {
+        RefuseInASection();
+        if (_host is null) _card.PrintedHarmonize = cost;
+    }
+
     // CR 702.175, 707.2: the hosted entry trigger belongs to the copied definition.
     // Only a physical build contributes a cast choice for the card in hand.
     internal void PrintedOffspring(OffspringPayment payment)

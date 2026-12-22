@@ -458,7 +458,8 @@ public sealed class TurnDriver
     /// as RunTurnAsync would. Used by the bot search simulator to re-enter a cloned
     /// mid-game position. NOTE: does not run untap/upkeep/draw or reset turn trackers.
     /// </summary>
-    internal async Task RunTurnFromPhaseAsync(Player activePlayer, int turnNumber, PhaseStateType resumePhase, CancellationToken ct = default, bool attackersDeclared = false)
+    internal async Task RunTurnFromPhaseAsync(Player activePlayer, int turnNumber, PhaseStateType resumePhase, CancellationToken ct = default, bool attackersDeclared = false,
+        bool combatBegun = false)
     {
         _turnCancellation = ct;
         SetTurnSeat(activePlayer, turnNumber);
@@ -478,7 +479,8 @@ public sealed class TurnDriver
         if (resume <= ResumePoint.PreCombatMain) await RunPreCombatMainAsync(activePlayer, ct);
         if (GameIsOver()) return;
         if (resume <= ResumePoint.Combat)
-            await RunCombatPhaseAsync(activePlayer, ct, fromBlocks: attackersDeclared && resume == ResumePoint.Combat);
+            await RunCombatPhaseAsync(activePlayer, ct, fromBlocks: attackersDeclared && resume == ResumePoint.Combat,
+                begun: combatBegun && resume == ResumePoint.Combat);
         if (GameIsOver()) return;
         if (resume == ResumePoint.PostCombatMain && _additionalCombats.IsRunningAddedMain)
         {
@@ -587,10 +589,11 @@ public sealed class TurnDriver
     /// The turn's combat phase (CR 506-511) and every additional combat phase
     /// granted during it.
     /// </summary>
-    private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct, bool fromBlocks = false)
+    private async Task RunCombatPhaseAsync(Player activePlayer, CancellationToken ct, bool fromBlocks = false,
+        bool begun = false)
     {
         if (fromBlocks) await RunCombatPhaseFromBlocksAsync(activePlayer, ct);
-        else await RunOneCombatPhaseAsync(activePlayer, ct);
+        else await RunOneCombatPhaseAsync(activePlayer, ct, begun);
         // CR 104.1 / 104.2a — combat is the most common game-ender;
         // GameDriver finalizes the result from the survivor count.
         if (!GameIsOver()) await RunAddedCombatPhasesAsync(activePlayer, ct);
@@ -612,14 +615,17 @@ public sealed class TurnDriver
     /// (declare blockers, combat damage,) end of combat. Stops where the game
     /// ends (CR 104.1).
     /// </summary>
-    private async Task RunOneCombatPhaseAsync(Player activePlayer, CancellationToken ct)
+    private async Task RunOneCombatPhaseAsync(Player activePlayer, CancellationToken ct, bool begun = false)
     {
         SetTurnState(PhaseStateType.Combat);
         // CR 508.1 — reset the per-combat attacker tally so current-combat X
         // effects (Raffine, Scheming Seer) count THIS combat's attackers, not
         // the turn sum (matters on extra-combat turns).
         TurnState.BeginCombat();
-        SetPhase(StepStateType.BeginningOfCombat);
+        // A copy of a game already in this phase has had the step begin: what triggered "at the beginning of combat" is
+        // done or on its copied stack (CR 507.2, 603.2b), so the step is entered without announcing it a second time.
+        if (begun) (_currentPhase, _stepInProgress) = (StepStateType.BeginningOfCombat, true);
+        else SetPhase(StepStateType.BeginningOfCombat);
         await PriorityRound(activePlayer, ct);
 
         // A beginning-of-combat window can end the game (instant-speed burn).

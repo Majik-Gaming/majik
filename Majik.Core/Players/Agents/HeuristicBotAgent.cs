@@ -883,12 +883,14 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
     {
         if (ctx.SuggestedActivationX is { } x) return Task.FromResult(x);
+        var cast = ctx.Stack.FindCast(source);
+        var spend = Majik.Core.Game.CastSpend.ForChoosingX(source, ctx.Self, cast);
         var untapped = ctx.Self.Zones.Battlefield.GetCards()
             .OfType<Permanent>()
             .Where(p => !p.IsTapped)
             // CR 305.6 — null layers ⇒ printed-abilities fallback; same
             // rationale as CanAffordWithReserve.
-            .Where(p => HasActivatableManaAbility(p, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(source, ctx.Self)))
+            .Where(p => HasActivatableManaAbility(p, spend))
             .Count();
         // Subtract the EFFECTIVE non-X portion of the cost — the engine has
         // already required the (reduced) non-X cost paid; X mana sits on top.
@@ -912,7 +914,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // minimum such as Trinisphere) the untapped sources cover: the same
         // function the client's bot uses.
         var available = Majik.Core.Costs.CostReduction.LargestAffordableX(
-            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: untapped, alternative, activePlayer: ctx.ActivePlayer) ?? 0;
+            source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped, upTo: untapped, alternative, cast?.Additional, ctx.ActivePlayer) ?? 0;
 
         // Lethal-face heuristic: if there's an opponent at low life and the
         // card likely deals X damage, aim for exact-lethal.
@@ -928,7 +930,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // Otherwise just spend everything we have on X (within sanity cap).
         return Task.FromResult(Majik.Core.Costs.CostReduction.LargestAffordableX(
             source, ctx.Self, ctx.AllPlayers, total => total.CheapestTotal <= untapped,
-            upTo: Math.Min(untapped, 10), alternative, activePlayer: ctx.ActivePlayer) ?? 0);
+            upTo: Math.Min(untapped, 10), alternative, cast?.Additional, ctx.ActivePlayer) ?? 0);
     }
 
     /// <summary>Modal-spell mode pick. Without per-card semantics, score
