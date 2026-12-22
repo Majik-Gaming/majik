@@ -1,4 +1,5 @@
 using Majik.Core.Cards;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -41,11 +42,13 @@ public static class FlashGrantRegistry
                 foreach (var grant in Grants)
                     copy.Grants.Add(new Grant(rebinder.Bound(grant.Token),
                         grant.CardOnly is { } cardOnly ? rebinder.Bound(cardOnly) : null,
-                        grant.ByCaster is { } byCaster ? rebinder.Bound(byCaster) : null));
+                        grant.ByCaster is { } byCaster ? rebinder.Bound(byCaster) : null,
+                        grant.Source is { } source ? rebinder.Bound(source) : null));
         }
     }
 
-    internal readonly record struct Grant(object Token, Func<ICard, bool>? CardOnly, Func<ICard, Player, bool>? ByCaster)
+    internal readonly record struct Grant(
+        object Token, Func<ICard, bool>? CardOnly, Func<ICard, Player, bool>? ByCaster, Permanent? Source)
     {
         internal bool Matches(ICard card, Player? caster) =>
             CardOnly?.Invoke(card) ?? (caster is not null && ByCaster?.Invoke(card, caster) == true);
@@ -71,7 +74,7 @@ public static class FlashGrantRegistry
     {
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(predicate);
-        AddGrant(new Grant(token, predicate, null));
+        AddGrant(new Grant(token, predicate, null, StandingSource.Current));
     }
 
     // CR 109.5, 601.3: a player may cast qualifying spells as though they had flash, including cards they do not own.
@@ -79,7 +82,7 @@ public static class FlashGrantRegistry
     {
         ArgumentNullException.ThrowIfNull(token);
         ArgumentNullException.ThrowIfNull(predicate);
-        AddGrant(new Grant(token, null, predicate));
+        AddGrant(new Grant(token, null, predicate, StandingSource.Current));
     }
 
     private static void AddGrant(Grant grant)
@@ -129,6 +132,7 @@ public static class FlashGrantRegistry
         {
             foreach (var grant in store.Grants)
             {
+                if (StandingSource.IsLost(grant.Source)) continue;
                 bool match;
                 try { match = grant.Matches(card, caster); }
                 catch { match = false; }

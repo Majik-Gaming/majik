@@ -1,5 +1,6 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -98,7 +99,8 @@ public static class ZonePlayPermissions
     }
 
     internal sealed class Grant(
-        object token, Player player, ZonePlayPermission permission, TopPlayFilter? filter, TurnUse use)
+        object token, Player player, ZonePlayPermission permission, TopPlayFilter? filter, TurnUse use,
+        Permanent? source)
     {
         public object Token { get; } = token;
         public Player Player { get; } = player;
@@ -108,6 +110,10 @@ public static class ZonePlayPermissions
         public TopPlayFilter? Filter { get; } = filter;
 
         public TurnUse Use { get; } = use;
+
+        /// <summary>CR 613.1f — whose static ability gave it (<see cref="StandingSource"/>): it gives nothing
+        /// while that permanent has lost the ability.</summary>
+        public Permanent? Source { get; } = source;
     }
 
     private static readonly AmbientRegistryStore<Store> _ambient = new();
@@ -178,7 +184,7 @@ public static class ZonePlayPermissions
             {
                 return;
             }
-            store.Grants.Add(new Grant(token, player, permission, filter, use ?? new TurnUse()));
+            store.Grants.Add(new Grant(token, player, permission, filter, use ?? new TurnUse(), StandingSource.Current));
         }
     }
 
@@ -209,7 +215,8 @@ public static class ZonePlayPermissions
             grants = store.Grants.Where(g => ReferenceEquals(g.Player, player) && g.Permission.From == zone).ToList();
         }
         // Outside the lock: a condition reads the board.
-        return grants.Where(g => g.Permission.While?.Invoke(player) != false).ToList();
+        return grants.Where(g => !StandingSource.IsLost(g.Source) && g.Permission.While?.Invoke(player) != false)
+            .ToList();
     }
 
     internal static LibraryTopVisibility TopVisibility(Player player)
@@ -226,7 +233,8 @@ public static class ZonePlayPermissions
             foreach (var grant in store.Grants)
             {
                 var permission = grant.Permission;
-                if (!ReferenceEquals(grant.Player, player) || permission.From != ZoneType.Library) continue;
+                if (!ReferenceEquals(grant.Player, player) || permission.From != ZoneType.Library
+                    || StandingSource.IsLost(grant.Source)) continue;
                 if (permission.While is null)
                 {
                     if (permission.TopVisibility > visibility) visibility = permission.TopVisibility;
@@ -253,13 +261,14 @@ public static class ZonePlayPermissions
     internal static bool StillGiven(Grant grant)
     {
         var store = _ambient.Current;
-        lock (store.Gate) return store.Grants.Contains(grant);
+        lock (store.Gate) return store.Grants.Contains(grant) && !StandingSource.IsLost(grant.Source);
     }
 
     internal static bool AnyFor(Player player, Func<Grant, bool> match)
     {
         var store = _ambient.Current;
-        lock (store.Gate) return store.Grants.Any(g => ReferenceEquals(g.Player, player) && match(g));
+        lock (store.Gate)
+            return store.Grants.Any(g => ReferenceEquals(g.Player, player) && match(g) && !StandingSource.IsLost(g.Source));
     }
 
     /// <summary>

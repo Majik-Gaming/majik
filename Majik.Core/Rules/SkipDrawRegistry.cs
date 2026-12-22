@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -34,15 +35,16 @@ public static class SkipDrawRegistry
     /// <summary>Per-game store: the token-keyed grant list and its lock.</summary>
     public sealed class Store
     {
-        internal readonly List<(object Token, Func<Player, bool> Predicate)> Grants = new();
+        internal readonly List<(object Token, Func<Player, bool> Predicate, Majik.Core.Cards.Permanent? Source)> Grants = new();
         internal readonly object Gate = new();
 
         /// <summary>#5824 — a copy of the game skips the same draws (CR 504.1, 614.10).</summary>
         internal void CarryInto(Store copy, SimRebinder rebinder)
         {
             lock (Gate)
-                foreach (var (token, predicate) in Grants)
-                    copy.Grants.Add((rebinder.Bound(token), rebinder.Bound(predicate)));
+                foreach (var (token, predicate, source) in Grants)
+                    copy.Grants.Add((rebinder.Bound(token), rebinder.Bound(predicate),
+                        source is null ? null : rebinder.Bound(source)));
         }
     }
 
@@ -72,11 +74,11 @@ public static class SkipDrawRegistry
             {
                 if (ReferenceEquals(store.Grants[i].Token, token))
                 {
-                    store.Grants[i] = (token, predicate);
+                    store.Grants[i] = (token, predicate, StandingSource.Current);
                     return;
                 }
             }
-            store.Grants.Add((token, predicate));
+            store.Grants.Add((token, predicate, StandingSource.Current));
         }
     }
 
@@ -132,8 +134,9 @@ public static class SkipDrawRegistry
         var store = Current;
         lock (store.Gate)
         {
-            foreach (var (_, predicate) in store.Grants)
+            foreach (var (_, predicate, source) in store.Grants)
             {
+                if (StandingSource.IsLost(source)) continue;
                 bool match;
                 try { match = predicate(player); }
                 catch { match = false; }

@@ -1,3 +1,4 @@
+using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
@@ -40,12 +41,12 @@ public static class PlayerStaticAbilities
     {
         // Each entry: (token, player). A player has hexproof while at least
         // one entry targeting them exists.
-        internal readonly List<(object Token, Player Player)> Hexproof = new();
+        internal readonly List<(object Token, Player Player, Cards.Permanent? Source)> Hexproof = new();
 
         // CR 702.18 — player-level SHROUD (Solitary Confinement's "You have
         // shroud"). Like hexproof, but blocks ALL targeting (including the
         // player's own spells/abilities), not just opponents'.
-        internal readonly List<(object Token, Player Player)> Shroud = new();
+        internal readonly List<(object Token, Player Player, Cards.Permanent? Source)> Shroud = new();
 
         // CR 702.16 — player-level PROTECTION FROM A CARD TYPE (Serra's
         // Emissary's "You ... have protection from the chosen card type").
@@ -56,7 +57,7 @@ public static class PlayerStaticAbilities
 
         // CR 702.11d — player-level "hexproof from [quality]" (Veil of Summer's
         // "you ... gain hexproof from blue and from black"). One entry per quality.
-        internal readonly List<(object Token, Player Player, ProtectionQuality Quality)> HexproofFrom = new();
+        internal readonly List<(object Token, Player Player, ProtectionQuality Quality, Cards.Permanent? Source)> HexproofFrom = new();
 
         internal readonly object Gate = new();
 
@@ -66,13 +67,18 @@ public static class PlayerStaticAbilities
         {
             lock (Gate)
             {
-                foreach (var (token, player) in Hexproof) copy.Hexproof.Add((rebinder.Bound(token), rebinder.Bound(player)));
-                foreach (var (token, player) in Shroud) copy.Shroud.Add((rebinder.Bound(token), rebinder.Bound(player)));
+                foreach (var (token, player, source) in Hexproof)
+                    copy.Hexproof.Add((rebinder.Bound(token), rebinder.Bound(player),
+                        source is null ? null : rebinder.Bound(source)));
+                foreach (var (token, player, source) in Shroud)
+                    copy.Shroud.Add((rebinder.Bound(token), rebinder.Bound(player),
+                        source is null ? null : rebinder.Bound(source)));
                 foreach (var (token, player, type, source) in ProtectionFromCardType)
                     copy.ProtectionFromCardType.Add((rebinder.Bound(token), rebinder.Bound(player), type,
                         source is null ? null : rebinder.Bound(source)));
-                foreach (var (token, player, quality) in HexproofFrom)
-                    copy.HexproofFrom.Add((rebinder.Bound(token), rebinder.Bound(player), rebinder.Bound(quality)));
+                foreach (var (token, player, quality, source) in HexproofFrom)
+                    copy.HexproofFrom.Add((rebinder.Bound(token), rebinder.Bound(player), rebinder.Bound(quality),
+                        source is null ? null : rebinder.Bound(source)));
             }
         }
     }
@@ -110,7 +116,7 @@ public static class PlayerStaticAbilities
                     return;
                 }
             }
-            store.Hexproof.Add((token, player));
+            store.Hexproof.Add((token, player, StandingSource.Current));
         }
     }
 
@@ -141,7 +147,7 @@ public static class PlayerStaticAbilities
         {
             foreach (var entry in store.Hexproof)
             {
-                if (ReferenceEquals(entry.Player, player)) return true;
+                if (ReferenceEquals(entry.Player, player) && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -171,7 +177,7 @@ public static class PlayerStaticAbilities
                     return;
                 }
             }
-            store.Shroud.Add((token, player));
+            store.Shroud.Add((token, player, StandingSource.Current));
         }
     }
 
@@ -198,7 +204,7 @@ public static class PlayerStaticAbilities
         {
             foreach (var entry in store.Shroud)
             {
-                if (ReferenceEquals(entry.Player, player)) return true;
+                if (ReferenceEquals(entry.Player, player) && !StandingSource.IsLost(entry.Source)) return true;
             }
             return false;
         }
@@ -218,7 +224,7 @@ public static class PlayerStaticAbilities
         {
             if (store.HexproofFrom.Any(e => ReferenceEquals(e.Token, token) && ReferenceEquals(e.Player, player) && e.Quality == quality))
                 return;
-            store.HexproofFrom.Add((token, player, quality));
+            store.HexproofFrom.Add((token, player, quality, StandingSource.Current));
         }
     }
 
@@ -241,7 +247,8 @@ public static class PlayerStaticAbilities
         var store = Current;
         lock (store.Gate)
         {
-            return store.HexproofFrom.Where(e => ReferenceEquals(e.Player, player)).Select(e => e.Quality).ToList();
+            return store.HexproofFrom.Where(e => ReferenceEquals(e.Player, player) && !StandingSource.IsLost(e.Source))
+                .Select(e => e.Quality).ToList();
         }
     }
 
@@ -274,7 +281,7 @@ public static class PlayerStaticAbilities
                     return;
                 }
             }
-            store.ProtectionFromCardType.Add((token, player, type, source));
+            store.ProtectionFromCardType.Add((token, player, type, source ?? StandingSource.Current));
         }
     }
 
@@ -304,7 +311,8 @@ public static class PlayerStaticAbilities
         {
             foreach (var entry in store.ProtectionFromCardType)
             {
-                if (!ReferenceEquals(entry.Player, player) || entry.Type != type) continue;
+                if (!ReferenceEquals(entry.Player, player) || entry.Type != type
+                    || StandingSource.IsLost(entry.Source)) continue;
                 // CR 611.3b, 702.16e. Check each grant independently. A grant
                 // without a known source cannot be relied on after a departure.
                 if (payment is null || payment.GrantSurvives(entry.Source, player)) return true;
