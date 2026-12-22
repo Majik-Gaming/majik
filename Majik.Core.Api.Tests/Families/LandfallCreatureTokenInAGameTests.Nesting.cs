@@ -85,6 +85,25 @@ public sealed partial class LandfallCreatureTokenInAGameTests
             $"Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and {quote}"));
     }
 
+    // CR 702.3b: a defending token with no ability in quotes.
+    [Fact]
+    public async Task APlainDefendingTokenCannotAttack()
+    {
+        using var game = new TestGame();
+        var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(
+            "Landfall — Whenever a land you control enters, create a 0/3 white Wall creature token with defender.",
+            new CardEntity { Name = "Wall witness", TypeLine = "Creature" }, out _);
+        Assert.Equal(Partition, TriggeredLineFamily.ProofOf(frame!)?.Name);
+        var witness = CardDefinition.Creature("Wall witness", "", 0, 2).WithAbility(frame!).Build();
+        game.Place(game.Alice, DefinitionBuild.Build(witness, game.Alice));
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+        var wall = Assert.Single(Tokens(game.Alice));
+        wall.HasSummoningSickness = false;
+        Assert.True(wall.HasEffectiveKeyword("Defender"));
+        Assert.False(BlockLegality.CanAttack(wall, out _));
+    }
+
     // CR 111.3, 702.3b.
     [Fact]
     public async Task LandfallMakesADefendingEggThatCannotAttack()
