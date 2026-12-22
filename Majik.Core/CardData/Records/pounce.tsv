@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pounce	hash	907b7d142f2bff73	
+Pounce	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Pounce	1	family:fight(target creature you control;target creature you don't control)	Target creature you control fights target creature you don't control.

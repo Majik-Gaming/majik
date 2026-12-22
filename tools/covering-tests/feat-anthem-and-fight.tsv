@@ -1,0 +1,5 @@
+Majik.Core/Definitions/Effects/Fight.cs	Majik.Core.Api.Tests	class	Families.TargetedFightInAGameTests	-	Project 350773634 step 3: the typed two-target fight
+Majik.Core/CardText/Families/TargetedFightEffectFamily.cs	Majik.Core.Api.Tests	class	Families.TargetedFightInAGameTests	-	Project 350773634 step 3: the typed two-target fight
+Majik.Core/CardText/Families/LoyaltyLineFamily.cs	Majik.Core.Api.Tests	class	Families.TargetedFightInAGameTests	-	Project 350773634 step 3: the typed two-target fight
+Majik.Core/CardText/Families/StaticBonusFamily.GroupPt.cs	Majik.Core.Api.Tests	class	Families.TargetedFightInAGameTests	-	Project 350773634 step 1: the anthem of every creature you control
+Majik.Core/Definitions/Effects/Fight.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Project 350773634: a new definition record

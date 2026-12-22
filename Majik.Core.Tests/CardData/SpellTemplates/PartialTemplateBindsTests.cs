@@ -45,7 +45,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #6403: Ram Through carries its trample-excess instruction in a definition (-1).
     // Arcane Epiphany has a generated definition for its reduction and draw (-1).
     // Shamanic Revelation has a definition for both ordered paragraphs (-1).
-    private const int UnimplementedCount = 2287;
+    // Pounce and Go for Blood declare their two-target fight (-2).
+    private const int UnimplementedCount = 2285;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Go for Blood	hash	4d881128074744d2	
+Go for Blood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Go for Blood	1	family:fight(target creature you control;target creature you don't control)	Target creature you control fights target creature you don't control.
+Go for Blood	2	family:cycling({1})	Cycling {1}
