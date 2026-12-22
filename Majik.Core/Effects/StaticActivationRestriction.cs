@@ -95,6 +95,8 @@ public class StaticActivationRestriction
     private void OnEvent(CardMovedEvent e)
     {
         if (_source != null && !ReferenceEquals(e.Card, _source)) return;
+        // CR 604.1 — a write made from a later event is still this permanent's static ability.
+        using var standing = StandingSource.Of(_source);
         Sync();
     }
 

@@ -220,6 +220,8 @@ public sealed partial class Game
                 new AttackRequirement((attacker, defender) => defender is Player player
                     && !ReferenceEquals(player, goader) && IsGoaded(attacker)));
             GoadSeats[index] = seat;
+            // The game's own requirements, never the ability of a permanent that is being installed.
+            using var none = Effects.StandingSource.Of(null);
             Services.AttackRestrictions.Register(seat.Attack);
             Services.AttackRestrictions.Register(seat.OtherPlayer);
             // #5824 — they read this game; a copy of it registers its own.

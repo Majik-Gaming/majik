@@ -14,8 +14,8 @@ using Xunit.Abstractions;
 namespace Majik.Core.Tests.Layers;
 
 /// <summary>
-/// CR 611.3a, 613.1f — whole-pool guard: every casting restriction and rule-changing effect a permanent
-/// installs names that permanent, and none of its effects applies while it has lost all abilities. Every
+/// CR 611.3a, 613.1f — whole-pool guard: every casting, activation, attack and untap-step rule and every
+/// rule-changing effect a permanent installs names that permanent, and none of its effects applies while it has lost all abilities. Every
 /// implemented permanent enters a game, so a new one is covered without being listed.
 /// </summary>
 [Trait("Category", "Guard")]
@@ -30,14 +30,12 @@ public sealed class LostRegistrationsGuardTests(ITestOutputHelper output)
         names.Should().HaveCountGreaterThan(2000);
 
         var failures = new List<string>();
-        var (casting, rules) = (0, 0);
+        var (rules, stored) = (0, new Dictionary<string, int>(StringComparer.Ordinal));
         foreach (var name in names)
         {
             try
             {
-                var (c, r) = await Check(name, failures);
-                casting += c;
-                rules += r;
+                rules += await Check(name, failures, stored);
             }
             catch (Exception e)
             {
@@ -45,32 +43,46 @@ public sealed class LostRegistrationsGuardTests(ITestOutputHelper output)
             }
         }
 
-        output.WriteLine($"{names.Count} cards: {casting} casting entries, {rules} rule effects, {failures.Count} failures");
+        output.WriteLine($"{names.Count} cards: {rules} rule effects, {failures.Count} failures");
+        foreach (var (store, count) in stored.OrderBy(s => s.Key)) output.WriteLine($"{store}: {count}");
         foreach (var failure in failures) output.WriteLine(failure);
         failures.Should().BeEmpty();
-        // The guard looks at something: the casting and rule-effect families are both in the pool.
-        casting.Should().BeGreaterThan(10);
+        // The guard looks at something: each family is in the pool.
+        stored.GetValueOrDefault("Casting").Should().BeGreaterThan(10);
+        stored.GetValueOrDefault("Activations").Should().BeGreaterThan(5);
+        stored.GetValueOrDefault("AttackRestrictions").Should().BeGreaterThan(2);
+        stored.GetValueOrDefault("UntapSteps").Should().BeGreaterThan(0);
         rules.Should().BeGreaterThan(50);
     }
 
-    private static List<object> CastingEntries(TestGame game) =>
+    // The stores whose entries say whose ability they are. A "next untap step" entry is only a resolution's.
+    private static readonly string[] Stores = ["Casting", "Activations", "AttackRestrictions", "UntapSteps"];
+
+    private static List<(string Store, object Entry)> StoreEntries(TestGame game) =>
         RegistrationInventory.RegistryLists(game.Services.Registries)
-            .Where(list => list.Name.StartsWith("Casting.", StringComparison.Ordinal))
-            .SelectMany(list => list.Entries).ToList();
+            .Where(list => Stores.Contains(list.Name.Split('.')[0]) && list.Name != "UntapSteps.NextUntapSkips")
+            .SelectMany(list => list.Entries.Select(entry => (list.Name.Split('.')[0], entry))).ToList();
+
+    private static Permanent? SourceOf(object entry) => entry switch
+    {
+        ITuple tuple => tuple[tuple.Length - 1] as Permanent,
+        UntapStepRestrictions.UntapCountCap cap => cap.Source,
+        _ => null,
+    };
 
     private static List<ContinuousEffect> Rules(TestGame game) =>
         [.. game.Services.Effects.RegisteredEffects.Where(e => e.Layer == Layer.Rules && DefinedEffects.RuleOf(e) is not null)];
 
-    private static async Task<(int Casting, int Rules)> Check(string name, List<string> failures)
+    private static async Task<int> Check(string name, List<string> failures, Dictionary<string, int> stored)
     {
         using var game = new TestGame();
-        if (game.Game.CreateCard(game.Alice, name) is not Permanent permanent) return (0, 0);
+        if (game.Game.CreateCard(game.Alice, name) is not Permanent permanent) return 0;
         game.Place(game.Alice, permanent, ZoneType.Hand);
         var script = game.Script(game.Alice);
         script.QueueFromPile((ICard?)null);
         script.QueueYesNo(false);
         script.QueueCardName("Walking Ballista");
-        var entriesBefore = CastingEntries(game);
+        var entriesBefore = StoreEntries(game);
         var rulesBefore = Rules(game);
         using var scope = game.Game.EnterScope();
         var player = game.Alice;
@@ -80,10 +92,12 @@ public sealed class LostRegistrationsGuardTests(ITestOutputHelper output)
         if (permanent.Zone != ZoneType.Battlefield) game.Place(player, permanent);
         permanent.Zone.Should().Be(ZoneType.Battlefield);
 
-        var entries = CastingEntries(game).Where(e => !entriesBefore.Contains(e)).ToList();
-        foreach (var entry in entries)
-            if (entry is not ITuple tuple || !ReferenceEquals(tuple[tuple.Length - 1], permanent))
-                failures.Add($"{name}: a casting entry names no source: {entry}");
+        foreach (var (store, entry) in StoreEntries(game).Where(e => !entriesBefore.Contains(e)))
+        {
+            stored[store] = stored.GetValueOrDefault(store) + 1;
+            if (!ReferenceEquals(SourceOf(entry), permanent))
+                failures.Add($"{name}: a {store} entry names no source: {entry}");
+        }
 
         var rules = Rules(game).Except(rulesBefore).ToList();
         foreach (var rule in rules)
@@ -103,6 +117,6 @@ public sealed class LostRegistrationsGuardTests(ITestOutputHelper output)
         game.Services.Effects.Unregister(lose);
         var again = rules.Select(game.Services.Effects.IsInForce).ToList();
         if (!inForce.SequenceEqual(again)) failures.Add($"{name}: recovery does not restore what applied");
-        return (entries.Count, rules.Count);
+        return rules.Count;
     }
 }
