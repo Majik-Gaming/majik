@@ -34,7 +34,7 @@ public static class CastSpend
             sacrifice.Bind(caster, card);
             parts = parts.Append(sacrifice);
         }
-        else if (alternative is IChooseCardsCost cards) parts = parts.Append(cards);
+        else if (alternative?.PermissionCost is IChooseCardsCost cards) parts = parts.Append(cards);
         var spend = ManaSpendContext.ForSpell(new ProspectiveSpell(card, caster) { ChosenX = chosenX })
             .Taking(alternative switch
             {
