@@ -117,6 +117,28 @@ public sealed class CommanderAdmissionTests
     }
 
     [Fact]
+    public void MergedRowsAddUpABasicLandAndStillRefuseASecondCopyOfAnyOtherCard()
+    {
+        var deck = new CommanderGateDeck("Invented", [
+            new("Plains", 40), new("Craw Wurm", 1), new("plains", 30), new("Craw Wurm", 1), new("Plains", 28)]);
+        Assert.Contains(CommanderAdmission.Problems(deck, Cards, 2), p => p.Kind == DeckProblemKind.InvalidEntry);
+
+        var merged = CommanderAdmission.MergeRows(deck, Cards);
+
+        Assert.Equal([new("Plains", 98), new("Craw Wurm", 2)], merged.List);
+        var problems = CommanderAdmission.Problems(merged, Cards, 2);
+        Assert.DoesNotContain(problems, p => p.Kind == DeckProblemKind.InvalidEntry);
+        Assert.Equal("Craw Wurm", Assert.Single(problems, p => p.Kind == DeckProblemKind.TooManyCopies).CardName);
+    }
+
+    [Fact]
+    public void MergedRowsKeepTheCommanderAndAnEmptyRowApart()
+    {
+        DeckListEntry[] rows = [new("Plains", 1, true), new("Plains", 98), new("Plains", 0)];
+        Assert.Equal(rows, CommanderAdmission.MergeRows(new CommanderGateDeck("Invented", rows), Cards).List);
+    }
+
+    [Fact]
     public void AFormatProblemBlocksOtherwisePlayableCards()
     {
         var problems = CommanderAdmission.Problems(new CommanderGateDeck("No commander", [new("Plains", 100)]), Cards, 2);
