@@ -115,6 +115,20 @@ public sealed class DiscardBatchTests
         discards.Select(d => d.Together).Distinct().Should().ContainSingle();
     }
 
+    /// <summary>CR 603.2c, 614.6: inside a wider simultaneous move the cards have not left yet, and still count as discarded.</summary>
+    [Fact]
+    public void CardsDiscardedInsideAWiderMove_AreCounted()
+    {
+        using var game = new TestGame();
+        Card[] cards = [InHand(game, "Memnite"), InHand(game, "Grizzly Bears")];
+        int count;
+
+        using (game.Services.Zones.Simultaneously()) count = DiscardChoice.Together(cards);
+
+        count.Should().Be(2);
+        cards.Should().OnlyContain(c => c.Zone == ZoneType.Graveyard);
+    }
+
     private static Card InHand(TestGame game, string name, bool bob = false) =>
         (Card)game.Place(bob ? game.Bob : game.Alice, name, ZoneType.Hand);
 }

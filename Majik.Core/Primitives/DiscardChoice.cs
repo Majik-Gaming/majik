@@ -39,6 +39,10 @@ public sealed record DiscardRule(int Count)
     /// an effect: the event says so (<c>DiscardedEvent.WasCost</c>).</summary>
     public bool AsCost { get; init; }
 
+    /// <summary>A card is drawn for each one discarded, so a bot throws away what it would rather not hold
+    /// (<see cref="Players.Agents.DiscardForDrawPolicy"/>).</summary>
+    public bool Redraws { get; init; }
+
     /// <summary>The wording a person sees.</summary>
     public string? Prompt { get; init; }
 
@@ -82,7 +86,8 @@ public static class DiscardChoice
         string? prompt = null,
         IReadOnlyList<ICard>? options = null,
         bool optional = false,
-        ICard? suggested = null)
+        ICard? suggested = null,
+        BotIntent intent = BotIntent.Discard)
     {
         ArgumentNullException.ThrowIfNull(rc);
         ArgumentNullException.ThrowIfNull(player);
@@ -93,7 +98,7 @@ public static class DiscardChoice
             new DecisionContext(DecisionReason.FromHand, prompt ?? "Choose a card to discard")
             {
                 View = rc.Game?.AsSeenBy(player),
-                Intent = BotIntent.Discard,
+                Intent = intent,
             },
             cards,
             optional)
@@ -194,7 +199,8 @@ public static class DiscardChoice
                     // Nothing to choose when the rest must go anyway (CR 609.3).
                     if (remaining.Count == 0) return null;
                     return Decision(
-                        rc, player, rule.Prompt ?? PromptFor(rule.Count - round), remaining, optional: rule.UpTo);
+                        rc, player, rule.Prompt ?? PromptFor(rule.Count - round), remaining, optional: rule.UpTo,
+                        intent: rule.Redraws ? BotIntent.Discard | BotIntent.Draw : BotIntent.Discard);
                 },
                 through).ConfigureAwait(false);
             var stillChoosing = new List<Player>();
@@ -231,7 +237,6 @@ public static class DiscardChoice
             .Select(static c => new Answered<ICard>(c.Owner!, c))
             .ToList();
         if (held.Count == 0) return 0;
-        using var together = ZoneService.SimultaneouslyIn(held.Select(static h => h.Player));
         return Carry(held, eventBus, asCost).Count;
     }
 
@@ -267,15 +272,21 @@ public static class DiscardChoice
     private static IReadOnlyList<Answered<ICard>> Carry(
         List<Answered<ICard>> chosen, IEventBus? bus, bool asCost)
     {
-        var discarded = new List<Answered<ICard>>();
-        if (chosen.Count == 0) return discarded;
-        using var together = ZoneService.SimultaneouslyIn(chosen.Select(static c => c.Player).Distinct());
-        foreach (var (player, card) in chosen)
+        var tried = new List<Answered<ICard>>();
+        if (chosen.Count == 0) return tried;
+        using (ZoneService.SimultaneouslyIn(chosen.Select(static c => c.Player).Distinct()))
         {
-            if (card.Zone != ZoneType.Hand) continue;
-            Fx.DiscardCard(player, card, wasCost: asCost, bus);
-            discarded.Add(new Answered<ICard>(player, card));
+            foreach (var (player, card) in chosen)
+            {
+                if (card.Zone != ZoneType.Hand) continue;
+                Fx.DiscardCard(player, card, wasCost: asCost, bus);
+                tried.Add(new Answered<ICard>(player, card));
+            }
         }
-        return discarded;
+
+        // CR 614.6 — a discard a replacement turned into nothing leaves the card in hand. The cards have moved
+        // once the scope above has closed, unless a wider one still holds them.
+        return tried.Where(static d => d.Answer.Zone != ZoneType.Hand
+            || ZoneServiceRegistry.Get(d.Player)?.IsMovingSimultaneously == true).ToList();
     }
 }

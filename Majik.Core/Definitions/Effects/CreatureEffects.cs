@@ -20,6 +20,8 @@ public abstract partial record EffectDef
     public sealed record CreateCreatureTokens(
         QuantityDef Count, int Power, int Toughness, ManaColor Color, Seq<CardSubtype> Subtypes, Seq<string> Keywords) : EffectDef
     {
+        internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this);
+
         private readonly Seq<FrameDef> _abilities;
 
         /// <summary>At most one triggered or activated ability that reads and writes no link (CR 607.2d). The definitions are
