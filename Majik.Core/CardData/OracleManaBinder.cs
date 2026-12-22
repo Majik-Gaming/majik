@@ -404,11 +404,13 @@ public static class OracleManaBinder
 
         var ferocious = new FerociousManaFamily();
         var conditional = new ConditionalColorManaFamily();
+        var landCount = new LandCountManaFamily();
         foreach (var printed in PrintedLines.Of(entity))
         {
             var frames = ferocious.Read(entity, printed) is { } activation
                 ? ferocious.Define(activation)
-                : conditional.Read(entity, printed) is { } output ? conditional.Define(output) : null;
+                : conditional.Read(entity, printed) is { } output ? conditional.Define(output)
+                : landCount.Read(entity, printed) is { } counted ? landCount.Define(counted) : null;
             if (frames is not { } definitions) continue;
             foreach (var ability in ((TapManaDef)definitions[0]).FixedAbilities(bearer, controller))
                 yield return ability;
@@ -417,14 +419,17 @@ public static class OracleManaBinder
 
     private static bool HasWholeLineTapMana(string text) =>
         text.Contains(FerociousManaFamily.Heading, StringComparison.Ordinal)
-        || text.Contains(ConditionalColorManaFamily.Text, StringComparison.Ordinal);
+        || text.Contains(ConditionalColorManaFamily.Text, StringComparison.Ordinal)
+        || LandCountManaFamily.ContainsRestrictedTapMana(text);
 
     // The whole-line readers own these lines, including their conditions.
     private static string StripWholeLineTapMana(string text) =>
         HasWholeLineTapMana(text)
             ? string.Join('\n', text.Split('\n').Where(line =>
                 !line.AsSpan().TrimStart().StartsWith(FerociousManaFamily.Heading, StringComparison.Ordinal)
-                && !line.AsSpan().Trim().SequenceEqual(ConditionalColorManaFamily.Text)))
+                && !line.AsSpan().Trim().SequenceEqual(ConditionalColorManaFamily.Text)
+                // Also inside a section or a quoted grant, which no family reads: never unrestricted.
+                && !LandCountManaFamily.ContainsRestrictedTapMana(line)))
             : text;
 
     /// <summary>
