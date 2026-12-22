@@ -312,7 +312,7 @@ def run_selection():
     counts, failures = read_trx(trx)
     code, why = verdict(build, test, counts)
     errors = []
-    if code and not failures:
+    if code and not failures and (build or test):  # nothing to add to "no test matched"
         text = log.read_text(encoding="utf-8", errors="replace").splitlines()
         errors = list(dict.fromkeys(l.strip() for l in text if re.search(r": error |^error |Test Run Aborted", l)))[:20]
         errors = errors or text[-30:]
