@@ -128,6 +128,28 @@ public sealed class ChapterDiscardInAGameTests
         draws.Should().HaveCount(2);
     }
 
+    // CR 614.6, 701.9: a discard that a replacement sends to another zone is still a discard.
+    [Theory]
+    [InlineData(ZoneType.Exile)]
+    [InlineData(ZoneType.Library)]
+    public async Task ACardAReplacementSendsElsewhereCounts(ZoneType elsewhere)
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Library(game, game.Alice, 8);
+        var hand = Hand(game, game.Alice, "Memnite", "Grizzly Bears", "Hill Giant");
+        game.Services.Replacements.Register<ZoneMoveIntent>(new LambdaReplacement<ZoneMoveIntent>(
+            (intent, _) => ReferenceEquals(intent.Card, hand[0]) && intent.ToZone == ZoneType.Graveyard,
+            (intent, _) => intent with { ToZone = elsewhere }));
+        Choose(game, game.Alice, hand[0], hand[1], null);
+        var draws = game.Record<CardDrawnEvent>();
+
+        await Run(game, game.Alice);
+
+        hand[1].Zone.Should().Be(ZoneType.Graveyard);
+        draws.Should().HaveCount(2);
+    }
+
     // CR 614.6: a discard replaced by nothing did not happen, so no card is drawn for it.
     [Fact]
     public async Task ACardKeptByAReplacementDoesNotCount()
@@ -320,5 +342,38 @@ public sealed class ChapterDiscardInAGameTests
 
             string.Join(',', thrown).Should().Be(expected, bot.GetType().Name);
         }
+    }
+
+    // The question tells a bot that each card is replaced: in a game it keeps the hand it can use.
+    [Fact]
+    public async Task ABotInAGameKeepsTheCardsItCanUse()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice);
+        Library(game, game.Alice, 8);
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Forest");
+        var hand = Hand(game, game.Alice, "Craw Wurm", "Grizzly Bears", "Forest");
+        game.SetAgent(game.Alice, new HeuristicBotAgent());
+        var draws = game.Record<CardDrawnEvent>();
+
+        var saga = await Run(game, game.Alice);
+
+        game.Alice.Zones.Graveyard.GetCards().Should().BeEquivalentTo(new ICard[] { hand[0], saga });
+        draws.Should().ContainSingle();
+    }
+
+    // The chapter effects have games in a chapter only: a triggered line with one is not read.
+    [Theory]
+    [InlineData("At the beginning of your upkeep, ~ deals 1 damage to each creature and each opponent.")]
+    [InlineData("At the beginning of your upkeep, discard any number of cards, then draw that many cards.")]
+    public void ATriggeredLineWithAChapterEffectIsNotRead(string line)
+    {
+        static TriggeredAbilityDef? Read(string text) => Grammar.Engine.ReadLine<TriggeredAbilityDef>(text, new CardEntity
+        {
+            Name = "Test Beast", TypeLine = "Creature — Beast", Power = "2", Toughness = "2", OracleText = text,
+        }, out _);
+
+        Read(line).Should().BeNull();
+        Read("At the beginning of your upkeep, draw a card.").Should().NotBeNull("the trigger itself is read");
     }
 }

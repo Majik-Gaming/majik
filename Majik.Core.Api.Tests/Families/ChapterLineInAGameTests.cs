@@ -66,11 +66,34 @@ public sealed class ChapterLineInAGameTests
     public void TheParametersAreTheChaptersAndTheEffect(string line, string parameters) =>
         Family.ParametersOf(Row(line), line).Should().Be(parameters);
 
+    // CR 201.5: the reading holds the words the line calls its Saga by, exactly when it has them.
+    [Fact]
+    public void AReadingWithoutTheSagasWordsDoesNotPrint()
+    {
+        static LineReading ReadLast(string text)
+        {
+            var card = Row(text);
+            return Family.Read(card, PrintedLines.Of(card)[^1])!;
+        }
+
+        var damage = ReadLast(ChapterDamageInAGameTests.Fire);
+        damage.Self.Should().Be("This Saga");
+        Family.TryRender(damage).Should().Be(ChapterDamageInAGameTests.Fire);
+        Family.TryRender(damage with { Self = null }).Should().BeNull();
+
+        var loot = ReadLast(ChapterDiscardInAGameTests.Loot);
+        Family.TryRender(loot).Should().Be(ChapterDiscardInAGameTests.Loot);
+        Family.TryRender(loot with { Self = "This Saga" }).Should().BeNull();
+    }
+
     [Theory]
     [InlineData("I — Choose one —\n• Create a 1/1 white Soldier creature token.\n• You gain 3 life.")]
     [InlineData("I — Create a 1/1 white Soldier creature token with \"{T}: Add {W}.\"")]
     [InlineData("I — Venture into the dungeon.")]
     [InlineData("I — Target creature gets +1/+1 until end of turn.")]
+    [InlineData("I — This Saga deals 2 damage to each creature.")]
+    [InlineData("I — This Saga deals 2 damage to each creature and each player.")]
+    [InlineData("I — This Saga deals 2 damage to each creature and each planeswalker and each opponent.")]
     [InlineData("I — Alpha Strike — Create a 1/1 white Soldier creature token.")]
     public void AModalQuotedUnprovedOrNamedChapterIsNotClaimed(string text)
     {
