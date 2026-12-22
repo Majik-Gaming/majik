@@ -5,7 +5,8 @@
   ci-shard.py --self-test                check scripts/ci-shards.json against the test sources
                                          and the guards legs of ci.yml against both (#6058)
 
-A test belongs to the first shard (in file order) whose namespace prefix matches;
+A test belongs to the first shard (in file order) with a matching prefix, of a
+namespace or of one class;
 the shard with an empty list takes the rest. So every test runs in exactly one
 shard by construction, and a new namespace lands in the catch-all shard.
 """
@@ -45,9 +46,10 @@ def shard_filter(project, shard):
     return "&".join(parts) if parts else "FullyQualifiedName~."
 
 
-def shard_of(project, namespace, cfg=None):
+def shard_of(project, name, cfg=None):
+    """The shard of a class, by its full name."""
     cfg = cfg or shards(project)
-    rel = namespace[len(project) + 1:] + "."
+    rel = name[len(project) + 1:] + "."
     for name, prefixes in cfg.items():
         if any(rel.startswith(p + ".") for p in prefixes):
             return name
@@ -185,24 +187,27 @@ def self_test():
         empty = [n for n, p in cfg.items() if not p]
         if len(empty) != 1 or list(cfg)[-1] != empty[0]:
             errors.append(f"{project}: exactly one catch-all shard (empty list), and it must be last")
-        namespaces = set()
+        classes = set()
         for f in (ROOT / project).rglob("*.cs"):
             if "obj" in f.parts or "bin" in f.parts:
                 continue
-            m = re.search(r"^namespace\s+([\w.]+)", f.read_text(encoding="utf-8", errors="replace"), re.M)
+            text = f.read_text(encoding="utf-8", errors="replace")
+            m = re.search(r"^namespace\s+([\w.]+)", text, re.M)
             if m:
-                namespaces.add(m.group(1))
+                declared = re.findall(r"^[\w ]*\b(?:class|record)\s+(\w+)", text, re.M)
+                classes.update(f"{m.group(1)}.{name}" for name in declared)
         used = {n: 0 for n in cfg}
-        for ns in namespaces:
-            used[shard_of(project, ns, cfg)] += 1
+        for name in classes:
+            used[shard_of(project, name, cfg)] += 1
         for n, c in used.items():
             if c == 0:
-                errors.append(f"{project}: shard '{n}' matches no test namespace")
+                errors.append(f"{project}: shard '{n}' matches no test class")
         for n, prefixes in cfg.items():
             for p in prefixes:
-                if not any((x + ".").startswith(f"{project}.{p}.") for x in namespaces):
-                    errors.append(f"{project}: prefix '{p}' of shard '{n}' matches no namespace")
-        print(f"{project}: " + ", ".join(f"{n}={c} namespaces" for n, c in used.items()))
+                # A prefix an earlier shard already covers would move nothing.
+                if not any((x + ".").startswith(f"{project}.{p}.") and shard_of(project, x, cfg) == n for x in classes):
+                    errors.append(f"{project}: prefix '{p}' of shard '{n}' takes no test class")
+        print(f"{project}: " + ", ".join(f"{n}={c} classes" for n, c in used.items()))
     for name, required in (("ci.yml", ("script-suites", "core-tests", "api-tests", "bot-server-gate")), ("client-contract.yml", ("client-contract",))):
         ci = (ROOT / ".github" / "workflows" / name).read_text(encoding="utf-8")
         for job, body in re.findall(r"^  ([\w-]+):\n((?:    .*\n|\n)+)", ci, re.M):

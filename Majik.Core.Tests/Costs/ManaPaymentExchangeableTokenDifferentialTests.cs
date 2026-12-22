@@ -18,6 +18,19 @@ using Xunit.Abstractions;
 namespace Majik.Core.Tests.Costs;
 
 /// <summary>
+/// The named payments of <see cref="ManaPaymentExchangeableTokenDifferentialTests"/>. They are the
+/// slowest rows, and a class of their own so that xunit runs them beside the others (CI leg time).
+/// </summary>
+public sealed class ManaPaymentExchangeableTokenNamedDifferentialTests(ITestOutputHelper output)
+{
+    [Theory]
+    [InlineData(0)]
+    [InlineData(1)]
+    public Task CountingEqualTokensAgreesForANamedPayment(int seed) =>
+        ManaPaymentExchangeableTokenDifferentialTests.AgreesAsync(output, "named", seed);
+}
+
+/// <summary>
 /// CR 601.2g, 605.3a, 613 — on small seeded boards whose reads change as tokens
 /// leave, the search that counts equal tokens gives the verdict and the plan of
 /// the search over each token, and that plan pays when carried out.
@@ -104,11 +117,11 @@ public sealed class ManaPaymentExchangeableTokenDifferentialTests(ITestOutputHel
     [Theory]
     [InlineData("automatic", 0)]
     [InlineData("automatic", 1)]
-    [InlineData("named", 0)]
-    [InlineData("named", 1)]
     [InlineData("offer", 0)]
     [InlineData("offer", 1)]
-    public async Task CountingEqualTokensAgreesWithSearchingEachToken(string mode, int seed)
+    public Task CountingEqualTokensAgreesWithSearchingEachToken(string mode, int seed) => AgreesAsync(output, mode, seed);
+
+    internal static async Task AgreesAsync(ITestOutputHelper output, string mode, int seed)
     {
         const int boards = 500;
         var random = new System.Random(350622529 + seed * 31 + mode.Length);
