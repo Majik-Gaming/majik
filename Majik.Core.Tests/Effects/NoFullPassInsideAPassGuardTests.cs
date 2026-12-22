@@ -38,6 +38,8 @@ public sealed class NoFullPassInsideAPassGuardTests
         ["power at most"] = PowerReads,
         ["power greater than the source"] = PowerReads,
         ["power less than the source"] = PowerReads,
+        ["toughness at least"] = PowerReads,
+        ["toughness at most"] = PowerReads,
         ["you control total power"] = PowerReads,
     };
 

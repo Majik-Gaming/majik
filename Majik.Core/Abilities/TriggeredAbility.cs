@@ -1043,7 +1043,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     {
         Id = DeterministicIdScope.NewId();
         if (Program is Simulation.TriggerProgram.ModeHistoryFrameProgram program)
-            Program = new Simulation.TriggerProgram.ModeHistoryFrameProgram(program.Frame, Id, program.ModeKeys.Length);
+            Program = new Simulation.TriggerProgram.ModeHistoryFrameProgram(program.Frame, Id, program.ModeKeys.Length)
+                { Granter = program.Granter };
         ReplayTriggerSlot = (Source as Card)?.NextReplayTriggerSlot();
         Timestamp = LogicalClockScope.Current.NextTimestamp();
         _resolutionState = ResolutionState.NotResolving();
@@ -1295,6 +1296,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
             with
             {
                 TriggeringPlayer = TriggeringPlayer,
+                Granter = (Program as Simulation.TriggerProgram.FrameProgram)?.Granter,
                 PreviousMonarch = Firing.PreviousMonarch,
                 TriggeringObject = TriggeringObject,
                 TriggeringObjects = TriggeringObjects,

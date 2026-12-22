@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rot Shambler	hash	557861eceb409738	
+Rot Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Fungus 1/1
+Rot Shambler	1	family:triggered(watched-event;Whenever another creature you control dies^ put a +1/+1 counter on ~.)	Whenever another creature you control dies, put a +1/+1 counter on this creature.

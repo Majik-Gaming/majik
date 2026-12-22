@@ -1,9 +1,11 @@
+using Majik.Core.Definitions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Players;
+using Majik.Core.Simulation;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 
@@ -24,11 +26,15 @@ internal static class OtherLines
     /// Games about another line choose Servos for a fabricate trigger nobody scripted (CR 702.123a). Only that
     /// keyword, and only its controller: any other question without an answer still fails the game.
     /// </summary>
+    // A "you may" a game of another line meets on the way: fabricate, and a death that offers a card.
+    private static bool IsDeclined(TriggeredAbility resolving) => resolving.KeywordName == Fabricate.Keyword
+        || resolving.Program is TriggerProgram.FrameProgram { Frame: { Optional: true, When: TriggerDef.ObjectLeaves } };
+
     public static void DeclineUnscriptedFabricate(TestGame game)
     {
         foreach (var player in game.Players)
             game.Script(player).OtherOptionalAnswer = () =>
-                game.Services.Stack.CurrentlyResolving is TriggeredAbility { KeywordName: Fabricate.Keyword } resolving
+                game.Services.Stack.CurrentlyResolving is TriggeredAbility resolving && IsDeclined(resolving)
                 && ReferenceEquals(resolving.Controller, player) ? false : null;
     }
 

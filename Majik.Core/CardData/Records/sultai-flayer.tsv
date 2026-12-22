@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sultai Flayer	hash	f31f9b6644210242	
+Sultai Flayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Snake Shaman 3/4
+Sultai Flayer	1	family:triggered(watched-event;Whenever a creature you control with toughness 4 or greater dies^ you gain 4 life.)	Whenever a creature you control with toughness 4 or greater dies, you gain 4 life.
