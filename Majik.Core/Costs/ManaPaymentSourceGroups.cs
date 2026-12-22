@@ -112,7 +112,7 @@ public sealed partial class ManaPaymentResolver
                 .Append(',').Append(price?.DamageToController ?? 0).Append(',').Append(price?.Energy ?? 0).Append(':');
             foreach (var unit in ProjectedManaAbility.UnitsOf(ability))
             {
-                key.Append((int)unit.Color).Append(unit.Snow ? 's' : '.').Append((int)unit.Lasts)
+                key.Append((int)unit.Color).Append(unit.Snow ? 's' : '.').Append(unit.Treasure ? 'T' : '.').Append((int)unit.Lasts)
                     .Append('r').Append(unit.Restriction is null ? -1 : restrictions.IndexOf(unit.Restriction)).Append('t');
                 var rider = -1;
                 if (unit.Rider is not null && (rider = riders.IndexOf(unit.Rider)) < 0)

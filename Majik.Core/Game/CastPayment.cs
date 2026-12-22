@@ -37,11 +37,18 @@ public sealed class CastPayment
     public static CastPayment InFlow(PaymentContext context, Action<PaymentReceipt>? whenPaid = null) =>
         new(context) { WhenPaid = whenPaid };
 
+    /// <summary>CR 601.2g-h — whether the floating mana can pay this spell
+    /// with different amounts of mana from Treasures.</summary>
+    internal static bool LeavesTreasureChoice(TotalCost cost, PaymentContext context) =>
+        cost.Spend.Spell is not null && cost.ManaToPay.PhyrexianPips.Count == 0
+        && Mana.ManaUnitSelection.TreasureSpendVaries(context.Payer.ManaPool, cost.Match, cost.Spend);
+
     /// <summary>
     /// CR 601.2g-h — how <paramref name="cost"/>, the locked-in total of
     /// casting <paramref name="card"/>, is paid: the floating mana when it
-    /// pays and no Phyrexian symbol leaves a choice (no prompt: mana floated
-    /// for the cast pays it), else the player's answer to the payment prompt.
+    /// pays and leaves no choice that matters (no Phyrexian symbol, and every
+    /// way spends as much mana from a Treasure; no prompt, mana floated for the
+    /// cast pays it), else the player's answer to the payment prompt.
     /// Nothing is paid here.
     /// </summary>
     /// <exception cref="CastCancelledException">The player cancelled at the
@@ -52,7 +59,8 @@ public sealed class CastPayment
     {
         ArgumentNullException.ThrowIfNull(cost);
         ArgumentNullException.ThrowIfNull(context);
-        if (cost.ManaToPay.PhyrexianPips.Count == 0 && context.Payer.SpendablePool(cost.Spend).CanPay(cost.Match))
+        if (cost.ManaToPay.PhyrexianPips.Count == 0 && context.Payer.SpendablePool(cost.Spend).CanPay(cost.Match)
+            && !LeavesTreasureChoice(cost, context))
             return Payment.Propose(cost, context) ?? PaymentPlan.Empty;
         // An answer that returns the proposal goes on to payment when there
         // is one or nothing can pay (the cast then fails and is reversed,

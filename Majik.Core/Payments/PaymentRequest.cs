@@ -45,6 +45,12 @@ public sealed class PaymentRequest
     /// <summary>The mana to pay (<see cref="TotalCost.ManaToPay"/>).</summary>
     public ManaCost Mana => Cost.ManaToPay;
 
+    /// <summary>The floating mana already pays and there is no Phyrexian
+    /// symbol: the prompt asks only which mana (CR 601.2h), so a program that
+    /// names sources to tap has none to name.</summary>
+    public bool FloatingManaPays =>
+        Mana.PhyrexianPips.Count == 0 && Context.Payer.SpendablePool(Cost.Spend).CanPay(Cost.Match);
+
     /// <summary>The plan the engine would pay with (<see cref="Payment.Propose"/>);
     /// null when it will not choose (only a source that is sacrificed can
     /// pay, #3683), and the player makes their own.</summary>

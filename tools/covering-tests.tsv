@@ -1374,3 +1374,6 @@ Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keyword
 Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Mana/ManaSpent.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/Mana/ManaUnitSelection.cs	Majik.Core.Api.Tests	class	TreasureManaChoiceInAGameTests	-	CR 601.2h: which floating mana pays, when the Treasure spend differs
+Majik.Core/Game/CastPayment.cs	Majik.Core.Api.Tests	class	TreasureManaChoiceInAGameTests	-	CR 601.2h: which floating mana pays, when the Treasure spend differs
+Majik.Core/Mana/ManaUnitSelection.cs	Majik.Core.Tests	class	Mana.TreasureSpendVariesTests	-	the choice test agrees with every paying set of units
