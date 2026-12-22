@@ -114,6 +114,7 @@ public abstract class ContinuousEffect : IHoldsObjects
         CreatedBy = (Majik.Core.Cards.ICard?)rebinder.Rebind(original.CreatedBy);
         if (original._untilNextTurnOf is { } player) _untilNextTurnOf = (Player)rebinder.Rebind(player)!;
         Given = original.Given;
+        StandingSource = (Permanent?)rebinder.Rebind(original.StandingSource);
         if (original.RequiredAbility is { } required)
             RequiredAbility = ((Card)rebinder.Rebind(required.Card)!, (Abilities.IAbility)rebinder.Rebind(required.Ability)!);
         _tracked = (List<TrackedObject>?)rebinder.Rebind(original._tracked);
@@ -405,6 +406,11 @@ public abstract class ContinuousEffect : IHoldsObjects
     /// effect, in every layer: face-down status is applied in layer 1b (CR 613.2b), before any of them began.
     /// </summary>
     internal bool Given { get; set; }
+
+    /// <summary>CR 604.1 — the permanent whose own ability installed this effect (<see cref="Effects.StandingSource"/>);
+    /// null for one a resolved spell or ability made. Only the rule reads ask it
+    /// (<see cref="ContinuousEffectsService.IsInForce"/>): the layers ask <see cref="StaticAbilityOf"/>.</summary>
+    internal Permanent? StandingSource { get; set; }
 
     internal (Card Card, Abilities.IAbility Ability)? RequiredAbility { get; set; }
 
