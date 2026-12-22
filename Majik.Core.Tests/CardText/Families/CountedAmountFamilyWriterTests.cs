@@ -43,6 +43,8 @@ public sealed class CountedAmountFamilyWriterTests
     [InlineData("Fixture Beast's power and toughness are each equal to the number of Forests you control.", "*")] // ForestCountCharacteristicFamily
     [InlineData("Fixture Beast's power and toughness are each equal to the number of creatures you control.", "3")] // one star
     [InlineData("Fixture Beast's power is equal to the number of creatures you control.", "1+*")]
+    [InlineData("Fixture Beast's power and toughness are each equal to the number of 1/1 creatures you control.", "*")]
+    [InlineData("Fixture Beast's power and toughness are each equal to the number of Goblins, Elves, and Soldiers you control.", "*")]
     public void RefusesAnotherSize(string line, string toughness) =>
         new CountedSizeFamily().Read(Card(line, toughness: toughness), line).Should().BeNull();
 

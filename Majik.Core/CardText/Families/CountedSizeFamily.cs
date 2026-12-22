@@ -34,7 +34,7 @@ public sealed class CountedSizeFamily : WholeLineFamily, IAbilitySourceWriter
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (card is not { Layout: null or "normal", Power: "*", Faces.Count: 0 } || printed.Face is not null
-            || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
+            || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature") || CountNoun.Waits(card)) return null;
         var line = Normalised(text, card);
         var domain = line.StartsWith(DomainLabel, StringComparison.Ordinal);
         if (domain) line = line[DomainLabel.Length..];

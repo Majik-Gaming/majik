@@ -35,7 +35,7 @@ public sealed partial class SelfCountBonusFamily : WholeLineFamily, IAbilitySour
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (card is not { Layout: null or "normal", Faces.Count: 0 } || printed.Face is not null
-            || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")
+            || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature") || CountNoun.Waits(card)
             || Line().Match(Normalised(text, card)) is not { Success: true } m) return null;
         var reading = new LineReading(Name,
             $"{(m.Groups["domain"].Success ? Domain : "")}{m.Groups["power"].Value}/{m.Groups["toughness"].Value} {m.Groups["noun"].Value}",

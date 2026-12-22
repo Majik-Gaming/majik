@@ -1,6 +1,0 @@
-card	line	proved by	text
-Darksteel Juggernaut	hash	6c87f6a370dcddfb	
-Darksteel Juggernaut	0	-	{5} Artifact Creature — Juggernaut */*
-Darksteel Juggernaut	1	family:indestructible(this)	Indestructible
-Darksteel Juggernaut	2	-	Darksteel Juggernaut's power and toughness are each equal to the number of artifacts you control.
-Darksteel Juggernaut	3	family:attack-each-combat(this)	This creature attacks each combat if able.

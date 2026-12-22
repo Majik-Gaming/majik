@@ -285,7 +285,7 @@ internal static class LiveDefinition
         Quantity.GreatestCommanderManaValueOfYou => GreatestCommanderManaValue(scope.You),
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
         Quantity.Product q => Evaluate(q.A, scope) * q.Times,
-        Quantity.CardTypesOf { Selector: ZoneSelector zone } => CardTypesAmong(zone, scope),
+        Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => CardTypesAmong(zone, scope),
         Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => BasicLandTypesAmong(zone, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,

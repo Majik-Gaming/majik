@@ -200,12 +200,16 @@ public abstract record Quantity
 
     internal sealed record BasicLandTypesOf(Selector Selector) : Quantity
     {
+        // CR 305.6 — Wastes is a basic land and no basic land type.
+        private static bool IsBasicLandType(CardSubtype type) => type is CardSubtype.Plains or CardSubtype.Island
+            or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Forest;
+
         public override int Evaluate(EffectScope scope, ObjectRef affected)
         {
             var seen = new HashSet<CardSubtype>();
             foreach (var obj in Selector.Select(scope))
                 foreach (var subtype in scope.View[obj].Subtypes)
-                    if (Rules.Domain.BasicLandTypes.Contains(subtype)) seen.Add(subtype);
+                    if (IsBasicLandType(subtype)) seen.Add(subtype);
             return seen.Count;
         }
 

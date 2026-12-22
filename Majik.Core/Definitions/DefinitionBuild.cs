@@ -218,7 +218,8 @@ public static class DefinitionBuild
                     && (definition.Layout != Layout.Normal || !printed.Types.Contains(CardType.Creature)
                         || !PrintsStarsFor(printed, defining)
                         || abilities.Count(a => a is FrameDef { DefinesPowerToughness: true }) != 1):
-                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with a star for each number it defines.");
+                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with "
+                        + (defining.DefinesToughness ? "two stars." : "a printed star for its power."));
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;

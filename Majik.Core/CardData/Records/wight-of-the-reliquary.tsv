@@ -1,6 +1,0 @@
-card	line	proved by	text
-Wight of the Reliquary	hash	fa960ceffec5af7b	
-Wight of the Reliquary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Zombie Knight 2/2
-Wight of the Reliquary	1	family:combat-keyword(vigilance)	Vigilance
-Wight of the Reliquary	2	family:self-count-bonus(+1/+1 creature card in your graveyard)	This creature gets +1/+1 for each creature card in your graveyard.
-Wight of the Reliquary	3	family:land-search-activation(tapped;{T}+Sacrifice another creature;land;it)	{T}, Sacrifice another creature: Search your library for a land card, put it onto the battlefield tapped, then shuffle.
