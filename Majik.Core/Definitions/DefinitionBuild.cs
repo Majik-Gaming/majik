@@ -192,8 +192,9 @@ public static class DefinitionBuild
                     // A keyword with a rule of its own (ward, flashback) expands through its family.
                     // Devoid is read as the card's colour, not from the marker (CR 702.114, CardColors); changeling
                     // as the creature types of a card of one face (CR 702.73a).
+                    // Partner changes deck construction only (CR 702.124a): the deck check reads it from the text.
                     if (keyword.Value is not null || KeywordMarkers.IsNumbered(keyword.Name)
-                        || keyword.Name != "Devoid" && !(keyword.Name == Changeling.Keyword && definition.Faces.Count == 1)
+                        || keyword.Name is not ("Devoid" or "Partner") && !(keyword.Name == Changeling.Keyword && definition.Faces.Count == 1)
                         && !KeywordMarkers.IsReadFromMarker(keyword.Name))
                         throw new NotSupportedException(
                             $"{definition.Name}: the keyword {keyword.Name} is more than a marker the rules read; its family brings it.");
