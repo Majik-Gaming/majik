@@ -1,0 +1,10 @@
+# A directed attack requirement for one combat (Project 350776408).
+Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	Combat.DirectedAttackRequirementTests	-	Directed attack requirement: the offer, judge, repair, expiry and forks
+Majik.Core/Combat/AttackRequest.cs	Majik.Core.Tests	class	Combat.DirectedAttackRequirementTests	-	Directed attack requirement: the offer, judge, repair, expiry and forks
+Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Tests	class	Combat.DirectedAttackRequirementTests	-	Directed attack requirement: the offer, judge, repair, expiry and forks
+Majik.Core/Effects/RuleEffects.cs	Majik.Core.Tests	class	Combat.DirectedAttackRequirementTests	-	Directed attack requirement: the offer, judge, repair, expiry and forks
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Tests	class	Combat.DirectedAttackRequirementTests	-	Directed attack requirement: the offer, judge, repair, expiry and forks
+Majik.Core/Definitions/Effects/AttackChosenPlayer.cs	Majik.Core.Tests	class	Combat.DirectedAttackRequirementTests	-	Directed attack requirement: the offer, judge, repair, expiry and forks
+Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Bot.Tests	class	DirectedAttackBotTests	-	Heuristic and search bots obey it
+Majik.Core/Combat/CombatDeclarationRules.cs	Majik.Core.Tests	class	Combat.GoadTests	-	Requirements add up with goad
+Majik.Core/Definitions/Effects/AttackChosenPlayer.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The effect has a registered structural sample

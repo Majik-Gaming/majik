@@ -257,8 +257,9 @@ public static class CombatDeclarationRules
         var defenders = LegalDefenders(active, players);
         if (AttackRestrictionBroken(plan, eligible, active, defenders, effects) is { } broken) return broken;
 
-        var obeyed = plan.Attackers.Sum(d =>
-            RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions, effects));
+        var obeyed = 0;
+        foreach (var d in plan.Attackers)
+            obeyed += RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions, effects);
         var must = MustAttack(eligible, defenders, effects, restrictions);
         var max = MaxAttackRequirements(eligible, defenders, must, effects, restrictions);
         if (obeyed >= max) return null;
