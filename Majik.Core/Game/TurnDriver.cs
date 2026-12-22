@@ -341,7 +341,8 @@ public sealed class TurnDriver
             TurnState.RecordSpellCast(
                 caster, Majik.Core.Cards.CardColors.GetColors(card), isNoncreature, isInstantOrSorcery,
                 Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Artifact),
-                (card as Majik.Core.Cards.Card)?.Ref ?? default);
+                (card as Majik.Core.Cards.Card)?.Ref ?? default,
+                e.Spell is Majik.Core.Spells.Spell { ManaSpent.Treasure: > 0 });
         }
     }
 
@@ -645,6 +646,8 @@ public sealed class TurnDriver
         if (_triggerManager.PendingCount > 0 && !GameIsOver()) await PriorityRound(activePlayer, ct);
         // CR 511.3 — as the step ends, every creature is removed from combat.
         if (activePlayer.Game is { } game) Majik.Core.Combat.CombatFlow.EndCombat(game, _eventBus);
+        // CR 500.5a, 511.2 — "this combat" ends with the combat phase, whether or not anything attacked.
+        _continuousEffects?.ExpireEndOfCombat();
     }
 
     /// <summary>
@@ -671,7 +674,11 @@ public sealed class TurnDriver
         _stepInProgress = true;
 
         // CR 508.8 — resume the declared combat even if its attackers have left.
-        if (activePlayer.Game?.Combat is null) return;
+        if (activePlayer.Game?.Combat is null)
+        {
+            _continuousEffects?.ExpireEndOfCombat();
+            return;
+        }
 
         var ctx = new GameContext(
             activePlayer, _players, activePlayer, _currentTurnNumber, _currentPhase, _stack) { RefusesUnimplementedCards = true };

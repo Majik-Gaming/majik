@@ -41,7 +41,7 @@ line.commander-identity-mana	6
 line.commander-identity-scry-mana	6
 line.commander-lifelink	7
 line.conditional-combat-restriction	3227
-line.conditional-self-static	721
+line.conditional-self-static	728
 line.controlled-creature-entry-explore	6
 line.convoke	6
 line.could-produce-mana	24
@@ -59,6 +59,7 @@ line.enters-tapped-unless-opponents-lands	5
 line.equipped-creature-gets	168
 line.exalted	5
 line.exile-top-for-play-spell	88
+line.first-treasure-spell-cascade	8
 line.fixture-enters-gain-life	30
 line.flash	6
 line.graveyard-return-activation	7
@@ -69,6 +70,7 @@ line.land-search-activation	727
 line.land-search-spell	200
 line.landfall-pump	35
 line.landwalk	36
+line.loyalty	12
 line.no-maximum-hand-size	5
 line.partner	6
 line.pay-and-tap-target	92
@@ -91,5 +93,5 @@ line.static-keyword	6
 line.tap-cost-effect	139
 line.tap-for-mana	468
 line.targeted-damage	845
-line.triggered	3275
+line.triggered	3302
 quantity.signed	16

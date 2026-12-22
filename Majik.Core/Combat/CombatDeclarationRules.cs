@@ -35,7 +35,7 @@ using CombatPlan = Majik.Core.Players.Agents.CombatPlan;
 /// <see cref="MinBlockers"/> blockers; "can't block alone" (CR 506.5).
 /// Requirements known here. Attacks: "attacks each combat if able" (one per
 /// creature) and requirements about whom a creature attacks
-/// (<see cref="AttackRequirement"/>, CR 802.3a); a creature that could obey one
+/// (<see cref="AttackRequirement"/> and "attacks that player this combat", CR 802.3a); a creature that could obey one
 /// only by paying a cost is not required to (CR 508.1d). Blocks: "all creatures able to block this creature
 /// do so" and "this creature blocks each attacker if able" (CR 509.1c).
 /// </para>
@@ -134,12 +134,15 @@ public static class CombatDeclarationRules
 
     /// <summary>CR 508.1d — how many attack requirements
     /// <paramref name="creature"/> obeys by attacking
-    /// <paramref name="defender"/>: its "attacks each combat if able", and each
-    /// requirement about whom it attacks.</summary>
+    /// <paramref name="defender"/>: its "attacks each combat if able", each
+    /// requirement about whom it attacks, and each "attacks that player this
+    /// combat" made by a resolved ability.</summary>
     public static int RequirementsObeyed(
-        Permanent creature, object defender, AttackRestrictionRegistry? restrictions) =>
+        Permanent creature, object defender, AttackRestrictionRegistry? restrictions,
+        ContinuousEffectsService? effects = null) =>
         (CombatAbilities.MustAttackEachCombat(creature) ? 1 : 0)
-        + (restrictions?.RequirementsObeyed(creature, defender) ?? 0);
+        + (restrictions?.RequirementsObeyed(creature, defender) ?? 0)
+        + ((effects ?? creature.ActiveEffects)?.DirectedAttacksObeyed(creature, defender) ?? 0);
 
     /// <summary>CR 508.1d — a defender <paramref name="creature"/> may attack
     /// without paying a cost (no attack tax such as Ghostly Prison protects
@@ -157,7 +160,7 @@ public static class CombatDeclarationRules
         {
             var d = allowed[i];
             if (restrictions is not null && restrictions.CostToAttack(creature, d) > 0) continue;
-            var obeyed = RequirementsObeyed(creature, d, restrictions);
+            var obeyed = RequirementsObeyed(creature, d, restrictions, effects);
             if (best is null || obeyed > most) (best, most) = (d, obeyed);
         }
         return (best, most);
@@ -184,7 +187,8 @@ public static class CombatDeclarationRules
         HashSet<Permanent>? seen = null;
         foreach (var creature in eligible)
         {
-            if (!hasRegisteredRequirements && !CombatAbilities.MustAttackEachCombat(creature)) continue;
+            if (!hasRegisteredRequirements && !CombatAbilities.MustAttackEachCombat(creature)
+                && (effects ?? creature.ActiveEffects)?.HasDirectedAttack(creature) != true) continue;
             if (ForbiddenToAttack(creature, effects, ref answers)
                 || BestFreeDefender(creature, defenders, effects, restrictions).Obeyed == 0) continue;
             if ((seen ??= new(ReferenceEqualityComparer.Instance)).Add(creature)) required.Add(creature);
@@ -253,7 +257,16 @@ public static class CombatDeclarationRules
         var defenders = LegalDefenders(active, players);
         if (AttackRestrictionBroken(plan, eligible, active, defenders, effects) is { } broken) return broken;
 
-        var obeyed = plan.Attackers.Sum(d => RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions));
+        var obeyed = 0;
+        foreach (var d in plan.Attackers)
+        {
+            var obeys = RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions, effects);
+            // The maximum counts free attacks only. What a creature obeys beyond its own best free attack, by paying,
+            // does not excuse another creature that could obey its requirement for free.
+            if (obeys > 0 && restrictions?.CostToAttack(d.Attacker, d.DefendingPlayerOrPlaneswalker) > 0)
+                obeys = Math.Min(obeys, BestFreeDefender(d.Attacker, defenders, effects, restrictions).Obeyed);
+            obeyed += obeys;
+        }
         var must = MustAttack(eligible, defenders, effects, restrictions);
         var max = MaxAttackRequirements(eligible, defenders, must, effects, restrictions);
         if (obeyed >= max) return null;
@@ -404,7 +417,7 @@ public static class CombatDeclarationRules
             {
                 var (best, most) = BestFreeDefender(d.Attacker, defenders, effects, restrictions);
                 var obeys = legal.Contains(d.DefendingPlayerOrPlaneswalker)
-                    && RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions) >= most;
+                    && RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions, effects) >= most;
                 kept.Add(obeys ? d : d with { DefendingPlayerOrPlaneswalker = best! });
             }
             else if (legal.Contains(d.DefendingPlayerOrPlaneswalker)) kept.Add(d);

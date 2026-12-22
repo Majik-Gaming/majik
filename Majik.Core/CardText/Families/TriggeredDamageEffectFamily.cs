@@ -12,6 +12,7 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
     private const string PowerDamage = "it deals damage equal to its power to any target";
     private const string ItDeals = "it deals ";
     private const string ToItsController = " damage to its controller";
+    private const string ToDefendersCreature = " damage to target creature defending player controls";
 
     internal static bool MayBindX(string frame) => frame.Contains(", " + CountPrefix, StringComparison.Ordinal);
 
@@ -32,6 +33,7 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
                 : null;
         }
 
+        if (phrase.Referent == Referent.Source) return ReadDefenderDamage(text, grammar);
         if (phrase.Referent != Referent.TriggeringPermanent) return null;
         if (ReadControllerDamage(text) is { } own) return own;
         QuantityDef amount;
@@ -46,17 +48,27 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
         return new(new Affected.Target(slot), amount, new Affected.TriggeringPermanent());
     }
 
-    // CR 109.5, 120.1: the permanent the event names is both the dealer and whose controller is dealt the damage.
-    private static EffectDef.DealDamage? ReadControllerDamage(string text)
+    // CR 508.5, 120.1: "it" is the source, which deals the damage; the target is chosen as the ability is put on the stack.
+    private static EffectDef.DealDamage? ReadDefenderDamage(string text, IGrammar grammar)
     {
-        if (text.Length <= ItDeals.Length + ToItsController.Length || !text.StartsWith(ItDeals, StringComparison.Ordinal)
-            || !text.EndsWith(ToItsController, StringComparison.Ordinal)
-            || !int.TryParse(text.AsSpan(ItDeals.Length, text.Length - ItDeals.Length - ToItsController.Length),
-                NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
-            || amount <= 0)
-            return null;
-        return new(new Affected.TriggeringPermanentController(), QuantityDef.Of(amount), new Affected.TriggeringPermanent());
+        if (Fixed(text, ToDefendersCreature) is not { } amount) return null;
+        var slot = grammar.DeclareTarget(TargetSpec.CreatureDefendingPlayerControls);
+        return new(new Affected.Target(slot), QuantityDef.Of(amount));
     }
+
+    // "it deals N<suffix>" with a positive N.
+    private static int? Fixed(string text, string suffix) =>
+        text.Length > ItDeals.Length + suffix.Length && text.StartsWith(ItDeals, StringComparison.Ordinal)
+        && text.EndsWith(suffix, StringComparison.Ordinal)
+        && int.TryParse(text.AsSpan(ItDeals.Length, text.Length - ItDeals.Length - suffix.Length),
+            NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
+        && amount > 0 ? amount : null;
+
+    // CR 109.5, 120.1: the permanent the event names is both the dealer and whose controller is dealt the damage.
+    private static EffectDef.DealDamage? ReadControllerDamage(string text) =>
+        Fixed(text, ToItsController) is { } amount
+            ? new(new Affected.TriggeringPermanentController(), QuantityDef.Of(amount), new Affected.TriggeringPermanent())
+            : null;
 
     public string Render(EffectDef.DealDamage node, IRenderer renderer)
     {
@@ -64,6 +76,12 @@ public sealed class TriggeredDamageEffectFamily : INodeFamily<EffectDef.DealDama
                 Amount: QuantityDef.Fixed { Value: > 0 } dealt, Players: DamagedPlayers.None, PrintedSource: null,
                 TrampleExcessToController: false })
             return ItDeals + dealt.Value.ToString(CultureInfo.InvariantCulture) + ToItsController;
+
+        if (node is { Dealer: null, Recipient: Affected.Target { JoinedSource: null, Distributive: false } chosen,
+                Amount: QuantityDef.Fixed { Value: > 0 } hit, Players: DamagedPlayers.None, PrintedSource: null,
+                TrampleExcessToController: false }
+            && renderer.Target(chosen.Slot) == TargetSpec.CreatureDefendingPlayerControls)
+            return ItDeals + hit.Value.ToString(CultureInfo.InvariantCulture) + ToDefendersCreature;
 
         if (node is { Dealer: null, Recipient: Affected.TriggeringPlayer, Amount: QuantityDef.Fixed { Value: 3 },
                 Players: DamagedPlayers.None, PrintedSource: { } self })

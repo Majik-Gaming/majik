@@ -20,8 +20,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The generated Globe plays the whole static line. Other cards the reader recognizes
-/// still need to build and prove their complete printed abilities.</summary>
+/// <summary>The generated Globe and Arlinn, Voice of the Pack play the whole static line. Other cards the reader
+/// recognizes still need to build and prove their complete printed abilities.</summary>
 [PlaysFamily(AdditionalEntryCountersFamily.FamilyName)]
 [Trait("Category", "Guard")]
 public sealed class AdditionalEntryCountersInAGameTests
@@ -32,7 +32,9 @@ public sealed class AdditionalEntryCountersInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
-    public static bool Selects(CardEntity card) => card.Name == Globe;
+    private const string Arlinn = "Arlinn, Voice of the Pack";
+
+    public static bool Selects(CardEntity card) => card.Name is Globe or Arlinn;
 
     [Theory]
     [InlineData(2)]
@@ -69,6 +71,32 @@ public sealed class AdditionalEntryCountersInAGameTests
         entries.Should().Equal((Dragon, you, false, 1), ("Dragon Token", you, true, 1),
             (Changeling, you, false, 1), ("Dragon Token", you, true, 1), ("Grizzly Bears", you, false, 0),
             (Dragon, opponent, false, 0));
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task WolvesAndWerewolvesOfArlinnsControllerEnterWithOneCounter(int seats)
+    {
+        var extra = seats == 4 ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra, playersGame: true);
+        var you = game.Alice;
+        var opponent = game.Players[^1];
+        var arlinn = (Permanent)await Cast(game, you, Arlinn, "{4}{G}{G}");
+
+        CountersOn(await game.EnterAsync(you, "Young Wolf")).Should().Be(1);
+        CountersOn(await game.EnterAsync(you, "Mondronen Shaman")).Should().Be(1, "a Werewolf");
+        CountersOn(await game.EnterAsync(you, Changeling)).Should().Be(1, "a Wolf and a Werewolf gets one, not two");
+        CountersOn(await game.EnterAsync(you, "Grizzly Bears")).Should().Be(0);
+        CountersOn(await game.EnterAsync(opponent, "Young Wolf")).Should().Be(0);
+
+        game.Services.Effects.Register(ControlEffects.Gain(arlinn, opponent));
+        CountersOn(await game.EnterAsync(you, "Young Wolf")).Should().Be(0);
+        CountersOn(await game.EnterAsync(opponent, "Young Wolf")).Should().Be(1);
+
+        await game.Services.Zones.MoveCardsToAsync(
+            [new(arlinn, ZoneType.Graveyard)], ResolutionContext.For(you, null, game.Context(you), null));
+        CountersOn(await game.EnterAsync(opponent, "Young Wolf")).Should().Be(0);
     }
 
     [Fact]

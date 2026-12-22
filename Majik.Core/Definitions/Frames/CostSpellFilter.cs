@@ -18,6 +18,12 @@ public abstract record CostSpellFilter
     internal CardSubtype? CreatureSubtype =>
         this is Both { Left: Subtype(var subtype), Right: Type(CardType.Creature) } ? subtype : null;
 
+    // CR 601.2a. "Spells", with nothing said about which.
+    internal sealed record Any : CostSpellFilter
+    {
+        internal override bool Matches(ICard spell, ref IReadOnlySet<ManaColor>? colors) => true;
+    }
+
     // CR 607.2d. "Of the chosen type": the card type the source's as-enters choice named. It is a
     // link, so the modifier reads it from its source (CostModifierDef.Applies), not from the spell.
     internal sealed record ChosenType : CostSpellFilter

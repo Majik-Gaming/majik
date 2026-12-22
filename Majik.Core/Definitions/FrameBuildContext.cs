@@ -180,12 +180,17 @@ public sealed class FrameBuildContext
     }
 
     internal void WhileOnBattlefield(
-        FrameDef frame, Func<Permanent, IReadOnlyList<ContinuousEffect>> build, bool requireAbility = false)
+        FrameDef frame, Func<Permanent, IReadOnlyList<ContinuousEffect>> build, bool requireAbility = false,
+        bool inASection = false)
     {
+        // CR 716.2a. A section's static ability is there only while the section is open. That is asked of the
+        // required marker, so only a caller whose every effect depends on it may say it can stand in a section.
+        if (inASection && !requireAbility)
+            throw new ArgumentException("A static ability in a section needs its marker.", nameof(inASection));
         var maxSpeed = _maxSpeed;
         var requirement = maxSpeed || requireAbility ? Add(new StaticAbility()) : null;
         WhileOnBattlefield(Effects(build, requirement),
-            maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame);
+            maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame, inASection);
     }
 
     /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
@@ -355,13 +360,13 @@ public sealed class FrameBuildContext
         };
     }
 
-    internal void WhileOnBattlefield(Func<Action> register, FrameDef? frame = null) =>
-        WhileInZone(ZoneType.Battlefield, register, frame);
+    internal void WhileOnBattlefield(Func<Action> register, FrameDef? frame = null, bool inASection = false) =>
+        WhileInZone(ZoneType.Battlefield, register, frame, inASection);
 
     // CR 113.6b, 611.3a. Static effects and permissions follow the same face as abilities on the card.
-    private void WhileInZone(ZoneType zone, Func<Action> register, FrameDef? frame = null)
+    private void WhileInZone(ZoneType zone, Func<Action> register, FrameDef? frame = null, bool inASection = false)
     {
-        RefuseInASection();
+        if (!inASection) RefuseInASection();
         if (_host is null) _card.InstallBattlefieldRegistration(new Cards.BattlefieldRegistrations.Entry(register, FaceOrdinal)
         { PrintedFrame = frame, Zone = zone });
         else _host.WhileInZone(zone, register);

@@ -25,16 +25,35 @@ public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? Abili
 /// (<see cref="SpendOnlyDef"/>, CR 106.4).
 /// <paramref name="DoubleOutputIf"/> doubles a single selected color after paying the tap cost (CR 605.3b, 608.2h).
 /// <paramref name="ActivationCondition"/> is read immediately before paying the tap cost (CR 602.5b, 605.3a).
+/// <paramref name="SacrificeSelf"/> adds "Sacrifice this artifact" to the cost (CR 701.21), as a Treasure's line has it.
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
-    ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null) : FrameDef
+    ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
+    bool SacrificeSelf = false) : FrameDef
 {
+    /// <summary>Whether the cost is {T}, or {T} and sacrificing the source, and the outputs are plain mana: what a
+    /// static ability can grant to other permanents.</summary>
+    internal bool IsPlainTap => Outputs.Count > 0 && Price is null && DamageToController == 0 && Set is null
+        && Rider is null && SpendOnly is null && ActivationCondition is null && DoubleOutputIf is null;
+
+    /// <summary>One ability per output of a plain tap, sourced on <paramref name="bearer"/>.</summary>
+    internal ManaAbility Plain(Permanent bearer, Player controller, ManaCost mana, Func<bool>? canActivate) =>
+        !SacrificeSelf ? new ManaAbility(bearer, controller, mana, canActivate)
+            : new ManaAbility(bearer, controller, mana, canActivate, _ => ManaAbilityCosts.SacrificeSource(bearer))
+            {
+                CostSacrificesOrDiscards = true,
+                CostSacrificesOnlyItsSource = true,
+            };
+
     internal override void Materialize(FrameBuildContext context)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(DamageToController);
         if (Price is not null && DamageToController != 0)
             throw new InvalidOperationException("A tap mana frame cannot combine a mana price and a damage rider.");
+
+        if (SacrificeSelf && (!IsPlainTap || context.Card is not Permanent))
+            throw new InvalidOperationException("A tap and sacrifice mana frame makes plain mana on a permanent.");
 
         if (Set is not null)
         {
@@ -76,7 +95,8 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         foreach (var output in Outputs)
         {
             var mana = ManaCost.Parse(output);
-            var ability = price is not null ? ManaAbility.ForManaAndTap((Permanent)source, controller, mana, price, canActivate)
+            var ability = SacrificeSelf ? Plain((Permanent)source, controller, mana, canActivate)
+                : price is not null ? ManaAbility.ForManaAndTap((Permanent)source, controller, mana, price, canActivate)
                 : damage is not null ? new ManaAbility(source, controller, mana, canActivate, damage)
                 : new ManaAbility(source, controller, mana, canActivate);
             ability.Rider = rider;

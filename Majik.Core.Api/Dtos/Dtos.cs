@@ -1023,7 +1023,33 @@ public sealed record ManaPaymentViewDto(
 {
     [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
     public bool SourceIsToken { get; init; }
+
+    /// <summary>CR 601.2h — set only when floating mana can pay the spell with
+    /// different amounts of mana from Treasures, so which units pay is the
+    /// player's choice; omitted when null.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public FloatingManaChoiceDto? FloatingChoice { get; init; }
 }
+
+/// <summary>
+/// CR 601.2h — a choice between floating units. The plans that pay from the
+/// pool are the <c>PaymentPlanDto</c>s with no activations and no life whose
+/// assignments pay every symbol of exactly one entry of <see cref="Costs"/>,
+/// each with its own unit from <see cref="Units"/>. The prompt's
+/// <c>Proposal</c> is one of them, and an empty answer pays it.
+/// </summary>
+/// <param name="Units">The <c>ManaUnitDto.Key</c> of each kind of floating
+/// unit that some payment spends, each key once. A plan may name a key up to
+/// <c>ManaUnitDto.Floating</c> times. Other floating mana stays in the pool.</param>
+/// <param name="Costs">Each way to pay, one <c>UnitAssignmentDto.Pays</c>
+/// symbol for each unit spent: <c>{1}</c> takes any listed unit, <c>{S}</c> one
+/// with <c>ManaUnitDto.Snow</c>, and any other symbol one whose
+/// <c>ManaUnitDto.Mana</c> is that symbol. There is one entry unless the cost
+/// has hybrid symbols or mana may be spent as another colour (CR 107.4e,
+/// 609.4b); <c>{2/W}</c> makes entries of different lengths.</param>
+public sealed record FloatingManaChoiceDto(
+    IReadOnlyList<string> Units,
+    IReadOnlyList<IReadOnlyList<string>> Costs);
 
 /// <summary>
 /// CR 601.2g-h — how a cost is paid, on the wire.
@@ -1049,7 +1075,7 @@ public sealed record ManaAbilityUseDto(Guid PermanentId, int Ability);
 /// <param name="Unit">The unit's key on the prompt (<c>ManaUnitDto.Key</c>);
 /// named once for each such unit spent.</param>
 /// <param name="Pays">The symbol: <c>{W}</c>, <c>{U}</c>, <c>{B}</c>,
-/// <c>{R}</c>, <c>{G}</c>, <c>{C}</c>, or <c>{1}</c> for one generic mana.</param>
+/// <c>{R}</c>, <c>{G}</c>, <c>{C}</c>, <c>{S}</c>, or <c>{1}</c> for one generic mana.</param>
 public sealed record UnitAssignmentDto(string Unit, string Pays);
 
 
@@ -1072,6 +1098,11 @@ public sealed record ManaUnitDto(string Key, string Mana, Guid? SourceId, int Fl
     /// <summary>A Treasure made it (CR 106.3), which a card may ask about; omitted when false.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Treasure { get; init; }
+
+    /// <summary>CR 500.5 — how long floating mana that outlasts the step stays:
+    /// <c>Combat</c> or <c>Turn</c>; omitted for ordinary mana.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]
+    public string? Lasts { get; init; }
 }
 
 /// <summary>A mana ability the player could activate for a payment prompt's

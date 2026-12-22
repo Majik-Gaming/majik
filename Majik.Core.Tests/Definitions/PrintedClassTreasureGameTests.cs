@@ -299,9 +299,8 @@ public sealed class PrintedClassTreasureGameTests
         CardImplementation.RefusalOf(game.Game.CreateCard(game.Alice, Talent)).Should().NotBeNull();
 
         var printed = BuildTalent(game);
-        printed.AbilitiesOfEveryFace.OfType<UnreadSectionLine>().Select(line => line.Text)
-            .Should().Equal(PrintedLines.Of(row)[3].Text);
-        CardImplementation.IsImplementedInFull(printed, out _).Should().BeFalse();
+        // Every line is read now; the card waits for its registration and proof.
+        printed.AbilitiesOfEveryFace.OfType<UnreadSectionLine>().Should().BeEmpty();
     }
 
     private static Permanent BuildTalent(TestGame game) => (Permanent)DefinitionBuild.Build(

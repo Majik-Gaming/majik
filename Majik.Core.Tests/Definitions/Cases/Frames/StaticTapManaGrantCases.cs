@@ -16,7 +16,7 @@ internal sealed class StaticTapManaGrantCase : FrameCase<StaticTapManaGrant>
             .Select(grant => (object?)(grant.Affects, grant.Mana!)));
 
     protected override StaticTapManaGrant Make() => new(
-        ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.HasCounters(), ManaColor.Green);
+        ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.HasCounters(), new TapManaDef(Seq.Of("{G}")));
 
     protected override Shown<BuiltAbility> Built(StaticTapManaGrant frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());

@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	attacks-defender-creature-damage	Baseline	passed	DefendingPlayerDamageInAGameTests.ThePrintedLineAndItsHostileMutations	-
+triggered	attacks-defender-creature-damage	ControlChange	passed	DefendingPlayerDamageInAGameTests.ATakenAttackerAimsAtTheDefenderForItsNewController	-
+triggered	attacks-defender-creature-damage	LastKnownInformation	passed	DefendingPlayerDamageInAGameTests.ADepartedAttackerStillDealsItsDamage	-
+triggered	attacks-defender-creature-damage	ThreeSeats	passed	DefendingPlayerDamageInAGameTests.TheThirdSeatsCreatureIsOfferedWhenTheThirdSeatIsAttacked	-
+triggered	attacks-defender-creature-damage	Replacement	passed	DefendingPlayerDamageInAGameTests.ADoublingAppliesToItsDamage	-
+triggered	attacks-defender-creature-damage	Copy	passed	DefendingPlayerDamageInAGameTests.ATokenCopyHasTheAbility	-
