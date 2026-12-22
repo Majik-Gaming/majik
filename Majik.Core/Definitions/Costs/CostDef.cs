@@ -15,7 +15,4 @@ public abstract partial record CostDef : IDefinitionData
 
     /// <summary>The cost the engine pays for this node, bound to the ability's source.</summary>
     internal abstract ICost Bind(CostContext context);
-
-    /// <summary>The C# that writes this cost in a generated definition; null for a cost no writer writes yet.</summary>
-    internal virtual string? Source => null;
 }

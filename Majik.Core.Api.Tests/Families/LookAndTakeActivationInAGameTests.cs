@@ -188,6 +188,32 @@ public sealed partial class LookAndTakeActivationInAGameTests
         Assert.Equal(cards.Skip(count), game.Alice.Zones.Library.CardsView.Take(100 - count));
     }
 
+    /// <summary>A card in a library has only its front face's characteristics (CR 712.8a): a creature with a land on
+    /// its back is not a land card. The seat reads the kind with its article.</summary>
+    [Theory]
+    [InlineData(CardType.Land, "Forest", "Reveal a land card")]
+    [InlineData(CardType.Artifact, "Memnite", "Reveal an artifact card")]
+    [InlineData(CardType.Creature, "Tangled Florahedron", "Reveal a creature card")]
+    public async Task TheKindReadsTheFrontFace(CardType kind, string match, string label)
+    {
+        using var game = new TestGame();
+        string[] names = kind == CardType.Creature ? ["Wastes", "Tangled Florahedron"] : ["Tangled Florahedron", match];
+        var library = names.Select(name => (ICard)game.Place(game.Alice, name, ZoneType.Library)).ToArray();
+        var source = (Permanent)game.Place(game.Alice, "Sol Ring");
+        var ability = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{R}")), Seq<Majik.Core.Targeting.TargetSpec>.Empty,
+            new EffectDef.LookAndTakeToHand(2, new CostSpellFilter.Type(kind)), TimingDef.AnyTime).Bind(source, game.Alice, "look");
+        source.AddAbility(ability);
+        var script = game.Script(game.Alice);
+        script.QueueLibraryPick(cards => Assert.Single(cards));
+
+        game.AddMana(game.Alice, "{R}");
+        Assert.True(await game.ActivateAsync(game.Alice, ability));
+        await game.ResolveAsync();
+
+        Assert.Equal([library[1]], game.Alice.Zones.Hand.GetCards());
+        Assert.Equal(label, Assert.Single(script.LibraryPicksSeen).KindLabel);
+    }
+
     /// <summary>A source that stays on the battlefield can change hands or leave before its ability resolves: the
     /// seat that activated it still looks at its own library (CR 109.5, 113.7a).</summary>
     [Theory]

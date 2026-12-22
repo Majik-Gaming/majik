@@ -39,12 +39,14 @@ internal static class LookAndTakePhrase
     internal static string? Print(EffectDef.LookAndTakeToHand effect)
     {
         if (effect.Count < 2 || effect.Count - 2 >= Numbers.Length || !Supported(effect.What)) return null;
-        var words = Words(effect.What);
-        return $"{Start}{Numbers[effect.Count - 2]}{Middle}{LineText.Article(words)} {words}{End}";
+        return $"{Start}{Numbers[effect.Count - 2]}{Middle}{Kind(effect.What)}{End}";
     }
 
     /// <summary>The words of a kind, as the card prints them ("Dragon", "creature or land").</summary>
     internal static string Words(CostSpellFilter filter) => CostModifierFamily.Print(filter);
+
+    /// <summary>The kind with its article ("a Dragon", "an artifact").</summary>
+    internal static string Kind(CostSpellFilter filter) => $"{LineText.Article(Words(filter))} {Words(filter)}";
 
     private static CostSpellFilter? Filter(string words) =>
         CostModifierFamily.ReadFilterWords(words, eachSpell: false) is { } filter && Supported(filter) ? filter : null;

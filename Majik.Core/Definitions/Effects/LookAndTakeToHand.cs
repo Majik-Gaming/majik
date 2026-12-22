@@ -41,7 +41,7 @@ public abstract partial record EffectDef
             using var looking = RevealAndChoose.ShowLibraryCards(player, cards, context.SourceName, reveals: false);
             var eligible = cards.Where(Matches).ToArray();
             var picked = await ChooseLookedAtLibraryCard(context, cards, eligible,
-                $"Reveal a {LookAndTakePhrase.Words(What)} card").ConfigureAwait(false);
+                $"Reveal {LookAndTakePhrase.Kind(What)} card").ConfigureAwait(false);
             // CR 800.4a: a player who left the game during the choice is moved nothing.
             if (player.HasLost) return;
 

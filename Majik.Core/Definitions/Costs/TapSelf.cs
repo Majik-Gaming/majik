@@ -7,8 +7,6 @@ public abstract partial record CostDef
     /// <summary>"{T}" (CR 602.5a): tap the source.</summary>
     public sealed record TapSelf : CostDef
     {
-        internal override string? Source => "new CostDef.TapSelf()";
-
         internal override ICost Bind(CostContext context) => Primitives.Costs.TapSelf(context.Permanent);
     }
 }

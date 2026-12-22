@@ -18,8 +18,6 @@ public abstract partial record CostDef
 
         public string Cost { get; }
 
-        internal override string? Source => $"new CostDef.Mana({CardText.DefinitionLiterals.Literal(Cost)})";
-
         internal override ICost Bind(CostContext context) => Primitives.Costs.Mana(Cost);
     }
 }

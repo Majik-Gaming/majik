@@ -38,7 +38,7 @@ public sealed class LookAndTakeActivationFamily : WholeLineFamily, IAbilitySourc
         if (ability is not ActivatedAbilityDef frame || !Supports(frame)) return null;
         var writer = new DefinitionSourceWriter(cardName);
         if (frame.Effect.SourceIn(writer) is not { } effect) return null;
-        var costs = string.Join(", ", frame.Costs.Select(cost => cost.Source));
+        var costs = string.Join(", ", frame.Costs.Select(cost => ActivationCostSource.Write(cost, cardName, writer.Namespaces)));
         return AbilitySourceCall.Needing($"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({costs}), [],\n            {effect}, TimingDef.AnyTime))",
             [.. writer.Namespaces]);
     }
