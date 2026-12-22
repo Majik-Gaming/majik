@@ -19,6 +19,9 @@ public abstract partial record CostDef
         /// <summary>"Sacrifice this land", named for the same reason (#6234).</summary>
         internal static SacrificeSelf ThisLand { get; } = new("this land");
 
+        internal override string? Source =>
+            this == ThisArtifact ? "CostDef.SacrificeSelf.ThisArtifact" : null;
+
         internal override ICost Bind(CostContext context) => Primitives.Costs.SacrificeSelf(context.Permanent);
     }
 }
