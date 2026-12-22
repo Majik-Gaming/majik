@@ -313,6 +313,66 @@ public sealed class GrantedGraveyardCastFacesInAGameTests
             new[] { ("flashback-granted", "{G}"), ("flashback-granted-kicked", "{G}{G}") });
     }
 
+    // CR 702.138a, 601.2h — which cards an escaping half or Adventure exiles is the player's choice.
+    [Theory]
+    [InlineData(Wear, "escape-granted-split-right", "W")]
+    [InlineData(Giant, "escape-granted-adventure", "1R")]
+    public async Task AGrantedEscapeOfAFace_ExilesTheCardsThePlayerChose(string name, string id, string mana)
+    {
+        using var game = new TestGame();
+        var (_, enchantment) = Targets(game);
+        var card = Buried(game, name);
+        await Breach(game, "Plains", "Island", "Swamp", "Mountain", "Forest");
+        Ready(game, mana);
+        string[] picked = ["Island", "Mountain", "Forest"];
+        game.Script(game.Alice).QueueChoice(offered =>
+        {
+            offered.Should().NotContain(card, "the card being cast is not one of the other cards");
+            return offered.Where(c => picked.Contains(((ICard)c).Name)).ToArray();
+        });
+
+        (await Take(game, game.Alice, card, id, name == Giant ? game.Bob : enchantment)).Should().BeTrue();
+
+        game.Alice.Zones.Exile.GetCards().Select(c => c.Name).Should().BeEquivalentTo(picked);
+        game.Alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().Contain(["Plains", "Swamp"]);
+    }
+
+    // CR 709.5, 702.138a — a Room escapes as either door, at that door's cost.
+    [Fact]
+    public async Task AGrantedEscape_CastsEitherDoorOfARoom()
+    {
+        using var game = new TestGame();
+        var room = Buried(game, "Bottomless Pool // Locker Room");
+        await Breach(game);
+        Ready(game, "4UU");
+
+        Priced(game, game.Alice, room).Should().BeEquivalentTo(
+            new[] { ("escape-granted-split-left", "{U}"), ("escape-granted-split-right", "{4}{U}") });
+        (await Take(game, game.Alice, room, "escape-granted-split-right")).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Locker Room");
+        game.Alice.Zones.Exile.GetCards().Should().HaveCount(3);
+    }
+
+    // CR 702.33a, 702.34a — the kicked cast pays both costs and is exiled.
+    [Fact]
+    public async Task AKickedGrantedFlashback_PaysBothCosts_AndIsExiled()
+    {
+        using var game = new TestGame();
+        var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var vines = Buried(game, "Vines of Vastwood");
+        await Snapcaster(game, vines);
+        Ready(game, "GG");
+
+        (await Take(game, game.Alice, vines, "flashback-granted-kicked", bear)).Should().BeTrue();
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+
+        bear.Power.Should().Be(6);
+        vines.Zone.Should().Be(ZoneType.Exile);
+    }
+
     // CR 108.3, 702.34a — "your graveyard": no other seat is offered the card.
     [Fact]
     public async Task AGrantedFlashback_IsOnlyItsOwners_AtThreeSeats()
