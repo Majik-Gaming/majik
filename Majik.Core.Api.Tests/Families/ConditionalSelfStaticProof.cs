@@ -15,8 +15,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// The proof of <see cref="ConditionalSelfStaticFamily"/>: the reading as the family's definition on a 3/5 with no other
 /// text. The condition of the reading under test is made false, true and false again, and the creature has exactly the
-/// printed change, keywords and quoted ability only while it is true. No pool line's quote is read yet (the triggered
-/// frames of those quotes have no reader), so the two quoted partitions are played on readings of a fixture line.
+/// printed change, keywords and quoted ability only while it is true. The quotes played are those of the pool lines that
+/// are read (a death draws a card, an attack deals 7 damage) and the combat-damage draw of two fixture readings.
 /// </summary>
 public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFamily>
 {
@@ -26,6 +26,8 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
     private const string Played = "played";
 
     internal const string Draws = "Whenever this creature deals combat damage to a player, draw a card.";
+
+    private const string Attacks = "Whenever this creature attacks, it deals 7 damage to target creature defending player controls.";
 
     internal static readonly LineReading Quoted = new(ConditionalSelfStaticFamily.FamilyName,
         $"first;;;you control an artifact;{Draws}", Self: "this creature");
@@ -45,6 +47,9 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         Name = node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer,
         TypeLine = "Creature — Bird",
     };
+
+    // "You control your commander" needs a Commander game (CR 903.3).
+    public override Scene NewScene() => new([["Isamaru, Hound of Konda"], ["Isamaru, Hound of Konda"]]);
 
     public override void Arrange(LineReading node, Scene scene)
     {
@@ -84,11 +89,22 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         {
             ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
             game.CheckStateBasedActions();
-            var hand = scene.You.Zones.Hand.Count;
-            if (quote == Draws) DamageFunnel.Deal(game.Bob, 1, card, combat: true, events: game.Services.EventBus);
-            else game.Leave(card, Core.Zones.ZoneType.Graveyard);
-            await game.ResolveAsync();
-            drawn = scene.You.Zones.Hand.Count - hand;
+            if (quote == Attacks)
+            {
+                var victim = game.Place(game.Bob, new Creature("Fixture Victim", "", 1, 9));
+                game.Script(scene.You).OtherTargets = aim => [aim.LegalCandidates[0]];
+                card.ClearSummoningSickness();
+                await DefendingPlayerDamageInAGameTests.Attack(game, scene.You, (card, game.Bob));
+                drawn = victim.MarkedDamage == 7 ? 1 : 0;
+            }
+            else
+            {
+                var hand = scene.You.Zones.Hand.Count;
+                if (quote == Draws) DamageFunnel.Deal(game.Bob, 1, card, combat: true, events: game.Services.EventBus);
+                else game.Leave(card, Core.Zones.ZoneType.Graveyard);
+                await game.ResolveAsync();
+                drawn = scene.You.Zones.Hand.Count - hand;
+            }
         }
         scene.Facts[Observed] = new Seen(true, before, during, after, statics, triggers, drawn);
     }
@@ -113,7 +129,7 @@ public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFa
         seen.After.Should().Be((3, 5, ""), "and nothing once it is false again");
         seen.Statics.Should().Be(1, "the line is one static ability");
         seen.Triggers.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability is given once, and no other");
-        seen.Drawn.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability is the printed one");
+        seen.Drawn.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability does what is printed, once");
     }
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)

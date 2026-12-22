@@ -41,7 +41,7 @@ line.commander-identity-mana	6
 line.commander-identity-scry-mana	6
 line.commander-lifelink	7
 line.conditional-combat-restriction	3227
-line.conditional-self-static	721
+line.conditional-self-static	728
 line.controlled-creature-entry-explore	6
 line.convoke	6
 line.could-produce-mana	24
@@ -91,5 +91,5 @@ line.static-keyword	6
 line.tap-cost-effect	139
 line.tap-for-mana	468
 line.targeted-damage	845
-line.triggered	3275
+line.triggered	3302
 quantity.signed	16

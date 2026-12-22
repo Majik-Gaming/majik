@@ -1,0 +1,2 @@
+# New card records can need a row of the three-seat table (#6866).
+Majik.Core/CardData/Records/**	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	2.495	#6866: a newly proved card whose text names an opponent or the defending player needs a table row

@@ -287,6 +287,10 @@ public sealed record SelectorView(GameContext Game, Player Viewer, int? X = null
     /// Null for anything else.</summary>
     public Player? ThatPlayer { get; init; }
 
+    /// <summary>The defending player of the triggered ability whose targets these are (CR 508.5, 802.2a,
+    /// <see cref="Majik.Core.Abilities.TriggeredAbility.DefendingPlayer"/>). Null for anything else.</summary>
+    internal Player? DefendingPlayer { get; init; }
+
     /// <summary>The spell's announced mana value captured by this firing (CR 202.3e, 601.2i).</summary>
     internal int? TriggeringSpellManaValue { get; init; }
 
@@ -329,6 +333,18 @@ internal sealed record TriggeringPlayerPermanentSelector(Cards.Types.CardType Ty
     public override IReadOnlyList<object> Select(SelectorView view) =>
         view.ThatPlayer is not { HasLost: false } player ? []
             : [.. player.Zones.Battlefield.GetCards().Where(card => Matches(card, player))];
+}
+
+// CR 508.5, 802.2a, 603.3d, 608.2b. The defending player is the firing's (the attack it triggered on), never the current
+// combat of whoever chooses. Control and type are checked afresh for each target.
+internal sealed record DefendingPlayerPermanentSelector(Cards.Types.CardType Type) : Selector
+{
+    internal bool Matches(object candidate, Player? defender) =>
+        new TriggeringPlayerPermanentSelector(Type).Matches(candidate, defender);
+
+    public override IReadOnlyList<object> Select(SelectorView view) =>
+        view.DefendingPlayer is not { HasLost: false } defender ? []
+            : [.. defender.Zones.Battlefield.GetCards().Where(card => Matches(card, defender))];
 }
 
 // CR 603.3d, 608.2b. The limit belongs to the firing. The permanent's
