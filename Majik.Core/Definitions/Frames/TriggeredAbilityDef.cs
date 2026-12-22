@@ -606,6 +606,12 @@ public sealed record TriggeredAbilityDef : FrameDef
             Targets: [var target],
         } && target == TargetSpec.CreaturePermanentYouDontControl ? fight : null;
 
+    internal EffectDef.BecomeCopyOfTriggeringPermanent? OptionalEntryCopy => this is
+        {
+            Optional: true, When: TriggerDef.ObjectEnters { OneOrMore: false }, Targets.Count: 0,
+            Effect: EffectDef.BecomeCopyOfTriggeringPermanent copy,
+        } ? copy : null;
+
     internal override IEnumerable<LinkDef> Reads => When.Links.Concat(Effect.Links);
 
     internal bool CopiesTriggeringCast => Effect is EffectDef.CopyTriggeringSpell;
@@ -651,6 +657,9 @@ public sealed record TriggeredAbilityDef : FrameDef
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
             else if (OptionalEntryFight is not null)
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt("Have the entering creature fight its target?", Cards.BotIntent.Removal);
+            else if (OptionalEntryCopy is { } copy)
+                prompt = restoredPrompt
+                    ?? new OptionalTriggerPrompt($"Have {card.Name} become a copy of that permanent?", copy.Intent);
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
