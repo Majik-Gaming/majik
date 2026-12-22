@@ -1,4 +1,7 @@
 using FluentAssertions;
+using Majik.Core.Api.BotReplay;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -327,5 +330,216 @@ public sealed class PricedPermissionFacesInAGameTests
         var cast = await game.ActAsync(game.Alice, new PriorityAction.CastSpell(split, [], AlternativeCost: probed));
         game.Script(game.Alice).ActionsReversed.Should().BeEmpty();
         cast.Should().BeTrue();
+    }
+
+    // CR 119.4, 704.5a — a bot does not pay its last life, whichever face the life buys.
+    [Theory]
+    [InlineData(3, "library-life-adventure")]
+    [InlineData(2)]
+    public void ABotsLifeGuard_CountsTheLifeOfTheFaceItWouldCast(int life, params string[] accepted)
+    {
+        using var game = new TestGame(alice: new(Life: life));
+        game.Place(game.Alice, "Bolas's Citadel");
+        Stock(game, game.Alice, Giant);
+        Ready(game, game.Alice);
+
+        var offered = Offers(game, game.Alice, game.Alice.Zones.Library.GetCards().First()).Select(o => o.Id).ToList();
+        var casts = OfferedPriorityActions.For(game.Context(game.Alice)).OfType<PriorityAction.CastSpell>().ToList();
+
+        offered.Should().Contain("library-life-adventure");
+        casts.Where(c => !BotLifePolicy.Refuses(c, game.Alice, game.Players, game.Alice))
+            .Select(c => c.AlternativeCost is AdventureAlternativeCost ? "library-life-adventure" : "library-life")
+            .Should().Equal(accepted);
+    }
+
+    // CR 601.2b — two permissions offer one face: a recorded bot cast names the one it chose.
+    [Fact]
+    public void ARecordedCastOfAFace_NamesItsPermission()
+    {
+        using var game = new TestGame();
+        var (giant, _) = TwoLifePermissions(game.Game, game.Alice, game.Place(game.Alice, Giant, ZoneType.Graveyard));
+        Stock(game, game.Alice, Giant);
+        game.Place(game.Alice, "Bolas's Citadel");
+        using (game.Game.EnterScope()) LibraryTopPlayPermissions.AddGrant(new object(), game.Alice, TopPlayFilter.Any);
+        Ready(game, game.Alice, "RRRR");
+        var ctx = game.Context(game.Alice);
+
+        var insets = OfferedPriorityActions.For(ctx).OfType<PriorityAction.CastSpell>()
+            .Where(c => c.AlternativeCost is AdventureAlternativeCost).ToList();
+
+        insets.Should().HaveCount(4, "two ways from the graveyard and two from the library");
+        foreach (var cast in insets)
+        {
+            var again = (PriorityAction.CastSpell)BotDecisionCodec.DecodePriority(
+                BotDecisionCodec.EncodePriority(cast), ctx, game.Alice);
+            again.Card.Should().BeSameAs(cast.Card);
+            BotLifePolicy.LifePaidBy(again).Should().Be(BotLifePolicy.LifePaidBy(cast));
+            again.AlternativeCost!.PermissionCost.GetType().Should().Be(cast.AlternativeCost!.PermissionCost.GetType());
+        }
+        giant.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static (Card Card, object Token) TwoLifePermissions(Majik.Core.Game.Game game, Player player, Card card)
+    {
+        var token = new object();
+        using var scope = game.EnterScope();
+        foreach (var life in new[] { 1, 2 })
+            ZonePlayPermissions.Add(new object(), player,
+                new ZonePlayPermission { From = ZoneType.Graveyard, Spells = static _ => true, AdditionalLife = life });
+        return (card, token);
+    }
+
+    [Theory]
+    [InlineData("graveyard-life1-adventure", 19)]
+    [InlineData("graveyard-life2-adventure", 18)]
+    public async Task ASavedGame_ReplaysTheFaceUnderThePermissionChosen(string id, int lifeLeft)
+    {
+        GameFacade Position()
+        {
+            var facade = LiveTable.Create(new Seat(Graveyard: [Giant], Battlefield: ["Mountain", "Mountain"]), new Seat()).Facade;
+            TwoLifePermissions(facade.Game, facade.Alice, (Card)facade.Alice.Zones.Graveyard.GetCards().Single());
+            return facade;
+        }
+
+        using var ids = Majik.Core.Game.DeterministicIdScope.Push(new Majik.Core.Game.DeterministicIdSource(12));
+        using var original = Position();
+        var giant = original.Alice.Zones.Graveyard.GetCards().Single();
+        var cast = false;
+        var saved = await FaceRecoveryGameTests.Drive(original, p =>
+        {
+            if (!cast && p.LegalActions?.CastOptions?.Any(o => o.Id == id) == true)
+            {
+                cast = true;
+                return new CastSpellCommand(giant.InstanceId, [], null, null, id);
+            }
+            return p.ExpectedKinds.Contains(nameof(ChooseTargetsCommand))
+                ? new ChooseTargetsCommand([original.Bob.Id])
+                : FaceRecoveryGameTests.Default(p);
+        }, p => cast && p.LegalActions is not null && original.LiveStack.Count == 0);
+        original.Alice.LifeTotal.Should().Be(lifeLeft);
+
+        using var replay = await GameFacade.FromSnapshot(saved, Position);
+
+        replay.Alice.LifeTotal.Should().Be(lifeLeft);
+        replay.Bob.LifeTotal.Should().Be(18);
+        replay.Alice.Zones.Exile.GetCards().Should().ContainSingle(c => c.Name == Giant);
+    }
+
+    // CR 601.2h — a once-each-turn permission is used by whichever face is cast.
+    [Fact]
+    public async Task AOnceEachTurnPermission_IsSpentByAnyFace()
+    {
+        using var game = new TestGame();
+        var (_, enchantment) = Targets(game);
+        var split = (Card)game.Place(game.Alice, Wear, ZoneType.Graveyard);
+        var giant = (Card)game.Place(game.Alice, Giant, ZoneType.Graveyard);
+        using (game.Game.EnterScope())
+            ZonePlayPermissions.Add(new object(), game.Alice,
+                new ZonePlayPermission { From = ZoneType.Graveyard, Spells = static _ => true, OnceEachTurn = true });
+        Ready(game, game.Alice, "RRRRWW");
+
+        (await Take(game, game.Alice, split, "graveyard-once-split-right", enchantment)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Offers(game, game.Alice, giant).Should().BeEmpty();
+        Offers(game, game.Alice, split).Should().BeEmpty();
+    }
+
+    // CR 609.4b — mana of any colour pays for the inset too; CR 117.1a — and the inset keeps its own timing.
+    [Fact]
+    public async Task AnyColourSpending_AndTiming_AreTheFaces()
+    {
+        using var game = new TestGame();
+        var giant = (Card)game.Place(game.Bob, Giant, ZoneType.Exile);
+        var end = ExilePlayPermission.Grant(giant, game.Alice, PermittedCastPrice.ItsManaCost, spendAsAnyColor: true);
+        Ready(game, game.Bob);
+        game.AddMana(game.Alice, "UUU");
+
+        Priced(game, game.Alice, giant).Select(o => o.Id).Should().Equal("exile-adventure");
+        Offers(game, game.Bob, giant).Should().BeEmpty();
+        var way = Offers(game, game.Alice, giant).Single();
+        (await Take(game, game.Alice, giant, "exile-adventure", game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Bob.LifeTotal.Should().Be(18);
+        game.Alice.ManaPool.Total.Should().Be(1);
+
+        // CR 611.2a — a permission that has ended lets no face be cast.
+        var other = (Card)game.Place(game.Bob, Giant, ZoneType.Exile);
+        end = ExilePlayPermission.Grant(other, game.Alice, PermittedCastPrice.ItsManaCost, spendAsAnyColor: true);
+        way = Offers(game, game.Alice, other).SingleOrDefault() ?? way;
+        game.AddMana(game.Alice, "UU");
+        end();
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(other, [], AlternativeCost: way.Alternative))).Should().BeFalse();
+        Offers(game, game.Alice, other).Should().BeEmpty();
+    }
+
+    // CR 702.35a — madness names one price, for whichever spell of the card is cast.
+    [Fact]
+    public void AMadnessWindow_PricesEveryFaceAtTheMadnessCost()
+    {
+        using var game = new TestGame();
+        var giant = (Card)game.Place(game.Alice, Giant, ZoneType.Exile);
+        giant.GrantMadnessCast(game.Alice, ManaCost.Parse("{R}"));
+        Ready(game, game.Alice, "R");
+
+        Priced(game, game.Alice, giant).Should().BeEquivalentTo(new[] { ("exile", "{R}"), ("exile-adventure", "{R}") });
+    }
+
+    // CR 709.5 — a Room is cast as one door, at that door's price.
+    [Theory]
+    [InlineData(PermittedCastPrice.ItsManaCost)]
+    [InlineData(PermittedCastPrice.WithoutPayingItsManaCost)]
+    public async Task ARoomInExile_IsCastAsEitherDoor(PermittedCastPrice price)
+    {
+        using var game = new TestGame();
+        var room = (Card)game.Place(game.Alice, "Bottomless Pool // Locker Room", ZoneType.Exile);
+        ExilePlayPermission.Grant(room, game.Alice, price);
+        var free = price == PermittedCastPrice.WithoutPayingItsManaCost;
+        Ready(game, game.Alice, free ? "" : "UUUUU");
+
+        Priced(game, game.Alice, room).Should().BeEquivalentTo(new[]
+            { ("exile-split-left", free ? "{0}" : "{U}"), ("exile-split-right", free ? "{0}" : "{4}{U}") });
+        (await Take(game, game.Alice, room, "exile-split-right")).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Locker Room");
+    }
+
+    // CR 712.8a, 202.3 — the back face costs life equal to its own mana value.
+    [Fact]
+    public async Task APricedLibraryTopPermission_ChargesTheBackFacesLife()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Bolas's Citadel");
+        Stock(game, game.Alice, "Birgi, God of Storytelling");
+        var birgi = game.Alice.Zones.Library.GetCards().First();
+        Ready(game, game.Alice);
+
+        (await Take(game, game.Alice, birgi, "library-life-back-face")).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(15);
+        game.Alice.Zones.Battlefield.GetCards().Should().Contain(c => c.Name == "Harnfel, Horn of Bounty");
+    }
+
+    // CR 406.3a — a card exiled face down is offered to the seat that may cast it and to no other.
+    [Fact]
+    public void AFaceDownExiledCard_IsOfferedOnlyToItsCaster()
+    {
+        using var game = new TestGame(carol: new());
+        var bears = (Card)game.Place(game.Bob, "Grizzly Bears", ZoneType.Library);
+        using (game.Game.EnterScope())
+        {
+            game.Services.Zones.ExileFaceDown(bears, ZoneType.Library, [game.Alice]);
+            ExilePlayPermission.Grant(bears, game.Alice, PermittedCastPrice.ItsManaCost);
+        }
+        bears.IsExiledFaceDown.Should().BeTrue();
+        Ready(game, game.Alice, "GG");
+
+        Priced(game, game.Alice, bears).Should().BeEquivalentTo(new[] { ("exile", "{1}{G}") });
+        foreach (var other in new[] { game.Bob, game.Carol })
+        {
+            Offers(game, other, bears).Should().BeEmpty();
+            SeatCardView.MayLookAtFaceDown(bears, other).Should().BeFalse();
+        }
     }
 }

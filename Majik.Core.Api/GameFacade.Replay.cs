@@ -312,6 +312,9 @@ public sealed partial class GameFacade
                             c.CastOptionId?.StartsWith(CastOptions.EvokeIdPrefix, StringComparison.Ordinal) != true || o.Id == c.CastOptionId).Select(o => o.Id).ToArray(),
             _ => [],
         };
+        // CR 601.2b — two permissions can offer one spell for the same mana: the recorded way says which.
+        if (offers.Length > 1 && rebound is CastSpellCommand { CastOptionId: { } recorded } && offers.Contains(recorded))
+            offers = [recorded];
         if (offers.Length != 1)
             throw new InvalidOperationException($"OfferedChoice {choice.Kind} has {offers.Length} legal matches.");
         return rebound switch

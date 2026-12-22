@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
@@ -69,6 +70,8 @@ public static class OfferedPriorityActions
             {
                 LibraryHaste = option.LibraryHaste,
                 OffspringOfferId = option.Kind == CastOptions.OffspringKind ? option.Id : null,
+                PermissionOfferId = option.Alternative is { } way and not FaceDownCastCost
+                    && (option.BackFace is not null || !ReferenceEquals(way.PermissionCost, way)) ? option.Id : null,
             });
         }
 
