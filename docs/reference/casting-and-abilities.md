@@ -46,6 +46,8 @@ Where a spell may be cast from is judged at 601.2a by `Game/Casting/CastFrom.cs`
 
 `EffectDef.CastFromHandForFree` offers the controller one cast from their current hand during resolution (CR 608.2g). When it follows a draw instruction, the offer includes the drawn cards and stays private to that player. The cast pipeline checks the proposed spell face or the combined mana value of a fused spell (CR 202.3, 601.3e, 702.102). It still requires any additional costs and cost increases.
 
+`EffectDef.MayPutFromHand` is the one typed node for "you may put a (kind of card) from your hand onto the battlefield" while an ability resolves. The kind is a `CostSpellFilter` read from the card in the hand (`PermanentCard` for "a permanent card"), and the optional mana value bound is a `QuantityDef` read once as the instruction begins; a bound of 0 offers cards of mana value 0, lands included (CR 202.3). The card is put, not cast or played. A line that says more about the entry (how it enters, what it was put with, how many) adds a field to this node, never a second node.
+
 A permission is not an alternative cost, though the engine carries some as one, so a way of casting says whether it charges the card's own mana cost: `IAlternativeCost.ChargesItsManaCost`, read from the grant on the card. A card with no mana cost can't be cast a way that does (CR 118.6), and can be cast for an alternative cost, "without paying its mana cost" included (CR 118.6a). `Costs/UnpayableCost` is the one judge, asked at 601.2a, so the offer and the cast agree. A permission to play a card from exile, or a flashback given to one in a graveyard, names which it is with `PermittedCastPrice` (`ExilePlayPermission.Grant`, `Card.GrantRuntimeExileCast`, `Card.GrantRuntimeFlashback`); a graveyard-cast or escape grant takes no price and is the card's mana cost (`Card.GrantRuntimeGraveyardCast`, `GrantRuntimeGraveyardNonOwnerCast`, `GrantRuntimeEscape`). No grant takes a number read off the card: a missing mana cost reads as zero. A card given a flashback at its mana cost and a free one has both, and its caster chooses which (CR 702.34, 601.2b). The madness window, a price of its own, is `Card.GrantMadnessCast` (CR 702.35b).
 
 "You may play that card" from exile (#5890) is one grant, `ExilePlayPermission.Grant` (`GrantUntil` with its duration): a spell is cast for the price it names, a land is played as any land is, in a main phase of its player's own turn with the stack empty and with the turn's land drop (CR 116.2a, 305.1, 305.2); the offer to a client and to a bot is `PlayPermissions.Lands`. A "you may cast" line is the cast half alone. The permission belongs to the player it was given to, whoever controls its source after (CR 109.5, 113.7a), and to the exiled object, so it ends when the card leaves exile (CR 400.7). Its duration is a value of `ExilePlayExpiry`, kept by `ScheduleRevocation` alone and carried into a copy of the game with the other registrations: `EndOfTurn` ("this turn", "until end of turn"; CR 514.2), `EndOfYourNextTurn` (CR 514.2), `UntilYourNextEndStep` (the first End step of the player's that begins after the grant; CR 513.1). A card never counts steps for it, and ends it only by the action `Grant` returned, which takes both halves from that object and player alone. `ExilePlayGrantGuardTests` fails a file that grants the cast half alone for a printed "play" line.
@@ -59,6 +61,14 @@ Which costs a cast may be announced with is judged at 601.2b by `Game/Casting/Ca
 Primeval Bounty uses the caster and committed spell characteristics for its creature and noncreature cast triggers (CR 601.2i, 603.3a). The resulting ability resolves ahead of the triggering spell and can still resolve if that spell is countered. Its counter trigger chooses a controlled creature as it goes on the stack and rechecks that target at resolution (CR 603.3d, 608.2b). The separate landfall trigger gains 3 life for each land that enters under that controller's control (CR 603.2c, 603.6a).
 
 **Behold (CR 701.4, 701.20).** An ordinary single-object behold uses the same eligibility and commit rules as a printed cast cost and in `Behold.MayAsync` during resolution. The payer chooses a qualifying permanent they control or a qualifying card in hand. The result records its object incarnation, origin and qualification at payment. A hand choice uses the existing reveal event and stays visible for the relevant resolving instruction or through the cast's stack entry. An object that leaves its zone cannot satisfy the old choice or inherit its reveal.
+
+### Adventures and Omens (CR 715, 720)
+
+A card carries its inset as `Card.AdventureSpec`, cast through `AdventureAlternativeCost`. A card built from a
+definition of the Adventure layout gets the spec from its second face (`AdventureSpec.Of`) when that face has a
+`SpellDef`; the spell program, copies and forks rebind the face. `InsetKind` decides what resolution does: an
+Adventure is exiled and its caster may play it from there (a land front is played, CR 305.9); an Omen is shuffled
+into its owner's library. A countered or fizzled inset goes to the graveyard, and a copy moves no card.
 
 ### Spell programs in simulations
 
@@ -119,6 +129,14 @@ the selected spell face (CR 113.6g, 701.6a). Cast-time spell templates account
 for the resolution instructions separately. A rules copy retains the
 printed protection (CR 707.10). A grant consumed by the next successful cast
 or paid for during casting applies only to the original spell.
+
+A typed modal spell whose largest number of modes depends on the game ("If you control a
+commander as you cast this spell, you may choose both instead") holds a `ModeLimit`: a condition
+and the most that can be chosen while it does not hold. `AnnounceChoices` judges it once, for the
+caster, as the modes are announced (CR 601.2b, 700.2); `SpellDefinition.MaxModes` stays the printed
+maximum. A spell being cast is no permanent, so the condition is asked with
+`ConditionDef.HoldsFor(player, spell)`. A kind of condition that asks only about players and what
+they control says so with `AsksOnlyPlayers`; any other is refused when the definition is built.
 
 At resolution, `ChosenModes.InPrintedOrder` selects the announced modes that count
 and returns them in printed order (CR 608.2c, 700.2d). The spell program retains the

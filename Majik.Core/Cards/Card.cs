@@ -1496,12 +1496,19 @@ public partial class Card : ICard
         // CR 715.4 — the card in exile has its own characteristics again: it is
         // cast for its own mana cost, not that of the face it is being cast as.
         ValueObjects.ManaCost itsOwn;
-        using (ReadAsFace(null)) itsOwn = ManaCostValue;
+        // CR 715.3d — the permission is to play it: a land is played (CR 305.9).
+        bool isLand;
+        using (ReadAsFace(null))
+        {
+            itsOwn = ManaCostValue;
+            isLand = CurrentTypes.HasType(this, CardType.Land);
+        }
         SpellWrite.PermissionOnceExiled = new CastPermissions
         {
             RuntimeExileCastAllowedCaster = allowedCaster,
             RuntimeExileCastCost = itsOwn,
             RuntimeExileCastChargesItsManaCost = true,
+            RuntimeExileLandPlayAllowedPlayer = isLand ? allowedCaster : null,
         };
     }
 

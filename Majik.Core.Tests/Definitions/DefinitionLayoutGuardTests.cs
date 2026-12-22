@@ -29,7 +29,6 @@ public sealed partial class DefinitionLayoutGuardTests
     /// (CR 712.8a, 715.3): its printed lines can be played in a game, the whole card cannot.</summary>
     private static readonly Layout[] OtherFaceOutOfReach =
     [
-        Layout.Adventure, // #5484
         Layout.ModalDfc, // #5485
     ];
 
@@ -38,7 +37,9 @@ public sealed partial class DefinitionLayoutGuardTests
 
     private static IReadOnlyList<string> Incomplete(IEnumerable<CardDefinition> definitions) =>
     [
-        .. definitions.Where(d => DefinitionBuild.PrintedFaceCount(d.Layout) is null || OtherFaceOutOfReach.Contains(d.Layout))
+        .. definitions.Where(d => DefinitionBuild.PrintedFaceCount(d.Layout) is null || OtherFaceOutOfReach.Contains(d.Layout)
+                // CR 715.3: an inset with no spell is not offered.
+                || d.Layout == Layout.Adventure && d.Faces[1].Spell is null)
             .Select(d => $"{d.Name} ({d.Layout})"),
     ];
 
@@ -59,17 +60,36 @@ public sealed partial class DefinitionLayoutGuardTests
     public void ACardWhoseOtherFaceIsOutOfReach_WouldBeNamed(string card, string? named) =>
         Incomplete([EmbeddedCardRepository.Shared.GetByName(card)!.Print]).Should().BeEquivalentTo(named is null ? [] : [named]);
 
+    [Fact]
+    public void AnAdventurerCard_WithAnInsetSpell_IsPlayedWhole()
+    {
+        var print = WithInsetSpell();
+        var game = new TestGame();
+        var card = (Majik.Core.Cards.Card)DefinitionBuild.Build(print, new CardBuildContext(game.Alice, null, game.Services));
+
+        Incomplete([print]).Should().BeEmpty();
+        card.AdventureSpec!.Name.Should().Be("Bring Back");
+    }
+
+    /// <summary>The pool row's two faces with a spell on the inset, which no card authors yet.</summary>
+    private static CardDefinition WithInsetSpell()
+    {
+        var print = EmbeddedCardRepository.Shared.GetByName("Oakhame Ranger // Bring Back")!.Print;
+        var inset = new FaceDef(print.Faces[1].Printed, default, new SpellDef(default, new EffectDef.Draw(QuantityDef.Of(1))));
+        return new CardDefinition(print.Name, print.Layout, Seq.Of(print.Faces[0], inset), print.DefinitionKey);
+    }
+
     /// <summary>The reason each entry is there: the card built from its definition has a second face and no option to cast it.
     /// An entry whose card has gained one fails here, and leaves the list with its item.</summary>
     [Fact]
-    public void AnAdventurerCard_BuiltFromItsDefinition_OffersNoCastOfItsInset()
+    public void AnAdventurerCard_WhoseInsetHasNoSpell_OffersNoCastOfIt()
     {
         var game = new TestGame();
         var row = EmbeddedCardRepository.Shared.GetByName("Oakhame Ranger // Bring Back")!;
         var card = (Majik.Core.Cards.Card)DefinitionBuild.Build(row.Print, new CardBuildContext(game.Alice, row, game.Services));
 
         card.PrintedDefinition!.Faces.Should().HaveCount(2);
-        card.AdventureSpec.Should().BeNull("when #5484 gives the definition card its inset, Adventure leaves OtherFaceOutOfReach");
+        card.AdventureSpec.Should().BeNull("there is no program for the inset");
     }
 
     [Fact]

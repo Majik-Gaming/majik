@@ -138,6 +138,8 @@ public sealed class SpellCostReductionFamily : WholeLineFamily, IAbilitySourceWr
             case CostSpellFilter.Subtype subtype:
                 namespaces.Add("Majik.Core.Cards.Types");
                 return $"new CostSpellFilter.Subtype(CardSubtype.{subtype.Value})";
+            case CostSpellFilter.PermanentCard:
+                return "new CostSpellFilter.PermanentCard()";
             case CostSpellFilter.Color color:
                 namespaces.Add("Majik.Core.ValueObjects");
                 return $"new CostSpellFilter.Color(ManaColor.{color.Value})";

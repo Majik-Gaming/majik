@@ -62,8 +62,9 @@ internal sealed record SpellProgram(
     // selected face is known. Binding a rules copy must work after the card leaves.
     private static SpellProgramOrigin? OriginOf(CastProposal proposal) => proposal.Alternative switch
     {
-        AdventureAlternativeCost when proposal.Card is Card { AdventureSpec: not null }
-            => new(Form: SpellProgramForm.Adventure),
+        // A definition's inset is rebound from its face, as any printed face is.
+        AdventureAlternativeCost when proposal.Card is Card { AdventureSpec: { } adventure }
+            => adventure.Face is { } inset ? new(Face: inset) : new(Form: SpellProgramForm.Adventure),
         CastTransformedCost transformed => transformed.Print.Faces[1] is { Spell: not null } face
             ? new(Face: face) : new(Form: SpellProgramForm.Permanent),
         CastConvertedCost or RoomDoorCastCost or FaceDownCastCost => new(Form: SpellProgramForm.Permanent),

@@ -633,7 +633,7 @@ RubyStorm	main	Mountain	4	works
 RubyStorm	main	Past in Flames	3	cannot be cast	not playable: Past in Flames is not supported yet: the engine has no rules for this spell, so it can't be cast.
 RubyStorm	main	Pyretic Ritual	4	works	
 RubyStorm	main	Ral, Monsoon Mage	4	cannot tell	line 1 (no oracle text in the card data)
-RubyStorm	main	Reckless Impulse	4	cannot be cast	not playable: Reckless Impulse is not supported yet: the engine has no rules for this spell, so it can't be cast.
+RubyStorm	main	Reckless Impulse	4	works	
 RubyStorm	main	Ruby Medallion	4	cannot tell	line 1 Red spells you cast cost {1} less to cast.
 RubyStorm	main	Sacred Foundry	1	works	
 RubyStorm	main	Scalding Tarn	2	works	
@@ -641,7 +641,7 @@ RubyStorm	main	Sunbaked Canyon	1	works
 RubyStorm	main	Valakut Awakening	2	cannot tell	line 1 (no oracle text in the card data)
 RubyStorm	main	Wish	2	works	
 RubyStorm	main	Wooded Foothills	2	works	
-RubyStorm	main	Wrenn's Resolve	4	cannot be cast	not playable: Wrenn's Resolve is not supported yet: the engine has no rules for this spell, so it can't be cast.
+RubyStorm	main	Wrenn's Resolve	4	works	
 RubyStorm	sideboard	Abrade	2	works	
 RubyStorm	sideboard	Blood Moon	2	works	
 RubyStorm	sideboard	Brotherhood's End	1	works	

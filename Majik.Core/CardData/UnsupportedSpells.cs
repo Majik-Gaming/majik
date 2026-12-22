@@ -80,7 +80,6 @@ public static class UnsupportedSpells
             "Past in Flames",
             "Ponder",
             "Reanimate",
-            "Reckless Impulse",
             "Reforge the Soul",
             "Rite of Flame",
             "Scapeshift",
@@ -89,7 +88,6 @@ public static class UnsupportedSpells
             "Terror Tide",
             "Through the Breach",
             "Wheel of Fortune",
-            "Wrenn's Resolve",
             "Yawgmoth's Will",
             "Zealous Persecution"
         });

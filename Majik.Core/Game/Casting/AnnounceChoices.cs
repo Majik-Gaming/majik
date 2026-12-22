@@ -294,6 +294,9 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             throw new InvalidOperationException(modeless);
         }
         var (min, max) = definition.IsMultiMode ? (definition.MinModes, definition.MaxModes) : (1, 1);
+        // CR 601.2b — the condition on the extra modes is judged here, as they are announced, and never again.
+        if (definition.ModeLimit is { } limit && !limit.Condition.HoldsFor(caster, (Card)card))
+            max = limit.Otherwise;
         return await AgentDecisions.Of(agent).Ask(new ChooseOption(
             caster, new DecisionContext(DecisionReason.Modes) { View = ctx }, definition.Modes, min, max)
         {

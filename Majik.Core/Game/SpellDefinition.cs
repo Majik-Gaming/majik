@@ -37,6 +37,10 @@ public sealed record SpellDefinition(
 {
     internal Spells.SpellProgramOrigin? ProgramOrigin { get; init; }
 
+    /// <summary>CR 601.2b — fewer than <see cref="MaxModes"/> can be chosen while its condition does not hold.
+    /// <see cref="MaxModes"/> stays the printed upper bound; only the announcement reads this.</summary>
+    internal Definitions.ModeLimit? ModeLimit { get; init; }
+
     /// <summary>Everything the spell does, as data the bot can read. Null when the definition
     /// only has <see cref="EffectFactory"/>; resolution never reads it.</summary>
     public Definitions.EffectDef? Effect { get; internal init; }

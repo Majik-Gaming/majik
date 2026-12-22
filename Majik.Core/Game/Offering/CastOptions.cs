@@ -1,3 +1,4 @@
+using Majik.Core.CardData.Adventures;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -356,8 +357,15 @@ internal static class CastOptions
         new(cost.OptionId, card, cost.Grant?.Zone ?? ZoneType.Hand, MorphKind, cost.AlternativeManaCost,
             $"Cast {card.Name} face down (Morph)", cost, Additional: null);
 
+    private static CastOption InsetWay(ICard card, AdventureSpec inset) =>
+        new(AdventureId, card, ZoneType.Hand, AdventureKind, inset.ManaCost,
+            $"Cast {inset.Name} ({(inset.Kind == InsetKind.Omen ? "omen" : "adventure")})",
+            new AdventureAlternativeCost(inset), Additional: null);
+
     private static bool OnlyPlaysAsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land)
-        && card is not Card { MdfcState.CanCastEitherFace: true };
+        && card is not Card { MdfcState.CanCastEitherFace: true }
+        // CR 715.3 — a land with an inset is also cast, as that inset.
+        && card is not Card { AdventureSpec: not null };
 
     private static IEnumerable<CastOption> FromHand(ICard card, Player self, GameContext ctx)
     {
@@ -376,6 +384,13 @@ internal static class CastOptions
                     $"Play {back.Name} (land)", Alternative: null, Additional: null, BackFace: true)
                 : new CastOption(BackFaceId, card, ZoneType.Hand, BackFaceKind, ManaCost.Parse(back.ManaCost),
                     $"Cast {back.Name}", Alternative: null, Additional: null, BackFace: true);
+            yield break;
+        }
+
+        // CR 305.9, 715.3 — a land is played, never cast: only its inset is.
+        if (card is Card { AdventureSpec: { } landInset } && CurrentTypes.HasType(card, CardType.Land))
+        {
+            yield return InsetWay(card, landInset);
             yield break;
         }
 
@@ -457,8 +472,7 @@ internal static class CastOptions
         // creature from exile (offered there as a cast from exile).
         if (card is Card { AdventureSpec: { } adventure })
         {
-            yield return new CastOption(AdventureId, card, ZoneType.Hand, AdventureKind, adventure.ManaCost,
-                $"Cast {adventure.Name} (adventure)", new AdventureAlternativeCost(adventure), Additional: null);
+            yield return InsetWay(card, adventure);
         }
 
         // CR 702.62a — suspend: rather than cast it, pay the suspend cost and

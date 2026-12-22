@@ -3870,6 +3870,29 @@ world "$(dr 304 '"sha":"'"$(sha_of 5304)"'","body":"Built by: Codex"')"
 printf 'hseen:304:%s %s\n' "$(sha_of 5304)" $((NOW - 400)) >>"$T/state"
 loop 3
 check "a new head is prepared and wakes its builder again" test "$(event_count 'WAKE 304 ')" == 2
+# A head that was reported, or refreshed, is not prepared again: a newer main makes nothing pending.
+world "$(dr 304 '"sha":"'"$(sha_of 5304)"'","body":"Built by: Codex"')" "$(printf 'a%.0s' {1..40})"
+loop 2
+check "a newer main does not call a reported head pending again" test "$(event_count 'REFRESH 304 draft conflicts with main, pending') $(event_count 'WAKE 304 ') $(prepares)" == "2 2 2"
+fresh0
+preload 313
+world "$(dr 313)"
+loop 3
+world "$(dr 313)" "$(printf 'a%.0s' {1..40})"
+loop 2
+check "a newer main does not call a refreshed head pending again" test "$(event_count 'REFRESH 313 draft conflicts with main, pending') $(prepares)" == "1 1"
+# a long list of conflicting files is never cut in the middle of a name
+for reason in source rows; do
+    fresh0
+    preload 314
+    long=$(for i in {1..60}; do printf 'Majik.Core/Folder/ConflictingFile%02d.cs ' "$i"; done)
+    printf 'outcome=conflict\nreason=%s\nwhat=%s\n' "$reason" "${long% }" >"$FAKE_GH/prepare-314"
+    world "$(dr 314)"
+    loop 3
+    named=$(grep -F ' WAKE 314 ' "$T/dir/events" | grep -oE 'ConflictingFile[0-9]+\.cs' | grep -c .)
+    more=$(sed -nE 's/.* and ([0-9]+) more: its builder resolves.*/\1/p' "$T/dir/events")
+    check "$reason: long list: whole file names, and the rest counted" test "$((named + ${more:-0}))" == 60 -a "$named" -ge 20 -a "$named" -lt 60
+done
 # hostile text in the result is only text
 fresh0
 preload 305
