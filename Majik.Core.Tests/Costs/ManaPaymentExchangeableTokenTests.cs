@@ -113,6 +113,8 @@ public sealed class ManaPaymentExchangeableTokenTests
         (IReadOnlyList<ICard>?, long) Choose(bool byIdentity)
         {
             using var off = byIdentity ? null : ManaPaymentResolver.WithoutTokenIdentity();
+            // What is measured is how the tokens are counted: try each of their outputs.
+            using var every = ManaPaymentResolver.WithCoveredOutputs();
             ManaPaymentResolver.ResetSearchStates();
             var chosen = PaymentContext.For(game.Alice).Search.SelectSourcesAllowing(
                 game.Alice, ManaCost.Parse("{9}{G}{G}"), BotManaPolicy.MadeToBeSpent);

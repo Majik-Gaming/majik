@@ -17,7 +17,8 @@ public sealed partial class ManaPaymentResolver
 {
     internal static List<IManaAbility>? FindPayment(ManaPool opening, IReadOnlyList<IReadOnlyList<IManaAbility>> options,
         ManaCost cost, ManaSpendContext? spend, bool everySource, int required = -1, bool manual = false,
-        bool keepLastLife = false, int reservedLife = 0, bool anyWitness = false, int stateLimit = int.MaxValue)
+        bool keepLastLife = false, int reservedLife = 0, bool anyWitness = false, int stateLimit = int.MaxValue,
+        bool sourcesOnly = false)
     {
         // The suffix table is the compact form of the same search when no order
         // of activation can change a verdict: one-shot sources that are free, or
@@ -35,7 +36,7 @@ public sealed partial class ManaPaymentResolver
         var interleavesDamage = InterleavesLifeAndTriggeredDamage(options.SelectMany(group => group), countsDamage);
         if (HasRepeatedSources(options) || spend?.HasTapChoices == true)
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife, anyWitness,
-                stateLimit: stateLimit);
+                stateLimit: stateLimit, sourcesOnly: sourcesOnly);
         var counts = spend is { } context ? opening.CountsFor(context) : opening.Counts;
         var fixedDamage = interleavesDamage ? FixedTriggeredDamage(options, spend, countsDamage) : null;
         var reads = OpeningReadProof(options);
@@ -131,7 +132,7 @@ public sealed partial class ManaPaymentResolver
                     return null;
             }
             return FindOrderedPayment(opening, options, cost, spend, everySource, required, manual, keepLastLife, reservedLife,
-                anyWitness, fixedDamage, reads, stateLimit);
+                anyWitness, fixedDamage, reads, stateLimit, sourcesOnly);
         }
     }
 
@@ -359,12 +360,26 @@ public sealed partial class ManaPaymentResolver
         return options.Any(group => group.Count != 0 && !sources.Add(group[0].Source));
     }
 
+    private static readonly AsyncLocal<int?> StateCap = new();
+
+    /// <summary>Tests only: stop each search in order at
+    /// <paramref name="states"/> on the current flow until disposed, so a bound
+    /// that fails does not run without end.</summary>
+    internal static IDisposable WithStateCap(int states)
+    {
+        var previous = StateCap.Value;
+        StateCap.Value = states;
+        return new Restore(() => StateCap.Value = previous);
+    }
+
     internal static List<IManaAbility>? FindOrderedPayment(ManaPool opening,
         IReadOnlyList<IReadOnlyList<IManaAbility>> options, ManaCost cost, ManaSpendContext? spend,
         bool everySource, int required, bool manual, bool keepLastLife, int reservedLife, bool anyWitness = false,
-        DamageBudget? fixedDamage = null, OpeningReads? openingReads = null, int stateLimit = int.MaxValue)
+        DamageBudget? fixedDamage = null, OpeningReads? openingReads = null, int stateLimit = int.MaxValue,
+        bool sourcesOnly = false)
     {
         LastSearchStates = 0;
+        stateLimit = Math.Min(stateLimit, StateCap.Value ?? int.MaxValue);
         if (options.Where((group, index) => everySource || index == required).Any(group => group.Count == 0))
             return null;
         openingReads ??= OpeningReadProof(options);
@@ -532,8 +547,11 @@ public sealed partial class ManaPaymentResolver
             openingReads, exchangeDepartures, tokens, out byIdentity);
         // What each ability shows stands through the search: the board does not
         // change while it looks. Reading it asks the layers, so ask once.
+        var covered = sourcesOnly && !manual && !everySource && required < 0
+            ? CoveredOutputs(ordered, cost, openingReads) : null;
         var shown = ordered.SelectMany(group => group.Abilities.Select((ability, at) =>
-            (group.Source, Ability: ability, Makes: ProjectedManaAbility.CountsOf(ability), At: at))).ToArray();
+                (group.Source, Ability: ability, Makes: ProjectedManaAbility.CountsOf(ability), At: at)))
+            .Where(step => covered?.Contains(step.Ability) != true).ToArray();
         // #6467 — a manual payment is refused when a named source's mana is
         // spent on nothing; while generic mana is unpaid, any mana pays it.
         // CR 106.4, 107.4b. Equal tokens reach each count with every mix of spare

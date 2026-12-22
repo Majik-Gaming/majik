@@ -122,6 +122,11 @@ public sealed partial class ManaPaymentResolver
             && !_game.Commanders.IsCommander(token) && token.CardsExiledWithThis.Count == 0
             && !_game.Players.Any(player => player.Ring?.IsRingBearer(token) == true);
 
+        /// <summary><see cref="PoolIsUnread"/>, asked without a token to
+        /// compare; false when an effect's reads are not described.</summary>
+        internal static bool NothingReadsThePool(LiveGame game, SourceGroup[] groups, OpeningReads? openingReads) =>
+            DescribesEveryEffect(game) && new ExchangeableTokens(game, []).PoolIsUnread(groups, openingReads);
+
         /// <summary>
         /// CR 106.4 — whether no activation of <paramref name="groups"/> and no
         /// effect can ask what mana is in the pool, so that spare mana pays

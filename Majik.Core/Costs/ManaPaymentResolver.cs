@@ -301,7 +301,7 @@ public sealed partial class ManaPaymentResolver
     }
 
     private bool AutoSelect(Player payer, ManaCost cost, out SourceChoice payment, ICard? exclude, ManaSpendContext? spend,
-        Func<IManaAbility, bool>? alsoAllow, int reservedLife = 0)
+        Func<IManaAbility, bool>? alsoAllow, int reservedLife = 0, bool sourcesOnly = false)
     {
         if (payer == null) throw new ArgumentNullException(nameof(payer));
         if (cost == null) throw new ArgumentNullException(nameof(cost));
@@ -317,7 +317,7 @@ public sealed partial class ManaPaymentResolver
         {
             foreach (var split in PhyrexianLifeSplits(payer, cost, SourceChoice.Empty))
             {
-                if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2))
+                if (AutoSelect(payer, cost.PayPhyrexian(split), out var plainPayment, exclude, spend, alsoAllow, split.Count * 2, sourcesOnly))
                 {
                     payment = plainPayment with { PhyrexianLife = split };
                     return true;
@@ -424,7 +424,8 @@ public sealed partial class ManaPaymentResolver
                     .Where(c => c.Abilities.Count > 0)
                     .OrderBy(c => added.Contains(c.Card) ? 1 : 0).ToList();
                 return FindPayment(pool, candidates.Select(c => c.Abilities).ToList(), cost, spend, everySource: false,
-                    keepLastLife: payer.NeverPaysLastLifeForMana || payer.AutoPayKeepsLastLife && alsoAllow is null, reservedLife: reservedLife);
+                    keepLastLife: payer.NeverPaysLastLifeForMana || payer.AutoPayKeepsLastLife && alsoAllow is null, reservedLife: reservedLife,
+                    sourcesOnly: sourcesOnly);
             }
         }
 
@@ -708,8 +709,12 @@ public sealed partial class ManaPaymentResolver
     /// returns (a bot choosing to spend a Treasure).
     /// </summary>
     public IReadOnlyList<ICard>? SelectSourcesAllowing(Player payer, ManaCost cost, Func<IManaAbility, bool> alsoAllow,
-        ICard? exclude = null, ManaSpendContext? spend = null) =>
-        TrySelectSourcesAllowing(payer, cost, alsoAllow, out var selected, exclude, spend) ? selected.Sources : null;
+        ICard? exclude = null, ManaSpendContext? spend = null)
+    {
+        ArgumentNullException.ThrowIfNull(alsoAllow);
+        return AutoSelect(payer, cost, out var selected, exclude, spend, alsoAllow, sourcesOnly: true)
+            ? selected.Sources : null;
+    }
 
     /// <summary>
     /// CR 601.2g-h, 107.4f — the mana abilities that pay <paramref name="cost"/>
