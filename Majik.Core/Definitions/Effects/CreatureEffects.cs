@@ -48,7 +48,7 @@ public abstract partial record EffectDef
             }
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);
             return $"new EffectDef.CreateCreatureTokens({count}, {DefinitionLiterals.Number(Power)}, {DefinitionLiterals.Number(Toughness)}, "
-                + $"ManaColor.{Color}, Seq.Of(CardSubtype.{Subtypes[0]}), {keywords}){abilities}";
+                + $"ManaColor.{Color}, Seq.Of({string.Join(", ", Subtypes.Select(type => $"CardSubtype.{type}"))}), {keywords}){abilities}";
         }
 
         internal override async ValueTask Resolve(EffectContext context)
