@@ -18,6 +18,8 @@ internal static class TriggeredAbilityDefCases
         internal static readonly CopyReading OwnTriggeredAbilities = new("its own triggered abilities",
             (copy, _) => copy.Abilities.OfType<TriggeredAbility>()
                 .Where(ability => (ability.KeywordName is null || ability.Program is TriggerProgram.FrameProgram)
+                    // A chapter ability is its chapter frame's (CR 714.2).
+                    && ability.Condition is not Majik.Core.CardData.Sagas.SagaChapter
                     && ReferenceEquals(ability.Source, copy))
                 .Select(FrameOf));
 

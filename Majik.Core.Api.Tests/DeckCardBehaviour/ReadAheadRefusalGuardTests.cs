@@ -10,7 +10,7 @@ public sealed class ReadAheadRefusalGuardTests
     /// (<see cref="SagaEntryRouteGuardTests"/>), so those cards are refused only while a line is unproved.
     /// Barbara Wright gives read ahead to Saga creatures too, which still come in through synchronous routes.</summary>
     [Fact]
-    public void ReadAheadRefusesOnlyTheCardThatGrantsIt_AndNoPrintedSagaBecomesPlayable()
+    public void ReadAheadRefusesOnlyTheCardThatGrantsIt_AndOnlyProvedSagasBecomePlayable()
     {
         var repo = Majik.Core.CardData.EmbeddedCardRepository.Shared;
         var names = repo.Search(null, false, int.MaxValue).Where(c =>
@@ -21,7 +21,8 @@ public sealed class ReadAheadRefusalGuardTests
         Majik.Core.CardData.UnimplementedCards.Lines.Where(p => p.Value.Issue == 4801)
             .Select(p => p.Key).Should().Equal("Barbara Wright");
         var refused = CardPlayability.RefusedIn(names, repo);
-        refused.Select(r => r.Name).Should().BeEquivalentTo(names);
+        // The printed Sagas with every line proved are the only ones a player can be offered.
+        refused.Select(r => r.Name).Should().BeEquivalentTo(names.Except(["The Elder Dragon War"]));
         refused.Where(r => r.Reason.Contains("#4801")).Select(r => r.Name).Should().Equal("Barbara Wright");
     }
 }

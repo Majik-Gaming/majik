@@ -48,7 +48,7 @@ public sealed class ReadAheadProof : WholeLineProof<ReadAheadFamily>
     {
         var effect = new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), power, power,
             Majik.Core.ValueObjects.ManaColor.White, Seq.Of(CardSubtype.Soldier), Seq<string>.Empty);
-        return new ChapterDef(Seq.Of(number), ChapterDef.LabelOf(Seq.Of(number)), effect);
+        return new ChapterDef(Seq.Of(number), effect);
     }
 
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
