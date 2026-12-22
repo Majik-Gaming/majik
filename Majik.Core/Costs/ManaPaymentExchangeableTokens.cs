@@ -82,22 +82,34 @@ public sealed partial class ManaPaymentResolver
         {
             if (!SacrificesItselfOnly(group) || group.Source is not Permanent token
                 || _referredTo.Contains(token.Ref) || !IsUnmarked(token)) return null;
-            foreach (var ability in group.Abilities)
-                if (ManaPaymentState.BaseAbility(ability) is not ManaAbility { ConditionRead: null, PostCostOutput: null } mana
-                    // The amount now does not show how it is read. The same
-                    // predefined token (CR 111.10) has the same abilities.
-                    || mana.ReadsPaymentState && token.PrintedBuild is null)
+            // CR 613.1f. Which grant gave each ability, in the order the abilities
+            // are searched; null for one the token has itself.
+            var grants = new TapGrant?[group.Abilities.Count];
+            for (var i = 0; i < grants.Length; i++)
+            {
+                if (ManaPaymentState.BaseAbility(group.Abilities[i]) is not ManaAbility { PostCostOutput: null } mana)
                     return null;
+                if (mana.ConditionRead is { } condition)
+                {
+                    if ((grants[i] = condition.Grant) is null) return null;
+                }
+                // The amount now does not show how it is read. The same
+                // predefined token (CR 111.10) has the same abilities.
+                else if (mana.ReadsPaymentState && token.PrintedBuild is null) return null;
+            }
             var layers = _game.Services.Effects;
-            // CR 613.1f. Keywords are compared through the layers below. Another
-            // granted ability could be told apart by which object gave it.
+            // CR 613.1f. Keywords are compared through the layers below, and the
+            // granted tap abilities by their grants above. Another granted
+            // ability could be told apart by which object gave it.
             if (token.Abilities.Any(ability => ability is not (IManaAbility or KeywordAbility))
-                || layers.GrantedAbilityObjects(token)?.Any(ability => ability is not KeywordAbility) == true)
+                || layers.GrantedAbilityObjects(token)?.Any(ability => ability is not KeywordAbility
+                    && !group.Abilities.Any(searched => ReferenceEquals(ManaPaymentState.BaseAbility(searched), ability)
+                        && ability is ManaAbility { ConditionRead.Grant: not null })) == true)
                 return null;
             var row = LegacyBoard.PaymentRow(token, group.Abilities[0].Controller, layers);
             if (row.Printed.Abilities.Any(ability => ability.Def is not AbilityDef.Keyword)) return null;
             var identity = new TokenIdentity(row, layers.Compute(token), token.PrintedBuild,
-                token.LiveState.HasSummoningSickness);
+                token.LiveState.HasSummoningSickness, grants);
             var kind = _kinds.FindIndex(identity.SameAs);
             if (kind >= 0) return kind;
             _kinds.Add(identity);
@@ -125,7 +137,7 @@ public sealed partial class ManaPaymentResolver
                     if (ManaPaymentState.BaseAbility(ability) is not ManaAbility mana) return false;
                     if (((mana.ConditionRead?.Inputs ?? PaymentReadInputs.None)
                             & PaymentReadInputs.UnspentMana) != 0
-                        || mana.OutputRead is { From: not ManaReadFrom.FixedChoice, ReadsStaticAbilityPresence: false } output
+                        || mana.OutputRead is { From: not ManaReadFrom.FixedChoice } output
                             && (output.BoardSelection is null || (output.Inputs & PaymentReadInputs.UnspentMana) != 0)
                         || mana.PostCostOutput is not null && openingReads?.PostCostAmount(ability) is null)
                         return false;
@@ -237,13 +249,15 @@ public sealed partial class ManaPaymentResolver
     /// it is and when it entered. The row holds its values before any effect:
     /// two tokens that look alike only because of an effect stop doing so when
     /// that effect's source leaves.</summary>
-    private sealed record TokenIdentity(BoardObject Row, PermanentCharacteristics Now, object? Build, bool SummoningSick)
+    private sealed record TokenIdentity(BoardObject Row, PermanentCharacteristics Now, object? Build, bool SummoningSick,
+        TapGrant?[] Grants)
     {
         internal bool SameAs(TokenIdentity other)
         {
             var row = other.Row with { Ref = Row.Ref, Timestamp = Row.Timestamp, Printed = Row.Printed,
                 Counters = Row.Counters, BlockedAttackers = Row.BlockedAttackers };
             return SummoningSick == other.SummoningSick && ReferenceEquals(Build, other.Build)
+                && Grants.AsSpan().SequenceEqual(other.Grants)
                 && Row.Counters.IsEmpty && other.Row.Counters.IsEmpty
                 && Row.BlockedAttackers.IsEmpty && other.Row.BlockedAttackers.IsEmpty
                 && Row.Equals(row) && Row.Printed.SameAs(other.Row.Printed)

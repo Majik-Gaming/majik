@@ -136,6 +136,9 @@ public sealed class CombatKeywordLinesInAGameTests
     internal sealed record CombatSubject(string Name, Variant Variant, Func<string, bool> Prints, bool CanBlock,
         CardDefinition? Definition = null, List<Action>? Checks = null, bool RemovedFlying = false)
     {
+        /// <summary>The name the game shows for the permanent: an adventurer card's front (CR 715.4, 720.4).</summary>
+        public string Shown => Definition is null ? FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(Name)!).Name : Name;
+
         public Permanent Put(TestGame game, bool testingDefender = false)
         {
             if (Definition is null)
@@ -167,7 +170,7 @@ public sealed class CombatKeywordLinesInAGameTests
         // A creature yours since before this turn, for a line that gives "another target creature you control" haste.
         internal static void SpareForAnother(TestGame game, Player you, string name)
         {
-            var text = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText ?? "";
+            var text = EmbeddedCardRepository.Shared.GetByName(name) is { } row ? FaceCast.Front(row).Text : "";
             if (text.Contains("another target creature you control", StringComparison.Ordinal))
                 ((Permanent)game.Place(you, "Memnite")).ClearSummoningSickness();
         }
@@ -192,7 +195,7 @@ public sealed class CombatKeywordLinesInAGameTests
         public void AcknowledgeBlockAgainstAddedFlying(Fought fought, Player defender, string groundBlocker)
         {
             if (!Prints("flying") && Defines("flying"))
-                fought.AcknowledgeFlyingRefusal(defender, groundBlocker, Name);
+                fought.AcknowledgeFlyingRefusal(defender, groundBlocker, Shown);
         }
 
         public void Check(TestGame game, Action check)
@@ -217,7 +220,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// play its block; the reading proof can give the host permission to attack.</summary>
     private static async Task Flying(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         if (subject.Definition is not null || !subject.Prints("defender"))
         {
             using (var g = NewGame(subject.Variant))
@@ -294,7 +297,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.17b — it blocks a creature with flying.</summary>
     private static async Task Reach(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         var crow = Other(g, Foe(g), "Storm Crow");
@@ -333,7 +336,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.20b — attacking does not tap it.</summary>
     private static async Task Vigilance(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         var bears = Other(g, You(g), "Grizzly Bears");
@@ -352,17 +355,17 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.10b — it attacks the turn it came under its controller's control.</summary>
     private static async Task Haste(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var you = You(g);
         // Taken or copied this turn, it came under your control this turn as a cast creature does (CR 302.6).
         if (subject.Variant is Variant.ControlChange or Variant.Copy)
         {
             var table = Table.Of(g);
-            var staged = table.Stage(name);
+            var staged = table.Stage(subject.Name);
             SupplySetupCounter(staged);
             CombatSubject.AnswerOtherLines(g, staged);
-            CombatSubject.SpareForAnother(g, you, name);
+            CombatSubject.SpareForAnother(g, you, subject.Name);
             var stagedBears = table.Stage("Grizzly Bears");
             var mine = new List<Permanent>();
             // In this turn's main phase: one that came earlier has been yours since the turn began.
@@ -390,12 +393,12 @@ public sealed class CombatKeywordLinesInAGameTests
             return;
         }
 
-        var row = subject.Definition is null ? EmbeddedCardRepository.Shared.GetByName(name)! : null;
-        var card = row is null ? subject.Build(g, ZoneType.Hand) : (Permanent)g.Place(you, name, ZoneType.Hand);
+        var row = subject.Definition is null ? EmbeddedCardRepository.Shared.GetByName(subject.Name)! : null;
+        var card = row is null ? subject.Build(g, ZoneType.Hand) : (Permanent)g.Place(you, subject.Name, ZoneType.Hand);
         // Held outside the hand until it is cast, out of the way of a subject
         // that has its controller discard as it enters.
         var bears = (Permanent)g.Place(you, "Grizzly Bears", ZoneType.Exile);
-        var price = row?.ManaCost;
+        var price = row is null ? null : FaceCast.Front(row).ManaCost;
         if (card.ManaCostValue is { HasX: true } variable)
         {
             g.Script(you).QueueX(1);
@@ -407,7 +410,7 @@ public sealed class CombatKeywordLinesInAGameTests
             g.Script(you).QueueYesNo(false);
         if (row is not null) OtherLines.Answer(g, row, you, Foe(g));
         CombatSubject.AnswerOtherLines(g, card);
-        CombatSubject.SpareForAnother(g, you, name);
+        CombatSubject.SpareForAnother(g, you, subject.Name);
         var arrived = g.Record<Majik.Core.Events.CardMovedEvent>();
         g.Script(you).QueuePriorityAt(StepStateType.PreCombatMain, _ => new PriorityAction.CastSpell(card, []));
         // CR 307.1 — a creature is cast with the stack empty: pass until the
@@ -448,7 +451,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.15b — its damage also has its controller gain that much life.</summary>
     private static async Task Lifelink(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
@@ -467,7 +470,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.19b — damage beyond lethal to its blockers goes to the player it attacks.</summary>
     private static async Task Trample(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         var blockers = Small(g, subject);
@@ -491,14 +494,14 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.2b, 704.5h — any damage it deals to a creature destroys it.</summary>
     private static async Task Deathtouch(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
         var power = card.GetEffectivePower() < 1 ? card.GetEffectivePower() + 3 : card.GetEffectivePower();
         // A creature that "can't be blocked by creatures with power 2 or less" (CR 509.1b) is blocked by one with more power.
         var wallName = subject.Prints("flying") ? "Hover Barrier"
-            : EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?.Contains("can't be blocked by creatures with power", StringComparison.Ordinal) == true
+            : EmbeddedCardRepository.Shared.GetByName(subject.Name)?.OracleText?.Contains("can't be blocked by creatures with power", StringComparison.Ordinal) == true
                 ? "Redwood Treefolk" : "Wall of Stone";
         var toughness = int.Parse(EmbeddedCardRepository.Shared.GetByName(wallName)!.Toughness!, System.Globalization.CultureInfo.InvariantCulture);
         // One Wall when its toughness is more than the damage; else two, with 1 damage for the first.
@@ -524,7 +527,7 @@ public sealed class CombatKeywordLinesInAGameTests
             return;
         }
 
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         var blockers = Small(g, subject);
@@ -564,7 +567,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.4b — it deals combat damage in both combat damage steps.</summary>
     private static async Task DoubleStrike(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using var g = NewGame(subject.Variant);
         var card = subject.Put(g);
         Strengthen(g, card, atLeast: 1);
@@ -587,7 +590,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.111b — it is blocked only by two or more creatures.</summary>
     private static async Task Menace(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         var (first, second) = subject.Prints("flying") ? ("Storm Crow", "Giant Spider") : ("Grizzly Bears", "Hill Giant");
         using (var g = NewGame(subject.Variant))
         {
@@ -627,7 +630,7 @@ public sealed class CombatKeywordLinesInAGameTests
     /// <summary>CR 702.3b — it cannot attack; it blocks.</summary>
     private static async Task Defender(CombatSubject subject)
     {
-        var name = subject.Name;
+        var name = subject.Shown;
         using (var g = NewGame(subject.Variant))
         {
             var card = subject.Put(g, testingDefender: true);
@@ -765,12 +768,12 @@ public sealed class CombatKeywordLinesInAGameTests
 
     /// <summary>Whether the printed card has the keyword on any line (reminder text aside).</summary>
     private static bool Prints(string name, string keyword) =>
-        (EmbeddedCardRepository.Shared.GetByName(name)!.OracleText ?? "").Split('\n')
+        FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(name)!).Text.Split('\n')
             .SelectMany(line => Reminder.Replace(line, "").Split([", ", "; "], StringSplitOptions.None))
             .Any(part => string.Equals(part.Trim(), keyword, StringComparison.OrdinalIgnoreCase));
 
     private static bool CanBlock(string name) =>
-        !(EmbeddedCardRepository.Shared.GetByName(name)!.OracleText ?? "").Contains("can't block", StringComparison.Ordinal);
+        !FaceCast.Front(EmbeddedCardRepository.Shared.GetByName(name)!).Text.Contains("can't block", StringComparison.Ordinal);
 
     /// <summary>Your foe's 1/1 creatures that can block the card: with flying when
     /// it has flying, two when it has menace.</summary>

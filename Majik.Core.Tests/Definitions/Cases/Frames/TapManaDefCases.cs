@@ -18,6 +18,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
             SpendOnly: new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon))),
         new TapManaDef(Seq.Of("{W}", "{B}"), DamageToController: 1),
+        new TapManaDef(Seq.Of("{C}{C}"), SacrificeSelf: true),
         new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
             DoubleOutputIf: new ConditionDef.YouControl(ObjectFilter.Is(CardType.Creature) & ObjectFilter.PowerAtLeast(4))),
         new TapManaDef(Seq.Of("{C}{C}"), new CostDef.Mana("{1}"),
@@ -32,6 +33,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
     private static string Shown(ManaAbility ability) => ability.ExtraCost switch
     {
         { Mana: { } price } => price.ToBraceString() + ":" + ability.ManaGenerated.ToBraceString(),
+        _ when ability.CostSacrificesOnlyItsSource => $"sacrificing: {ability.ManaGenerated.ToBraceString()}",
         { DamageToController: > 0 and var damage } => $"{ability.ManaGenerated.ToBraceString()}, deals {damage} damage",
         _ => ability.ManaGenerated.ToBraceString(),
     };
@@ -44,7 +46,7 @@ internal sealed class TapManaDefCase : FrameCase<TapManaDef>
     // The order of the symbols in one bundle means nothing (CR 106.4): the engine writes them in one order.
     private static string[] Expected(TapManaDef frame) => frame.Set is { } set ? ExpectedOfSet(set) :
         [.. frame.Outputs.Select(output => ManaCost.Parse(output).ToBraceString())
-            .Select(output => frame.Price is { } price ? price.Cost + ":" + output
+            .Select(output => frame.SacrificeSelf ? $"sacrificing: {output}" : frame.Price is { } price ? price.Cost + ":" + output
                 : frame.DamageToController > 0 ? $"{output}, deals {frame.DamageToController} damage" : output)];
 
     // CR 106.7, 106.5: one ability for each colour the set may hold, {C} where the line says "type", and one that adds

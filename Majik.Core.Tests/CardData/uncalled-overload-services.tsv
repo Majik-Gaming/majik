@@ -320,8 +320,6 @@ Goblin Recruiter	ZoneService	Factory:owner/name/args	-	-
 Goblin Ringleader	TriggerManager	Factory:owner/name/args	-	-
 Goblin Wardriver	TriggerManager	Factory:owner/name/args	-	-
 Goblin Welder	ZoneService	Factory:owner/name/args	-	-
-Goldspan Dragon	TriggerManager	Factory:owner/name/args	-	-
-Goldspan Dragon	ZoneService	Factory:owner/name/args	-	-
 Goldvein Hydra	ContinuousEffectsService	Factory:owner/name/args	-	-
 Goldvein Hydra	TriggerManager	Factory:owner/name/args	-	-
 Goldvein Hydra	ZoneService	Factory:owner/name/args	-	-

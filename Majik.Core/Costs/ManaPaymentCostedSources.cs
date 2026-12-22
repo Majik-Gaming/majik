@@ -381,6 +381,13 @@ public sealed partial class ManaPaymentResolver
         if (groups.Length == 0)
             return Count(opening).CanPay(cost) ? [] : null;
 
+        // A yes/no question takes any payment. A source that is sacrificed gives up its other outputs, so try its
+        // larger one first (a Treasure's granted two mana before its printed one): fewer activations reach a payment.
+        if (anyWitness && !manual)
+            groups = [.. groups.Select(group => group.Abilities.Count < 2
+                    || !group.Abilities.All(ability => ability.CostSacrificesOnlyItsSource) ? group
+                : group with { Abilities = [.. group.Abilities.OrderByDescending(ability => ProjectedManaAbility.CountsOf(ability).Total)] })];
+
         var payer = groups[0].Abilities[0].Controller;
         var initial = ManaPaymentState.Start(payer, opening);
         var path = new List<IManaAbility>();
