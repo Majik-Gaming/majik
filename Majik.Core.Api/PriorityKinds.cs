@@ -211,7 +211,8 @@ public static class PriorityKinds
     /// Only a card with another spell than its printed one is read face by face.</summary>
     private static bool AnySpellAtInstantSpeed(ICard card, Player caster) =>
         AtInstantSpeed(card, caster)
-        || (card is Card { AdventureSpec: not null } or Card { MdfcState: not null } || SplitCards.For(card) is not null)
+        || (card is Card { AdventureSpec: not null } or Card { MdfcState: not null } || SplitCards.For(card) is not null
+                || FaceDownCastCost.Of(card) is not null)
             && CastFaces.AnyFaceMeets(card, caster, face => AtInstantSpeed(face, caster));
 
     private static bool OfferedSpellAtInstantSpeed(CastOption option, Player caster)

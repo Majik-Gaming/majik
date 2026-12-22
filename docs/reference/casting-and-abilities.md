@@ -69,8 +69,8 @@ definition of the Adventure layout gets the spec from its second face (`Adventur
 `SpellDef`; the spell program, copies and forks rebind the face. `InsetKind` decides what resolution does: an
 Adventure is exiled and its caster may play it from there (a land front is played, CR 305.9); an Omen is shuffled
 into its owner's library. A countered or fizzled inset goes to the graveyard, and a copy moves no card. A land
-with an inset is cast as that inset from anywhere a permission covers the spell (CR 715.3), and only played as
-itself.
+with an inset is cast as that inset from the hand, or from the top of a library when a permission covers the
+spell (CR 715.3), and only played as itself.
 
 A spell's own timing is judged by `Rules/TimingRules` alone (CR 117.1a), for the card read as the face cast
 (`Card.ReadAsFace`, or the face on the spell): its types, the permissions that cover that spell, and Flash. A face

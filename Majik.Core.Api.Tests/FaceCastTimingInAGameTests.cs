@@ -91,7 +91,7 @@ public sealed class FaceCastTimingInAGameTests
         var context = game.Context(game.Alice);
         var dry = new OfferDryRun(context, game.Services.Effects, game.Alice);
         return CastOptions.Candidates(game.Alice, context)
-            .Where(o => o.Card == card && dry.WhyNotCast(card, o.Alternative, o.Additional) is null).ToArray();
+            .Where(o => o.Card == card && dry.WhyNotCast(card, o.Alternative, o.Additional, o.BackFace == true) is null).ToArray();
     }
 
     private static Task<bool> Cast(TestGame game, Card card, IAlternativeCost? way) =>
@@ -302,5 +302,114 @@ public sealed class FaceCastTimingInAGameTests
         await InsetIs(game, card, castable, $"{filter}");
 
         Options(game, card).Should().NotContain(o => o.Alternative == null, "a land is played, never cast (CR 305.9)");
+    }
+
+    /// <summary>A permission over every spell that is not a creature spell.</summary>
+    private static void PermitNoncreatureSpells(TestGame game)
+    {
+        using var scope = game.Game.EnterScope();
+        FlashGrantRegistry.AddGrant(new object(), card => !card.HasType(CardType.Creature));
+    }
+
+    [Theory]
+    [InlineData(false, 0)]
+    [InlineData(true, 0)]
+    [InlineData(false, 1)]
+    [InlineData(true, 1)]
+    public async Task ARoomsDoor_IsCastOnAnOpponentsTurn_OnlyUnderAPermission(bool permission, int door)
+    {
+        using var game = NewGame();
+        if (permission) PermitNoncreatureSpells(game);
+        var room = Card(game, "Bottomless Pool // Locker Room");
+        BobsUpkeep(game);
+        game.AddMana(game.Alice, "{4}{U}");
+        var id = door == 0 ? CastOptions.SplitLeftId : CastOptions.SplitRightId;
+
+        Options(game, room).Any(o => o.Id == id).Should().Be(permission, "an enchantment spell (CR 709.5)");
+        Offered(game).Should().Be(permission);
+        (await Cast(game, room, new RoomDoorCastCost(room.PrintedDefinition!, door))).Should().Be(permission);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AFusedSorcery_IsCastOnAnOpponentsTurn_OnlyUnderAPermission(bool permission)
+    {
+        using var game = NewGame();
+        if (permission) await TeferiGivesSorceriesFlash(game);
+        var card = Card(game, "Beck // Call");
+        BobsUpkeep(game);
+        game.AddMana(game.Alice, "{4}{G}{U}{W}{U}");
+
+        // The fused spell lists its halves as two modes, both chosen.
+        game.Script(game.Alice).QueueModes(0, 1);
+
+        Options(game, card).Any(o => o.Kind == CastOptions.FuseKind).Should().Be(permission, "CR 702.102c");
+        (await Cast(game, card, new SplitCardCastCost(SplitCards.For(card)!, fused: true))).Should().Be(permission);
+    }
+
+    /// <summary>The back is an artifact spell and the front a creature spell (CR 712.8).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task AModalBackFace_IsCastOnAnOpponentsTurn_UnderAPermissionForThatSpellOnly(bool permission)
+    {
+        using var game = NewGame();
+        if (permission) PermitNoncreatureSpells(game);
+        var card = Card(game, "Birgi, God of Storytelling");
+        BobsUpkeep(game);
+        game.AddMana(game.Alice, "{4}{R}{R}");
+
+        Options(game, card).Select(o => o.BackFace).Should().Equal(permission ? new bool?[] { true } : []);
+        Offered(game).Should().Be(permission);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], MdfcBackFace: true))).Should().Be(permission);
+    }
+
+    private static bool Offered(TestGame game)
+    {
+        using var scope = game.Game.EnterScope();
+        return PriorityKinds.Build(game.Context(game.Alice)).Contains(typeof(CastSpellCommand));
+    }
+
+    /// <summary>CR 708.4: the face-down spell is colorless, its green front is not.</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void TheWindowOffersAFaceDownCast_UnderAPermissionOnlyThatSpellMeets(bool permission)
+    {
+        using var game = NewGame();
+        if (permission)
+        {
+            using var scope = game.Game.EnterScope();
+            FlashGrantRegistry.AddGrant(new object(), card => CardColors.GetColors(card).Count == 0);
+        }
+        var card = (Permanent)Card(game, "Grizzly Bears");
+        var binding = Card(game, "Canyon Lurkers", ZoneType.Exile).Abilities.OfType<FaceDownCastAbility>().Single();
+        card.AddAbility(binding.Definition.CreateAbility(card, game.Alice));
+        BobsUpkeep(game);
+        game.AddMana(game.Alice, "3");
+
+        Options(game, card).Any().Should().Be(permission);
+        Offered(game).Should().Be(permission);
+    }
+
+    /// <summary>CR 305.9: a permission that only the land itself meets lets nothing be cast, and one with a
+    /// price of its own is not offered for the inset.</summary>
+    [Theory]
+    [InlineData(TopPlayFilter.Any, false, true)]
+    [InlineData(TopPlayFilter.Colorless, false, false)]
+    [InlineData(TopPlayFilter.Any, true, false)]
+    public void TheWindowOffersALandsInsetFromTheLibrary_ExactlyWhenItIsOffered(TopPlayFilter filter, bool ownPrice, bool offered)
+    {
+        using var game = NewGame(library: []);
+        var card = Give(game, Adventurer(frontType: CardType.Land, frontCost: ""), ZoneType.Library);
+        using (game.Game.EnterScope())
+            LibraryTopPlayPermissions.AddGrant(new object(), game.Alice, filter,
+                topCastAltCostFactory: ownPrice ? () => new PayLifeEqualToManaValueAlternativeCost() : null);
+        game.SetTurn(game.Alice);
+        game.AddMana(game.Alice, "1G");
+
+        Options(game, card).Any().Should().Be(offered);
+        Offered(game).Should().Be(offered);
     }
 }

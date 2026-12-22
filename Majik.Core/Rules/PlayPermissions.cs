@@ -116,11 +116,12 @@ public static class PlayPermissions
 
     private static IEnumerable<PermittedCast> FromLibraryTop(Player player, bool onTheirTurn, bool asCast)
     {
-        if (TopOfLibrary(player) is not { } top || !CanBeSpell(top)) yield break;
+        if (TopOfLibrary(player) is not { } top || !CanBeSpellForItsOwnCosts(top)) yield break;
         var covering = Holding(player, ZoneType.Library, onTheirTurn)
             .Where(g => asCast
                 ? g.Permission.AllowsSpell(top, player)
-                : CastFaces.AnyFaceMeets(top, player, face => g.Permission.AllowsSpell(face, player)))
+                // CR 305.9 — the land itself is no spell a permission could cover.
+                : CastFaces.AnyFaceMeets(top, player, face => !IsLand(face) && g.Permission.AllowsSpell(face, player)))
             .ToList();
         // The player chooses which permission to cast under (CR 601.2b).
         if (covering.Any(g => g.Permission.InsteadOfManaCost is null && !g.Permission.GrantsCastHaste))
@@ -132,7 +133,9 @@ public static class PlayPermissions
             yield return new PermittedCast(top, ZoneType.Library, TopWayId + TopHasteWaySuffix, Cost: null)
             { GrantsCastHaste = true };
         }
-        if (covering.Select(g => g.Permission.InsteadOfManaCost).FirstOrDefault(c => c is not null) is { } instead)
+        // A price of the permission's own is offered for the front face only.
+        if (CanBeSpell(top)
+            && covering.Select(g => g.Permission.InsteadOfManaCost).FirstOrDefault(c => c is not null) is { } instead)
         {
             yield return new PermittedCast(top, ZoneType.Library, TopInsteadWayId, instead());
         }
@@ -221,10 +224,12 @@ public static class PlayPermissions
 
     private static bool IsLand(ICard card) => CurrentTypes.HasType(card, CardType.Land);
 
-    // CR 305.9 — a land is never cast as itself, but it is cast face down (CR 708.4) or as its inset
-    // (CR 715.3). Which permission covers that spell is the dry run's question (CR 601.3e).
-    private static bool CanBeSpell(ICard card) =>
-        !IsLand(card) || FaceDownCastCost.Of(card) is not null || card is Card { AdventureSpec: not null };
+    // CR 305.9 — a land is never cast as itself, but it is cast face down (CR 708.4).
+    private static bool CanBeSpell(ICard card) => !IsLand(card) || FaceDownCastCost.Of(card) is not null;
+
+    // CR 715.3 — a permission that names no price also casts a land's inset, for the inset's cost.
+    private static bool CanBeSpellForItsOwnCosts(ICard card) =>
+        CanBeSpell(card) || card is Card { AdventureSpec: not null };
 
     private sealed class PrintedPermissionUse : IGraveyardCastGate
     {
