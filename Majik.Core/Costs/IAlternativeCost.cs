@@ -65,6 +65,12 @@ public interface IAlternativeCost
     /// every pre-existing alt-cost type still returns null).
     /// </summary>
     ZoneType? PostResolutionZone => null;
+
+    /// <summary>The cost a permission charges for this cast: itself, or for a
+    /// face cast made under a priced permission (CR 709.3, 715.3a) that
+    /// permission's price. Ask this, not the cost's own type, for what kind of
+    /// permission is paid.</summary>
+    IAlternativeCost PermissionCost => this;
 }
 
 /// <summary>

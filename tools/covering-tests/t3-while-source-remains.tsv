@@ -1,0 +1,4 @@
+Majik.Core/Definitions/Effects/LoseAllAbilities.cs	Majik.Core.Api.Tests	class	Families.WhileSourceRemainsInAGameTests	-	Project item 350776190: conditional loss and restriction (CR 611.2b)
+Majik.Core/Definitions/Effects/RestrictCombat.cs	Majik.Core.Api.Tests	class	Families.WhileSourceRemainsInAGameTests	-	Project item 350776190: conditional loss and restriction (CR 611.2b)
+Majik.Core/Effects/RuleEffects.cs	Majik.Core.Api.Tests	class	Families.WhileSourceRemainsInAGameTests	-	Project item 350776190: conditional loss and restriction (CR 611.2b)
+Majik.Core/Effects/AbilityEffects.cs	Majik.Core.Api.Tests	class	Families.WhileSourceRemainsInAGameTests	-	Project item 350776190: conditional loss and restriction (CR 611.2b)

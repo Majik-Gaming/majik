@@ -1152,6 +1152,10 @@ public partial class Card : ICard
     /// </summary>
     public Majik.Core.CardData.FlashbackDescriptor? PrintedFlashback { get; private set; }
 
+    /// <summary>CR 702.180a — the card's printed harmonize cost; null for a
+    /// card without harmonize.</summary>
+    public Majik.Core.ValueObjects.ManaCost? PrintedHarmonize { get; internal set; }
+
     /// <summary>
     /// CR 601.3, 118.8 — the cost of the printed "You may cast this card from
     /// your graveyard by … in addition to paying its other costs", worded as an
@@ -1486,6 +1490,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = itsManaCost;
         RuntimeExileCastSpendAsAnyColor = spendAsAnyColor;
         RuntimeExileCastIsMadness = isMadness;
+        RuntimeExileCastNotAsInset = false;
     }
 
     /// <summary>
@@ -1510,8 +1515,25 @@ public partial class Card : ICard
             RuntimeExileCastAllowedCaster = allowedCaster,
             RuntimeExileCastCost = itsOwn,
             RuntimeExileCastChargesItsManaCost = true,
+            RuntimeExileCastNotAsInset = true,
             RuntimeExileLandPlayAllowedPlayer = isLand ? allowedCaster : null,
         };
+    }
+
+    /// <summary>CR 715.3d — the permission is the one an Adventure's own exile
+    /// gives: the card can't be cast as that Adventure under it.</summary>
+    internal bool RuntimeExileCastNotAsInset
+    {
+        get => _object?.Permissions?.RuntimeExileCastNotAsInset ?? false;
+        private set => PermissionWrite.RuntimeExileCastNotAsInset = value;
+    }
+
+    /// <summary>CR 712.8a — the object standing in for a double-faced card while
+    /// its back face is cast or played is that card: the permissions to cast it
+    /// are its too.</summary>
+    internal void TakePermissionsOf(Card card)
+    {
+        if (card._object?.Permissions is { } permissions) CurrentObject.Permissions = permissions.Copy();
     }
 
     /// <summary>Clear any runtime exile-cast grant on this card.</summary>
@@ -1522,6 +1544,7 @@ public partial class Card : ICard
         RuntimeExileCastChargesItsManaCost = false;
         RuntimeExileCastSpendAsAnyColor = false;
         RuntimeExileCastIsMadness = false;
+        RuntimeExileCastNotAsInset = false;
     }
 
     /// <summary>
@@ -1640,11 +1663,15 @@ public partial class Card : ICard
     {
         if (allowedCaster == null) throw new ArgumentNullException(nameof(allowedCaster));
         RuntimeGraveyardNonOwnerCastAllowedCaster = allowedCaster;
-        RuntimeGraveyardNonOwnerCastCost = anyTypeMana
-            ? ValueObjects.ManaCost.Parse("{" + ManaCostValue.TotalValue + "}")
-            : ManaCostValue;
         RuntimeGraveyardNonOwnerCastAnyTypeMana = anyTypeMana;
+        RuntimeGraveyardNonOwnerCastCost = NonOwnerGraveyardCastPrice();
     }
+
+    /// <summary>What a non-owner graveyard cast charges for the card as it reads now: its mana cost, or with mana of
+    /// any type that much generic mana (CR 609.4b).</summary>
+    internal ValueObjects.ManaCost NonOwnerGraveyardCastPrice() => RuntimeGraveyardNonOwnerCastAnyTypeMana
+        ? ValueObjects.ManaCost.Parse("{" + ManaCostValue.TotalValue + "}")
+        : ManaCostValue;
 
     /// <summary>Clear any runtime non-owner graveyard-cast grant on this card.</summary>
     public void ClearRuntimeGraveyardNonOwnerCast()
@@ -2919,6 +2946,7 @@ public partial class Card : ICard
         // printed costs
         PrintedFlashback = src.PrintedFlashback;        // printed flashback (CR 702.34a)
         PrintedSuspend = src.PrintedSuspend;            // printed suspend (CR 702.62a)
+        PrintedHarmonize = src.PrintedHarmonize;        // printed harmonize (CR 702.180a)
         PrintedOffspring = src.PrintedOffspring;
         PrintedKickerCost = src.PrintedKickerCost;      // printed kicker (CR 702.33a)
         DefaultChosenColor = src.DefaultChosenColor;

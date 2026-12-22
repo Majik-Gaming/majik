@@ -2,6 +2,7 @@ using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
 using Majik.Core.Players;
+using Majik.Core.Rules;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
@@ -43,17 +44,20 @@ public sealed class RuntimeExileCastAltCostProbe : IAlternativeCostProbe
         // from the Exile zone). If it has moved out, the grant is stale; let
         // ExileCastAlternativeCost.CanCastFor reject in that case rather than
         // re-checking the zone here, but skip emission when the cost isn't set.
-        var cost = concrete.RuntimeExileCastCost;
-        if (cost is null) yield break;
-
         // Caster gate matches ExileCastAlternativeCost.CanCastFor — the grant
         // nominates exactly one player (typically NOT the owner: Ragavan
         // exiles the opponent's card and lets the Ragavan controller cast it).
         // Pre-filter for efficiency; the bot also double-checks via CanCastFor
         // before bidding.
-        if (!ReferenceEquals(concrete.RuntimeExileCastAllowedCaster, caster)) yield break;
-
-        var way = new ExileCastAlternativeCost($"Cast {concrete.Name} from exile ({cost})", cost);
+        // The price is the permission's for the card's own spell (a split card's
+        // left half, CR 709.3), as PlayPermissions reads it for the judge.
+        var face = CastFaces.For(concrete, null);
+        IAlternativeCost way;
+        using (face is null ? null : concrete.ReadAsFace(face))
+        {
+            if (PlayPermissions.ExileWay(concrete, caster)?.Cost is not { } price) yield break;
+            way = price;
+        }
 
         // CR 118.6 — the engine refuses it, so it is not a bid.
         if (UnpayableCost.Applies(concrete, way)) yield break;

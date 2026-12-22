@@ -34,7 +34,17 @@ namespace Majik.Core.Costs;
 public sealed class AdventureAlternativeCost : IFaceCastCost
 {
     public string Description => $"{Kind} {AlternativeManaCost}";
-    public ManaCost AlternativeManaCost => WithoutPayingManaCost ? ManaCost.Zero : _adventureCost;
+    public ManaCost AlternativeManaCost => Permission?.AlternativeManaCost
+        ?? (WithoutPayingManaCost ? ManaCost.Zero : _adventureCost);
+
+    /// <summary>The priced permission the inset is cast under (CR 601.3, 715.3a), at
+    /// its price for the inset; null for a cast from the hand or one that names
+    /// no price.</summary>
+    internal IAlternativeCost? Permission { get; init; }
+
+    IAlternativeCost IAlternativeCost.PermissionCost => Permission ?? this;
+    bool IFaceCastCost.UsesFaceManaCost => Permission is null && !WithoutPayingManaCost;
+    public bool ChargesItsManaCost(ICard card) => Permission?.ChargesItsManaCost(card) ?? false;
     private readonly ManaCost _adventureCost;
 
     /// <summary>The adventure as an effect casts it without paying its mana
@@ -96,7 +106,8 @@ public sealed class AdventureAlternativeCost : IFaceCastCost
     // CR 715.3 — an adventure is cast from any zone its card may be cast from;
     // which zone is CastFrom's question (CR 601.3), not the cost's.
     public bool CanCastFor(ICard card, Player caster) =>
-        ConditionsHold(card, caster) && ReferenceEquals(card.Owner, caster);
+        ConditionsHold(card, caster)
+        && (Permission?.CanCastFor(card, caster) ?? ReferenceEquals(card.Owner, caster));
 
     // CR 608.2g, 715.3 — an effect's permission can name another player's adventurer card.
     public bool ConditionsHold(ICard card, Player caster) =>

@@ -62,7 +62,7 @@ internal static class CastCosts
         }
 
         // CR 118.8 — the card's own "cast from your graveyard by …".
-        if (alternative is GraveyardCastAlternativeCost { PaysPrintedCost: true }
+        if (alternative?.PermissionCost is GraveyardCastAlternativeCost { PaysPrintedCost: true }
             && card is Card { PrintedGraveyardCastCost: { } clause }
             && AdditionalCostSentence.Parse(clause, caster.Game?.Services.EventBus) is { } printedCosts)
         {
@@ -101,9 +101,9 @@ internal static class CastCosts
         return null;
     }
 
-    /// <summary>CR 702.34a / 702.138a — whether <paramref name="alternative"/>
-    /// is the card's own flashback or escape, printed or given to it, for a card
-    /// in its caster's graveyard.</summary>
+    /// <summary>CR 702.34a / 702.138a / 702.180a — whether <paramref name="alternative"/>
+    /// is the card's own flashback, escape or harmonize, printed or given to it,
+    /// for a card in its caster's graveyard.</summary>
     public static bool IsOwnGraveyardWay(ICard card, Player caster, IAlternativeCost? alternative)
     {
         if (card is not Card concrete || !caster.Zones.Graveyard.GetCards().Any(c => ReferenceEquals(c, card)))
@@ -115,6 +115,8 @@ internal static class CastCosts
             FlashbackAlternativeCost flashback =>
                 flashback.AlternativeManaCost.Equals(PrintedCastCosts.Flashback(concrete)?.ManaCost)
                 || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost),
+            HarmonizeAlternativeCost harmonize =>
+                harmonize.AlternativeManaCost.Equals(PrintedCastCosts.Harmonize(concrete)),
             EscapeAlternativeCost escape => PrintedCastCosts.Escapes(concrete).Any(e =>
                 e.Cost.ExileFromGraveyardCount == escape.ExileFromGraveyardCount
                 && e.Cost.AlternativeManaCost.Equals(escape.AlternativeManaCost)),
@@ -158,10 +160,12 @@ internal static class CastCosts
             return true;
         }
 
-        if (card is not Card concrete) return false;
+        // A face priced by a permission is that permission's cost alone.
+        if (card is not Card concrete || !ReferenceEquals(proposed.PermissionCost, proposed)) return false;
         return proposed switch
         {
-            FlashbackAlternativeCost or EscapeAlternativeCost => IsOwnGraveyardWay(card, caster, proposed),
+            FlashbackAlternativeCost or EscapeAlternativeCost or HarmonizeAlternativeCost
+                => IsOwnGraveyardWay(card, caster, proposed),
             // CR 709.3 / 702.102a — a half of the split card, or both with
             // fuse, which is a cast from the hand.
             RoomDoorCastCost door => !door.WithoutPayingManaCost && door.ConditionsHold(card, caster),
@@ -201,7 +205,8 @@ internal static class CastCosts
     internal static bool IsPermissionPrice(IAlternativeCost proposed, CastProposal proposal, GameContext game) =>
         !proposal.WhileResolving
         && PlayPermissions.Casts(proposal.Caster, game.AllPlayers, game.ActivePlayer, game.TurnNumber, asCast: true)
-            .Any(way => ReferenceEquals(way.Card, proposal.Card) && way.Cost is { } price && SamePrice(price, proposed));
+            .Any(way => ReferenceEquals(way.Card, proposal.Card) && way.Cost is { } price
+                && SamePrice(price, proposed.PermissionCost));
 
     // CR 118.8 — the optional additional costs a player may announce.
     private static bool IsOptionalCostOf(IAdditionalCost cost, ICard card, Player caster, IAlternativeCost? alternative) => cost switch
@@ -218,6 +223,9 @@ internal static class CastCosts
         // CR 702.51a / 702.126a
         ConvokeAdditionalCost convoke => ReferenceEquals(convoke.Source, card) && HasPaymentKeyword(card, caster, "Convoke"),
         ImproviseAdditionalCost improvise => ReferenceEquals(improvise.Source, card) && HasPaymentKeyword(card, caster, "Improvise"),
+        // CR 702.180b — the one creature of a harmonize cast, the caster's own.
+        HarmonizeTapCost tap => ReferenceEquals(tap.Source, card)
+            && alternative is HarmonizeAlternativeCost && tap.CanPay(caster),
         _ => false,
     };
 

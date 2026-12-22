@@ -245,7 +245,7 @@ public static class Payment
         if (cost.Spell is { } spell && cost.Alternative is { } alternative)
         {
             ApplyNomination(alternative, cost.Parts.Length + cost.Additional.Length);
-            alternative.PayAtCast(spell, payer);
+            alternative.PermissionCost.PayAtCast(spell, payer);
             RememberObjects(alternative, cost.Parts.Length + cost.Additional.Length);
             yield return true;
         }
@@ -789,7 +789,7 @@ public static class Payment
             && !TotalCostPayments.Rests(cost.Mana, cost.PaidAnotherWay).Contains(cost.ManaToPay))
             return "The selected creatures can no longer pay the chosen mana (CR 702.51a).";
         if (cost.Spell is { } spell && cost.Alternative is { } alternative
-            && (paying || !ObjectPayment.ConsumesObjects(alternative)) && !alternative.CanPayAtCast(spell, payer))
+            && (paying || !ObjectPayment.ConsumesObjects(alternative)) && !alternative.PermissionCost.CanPayAtCast(spell, payer))
             return $"Cannot cast {spell.Name}: {alternative.Description} can no longer be paid (CR 601.2h).";
         foreach (var component in cost.Additional)
         {

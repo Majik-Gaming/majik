@@ -85,7 +85,7 @@ public sealed class GateBotIsTheClientBotTests
             "Emeria's Call // Emeria, Shattered Skyclave", "Fire // Ice", "Wear // Tear",
             "Force of Negation", "Think Twice", "Opt",
             "Solitude", "Bonecrusher Giant", "Force of Vigor", "Llanowar Elves", "Skewer the Critics",
-            "Rift Bolt", "Cling to Dust",
+            "Rift Bolt", "Cling to Dust", "Wild Ride",
             // CR 118.9 — a printed alternative cost (sacrifice two of the three Mountains).
             "Fireblast",
             // CR 702.37 — holds the Morph binding below.
@@ -108,7 +108,7 @@ public sealed class GateBotIsTheClientBotTests
         foreach (var n in lands) facade.Place(self, Take(n), ZoneType.Battlefield);
         foreach (var n in theirs)
             facade.Place(facade.Bob, facade.Bob.Zones.Library.GetCards().First(c => c.Name == n), ZoneType.Battlefield);
-        foreach (var n in names.Where(n => n is not ("Think Twice" or "Opt" or "Cling to Dust"))) facade.Place(self, Take(n), ZoneType.Hand);
+        foreach (var n in names.Where(n => n is not ("Think Twice" or "Opt" or "Cling to Dust" or "Wild Ride"))) facade.Place(self, Take(n), ZoneType.Hand);
         // CR 702.37c — every card that prints Morph is still refused (#5981), so a
         // supported creature holds the binding.
         var bears = (Card)self.Zones.Hand.GetCards().Single(c => c.Name == "Grizzly Bears");
@@ -118,6 +118,8 @@ public sealed class GateBotIsTheClientBotTests
         // cards there to exile (Think Twice and four Wastes).
         facade.Place(self, Take("Cling to Dust"), ZoneType.Graveyard);
         for (var i = 0; i < 4; i++) facade.Place(self, Take("Wastes"), ZoneType.Graveyard);
+        // CR 702.180a — harmonize from the graveyard.
+        facade.Place(self, Take("Wild Ride"), ZoneType.Graveyard);
         var opt = (Card)Take("Opt");
         facade.Place(self, opt, ZoneType.Exile);
         opt.GrantRuntimeExileCast(self, PermittedCastPrice.ItsManaCost);
@@ -159,6 +161,7 @@ public sealed class GateBotIsTheClientBotTests
                 { AlternativeCost: PayLifeEqualToManaValueAlternativeCost } => "FromLibraryTop",
                 { AlternativeCost: FlashbackAlternativeCost } => "Flashback",
                 { AlternativeCost: EscapeAlternativeCost } => "Escape",
+                { AlternativeCost: HarmonizeAlternativeCost } => "Harmonize",
                 { AlternativeCost: Majik.Core.Costs.PrintedAlternativeCost } => "Alternative",
                 { AlternativeCost: Majik.Core.Costs.FaceDownCastCost } => "Morph",
                 { AlternativeCost: PitchAlternativeCost } => "Pitch",

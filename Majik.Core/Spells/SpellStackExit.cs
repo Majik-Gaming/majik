@@ -14,6 +14,9 @@ public enum StackExitKind
     /// <summary>Every target was illegal on resolution, so it did not resolve
     /// (CR 608.2b).</summary>
     Fizzled,
+    /// <summary>A spell or ability returned it to its owner's hand; it was not
+    /// countered.</summary>
+    Returned,
 }
 
 /// <summary>
@@ -47,6 +50,19 @@ public static class SpellStackExit
             if (s.WasCastFromHand && HasRebound(s.Card)) return ZoneType.Exile;
         }
         return intended;
+    }
+
+    /// <summary>
+    /// Return <paramref name="spell"/> to its owner's hand if it is still on
+    /// the stack (CR 608.2b). Not a counter, so "can't be countered" doesn't
+    /// stop it, and the other entries keep their places (#4120). A copy ceases
+    /// to exist; a flashback or harmonize spell is exiled instead.
+    /// </summary>
+    public static void Return(Majik.Core.Stack.Stack? stack, ISpell spell)
+    {
+        if (stack is null || !stack.GetAll().Contains(spell)) return;
+        stack.Remove(spell);
+        Leave(stack, spell, StackExitKind.Returned, ZoneType.Hand);
     }
 
     /// <summary>

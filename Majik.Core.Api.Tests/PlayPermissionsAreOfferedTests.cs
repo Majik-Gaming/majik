@@ -54,6 +54,7 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeExileCastChargesItsManaCost"] = "whether that cost is the card's mana cost (CR 118.6)",
         ["RuntimeExileCastSpendAsAnyColor"] = "how that cost may be paid",
         ["RuntimeExileCastIsMadness"] = "what kind of exile cast it is",
+        ["RuntimeExileCastNotAsInset"] = "a limit on that exile cast: an Adventure's own exile (CR 715.3d)",
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",
         ["RuntimeGraveyardNonOwnerCastAnyTypeMana"] = "how that cost may be paid",
         ["RuntimeFlashbackChargesItsManaCost"] = "whether that flashback cost is the card's mana cost (CR 118.6)",
@@ -122,7 +123,7 @@ public class PlayPermissionsAreOfferedTests
     [
         typeof(FlashbackAlternativeCost), typeof(EscapeAlternativeCost), typeof(GraveyardCastAlternativeCost),
         typeof(GraveyardNonOwnerCastAlternativeCost), typeof(ExileCastAlternativeCost),
-        typeof(PayLifeEqualToManaValueAlternativeCost),
+        typeof(PayLifeEqualToManaValueAlternativeCost), typeof(HarmonizeAlternativeCost),
     ];
 
     private static readonly Dictionary<Type, string> NotACastFromAnotherZoneAtPriority = new[]
@@ -177,6 +178,14 @@ public class PlayPermissionsAreOfferedTests
         game.Place(game.Alice, "Bolas's Citadel");
         game.Place(game.Alice, "Mind Stone", ZoneType.Library);
         offered.AddRange(PriorityLegalActions.BuildWithOptions(game.Context(game.Alice)).CastOptions
+            .Select(o => o.Alternative?.GetType()));
+
+        // CR 702.180a: harmonize is the card's own permission to be cast from the graveyard.
+        using var graveyard = new TestGame();
+        graveyard.Place(graveyard.Alice, "Wild Ride", ZoneType.Graveyard);
+        graveyard.Place(graveyard.Alice, "Hill Giant");
+        graveyard.AddMana(graveyard.Alice, "{R}{R}{R}{R}{R}{R}");
+        offered.AddRange(PriorityLegalActions.BuildWithOptions(graveyard.Context(graveyard.Alice)).CastOptions
             .Select(o => o.Alternative?.GetType()));
 
         offered.OfType<Type>().Distinct().Should().BeEquivalentTo(OfferedFromOutsideTheHand);

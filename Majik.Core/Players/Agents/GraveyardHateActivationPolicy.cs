@@ -69,7 +69,7 @@ public static class GraveyardHateActivationPolicy
     {
         if (card is Card c)
         {
-            if (c.PrintedFlashback is not null || c.RuntimeFlashbackCost is not null) return true;
+            if (c.PrintedFlashback is not null || c.RuntimeFlashbackCost is not null || c.PrintedHarmonize is not null) return true;
             if (c.RuntimeGraveyardCastCost is not null || c.RuntimeGraveyardNonOwnerCastAllowedCaster is not null) return true;
             if (EscapeAltCostProbe.DefaultLookup(card) is not null) return true;
             foreach (var ability in c.Abilities)

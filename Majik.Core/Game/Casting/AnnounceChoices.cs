@@ -78,10 +78,21 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
         await AlternativeCostChoice.ChooseAsync(alternative, caster, card, agent, ctx, reask, ct)
             .ConfigureAwait(false);
 
+        // CR 601.2b, 702.180b — whether a creature is tapped for harmonize, before X.
+        if (alternative is HarmonizeAlternativeCost && !additional.Exists(c => c is HarmonizeTapCost)
+            && await HarmonizeChoice.ChooseAsync(proposal with { Additional = additional.ToImmutableList() }, context, ct)
+                .ConfigureAwait(false) is { } tap)
+        {
+            additional.Add(tap);
+        }
+
+        // What limits X reads the other costs announced (CR 601.2f).
+        var inProgress = context.Stack.FindCast(card);
+        if (inProgress is not null) inProgress.Additional = [.. additional];
         var x = proposal.FixedX
             ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, ct);
 
-        if (context.Stack.FindCast(card) is { } inProgress)
+        if (inProgress is not null)
         {
             inProgress.AnnouncedManaValue = Rules.SpellManaValue.With(card, x ?? 0);
             // CR 202.3e, 903.3e: a live effect may already have read this commander on the stack.

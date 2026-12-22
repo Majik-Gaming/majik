@@ -113,6 +113,8 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             return new(proposal, $"Cannot cast {proposal.Card.Name}: no payable cost option (CR 601.2b).");
         }
         if (CanPayBeforeAnnouncement(proposal, context, proposal.Total!)) return proposal;
+        // CR 702.180b — else with one creature tapped.
+        if (HarmonizeChoice.FirstPayable(proposal, context) is { } tapped) return tapped;
         return new(proposal,
             $"Cannot cast {proposal.Card.Name}: its total cost {proposal.Total!.Mana.ToBraceString()} cannot be paid (CR 601.2g-h).");
     }
