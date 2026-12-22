@@ -78,6 +78,7 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
                 PrintedToughness = except.PowerToughness?.Toughness.ToString() ?? p.PrintedToughness,
                 PrintedColors = except.Colors is null ? p.PrintedColors : new(v.Colors.Order()),
                 TypeLine = except.AddTypes is null && except.SetTypeLine is null && except.AddSubtypes is null && except.RemoveSupertypes is null
+                    && except.AddSupertypes is null
                     ? p.TypeLine : TypeWords(v),
             };
             // CR 707.9d: the fixed size replaces the defining ability in the copy's face as well as in the layer values.

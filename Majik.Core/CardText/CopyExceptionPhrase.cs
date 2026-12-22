@@ -1,0 +1,116 @@
+using System.Globalization;
+using System.Text.RegularExpressions;
+using Majik.Core.Abilities;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+
+namespace Majik.Core.CardText;
+
+/// <summary>
+/// CR 707.9 — the one reader and writer of the words after "except" in a copy instruction, without the final period.
+/// It knows three clauses, joined as a printed list: "its name is [the card's own name]", "it's legendary in addition to
+/// its other types", and "it's a N/N [subtypes] [card types] (with [keyword]) in addition to its other types". Anything
+/// else (a quoted ability, "this ability", a colour, a counter) refuses the whole phrase: it is never dropped.
+/// </summary>
+internal static partial class CopyExceptionPhrase
+{
+    private const string NameIs = "its name is ";
+    private const string Legendary = "it's legendary in addition to its other types";
+    private const string Addition = " in addition to its other types";
+
+    [GeneratedRegex(@"\Ait's an? (?<power>0|[1-9][0-9]?)/(?<toughness>0|[1-9][0-9]?) (?<subtypes>(?:[A-Z][a-z]+ )+)"
+        + "(?<types>(?:(?:artifact|creature|enchantment|land) )*(?:artifact|creature|enchantment|land))"
+        + @"(?: with (?<keyword>[a-z]+(?: strike)?))?" + Addition + @"\z", RegexOptions.CultureInvariant)]
+    private static partial Regex Body();
+
+    /// <summary>The exceptions <paramref name="words"/> state on the card <paramref name="ownName"/>, or null.</summary>
+    internal static CopyExceptionsDef? Read(string words, string ownName)
+    {
+        var rest = words;
+        var name = Take(ref rest, NameIs + ownName) ? ownName : null;
+        var legendary = Take(ref rest, Legendary);
+        (int, int)? size = null;
+        Seq<CardType> types = default;
+        Seq<CardSubtype> subtypes = default;
+        Seq<string> keywords = default;
+        if (Body().Match(rest) is { Success: true } body)
+        {
+            var named = body.Groups["subtypes"].Value.Split(' ', StringSplitOptions.RemoveEmptyEntries);
+            if (!named.All(word => Enum.TryParse<CardSubtype>(word, out _))) return null;
+            subtypes = new(named.Select(Enum.Parse<CardSubtype>));
+            types = new(body.Groups["types"].Value.Split(' ').Select(word => Enum.Parse<CardType>(word, ignoreCase: true)));
+            size = (int.Parse(body.Groups["power"].Value, CultureInfo.InvariantCulture),
+                int.Parse(body.Groups["toughness"].Value, CultureInfo.InvariantCulture));
+            if (body.Groups["keyword"] is { Success: true } keyword) keywords = Seq.Of(SliceInfo.Sentence(keyword.Value));
+        }
+
+        if (name is null && !legendary && size is null) return null;
+        var read = new CopyExceptionsDef(name, size, types, subtypes,
+            legendary ? Seq.Of(CardSupertype.Legendary) : default, AddKeywords: keywords);
+        // Every word is consumed exactly when writing what was read gives the words back.
+        return Write(read, ownName) == words ? read : null;
+    }
+
+    /// <summary>The words that state <paramref name="except"/> on the card <paramref name="ownName"/>, or null when it has
+    /// none here.</summary>
+    internal static string? Write(CopyExceptionsDef except, string ownName)
+    {
+        if (except.RemoveSupertypes.Count > 0 || except.Name is not null && except.Name != ownName) return null;
+        if (except.AddSupertypes.Count > 0 && except.AddSupertypes != Seq.Of(CardSupertype.Legendary)) return null;
+
+        var clauses = new List<string>(3);
+        if (except.Name is not null) clauses.Add(NameIs + except.Name);
+        if (except.AddSupertypes.Count > 0) clauses.Add(Legendary);
+        if (except.PowerToughness is not null || except.AddTypes.Count > 0 || except.AddSubtypes.Count > 0
+            || except.AddKeywords.Count > 0)
+        {
+            if (BodyWords(except) is not { } body) return null;
+            clauses.Add(body);
+        }
+
+        return clauses.Count switch
+        {
+            1 => clauses[0],
+            2 => $"{clauses[0]} and {clauses[1]}",
+            _ => $"{clauses[0]}, {clauses[1]}, and {clauses[2]}",
+        };
+    }
+
+    private static string? BodyWords(CopyExceptionsDef except)
+    {
+        if (except.PowerToughness is not var (power, toughness) || except.AddTypes.Count == 0 || except.AddSubtypes.Count == 0
+            || except.AddKeywords.Count > 1) return null;
+        var with = "";
+        if (except.AddKeywords.Count == 1)
+        {
+            var keyword = SliceInfo.Lower(except.AddKeywords[0]);
+            // The copy gets the keyword marker alone, so only a keyword that works from its marker is one it can be given.
+            if (!GrantedKeywordFamily.IsPlain(keyword) || SliceInfo.Sentence(keyword) != except.AddKeywords[0]
+                || !GrantedAbility.WorksFromItsMarker(except.AddKeywords[0])) return null;
+            with = $" with {keyword}";
+        }
+
+        var article = power is 8 or 11 or 18 ? "an" : "a";
+        var subtypes = string.Join(' ', except.AddSubtypes);
+        var types = string.Join(' ', except.AddTypes.Select(type => type.ToString().ToLowerInvariant()));
+        return string.Create(CultureInfo.InvariantCulture,
+            $"it's {article} {power}/{toughness} {subtypes} {types}{with}{Addition}");
+    }
+
+    // The clause at the start of what is left, with the list punctuation after it.
+    private static bool Take(ref string rest, string clause)
+    {
+        if (!rest.StartsWith(clause, StringComparison.Ordinal)) return false;
+        rest = rest[clause.Length..];
+        foreach (var separator in (ReadOnlySpan<string>)[", and ", " and ", ", "])
+        {
+            if (!rest.StartsWith(separator, StringComparison.Ordinal)) continue;
+            rest = rest[separator.Length..];
+            break;
+        }
+
+        return true;
+    }
+}
