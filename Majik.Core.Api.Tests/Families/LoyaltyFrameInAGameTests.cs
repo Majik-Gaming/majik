@@ -26,6 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// read from their printed words: what is paid and when, when it may be activated and by whom, and what survives a
 /// copy, a counter and a fork (CR 606, 306.5, 122).
 /// </summary>
+[Trait("Category", "Guard")]
 public sealed class LoyaltyFrameInAGameTests
 {
     private const string Walker = "Frame Walker";
