@@ -104,6 +104,35 @@ public sealed class PayableSourceListInAGameTests(ITestOutputHelper output)
         board.Alice.ManaPool.Counts.Total.Should().Be(0);
     }
 
+    // CR 613.1f: each Treasure makes one mana or, by the Dragon's grant, two.
+    // The filter a Treasure can feed is listed, and naming the two pays.
+    [Fact]
+    public async Task WithTreasuresThatMakeOneOrTwoMana_TheFilterTheyFeedIsListedAndPays()
+    {
+        using var game = new TestGame();
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        var treasures = Enumerable.Range(0, 5)
+            .Select(_ => (Permanent)TokenFactory.CreateTreasure(game.Alice, game.Services.Zones)).ToList();
+        game.Place(game.Alice, "Goldspan Dragon");
+        foreach (var name in new[] { "Dimir Signet", "Island", "Temple of the False God" }) game.Place(game.Alice, name);
+        var thicket = (Permanent)game.Place(game.Alice, "Fire-Lit Thicket");
+        var shock = game.Place(game.Alice, "Shock", ZoneType.Hand);
+        (ManaPaymentOptions Options, long States) opened = (null!, long.MaxValue);
+        game.Script(game.Alice).QueueMana(request =>
+        {
+            opened = Opened(request);
+            return request.AnswerFrom([treasures[0], thicket]);
+        });
+
+        (await game.CastAsync(game.Alice, shock, game.Bob)).Should().BeTrue();
+
+        opened.States.Should().BeLessThan(1_000);
+        opened.Options.Sources.Select(s => s.Source).Should().BeEquivalentTo<ICard>([.. treasures, thicket]);
+        treasures[0].Zone.Should().NotBe(ZoneType.Battlefield);
+        thicket.IsTapped.Should().BeTrue();
+        treasures.Skip(1).Should().OnlyContain(t => t.Zone == ZoneType.Battlefield);
+    }
+
     // A program that will not pay backs out without the list being built.
     [Fact]
     public async Task AProgramsEmptyAnswer_GivesThePromptsReason_WithoutItsList()
