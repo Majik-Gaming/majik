@@ -10,7 +10,7 @@ Thanks for your interest. This repo holds the C# / .NET 10 rules engine, bot and
 
 ## Development setup
 
-Needs the .NET SDK pinned in `global.json`. Warnings are errors.
+Needs the .NET SDK pinned in `global.json`. Warnings are errors. A local build skips analyzers and code-style rules, which CI runs: before a push run `tools/full-check.sh` (Git Bash or bash).
 
 ```bash
 dotnet build Majik.sln

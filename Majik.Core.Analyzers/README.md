@@ -126,6 +126,9 @@ ban; `BannedApiBaselineTests.NoBanIsSilencedOutsideTheBaseline` fails on any of 
 
 ## When the build fails
 
+A local build skips these analyzers (`Directory.Build.props`): CI runs them, and so does `tools/full-check.sh`
+before a push.
+
 Use the funnel, layered read or entry point the error names. For `MJKB09`, every non-static card lambda in
 the file is listed once the file is over its count: make the new one `static`. For a card that may not be on the battlefield,
 `CurrentTypes.HasType` / `HasSubtype` read the layers on the battlefield and the card's own types elsewhere
