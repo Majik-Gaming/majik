@@ -53,6 +53,14 @@ public sealed class EscapeAltCostProbe : IAlternativeCostProbe
         if (card.Zone != ZoneType.Graveyard) yield break;
         if (!ReferenceEquals(card.Owner, caster)) yield break;
 
+        // A granted escape is the offer's own list: each spell of the card.
+        if (card is Card { RuntimeEscapeExileCount: not null } granted)
+        {
+            foreach (var cost in GrantedCandidates.Of(granted, caster, ctx, Game.Offering.CastOptions.EscapeKind))
+                yield return cost;
+            yield break;
+        }
+
         var desc = _lookup(card);
         if (desc is not { } d) yield break;
         if (d.ExileCount <= 0) yield break;

@@ -1,67 +1,39 @@
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Game;
+using Majik.Core.Game.Offering;
 using Majik.Core.Players;
-using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// CR 702.34 / CR 118.9 — surfaces flashback alt-cost candidates that come
-/// from a RUNTIME grant (e.g. Snapcaster Mage's ETB stamps
-/// <see cref="Card.RuntimeFlashbackCost"/> on a target instant/sorcery in
-/// the controller's graveyard until end of turn).
-///
-/// Without this probe, the heuristic bot's CR 118.9 enumeration only sees
-/// printed alt costs and skips Snapcaster-granted flashback, even though
-/// the spell-cast pipeline would accept it. Plugging this probe into
-/// <see cref="HeuristicBotAgent"/> closes the gap — when a card in the
-/// caster's graveyard carries a non-null <see cref="Card.RuntimeFlashbackCost"/>,
-/// the probe yields a <see cref="FlashbackAlternativeCost"/> built from
-/// that stamped cost. The bot then bids it like any other alt cost.
-///
-/// Composable with future printed-flashback / spectacle / evoke probes via
-/// <see cref="CompositeAlternativeCostProbe"/> — keep this probe focused on
-/// the runtime-grant flag so the source of truth (the <c>RuntimeFlashbackCost</c>
-/// property on <see cref="Card"/>) stays one-to-one with the probe that
-/// reads it.
+/// CR 702.34a / 118.9 — the bot's candidates for a flashback an effect gave a
+/// card (Snapcaster Mage): the offer's own list
+/// (<see cref="CastOptions.Granted"/>), so one for each spell of the card at
+/// that spell's cost, less the back face of a double-faced card, which no
+/// alternative cost alone names.
 /// </summary>
 public sealed class RuntimeFlashbackAltCostProbe : IAlternativeCostProbe
 {
-    public IEnumerable<IAlternativeCost> CandidatesFor(ICard card, Player caster, GameContext ctx)
+    public IEnumerable<IAlternativeCost> CandidatesFor(ICard card, Player caster, GameContext ctx) =>
+        card is Card concrete
+            ? GrantedCandidates.Of(concrete, caster, ctx, CastOptions.FlashbackKind)
+            : [];
+}
+
+internal static class GrantedCandidates
+{
+    public static IEnumerable<IAlternativeCost> Of(Card card, Player caster, GameContext ctx, string kind) =>
+        CastOptions.Granted(card, caster, ctx)
+            .Where(o => o.Kind == kind && o.BackFace != true && o.Additional is null)
+            .Select(o => o.Alternative!)
+            // CR 118.6 — nothing to propose if it can't be paid.
+            .Where(cost => !Unpayable(card, cost));
+
+    private static bool Unpayable(Card card, IAlternativeCost cost)
     {
-        // Only Card carries the runtime flag (the interface ICard doesn't
-        // expose it — the grant is a concrete-card mutable surface set by
-        // SnapcasterMageFactory's ETB effect). Probes that get an ICard
-        // backing instance other than Card silently yield nothing.
-        if (card is not Card concrete) yield break;
-
-        // Runtime flashback is meaningful only from the graveyard (CR 702.34
-        // — flashback is cast from the graveyard). If the card has been
-        // moved out of the graveyard the grant is stale; let
-        // FlashbackAlternativeCost.CanCastFor reject in that case rather
-        // than re-checking here so the bot sees a consistent candidate
-        // shape, but skip emission when the flag isn't set at all.
-        var cost = concrete.RuntimeFlashbackCost;
-        if (cost is null) yield break;
-
-        // Owner gate matches FlashbackAlternativeCost.CanCastFor — alt cost
-        // is castable only by the card's owner. Pre-filter for efficiency
-        // (the interface contract allows probes to do this; the bot also
-        // double-checks via CanCastFor before bidding).
-        if (!ReferenceEquals(concrete.Owner, caster)) yield break;
-
-        // CR 118.6 — the judge the cast asks: nothing to propose if it can't be paid.
-        var way = new FlashbackAlternativeCost(cost);
-        if (!UnpayableCost.Applies(concrete, way)) yield return way;
-
-        // CR 702.34, 601.2b — a free flashback given beside one at its mana
-        // cost is a second way.
-        if (concrete is { RuntimeFreeFlashback: true, RuntimeFlashbackChargesItsManaCost: true }
-            && !cost.Equals(ManaCost.Zero))
-        {
-            yield return new FlashbackAlternativeCost(ManaCost.Zero);
-        }
+        var face = CastFaces.For(card, cost);
+        using var asCast = face is null ? null : card.ReadAsFace(face);
+        return UnpayableCost.Applies(card, cost);
     }
 }

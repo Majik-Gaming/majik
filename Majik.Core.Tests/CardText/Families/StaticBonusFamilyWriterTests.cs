@@ -130,6 +130,30 @@ public sealed class StaticBonusFamilyWriterTests
             .And.Contain($"PtFormula.Of({power}, {toughness})");
     }
 
+    [Theory]
+    [InlineData("Creatures you control get +1/+1.", "creatures-you-control +1/+1", 1, 1)]
+    [InlineData("Creatures you control get +0/+1.", "creatures-you-control +0/+1", 0, 1)]
+    [InlineData("Creatures you control get +3/+0.", "creatures-you-control +3/+0", 3, 0)]
+    public void RoundTripsABonusForEveryCreatureYouControl(string line, string parameters, int power, int toughness)
+    {
+        var reading = Read(line, "Enchantment")!;
+        reading.Parameters.Should().Be(parameters);
+        StaticBonusFamily.PartitionOf(reading).Should().Be(StaticBonusFamily.GroupPtControlled);
+        Family.TryRender(reading).Should().Be(line);
+        var ability = Family.Define(reading)!.Value.Single().Should().BeOfType<AbilityDef.Static>().Which;
+        ability.Effect.Affects.Should().Be(Selector.Permanents(ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl));
+        _writer.TryWriteAbility(ability, "Fixture Anthem")!.Value.Call.Should()
+            .Contain("ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl")
+            .And.Contain($"PtFormula.Of({power}, {toughness})");
+    }
+
+    [Theory]
+    [InlineData("Creatures you control get -1/-1.")]
+    [InlineData("Creatures you control get +1/+1 and have flying.")]
+    [InlineData("Creatures you control get +1/+1 as long as it's your turn.")]
+    [InlineData("Creatures you control get +1/+1 until end of turn.")]
+    public void LeavesOtherWholeTeamBonuses(string line) => Read(line, "Enchantment").Should().BeNull();
+
     private const string DragonBonus = "Dragon creatures you control get +3/+3.";
     private const string OtherDinosaurs = "Other Dinosaurs you control get +1/+1.";
 

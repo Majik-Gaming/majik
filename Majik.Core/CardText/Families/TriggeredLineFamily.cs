@@ -432,7 +432,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         var self = reading.Self;
         if (self is null == line.Contains(SelfReference.Mark, StringComparison.Ordinal) || self == SelfReference.Mark) return null;
 
-        var printed = self is null ? line : line.Replace(SelfReference.Mark, self, StringComparison.Ordinal);
+        var printed = self is null ? line : Named(line, self);
         var host = Host(self);
         return FrameOf(printed, host) is { } frame && ProofOf(frame) is { } proof && Render(frame) == printed
             && proof.Name == reading.Parameters[..at] && Canonical(printed, host) == (line, self)
@@ -466,7 +466,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
         var end = tail.Length == 0 ? -1 : printed.IndexOf(tail, at, StringComparison.Ordinal);
         if (end <= at) return null;
         var self = printed[at..end];
-        return line.Replace(SelfReference.Mark, self, StringComparison.Ordinal) == printed ? (line, self) : null;
+        return Named(line, self) == printed ? (line, self) : null;
+    }
+
+    // The line with the source's words put back: "this creature" opens a later sentence as "This creature".
+    private static string Named(string line, string self)
+    {
+        if (self.StartsWith("this ", StringComparison.Ordinal))
+            line = line.Replace(". " + SelfReference.Mark, ". T" + self[1..], StringComparison.Ordinal);
+        return line.Replace(SelfReference.Mark, self, StringComparison.Ordinal);
     }
 
     private static TriggeredAbilityDef? FrameOf(string line, CardEntity card) =>

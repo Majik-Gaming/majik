@@ -86,7 +86,7 @@ internal static class CastFrom
             }
         }
 
-        return CastCosts.IsOwnGraveyardWay(card, caster, alternative)
+        return CastCosts.IsOwnGraveyardWay(card, caster, alternative?.PermissionCost)
             ? null
             : $"Cannot cast {card.Name}: it is not in your hand and no effect or ability lets you cast it from where it is (CR 601.3).";
     }

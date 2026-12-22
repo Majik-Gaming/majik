@@ -366,6 +366,7 @@ Tectonic Edge	2	an opponent	ThreeSeatAnOpponentTests.TectonicEdge_ActivatesWhenT
 Teferi, Hero of Dominaria	3	an opponent	ThreeSeatAnOpponentTests.TeferisEmblem_ExilesAPermanentOfEitherOpponent	−8: You get an emblem with "Whenever you draw a card, exile target permanent an opponent controls."
 Teferi, Time Raveler	1	each opponent	ThreeSeatEachOpponentTests.Teferi_EachOpponentCastsOnlyAtSorcerySpeed	Each opponent can cast spells only any time they could cast a sorcery.
 Terisian Mindbreaker	1	defending player	-	Whenever this creature attacks, defending player mills half their library, rounded up.
+Territorial Hellkite	2	an opponent	LastCombatTests.HellkiteAtThreeSeatsAttacksTheOpponentItDidNotAttackLastCombat	At the beginning of combat on your turn, choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this way, tap this creature.
 Terror Ballista	2	an opponent	-	Whenever this creature attacks, you may sacrifice another creature. When you do, destroy target creature an opponent controls.
 Thalia, Heretic Cathar	2	an opponent	ThreeSeatAnOpponentControlsTests.NonbasicLandsOfBothOpponents_EnterTapped, ThreeSeatAnOpponentControlsTests.Thalia_CreaturesOfBothOpponents_EnterTapped	Creatures and nonbasic lands your opponents control enter tapped.
 The Meathook Massacre	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlDies_EachOpponentLosesOne	Whenever a creature you control dies, each opponent loses 1 life.

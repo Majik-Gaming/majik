@@ -4,6 +4,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
+using Majik.Core.Game.Casting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Rules;
@@ -140,7 +141,7 @@ internal static class CastOptions
         }
         foreach (var card in self.Zones.Graveyard.GetCards())
         {
-            foreach (var option in FromGraveyard(card))
+            foreach (var option in FromGraveyard(card, self, ctx))
             {
                 if (WithTotalCost(option, self, ctx) is { } priced) yield return priced;
                 foreach (var way in OffspringVariants(option))
@@ -298,8 +299,7 @@ internal static class CastOptions
         // lets be cast is CastFrom's question (CR 601.3e), asked by the dry run.
         foreach (var way in FromHand(card, self, ctx))
         {
-            if (way.Kind is not (NormalKind or SplitHalfKind or AdventureKind or BackFaceKind)) continue;
-            if (way.Kind == BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true }) continue;
+            if (!IsSpellOfTheCard(way, card)) continue;
             if (way.Alternative is AdventureAlternativeCost && permitted.NotItsInset) continue;
             foreach (var option in Priced(permitted, way, self)) yield return option;
         }
@@ -313,13 +313,7 @@ internal static class CastOptions
         IAlternativeCost price;
         using (face is not null && card is Card concrete ? concrete.ReadAsFace(face) : null)
             price = permitted.PriceNow!();
-        IAlternativeCost cost = way.Alternative switch
-        {
-            AdventureAlternativeCost { Spec: { } spec } => new AdventureAlternativeCost(spec) { Permission = price },
-            SplitCardCastCost half => new SplitCardCastCost(half.Spec, half.Fused) { Permission = price },
-            RoomDoorCastCost door => door with { Permission = price },
-            _ => price,
-        };
+        var cost = ForSpell(way.Alternative, price);
 
         // The card's own spell, or the face of a split card, inset or back face.
         var own = way.Kind == NormalKind && way.BackFace != true;
@@ -558,7 +552,7 @@ internal static class CastOptions
         }
     }
 
-    private static IEnumerable<CastOption> FromGraveyard(ICard card)
+    private static IEnumerable<CastOption> FromGraveyard(ICard card, Player self, GameContext ctx)
     {
         if (card is not Card concrete) yield break;
 
@@ -588,28 +582,106 @@ internal static class CastOptions
         // exiles graveyard cards), so one option covers every choice.
         foreach (var (byEffect, escape) in PrintedCastCosts.Escapes(card))
         {
-            var others = escape.ExileFromGraveyardCount == 1 ? "another card" : $"{escape.ExileFromGraveyardCount} other cards";
-            yield return new CastOption(byEffect ? GrantedEscapeId : EscapeId, card, ZoneType.Graveyard, EscapeKind,
-                escape.AlternativeManaCost,
-                $"Escape {card.Name} for {Braces(escape.AlternativeManaCost)}: exile {others} from your graveyard",
-                escape, Additional: null);
+            if (byEffect) continue;
+            yield return new CastOption(EscapeId, card, ZoneType.Graveyard, EscapeKind,
+                escape.AlternativeManaCost, EscapeLabel(card.Name, escape), escape, Additional: null);
         }
 
+        foreach (var option in Granted(concrete, self, ctx)) yield return option;
+    }
+
+    private static string EscapeLabel(string name, EscapeAlternativeCost escape)
+    {
+        var others = escape.ExileFromGraveyardCount == 1 ? "another card" : $"{escape.ExileFromGraveyardCount} other cards";
+        return $"Escape {name} for {Braces(escape.AlternativeManaCost)}: exile {others} from your graveyard";
+    }
+
+    /// <summary>
+    /// The casts a flashback or escape an effect gave <paramref name="card"/>
+    /// allows from the graveyard: each spell the card can be, priced for that
+    /// spell (CR 702.34a, 702.138a, 709.3, 712.8, 715.3a). The one pricing of a
+    /// granted cast: the offer and the bot's probes both read it. Fuse is the
+    /// hand's alone (CR 702.102a).
+    /// </summary>
+    internal static IEnumerable<CastOption> Granted(Card card, Player self, GameContext ctx)
+    {
+        if (card is { RuntimeFlashbackChargesItsManaCost: false, RuntimeFreeFlashback: false, RuntimeEscapeExileCount: null }
+            || OnlyPlaysAsLand(card))
+        {
+            return [];
+        }
+        var options = new List<CastOption>();
+        foreach (var way in FromHand(card, self, ctx))
+        {
+            if (!IsSpellOfTheCard(way, card)) continue;
+            var face = way.BackFace == true ? CastFaces.BackFace(card, self) : CastFaces.For(card, way.Alternative);
+            using var asCast = face is null ? null : card.ReadAsFace(face);
+            var own = way.Kind == NormalKind && way.BackFace != true;
+            var name = own ? card.Name : face?.Name ?? card.Name;
+            foreach (var (id, kind, label, price) in GrantedPrices(card, name))
+            {
+                // CR 702.34a — the judge's own reading of this price. One that
+                // can't be paid (CR 118.6) is listed: the dry run refuses it.
+                if (!CastCosts.IsOwnGraveyardWay(card, self, price)) continue;
+                var cost = ForSpell(way.Alternative, price);
+                var option = new CastOption(own ? id : $"{id}-{way.Id}", card, ZoneType.Graveyard, kind,
+                    cost.AlternativeManaCost, label, cost, Additional: null, way.BackFace);
+                options.Add(option);
+                // CR 601.2b, 702.33a — kicker is announced with this cast too.
+                if (way.Kind == NormalKind && PrintedCastCosts.Kicker(card) is { } kicker)
+                {
+                    options.Add(option with
+                    {
+                        Id = $"{option.Id}-{KickedId}",
+                        Kind = KickedKind,
+                        Label = $"{label}, kicked (kicker {Braces(kicker.KickerCost)})",
+                        Additional = [kicker],
+                    });
+                }
+            }
+        }
+        return options;
+    }
+
+    // The granted prices of the spell the card reads as now.
+    private static IEnumerable<(string Id, string Kind, string Label, IAlternativeCost Price)> GrantedPrices(
+        Card card, string name)
+    {
+        foreach (var (byEffect, escape) in PrintedCastCosts.Escapes(card))
+        {
+            if (byEffect) yield return (GrantedEscapeId, EscapeKind, EscapeLabel(name, escape), escape);
+        }
+        var spell = name == card.Name ? "" : $" {name}";
         // A granted flashback (Snapcaster Mage: its flashback cost is its
         // mana cost).
-        if (concrete.RuntimeFlashbackCost is { } granted)
+        if (card.RuntimeFlashbackCost is { } granted)
         {
-            yield return new CastOption(GrantedFlashbackId, card, ZoneType.Graveyard, FlashbackKind, granted,
-                $"Flashback {Braces(granted)}", new FlashbackAlternativeCost(granted), Additional: null);
+            yield return (GrantedFlashbackId, FlashbackKind, $"Flashback{spell} {Braces(granted)}",
+                new FlashbackAlternativeCost(granted));
         }
-
         // Given a free flashback as well: a second flashback, and the caster
         // chooses (CR 702.34, 601.2b).
-        if (concrete.RuntimeFreeFlashback && concrete.RuntimeFlashbackChargesItsManaCost
-            && concrete.RuntimeFlashbackCost is { } paid && !paid.Equals(ManaCost.Zero))
+        if (card is { RuntimeFreeFlashback: true, RuntimeFlashbackChargesItsManaCost: true }
+            && !card.ManaCostValue.Equals(ManaCost.Zero))
         {
-            yield return new CastOption(GrantedFreeFlashbackId, card, ZoneType.Graveyard, FlashbackKind, ManaCost.Zero,
-                "Flashback without paying its mana cost", new FlashbackAlternativeCost(ManaCost.Zero), Additional: null);
+            yield return (GrantedFreeFlashbackId, FlashbackKind, $"Flashback{spell} without paying its mana cost",
+                new FlashbackAlternativeCost(ManaCost.Zero));
         }
     }
+
+    // CR 709.3, 712.8, 715.3 — the spells a card can be; suspend, a land face,
+    // fuse and the costs of a hand cast are not.
+    private static bool IsSpellOfTheCard(CastOption way, ICard card) =>
+        way.Kind is NormalKind or SplitHalfKind or AdventureKind or BackFaceKind
+        && !(way.Kind == BackFaceKind && card is Card { MdfcState.CastableBackFace.IsLand: true });
+
+    // A price for one spell of a card: a face's own cost carries the price as
+    // its permission's cost.
+    private static IAlternativeCost ForSpell(IAlternativeCost? spell, IAlternativeCost price) => spell switch
+    {
+        AdventureAlternativeCost { Spec: { } spec } => new AdventureAlternativeCost(spec) { Permission = price },
+        SplitCardCastCost half => new SplitCardCastCost(half.Spec, half.Fused) { Permission = price },
+        RoomDoorCastCost door => door with { Permission = price },
+        _ => price,
+    };
 }
