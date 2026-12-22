@@ -17,6 +17,11 @@ namespace Majik.Core.Game;
 /// </summary>
 public static class CastSpend
 {
+    /// <summary>The spend an X of <paramref name="card"/> is judged with: what the costs already
+    /// announced for the cast in progress (null: none) tap makes no mana (CR 601.2b, 601.2g-h).</summary>
+    public static ManaSpendContext ForChoosingX(ICard card, Player caster, Majik.Core.Stack.CastInProgress? cast) =>
+        ManaSpendContext.ForProspectiveCast(card, caster).Withholding(TotalCostPayments.TappedFor(cast?.Additional));
+
     /// <summary>The spend for casting <paramref name="card"/> for
     /// <paramref name="alternative"/> (null: its mana cost), with
     /// <paramref name="costs"/> paying part of the total (null: none chosen).</summary>
@@ -39,8 +44,6 @@ public static class CastSpend
                 _ => null,
             })
             .Withholding(TotalCostPayments.TappedFor(costs))
-            // CR 702.180b — the creature tapped for harmonize makes no mana.
-            .Withholding(costs?.OfType<HarmonizeTapCost>().Select(tap => tap.Creature).OfType<ICard>().ToArray())
             .Taking(costs?.OfType<DelveCost>().SelectMany(part => part.PaidWith).ToArray())
             .Taking(TotalCostPayments.GranterNeededBy(card, caster, costs) is { } granter ? [granter] : null)
             .Reserving(parts, caster, (alternative as PrintedAlternativeCost)?.Spec.Life ?? 0);

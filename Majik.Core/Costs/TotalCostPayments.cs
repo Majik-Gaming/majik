@@ -200,11 +200,16 @@ public static class TotalCostPayments
         return rests;
     }
 
-    /// <summary>CR 702.51a / 702.126a — the permanents <paramref name="costs"/>
-    /// tap to pay part of the total. A permanent tapped for the cost is not
+    /// <summary>CR 702.51a / 702.126a / 702.180b — the permanents <paramref name="costs"/>
+    /// tap to pay part of the total or, for harmonize, to reduce it. A permanent tapped for the cost is not
     /// also tapped for mana (CR 601.2g-h).</summary>
     public static IReadOnlyCollection<ICard> TappedFor(IEnumerable<IAdditionalCost>? costs) =>
-        costs is null ? [] : OnBattlefield(costs.OfType<IPaysPartOfTotal>().SelectMany(p => p.PaidWith));
+        costs is null ? [] : OnBattlefield(costs.SelectMany(cost => cost switch
+        {
+            IPaysPartOfTotal part => part.PaidWith,
+            HarmonizeTapCost { Creature: { } creature } => [creature],
+            _ => [],
+        }));
 
     // A graveyard card of a permanent type is a Permanent object too: what is
     // tapped is what is on the battlefield.

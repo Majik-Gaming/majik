@@ -86,10 +86,13 @@ internal sealed class AnnounceChoices : ICastStage, IAnnouncesProposal
             additional.Add(tap);
         }
 
+        // What limits X reads the other costs announced (CR 601.2f).
+        var inProgress = context.Stack.FindCast(card);
+        if (inProgress is not null) inProgress.Additional = [.. additional];
         var x = proposal.FixedX
             ?? await PromptForXAsync(definition, card, caster, ctx, agent, alternative, additional, ct);
 
-        if (context.Stack.FindCast(card) is { } inProgress)
+        if (inProgress is not null)
         {
             inProgress.AnnouncedManaValue = Rules.SpellManaValue.With(card, x ?? 0);
             // CR 202.3e, 903.3e: a live effect may already have read this commander on the stack.

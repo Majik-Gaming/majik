@@ -44,6 +44,9 @@ internal static class XCastRule
         alternative = WayWithX(ctx, card, alternative);
         var layers = self.Zones.Battlefield.GetCards().OfType<Permanent>()
             .Select(p => p.ActiveEffects).FirstOrDefault(e => e != null);
+        // CR 601.2b, f — the costs already announced for the cast in progress.
+        var cast = ctx.Stack.BeingCast.LastOrDefault(c => ReferenceEquals(c.Card, card));
+        var spend = CastSpend.ForChoosingX(card, self, cast);
         var upTo = Majik.Core.Api.PriorityLegalActions.PotentialMana(self, layers);
         try
         {
@@ -51,7 +54,7 @@ internal static class XCastRule
                 card, self, ctx.AllPlayers,
                 // #4259 / CR 106.4: only mana this spell may be paid with (Eldrazi
                 // Temple's {C}{C} pays no Walking Ballista).
-                cost => BotPlayerAgent.CanPay(self, cost, Majik.Core.Mana.ManaSpendContext.ForProspectiveCast(card, self)), upTo, alternative, activePlayer: ctx.ActivePlayer) ?? 0;
+                cost => BotPlayerAgent.CanPay(self, cost, spend), upTo, alternative, cast?.Additional, activePlayer: ctx.ActivePlayer) ?? 0;
         }
         catch (InvalidOperationException) { return 0; }
     }
