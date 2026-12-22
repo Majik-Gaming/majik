@@ -135,7 +135,8 @@ public sealed partial class LandfallCreatureTokenInAGameTests
         Assert.Single(Eggs(game.Alice));
     }
 
-    // CR 201.5: only a whole quote is a quote. An apostrophe, a missing or extra mark, or the wrong level is not read.
+    // CR 201.5: only a whole quote is a quote. An apostrophe, a missing or extra mark, or the wrong level is not read,
+    // nor is the nested ability on a token without defender, which no game here plays.
     [Theory]
     [InlineData("with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and \"{R}: This token gets +1/+0 until end of turn.\"\"")]
     [InlineData("with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.\"")]
@@ -145,14 +146,16 @@ public sealed partial class LandfallCreatureTokenInAGameTests
     [InlineData("with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.' Draw a card.\"")]
     [InlineData("with defender and \"When this token dies, you may create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
     [InlineData("with defender and \"When this token leaves the battlefield, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
+    [InlineData("with defender and \"Morbid — When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
     [InlineData("with defender and \"When Nesting Dragon dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
     [InlineData("with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This creature gets +1/+0 until end of turn.'\"")]
     [InlineData("and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
+    [InlineData("with \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
+    [InlineData("with flying and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\"")]
     public void AnyOtherQuotingIsNotRead(string rest)
     {
-        var row = EmbeddedCardRepository.Shared.GetByName(Nesting)!;
-        Assert.Null(new TriggeredLineFamily().Read(row,
-            $"Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token {rest}"));
+        Assert.NotNull(ReadToken("with defender and \"When this token dies, create a 2/2 red Dragon creature token with flying and '{R}: This token gets +1/+0 until end of turn.'\""));
+        Assert.Null(ReadToken(rest));
     }
 
     // CR 603.2c: 100 Eggs that die at once are 100 triggers, and the cost of each does not grow with their number.

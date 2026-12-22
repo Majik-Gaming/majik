@@ -80,9 +80,14 @@ public sealed partial class LandfallCreatureTokenInAGameTests
     [InlineData("'When this token dies, create a 2/2 red Dragon creature token with flying.'")]
     public void EveryOtherNestedQuoteIsNotRead(string quote)
     {
-        var row = EmbeddedCardRepository.Shared.GetByName(Nesting)!;
-        Assert.Null(new TriggeredLineFamily().Read(row,
-            $"Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token with defender and {quote}"));
+        Assert.Null(ReadToken($"with defender and {quote}"));
+    }
+
+    // The line is the card's own: a family reads no words that its card does not print.
+    private static LineReading? ReadToken(string rest)
+    {
+        var line = $"Landfall — Whenever a land you control enters, create a 0/2 red Dragon Egg creature token {rest}";
+        return new TriggeredLineFamily().Read(new CardEntity { Name = Nesting, TypeLine = "Creature — Dragon", OracleText = line }, line);
     }
 
     // CR 702.3b: a defending token with no ability in quotes.
