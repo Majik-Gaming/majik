@@ -42,6 +42,10 @@ public sealed record FaceDef : IDefinitionData
     private Game.SpellDefinition BindInsetSpell(Players.Player caster, Func<object, object> resolve) =>
         Spell!.ToSpellDefinition(null, Printed.Name, Printed.ManaCost);
 
+    /// <summary>CR 702.8a. The face has flash among its own abilities.</summary>
+    internal bool HasFlash => Abilities.OfType<Layers.AbilityDef.Keyword>()
+        .Any(keyword => string.Equals(keyword.Name, "Flash", StringComparison.OrdinalIgnoreCase));
+
     /// <summary>CR 714.2d. The greatest chapter number of the face's chapter lines; 0 with none.</summary>
     public int FinalChapter => Abilities.OfType<ChapterDef>().SelectMany(line => line.Chapters).DefaultIfEmpty().Max();
 }

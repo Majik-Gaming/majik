@@ -1,0 +1,129 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The proof of <see cref="ConditionalSelfStaticFamily"/>: the reading as the family's definition on a 3/5 with no other
+/// text. The condition of the reading under test is made false, true and false again, and the creature has exactly the
+/// printed change, keywords and quoted ability only while it is true. No pool line's quote is read yet (the triggered
+/// frames of those quotes have no reader), so the two quoted partitions are played on readings of a fixture line.
+/// </summary>
+public class ConditionalSelfStaticProof : WholeLineProof<ConditionalSelfStaticFamily>
+{
+    private const string Bearer = "Fixture Bearer";
+    private const string Original = "original";
+    private const string Observed = "observed";
+    private const string Played = "played";
+
+    internal const string Draws = "Whenever this creature deals combat damage to a player, draw a card.";
+
+    internal static readonly LineReading Quoted = new(ConditionalSelfStaticFamily.FamilyName,
+        $"first;;;you control an artifact;{Draws}", Self: "this creature");
+
+    internal static readonly LineReading PtQuoted = new(ConditionalSelfStaticFamily.FamilyName,
+        $"first;+2/+2;flying;you control an artifact;{Draws}", Self: "this creature");
+
+    private sealed record Seen(bool Arranged, (int, int, string) Before, (int, int, string) While, (int, int, string) After,
+        int Statics, int Triggers, int Drawn);
+
+    public override IEnumerable<LineReading> PoolReadings => [.. PrintedReadings, Quoted, PtQuoted];
+
+    public override string PartitionOf(LineReading node) => ConditionalSelfStaticFamily.PartitionOf(node) ?? "";
+
+    protected override CardEntity Host(LineReading node) => new()
+    {
+        Name = node.Self is { } self && !self.EndsWith("creature", StringComparison.Ordinal) ? self : Bearer,
+        TypeLine = "Creature — Bird",
+    };
+
+    public override void Arrange(LineReading node, Scene scene)
+    {
+        scene.Facts[Original] = node;
+        for (var i = 0; i < 4; i++) scene.Game.Place(scene.You, "Forest", Core.Zones.ZoneType.Library);
+    }
+
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        scene.Facts[Played] = node;
+        var game = scene.Game;
+        var host = Host(node);
+        var printed = (LineReading)scene.Facts[Original]!;
+        var parts = ConditionalSelfStaticFamily.Parse(printed.Parameters)!;
+        var definition = CardDefinition.Creature(host.Name, "{4}", 3, 5);
+        if (!omitLine)
+        {
+            var abilities = Family.DefineOn(host, node)
+                ?? throw new NotSupportedException($"{node} has no definition form.");
+            foreach (var ability in abilities) definition.WithAbility(ability);
+        }
+        var card = (Permanent)game.Place(scene.You, (Permanent)DefinitionBuild.Build(definition.Build(), scene.You));
+        using var scope = game.Game.EnterScope();
+
+        var before = Read(card);
+        var condition = ConditionPhrases.Condition(parts.Condition, Host(printed))!;
+        var undo = ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+        game.CheckStateBasedActions();
+        var during = Read(card);
+        var triggers = card.Abilities.OfType<ITriggeredAbility>().Count();
+        undo();
+        game.CheckStateBasedActions();
+        var after = Read(card);
+        var statics = card.Abilities.Count(a => a is not KeywordAbility && a is not ITriggeredAbility);
+        var drawn = 0;
+        if (parts.Quote is { } quote)
+        {
+            ConditionArrangement.Satisfy(game, scene.You, card, condition.AsFilter());
+            game.CheckStateBasedActions();
+            var hand = scene.You.Zones.Hand.Count;
+            if (quote == Draws) DamageFunnel.Deal(game.Bob, 1, card, combat: true, events: game.Services.EventBus);
+            else game.Leave(card, Core.Zones.ZoneType.Graveyard);
+            await game.ResolveAsync();
+            drawn = scene.You.Zones.Hand.Count - hand;
+        }
+        scene.Facts[Observed] = new Seen(true, before, during, after, statics, triggers, drawn);
+    }
+
+    // Without what its own +1/+1 counters add: a condition may be arranged with them (CR 613.4c).
+    private static (int, int, string) Read(Permanent card)
+    {
+        var (power, toughness) = StaticBonusProof.Stats(card);
+        var counters = card.Counters.Count(CounterType.PlusOnePlusOne);
+        return (power - counters, toughness - counters, string.Join(",", StaticBonusProof.Keywords(card)));
+    }
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        var parts = ConditionalSelfStaticFamily.Parse(node.Parameters)!;
+        var seen = (Seen)scene.Facts[Observed]!;
+        ((LineReading)scene.Facts[Played]!).Rest.Should().Be(node.Rest, "the reading keeps the ability word printed before it (CR 207.2c)");
+        var (power, toughness) = parts.Change ?? (0, 0);
+        var keywords = string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
+        seen.Before.Should().Be((3, 5, ""), "the condition is false (CR 611.3a)");
+        seen.While.Should().Be((3 + power, 5 + toughness, keywords), "the creature has exactly the printed change while it is true");
+        seen.After.Should().Be((3, 5, ""), "and nothing once it is false again");
+        seen.Statics.Should().Be(1, "the line is one static ability");
+        seen.Triggers.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability is given once, and no other");
+        seen.Drawn.Should().Be(parts.Quote is null ? 0 : 1, "the quoted ability is the printed one");
+    }
+
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var terms = node.Parameters.Split(';', 5);
+        LineReading With(int at, string value) =>
+            node with { Parameters = string.Join(';', terms.Select((t, i) => i == at ? value : t)) };
+        yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
+        yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
+        yield return With(3, terms[3] == "you control a Kithkin" ? "you control a Bird" : "you control a Kithkin");
+        yield return With(4, terms[4] == Draws ? "Whenever this creature deals combat damage to a player, draw two cards." : Draws);
+    }
+}

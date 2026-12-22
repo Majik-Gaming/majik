@@ -935,6 +935,18 @@ Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Tests	class	Costs.ManaPayment
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Opposing mana-added triggers leave independent payments grouped
 Majik.Core/Abilities/TriggeredManaAbility.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Reachable mana-added triggers keep their own mana provenance
 Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Fixed bonuses preserve ordered grouping and distinct producer identity
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenDifferentialTests	-	Counted equal tokens agree with each token and with live activation
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	A token with something of its own is never exchanged for another
+Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenDifferentialTests	-	Counted equal tokens agree with each token and with live activation
+Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	A token with something of its own is never exchanged for another
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenDifferentialTests	-	Counted equal tokens agree with each token and with live activation
+Majik.Core/Costs/ManaPaymentCostedSources.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	A token with something of its own is never exchanged for another
+Majik.Core/Costs/ManaPaymentExchangeableTokens.cs	Majik.Core.Api.Tests	class	Families.FerociousManaInAGameTests	-	Changing power reads stay compact beside several Treasures
+Majik.Core/Cards/PermanentState.cs	Majik.Core.Tests	class	Costs.ExchangeableTokenStateTests	-	A new member of an object's state is asked about before two tokens are exchanged
+Majik.Core/Cards/ObjectState.cs	Majik.Core.Tests	class	Costs.ExchangeableTokenStateTests	-	A new member of an object's state is asked about before two tokens are exchanged
+Majik.Core/Effects/BoundDuration.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	What refers to or describes a token keeps it apart in a payment
+Majik.Core/Payments/PaymentCharacteristicStability.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	What refers to or describes a token keeps it apart in a payment
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Tests	class	Costs.ManaPaymentExchangeableTokenTests	-	What refers to or describes a token keeps it apart in a payment
 Majik.Core/Costs/ManaPaymentSourceGroups.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ManaProjectionPromptsInAGameTests	-	Each recorded filter payment spends the exact chosen mana source
 Majik.Core/Effects/ContinuousEffectsService.LostAbilities.cs	Majik.Core.Tests	class	Costs.ManaPaymentGroupedSourceTests	-	Ability registration dependencies preserve ordered mana triggers
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TypeChangesAndManaInAGameTests	-	Resolved type changes preserve complete named and automatic Forest payments
@@ -1362,6 +1374,12 @@ Majik.Core/CardData/Embedded/modern-cards.json.gz	Majik.Core.Tests	class	Keyword
 Majik.Core/Mana/ManaUnit.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Mana/ManaSpent.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
 Majik.Core/Payments/ManaPaymentState.cs	Majik.Core.Api.Tests	class	TreasureManaInAGameTests	-	CR 106.3, 608.2h: mana from a Treasure is marked as it was produced and counted on the committed spend
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	real games of the grant, its condition and replay
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticLinesInAGameTests	-	every claimed card
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticProofTests	-	the family scenario cells
+Majik.Core/CardText/Families/ConditionalSelfStaticFamily.cs	Majik.Core.Tests	class	Layers.ConditionalSelfStaticPositionsTests	-	the layer positions of a conditional self static
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
+Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Families.ConditionalSelfStaticInAGameTests	-	the gate on a quoted grant and the commander condition
 Majik.Core/Definitions/Conditions/TreasureManaSpentOnTriggeringSpell.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the cast condition in real games
 Majik.Core/Definitions/Quantities/TriggeringSpellManaValue.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the triggering spell mana value in real games
 Majik.Core/Definitions/PrintedClassAndCaseFaces.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the Class level 3 reader

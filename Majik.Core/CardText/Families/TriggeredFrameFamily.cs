@@ -84,7 +84,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         return result.Node;
     }
 
-    private static bool IsRestrictingWord(string word) => word == SpeedRules.MaxSpeed || word == BoastAbility.Keyword
+    /// <summary>The word before a dash is a keyword that says when the ability works or is used, not an ability word or a
+    /// flavor word (CR 207.2c, 207.2d): a line read without it would lose that.</summary>
+    internal static bool IsRestrictingWord(string word) => word == SpeedRules.MaxSpeed || word == BoastAbility.Keyword
         || (!ActivatedFrameFamily.IsAbilityWord(word) && KeywordNames.TryCanonical(word, out _));
 
     private const string IfWord = "if ";
@@ -95,7 +97,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadCut(Phrase phrase, string head, string effect,
         string? word)
     {
-        if (!effect.StartsWith(IfWord, StringComparison.Ordinal)) return ReadEffect(phrase, head, effect, word, condition: null);
+        // "if it wasn't put onto the battlefield with this ability" is a qualification of the entry and no condition of the
+        // board: the clause is read whole with what follows it.
+        if (!effect.StartsWith(IfWord, StringComparison.Ordinal) || effect == NotPutWithHandEntryPartition.Instruction)
+            return ReadEffect(phrase, head, effect, word, condition: null);
 
         // CR 603.4: "[head], if [condition], [effect]" cut at each comma after the "if"; each cut is a reading of its own.
         var rest = effect[IfWord.Length..];
@@ -103,7 +108,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         for (var cut = rest.IndexOf(Comma, StringComparison.Ordinal); cut > 0;
              cut = rest.IndexOf(Comma, cut + 1, StringComparison.Ordinal))
         {
-            if (ConditionalCombatRestrictionFamily.Condition(rest[..cut], phrase.Card) is not { } condition
+            if (ConditionPhrases.Condition(rest[..cut], phrase.Card) is not { } condition
                 || ReadEffect(phrase, head, rest[(cut + Comma.Length)..], word, condition) is not { } read) continue;
             if (found is { } first && first.Node != read.Node)
                 throw new Grammar.ConflictException(phrase.Text, [FamilyId, FamilyId]);
@@ -128,6 +133,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
+        if (effect == NotPutWithHandEntryPartition.Instruction)
+            return word is null && NotPutWithHandEntryPartition.FrameOf(trigger) is { } entry ? (entry, []) : null;
         if (word is null && condition is null && CombatDamageTokensPartition.Read(trigger, effect) is { } tokens)
             return (tokens, []);
         if (effect == ArtifactManaValueAttackPartition.EffectText)
@@ -237,6 +244,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
             ?? (GroupedDamageHandEntryPartition.Matches(node) ? GroupedDamageHandEntryPartition.Instruction : null)
+            ?? (NotPutWithHandEntryPartition.Matches(node) ? NotPutWithHandEntryPartition.Instruction : null)
             ?? (OwnedCommanderEntryPartition.Matches(node) ? OwnedCommanderEntryPartition.Instruction : null)
             ?? (ArtifactManaValueAttackPartition.Matches(node) ? ArtifactManaValueAttackPartition.EffectText : null)
             ?? (CastManaValueBouncePartition.Matches(node) ? CastManaValueBouncePartition.Instruction : null)

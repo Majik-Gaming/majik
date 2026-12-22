@@ -50,7 +50,8 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
         ? Definition.Faces[0].Printed.ManaCost : Cost;
     public IEnumerable<PrintedFace> TypeLine => IsRoom ? [Definition.Faces[0].Printed] : Printed;
     internal SpellFace AsSpellFace() => new(ActiveNames.Display, ValueObjects.ManaCost.Parse(Cost),
-        TypeLine.SelectMany(p => p.Types).Distinct().ToArray(), TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray(), Selection);
+        TypeLine.SelectMany(p => p.Types).Distinct().ToArray(), TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray(), Selection)
+    { HasFlash = Faces.Any(face => face.HasFlash) };
     public int? Power => Printed.FirstOrDefault()?.Power;
     public int? Toughness => Printed.FirstOrDefault()?.Toughness;
     public (int Power, int Toughness)? Stats => Printed.FirstOrDefault() is { PrintedPower: not null, PrintedToughness: not null } p
@@ -78,6 +79,7 @@ public sealed record SelectedFaces(CardDefinition Definition, FaceSelection Sele
                 PrintedToughness = except.PowerToughness?.Toughness.ToString() ?? p.PrintedToughness,
                 PrintedColors = except.Colors is null ? p.PrintedColors : new(v.Colors.Order()),
                 TypeLine = except.AddTypes is null && except.SetTypeLine is null && except.AddSubtypes is null && except.RemoveSupertypes is null
+                    && except.AddSupertypes is null
                     ? p.TypeLine : TypeWords(v),
             };
             // CR 707.9d: the fixed size replaces the defining ability in the copy's face as well as in the layer values.

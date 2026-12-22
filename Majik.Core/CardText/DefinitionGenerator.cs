@@ -195,7 +195,7 @@ public static class DefinitionGenerator
     internal static (Seq<AbilityDef> Abilities, SpellDef? Spell) DefineReading(
         CardEntity row, PrintedLine line, WholeLineFamily family, LineReading reading)
     {
-        var abilities = family.Define(reading) ?? Seq<AbilityDef>.Empty;
+        var abilities = family.DefineOn(row, reading) ?? Seq<AbilityDef>.Empty;
         var spell = family.DefineSpell(reading);
         if (abilities.Count > 0 && spell is not null)
             throw new InvalidOperationException(

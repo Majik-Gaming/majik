@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	not-put-with-hand-entry	Baseline	passed	NotPutWithHandEntryInAGameTests.AllReadingsPutOneCardWithinTheEntrantsManaValue	-
+triggered	not-put-with-hand-entry	ControlChange	passed	NotPutWithHandEntryInAGameTests.TheTriggerKeepsItsControllerWhenKodamaChangesHands	-
+triggered	not-put-with-hand-entry	LastKnownInformation	passed	NotPutWithHandEntryInAGameTests.ADeadEntrantGivesItsLastManaValue	-
+triggered	not-put-with-hand-entry	ThreeSeats	passed	NotPutWithHandEntryInAGameTests.TheLandEntersWithoutBeingPlayedAtThreeSeats	-
+triggered	not-put-with-hand-entry	Replacement	passed	NotPutWithHandEntryInAGameTests.AReplacedPutKeepsItsAbilityOrDoesNotEnter	-
+triggered	not-put-with-hand-entry	Copy	passed	NotPutWithHandEntryInAGameTests.ACopyOfTheTriggerPutsWithTheSameAbility	-

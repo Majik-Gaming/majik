@@ -57,4 +57,30 @@ public sealed class PlayerScopedConditionTests
         condition.HoldsFor(game.Alice, spell).Should().BeFalse("Bob controls it (CR 109.5)");
         condition.HoldsFor(game.Bob, spell).Should().BeTrue();
     }
+
+    [Fact]
+    public void YouControlYourCommander_AsksForACommanderThePlayerOwnsAndControls()
+    {
+        var seat = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(seat, seat, format: Majik.Core.Rules.GameFormat.Commander);
+        var spell = game.Place(game.Alice, new Sorcery("Fixture Spell", "{0}"), ZoneType.Hand);
+        var condition = new ConditionDef.YouControlYourCommander();
+
+        condition.HoldsFor(game.Alice, spell).Should().BeFalse("it is in the command zone");
+        game.Place(game.Bob, (Permanent)game.CommandersOf(game.Alice)[0]);
+        condition.HoldsFor(game.Bob, spell).Should().BeFalse("it is not Bob's commander (CR 903.3)");
+        game.Place(game.Alice, (Permanent)game.CommandersOf(game.Bob)[0]);
+        condition.HoldsFor(game.Alice, spell).Should().BeFalse("nor is Bob's Alice's");
+    }
+
+    [Fact]
+    public void YouControlYourCommander_HoldsWithYourOwn()
+    {
+        var seat = new TestSeat(Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = new TestGame(seat, seat, format: Majik.Core.Rules.GameFormat.Commander);
+        var spell = game.Place(game.Alice, new Sorcery("Fixture Spell", "{0}"), ZoneType.Hand);
+        game.Place(game.Alice, (Permanent)game.CommandersOf(game.Alice)[0]);
+
+        new ConditionDef.YouControlYourCommander().HoldsFor(game.Alice, spell).Should().BeTrue();
+    }
 }
