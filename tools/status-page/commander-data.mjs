@@ -7,6 +7,8 @@ import { format, validate } from './commander-progress.mjs';
 export const dataBranch = 'status-data';
 export const dataFile = 'commander-progress.json';
 const maximumSize = 64 * 1024;
+/** How far the measuring PC's clock may be ahead of this one. */
+const clockSkew = 60 * 60 * 1000;
 /** How far back the branch is searched for figures that pass. */
 const history = 100;
 const groups = ['priority', 'other'];
@@ -30,7 +32,7 @@ export function strict(text, { checkedIn, isMerged, now = Date.now() }) {
   for (const group of groups) {
     const names = figures => figures[group].decks.map(deck => deck.name).sort().join('\n');
     if (names(progress) !== names(checkedIn)) refuse('name decks other than the published ones');
-    if (Date.parse(progress[group].measured) > now + 24 * 60 * 60 * 1000) refuse('are dated in the future');
+    if (Date.parse(progress[group].measured) > now + clockSkew) refuse('are dated in the future');
     if (!isMerged(progress[group].revision)) refuse('name a commit that is not on main');
   }
   return progress;
@@ -55,7 +57,9 @@ export function effective(checkedIn, data, isAncestor) {
 
 /**
  * The effective figures, reading only the one data file from ref's history. bad says the newest commit's
- * file failed the check; the last one that passed is used instead. A missing ref leaves checkedIn.
+ * file failed the check; the last one that passed is used instead. A missing ref leaves checkedIn. A file that
+ * is there but cannot be read (a failed download in a partial clone) throws: older figures must not replace the
+ * page that is up.
  */
 export function readFigures({ git, ref, checkedIn, mainRef, now }) {
   const isAncestor = (a, b) => git('merge-base', '--is-ancestor', a, b).status === 0;
@@ -65,6 +69,8 @@ export function readFigures({ git, ref, checkedIn, mainRef, now }) {
   let bad = false;
   for (const [index, commit] of commits.entries()) {
     const show = git('show', `${commit}:${dataFile}`);
+    if (show.status > 0 && / blob /.test(git('ls-tree', '--full-tree', commit, dataFile).stdout))
+      throw new Error('The published figures could not be read.');
     try {
       if (show.status !== 0) throw new Error('missing');
       good.push(strict(show.stdout, { checkedIn, isMerged: r => isAncestor(r, mainRef), now }));

@@ -209,6 +209,21 @@ test('a merge arriving during a measurement is measured next, and only one runs 
   assert.ok(!fs.existsSync(path.join(w.stateDir, 'lock')));
 });
 
+test('each measurement of one run is published with its own time', t => {
+  t.mock.timers.enable({ apis: ['Date'], now });
+  let rows;
+  const w = world({ edit: r => { rows = r; }, data: onBranch(), during: inner => {
+    oneFewer('Temur Roar')(rows);
+    if (inner.branch.length > 1) return;
+    t.mock.timers.tick(10 * 60 * 1000);
+    inner.merge('d'.repeat(40));
+    fs.writeFileSync(path.join(inner.stateDir, 'wanted'), '');
+  } });
+  assert.equal(w.run(['--after-merge'], null), 0, w.text());
+  assert.deepEqual(w.branch.slice(1).map(text => JSON.parse(text).other.measured),
+    ['2030-01-02T12:00Z', '2030-01-02T12:10Z']);
+});
+
 test('figures that fail the strict check are not pushed', () => {
   const w = world({ edit: rows => { rows.find(r => r.name === 'Temur Roar').distinctCards = 'Secret Card'; } });
   assert.equal(w.run(['--timed']), 2);
@@ -222,7 +237,8 @@ test('a failed push is tried again, and reported until a run succeeds', () => {
   const w = world({ edit: oneFewer('Temur Roar'), data: onBranch(), fail });
   assert.equal(w.run(['--timed']), 2);
   assert.match(w.text(), /Pushing the figures failed/);
-  assert.ok(!fs.existsSync(path.join(w.stateDir, 'state.json')));
+  assert.equal(w.state().revision, undefined);
+  assert.equal(w.state().dispatch, false);
   assert.equal(w.ran(dispatch), 0);
   assert.equal(health(w), `succeeded ${now / 1000}\nperson 0\nfailed 1\n`);
   delete fail[':refs/heads/status-data'];

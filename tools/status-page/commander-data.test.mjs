@@ -54,6 +54,32 @@ for (const [name, text] of [
   ['a date that does not exist', edited(p => { p.other.measured = '2030-02-31'; })],
   ['a time that does not exist', edited(p => { p.other.measured = '2030-01-01T25:00Z'; })],
   ['a date in the future', edited(p => { p.other.measured = '2031-01-01'; })],
+  ['a time later today', edited(p => { p.other.measured = '2030-01-02T14:00Z'; })],
+  ['tomorrow', edited(p => { p.other.measured = '2030-01-03'; })],
+  ['a prototype key', format(at(b)).replace('"priority": {', `"priority": {\n    "__proto__": {"note":"${secret}"},`)],
+  ['a prototype key at the top', format(at(b)).replace('{\n', `{\n  "__proto__": "${secret}",\n`)],
+  ['a repeated group', format(at(b)).replace('{\n', `{\n  "other": "${secret}",\n`)],
+  ['text before the figures', `\uFEFF${format(at(b))}`],
+  ['text after the figures', `${format(at(b))}${secret}\n`],
+  ['an escaped deck name', format(at(b)).replace('"Animated Army"', '"\\u0041nimated Army"')],
+  ['a look-alike deck name', edited(p => { p.other.decks[0].name = p.other.decks[0].name.replace('e', '\u0435'); })],
+  ['a hidden character in a deck name', edited(p => { p.other.decks[0].name += '\u200b'; })],
+  ['two decks with one name', edited(p => { p.other.decks[0].name = p.other.decks[1].name; })],
+  ['two published names in one deck', edited(p => {
+    p.other.decks[0].name += `\n${p.other.decks[1].name}`;
+    p.other.decks.splice(1, 1);
+  })],
+  ['a number written in another way', format(at(b)).replace(/"distinctCards":(\d+)/, '"distinctCards":$1.0')],
+  ['a hidden sign', format(at(b)).replace('"deckProblems":0', '"deckProblems":-0')],
+  ['a huge number', format(at(b)).replace(/"distinctCards":\d+/, '"distinctCards":1e400')],
+  ['a number of many digits', format(at(b)).replace(/"distinctCards":\d+/, `"distinctCards":${'9'.repeat(400)}`)],
+  ['a count as a string', edited(p => { p.other.decks[0].fourSeats.refusedCards = '"1"'; })],
+  ['a list as a count', edited(p => { p.other.decks[0].fourSeats.refusedCards = `["${secret}"]`; })],
+  ['a commit id with a line after it', edited(p => { p.other.revision = `${b}\\n`; })],
+  ['a commit id in capitals', edited(p => { p.other.revision = b.toUpperCase(); })],
+  ['a file that is too large', format(at(b)) + ' '.repeat(70000)],
+  ['nothing', ''],
+  ['null', 'null\n'],
 ]) {
   test(`refuses ${name}, without repeating what it holds`, () => {
     assert.throws(() => check(text), error => {
@@ -107,11 +133,15 @@ function repository(contents) {
     parent = git(['commit-tree', tree, '-m', 'data', ...parent ? ['-p', parent] : []]);
     git(['update-ref', 'refs/heads/status-data', parent]);
   }
+  const lose = () => {
+    const blob = git(['rev-parse', `refs/heads/status-data:${dataFile}`]);
+    fs.rmSync(path.join(root, '.git', 'objects', blob.slice(0, 2), blob.slice(2)), { force: true });
+  };
   const read = (ref = 'refs/heads/status-data') => readFigures({
     git: (...args) => spawnSync('git', ['-C', root, ...args], { encoding: 'utf8' }),
     ref, checkedIn: at(commits[0]), mainRef: 'refs/heads/main', now,
   });
-  return { commits, read };
+  return { commits, read, lose };
 }
 
 test('reads the newest good figures of the data branch', () => {
@@ -122,6 +152,12 @@ test('reads the newest good figures of the data branch', () => {
 test('a bad tip leaves the last good figures up, and is reported', () => {
   const { commits, read } = repository(([, two]) => [format(at(two)), '{"note":"Secret Card"}\n']);
   assert.deepEqual(read(), { progress: at(commits[1]), bad: true });
+});
+
+test('a file that cannot be downloaded stops the build: older figures do not replace the page that is up', () => {
+  const { read, lose } = repository(([, two, three]) => [format(at(two)), format(at(three))]);
+  lose();
+  assert.throws(() => read(), /^Error: The published figures could not be read\.$/);
 });
 
 test('a missing branch, or one with nothing good on it, leaves the checked-in figures', () => {

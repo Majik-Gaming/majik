@@ -196,7 +196,8 @@ export function runner(command, args, { cwd, log, input, env } = {}) {
   return { status: run.status ?? -1, stdout: run.stdout ?? '', stderr: run.stderr ?? String(run.error ?? '') };
 }
 
-export function refresh({ args, env = process.env, run = runner, now = Date.now(), repoRoot, say = console.log }) {
+export function refresh({ args, env = process.env, run = runner, now: fixedNow, repoRoot, say = console.log }) {
+  let now = fixedNow ?? Date.now();
   const stateDir = env.MAJIK_COMMANDER_STATE || path.join(os.homedir(), '.majik', 'commander-refresh');
   const log = path.join(stateDir, 'refresh.log');
   const wanted = path.join(stateDir, 'wanted');
@@ -231,6 +232,8 @@ export function refresh({ args, env = process.env, run = runner, now = Date.now(
   }
 
   for (let first = true; ; first = false) {
+    // Each turn has its own time: it is published as when the figures were measured.
+    now = fixedNow ?? Date.now();
     let unlock;
     try {
       unlock = lock(stateDir, now);
@@ -241,7 +244,8 @@ export function refresh({ args, env = process.env, run = runner, now = Date.now(
     }
     let code = 0;
     try {
-      fs.rmSync(wanted, { force: true });
+      // A measure-only run publishes nothing, so it does not answer the request.
+      if (!options.noPr) fs.rmSync(wanted, { force: true });
       // What arrived during a recorded result's run is an ordinary refresh.
       const turn = first ? options : { ...options, force: false, acceptance: undefined };
       measureAndPublish({ options: turn, fixtures, stateDir, log, run, now, repoRoot, report });
@@ -405,8 +409,15 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     for (const group of ['priority', 'other'])
       if (!isAncestor(current[group].revision, next[group].revision))
         throw new Refusal('The published figures are newer than this measurement; nothing published.');
-    pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, isMerged: r => isAncestor(r, tip), now });
-    save({ revision, dispatch: true });
+    // Before the push: a run killed right after it leaves the page build to the next run.
+    save({ dispatch: true });
+    try {
+      pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revision, isMerged: r => isAncestor(r, tip), now });
+    } catch (error) {
+      save({ dispatch: false });
+      throw error;
+    }
+    save({ revision });
     report(lines.length ? `Published:\n${lines.join('\n')}` : 'Published.');
     dispatch();
     done();
@@ -432,10 +443,11 @@ function pushFigures({ must, repoRoot, scratch, next, checkedIn, dataTip, revisi
   const git = (what, args, more) => must(what, 'git', ['-C', repoRoot, ...args], more).stdout.trim();
   const blob = git('Storing the figures', ['hash-object', '-w', '--no-filters', file]);
   const tree = git('Storing the figures', ['mktree'], { input: `100644 blob ${blob}\t${dataFile}\n` });
-  // A fixed identity: nothing about this machine or its owner goes to the branch.
+  // A fixed identity, and the time in UTC: nothing about this machine or its owner goes to the branch.
   const identity = { GIT_AUTHOR_NAME: 'Majik status refresh', GIT_AUTHOR_EMAIL: 'status-refresh@majik.invalid' };
   identity.GIT_COMMITTER_NAME = identity.GIT_AUTHOR_NAME;
   identity.GIT_COMMITTER_EMAIL = identity.GIT_AUTHOR_EMAIL;
+  identity.GIT_AUTHOR_DATE = identity.GIT_COMMITTER_DATE = `@${Math.floor(now / 1000)} +0000`;
   const commit = git('Committing the figures', ['commit-tree', tree, ...dataTip ? ['-p', dataTip] : [],
     '-m', `Commander deck counts at ${revision.slice(0, 9)}`], { env: identity });
   git('Pushing the figures', ['-c', `core.hooksPath=${scratch}`, 'push', '--quiet', remote,
