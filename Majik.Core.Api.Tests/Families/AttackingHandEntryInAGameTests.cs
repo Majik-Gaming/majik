@@ -104,6 +104,8 @@ public sealed class AttackingHandEntryInAGameTests
         var soldier = game.Place(you, "Elite Vanguard", ZoneType.Hand);
         var changeling = game.Place(you, "Universal Automaton", ZoneType.Hand);
         var fodder = game.Place(you, "Dragon Fodder", ZoneType.Hand);
+        // An instant with changeling has every creature type and is no creature card.
+        game.Place(you, "Nameless Inversion", ZoneType.Hand);
         var wanted = dragons ? dragon : soldier;
         var offers = new List<ICard[]>();
         var declared = game.Record<CreatureAttacksEvent>();
@@ -215,6 +217,98 @@ public sealed class AttackingHandEntryInAGameTests
 
         Assert.Equal(bob, game.Bob.LifeTotal);
         Assert.Equal(carol - 6 - 5, game.Carol.LifeTotal);
+    }
+
+    // CR 614.12a, 707.9: the Dragon enters as a copy, and what entered attacks with the copied characteristics.
+    [Fact]
+    public async Task ADragonThatEntersAsACopyAttacksAsTheCopy()
+    {
+        using var game = new TestGame(Seat, Seat);
+        var minion = Attacker(game, game.Alice, Minion);
+        var helper = Attacker(game, game.Alice, Dreadmaw);
+        var copy = (Permanent)game.Place(game.Alice, "Deceptive Frostkite", ZoneType.Hand);
+        var script = game.Script(game.Alice);
+        script.QueueAttackers(new CombatPlan([new(minion, game.Bob), new(helper, game.Bob)]));
+        script.QueueFromHand(copy);
+        script.QueueFromPile(options => options.Single(option => ReferenceEquals(option, helper)));
+        var life = game.Bob.LifeTotal;
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(Dreadmaw, copy.GetEffectiveName());
+        Assert.True(copy.IsTapped);
+        Assert.Equal(life - 12, game.Bob.LifeTotal);
+    }
+
+    // CR 508.4, 800.4a: the attacked player left before the trigger resolved. The entrant attacks a player who is still in
+    // the game, and is never asked about the one who left.
+    [Fact]
+    public async Task TheEntrantAttacksARemainingOpponentWhenTheAttackedPlayerHasLeft()
+    {
+        using var game = new TestGame(Seat, Seat, Seat, dave: Seat);
+        var minion = Attacker(game, game.Alice, Minion);
+        var helper = Attacker(game, game.Alice, Dreadmaw);
+        var dragon = game.Place(game.Alice, "Shivan Dragon", ZoneType.Hand);
+        var script = game.Script(game.Alice);
+        script.QueueAttackers(new CombatPlan([new(minion, game.Bob), new(helper, game.Bob)]));
+        script.QueueFromHand(dragon);
+        object[] offered = [];
+        script.QueueChoice(options =>
+        {
+            offered = [.. options];
+            return [options.Single(option => ReferenceEquals(option, game.Carol))];
+        });
+        script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            game.Bob.LoseLife(game.Bob.LifeTotal);
+            return PriorityAction.Pass;
+        });
+        var life = game.Carol.LifeTotal;
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(new object[] { game.Carol, game.Players[3] }, offered);
+        Assert.Equal(life - 5, game.Carol.LifeTotal);
+    }
+
+    // CR 508.4c: a cost to attack is paid for declared attackers only.
+    [Fact]
+    public async Task TheEntrantPaysNoCostToAttack()
+    {
+        using var game = new TestGame(Seat, Seat, Seat);
+        var minion = Attacker(game, game.Alice, Minion);
+        var helper = Attacker(game, game.Alice, Dreadmaw);
+        game.Place(game.Carol, "Propaganda");
+        var dragon = game.Place(game.Alice, "Shivan Dragon", ZoneType.Hand);
+        var script = game.Script(game.Alice);
+        script.QueueAttackers(new CombatPlan([new(minion, game.Bob), new(helper, game.Bob)]));
+        script.QueueFromHand(dragon);
+        script.QueueChoice(options => [options.Single(option => ReferenceEquals(option, game.Carol))]);
+        var life = game.Carol.LifeTotal;
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(life - 5, game.Carol.LifeTotal);
+    }
+
+    // CR 508.3a, 603.4: another attack trigger's pump comes after the declaration, so five power declared stays five.
+    [Fact]
+    public async Task ABattleCryAfterTheDeclarationDoesNotReachSix()
+    {
+        using var game = new TestGame(Seat, Seat);
+        var minion = Attacker(game, game.Alice, Minion);
+        var wardriver = Attacker(game, game.Alice, "Goblin Wardriver");
+        var helper = Helper(game, game.Alice, 3);
+        var dragon = game.Place(game.Alice, "Shivan Dragon", ZoneType.Hand);
+        var script = game.Script(game.Alice);
+        script.QueueAttackers(new CombatPlan([new(minion, game.Bob), new(wardriver, game.Bob), new(helper, game.Bob)]));
+        script.QueueFromHand(dragon);
+        var life = game.Bob.LifeTotal;
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(ZoneType.Hand, dragon.Zone);
+        Assert.Equal(life - 7, game.Bob.LifeTotal);
     }
 
     // CR 113.7a, 608.2h: the source leaving, or the team shrinking, after the declaration changes nothing.
@@ -554,6 +648,8 @@ public sealed class AttackingHandEntryInAGameTests
             Assert.Single(offers).Select(card => card.Name).Order());
         Assert.Equal(inHand ? ZoneType.Battlefield : ZoneType.Command, commander.Zone);
         Assert.Equal(0, game.Game.Commanders.CastsFromCommandZone(commander.InstanceId, game.Alice.Id));
+        // CR 903.10a: a commander put attacking deals commander damage as any other does.
+        Assert.Equal(inHand ? 5 : 0, game.Game.Commanders.CombatDamageDealt(commander.InstanceId, game.Carol.Id));
     }
 
     private static async Task<(Card Dragon, bool Attacking)> Respond(
