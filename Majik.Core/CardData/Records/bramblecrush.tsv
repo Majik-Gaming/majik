@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bramblecrush	hash	f8f8cea2916ce61e	
+Bramblecrush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Bramblecrush	1	family:targeted-removal-spell(destroy;target noncreature permanent)	Destroy target noncreature permanent.

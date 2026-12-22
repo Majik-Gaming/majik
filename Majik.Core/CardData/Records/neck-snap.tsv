@@ -1,0 +1,4 @@
+card	line	proved by	text
+Neck Snap	hash	ad1749a51f58b8f6	
+Neck Snap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Neck Snap	1	family:targeted-removal-spell(destroy;target attacking or blocking creature)	Destroy target attacking or blocking creature.

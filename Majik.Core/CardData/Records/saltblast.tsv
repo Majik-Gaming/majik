@@ -1,0 +1,4 @@
+card	line	proved by	text
+Saltblast	hash	05a905b4d881a5dd	
+Saltblast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Sorcery
+Saltblast	1	family:targeted-removal-spell(destroy;target nonwhite permanent)	Destroy target nonwhite permanent.

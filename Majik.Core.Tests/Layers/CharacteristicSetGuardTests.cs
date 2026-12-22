@@ -201,6 +201,7 @@ public sealed class CharacteristicSetGuardTests
         { "colour", ObjectFilter.Is(ManaColor.Red), (int)(CharacteristicSet.Colors) },
         { "keyword", ObjectFilter.HasKeyword("Flying"), (int)(CharacteristicSet.Abilities) },
         { "permanent mana value at least", ObjectFilter.PermanentManaValueAtLeast(1), (int)CharacteristicSet.ManaCost },
+        { "multicolored", ObjectFilter.Multicolored, (int)CharacteristicSet.Colors },
         { "you control", ObjectFilter.YouControl, (int)(CharacteristicSet.Controller) },
         { "read for another player", ObjectFilter.For(new LayerBoard().Bob, ObjectFilter.YouControl & Creatures),
             (int)(CharacteristicSet.Controller | CharacteristicSet.Types) },
@@ -267,6 +268,8 @@ public sealed class CharacteristicSetGuardTests
         // Test the boundary too, so a noncreature with a retained P/T row is distinguishable.
         if (filter is ObjectFilter.PowerCompared power) observed |= Read(Select, power.Value);
         if (filter is ObjectFilter.ToughnessCompared toughness) observed |= Read(Select, probeToughness: toughness.Value);
+        // A second colour is what "multicolored" asks for: one colour changed on a colourless object cannot reveal it.
+        if (filter is ObjectFilter.ColorsCounted) observed |= Read(Select, probeColor: ManaColor.Green);
         // The same for the sum: it is 2 at the first strength (the power changes the answer), and the threshold itself reveals the type and the controller.
         if (filter is ObjectFilter.YouControlTotalPowerAtLeast total) observed |= Read(Select, total.AtLeast);
         observed.Should().Be(expected, name);
@@ -374,7 +377,8 @@ public sealed class CharacteristicSetGuardTests
     /// answer compared. The source is an Aura on that permanent.
     /// </summary>
     private static CharacteristicSet Read(Func<EffectScope, string> read, int probePower = 2,
-        bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false, int probeToughness = 2)
+        bool probeIsAttachment = false, int? sourcePower = null, bool probeIsCommander = false,
+        int probeToughness = 2, ManaColor? probeColor = null)
     {
         var b = new LayerBoard();
         var source = b.Add(b.Alice, sourcePower is { } power
@@ -393,6 +397,7 @@ public sealed class CharacteristicSetGuardTests
         for (var combination = 0; combination < 1 << 7; combination++)
         {
             var row = printed[at] with { Power = probePower, Toughness = probeToughness, Controller = b.Bob };
+            if (probeColor is { } color) row = row with { Colors = row.Colors.Add(color) };
             var toggles = new[]
             {
                 CharacteristicSet.Colors, CharacteristicSet.Types, CharacteristicSet.Subtypes,

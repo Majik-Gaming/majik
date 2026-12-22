@@ -72,6 +72,10 @@ public sealed class OrderedStepsTests
     [InlineData("each opponent loses 1 life and gain 1 life")]
     [InlineData("target player loses 1 life and lose 1 life")]
     // Not a step this reader has a game for.
+    [InlineData("scry 2, then draw a card")]
+    [InlineData("you gain 1 life and scry 2")]
+    [InlineData("you draw a card and investigate")]
+    [InlineData("you draw cards equal to the number of creatures you control and lose 2 life")]
     [InlineData("you draw a card and discard a card")]
     [InlineData("you gain 2 life and proliferate")]
     [InlineData("you draw X cards and you lose X life")]

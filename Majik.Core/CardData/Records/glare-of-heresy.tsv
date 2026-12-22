@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glare of Heresy	hash	8f0320394d1ebfd8	
+Glare of Heresy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Glare of Heresy	1	family:targeted-removal-spell(exile;target white permanent)	Exile target white permanent.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rend Flesh	hash	cc0089276386c207	
+Rend Flesh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant — Arcane
+Rend Flesh	1	family:targeted-removal-spell(destroy;target non-Spirit creature)	Destroy target non-Spirit creature.

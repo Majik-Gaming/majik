@@ -1,0 +1,4 @@
+card	line	proved by	text
+Human Frailty	hash	cbaad5866cdbef90	
+Human Frailty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Human Frailty	1	family:targeted-removal-spell(destroy;target Human creature)	Destroy target Human creature.

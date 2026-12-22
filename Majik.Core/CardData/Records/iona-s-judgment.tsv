@@ -1,0 +1,4 @@
+card	line	proved by	text
+Iona's Judgment	hash	e1023779af2063f6	
+Iona's Judgment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Iona's Judgment	1	family:targeted-removal-spell(exile;target creature or enchantment)	Exile target creature or enchantment.

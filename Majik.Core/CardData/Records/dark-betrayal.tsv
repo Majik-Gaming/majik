@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Betrayal	hash	f57e7ffde6c262fa	
+Dark Betrayal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Instant
+Dark Betrayal	1	family:targeted-removal-spell(destroy;target black creature)	Destroy target black creature.

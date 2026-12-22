@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rebuke	hash	32d2be1dcd25830d	
+Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Rebuke	1	family:targeted-removal-spell(destroy;target attacking creature)	Destroy target attacking creature.
