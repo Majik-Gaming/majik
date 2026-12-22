@@ -1,0 +1,69 @@
+using FluentAssertions;
+using Majik.Bot.Search;
+using Majik.Core.Cards;
+using Majik.Core.Events;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Bot.Tests;
+
+/// <summary>CR 605.1a, 611.3a — a bot is given the spells the granted mana pays for, its payment taps the lands before
+/// the creatures of the group, and its games with such cards go on.</summary>
+[Trait("NotAGuard", "plays its own games")]
+public sealed class BotsAndGroupTapManaTests(ITestOutputHelper output)
+{
+    private const string Brightcap = "Brightcap Badger // Fungus Frolic";
+
+    [Theory]
+    [InlineData("heuristic")]
+    [InlineData("frozen-fb1")]
+    public async Task ABotTapsItsLandFirst_ThenPaysWithItsFungiAlone(string strategy)
+    {
+        using var game = new TestGame();
+        var you = game.Alice;
+        game.Place(you, Brightcap);
+        var forest = (Permanent)game.Place(you, "Forest");
+        var fungus = (Permanent)game.Place(you, "Spore Crawler");
+        var spare = (Permanent)game.Place(you, "Spore Crawler");
+        var bear = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        var elves = game.Place(you, "Llanowar Elves", ZoneType.Hand);
+        game.SetAgent(you, BotSeat.Create(you, "Default", 1, strategy));
+        game.SetTurn(you);
+
+        var casts = LegalActionEnumerator.ForPriority(game.Context(you), you).OfType<PriorityAction.CastSpell>().ToList();
+        casts.Select(cast => cast.Card).Should().Contain([bear, elves]);
+
+        (await game.ActAsync(you, casts.First(cast => ReferenceEquals(cast.Card, elves)))).Should().BeTrue();
+        output.WriteLine($"one mana: forest {forest.IsTapped}, creatures {fungus.IsTapped}/{spare.IsTapped}");
+        forest.IsTapped.Should().BeTrue("a land pays before a creature that could still block");
+        fungus.IsTapped.Should().BeFalse();
+        spare.IsTapped.Should().BeFalse();
+        // With priority again the bot casts the two-mana spell itself; only the two Fungi are left to pay with.
+        await game.ResolveAsync();
+        bear.Zone.Should().Be(ZoneType.Battlefield);
+        fungus.IsTapped.Should().BeTrue();
+        spare.IsTapped.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("heuristic", 1)]
+    [InlineData("heuristic", 2)]
+    [InlineData("frozen-fb1", 1)]
+    public async Task BotGamesWithTheseCards_ReachTheirLastTurn(string strategy, int seed)
+    {
+        string[] block = ["Forest", Brightcap, "Citanul Hierophants", "Forest", "Grizzly Bears", "Craw Wurm", "Forest",
+            "Spore Crawler", "Llanowar Elves", "Forest"];
+        var deck = Enumerable.Range(0, 4).SelectMany(i => block.Skip((seed + i) % block.Length).Concat(block.Take((seed + i) % block.Length))).ToArray();
+        using var game = new TestGame(alice: new(Life: 80, Deck: deck), bob: new(Life: 80, Deck: deck), seed: seed);
+        var casts = game.Record<SpellCastEvent>();
+        foreach (var player in game.Players) game.SetAgent(player, BotSeat.Create(player, "Default", seed, strategy));
+
+        (await game.PlayFromStartAsync(game.Alice, turns: 16)).Should().NotBeNull();
+
+        casts.Select(cast => cast.Spell.Card.Name).Should().Contain("Brightcap Badger");
+    }
+}

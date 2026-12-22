@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	your-end-step-token	Baseline	passed	YourEndStepTokenInAGameTests.EveryReadingCreatesItsOneToken	-
+triggered	your-end-step-token	ControlChange	passed	YourEndStepTokenInAGameTests.TheControllerWhenItTriggeredGetsTheToken_ThoughTheSourceChangesHandsAndLeaves	-
+triggered	your-end-step-token	LastKnownInformation	passed	YourEndStepTokenInAGameTests.TheControllerWhenItTriggeredGetsTheToken_ThoughTheSourceChangesHandsAndLeaves	-
+triggered	your-end-step-token	ThreeSeats	passed	YourEndStepTokenInAGameTests.ATokenCopyFiresOnlyInItsOwnControllersEndStepAtThreeSeats	-
+triggered	your-end-step-token	Replacement	passed	YourEndStepTokenInAGameTests.ATokenReplacementDoublesTheOneToken	-
+triggered	your-end-step-token	Copy	passed	YourEndStepTokenInAGameTests.ATokenCopyFiresOnlyInItsOwnControllersEndStepAtThreeSeats	-
