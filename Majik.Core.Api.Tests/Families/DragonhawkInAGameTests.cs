@@ -86,6 +86,15 @@ public sealed class DragonhawkInAGameTests
         await game.BeginStepAsync(StepStateType.End);
     }
 
+    private static async Task PutTheDelayedTriggerOnTheStack(TestGame game)
+    {
+        game.SetTurn(game.Alice, StepStateType.PostCombatMain);
+        using var scope = game.Game.EnterScope();
+        game.Services.EventBus.Publish(new Events.StepStartedEvent(StepStateType.End, game.Alice));
+        await Announce(game, game.Alice);
+        game.Services.Stack.Count.Should().Be(1);
+    }
+
     [Fact]
     public async Task EnteringBesideABigAndASmallCreature_ExilesTwo_AndEndStepDealsFourToEachOpponent()
     {
@@ -367,6 +376,85 @@ public sealed class DragonhawkInAGameTests
         if (who == "controller") game.Services.Triggers.WaitingOrDelayed.Should().BeEmpty();
     }
 
+    [Theory]
+    [InlineData("opponent")]
+    [InlineData("controller")]
+    public async Task APlayerConcedingWithTheTriggerOnTheStack_LeavesTheOthersDamagedOrTheAbilityGone(string who)
+    {
+        using var game = new TestGame(Seat(), Seat(), Seat());
+        game.SetTurn(game.Alice);
+        Enter(game, game.Alice);
+        await game.ResolveAsync();
+        await PutTheDelayedTriggerOnTheStack(game);
+
+        using (game.Game.EnterScope())
+            game.Game.Leave(who == "opponent" ? game.Bob : game.Alice, LeaveReason.Conceded);
+        await game.ResolveAsync();
+
+        game.Services.Stack.Count.Should().Be(0);
+        game.Carol.LifeTotal.Should().Be(who == "opponent" ? 18 : 20, "CR 800.4a");
+    }
+
+    [Fact]
+    public async Task TheOwnerOfAStolenSourceLeaving_LeavesTheAbilityOfItsController()
+    {
+        using var game = new TestGame(Seat(), Seat(), Seat());
+        var hawk = (Permanent)game.Place(game.Bob, Name);
+        game.Services.Effects.Register(ControlEffects.Gain(hawk, game.Alice));
+        game.SetTurn(game.Alice);
+        await Attack(game, game.Alice, game.Carol, hawk);
+        await game.ResolveAsync();
+        using (game.Game.EnterScope()) LiveAttack.End(game.Alice);
+        Exiled(game.Alice).Should().HaveCount(1);
+
+        using (game.Game.EnterScope()) game.Game.Leave(game.Bob, LeaveReason.Conceded);
+        await EndStep(game, game.Alice);
+
+        game.Carol.LifeTotal.Should().Be(18, "CR 800.4a takes Dragonhawk, not the ability Alice controls");
+        game.Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Fact]
+    public async Task NoCreatureOfThatPower_ExilesNothing_AndDealsNothing()
+    {
+        using var game = new TestGame(Seat(), Seat());
+        var damage = Damage(game);
+        game.SetTurn(game.Alice);
+        var hawk = Enter(game, game.Alice);
+        await Announce(game, game.Alice);
+        game.Leave(hawk, ZoneType.Graveyard);
+        await game.ResolveAsync();
+        Exiled(game.Alice).Should().BeEmpty();
+
+        await EndStep(game, game.Alice);
+
+        damage.Should().BeEmpty();
+        game.Bob.LifeTotal.Should().Be(20);
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ACardLeavingExileWithTheTriggerOnTheStack_IsNotCounted(bool returns)
+    {
+        using var game = new TestGame(Seat(), Seat());
+        Creature(game, game.Alice, 4, 4);
+        game.SetTurn(game.Alice);
+        Enter(game, game.Alice);
+        await game.ResolveAsync();
+        await PutTheDelayedTriggerOnTheStack(game);
+        var first = Exiled(game.Alice)[0];
+
+        using (game.Game.EnterScope())
+        {
+            game.Services.Zones.MoveCard(first, ZoneType.Exile, ZoneType.Hand, game.Alice);
+            if (returns) game.Services.Zones.MoveCard(first, ZoneType.Hand, ZoneType.Exile, game.Alice);
+        }
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(18, "the cards are counted as the ability resolves (CR 608.2h, 400.7)");
+    }
+
     [Fact]
     public async Task ADamageDoublerSeesOneHitPerOpponent_AndPreventionAppliesToTheTotal()
     {
@@ -404,11 +492,7 @@ public sealed class DragonhawkInAGameTests
         if (at != "waiting") await game.ResolveAsync();
         if (at == "stacked")
         {
-            game.SetTurn(game.Alice, StepStateType.PostCombatMain);
-            using var scope = game.Game.EnterScope();
-            game.Services.EventBus.Publish(new Events.StepStartedEvent(StepStateType.End, game.Alice));
-            await Announce(game, game.Alice);
-            game.Services.Stack.Count.Should().Be(1);
+            await PutTheDelayedTriggerOnTheStack(game);
         }
 
         var parent = Fork(game.Game);
@@ -421,7 +505,7 @@ public sealed class DragonhawkInAGameTests
             using (sandbox.UncheckedDriver.Open())
             {
                 await sandbox.UncheckedDriver.PriorityRoundAsync();
-                Exiled(alice).Should().HaveCount(at == "waiting" || at == "exiled" || at == "stacked" ? 2 : 0);
+                Exiled(alice).Should().HaveCount(2);
                 if (at != "stacked")
                 {
                     // The first card leaves exile in this copy only.
