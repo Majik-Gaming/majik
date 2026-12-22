@@ -26,5 +26,14 @@ internal static class GrantedCandidates
     public static IEnumerable<IAlternativeCost> Of(Card card, Player caster, GameContext ctx, string kind) =>
         CastOptions.Granted(card, caster, ctx)
             .Where(o => o.Kind == kind && o.BackFace != true && o.Additional is null)
-            .Select(o => o.Alternative!);
+            .Select(o => o.Alternative!)
+            // CR 118.6 — nothing to propose if it can't be paid.
+            .Where(cost => !Unpayable(card, cost));
+
+    private static bool Unpayable(Card card, IAlternativeCost cost)
+    {
+        var face = CastFaces.For(card, cost);
+        using var asCast = face is null ? null : card.ReadAsFace(face);
+        return UnpayableCost.Applies(card, cost);
+    }
 }

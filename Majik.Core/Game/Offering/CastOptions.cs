@@ -620,8 +620,9 @@ internal static class CastOptions
             var name = own ? card.Name : face?.Name ?? card.Name;
             foreach (var (id, kind, label, price) in GrantedPrices(card, name))
             {
-                // CR 118.6, 702.34a — the judge's own reading of this price.
-                if (!CastCosts.IsOwnGraveyardWay(card, self, price) || UnpayableCost.Applies(card, price)) continue;
+                // CR 702.34a — the judge's own reading of this price. One that
+                // can't be paid (CR 118.6) is listed: the dry run refuses it.
+                if (!CastCosts.IsOwnGraveyardWay(card, self, price)) continue;
                 var cost = ForSpell(way.Alternative, price);
                 var option = new CastOption(own ? id : $"{id}-{way.Id}", card, ZoneType.Graveyard, kind,
                     cost.AlternativeManaCost, label, cost, Additional: null, way.BackFace);
