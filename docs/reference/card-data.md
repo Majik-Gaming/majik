@@ -136,7 +136,11 @@ final chapter and the live pending and stack entries for that battlefield
 object (CR 714.4, 704.5s). The facade exposes the counter kind as Lore.
 
 An awaited entry asks for the starting chapter when the Saga has read ahead.
-The deck gate refuses cards that print or grant read ahead until immediate
-returns can also await that choice (#4801). Replay requires the original engine build. Snapshots and standalone log
+A synchronous entry cannot ask and throws. The ten printed read-ahead Sagas are
+not refused for it: `SagaEntryRouteGuardTests` fails when a playable card can
+reach one through a synchronous site, or has text that reaches a noncreature
+enchantment with no game proving that its route asks. They stay refused while a
+chapter is unproved. Barbara Wright, which grants read ahead to Saga creatures
+too, stays refused (#4801). Replay requires the original engine build. Snapshots and standalone log
 recovery check the saved module identities of the engine and its API before
 creating a game, including when the log is empty.

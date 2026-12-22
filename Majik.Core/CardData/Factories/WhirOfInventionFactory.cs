@@ -182,7 +182,9 @@ public static class WhirOfInventionFactory
                             var effectiveZones = zones ?? Majik.Core.Services.ZoneServiceRegistry.Get(caster);
                             if (effectiveZones != null)
                             {
-                                effectiveZones.MoveCard(pick, ZoneType.Library, ZoneType.Battlefield, caster);
+                                // CR 614.12 — the awaited move, so a choice made as it enters is asked.
+                                await effectiveZones.MoveCardAsync(pick, ZoneType.Library, ZoneType.Battlefield, ctx, caster)
+                                    .ConfigureAwait(false);
                             }
                             else
                             {
