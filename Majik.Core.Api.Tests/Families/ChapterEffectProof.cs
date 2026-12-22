@@ -79,7 +79,7 @@ internal abstract class ChapterEffectProof
             {
                 made.GetEffectivePower().Should().Be(wanted.Power);
                 made.GetEffectiveToughness().Should().Be(wanted.Toughness);
-                CardColors.GetColors(made).Should().Equal(wanted.Color);
+                CardColors.GetColors(made).Should().Equal(wanted.Colors);
                 made.HasEffectiveKeyword("Flying").Should().Be(wanted.Keywords.Contains("Flying"));
             }
         }

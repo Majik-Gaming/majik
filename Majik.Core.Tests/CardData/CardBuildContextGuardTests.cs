@@ -214,7 +214,7 @@ public sealed class CardBuildContextGuardTests
         PlaceAuraBearers(game, card);
         var before = Counts(s, card);
 
-        s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);
+        game.MoveOntoBattlefield(owner, card);
         card.ActiveBattlefieldRegistrations.Should().Be(card.BattlefieldRegistrationCount,
             $"{name} makes its battlefield registrations as it enters");
         var onBattlefield = Counts(s, card);
@@ -225,7 +225,7 @@ public sealed class CardBuildContextGuardTests
             $"{name} leaving the battlefield for the {destination} must undo what it registered there");
 
         // A direct move (no ZoneService, no CardMovedEvent) is undone the same way.
-        s.Zones.MoveCard(card, destination, ZoneType.Battlefield, owner);
+        game.MoveOntoBattlefield(owner, card);
         card.Zone.Should().Be(ZoneType.Battlefield);
         Counts(s, card).Should().BeEquivalentTo(onBattlefield,
             $"{name} must restore its registrations once when it enters again from {destination}");
@@ -261,9 +261,9 @@ public sealed class CardBuildContextGuardTests
     [MemberData(nameof(ContextNames))]
     public void ControlChange_RedoesTheRegistrations(string name)
     {
-        var (card, s, owner) = BuiltInLibrary(name);
+        var (game, card, s, owner) = BuiltInLibrary(name);
         var before = Counts(s, card);
-        s.Zones.MoveCard(card, ZoneType.Library, ZoneType.Battlefield, owner);
+        game.MoveOntoBattlefield(owner, card);
         var onBattlefield = Counts(s, card);
 
         ((Card)card).ChangeController(s.Players().First(p => !ReferenceEquals(p, owner)));
@@ -274,7 +274,7 @@ public sealed class CardBuildContextGuardTests
         Counts(s, card).Should().BeEquivalentTo(before);
     }
 
-    private static (ICard Card, GameServices Services, Player Owner) BuiltInLibrary(string name)
+    private static (TestGame Game, ICard Card, GameServices Services, Player Owner) BuiltInLibrary(string name)
     {
         // Not disposed here: the game's scope stays on the calling test.
         var game = new TestGame();
@@ -284,7 +284,7 @@ public sealed class CardBuildContextGuardTests
         var card = game.Game.CreateCard(owner, name);
         PlaceAuraBearers(game, card);
         game.Place(owner, card, ZoneType.Library);
-        return (card, services, owner);
+        return (game, card, services, owner);
     }
 
     private static void PlaceAuraBearers(TestGame game, ICard card)

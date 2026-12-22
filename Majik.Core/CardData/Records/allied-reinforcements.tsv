@@ -1,0 +1,4 @@
+card	line	proved by	text
+Allied Reinforcements	hash	295473af34d16b03	
+Allied Reinforcements	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Allied Reinforcements	1	family:fixed-creature-token-spell(Create two 2/2 white Knight Ally creature tokens.)	Create two 2/2 white Knight Ally creature tokens.

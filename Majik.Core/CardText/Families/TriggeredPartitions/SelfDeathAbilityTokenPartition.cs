@@ -23,5 +23,5 @@ internal sealed class SelfDeathAbilityTokenPartition : TriggeredLinePartition
         } tokens,
         FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, Targets.Count: 0,
     } && (self == "this creature" || !self.StartsWith("this ", StringComparison.OrdinalIgnoreCase))
-        && CreatureTokenEffectFamily.IsTokenActivation(ability) && CreatureTokenEffectFamily.CanWrite(tokens);
+        && CreatureTokenEffectFamily.IsTokenActivation(ability) && CreatureTokenEffectFamily.IsOneColorToken(tokens);
 }

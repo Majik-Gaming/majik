@@ -33,7 +33,7 @@ public sealed class FilteredCreatureAttackReaderTests
         effect.Count.Should().Be(new QuantityDef.Fixed(1));
         effect.Power.Should().Be(6);
         effect.Toughness.Should().Be(6);
-        effect.Color.Should().Be(ManaColor.Red);
+        effect.Colors.Should().Equal(ManaColor.Red);
         effect.Subtypes.Should().ContainSingle().Which.Should().Be(CardSubtype.Dragon);
         effect.Keywords.Should().ContainSingle().Which.Should().Be("Flying");
         frame.Targets.Should().BeEmpty();

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Opportunistic Dragon	hash	8904c285cd994f39	
+Opportunistic Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 4/3
+Opportunistic Dragon	1	family:combat-keyword(flying)	Flying
+Opportunistic Dragon	2	family:triggered(enters-take-and-stop;When ~ enters^ choose target Human or artifact an opponent controls. For as long as ~ remains on the battlefield^ gain control of that permanent^ it loses all abilities^ and it can't attack or block.)	When this creature enters, choose target Human or artifact an opponent controls. For as long as this creature remains on the battlefield, gain control of that permanent, it loses all abilities, and it can't attack or block.

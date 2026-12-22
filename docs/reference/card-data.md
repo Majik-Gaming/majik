@@ -113,8 +113,11 @@ the chapter numbers it names and the effect the grammar reads from it, read
 ahead, and a Saga creature's keywords. `FaceDef.FinalChapter` is the greatest
 number those lines name. A chapter whose effect the grammar cannot read is on
 the card as an unread chapter: it still counts towards the final chapter
-(CR 714.2d) and refuses the card. Deck cards of the pool are still built
-by their factories or the binder.
+(CR 714.2d) and refuses the card. A read `ChapterDef` holds the effect and the
+words the line calls its Saga by, not the printed line. Its chapter abilities
+carry a program (`TriggerProgram.OfChapter`), so a copy of a game has them on
+the stack; a targeted chapter and a chapter from a hand-written body do not yet.
+Deck cards of the pool are still built by their factories or the binder.
 
 Class and Case faces are read the same way, by the sections the line splitter
 gives (`PrintedClassAndCaseFaces`). A `ClassLevelDef` is one level bar: its
