@@ -25,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>
 /// "Two or more nonland permanents entered the battlefield under your control this turn" (Celebration, an ability word,
 /// CR 207.2c): a count of entries, not of objects (CR 400.7), judged by whose control each permanent entered under
-/// (CR 110.2) and its types as it entered (CR 613), in real games. No case covers phasing in (CR 702.26d): the engine
+/// (CR 110.2) and its types as it entered (CR 613), in real games. No case covers phasing in: the engine
 /// has no phasing yet, and it is no zone change, which is what the count reads.
 /// </summary>
 [Trait("Category", "Guard")]

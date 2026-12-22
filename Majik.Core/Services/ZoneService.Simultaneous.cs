@@ -528,7 +528,7 @@ public partial class ZoneService
     }
 
     // Every type is read before any count is written: the entrants are judged on one board (CR 613). A token, a copy
-    // and a face-down permanent enter; phasing in is no zone change and does not come here (CR 702.26d).
+    // and a face-down permanent enter; phasing in is no zone change and does not come here.
     private static void RecordNonlandEntries(IReadOnlyList<Announcement> announcements)
     {
         List<Player>? entered = null;

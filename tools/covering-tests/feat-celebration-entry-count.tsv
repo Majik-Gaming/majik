@@ -1,2 +1,4 @@
 Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Api.Tests	class	Families.CelebrationInAGameTests	3	Celebration step 3: entries are counted where an arrival is announced
 Majik.Core/Game/TurnState.cs	Majik.Core.Api.Tests	class	Families.CelebrationInAGameTests	3	Celebration step 3: the count, its turn reset, fork copy and reversal
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Api.Tests	class	Families.CelebrationAdversarialTests	2	Celebration step 3: entries that change each other, both evaluators, the two damage steps
+Majik.Core/Game/TurnState.cs	Majik.Core.Api.Tests	class	Families.CelebrationAdversarialTests	2	Celebration step 3: control changes, copies and reversal while the count is met
