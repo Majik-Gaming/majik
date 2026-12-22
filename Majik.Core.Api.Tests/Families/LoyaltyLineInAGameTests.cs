@@ -19,7 +19,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The family of a loyalty line that makes one creature token. Every claimed card activates it in a real game.
+/// The family of a loyalty line: a creature token, a fight, or chosen-color mana with uncounterable creature spells.
+/// Every claimed card activates each such line in a real game.
 /// Arlinn, Voice of the Pack's other line is played with it: a Wolf she makes enters with a +1/+1 counter.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
@@ -39,10 +40,10 @@ public sealed class LoyaltyLineInAGameTests
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public Task EveryCard_PaysItsLoyaltyAndMakesItsToken(string name) => LoyaltyLineGame.Plays(name, Variant.Plain);
+    public Task EveryCard_PaysItsLoyaltyAndDoesWhatItsLineSays(string name) => LoyaltyLineGame.Plays(name, Variant.Plain);
 
     [Fact]
-    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Arlinn]);
+    public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo([Arlinn, "Domri, Anarch of Bolas"]);
 
     [Fact]
     public void Arlinn_IsGenerated_FromItsPrintedLines() =>

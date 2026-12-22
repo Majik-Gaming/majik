@@ -594,8 +594,8 @@ public static class OracleSpellBinder
     /// </summary>
     internal static bool RemoveFromStack(Majik.Core.Stack.Stack stack, IStackObject spell)
     {
-        // CR 701.5b — "An uncounterable spell can't be countered."
-        if (spell is Majik.Core.Spells.ISpell typed && typed.CannotBeCountered)
+        // CR 101.2 — "An uncounterable spell can't be countered."
+        if (!Majik.Core.Rules.CounterRules.CanBeCountered(spell))
         {
             return false;
         }
