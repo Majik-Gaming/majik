@@ -122,7 +122,16 @@ public sealed partial class ClassAndCasePrintsTests(ITestOutputHelper output)
                             Count: QuantityDef.Fixed { Value: 2 }, Tapped: true, Investigate: false,
                         } tokens,
                         SourceParagraph: { Number: 1 },
-                    } }] && tokens.Token == PredefinedToken.Treasure, "printed Treasure entry differs");
+                    } }, { Section: "3", Frame: TriggeredAbilityDef
+                    {
+                        When: TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null },
+                        If: ConditionDef.TreasureManaSpentOnTriggeringSpell,
+                        Effect: EffectDef.DealDamage
+                        {
+                            Players: DamagedPlayers.Opponents, Amount: QuantityDef.TriggeringSpellManaValue,
+                        },
+                        SourceParagraph: { Number: 5 },
+                    } }] && tokens.Token == PredefinedToken.Treasure, "printed Treasure triggers differ");
                 }
                 else
                     Check(triggers.Length == 0, "unexpected newly read section trigger");
