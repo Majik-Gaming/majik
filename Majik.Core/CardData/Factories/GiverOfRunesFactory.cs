@@ -49,20 +49,12 @@ public static class GiverOfRunesFactory
         return card;
     }
 
-    private static async ValueTask ResolveAsync(ResolutionContext context)
-    {
-        // The stack has rechecked the declared target (CR 608.2b). Keep the
-        // same incarnation while the controller makes the choice (CR 400.7).
-        if (context.ChosenTargets.Count == 0 || context.ChosenTargets[0].Count == 0 ||
-            context.ChosenTargets[0][0] is not Permanent target || ReferenceEquals(target, context.Source))
-            return;
-
-        var held = HeldTarget.Take(target);
-        var quality = await ChosenProtection.ChooseAsync(
-            context, context.Controller, CardName, ChosenProtection.ColorsAndColorless).ConfigureAwait(false);
-        if (held.Current is Permanent { Zone: ZoneType.Battlefield } current)
-            ChosenProtection.GrantUntilEndOfTurn(current, quality);
-    }
+    // The stack has rechecked the declared target (CR 608.2b); the controller chooses as it resolves (CR 608.2d).
+    private static ValueTask ResolveAsync(ResolutionContext context) =>
+        context.ChosenTargets is [[Permanent target, ..], ..] && !ReferenceEquals(target, context.Source)
+            ? ChosenProtection.GrantChosenAsync(
+                context, context.Controller, CardName, [target], ChosenProtection.ColorsAndColorless)
+            : ValueTask.CompletedTask;
 
     /// <summary>Applies an explicitly supplied quality for direct factory tests.</summary>
     internal static Permanent? Resolve(object? rawTarget, string quality, Permanent? source = null)

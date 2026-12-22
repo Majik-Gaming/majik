@@ -1,0 +1,9 @@
+Majik.Core/CardText/Families/GroupTapManaFamily.cs	Majik.Core.Api.Tests	class	Families.GroupTapManaInAGameTests	-	the family proof and the refused wordings
+Majik.Core/CardText/Families/TriggeredPartitions/YourEndStepTokenPartition.cs	Majik.Core.Api.Tests	class	Families.YourEndStepTokenInAGameTests	-	the partition proof
+Majik.Core/CardText/WholeLineFamily.cs	Majik.Core.Api.Tests	class	Families.InsetFaceReadingTests	-	what a family claims on a face
+Majik.Core/CardText/Families/TriggeredLineFamily.cs	Majik.Core.Api.Tests	class	Families.InsetFaceReadingTests	-	the one partition claimed on a face
+Majik.Core/CardData/Defined/Generated/BrightcapBadgerFungusFrolic.cs	Majik.Core.Api.Tests	class	Families.BrightcapBadgerInAGameTests	-	both faces in real games
+Majik.Core/CardData/Defined/Generated/BrightcapBadgerFungusFrolic.cs	Majik.Core.Api.Tests	class	Families.BrightcapBadgerPaymentBoundTests	-	payment search states on a wide board
+Majik.Core/CardData/Defined/Generated/BrightcapBadgerFungusFrolic.cs	Majik.Bot.Tests	class	BotsAndGroupTapManaTests	-	bots pay with the granted mana
+Majik.Core/CardData/Defined/Generated/CitanulHierophants.cs	Majik.Core.Api.Tests	class	Families.GroupTapManaInAGameTests	-	the card per scenario
+Majik.Core/CardText/Families/GroupTapManaFamily.cs	Majik.Core.Api.Tests	class	Families.GroupTapManaCornersInAGameTests	-	changelings, lost abilities and mixed payments

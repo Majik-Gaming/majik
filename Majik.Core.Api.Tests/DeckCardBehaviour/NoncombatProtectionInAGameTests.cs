@@ -59,6 +59,7 @@ public sealed class NoncombatProtectionInAGameTests
         var ballista = (Creature)t.In(t.Bob, ZoneType.Battlefield, "Walking Ballista");
         ballista.Counters.Add(Majik.Core.Counters.CounterType.PlusOnePlusOne, 2);
         t.PreferTargets.Add(lions.InstanceId);
+        t.PreferNames.Add("Artifacts");
         var pinged = false;
         var blessed = false;
 
