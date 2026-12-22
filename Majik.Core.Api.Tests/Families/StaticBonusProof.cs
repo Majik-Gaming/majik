@@ -202,6 +202,14 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
             yield return node with { Parameters = $"{node.Parameters} trample" };
             yield break;
         }
+        if (parts is { IsGroup: true, Change: var (p0, t0) })
+        {
+            yield return node with { Parameters = $"creatures-you-control {Signed(p0 + 1)}/{Signed(t0)}" };
+            yield return node with { Parameters = $"creatures-you-control {Signed(p0)}/{Signed(t0 + 1)}" };
+            yield return node with { Parameters = $"other-creatures-you-control {Signed(p0)}/{Signed(t0)}" };
+            yield return node with { Parameters = $"{node.Parameters} trample" };
+            yield break;
+        }
         if (parts.IsGroup)
         {
             var alternateSubject = parts.AttackingOnly || parts.ExcludesSource ? "creatures-you-control" : "attacking-creatures-you-control";

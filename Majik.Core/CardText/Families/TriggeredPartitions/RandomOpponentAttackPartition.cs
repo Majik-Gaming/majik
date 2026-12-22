@@ -12,7 +12,7 @@ internal sealed class RandomOpponentAttackPartition : TriggeredLinePartition
     internal override string Id => Name;
     internal override bool RequiresCreature => true;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ChooseRandomOpponent;
+    internal override bool Owns(TriggeredAbilityDef frame) => frame.Effect is EffectDef.ChooseRandomOpponent { Among: null, Otherwise: null };
 
     internal override bool Accepts(TriggeredAbilityDef frame) => frame is
     {

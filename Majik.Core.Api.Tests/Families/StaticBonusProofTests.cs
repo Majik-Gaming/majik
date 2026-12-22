@@ -34,6 +34,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     internal const string Group = StaticBonusFamily.GroupKeywords;
     internal const string GroupPt = StaticBonusFamily.GroupPt;
     internal const string GroupPtOther = StaticBonusFamily.GroupPtOther;
+    internal const string GroupPtControlled = StaticBonusFamily.GroupPtControlled;
 
     private static StaticBonusProof Proof() => new();
 
@@ -53,6 +54,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = Group)]
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupPtOther)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = GroupPtControlled)]
     public async Task Baseline_EveryReadingChangesTheCreatureItIsOnExactly(string parameters) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading("static-bonus", parameters));
 
@@ -130,6 +132,8 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [InlineData(Group)]
     [InlineData(GroupPt)]
     [InlineData(GroupPtOther)]
+    [InlineData(GroupPtControlled)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPtControlled)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Group)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPtOther)]
@@ -140,6 +144,8 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [InlineData(Group)]
     [InlineData(GroupPt)]
     [InlineData(GroupPtOther)]
+    [InlineData(GroupPtControlled)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPtControlled)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Group)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPtOther)]
@@ -150,6 +156,8 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [InlineData(Group)]
     [InlineData(GroupPt)]
     [InlineData(GroupPtOther)]
+    [InlineData(GroupPtControlled)]
+    [ProvesFamily(F, Scenario.Copy, Partition = GroupPtControlled)]
     [ProvesFamily(F, Scenario.Copy, Partition = Group)]
     [ProvesFamily(F, Scenario.Copy, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.Copy, Partition = GroupPtOther)]
@@ -176,6 +184,26 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         (first.Power, first.Toughness).Should().Be((6, 8));
         var later = moves.Single(move => move.Card == laterDragon).Departed!;
         (later.Power, later.Toughness).Should().Be((3, 5));
+    }
+
+    [Fact]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = GroupPtControlled)]
+    public void ADepartingCreatureKeepsTheTeamBonusInItsSnapshot()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, "Glorious Anthem");
+        var creature = (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host);
+        var later = (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host);
+        var moves = game.Record<CardMovedEvent>();
+
+        ScenarioKit.Leave(game, creature);
+        ScenarioKit.Leave(game, source);
+        ScenarioKit.Leave(game, later);
+
+        var first = moves.Single(move => move.Card == creature).Departed!;
+        (first.Power, first.Toughness).Should().Be((4, 6));
+        var second = moves.Single(move => move.Card == later).Departed!;
+        (second.Power, second.Toughness).Should().Be((3, 5));
     }
 
     [Fact]
@@ -221,7 +249,7 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         if (!parts.IsGroup) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
         var current = (AbilityDef.Static)Printed(node).Single();
-        if (parts.GroupSubtype is not null)
+        if (parts.GroupSubtype is not null || parts.Change is not null)
             return [new AbilityDef.Static(ContinuousEffectDef.Of(current.Effect.Affects,
                 current.Effect.Parts[0], new LayerPart.Abilities(AbilityChange.AddKeywords("Flying"))))];
         var extra = parts.Keywords[0] == "flying" ? "Reach" : "Flying";

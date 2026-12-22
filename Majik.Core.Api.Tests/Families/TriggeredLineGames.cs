@@ -212,6 +212,8 @@ internal static partial class TriggeredLineGames
 
         var ok = true;
         if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
+        // No seat of these games has a teammate, so every other controller is an opponent (CR 102.2).
+        if (Take(@"\ban opponent controls\b")) ok &= !ReferenceEquals(p.Controller, you);
         if (Take(@"\bwithout flying\b")) ok &= !CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith flying\b")) ok &= CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith toxic\b")) ok &= CombatAbilities.HasKeyword(p, "Toxic");
@@ -280,7 +282,8 @@ internal static partial class TriggeredLineGames
         var count = Regex.IsMatch(before, @"\bthree\b") ? 3 : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1;
         var filter = $"{(Regex.IsMatch(before, @"\b(other|another)\b") ? "other " : "")}{subject[(at.Index + at.Length)..]}".Trim();
         // A doubled count is seen only on the doubler's own permanent.
-        var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b") || words.Doubler == you;
+        var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b")
+            || words.Doubler == you && !filter.EndsWith(" an opponent controls", StringComparison.Ordinal);
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
         var picked = pool.Where(p => Picks(filter, p, source, you, pool.ToArray()))

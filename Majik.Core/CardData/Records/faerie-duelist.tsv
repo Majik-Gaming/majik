@@ -1,0 +1,6 @@
+card	line	proved by	text
+Faerie Duelist	hash	887dcd702f555265	
+Faerie Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie Rogue 1/2
+Faerie Duelist	1	family:flash(this)	Flash
+Faerie Duelist	2	family:combat-keyword(flying)	Flying
+Faerie Duelist	3	family:triggered(enters;When ~ enters^ target creature an opponent controls gets -2/-0 until end of turn.)	When this creature enters, target creature an opponent controls gets -2/-0 until end of turn.

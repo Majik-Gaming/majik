@@ -74,6 +74,7 @@ internal static class TargetSpecSource
         ObjectFilter.NotTheSource => "ObjectFilter.Other",
         ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
         ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
+        ObjectFilter.ControlledByAnOpponent => "ObjectFilter.AnOpponentControls",
         ObjectFilter.Not { A: ObjectFilter.ControlledByYou } => "ObjectFilter.OpponentControls",
         ObjectFilter.HasColor { Color: var color } => $"ObjectFilter.Is(ManaColor.{color})",
         ObjectFilter.WithCounters { Kind: null } => "ObjectFilter.HasCounters()",

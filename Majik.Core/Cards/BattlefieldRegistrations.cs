@@ -41,10 +41,10 @@ internal sealed class BattlefieldRegistrations
         if (_entries.Remove(entry) && entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries--;
     }
 
-    internal void Add(Entry entry, ZoneType zone, int upFace)
+    internal void Add(Card holder, Entry entry, ZoneType zone, int upFace)
     {
         Import(entry);
-        if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate();
+        if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate(holder);
     }
 
     /// <summary>Carry a registration as it stands. Its effect, if active, has already been restored.</summary>
@@ -54,32 +54,32 @@ internal sealed class BattlefieldRegistrations
         if (entry.Zone != ZoneType.Battlefield) _offBattlefieldEntries++;
     }
 
-    internal void OnZoneChanged(ZoneType from, ZoneType to, int upFace)
+    internal void OnZoneChanged(Card holder, ZoneType from, ZoneType to, int upFace)
     {
         if (from == to) return;
         if (from == ZoneType.Battlefield || _offBattlefieldEntries != 0)
             foreach (var entry in _entries)
                 if (entry.Zone == from) entry.Deactivate();
-        if (to == ZoneType.Battlefield || _offBattlefieldEntries != 0) SyncFace(to, upFace);
+        if (to == ZoneType.Battlefield || _offBattlefieldEntries != 0) SyncFace(holder, to, upFace);
     }
 
-    internal void SyncFace(int upFace) => SyncFace(ZoneType.Battlefield, upFace);
+    internal void SyncFace(Card holder, int upFace) => SyncFace(holder, ZoneType.Battlefield, upFace);
 
-    private void SyncFace(ZoneType zone, int upFace)
+    private void SyncFace(Card holder, ZoneType zone, int upFace)
     {
         foreach (var entry in _entries)
             if (entry.Zone == zone && !entry.IsOnFace(upFace)) entry.Deactivate();
         foreach (var entry in _entries)
-            if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate();
+            if (entry.Zone == zone && entry.IsOnFace(upFace)) entry.Activate(holder);
     }
 
-    internal void OnControllerChanged()
+    internal void OnControllerChanged(Card holder)
     {
         foreach (var e in _entries)
         {
             if (e.Zone != ZoneType.Battlefield || !e.IsActive) continue;
             e.Deactivate();
-            e.Activate();
+            e.Activate(holder);
         }
     }
 
@@ -114,8 +114,11 @@ internal sealed class BattlefieldRegistrations
 
         internal Effects.CopyGifts? FromCopy { get; set; }
 
-        public void Activate()
+        public void Activate(Card holder)
         {
+            // CR 604.1 — what is installed is the holder's own ability; one another object gave it is not.
+            using var source = Effects.StandingSource.Of(
+                Given || Zone != ZoneType.Battlefield ? null : holder as Permanent);
             if (FromCopy is not { } copy) _undo ??= Register();
             else if (Zone == ZoneType.Battlefield) _undo ??= copy.RegisterOnBattlefield(Register);
         }
