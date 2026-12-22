@@ -6,5 +6,9 @@ internal sealed class EffectDefCreateTokenCopyCase : RecordCase<EffectDef.Create
 {
     protected override EffectDef.CreateTokenCopy Make() => new(new Affected.Target(0));
 
-    internal override IEnumerable<object> Different() => [new EffectDef.CreateTokenCopy(new Affected.Target(1))];
+    internal override IEnumerable<object> Different() =>
+    [
+        new EffectDef.CreateTokenCopy(new Affected.Target(1)),
+        new EffectDef.CreateTokenCopy(new Affected.Target(0), new CopyExceptionsDef(Name: "Renamed")),
+    ];
 }

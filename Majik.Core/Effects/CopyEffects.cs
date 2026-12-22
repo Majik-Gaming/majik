@@ -28,6 +28,7 @@ internal sealed record CopyTypeLine(ImmutableHashSet<CardType> Types, ImmutableH
 /// <param name="AddKeywords">"It has [keyword]" (CR 707.9a).</param>
 /// <param name="Colors">The colors the copy instruction sets, if any.</param>
 /// <param name="ManaCost">The mana cost the copy instruction sets. An empty string removes the mana cost.</param>
+/// <param name="AddSupertypes">"It's legendary in addition to its other types", after any removal (CR 205.4).</param>
 public sealed record CopyExceptions(
     string? Name = null,
     (int Power, int Toughness)? PowerToughness = null,
@@ -36,7 +37,8 @@ public sealed record CopyExceptions(
     CardSupertype[]? RemoveSupertypes = null,
     string[]? AddKeywords = null,
     ValueObjects.ManaColor[]? Colors = null,
-    string? ManaCost = null)
+    string? ManaCost = null,
+    CardSupertype[]? AddSupertypes = null)
 {
     internal CopyTypeLine? SetTypeLine { get; init; }
 
@@ -69,7 +71,7 @@ public sealed record CopyExceptions(
                 Toughness = PowerToughness?.Toughness ?? values.Toughness,
                 Types = types,
                 Subtypes = subtypes,
-                Supertypes = values.Supertypes.Except(RemoveSupertypes ?? []),
+                Supertypes = values.Supertypes.Except(RemoveSupertypes ?? []).Union(AddSupertypes ?? []),
                 Abilities = values.Abilities.AddRange(addedKeywords
                     .Select(k => AbilityInstance.Printed(new AbilityDef.Keyword(k)))),
             },
@@ -144,6 +146,8 @@ public static class CopyEffects
     /// <param name="expiresAtEndOfTurn">"Until end of turn" (CR 514.2); else for
     /// as long as the object stays on the battlefield.</param>
     /// <param name="except">The effect's own "except …" (CR 707.9).</param>
+    /// <param name="sourceObject">The object an ability refers to, when <paramref name="source"/>'s card may have left
+    /// and become another since: its last known copiable values are used (CR 400.7, 608.2h).</param>
     /// <returns>The registered effect.</returns>
     public static DefinedEffect RegisterCopy(
         ContinuousEffectsService effects,
@@ -151,13 +155,15 @@ public static class CopyEffects
         Permanent source,
         bool expiresAtEndOfTurn = false,
         ObjectTracking tracking = ObjectTracking.ThisObject,
-        CopyExceptions? except = null)
+        CopyExceptions? except = null,
+        ObjectRef? sourceObject = null)
     {
         ArgumentNullException.ThrowIfNull(effects);
         ArgumentNullException.ThrowIfNull(target);
         ArgumentNullException.ThrowIfNull(source);
 
-        var copied = CopiableValuesOf(source, except);
+        var copied = CopiableValuesOf(source, except, sourceObject);
+        var departed = sourceObject is { } referred && referred != source.Ref;
 
         var gifts = new CopyGifts(target, tracking);
 
@@ -184,7 +190,7 @@ public static class CopyEffects
             else
             {
                 var build = copied.PrintedBuild is { } printed ? CopiedRegistrations.Build(target, printed) : null;
-                foreach (var ability in BindAbilities(source, target, copied, build))
+                foreach (var ability in BindAbilities(source, target, copied, build, departed))
                     gifts.Add(ability);
                 build?.Give(gifts);
             }
@@ -395,18 +401,21 @@ public static class CopyEffects
         // CopiedFace materializes definition frames directly on the target.
         if (copied.PrintedBuild is CardDefinition) return [];
         var build = copied.PrintedBuild is { } printed ? CopiedRegistrations.Build(target, printed) : null;
-        return BindAbilities(source, target, copied, build);
+        return BindAbilities(source, target, copied, build, departed: false);
     }
 
-    private static IEnumerable<IAbility> BindAbilities(Permanent source, Permanent target, Snapshot copied, CopiedRegistrations.BoundBuild? build)
+    private static IEnumerable<IAbility> BindAbilities(Permanent source, Permanent target, Snapshot copied,
+        CopiedRegistrations.BoundBuild? build, bool departed)
     {
         var controller = target.Controller ?? target.Owner
             ?? throw new InvalidOperationException("Copy target has no controller/owner to rebind abilities to.");
-        if (source.IsFaceDown) return [];
+        // CR 608.2h: what a departed source had is in its copied values. Its card is another object now.
+        if (!departed && source.IsFaceDown) return [];
         if (build is not null) return BindPrinted(build.Printed, target, controller, build.Binding);
 
         if (copied.CreateAbilities is { } make)
             return make(target, controller).Where(a => a is not KeywordAbility);
+        if (departed) return [];
 
         return BindPrinted(source, target, controller,
             Simulation.SimRebinder.ForCopiedAbility(source, target, source.Owner ?? controller, controller));
