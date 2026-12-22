@@ -208,10 +208,7 @@ public static class PlayPermissions
             if (concrete.RuntimeGraveyardNonOwnerCastCost is null) continue;
             yield return Priced(card, ZoneType.Graveyard, GraveyardGrantedWayId,
                 () => new GraveyardNonOwnerCastAlternativeCost($"Cast {card.Name} from a graveyard",
-                    // CR 609.4b — mana of any type: the mana cost as that much generic mana.
-                    concrete.RuntimeGraveyardNonOwnerCastAnyTypeMana
-                        ? ValueObjects.ManaCost.Parse("{" + concrete.ManaCostValue.TotalValue + "}")
-                        : concrete.ManaCostValue));
+                    concrete.NonOwnerGraveyardCastPrice()));
         }
     }
 

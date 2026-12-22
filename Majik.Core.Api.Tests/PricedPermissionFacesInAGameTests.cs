@@ -7,7 +7,12 @@ using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Random;
 using Majik.Core.Rules;
+using Majik.Core.Services;
+using Majik.Core.Simulation;
+using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -268,5 +273,59 @@ public sealed class PricedPermissionFacesInAGameTests
             AlternativeCost: new AdventureAlternativeCost(giant.AdventureSpec!)))).Should().BeFalse();
         split.Zone.Should().Be(ZoneType.Exile);
         giant.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 715.3d — a copy of the game keeps each face's price and the Adventure's own exile.
+    [Fact]
+    public async Task AGameFork_OffersTheSameFaces()
+    {
+        using var game = new TestGame();
+        Targets(game);
+        var (giant, split) = await Impulse(game);
+        var spent = (Card)game.Place(game.Alice, Giant, ZoneType.Hand);
+        Ready(game, game.Alice, "1R");
+        (await Take(game, game.Alice, spent, "adventure", game.Bob)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.SetTurn(game.Alice);
+
+        var fork = SandboxGame.From(game.Players, new GameRandom(1),
+            _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, game.Services.Cards);
+        using var open = fork.Driver.Open();
+        var alice = fork.State.PlayerFor(game.Alice);
+        fork.Driver.SetPosition(alice, 1, StepStateType.PreCombatMain);
+        StartingMana.AddManaToPool(alice, ManaCost.Parse("RRRRWW"));
+        (string, string)[] Offered(Card live) => CastOptions.Candidates(alice, fork.Driver.ContextFor(alice))
+            .Where(o => o.Card.InstanceId == live.InstanceId)
+            .Select(o => (o.Id, CastOptions.Braces(o.ManaCost))).ToArray();
+
+        Offered(giant).Should().BeEquivalentTo(new[] { ("exile", "{2}{R}"), ("exile-adventure", "{1}{R}") });
+        Offered(split).Should().BeEquivalentTo(
+            new[] { ("exile-split-left", "{1}{R}"), ("exile-split-right", "{W}") });
+        Offered(spent).Should().Equal(("exile", "{2}{R}"));
+    }
+
+    // The one list a bot picks from, and the exile probe it prices with, agree with the judge.
+    [Fact]
+    public async Task ABot_IsOfferedEveryFace_AndItsExileProbeNamesTheLeftHalfsPrice()
+    {
+        using var game = new TestGame();
+        var (artifact, _) = Targets(game);
+        var (giant, split) = await Impulse(game);
+        Ready(game, game.Alice, "RRRWW");
+
+        OfferedPriorityActions.For(game.Context(game.Alice)).OfType<PriorityAction.CastSpell>()
+            .Where(a => a.Card == split).Select(a => a.AlternativeCost!.AlternativeManaCost.ToBraceString())
+            .Should().BeEquivalentTo("{1}{R}", "{W}");
+        OfferedPriorityActions.For(game.Context(game.Alice)).OfType<PriorityAction.CastSpell>()
+            .Where(a => a.Card == giant).Should().HaveCount(2);
+
+        var probed = new RuntimeExileCastAltCostProbe()
+            .CandidatesFor(split, game.Alice, game.Context(game.Alice)).Single();
+        probed.AlternativeManaCost.ToBraceString().Should().Be("{1}{R}");
+        game.Script(game.Alice).QueueTargets([artifact]);
+        var cast = await game.ActAsync(game.Alice, new PriorityAction.CastSpell(split, [], AlternativeCost: probed));
+        game.Script(game.Alice).ActionsReversed.Should().BeEmpty();
+        cast.Should().BeTrue();
     }
 }

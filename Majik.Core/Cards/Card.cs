@@ -1659,11 +1659,15 @@ public partial class Card : ICard
     {
         if (allowedCaster == null) throw new ArgumentNullException(nameof(allowedCaster));
         RuntimeGraveyardNonOwnerCastAllowedCaster = allowedCaster;
-        RuntimeGraveyardNonOwnerCastCost = anyTypeMana
-            ? ValueObjects.ManaCost.Parse("{" + ManaCostValue.TotalValue + "}")
-            : ManaCostValue;
         RuntimeGraveyardNonOwnerCastAnyTypeMana = anyTypeMana;
+        RuntimeGraveyardNonOwnerCastCost = NonOwnerGraveyardCastPrice();
     }
+
+    /// <summary>What a non-owner graveyard cast charges for the card as it reads now: its mana cost, or with mana of
+    /// any type that much generic mana (CR 609.4b).</summary>
+    internal ValueObjects.ManaCost NonOwnerGraveyardCastPrice() => RuntimeGraveyardNonOwnerCastAnyTypeMana
+        ? ValueObjects.ManaCost.Parse("{" + ManaCostValue.TotalValue + "}")
+        : ManaCostValue;
 
     /// <summary>Clear any runtime non-owner graveyard-cast grant on this card.</summary>
     public void ClearRuntimeGraveyardNonOwnerCast()
