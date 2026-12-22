@@ -344,4 +344,29 @@ public sealed class LostRegistrationsInAGameTests
         End(game, lose);
         Assert.True(Read(game, () => Restricts(game.Services, game.Bob, bears)));
     }
+    [Fact]
+    public void RepeatedReadsOfAnUnchangedBoard_WorkOutTheLossOnce()
+    {
+        using var game = new TestGame();
+        var sources = Enumerable.Range(0, 50).Select(_ => Put(game, game.Alice, "Drannith Magistrate")).ToList();
+        foreach (var source in sources.Take(10)) Lose(game, source);
+        using var scope = game.Game.EnterScope();
+        bool Ask()
+        {
+            var lost = 0;
+            foreach (var source in sources) if (source.HasLostItsOwnAbilities) lost++;
+            return lost == 10;
+        }
+        Assert.True(Ask());
+
+        var before = GC.GetAllocatedBytesForCurrentThread();
+        var same = true;
+        for (var i = 0; i < 100; i++) same &= Ask();
+        var allocated = GC.GetAllocatedBytesForCurrentThread() - before;
+
+        Assert.True(same);
+        // 5,000 reads of one generation: a removal-order pass per read would allocate far more.
+        Assert.True(allocated < 1024, $"{allocated} bytes");
+    }
+
 }
