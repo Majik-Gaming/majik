@@ -2,6 +2,7 @@ using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.TestSupport;
 using Xunit;
@@ -19,6 +20,9 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
 {
     [GeneratedRegex(@"""[^""]*""|\([^()]*\)")]
     private static partial Regex QuotedOrReminder();
+
+    [GeneratedRegex(@" (?:with|and) ""[^""]*""$")]
+    private static partial Regex TokenQuote();
 
     [GeneratedRegex(@"\b(When|Whenever|At the beginning)\b", RegexOptions.IgnoreCase)]
     private static partial Regex TriggerWord();
@@ -88,22 +92,39 @@ public sealed partial class QuotedAndReminderTriggerGuardTests
     {
         using var game = new TestGame();
         var wrong = new List<string>();
-        var checkedCards = 0;
+        var (checkedCards, tokenLines) = (0, 0);
         foreach (var row in EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: false, limit: int.MaxValue))
         {
             if (row.OracleText is not { } oracle || !QuotedOrReminder().IsMatch(oracle)) continue;
             checkedCards++;
-            var blanked = QuotedOrReminder().Replace(oracle, match => match.Value[0] == '('
-                ? "(x)"
-                : match.Value.EndsWith(".\"", StringComparison.Ordinal) ? "\"x.\"" : "\"x\"");
+            var blanked = string.Join('\n', oracle.Split('\n').Select(line => IsOwnTokenInstruction(row, line) ? line : Blank(line)));
             var bound = Described(Bind(game, row, oracle));
             var withoutThem = Described(Bind(game, row, blanked));
             if (bound != withoutThem) wrong.Add($"{row.Name}: {bound} / {withoutThem}");
+            // A line left as printed is compared with itself above, so what its quote says is asked here: the same line with
+            // no quoted ability has the same triggers.
+            if (!oracle.Split('\n').Any(line => IsOwnTokenInstruction(row, line))) continue;
+            tokenLines++;
+            var plain = string.Join('\n', oracle.Split('\n').Select(line =>
+                IsOwnTokenInstruction(row, line) ? TokenQuote().Replace(line, ".") : Blank(line)));
+            var withoutTheQuote = Described(Bind(game, row, plain));
+            if (bound != withoutTheQuote) wrong.Add($"{row.Name}: {bound} / {withoutTheQuote} without the token's ability");
         }
 
         checkedCards.Should().BeGreaterThan(5000, "the pool was read");
+        tokenLines.Should().BePositive("a token created with an ability is in the pool");
         wrong.Should().BeEmpty();
     }
+
+    // CR 111.3: the ability a token is created with is quoted inside the card's own instruction, so the trigger that
+    // creates the token is the card's. Only a line the triggered line family reads whole is left as printed.
+    private static bool IsOwnTokenInstruction(CardEntity row, string line) =>
+        line.Contains("creature token", StringComparison.Ordinal) && line.EndsWith(".\"", StringComparison.Ordinal)
+        && new TriggeredLineFamily().Read(row, line) is not null;
+
+    private static string Blank(string line) => QuotedOrReminder().Replace(line, match => match.Value[0] == '('
+        ? "(x)"
+        : match.Value.EndsWith(".\"", StringComparison.Ordinal) ? "\"x.\"" : "\"x\"");
 
     /// <summary>A card whose only trigger words are quoted or reminder text binds no trigger of its own from its
     /// text, on the whole binder chain.</summary>

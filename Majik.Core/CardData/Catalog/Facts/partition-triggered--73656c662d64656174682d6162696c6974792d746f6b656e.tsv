@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	self-death-ability-token	Baseline	passed	DragonEggInAGameTests.EverySupportedDeathLeavesTheTokenWithItsAbility	-
+triggered	self-death-ability-token	ControlChange	passed	DragonEggInAGameTests.TheLastControllerGetsTheDragonAndOnlyItsControllerActivatesIt	-
+triggered	self-death-ability-token	LastKnownInformation	passed	DragonEggInAGameTests.ADepartedDragonIsNotPumpedAndDoesNotReturn	-
+triggered	self-death-ability-token	ThreeSeats	passed	DragonEggInAGameTests.AConcessionRemovesTheWaitingAbilityAndMakesNoDragon	-
+triggered	self-death-ability-token	Replacement	passed	DragonEggInAGameTests.ADoublerMakesTwoDragonsThatEachPumpThemselves	-
+triggered	self-death-ability-token	Copy	passed	DragonEggInAGameTests.ACopiedEggAndEveryCopyOfItsDragonKeepTheAbility	-

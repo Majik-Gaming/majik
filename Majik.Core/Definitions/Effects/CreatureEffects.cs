@@ -15,35 +15,73 @@ namespace Majik.Core.Definitions;
 public abstract partial record EffectDef
 {
     /// <summary>"Create [a number of] [power]/[toughness] [colour] [subtypes] creature tokens with
-    /// [keywords]" (CR 111.2, 111.4, 701.7a), named for its subtypes (CR 111.4).</summary>
+    /// [keywords]" (CR 111.2, 111.4, 701.7a), named for its subtypes (CR 111.4). <see cref="Abilities"/> is the ability
+    /// the tokens are created with, printed in quotes: part of their copiable values (CR 111.3, 707.2).</summary>
     public sealed record CreateCreatureTokens(
         QuantityDef Count, int Power, int Toughness, ManaColor Color, Seq<CardSubtype> Subtypes, Seq<string> Keywords) : EffectDef
     {
+        private readonly Seq<FrameDef> _abilities;
+
+        /// <summary>At most one triggered or activated ability that reads and writes no link (CR 607.2d). The definitions are
+        /// immutable: each token binds its own objects from them.</summary>
+        public Seq<FrameDef> Abilities
+        {
+            get => _abilities;
+            init => _abilities = value.Count == 0 || value is [TriggeredAbilityDef or ActivatedAbilityDef] && !value[0].Reads.Any()
+                && value[0].Sets is null
+                    ? value
+                    : throw new ArgumentException("A token is created with at most one triggered or activated ability without links.",
+                        nameof(value));
+        }
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (!CreatureTokenEffectFamily.CanWrite(this) || Count.SourceIn(writer) is not { } count) return null;
             var keywords = Keywords.Count == 0 ? "default" : $"Seq.Of({DefinitionLiterals.Literal(Keywords[0])})";
+            var abilities = "";
+            if (Abilities.Count != 0)
+            {
+                // An ability that has no spelling leaves the token unwritten, never written without it.
+                if (Abilities[0] is not ActivatedAbilityDef activated
+                    || PumpUntilEndOfTurnFamily.TokenActivationSource(activated, writer) is not { } ability) return null;
+                abilities = $"\n            {{ Abilities = Seq.Of<FrameDef>({ability}) }}";
+            }
             writer.Namespaces.UnionWith(["Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.ValueObjects"]);
             return $"new EffectDef.CreateCreatureTokens({count}, {DefinitionLiterals.Number(Power)}, {DefinitionLiterals.Number(Toughness)}, "
-                + $"ManaColor.{Color}, Seq.Of(CardSubtype.{Subtypes[0]}), {keywords})";
+                + $"ManaColor.{Color}, Seq.Of(CardSubtype.{Subtypes[0]}), {keywords}){abilities}";
         }
 
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);
             if (count <= 0) return;
-            var spec = CreatureTokenSpec(Power, Toughness, Color, Subtypes, Keywords);
+            var spec = CreatureTokenSpec(Power, Toughness, Color, Subtypes, Keywords, TokenAbilities());
             await TokenFactory.CreateOnBattlefieldAsync(spec, context.Controller, count, context.Resolution)
                 .ConfigureAwait(false);
+        }
+
+        // Null without allocating for a plain token: the closures are in a method of their own.
+        private Func<Permanent, Players.Player, IEnumerable<IAbility>>? TokenAbilities() =>
+            Abilities is [var frame] ? BuilderOf(frame, Subtypes) : null;
+
+        // CR 707.2. The function closes over the definitions and the printed line only: the token keeps it, and a copy of the
+        // game shares it.
+        private static Func<Permanent, Players.Player, IEnumerable<IAbility>> BuilderOf(FrameDef frame, Seq<CardSubtype> subtypes)
+        {
+            if (frame is not ActivatedAbilityDef activated)
+                return (token, controller) => [((TriggeredAbilityDef)frame).Build(token, controller)];
+            var line = QuotedAbility.Render(frame, subtypes);
+            return (token, controller) => [activated.Bind(token, controller, line)];
         }
     }
 
     private static TokenFactory.TokenSpec CreatureTokenSpec(int power, int toughness, ManaColor color,
-        Seq<CardSubtype> subtypes, Seq<string> keywords = default)
+        Seq<CardSubtype> subtypes, Seq<string> keywords = default,
+        Func<Permanent, Players.Player, IEnumerable<IAbility>>? abilities = null)
     {
         var name = string.Join(' ', subtypes.Select(type => type == CardSubtype.TimeLord ? "Time Lord" : type.ToString())
             .Append("Token"));
-        return new TokenFactory.TokenSpec(name, power, toughness, [.. subtypes], [.. keywords], [color]);
+        return new TokenFactory.TokenSpec(name, power, toughness, [.. subtypes], [.. keywords], [color], Abilities: abilities);
     }
 
     /// <summary>"Return target creature card ... from your graveyard to the battlefield" (CR 400.7,
