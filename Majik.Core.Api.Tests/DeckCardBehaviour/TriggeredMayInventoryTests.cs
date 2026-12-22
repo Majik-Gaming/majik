@@ -136,7 +136,8 @@ public sealed class TriggeredMayInventoryTests
     private enum Drive
     {
         Cast, Dies, OtherDies, Battlefield, LinkedExileHit, ChosenTypeLibrary, OpponentCastCounter,
-        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry, Unmeasured,
+        EquipmentEnters, DragonEntersWithGraveyardSource, BeholdDragonOnEntry, OwnedCommanderOnEntry,
+        DragonEntersWithBattlefieldSource, Unmeasured,
     }
 
     private const string ReturnForRedAfterDragon =
@@ -158,10 +159,12 @@ public sealed class TriggeredMayInventoryTests
             return Drive.LinkedExileHit;
         if (line == LinkedCreatureTypeLibraryFamily.Look) return Drive.ChosenTypeLibrary;
         if (line == "Whenever this attacks, " + ExileTopOfEachLibraryAndCastSpellsEffectFamily.Words + ".") return Drive.Battlefield;
-        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?creature (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
+        if (Regex.IsMatch(line, @"^(?:[A-Z][A-Za-z' ]* — )?(Whenever this [a-z]+ (?:enters or )?attacks|Whenever you attack|Whenever this [a-z]+ deals combat damage to a player|Whenever (?:you|a player) casts?\b|Whenever a land you control enters|Whenever (?:another|a) (?:nontoken )?(?:creature|permanent) (?:you control )?[^,]*enters|At the beginning of (?:your|each) (?:upkeep|end step)|At the beginning of your second main phase|At the beginning of the end step)")) return Drive.Battlefield;
         if (Regex.IsMatch(line, @"^Whenever an Equipment you control enters,")) return Drive.EquipmentEnters;
         if (line.EndsWith(", " + GroupedDamageHandEntryPartition.Instruction + ".", StringComparison.Ordinal)) return Drive.Battlefield;
         if (line == ReturnForRedAfterDragon) return Drive.DragonEntersWithGraveyardSource;
+        if (line.StartsWith("Whenever a Dragon you control enters, you may have ", StringComparison.Ordinal))
+            return Drive.DragonEntersWithBattlefieldSource;
         if (line == "Whenever an opponent casts a spell, you may put a +1/+1 counter on this creature.") return Drive.OpponentCastCounter;
         return Drive.Unmeasured;
     }
@@ -189,7 +192,7 @@ public sealed class TriggeredMayInventoryTests
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
-        if (inGraveyard || drive == Drive.BeholdDragonOnEntry) hand.Add("Dragon Whelp");
+        if (inGraveyard || drive is Drive.BeholdDragonOnEntry or Drive.DragonEntersWithBattlefieldSource) hand.Add("Dragon Whelp");
         var library = drive is Drive.LinkedExileHit or Drive.ChosenTypeLibrary ? Enumerable.Repeat("Grizzly Bears", Library.Length).ToArray()
             : LibraryFor.GetValueOrDefault(name, Library);
         // CR 118.3: the sacrifice payment is only offered with a Food available.
@@ -285,6 +288,7 @@ public sealed class TriggeredMayInventoryTests
                 steps.Add(() => { StackLibrary(); return LiveTable.Cast(H("Bonesplitter")); });
                 break;
             case Drive.DragonEntersWithGraveyardSource:
+            case Drive.DragonEntersWithBattlefieldSource:
                 steps.Add(() => LiveTable.Cast(H("Dragon Whelp")));
                 break;
         }

@@ -25,8 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
 /// A deck with two commanders under partner (CR 702.124a-h), in deck checks and games. The family adds no rule of its
-/// own: these hold the rules the line turns on, for the cards it releases and for Kodama of the East Tree, whose line it
-/// reads and whose other line is still refused.
+/// own: these hold the rules the line turns on, for the cards it releases, Kodama of the East Tree among them.
 /// </summary>
 [Trait("Category", "Guard")]
 [Collection(FuzzCollection.Name)] // serial: full games through the facade
@@ -108,6 +107,51 @@ public sealed class PartnerCommanderPairInAGameTests
             "CR 903.8: each commander has its own tax");
     }
 
+    // ── Kodama beside a partner ─────────────────────────────────────────
+
+    // CR 702.124a, 305.4 — both commanders are cast from the command zone; the partner's entry triggers Kodama, whose
+    // bound is the partner's mana value (0), so only the land card in hand may be put, and that put is no new trigger.
+    [Fact]
+    public async Task KodamaAsOneOfTwoCommanders_PutsACardFromHandWhenThePartnerEnters()
+    {
+        using var game = new TestGame(format: GameFormat.Commander,
+            alice: new(Commanders: [Kodama, Rograkh]), bob: new(Commanders: [Isamaru]));
+        var you = game.Alice;
+        game.SetTurn(you);
+        var pair = game.CommandersOf(you);
+        var forest = game.Place(you, "Forest", ZoneType.Hand);
+        var mountain = game.Place(you, "Mountain", ZoneType.Hand);
+        var bears = game.Place(you, "Grizzly Bears", ZoneType.Hand);
+        var offers = new List<IReadOnlyList<ICard>>();
+        game.Script(you).QueueFromHand(options =>
+        {
+            offers.Add(options.ToArray());
+            return forest;
+        });
+        // Asked only if the Forest's own entry triggered Kodama again: the Mountain would then be offered.
+        game.Script(you).QueueFromHand(options =>
+        {
+            offers.Add(options.ToArray());
+            return null;
+        });
+
+        game.AddMana(you, "GGCCCC");
+        (await game.CastAsync(you, pair[0])).Should().BeTrue();
+        await game.ResolveAsync();
+        offers.Should().BeEmpty("Kodama's own entry does not trigger it");
+
+        (await game.CastAsync(you, pair[1])).Should().BeTrue();
+        await game.ResolveAsync();
+
+        offers.Should().ContainSingle().Which.Should().BeEquivalentTo([forest, mountain]);
+        forest.Zone.Should().Be(ZoneType.Battlefield);
+        mountain.Zone.Should().Be(ZoneType.Hand);
+        bears.Zone.Should().Be(ZoneType.Hand);
+        pair.Should().OnlyContain(c => c.Zone == ZoneType.Battlefield);
+        game.Game.Commanders.Of(you).Should().HaveCount(2, "CR 903.3");
+        game.Game.Commanders.CastsFromCommandZone(pair[1].InstanceId, you.Id).Should().Be(1);
+    }
+
     // ── Commander damage ────────────────────────────────────────────────
 
     // CR 903.10a, 704.6c — 20 from one and 20 from the other lose nothing; the 21st from one does.
@@ -179,7 +223,6 @@ public sealed class PartnerCommanderPairInAGameTests
     public void APartnerCard_MayBeALoneCommander(string name, string land) =>
         Check(Commander(name), new(land, 99)).Should().BeEmpty("CR 702.124a: partner is permission, not a requirement");
 
-    // Kodama is in these games' deck checks only: a game refuses it until its trigger line is proved.
     [Fact]
     public async Task APartnerCard_InTheMainDeck_IsAnOrdinaryCard()
     {
