@@ -31,11 +31,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// - NamedCardFactory dispatch.
 /// - Activated-ability shape: {T} (tap) cost; 1..1 "target creature you
 ///   control" target request.
-/// - Resolution grants the chosen target a ProtectionAbility with the
-///   picked colour until end of turn, registered on the target's
-///   ContinuousEffectsService (CR 514.2 EOT cleanup path).
-/// - Mother of Runes CAN target itself (no "another" gate, unlike Giver of
-///   Runes).
+/// The colour chosen as the ability resolves is covered in real games (ChosenColorProtectionInAGameTests).
 /// </summary>
 [Trait("Color", "W")]
 public class MotherOfRunesTests
@@ -88,64 +84,9 @@ public class MotherOfRunesTests
     // Resolution — protection grant
     // -----------------------------------------------------------------------
 
-    [Fact]
-    public void MotherOfRunes_Resolve_GrantsProtectionFromChosenColor_UntilEndOfTurn()
-    {
-        var svc = new ContinuousEffectsService();
-        var bear = new Creature("Bear", "1G", 2, 2)
-        {
-            Owner = _alice,
-            Controller = _alice,
-            Zone = ZoneType.Battlefield,
-            ActiveEffects = svc,
-        };
-
-        var mother = MotherOfRunesFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(mother);
-        mother.SetZone(ZoneType.Battlefield);
-
-        // Choose protection from red.
-        var result = MotherOfRunesFactory.Resolve(
-            _alice, bear, MotherOfRunesFactory.QualityFromColor(ManaColor.Red));
-
-        result.Target.Should().BeSameAs(bear);
-        result.Quality.Should().Be("red");
-
-        Protection.HasProtectionFromColor(bear, ManaColor.Red).Should().BeTrue(
-            "the bear gained protection from red");
-        Protection.HasProtectionFromColor(bear, ManaColor.Blue).Should().BeFalse(
-            "only the chosen colour was granted");
-
-        // CR 514.2 — the grant expires at end of turn.
-        svc.ExpireEndOfTurn();
-        Protection.HasProtectionFromColor(bear, ManaColor.Red).Should().BeFalse(
-            "the protection grant lifts during the cleanup step");
-    }
-
     // -----------------------------------------------------------------------
     // Can target itself — no "another" gate (CR 602.1)
     // -----------------------------------------------------------------------
-
-    [Fact]
-    public void MotherOfRunes_CanTargetItself()
-    {
-        var svc = new ContinuousEffectsService();
-        var mother = MotherOfRunesFactory.Create(_alice);
-        mother.ActiveEffects = svc;
-        _alice.Zones.Battlefield.AddCard(mother);
-        mother.SetZone(ZoneType.Battlefield);
-
-        // Unlike Giver of Runes, "target creature you control" includes the
-        // source itself — protecting Mother of Runes is fully legal.
-        var result = MotherOfRunesFactory.Resolve(
-            _alice, mother, MotherOfRunesFactory.QualityFromColor(ManaColor.White));
-
-        result.Target.Should().BeSameAs(mother,
-            "Mother of Runes can target itself");
-        result.Quality.Should().Be("white");
-        Protection.HasProtectionFromColor(mother, ManaColor.White).Should().BeTrue(
-            "Mother of Runes gained protection from white");
-    }
 
     // -----------------------------------------------------------------------
     // Candidate gatherer includes the source itself

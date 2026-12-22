@@ -153,7 +153,6 @@ public class UnsupportedSpellsTests
         ["Reforge the Soul"] = 4405,
         ["Rite of Flame"] = 4795,
         ["Scapeshift"] = 4406,
-        ["Sejiri Shelter"] = 3641,
         ["Show and Tell"] = 4795,
         ["Silundi Vision"] = 3641,
         ["Terminus"] = 4405,

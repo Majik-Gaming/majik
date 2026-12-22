@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.TestSupport;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -20,18 +21,15 @@ public sealed class ChosenProtectionGuardTests
         RegexOptions.IgnoreCase);
 
     [Fact]
-    public void ChosenProtectionDoesNotGainDefaultsOrCastModes()
-    {
-        var current = Offenders(Ratchet.Working);
-        if (Ratchet.Base is not { } main) return;
-        current.Except(Offenders(main)).Should().BeEmpty(
-            "each chosen protection instruction needs a resolution decision (CR 608.2d, #4054)");
-    }
+    public void ChosenProtectionHasNoDefaultOrCastMode() =>
+        Offenders(Ratchet.Working).Should().BeEmpty(
+            "a chosen protection is asked as the instruction resolves, through ChosenProtection (CR 608.2d)");
 
     [Theory]
     [InlineData("Resolve(target, ColorlessPicker);")]
     [InlineData("Resolve(target, DefaultPicker);")]
     [InlineData("colorPicker ??= (_, _) => QualityWhite;")]
+    [InlineData("var color = colorPicker?.Invoke() ?? QualityWhite;")]
     [InlineData("var grant = GrantedAbility.Protection(\"white\");")]
     [InlineData("var grant = new GrantKeywordUntilEndOfTurnEffect(target, \"protection\");")]
     [InlineData("var grant = GrantedAbility.Protection(QualityForMode(p.ModeIndex));")]
@@ -48,12 +46,6 @@ public sealed class ChosenProtectionGuardTests
 
     private static IEnumerable<string> Offenders(Ratchet.ITree tree)
     {
-        var chosenCards = tree.FilesContaining(CardData + "/Records", ".tsv", "protection")
-            .SelectMany(path => Ratchet.Rows(tree.Read(path)))
-            .Where(row => row.Length > 3 && ChosenLine.IsMatch(row[3]))
-            .SelectMany(row => row[0].Split(" // ", StringSplitOptions.None))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
-
         foreach (var path in tree.FilesContaining(CardData, ".cs", "rotection"))
         {
             var clauseComposition = path.EndsWith("/ClauseCompositionTemplate.cs", StringComparison.Ordinal);
@@ -62,7 +54,7 @@ public sealed class ChosenProtectionGuardTests
             var chosenFactory = root.DescendantNodes().OfType<AttributeSyntax>().Any(a =>
                 a.Name.ToString() == "CardName" &&
                 a.ArgumentList?.Arguments is [{ Expression: LiteralExpressionSyntax name }] &&
-                chosenCards.Contains(name.Token.ValueText));
+                PrintsAChosenProtection(name.Token.ValueText));
 
             var sites = root.DescendantNodes().Select(node =>
             {
@@ -83,6 +75,9 @@ public sealed class ChosenProtectionGuardTests
         }
     }
 
+    private static bool PrintsAChosenProtection(string card) =>
+        EmbeddedCardRepository.Shared.GetByName(card) is { } row && ChosenLine.IsMatch(row.OracleText ?? "");
+
     private static string? Offense(SyntaxNode node, bool chosenPath, bool clauseComposition)
     {
         if (node is LiteralExpressionSyntax literal && literal.Token.ValueText == "protection" &&
@@ -95,6 +90,10 @@ public sealed class ChosenProtectionGuardTests
         if (node is AssignmentExpressionSyntax assignment && assignment.IsKind(SyntaxKind.CoalesceAssignmentExpression)
             && assignment.Left.ToString().EndsWith("Picker", StringComparison.OrdinalIgnoreCase))
             return $"default {assignment.Left} = {assignment.Right.WithoutTrivia()}";
+
+        if (node is BinaryExpressionSyntax coalesce && coalesce.IsKind(SyntaxKind.CoalesceExpression)
+            && coalesce.Left.ToString().Contains("Picker", StringComparison.OrdinalIgnoreCase))
+            return $"default {coalesce.Left.WithoutTrivia()} ?? {coalesce.Right.WithoutTrivia()}";
 
         var (name, arguments) = node switch
         {
