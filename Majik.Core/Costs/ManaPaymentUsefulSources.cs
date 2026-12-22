@@ -65,11 +65,13 @@ public sealed partial class ManaPaymentResolver
             var atOnce = proof is null ? [] : useful.Select(group =>
                 (IReadOnlyList<IManaAbility>)group.Where(a => HelpsAtOnce(a, ways, pool)).ToArray()).ToArray();
             bool? payable = null;
+            List<IManaAbility>? found = null;
             // Whether anything pays this split, asked only when it matters.
-            bool Payable() => payable ??= Pays(atOnce.Where(group => group.Count != 0).ToArray()) || Pays(useful);
-            bool Pays(IReadOnlyList<IReadOnlyList<IManaAbility>> from) => from.Count != 0
-                && FindPayment(payer.ManaPool, from, mana, spend, everySource: false, manual: false,
-                    reservedLife: life, anyWitness: true) is not null;
+            bool Payable() => payable ??=
+                (found = Pays(atOnce.Where(group => group.Count != 0).ToArray()) ?? Pays(useful)) is not null;
+            List<IManaAbility>? Pays(IReadOnlyList<IReadOnlyList<IManaAbility>> from) => from.Count == 0 ? null
+                : FindPayment(payer.ManaPool, from, mana, spend, everySource: false, manual: false,
+                    reservedLife: life, anyWitness: true);
 
             void Keep(int i, ManaSourceOption? option)
             {
@@ -104,11 +106,33 @@ public sealed partial class ManaPaymentResolver
                 // Nothing pays this split: no source is part of a payment for
                 // it, and asking about each would search as long as this does.
                 if (!Payable()) break;
-                LastSearchStates = 0;
-                var witness = FindPayment(payer.ManaPool, useful, mana, spend, everySource: false, required: i,
-                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue);
-                if (witness is null && fixedBoard && LastSearchStates >= ListQuestionStates) ListQuestionsCut++;
+                var witness = fixedBoard ? AmongFew(i) : null;
+                if (witness is null)
+                {
+                    witness = Asked(useful, i);
+                    if (witness is null && fixedBoard && LastSearchStates >= ListQuestionStates) ListQuestionsCut++;
+                }
                 Keep(i, witness is null ? null : SourceOptionOf(cards[i], Helping(i, witness)));
+            }
+
+            List<IManaAbility>? Asked(IReadOnlyList<IReadOnlyList<IManaAbility>> from, int source)
+            {
+                LastSearchStates = 0;
+                return FindPayment(payer.ManaPool, from, mana, spend, everySource: false, required: source,
+                    manual: true, reservedLife: life, stateLimit: fixedBoard ? ListQuestionStates : int.MaxValue);
+            }
+
+            // CR 601.2g — a payment from some of the sources is one from all of
+            // them. The source, the filters and one known payment usually hold
+            // one, and more equal Treasures do not make them more. Only a "yes"
+            // counts: without one, every source is searched.
+            List<IManaAbility>? AmongFew(int source)
+            {
+                var few = Enumerable.Range(0, cards.Count).Where(at => at == source
+                    || useful[at].Any(a => a.ExtraCost?.Mana is not null)
+                    || found!.Any(a => ReferenceEquals(a.Source, cards[at]))).ToList();
+                return few.Count == cards.Count ? null
+                    : Asked(few.Select(at => useful[at]).ToArray(), few.IndexOf(source));
             }
 
             IReadOnlyList<IManaAbility> Helping(int i, List<IManaAbility> witness) =>
