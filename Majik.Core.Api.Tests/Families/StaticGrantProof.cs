@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Domain.DomainEvents;
@@ -38,9 +39,11 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
     public override string PartitionOf(LineReading node) => StaticGrantFamily.PartitionOf(node) ?? "";
 
     // A quote that names its granter is read on a card of that name (CR 201.5a).
-    protected override CardEntity Host(LineReading node) => new()
+    protected override CardEntity Host(LineReading node) => StaticGrantFamily.Parse(node.Parameters)!.Subject switch
     {
-        Name = GranterNamed(node) ?? "Fixture Overseer", TypeLine = "Creature — Bird",
+        "Enchanted creature" => new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" },
+        "Equipped creature" => new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" },
+        _ => new() { Name = GranterNamed(node) ?? "Fixture Overseer", TypeLine = "Creature — Bird" },
     };
 
     private static string? GranterNamed(LineReading node)
@@ -58,6 +61,11 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
+        if (StaticGrantFamily.IsAttached(StaticGrantFamily.Parse(node.Parameters)!.Subject))
+        {
+            await PlayAttached(node, scene, omitLine);
+            return;
+        }
         var game = scene.Game;
         var you = scene.You;
         var definition = CardDefinition.Creature(Host(node).Name, "{4}", 3, 5);
@@ -104,9 +112,63 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         return (power, toughness, string.Join(",", StaticBonusProof.Keywords(card)));
     }
 
+    private sealed record Worn((int, int, string) Host, int Triggers, (int, int, string) Beside, (int, int, string) Theirs,
+        int Others, StaticGrantLinesInAGameTests.Outcome Outcome, int TriggersAfter);
+
+    // The reading on an Equipment or Aura with no other text but "Enchant creature", attached to one of your two creatures.
+    private async Task PlayAttached(LineReading node, Scene scene, bool omitLine)
+    {
+        var game = scene.Game;
+        var you = scene.You;
+        var host = Host(node);
+        var equipment = host.TypeLine.Contains("Equipment", StringComparison.Ordinal);
+        var definition = equipment
+            ? CardDefinition.Artifact(host.Name, "{1}").WithSubtypes(CardSubtype.Equipment)
+            : CardDefinition.Enchantment(host.Name, "{1}").WithSubtypes(CardSubtype.Aura)
+                .WithAbility(new EnchantCreatureFamily.EnchantCreatureDef());
+        if (!omitLine)
+        {
+            var abilities = Family.DefineOn(host, node) ?? throw new NotSupportedException($"{node} has no definition form.");
+            foreach (var ability in abilities) definition.WithAbility(ability);
+        }
+        var first = (Permanent)game.Place(you, "Metallic Sliver");
+        var second = (Permanent)game.Place(you, "Metallic Sliver");
+        var theirs = (Permanent)game.Place(game.Bob, "Metallic Sliver");
+        var card = game.Place(you, (Permanent)DefinitionBuild.Build(definition.Build(), you));
+        using var scope = game.Game.EnterScope();
+        card.AttachTo(first);
+        game.CheckStateBasedActions();
+        var seen = (Read(first), first.Abilities.OfType<ITriggeredAbility>().Count(), Read(second), Read(theirs),
+            second.Abilities.OfType<ITriggeredAbility>().Count() + theirs.Abilities.OfType<ITriggeredAbility>().Count());
+        var outcome = await StaticGrantLinesInAGameTests.Fire(game, Table.Of(game), first,
+            StaticGrantFamily.Parse(node.Parameters)!.Quote);
+        if (card.Zone == ZoneType.Battlefield) game.Leave(card, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        scene.Facts[Observed] = new Worn(seen.Item1, seen.Item2, seen.Item3, seen.Item4, seen.Item5, outcome,
+            first.Zone == ZoneType.Battlefield ? first.Abilities.OfType<ITriggeredAbility>().Count() : 0);
+    }
+
+    private static void CheckAttached(StaticGrantFamily.Parts parts, Worn seen)
+    {
+        var (power, toughness) = parts.Change ?? (0, 0);
+        var keywords = string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
+        seen.Host.Should().Be((1 + power, 1 + toughness, keywords), "the attached creature has the printed change (CR 613.4c)");
+        seen.Triggers.Should().Be(1, "it has the quoted trigger once (CR 613.1f)");
+        seen.Beside.Should().Be((1, 1, ""), "only the attached creature is affected");
+        seen.Theirs.Should().Be((1, 1, ""), "only the attached creature is affected");
+        seen.Others.Should().Be(0, "no other creature has the trigger");
+        seen.Outcome.Should().Be(StaticGrantLinesInAGameTests.Expected(parts), "the quoted trigger does what is printed, once");
+        seen.TriggersAfter.Should().Be(0, "the grant ends with its source (CR 611.3a)");
+    }
+
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var parts = StaticGrantFamily.Parse(node.Parameters)!;
+        if (StaticGrantFamily.IsAttached(parts.Subject))
+        {
+            CheckAttached(parts, (Worn)scene.Facts[Observed]!);
+            return;
+        }
         var seen = (Seen)scene.Facts[Observed]!;
         var (power, toughness) = parts.Change ?? (0, 0);
         var keywords = string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal));
@@ -131,9 +193,13 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         var terms = node.Parameters.Split(';', 4);
         LineReading With(int at, string value) =>
             node with { Parameters = string.Join(';', terms.Select((t, i) => i == at ? value : t)) };
-        yield return With(0, "Goblin creatures you control");
+        var attached = StaticGrantFamily.IsAttached(terms[0]);
+        yield return With(0, attached ? "Creatures you control" : "Goblin creatures you control");
         yield return With(1, terms[1] == "+7/+7" ? "+6/+6" : "+7/+7");
         yield return With(2, terms[2].Contains("reach", StringComparison.Ordinal) ? "menace" : "reach");
-        yield return With(3, terms[3] == Counters ? Draws : Counters);
+        if (!attached) yield return With(3, terms[3] == Counters ? Draws : Counters);
+        // The same trigger with another effect.
+        else yield return With(3, terms[3][..(terms[3].IndexOf(", ", StringComparison.Ordinal) + 2)]
+            + (terms[3].Contains("draw a card", StringComparison.Ordinal) ? "put a +1/+1 counter on it." : "draw a card."));
     }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Verdant Embrace	hash	e478d87844b5a2dd	
+Verdant Embrace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Enchantment — Aura
+Verdant Embrace	1	family:enchant-creature(creature)	Enchant creature
+Verdant Embrace	2	family:static-grant(Enchanted creature;+3/+3;;At the beginning of each upkeep%2C create a 1/1 green Saproling creature token.)	Enchanted creature gets +3/+3 and has "At the beginning of each upkeep, create a 1/1 green Saproling creature token."
