@@ -224,8 +224,9 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
   };
 
   git('Fetching main', 'fetch', '--quiet', remote, '+refs/heads/main:refs/remotes/origin/main');
-  let revision = git('Reading main', 'rev-parse', 'refs/remotes/origin/main');
-  const current = JSON.parse(git('Reading the published figures', 'show', `${revision}:${progressPath}`));
+  const tip = git('Reading main', 'rev-parse', 'refs/remotes/origin/main');
+  let revision = tip;
+  const current = JSON.parse(git('Reading the published figures', 'show', `${tip}:${progressPath}`));
 
   let acceptance;
   if (options.acceptance) {
@@ -250,16 +251,22 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
 
   if (!options.noPr) {
     const open = JSON.parse(must('Listing pull requests', 'gh',
-      ['pr', 'list', '--repo', repository, '--state', 'open', '--limit', '300', '--json', 'number,headRefName']).stdout)
-      .find(pr => pr.headRefName.startsWith(branchPrefix));
+      ['pr', 'list', '--repo', repository, '--state', 'open', '--limit', '300', '--json',
+        'number,headRefName,isCrossRepository']).stdout)
+      // A fork's branch name is anyone's choice: it must not stop the refresh.
+      .find(pr => !pr.isCrossRepository && pr.headRefName.startsWith(branchPrefix));
     if (open) return report(`Refresh pull request #${open.number} is still open; nothing to do.`);
   }
 
   save({ at: now, retryAfter: 0 });
+  // A killed run leaves its scratch folder; this run holds the lock, so none of them is in use.
+  for (const name of fs.readdirSync(stateDir).filter(n => n.startsWith('run-')))
+    fs.rmSync(path.join(stateDir, name), { recursive: true, force: true });
   const tree = path.join(stateDir, 'worktree');
   const scratch = fs.mkdtempSync(path.join(stateDir, 'run-'));
   const removeTree = () => {
-    run('git', ['-C', repoRoot, 'worktree', 'remove', '--force', tree]);
+    // Twice: a run killed during the checkout leaves the worktree locked, which would stop every later run.
+    run('git', ['-C', repoRoot, 'worktree', 'remove', '--force', '--force', tree]);
     fs.rmSync(tree, { recursive: true, force: true, maxRetries: 5, retryDelay: 1000 });
     run('git', ['-C', repoRoot, 'worktree', 'prune']);
   };
@@ -315,7 +322,7 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
       done(true);
       return report('Only other decks changed and they were published today; waiting for tomorrow.');
     }
-    publish({ must, tree, next, lines, revision, scratch, report });
+    publish({ must, tree, tip, next, lines, revision, scratch, report });
     done(false);
   } finally {
     removeTree();
@@ -323,12 +330,13 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
   }
 }
 
-function publish({ must, tree, next, lines, revision, scratch, report }) {
+function publish({ must, tree, tip, next, lines, revision, scratch, report }) {
   const short = revision.slice(0, 9);
   const branch = branchPrefix + short;
   const title = `Refresh the Commander precon figures at ${short}`;
   const inTree = (what, ...args) => must(what, 'git', ['-C', tree, ...args]);
-  inTree('Creating the branch', 'switch', '--quiet', '--force-create', branch);
+  // On main as fetched, which with --acceptance is newer than the measured revision. No local branch is made.
+  inTree('Checking out main', '-c', `core.hooksPath=${scratch}`, 'switch', '--quiet', '--detach', tip);
   fs.writeFileSync(path.join(tree, progressPath), format(next));
   inTree('Staging the figures', 'add', '--', progressPath);
   inTree('Committing the figures', '-c', `core.hooksPath=${scratch}`, 'commit', '--quiet', '-s', '-m', title);

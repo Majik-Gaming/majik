@@ -67,7 +67,7 @@ const byRefusals = (a, b) =>
   a.name.localeCompare(b.name, 'en-US');
 
 // CI cannot measure this section, so it has its own date and revision: an older one is not a stopped page.
-const separately = 'Measured separately from the card catalog, so its date and revision can be older.';
+const separately = 'Measured separately from the card catalog and published only when a count changes, so its date and revision can be older.';
 
 function measurement({ measured, revision }) {
   return `<span class="revision">Measured <time datetime="${measured}">${measured}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a></span>`;

@@ -111,11 +111,13 @@ A timed run fetches `main` and stops there unless a merge since the last measure
 
 **Once the four priority decks are admitted** the page needs the eighteen recorded games. The timed run then refuses (once a day) and prints the revision: run `tools/commander-acceptance.ps1` for it (above), then `refresh-commander.mjs --acceptance <report>`.
 
-**Running it on a timer (Windows, once per machine).** This one command registers it every 30 minutes, with no console window. Use the engine's main checkout, which `sync-main-checkouts` keeps current:
+**Running it on a timer (Windows, once per machine).** This one command registers it every 30 minutes, with no console window. Use the engine's main checkout, which `sync-main-checkouts` keeps current. Give both paths in full (the task starts in the system folder); put `\"` around one with a space. `/TR` takes at most 261 characters:
 
 ```powershell
 schtasks /Create /TN "Majik Commander refresh" /SC MINUTE /MO 30 /TR "conhost.exe --headless node <engine checkout>\tools\status-page\refresh-commander.mjs --fixtures <folder>"
 ```
+
+The task runs as the person who created it, only while that person is signed in (a locked screen is fine). Runs missed while the PC is off or asleep are not repeated: the next one, within 30 minutes, does the work. It does not wait for a quiet PC or take a test slot: it starts no `testhost`, builds with `-m:2` at most once an hour, and Windows starts scheduled tasks below normal priority.
 
 The task needs `git`, `node`, `dotnet`, `pwsh` and a signed-in `gh` on the user's `PATH`. It logs to `refresh.log` in `~/.majik/commander-refresh` (or `MAJIK_COMMANDER_STATE`), which also holds its state, lock and build worktree. A refusal or failure shows only there, and on the page as an old measurement date.
 

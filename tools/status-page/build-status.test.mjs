@@ -94,7 +94,7 @@ test('prioritizes the four precons, then all 36 other precons, then the catalog'
   for (const [from, to, figures] of [[priority, other, group], [other, catalog, rest]]) {
     const section = html.slice(from, to);
     assert.ok(section.includes(`Measured <time datetime="${figures.measured}">${figures.measured}</time> at engine`), 'date');
-    assert.match(section, /Measured separately from the card catalog, so its date and revision can be older\./);
+    assert.match(section, /Measured separately from the card catalog and published only when a count changes, so its date and revision can be older\./);
   }
   assert.doesNotMatch(html, /catalog uses a different revision/);
 });

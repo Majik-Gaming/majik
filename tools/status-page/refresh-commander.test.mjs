@@ -55,6 +55,7 @@ function world({ edit = () => {}, open = [], diff = 'Majik.Core/Cards/Card.cs\n'
     const value = flag => args[args.indexOf(flag) + 1];
     if (command === 'git') {
       if (args.includes('rev-parse')) return ok(head);
+      if (args.includes('merge-base')) return ok();
       if (args.includes('show')) return ok(JSON.stringify(current()));
       if (args.includes('diff')) return ok(diff);
       if (args.includes('worktree') && args.includes('add'))
@@ -192,6 +193,34 @@ for (const [name, setup, reason] of [
     assert.equal(w.calls.length, 0);
   });
 }
+
+test("a killed run's locked worktree and scratch folder do not stop the next one", () => {
+  const w = world();
+  fs.mkdirSync(path.join(w.stateDir, 'run-killed'));
+  assert.equal(w.run(), 0, w.text());
+  assert.equal(w.ran('worktree remove --force --force '), 2);
+  assert.ok(!fs.existsSync(path.join(w.stateDir, 'run-killed')));
+});
+
+test("a fork's branch with the refresh name does not stop the refresh", () => {
+  const w = world({ edit: oneFewer('Temur Roar'),
+    open: [{ number: 8, headRefName: 'chore/commander-progress-aaaaaaaaa', isCrossRepository: true }] });
+  assert.equal(w.run(), 0, w.text());
+  assert.equal(w.ran('gh pr create'), 1);
+});
+
+test('a report of games played earlier is published on main as it is now, on no local branch', () => {
+  const played = 'a'.repeat(40);
+  const rows = measuredRows(current());
+  const w = world({ edit: oneFewer('Temur Roar') });
+  oneFewer('Temur Roar')(rows);
+  const report = path.join(w.root, 'report.json');
+  fs.writeFileSync(report, JSON.stringify(acceptanceFor(rows, played)));
+  assert.equal(w.run(['--acceptance', report]), 0, w.text());
+  assert.equal(w.ran(`switch --quiet --detach ${head}`), 1);
+  assert.equal(w.ran('--force-create'), 0);
+  assert.equal(JSON.parse(w.committed()).priority.revision, played);
+});
 
 test("a dead run's lock is taken over", () => {
   const w = world();
