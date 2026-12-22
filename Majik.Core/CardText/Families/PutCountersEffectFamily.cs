@@ -8,12 +8,15 @@ namespace Majik.Core.CardText.Families;
 /// target creature": the counters the number and the kind give, put on the object an ability's target names, all at once
 /// through the one placement path so a replacement applies to them as one event (CR 122.1a, 122.1b, 122.6, 614.16, 616.1).
 /// A target takes +1/+1, -1/-1 and the supported keyword counters (CR 115.1, 122.1b). A printed reference to the
-/// source takes fixed +1/+1 or gold counters, or one stun counter, without declaring a target (CR 122.1, 201.5, 400.7).</summary>
+/// source takes fixed +1/+1 or gold counters, or one stun counter, without declaring a target (CR 122.1, 201.5, 400.7).
+/// A group ("each creature you control") and an attached creature ("enchanted creature", "equipped creature") take
+/// +1/+1 counters and declare no target either: the group is picked as the effect resolves (CR 608.2c, 301.5, 303.4).</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 {
     private const string Put = "put ";
     private const string On = " on ";
     private const string EachOf = "each of ";
+    private const string Each = "each ";
     private const string StunSelf = "put a stun counter on it";
     private const int Largest = 5;
 
@@ -120,12 +123,25 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
         if (NameOf(counter) is null) return null;
+        if (counter == CounterType.PlusOnePlusOne && Untargeted(phrase, subject, grammar) is { } untargeted)
+            return new EffectDef.PutCounters(untargeted, counter, count);
 
         var distributive = subject.StartsWith(EachOf, StringComparison.Ordinal);
         var target = distributive ? subject[EachOf.Length..] : subject;
         if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = target }) is not { } spec
             || distributive != (spec.Max > 1) || TargetPhraseFamily.Print(spec) != target) return null;
         return new EffectDef.PutCounters(new Affected.Target(grammar.DeclareTarget(spec), distributive), counter, count);
+    }
+
+    // "each [group]" on the battlefield, or the creature the source is attached to. A plural group ("creatures you control")
+    // is not a recipient of counters in print, and a subject beginning "each of" names targets.
+    private static Affected? Untargeted(Phrase phrase, string subject, IGrammar grammar)
+    {
+        if (subject is "enchanted creature" or "equipped creature")
+            return grammar.Read<Affected.AttachedHost>(NodeKind.Filter, phrase with { Text = subject });
+        if (!subject.StartsWith(Each, StringComparison.Ordinal) || subject.StartsWith(EachOf, StringComparison.Ordinal)) return null;
+        return grammar.Read<Affected.Each>(NodeKind.Filter, phrase with { Text = subject }) is
+            { Distributive: true, ManaValue: null, Filter: Targeting.ZoneSelector { Zone: Zones.ZoneType.Battlefield } } group ? group : null;
     }
 
     public string Render(EffectDef.PutCounters node, IRenderer renderer)
@@ -141,6 +157,10 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
             subject = renderer.Render(NodeKind.Filter, self);
         else if (node.Who is Affected.TriggeringPermanent entrant && node.Counter == CounterType.PlusOnePlusOne)
             subject = renderer.Render(NodeKind.Filter, entrant);
+        else if (node.Who is Affected.Each { Distributive: true } or Affected.AttachedHost
+            && node.Counter == CounterType.PlusOnePlusOne)
+            subject = node.Who is Affected.Each each
+                ? renderer.Render(NodeKind.Filter, each) : renderer.Render(NodeKind.Filter, (Affected.AttachedHost)node.Who);
         else if (node.Who is Affected.Target { JoinedSource: null } who)
             subject = RenderTarget(who, renderer);
         else

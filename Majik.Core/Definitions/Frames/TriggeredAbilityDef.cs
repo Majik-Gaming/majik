@@ -615,6 +615,24 @@ public sealed record TriggeredAbilityDef : FrameDef
         new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(power),
             new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn));
 
+    // A Class section's cast and enter triggers (CR 716.3). A record with anything more than these words has no spelling.
+    internal override string? SourceIn(CardText.DefinitionSourceWriter writer)
+    {
+        var trigger = When switch
+        {
+            TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
+            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null } =>
+                writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
+            _ => null,
+        };
+        var condition = If is null ? "" : writer.Condition(If) is { } spelled ? $" {{ If = {spelled} }}" : null;
+        return trigger is not null && condition is not null && Targets.Count == 0
+            && this with { SourceParagraph = null } == new TriggeredAbilityDef(When, Effect) { If = If }
+            && Effect.SourceIn(writer) is { } effect
+            ? $"new TriggeredAbilityDef({trigger}, {effect}){condition}"
+            : null;
+    }
+
     internal override void Materialize(FrameBuildContext context)
     {
         if (When is TriggerDef.Reflexive)
