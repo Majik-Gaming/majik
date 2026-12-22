@@ -32,6 +32,7 @@ public sealed class LoyaltyFrameInAGameTests
     private const string Walker = "Frame Walker";
     private const string Draw = "+1: Draw a card.";
     private const string Gain = "−2: You gain 3 life.";
+    private const string Grow = "−1: Put a +1/+1 counter on target creature.";
 
     private static CardEntity Host(string line, string type = "Legendary Planeswalker — Walker") =>
         new() { Name = Walker, TypeLine = type, Layout = "normal", OracleText = line };
@@ -197,6 +198,57 @@ public sealed class LoyaltyFrameInAGameTests
         (await Activate(game, game.Alice, walker, +1)).Should().BeTrue("summoning sickness stops {T} and attacking only (CR 302.6)");
         walker.GetEffectiveLoyalty().Should().Be(4);
         walker.GetEffectivePower().Should().Be(4);
+    }
+
+    // CR 602.2b, 601.2c, 608.2b: the target is chosen on activation, and a target that has left is not affected.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task ATargetIsChosenOnActivation_AndCheckedOnResolution(bool leaves)
+    {
+        using var game = Game();
+        var walker = Put(game, game.Alice, 3, Grow);
+        var bear = (Permanent)await game.EnterAsync(game.Bob, "Grizzly Bears");
+        var other = (Permanent)await game.EnterAsync(game.Alice, "Grizzly Bears");
+        game.SetTurn(game.Alice);
+
+        game.Script(game.Alice).QueueTargets([bear]);
+        (await Activate(game, game.Alice, walker, -1)).Should().BeTrue();
+        walker.GetEffectiveLoyalty().Should().Be(2);
+        bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
+        if (leaves) ScenarioKit.Leave(game, bear, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(leaves ? 0 : 1);
+        other.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0, "it was not the target");
+        walker.GetEffectiveLoyalty().Should().Be(2, "the cost stays paid");
+    }
+
+    [Fact]
+    public async Task WithNoLegalTarget_ItIsNotActivated_AndNothingIsPaid()
+    {
+        using var game = Game();
+        var walker = Put(game, game.Alice, 3, Grow);
+        game.SetTurn(game.Alice);
+
+        (await Activate(game, game.Alice, walker, -1)).Should().BeFalse("there is no creature to target (CR 601.2c)");
+        walker.GetEffectiveLoyalty().Should().Be(3);
+        walker.LoyaltyAbilityActivatedThisTurn.Should().BeFalse();
+    }
+
+    // CR 606.4, 614.16: a cost is not an effect, so only a replacement that is not limited to effects changes it.
+    [Theory]
+    [InlineData("Doubling Season", 4)]
+    [InlineData("Vorinclex, Monstrous Raider", 5)]
+    public async Task APlusCostIsDoubledOnlyByAReplacementThatIsNotLimitedToEffects(string replacement, int loyalty)
+    {
+        using var game = Game();
+        var walker = Put(game, game.Alice, 3, Draw);
+        await ScenarioKit.PutReplacement(game, game.Alice, replacement);
+        game.SetTurn(game.Alice);
+
+        (await Activate(game, game.Alice, walker, +1)).Should().BeTrue();
+        walker.GetEffectiveLoyalty().Should().Be(loyalty);
     }
 
     [Fact]
