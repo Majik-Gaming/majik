@@ -356,6 +356,9 @@ internal static class ConstructedTriggers
                     else if (name == OffspringAbility.Keyword) OffspringMana();
                     else if (name == "Escalate") EscalateMana(reading.Parameter, reading.Cost);
                     else if (name == Changeling.Keyword) Marker(name, value);
+                    // CR 702.124a: partner changes deck construction only, so its marker is all a game holds of it.
+                    // "Partner with [name]" and "Partner—[text]" read as the same keyword name but are other abilities.
+                    else if (name == "Partner" && pieces is ["Partner"]) Marker(name, value);
                     else if (LaterKeywords.ContainsKey(name)) NotCompared($"Keyword, {name} ({LaterKeywords[name]})");
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
