@@ -3,6 +3,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Players;
@@ -37,13 +38,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
         ["Absorb Vis", "Ambition's Cost", "Ancient Craving", "Night's Whisper", "Soul Feast", "Sovereign's Bite",
             "Succumb to Temptation", "Tendrils of Agony"]);
 
-    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target player) loses (?<l>\d) life$")]
+    [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$")]
     private static partial Regex Clause();
 
     // What the printed words say happens to whom, in order: a drawn card, or a change of a life total.
-    private static List<string> Expected(string name, Player caster, Player target)
+    private static List<string> Expected(string printed, TestGame game)
     {
-        var text = Family.LinesOf(name).Should().ContainSingle().Subject.Text.TrimEnd('.').ToLowerInvariant();
+        var (caster, target) = (game.Alice, game.Bob);
+        var text = printed.TrimEnd('.').ToLowerInvariant();
         var events = new List<string>();
         foreach (var words in text.Split([" and ", ". "], StringSplitOptions.None))
         {
@@ -53,7 +55,8 @@ public sealed partial class OrderedStepsSpellInAGameTests
                 events.AddRange(Enumerable.Repeat($"draw {caster.Name}",
                     clause.Groups["d"].Value switch { "a" => 1, "two" => 2, _ => 3 }));
             else if (clause.Groups["t"].Success)
-                events.Add($"life {target.Name} -{clause.Groups["l"].Value}");
+                events.AddRange((clause.Groups["t"].Value == "each" ? game.Players.Skip(1) : [target])
+                    .Select(player => $"life {player.Name} -{clause.Groups["l"].Value}"));
             else
                 events.Add($"life {caster.Name} {(clause.Groups["v"].Value == "gain" ? "+" : "-")}{clause.Groups["n"].Value}");
         }
@@ -71,12 +74,37 @@ public sealed partial class OrderedStepsSpellInAGameTests
         {
             using var game = NewGame(seats);
             var events = Watch(game);
+            var damage = game.Record<DamageDealtEvent>();
             var card = await Cast(game, name, Targets(name) ? game.Bob : null);
             await game.ResolveAsync();
 
-            events.Should().Equal(Expected(name, game.Alice, game.Bob));
+            events.Should().Equal(Expected(Family.LinesOf(name).Should().ContainSingle().Subject.Text, game));
+            damage.Should().BeEmpty("a life loss is not damage (CR 120.3)");
             card.Zone.Should().Be(ZoneType.Graveyard);
         }
+    }
+
+    // Every such line of the pool, those of cards that are not playable yet for another line included.
+    [Fact]
+    public async Task EveryPoolLineOfTheFamily_DoesItsInstructionsInThePrintedOrder()
+    {
+        var lines = FamilyCards.PoolLines()
+            .SelectMany(card => card.Lines.Where(line => Family.Read(card.Card, line) is not null).Select(line => line.RecordText))
+            .Distinct(StringComparer.Ordinal).ToList();
+        lines.Should().Contain(line => line.Contains("Each opponent loses")).And.Contain(line => line.StartsWith("Target opponent"))
+            .And.Contain(line => line.StartsWith("You gain"));
+        foreach (var line in lines)
+            foreach (var seats in new[] { 2, 4 })
+            {
+                using var game = NewGame(seats);
+                var card = OrderedStepsSpellTimingTests.Built(game, char.ToLowerInvariant(line[0]) + line[1..^1]);
+                if (line.Contains("arget ")) game.Script(game.Alice).QueueTargets([game.Bob]);
+                (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
+                var events = Watch(game);
+                await game.ResolveAsync();
+
+                events.Should().Equal(Expected(line, game), line);
+            }
     }
 
     // CR 121.4, 704.3, 704.5a, 704.5b: state-based actions wait for the whole spell, so the player loses once, after it.
@@ -138,13 +166,14 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [InlineData("no loss", "Soul Feast", "life Alice +4")]
     [InlineData("no loss", "Night's Whisper", "draw Alice|draw Alice")]
     [InlineData("no draw", "Night's Whisper", "life Alice -2")]
+    [InlineData("one draw a turn", "Night's Whisper", "draw Alice|life Alice -2")]
     [InlineData("double gain", "Soul Feast", "life Bob -4|life Alice +8")]
     [InlineData("double loss", "Soul Feast", "life Bob -8|life Alice +4")]
     [InlineData("double loss", "Night's Whisper", "draw Alice|draw Alice|life Alice -4")]
     public async Task AReplacementOrAProhibition_AppliesToItsOwnStepOnce(string change, string name, string expected)
     {
         using var game = NewGame();
-        Change(game, change);
+        await Change(game, change);
         var events = Watch(game);
         await Cast(game, name, Targets(name) ? game.Bob : null);
         await game.ResolveAsync();
@@ -152,16 +181,32 @@ public sealed partial class OrderedStepsSpellInAGameTests
         events.Should().Equal(expected.Split('|'));
     }
 
-    private static void Change(TestGame game, string change)
+    // Cards where the engine runs one. It runs no card that changes a life loss or stops every draw, so those are registered.
+    private static async Task Change(TestGame game, string change)
     {
         var replacements = game.Services.Replacements;
-        if (change == "no draw") replacements.Register(new LambdaReplacement<DrawCardIntent>((_, _) => true, (_, _) => null));
-        else if (change.EndsWith("gain", StringComparison.Ordinal))
-            replacements.Register(new LambdaReplacement<LifeGainIntent>((_, _) => true,
-                (gain, _) => change.StartsWith("no", StringComparison.Ordinal) ? null : gain with { Amount = gain.Amount * 2 }));
-        else
-            replacements.Register(new LambdaReplacement<LifeLossIntent>((_, _) => true,
-                (loss, _) => change.StartsWith("no", StringComparison.Ordinal) ? null : loss with { Amount = loss.Amount * 2 }));
+        switch (change)
+        {
+            case "no gain":
+                var skullcrack = game.Place(game.Alice, "Skullcrack", ZoneType.Hand);
+                game.AddMana(game.Alice, "1R");
+                (await game.CastAsync(game.Alice, skullcrack, game.Bob)).Should().BeTrue();
+                await game.ResolveAsync();
+                break;
+            case "double gain":
+                game.Place(game.Alice, "Boon Reflection");
+                break;
+            case "one draw a turn":
+                game.Place(game.Bob, "Spirit of the Labyrinth");
+                break;
+            case "no draw":
+                replacements.Register(new LambdaReplacement<DrawCardIntent>((_, _) => true, (_, _) => null));
+                break;
+            default:
+                replacements.Register(new LambdaReplacement<LifeLossIntent>((_, _) => true,
+                    (loss, _) => change == "no loss" ? null : loss with { Amount = loss.Amount * 2 }));
+                break;
+        }
     }
 
     // CR 608.2b: a spell whose every target is illegal does nothing, the life gain included.

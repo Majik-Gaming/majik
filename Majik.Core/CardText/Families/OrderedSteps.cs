@@ -43,15 +43,17 @@ internal static partial class OrderedSteps
     private static EffectDef.StepJoin JoinOf(string words) =>
         Enum.GetValues<EffectDef.StepJoin>().Single(join => Words(join) == words);
 
-    /// <summary>The instructions of <paramref name="text"/>, a sentence or sentences without the last period and with a
-    /// lower case first letter, their targets declared in <paramref name="session"/> in printed order (CR 601.2c); null
-    /// when it is not wholly two or more of them.</summary>
-    internal static EffectDef.Instructions? Read(string text, CardEntity? card, Grammar.Session session)
+    /// <summary>The instructions of <paramref name="phrase"/>, a sentence or sentences without the last period and with a
+    /// lower case first letter, their targets declared in <paramref name="grammar"/> in printed order (CR 601.2c); null
+    /// when it is not wholly two or more of them. A frame of any kind calls it with its own phrase, whose card and referent
+    /// each instruction is read with, and prints the result with <see cref="Render"/>.</summary>
+    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar)
     {
+        var (text, card) = (phrase.Text, phrase.Card);
         if (text.Contains('"', StringComparison.Ordinal) || text.Contains('(', StringComparison.Ordinal)) return null;
         var cuts = Joiners().Matches(text);
         if (cuts.Count is 0 or > MostJoins
-            || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, new Phrase(text, card)) is not null) return null;
+            || Grammar.Engine.Start(card).Read<EffectDef>(NodeKind.Effect, phrase) is not null) return null;
 
         // Piece i..j runs from the cut before it (i - 1) to the cut j: cut cuts.Count is the end of the text.
         string Piece(int i, int j)
@@ -73,7 +75,7 @@ internal static partial class OrderedSteps
             {
                 if (!probes.TryGetValue((start, end, afterYou), out var probe))
                     probes[(start, end, afterYou)] = probe =
-                        ReadStep(Piece(start, end), card, Grammar.Engine.Start(card), afterYou) is { } read ? IsYours(read.Step) : null;
+                        ReadStep(phrase with { Text = Piece(start, end) }, Grammar.Engine.Start(card), afterYou) is { } read ? IsYours(read.Step) : null;
                 if (probe is not { } yours) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count)
@@ -94,7 +96,7 @@ internal static partial class OrderedSteps
         var lastYours = false;
         foreach (var (from, to) in found[0])
         {
-            var read = ReadStep(Piece(from, to), card, session, lastYours)!.Value;
+            var read = ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours)!.Value;
             if (from > 0) joins.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
@@ -114,8 +116,9 @@ internal static partial class OrderedSteps
         step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife { Who: LifeLosers.You };
 
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
-        string piece, CardEntity? card, Grammar.Session session, bool afterYou)
+        Phrase phrase, IGrammar grammar, bool afterYou)
     {
+        var piece = phrase.Text;
         var subject = EffectDef.StepSubject.Usual;
         if (piece.StartsWith(YouDraw, StringComparison.Ordinal))
             (piece, subject) = (piece[You.Length..], EffectDef.StepSubject.Named);
@@ -125,17 +128,14 @@ internal static partial class OrderedSteps
             (piece, subject) = (You + piece, EffectDef.StepSubject.Shared);
         }
 
-        if (session.Read<EffectDef>(NodeKind.Effect, new Phrase(piece, card) { AsStep = true }) is not { } step
-            || !Independent(step)
-            || subject == EffectDef.StepSubject.Named && step is not EffectDef.Draw) return null;
+        if (grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = piece, AsStep = true }) is not { } step
+            || !Independent(step)) return null;
         return (step, subject);
     }
 
     /// <summary>The words of <paramref name="node"/> as <see cref="Read"/> takes them.</summary>
     internal static string Render(EffectDef.Instructions node, IRenderer renderer)
     {
-        if (node.Joins.Count != node.Steps.Count - 1)
-            throw new InvalidOperationException("These instructions have no printed words between them.");
         var text = new System.Text.StringBuilder();
         for (var i = 0; i < node.Steps.Count; i++)
         {

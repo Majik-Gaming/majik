@@ -18,7 +18,7 @@ public sealed class OrderedStepsSpellFamily : WholeLineFamily, IAbilitySourceWri
 
     protected override LineReading? ReadLine(string text, CardEntity? card) =>
         // Keep catalog misses out of the grammar.
-        text.EndsWith('.') && !text.Contains(';') && (text.Contains(" life", StringComparison.Ordinal))
+        text.EndsWith('.') && !text.Contains(';') && text.Contains(" life", StringComparison.Ordinal)
         && card is { Faces.Count: 0, Layout: null or "normal" } && LineText.HasOneFace(card)
         && (LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery"))
         && ReadSpell(SliceInfo.Lower(text[..^1]), card) is not null && Print(text[..^1]) == text
@@ -31,7 +31,7 @@ public sealed class OrderedStepsSpellFamily : WholeLineFamily, IAbilitySourceWri
     private static SpellDef? ReadSpell(string words, CardEntity? card)
     {
         var session = Grammar.Engine.Start(card);
-        return OrderedSteps.Read(words, card, session) is { } steps
+        return OrderedSteps.Read(new Phrase(words, card), session) is { } steps
             && OrderedSteps.Render(steps, session) == words
                 ? new SpellDef(new Seq<TargetSpec>(session.Targets), steps) : null;
     }

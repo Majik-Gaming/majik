@@ -5,6 +5,8 @@ using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
@@ -13,7 +15,6 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
 using Majik.Core.Simulation;
-using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -32,21 +33,19 @@ public sealed class OrderedStepsSpellTimingTests
     private const string Whisper = "Night's Whisper";
     private const string Imp = "Stinkweed Imp";
 
-    // No card of the pool prints two targets or "each opponent" in such a line, so these two shapes are built as data.
-    private static CardDefinition TwoTargets() => CardDefinition.Sorcery("Fixture Two Targets", "{0}")
-        .Spell(static targets =>
-        {
-            targets.Target(TargetSpec.Player());
-            targets.Target(TargetSpec.Opponent());
-        }, new EffectDef.Sequence(Seq.Of<EffectDef>(
-            new EffectDef.LoseLife(LifeLosers.Target, QuantityDef.Of(1)),
-            new EffectDef.LoseLife(LifeLosers.Target, QuantityDef.Of(2), 1),
-            new EffectDef.GainLife(QuantityDef.Of(3))))).Build();
+    // No playable card prints two targets or "each opponent" in such a line, so these words are given to the reader.
+    private const string TwoTargets = "target player loses 1 life, target opponent loses 2 life, and you gain 3 life";
+    private const string Drain = "each opponent loses 1 life and you gain 1 life";
 
-    private static CardDefinition Drain() => CardDefinition.Sorcery("Fixture Drain", "{0}")
-        .Spell(static _ => { }, new EffectDef.Sequence(Seq.Of<EffectDef>(
-            new EffectDef.LoseLife(LifeLosers.EachOpponent, QuantityDef.Of(1)),
-            new EffectDef.GainLife(QuantityDef.Of(1))))).Build();
+    private static CardDefinition Printing(string words)
+    {
+        var session = Grammar.Engine.Start();
+        var steps = OrderedSteps.Read(new Phrase(words), session)!;
+        return CardDefinition.Instant("Fixture", "{0}").Spell(targets =>
+        {
+            foreach (var target in session.Targets) targets.Target(target);
+        }, steps).Build();
+    }
 
     [Theory]
     [InlineData("Bob", "life Carol -2|life Alice +3")]
@@ -55,7 +54,7 @@ public sealed class OrderedStepsSpellTimingTests
     public async Task AnIllegalTarget_TakesOnlyItsOwnInstruction_AndAllIllegalTakesAll(string hexproof, string expected)
     {
         using var game = NewGame(3);
-        var card = Built(game, TwoTargets());
+        var card = Built(game, TwoTargets);
         game.Script(game.Alice).QueueTargets([game.Bob]);
         game.Script(game.Alice).QueueTargets([game.Carol]);
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
@@ -72,7 +71,7 @@ public sealed class OrderedStepsSpellTimingTests
     public async Task EachOpponent_LosesLife_AndThoseWhoLeftDoNot()
     {
         using var game = NewGame(4);
-        var card = Built(game, Drain());
+        var card = Built(game, Drain);
         (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
         game.Carol.LoseLife(20);
         game.CheckStateBasedActions();
@@ -80,6 +79,63 @@ public sealed class OrderedStepsSpellTimingTests
         await game.ResolveAsync();
 
         events.Should().Equal("life Bob -1", "life Dave -1", "life Alice +1");
+    }
+
+    // CR 101.4: in turn order from the active player, not from the spell's controller.
+    [Fact]
+    public async Task EachOpponent_LosesLife_InTurnOrderFromTheActivePlayer()
+    {
+        using var game = NewGame(4);
+        game.SetTurn(game.Carol);
+        var card = Built(game, Drain);
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
+        var events = Watch(game);
+        await game.ResolveAsync();
+
+        events.Should().Equal("life Carol -1", "life Dave -1", "life Bob -1", "life Alice +1");
+    }
+
+    // A copy made while the first step waits for an answer shares nothing with the live spell, which finishes its steps.
+    [Fact]
+    public async Task AForkAtAChoiceInsideTheFirstStep_ChangesNothingInTheGame_WhichFinishesTheSteps()
+    {
+        using var game = NewGame(3);
+        game.Place(game.Alice, Imp, ZoneType.Graveyard);
+        var card = (Card)game.Place(game.Alice, Whisper, ZoneType.Hand);
+        game.AddMana(game.Alice, "BB");
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeTrue();
+        var agent = new Waiting();
+        game.SetAgent(game.Alice, agent);
+        var resolving = game.ResolveAsync();
+        (await Task.WhenAny(resolving, agent.Asked.Task).WaitAsync(HangGuard.Bound)).Should().BeSameAs(agent.Asked.Task);
+
+        var before = Print(game);
+        var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent { PlainAnswers = true },
+            game.Services.Stack, game.Services.TurnState, EmbeddedCardRepository.Shared);
+        using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
+        Print(game).Should().Be(before);
+
+        agent.Answer.TrySetResult(false);
+        await resolving.WaitAsync(HangGuard.Bound);
+        game.Alice.LifeTotal.Should().Be(18);
+        game.Alice.Zones.Hand.GetCards().Should().HaveCount(2);
+
+        static string Print(TestGame game) =>
+            StateFingerprint.Of(game.Players, game.Services.Stack, game.Services.Triggers.PendingCount);
+    }
+
+    private sealed class Waiting : StubAgent, IPlayerAgent
+    {
+        public TaskCompletionSource Asked { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+        public TaskCompletionSource<bool> Answer { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+
+        public Task<PriorityAction> ChoosePriorityActionAsync(GameContext ctx, CancellationToken ct) => Task.FromResult(PriorityAction.Pass);
+
+        public Task<bool> ChooseOptionalAsync(string question, BotIntent intent, string? sourceCardName, CancellationToken ct)
+        {
+            Asked.TrySetResult();
+            return Answer.Task.WaitAsync(ct);
+        }
     }
 
     // A fork with the spell on the stack, and a fork of that fork, finish every step for themselves.
@@ -215,8 +271,8 @@ public sealed class OrderedStepsSpellTimingTests
         return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
     }
 
-    private static Card Built(TestGame game, CardDefinition definition) =>
-        game.Place(game.Alice, (Card)DefinitionBuild.Build(definition, game.Alice), ZoneType.Hand);
+    internal static Card Built(TestGame game, string words) =>
+        game.Place(game.Alice, (Card)DefinitionBuild.Build(Printing(words), game.Alice), ZoneType.Hand);
 
     private static List<string> Watch(TestGame game)
     {

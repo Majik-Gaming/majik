@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
@@ -14,7 +15,7 @@ public sealed class OrderedStepsTests
     private static (EffectDef.Instructions? Read, Grammar.Session Session) Read(string words)
     {
         var session = Grammar.Engine.Start();
-        return (OrderedSteps.Read(words, card: null, session), session);
+        return (OrderedSteps.Read(new Phrase(words), session), session);
     }
 
     [Theory]
@@ -99,6 +100,22 @@ public sealed class OrderedStepsTests
     public void SixJoins_AreRead() =>
         Read("you gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, gain 1 life, and gain 1 life")
             .Read!.Steps.Should().HaveCount(7);
+
+    // CR 113.3a: the paragraph is the spell ability of an instant or sorcery with one face; nothing else is claimed.
+    [Theory]
+    [InlineData("Sorcery", "normal", true)]
+    [InlineData("Kindred Instant — Goblin", "normal", true)]
+    [InlineData("Enchantment", "normal", false)]
+    [InlineData("Creature — Goblin", "normal", false)]
+    [InlineData("Sorcery", "split", false)]
+    [InlineData("Creature — Goblin // Sorcery — Adventure", "normal", false)]
+    public void TheSpellFamily_ReadsTheParagraphOfAnInstantOrSorceryWithOneFace(string types, string layout, bool reads)
+    {
+        const string text = "You draw two cards and lose 2 life.";
+        var card = new CardEntity { Name = "Fixture", TypeLine = types, Layout = layout, OracleText = text };
+
+        (new OrderedStepsSpellFamily().Read(card, text) is not null).Should().Be(reads);
+    }
 
     // The frames of one instruction have no games for life loss yet, so they do not read it.
     [Theory]

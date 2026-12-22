@@ -18,11 +18,28 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Steps.Select(step => step.SelfWords).FirstOrDefault(words => words is not null);
 
-        internal override string? SourceIn(DefinitionSourceWriter writer)
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            StepsIn(writer) is { } steps ? $"new EffectDef.Sequence({steps})" : null;
+
+        private protected string? StepsIn(DefinitionSourceWriter writer)
         {
             var steps = Steps.Select(step => step.SourceIn(writer)).ToArray();
-            return steps.Contains(null) ? null
-                : $"new EffectDef.Sequence(Seq.Of<EffectDef>({string.Join(",\n                ", steps)}))";
+            return steps.Contains(null) ? null : $"Seq.Of<EffectDef>({string.Join(",\n                ", steps)})";
+        }
+
+        internal override bool ReadsAnnouncedX => Steps.Any(step => step.ReadsAnnouncedX);
+
+        internal override Affected.Each? Removes =>
+            Steps.Select(step => step.Removes).FirstOrDefault(found => found is not null);
+
+        // A spell of several instructions changes nothing only when each of them says it would change nothing.
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell
+        {
+            get
+            {
+                var checks = Steps.Select(step => step.WouldChangeSpell).ToArray();
+                return checks.Contains(null) ? null : probe => checks.Any(check => check!(probe));
+            }
         }
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
@@ -66,7 +83,7 @@ public abstract partial record EffectDef
         }
 
         /// <summary>The printed words between the steps, one fewer than the steps. Printed words only: resolution never reads them.</summary>
-        public Seq<StepJoin> Joins
+        public required Seq<StepJoin> Joins
         {
             get => _joins;
             init => _joins = value.Count == Steps.Count - 1
@@ -87,34 +104,14 @@ public abstract partial record EffectDef
         private readonly Seq<StepJoin> _joins;
         private readonly Seq<StepSubject> _subjects;
 
-        internal override bool ReadsAnnouncedX => Steps.Any(step => step.ReadsAnnouncedX);
-
-        internal override Affected.Each? Removes =>
-            Steps.Select(step => step.Removes).FirstOrDefault(found => found is not null);
-
-        // A spell of several instructions changes nothing only when each of them says it would change nothing.
-        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell
-        {
-            get
-            {
-                var checks = Steps.Select(step => step.WouldChangeSpell).ToArray();
-                return checks.Contains(null) ? null : probe => checks.Any(check => check!(probe));
-            }
-        }
-
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
-            var sequence = base.SourceIn(writer);
-            if (sequence is null) return null;
-            var words = new List<string>(2);
-            if (Joins.Count > 0) words.Add($"Joins = Seq.Of({string.Join(", ", Joins.Select(join => $"EffectDef.StepJoin.{join}"))})");
+            if (StepsIn(writer) is not { } steps) return null;
+            var words = $"Joins = Seq.Of({string.Join(", ", Joins.Select(join => $"EffectDef.StepJoin.{join}"))})";
             if (Subjects.Count > 0)
-                words.Add($"Subjects = Seq.Of({string.Join(", ", Subjects.Select(subject => $"EffectDef.StepSubject.{subject}"))})");
-            var printed = words.Count == 0 ? "" : $" {{ {string.Join(", ", words)} }}";
-            return $"new EffectDef.Instructions({sequence[Constructor.Length..]}{printed}";
+                words += $", Subjects = Seq.Of({string.Join(", ", Subjects.Select(subject => $"EffectDef.StepSubject.{subject}"))})";
+            return $"new EffectDef.Instructions({steps}) {{ {words} }}";
         }
-
-        private const string Constructor = "new EffectDef.Sequence(";
     }
 
     /// <summary>The printed words between two instructions of one line (CR 608.2c): "and", ", then", a new sentence,

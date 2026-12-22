@@ -18,7 +18,7 @@ public enum LifeLosers
 public abstract partial record EffectDef
 {
     /// <summary>"You lose 2 life", "each opponent loses 1 life", "target player loses 3 life" (CR 119.3): each named player
-    /// still in the game loses the evaluated amount (CR 800.4a), in turn order from the active player (CR 101.4). Life
+    /// loses the evaluated amount, one who has left the game nothing (CR 800.4a), in turn order from the active player (CR 101.4). Life
     /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
     public sealed record LoseLife : EffectDef
     {
@@ -59,22 +59,17 @@ public abstract partial record EffectDef
         {
             var amount = Amount.Evaluate(context);
             if (amount <= 0) return ValueTask.CompletedTask;
-            if (Who == LifeLosers.You) Lose(context.Controller, amount);
+            if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
             else if (Who == LifeLosers.Target)
                 foreach (var target in context.Targets(Slot))
                 {
-                    if (target is Player player) Lose(player, amount);
+                    if (target is Player player) Fx.LoseLife(player, amount);
                 }
             else
                 foreach (var opponent in ContextOpponents.Of(
                     ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller))
-                    Lose(opponent, amount);
+                    Fx.LoseLife(opponent, amount);
             return ValueTask.CompletedTask;
-        }
-
-        private static void Lose(Player player, int amount)
-        {
-            if (!player.HasLost) Fx.LoseLife(player, amount);
         }
     }
 }
