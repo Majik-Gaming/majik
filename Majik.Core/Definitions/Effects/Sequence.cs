@@ -6,7 +6,7 @@ public abstract partial record EffectDef
 {
     /// <summary>"Gets +1/+1 and gains flying": the instructions in the order printed, each
     /// done in full before the next (CR 608.2c).</summary>
-    public sealed record Sequence : EffectDef
+    public record Sequence : EffectDef
     {
         public Sequence(Seq<EffectDef> steps)
         {
@@ -18,11 +18,28 @@ public abstract partial record EffectDef
 
         internal override string? SelfWords => Steps.Select(step => step.SelfWords).FirstOrDefault(words => words is not null);
 
-        internal override string? SourceIn(DefinitionSourceWriter writer)
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            StepsIn(writer) is { } steps ? $"new EffectDef.Sequence({steps})" : null;
+
+        private protected string? StepsIn(DefinitionSourceWriter writer)
         {
             var steps = Steps.Select(step => step.SourceIn(writer)).ToArray();
-            return steps.Contains(null) ? null
-                : $"new EffectDef.Sequence(Seq.Of<EffectDef>({string.Join(",\n                ", steps)}))";
+            return steps.Contains(null) ? null : $"Seq.Of<EffectDef>({string.Join(",\n                ", steps)})";
+        }
+
+        internal override bool ReadsAnnouncedX => Steps.Any(step => step.ReadsAnnouncedX);
+
+        internal override Affected.Each? Removes =>
+            Steps.Select(step => step.Removes).FirstOrDefault(found => found is not null);
+
+        // A spell of several instructions changes nothing only when each of them says it would change nothing.
+        internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell
+        {
+            get
+            {
+                var checks = Steps.Select(step => step.WouldChangeSpell).ToArray();
+                return checks.Contains(null) ? null : probe => checks.Any(check => check!(probe));
+            }
         }
 
         internal override bool ReadsCastSpellPower => Steps.Any(step => step.ReadsCastSpellPower);
@@ -53,6 +70,69 @@ public abstract partial record EffectDef
                 }
             }
         }
+    }
+
+    /// <summary>A line of two or more instructions read one at a time, "you draw two cards and lose 2 life" (CR 608.2c):
+    /// a <see cref="Sequence"/> that also records the printed words between its steps. No game can show those words, so
+    /// they are not fields of the sequence a family's mutation audit changes.</summary>
+    public sealed record Instructions : Sequence
+    {
+        public Instructions(Seq<EffectDef> steps)
+            : base(steps)
+        {
+        }
+
+        /// <summary>The printed words between the steps, one fewer than the steps. Printed words only: resolution never reads them.</summary>
+        public required Seq<StepJoin> Joins
+        {
+            get => _joins;
+            init => _joins = value.Count == Steps.Count - 1
+                ? value
+                : throw new ArgumentException("One join between each two steps.", nameof(value));
+        }
+
+        /// <summary>How each step prints its subject, one per step, or none when each prints as its own family prints
+        /// it. Printed words only.</summary>
+        public Seq<StepSubject> Subjects
+        {
+            get => _subjects;
+            init => _subjects = value.Count == 0 || value.Count == Steps.Count && value.Any(s => s != StepSubject.Usual)
+                ? value
+                : throw new ArgumentException("A subject for each step, not all usual.", nameof(value));
+        }
+
+        private readonly Seq<StepJoin> _joins;
+        private readonly Seq<StepSubject> _subjects;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer)
+        {
+            if (StepsIn(writer) is not { } steps) return null;
+            var words = $"Joins = Seq.Of({string.Join(", ", Joins.Select(join => $"EffectDef.StepJoin.{join}"))})";
+            if (Subjects.Count > 0)
+                words += $", Subjects = Seq.Of({string.Join(", ", Subjects.Select(subject => $"EffectDef.StepSubject.{subject}"))})";
+            return $"new EffectDef.Instructions({steps}) {{ {words} }}";
+        }
+    }
+
+    /// <summary>The printed words between two instructions of one line (CR 608.2c): "and", ", then", a new sentence,
+    /// a sentence that opens with "Then", and the commas of a list of three or more.</summary>
+    public enum StepJoin
+    {
+        And,
+        CommaThen,
+        Sentence,
+        SentenceThen,
+        Comma,
+        CommaAnd,
+    }
+
+    /// <summary>How a step of a line prints its subject: as its family prints it, with "you" where the family
+    /// prints none ("you draw two cards"), or with none, carried from the step before ("and lose 2 life").</summary>
+    public enum StepSubject
+    {
+        Usual,
+        Named,
+        Shared,
     }
 
     /// <summary>A continuous change to the objects its subject names (CR 611.2c).</summary>

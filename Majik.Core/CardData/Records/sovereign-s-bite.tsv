@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sovereign's Bite	hash	4968e8ba929aa937	
+Sovereign's Bite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Sovereign's Bite	1	family:ordered-steps-spell(target player loses 3 life and you gain 3 life)	Target player loses 3 life and you gain 3 life.

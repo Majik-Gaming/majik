@@ -46,7 +46,7 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // Arcane Epiphany has a generated definition for its reduction and draw (-1).
     // Shamanic Revelation has a definition for both ordered paragraphs (-1).
     // Pounce and Go for Blood declare their two-target fight (-2).
-    private const int UnimplementedCount = 2249;
+    private const int UnimplementedCount = 2244;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
@@ -55,7 +55,7 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // #5651: Of One Mind and Pearl of Wisdom account for their printed reductions (-2).
     // #6569: the same template completes Big Score and Unexpected Windfall (-2).
     // #6670: Explore is a complete definition now (-1).
-    private const int ImplementedCount = 65;
+    private const int ImplementedCount = 64;
     // #6518: Damnation and Wrath of God are definitions now (-2).
     // #3938: Supreme Verdict binds its entire spell text (-1).
     private const int BuiltInDeckCount = 13;

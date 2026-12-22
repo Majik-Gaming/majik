@@ -12,4 +12,7 @@ public readonly record struct Phrase(string Text, CardEntity? Card = null, Defin
 {
     // Established by the grammar before it asks individual whole-line families.
     internal PrintedLine? Occurrence { get; init; }
+
+    // One instruction of a line of several (CR 608.2c). A reader whose words no frame has games for reads only these.
+    internal bool AsStep { get; init; }
 }
