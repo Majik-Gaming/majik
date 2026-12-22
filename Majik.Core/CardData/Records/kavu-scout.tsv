@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kavu Scout	hash	54616a60c99f6008	
+Kavu Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Kavu Scout 0/2
+Kavu Scout	1	family:self-count-bonus(Domain +1/+0 basic land type among lands you control)	Domain — This creature gets +1/+0 for each basic land type among lands you control.

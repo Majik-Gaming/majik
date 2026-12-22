@@ -1,0 +1,177 @@
+using System.Text.RegularExpressions;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The words that name what is counted: the "creatures you control" of "the number of creatures you control" (plural) and the
+/// "creature you control" of "for each creature you control" (singular). One reader for both, as a layer
+/// <see cref="Quantity"/> (CR 613.4). No effect family reads a counted noun by itself.
+/// <para>Read: permanents on the battlefield, yours or anyone's; permanents attached to the source; cards in your
+/// graveyard or in all graveyards; cards in your hand; basic land types among lands you control; card types among cards in
+/// graveyards. A noun is read only when the quantity prints back as the same words.</para>
+/// </summary>
+internal static partial class CountNoun
+{
+    private const string AttachedToIt = " attached to it";
+    private const string OnTheBattlefield = " on the battlefield";
+    private const string YouControl = " you control";
+
+    private static readonly Quantity Domain = Quantity.BasicLandTypesAmong(
+        Selector.Permanents(ObjectFilter.Is(CardType.Land) & ObjectFilter.YouControl));
+
+    [GeneratedRegex(@"^(?:(?<noun>[A-Za-z]+(?: and [a-z]+)?) )?(?<card>cards?) in (?<where>your graveyard|all graveyards)$")]
+    private static partial Regex InGraveyards();
+
+    [GeneratedRegex(@"^card types among cards in (?<where>your graveyard|all graveyards)$")]
+    private static partial Regex CardTypes();
+
+    [GeneratedRegex(@"^(?<first>Auras?|Equipment)(?: and (?<second>Equipment))? attached to it$")]
+    private static partial Regex Attached();
+
+    /// <summary>The quantity of <paramref name="words"/>, or null when they are not a noun this reader reads whole.</summary>
+    internal static Quantity? Read(string words, bool plural)
+    {
+        if (words.Contains(',') || words.Contains('(')) return null;
+        var read = Parse(words, plural);
+        return read is not null && Print(read, plural) == words ? read : null;
+    }
+
+    private static Quantity? Parse(string words, bool plural)
+    {
+        if (words == DomainWords(plural)) return Domain;
+        if (words == HandWords(plural))
+            return Quantity.Count(Selector.CardsIn(ZoneType.Hand, ObjectFilter.OwnedByYou));
+        if (CardTypes().Match(words) is { Success: true } types)
+            return plural ? Quantity.CardTypesAmong(Graveyards(types.Groups["where"].Value, null)) : null;
+        if (InGraveyards().Match(words) is { Success: true } cards)
+        {
+            ObjectFilter? noun = null;
+            if (cards.Groups["noun"].Success && (noun = CardNoun(cards.Groups["noun"].Value)) is null) return null;
+            return Quantity.Count(Graveyards(cards.Groups["where"].Value, noun));
+        }
+        if (Attached().Match(words) is { Success: true } attached)
+        {
+            var filter = Subtype(attached.Groups["first"].Value.TrimEnd('s'));
+            if (attached.Groups["second"].Success) filter |= Subtype(attached.Groups["second"].Value);
+            return Quantity.Count(Selector.Permanents(filter & ObjectFilter.AttachedToSource));
+        }
+        return Battlefield(words, plural) is { } group ? Quantity.Count(group.Filter) : null;
+    }
+
+    // The group readers a sweep uses (CR 608.2c): "all creatures you control", "each other Rat you control".
+    private static Affected.Each? Battlefield(string words, bool plural)
+    {
+        if (plural) return AffectedGroupFamily.ReadBattlefieldCount(words) is { } all && Counts(all) ? all : null;
+        var everyone = words.EndsWith(OnTheBattlefield, StringComparison.Ordinal);
+        if (!everyone && !words.EndsWith(YouControl, StringComparison.Ordinal)) return null;
+        var group = AffectedGroupFamily.ReadSweepGroup("each " + (everyone ? words[..^OnTheBattlefield.Length] : words));
+        return group is { ManaValue: null } && Counts(group) ? group : null;
+    }
+
+    private static bool Counts(Affected.Each group) =>
+        group.Filter is ZoneSelector { Zone: ZoneType.Battlefield } zone && CanCount(zone.Filter);
+
+    // CR 613.1: a size is read in layer 7, so a term may ask only what layers 1 to 5 and the board say. A keyword, a power
+    // or a toughness would ask a later or the same layer of the objects counted (CR 613.8).
+    private static bool CanCount(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => CanCount(a) && CanCount(b),
+        ObjectFilter.Or(var a, var b) => CanCount(a) && CanCount(b),
+        ObjectFilter.Not(var inner) => CanCount(inner),
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+            or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.NotTheSource or ObjectFilter.IsAToken
+            or ObjectFilter.IsTappedNow => true,
+        _ => false,
+    };
+
+    /// <summary>The words of <paramref name="quantity"/>, or null when it is not one these words say.</summary>
+    internal static string? Print(Quantity quantity, bool plural)
+    {
+        if (quantity == Domain) return DomainWords(plural);
+        if (quantity is Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } among })
+            return plural && WhereOf(among.Filter, out var rest) is { } whose && rest is null
+                ? $"card types among cards in {whose}" : null;
+        if (quantity is not Quantity.CountOf { Selector: ZoneSelector zone }) return null;
+        switch (zone.Zone)
+        {
+            case ZoneType.Hand:
+                return zone.Filter == ObjectFilter.OwnedByYou ? HandWords(plural) : null;
+            case ZoneType.Graveyard:
+                if (WhereOf(zone.Filter, out var noun) is not { } where) return null;
+                var card = plural ? "cards" : "card";
+                if (noun is null) return $"{card} in {where}";
+                return CardNounWords(noun) is { } named ? $"{named} {card} in {where}" : null;
+            case ZoneType.Battlefield:
+                return PrintBattlefield(zone, plural);
+            default:
+                return null;
+        }
+    }
+
+    private static string? PrintBattlefield(ZoneSelector zone, bool plural)
+    {
+        if (zone.Filter is ObjectFilter.And(var worn, ObjectFilter.IsAttachedToTheSource))
+        {
+            var aura = plural ? "Auras" : "Aura";
+            if (worn == Subtype("Aura")) return aura + AttachedToIt;
+            if (worn == Subtype("Equipment")) return "Equipment" + AttachedToIt;
+            return worn == (Subtype("Aura") | Subtype("Equipment")) ? $"{aura} and Equipment{AttachedToIt}" : null;
+        }
+        if (!CanCount(zone.Filter)) return null;
+        if (plural) return AffectedGroupFamily.PrintBattlefieldCount(new Affected.Each(zone));
+        if (AffectedGroupFamily.PrintSweepGroup(new Affected.Each(zone, distributive: true)) is not { } printed
+            || !printed.StartsWith("each ", StringComparison.Ordinal)) return null;
+        var words = printed["each ".Length..];
+        if (words.EndsWith(YouControl, StringComparison.Ordinal)) return words;
+        return words.EndsWith(" control", StringComparison.Ordinal) ? null : words + OnTheBattlefield;
+    }
+
+    private static string DomainWords(bool plural) =>
+        plural ? "basic land types among lands you control" : "basic land type among lands you control";
+
+    private static string HandWords(bool plural) => plural ? "cards in your hand" : "card in your hand";
+
+    private static ObjectFilter Subtype(string word) => ObjectFilter.Is(Enum.Parse<CardSubtype>(word));
+
+    private static Selector Graveyards(string where, ObjectFilter? noun)
+    {
+        if (where != "your graveyard") return Selector.CardsIn(ZoneType.Graveyard, noun);
+        return Selector.CardsIn(ZoneType.Graveyard, noun is null ? ObjectFilter.OwnedByYou : ObjectFilter.OwnedByYou & noun);
+    }
+
+    // Whose graveyards a filter looks in, and what it asks of the card beside that.
+    private static string? WhereOf(ObjectFilter filter, out ObjectFilter? noun)
+    {
+        noun = null;
+        if (filter == ObjectFilter.OwnedByYou) return "your graveyard";
+        if (filter is ObjectFilter.And(ObjectFilter.OwnedByTheController, var yours))
+        {
+            noun = yours;
+            return "your graveyard";
+        }
+        if (filter != ObjectFilter.Any) noun = filter;
+        return "all graveyards";
+    }
+
+    private static ObjectFilter? CardNoun(string words)
+    {
+        if (words == "instant and sorcery") return ObjectFilter.Is(CardType.Instant) | ObjectFilter.Is(CardType.Sorcery);
+        if (CardTypeWords.TryParse(words, out var type)) return ObjectFilter.Is(type);
+        return char.IsUpper(words[0]) && Enum.TryParse<CardSubtype>(words, out var subtype) && subtype.ToString() == words
+            ? ObjectFilter.Is(subtype) : null;
+    }
+
+    private static string? CardNounWords(ObjectFilter noun) => noun switch
+    {
+        ObjectFilter.Or(ObjectFilter.HasCardType { Type: CardType.Instant }, ObjectFilter.HasCardType { Type: CardType.Sorcery }) =>
+            "instant and sorcery",
+        ObjectFilter.HasCardType t => t.Type.ToString().ToLowerInvariant(),
+        ObjectFilter.HasCardSubtype s => s.Subtype.ToString(),
+        _ => null,
+    };
+}

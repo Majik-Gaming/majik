@@ -1,0 +1,15 @@
+Majik.Core/CardText/Families/CountNoun.cs	Majik.Core.Api.Tests	class	CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountNoun.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountNoun.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Api.Tests	class	CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/CountedSizeFamily.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/SelfCountBonusFamily.cs	Majik.Core.Api.Tests	class	CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/SelfCountBonusFamily.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/SelfCountBonusFamily.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/QuantitySource.cs	Majik.Core.Api.Tests	class	CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/QuantitySource.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/CardText/Families/QuantitySource.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/Definitions/Frames/CountedPowerToughnessDef.cs	Majik.Core.Api.Tests	class	CountedAmountsInAGameTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/Definitions/Frames/CountedPowerToughnessDef.cs	Majik.Core.Tests	class	CardText.Families.CountedAmountFamilyWriterTests	-	Project item 348809157: counted sizes and counted self bonuses
+Majik.Core/Definitions/Frames/CountedPowerToughnessDef.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.GeneratedDefinitionGuardTests	-	Project item 348809157: counted sizes and counted self bonuses

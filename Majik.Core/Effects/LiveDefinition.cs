@@ -284,6 +284,9 @@ internal static class LiveDefinition
         Quantity.LifeOfYou => LifeOf(scope.You),
         Quantity.GreatestCommanderManaValueOfYou => GreatestCommanderManaValue(scope.You),
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
+        Quantity.Product q => Evaluate(q.A, scope) * q.Times,
+        Quantity.CardTypesOf { Selector: ZoneSelector zone } => CardTypesAmong(zone, scope),
+        Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => BasicLandTypesAmong(zone, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,
         Quantity.BandedByCounters q => q.At(scope.Source?.Counters.Count(q.Kind) ?? 0),
@@ -442,6 +445,41 @@ internal static class LiveDefinition
                 if (cards[i] is Card card && Matches(selector.Filter, scope, card)) count++;
         }
         return count;
+    }
+
+    // CR 205.2a: the different card types of the objects picked.
+    private static int CardTypesAmong(ZoneSelector selector, in LiveScope scope)
+    {
+        uint types = 0;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.GetZone(selector.Zone).CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Card card && Matches(selector.Filter, scope, card))
+                    types |= CardTypeRules.Mask(CurrentTypes.Types(card));
+        }
+        return System.Numerics.BitOperations.PopCount(types);
+    }
+
+    // CR 305.6: the five basic land types, each counted once.
+    private static int BasicLandTypesAmong(ZoneSelector selector, in LiveScope scope)
+    {
+        var seen = 0;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.GetZone(selector.Zone).CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Card card || !Matches(selector.Filter, scope, card)) continue;
+                var bit = 1;
+                foreach (var type in Rules.Domain.BasicLandTypes)
+                {
+                    if (CurrentTypes.HasSubtype(card, type)) seen |= bit;
+                    bit <<= 1;
+                }
+            }
+        }
+        return System.Numerics.BitOperations.PopCount((uint)seen);
     }
 
     private static readonly ZoneSelector AllPermanents = new(ZoneType.Battlefield, ObjectFilter.Any);

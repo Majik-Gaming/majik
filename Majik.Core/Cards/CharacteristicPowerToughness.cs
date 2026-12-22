@@ -113,7 +113,7 @@ public sealed class CharacteristicContext
     public int Domain => Rules.Domain.CountTypes(You, _layers);
 
     /// <summary>Read a live count using this object's controller or owner (CR 109.5).</summary>
-    internal int Read(Layers.Quantity.CountOf quantity) =>
+    internal int Read(Layers.Quantity quantity) =>
         Effects.LiveDefinition.Evaluate(quantity, new Effects.LiveScope(Self, You, _layers));
 
     /// <summary>Colour after layer 5 (CR 613.1e), without running layer 7.</summary>

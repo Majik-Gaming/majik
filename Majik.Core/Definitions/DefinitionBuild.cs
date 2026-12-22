@@ -139,6 +139,11 @@ public static class DefinitionBuild
     /// (<paramref name="markers"/>: validate the printed face and install keyword markers) and for a copy of one
     /// (CR 707.2: the same frames, onto the copy; its keywords are copiable values the layers give it).
     /// </summary>
+    // CR 208.2a. The definition supplies exactly the numbers the card prints as a star.
+    private static bool PrintsStarsFor(PrintedFace printed, FrameDef defining) => defining.DefinesToughness
+        ? printed is { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
+        : printed is { PrintedPower: "*", Power: null, Toughness: not null };
+
     internal static void MaterializeFace(
         CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool markers) =>
         MaterializeAbilities(definition, face.Printed, face.Abilities, frames, owner, markers);
@@ -209,11 +214,11 @@ public static class DefinitionBuild
                     frames.AddStatic(fixedAbility);
                     break;
                 // CR 707.9b–d: a copy may change the type line and retain its definition of power and toughness.
-                case ControlledSubtypePowerToughnessDef when markers
+                case FrameDef { DefinesPowerToughness: true } defining when markers
                     && (definition.Layout != Layout.Normal || !printed.Types.Contains(CardType.Creature)
-                        || printed is not { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
-                        || abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1):
-                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with two stars.");
+                        || !PrintsStarsFor(printed, defining)
+                        || abilities.Count(a => a is FrameDef { DefinesPowerToughness: true }) != 1):
+                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with a star for each number it defines.");
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;

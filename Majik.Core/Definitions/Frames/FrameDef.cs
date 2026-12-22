@@ -33,6 +33,9 @@ public abstract record FrameDef : AbilityDef, IDefinitionData
 
     /// <summary>Whether this is a characteristic-defining ability that sets power or toughness (CR 604.3, 707.9d).</summary>
     internal virtual bool DefinesPowerToughness => false;
+
+    /// <summary>For an ability that <see cref="DefinesPowerToughness"/>: whether it supplies the toughness too.</summary>
+    internal virtual bool DefinesToughness => DefinesPowerToughness;
 }
 
 internal readonly record struct FaceParagraph(int Number, string Text);
