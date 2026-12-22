@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Players;
+using Majik.Core.Services;
 using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -104,6 +105,16 @@ internal static partial class TriggeredLineGames
         return victims;
     }
 
+    private static Permanent Twin(TestGame game, Permanent original)
+    {
+        var twin = (Permanent)game.Place(original.Controller!, original.Name);
+        using var scope = game.Game.EnterScope();
+        var counters = original.Counters.Count(CounterType.PlusOnePlusOne);
+        if (counters > 0) twin.Counters.Add(CounterType.PlusOnePlusOne, counters);
+        twin.ClearSummoningSickness();
+        return twin;
+    }
+
     private static Permanent Fixture(TestGame game, Player player, CardSubtype subtype)
     {
         var definition = CardDefinition.Creature("Fixture " + subtype, "", 2, 2).WithSubtypes(subtype);
@@ -153,7 +164,9 @@ internal static partial class TriggeredLineGames
             victims.Add(source);
 
         var groups = new List<(List<ZoneMove> Moves, bool Named)>();
-        ZoneMove Move(Permanent victim, int i) => new(victim, graveyard ? ZoneType.Graveyard : Elsewhere[i % Elsewhere.Length]);
+        // A token returned to a hand or a library ceases to exist there (CR 111.7), which the seats' cards would not show.
+        ZoneMove Move(Permanent victim, int i) =>
+            new(victim, graveyard ? ZoneType.Graveyard : Elsewhere[i % (victim.IsToken ? 2 : Elsewhere.Length)]);
         if (many)
         {
             var named = victims.Where(v => DiesNamed(words.Trigger, v, source, you)).ToList();
@@ -162,6 +175,8 @@ internal static partial class TriggeredLineGames
             if (others.Count > 0) groups.Add((others, false));
             groups.Add(([.. named.SkipLast(1).Select(Move)], true));
             groups.Add(([Move(named[^1], 0)], true));
+            // The source last: "other" leaves it out, "one or more creatures" does not.
+            groups.Add(([Move(source, 0)], source.HasType(CardType.Creature) && DiesNamed(words.Trigger, source, source, you)));
         }
         else
         {
@@ -170,7 +185,10 @@ internal static partial class TriggeredLineGames
             {
                 var spared = victims.First(v => !ReferenceEquals(v, source) && !ReferenceEquals(source.AttachedTo, v)
                     && (NamesAHost(words.Trigger) || DiesNamed(words.Trigger, v, source, you)));
-                victims.Remove(spared);
+                // A second one like it, when it is the only permanent the words name.
+                if (!NamesAHost(words.Trigger) && victims.Count(v => DiesNamed(words.Trigger, v, source, you)) == 1)
+                    spared = Twin(game, spared);
+                else victims.Remove(spared);
                 groups.Add(([new ZoneMove(spared, ZoneType.Exile)], false));
             }
 
@@ -190,6 +208,8 @@ internal static partial class TriggeredLineGames
             Depart(game, leaving);
             game.Services.Triggers.PendingCount.Should().Be(expected ? 1 : 0, label);
             var before = Look(game, words, source, you, null, [], board);
+            // CR 704.5m: an Aura whose host left goes to the graveyard before anything resolves.
+            if (NamesAHost(words.Trigger) && source.GetEffectiveSubtypes().Contains(CardSubtype.Aura)) before.States.Remove(source);
             await game.ResolveAsync();
             var after = Capture(game, words);
             if (expected)

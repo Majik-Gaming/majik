@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ninth Bridge Patrol	hash	883e6521914f03ca	
+Ninth Bridge Patrol	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dwarf Soldier 1/1
+Ninth Bridge Patrol	1	family:triggered(watched-event;Whenever another creature you control leaves the battlefield^ put a +1/+1 counter on ~.)	Whenever another creature you control leaves the battlefield, put a +1/+1 counter on this creature.

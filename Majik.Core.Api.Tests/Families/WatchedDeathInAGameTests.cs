@@ -168,11 +168,17 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                // CR 303.4f: a token copy of an Aura is made only where it can be attached.
+                if (TriggeredLineGames.NamesAHost(TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)).Trigger))
+                    game.Place(at.You, "Grizzly Bears");
                 var source = at.Put(card);
                 var frame = TriggeredLineFamily.Frame(lines[i].Reading)!;
+                // A card written by hand has no frame to tell its abilities by; its one departure is the one that watches a move.
+                var byHand = NamedCardFactory.DeclaredDefinitionOf(card) is null && EmbeddedCardRepository.HasFactory(card);
                 game.Services.Triggers.AddAbilitySuppression(lines[i], ability => ability is TriggeredAbility { Source: var by }
-                    && ReferenceEquals(by, source) && !(ability is TriggeredAbility
-                        { Program: TriggerProgram.FrameProgram program } && program.Frame == frame));
+                    && ReferenceEquals(by, source) && (byHand
+                        ? ability.Condition.EventType != typeof(Majik.Core.Events.CardMovedEvent)
+                        : !(ability is TriggeredAbility { Program: TriggerProgram.FrameProgram program } && program.Frame == frame)));
                 await TriggeredLineGames.PlayDeaths(game, at.You, TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)), source);
             }
         }

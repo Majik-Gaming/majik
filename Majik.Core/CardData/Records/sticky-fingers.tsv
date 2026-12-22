@@ -3,4 +3,4 @@ Sticky Fingers	hash	300fdb1fb277931f
 Sticky Fingers	0	-	{R} Enchantment — Aura
 Sticky Fingers	1	BuildContextWardAndMenaceAurasInAGameTests.StickyFingers_PutOntoTheBattlefield_EnchantsOnlyACreature_OfAnyPlayer	Enchant creature
 Sticky Fingers	2	-	Enchanted creature has menace and "Whenever this creature deals combat damage to a player, create a Treasure token."
-Sticky Fingers	3	BuildContextWardAndMenaceAurasInAGameTests.StickyFingers_TheEnchantedCreatureDies_TheAurasControllerDrawsOne	When enchanted creature dies, draw a card.
+Sticky Fingers	3	BuildContextWardAndMenaceAurasInAGameTests.StickyFingers_TheEnchantedCreatureDies_TheAurasControllerDrawsOne, family:triggered(watched-event;When enchanted creature dies^ draw a card.)	When enchanted creature dies, draw a card.

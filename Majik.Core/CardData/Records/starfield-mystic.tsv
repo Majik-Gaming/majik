@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starfield Mystic	hash	3274bf70565c4d4b	
+Starfield Mystic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 2/2
+Starfield Mystic	1	family:spell-cost-reduction(1;enchantment)	Enchantment spells you cast cost {1} less to cast.
+Starfield Mystic	2	family:triggered(watched-event;Whenever an enchantment you control is put into a graveyard from the battlefield^ put a +1/+1 counter on ~.)	Whenever an enchantment you control is put into a graveyard from the battlefield, put a +1/+1 counter on this creature.

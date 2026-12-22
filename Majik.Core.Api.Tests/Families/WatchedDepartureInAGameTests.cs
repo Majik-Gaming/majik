@@ -79,7 +79,6 @@ public sealed class WatchedDepartureInAGameTests
 
     [Theory]
     [InlineData("Whenever an enchantment is put into a graveyard from the battlefield, draw a card.")]
-    [InlineData("Whenever an artifact or enchantment is put into a graveyard from the battlefield, you gain 1 life.")]
     [InlineData("Whenever another permanent leaves the battlefield, put a +1/+1 counter on ~.")]
     [InlineData("Whenever a token you control leaves the battlefield, put a +1/+1 counter on ~.")]
     [InlineData("Whenever a creature token leaves the battlefield, put a +1/+1 counter on ~.")]

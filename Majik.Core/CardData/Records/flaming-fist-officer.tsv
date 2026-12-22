@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flaming Fist Officer	hash	149cbcfb1f816d9d	
+Flaming Fist Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Gnome Soldier 2/2
+Flaming Fist Officer	1	family:triggered(watched-event;Whenever another creature you control leaves the battlefield^ put a +1/+1 counter on ~.)	Whenever another creature you control leaves the battlefield, put a +1/+1 counter on this creature.
