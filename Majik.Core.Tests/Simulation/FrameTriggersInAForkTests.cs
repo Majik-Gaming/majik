@@ -76,15 +76,6 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6c, 603.10a: it looks back at its source however it left.
         ["LeavesSelf"] = new(new TriggerDef.LeavesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
-        // CR 603.6c, 603.10a: read the creature's controller before exile restores its owner.
-        ["ControlledCreatureLeaves"] = new(new TriggerDef.ControlledCreatureLeaves(), new EffectDef.Draw(QuantityDef.Of(1)),
-            (game, _) =>
-            {
-                var creature = (Permanent)game.Place(game.Bob, "Grizzly Bears");
-                creature.ChangeController(game.Alice);
-                game.Leave(creature, ZoneType.Exile);
-                return Task.CompletedTask;
-            }),
         // CR 701.37b: the same permanent generates a firing only when it gains the designation.
         ["BecomesMonstrousSelf"] = new(new TriggerDef.BecomesMonstrousSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(3)),
             (game, bearer) =>

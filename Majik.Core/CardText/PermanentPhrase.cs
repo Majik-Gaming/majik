@@ -60,6 +60,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         }
 
         var filter = noun.Count == 0 ? null
+            // "a token": a departing permanent is asked this with no type beside it (CR 111.1).
+            : departure && noun is ["token" or "tokens"] ? (noun[0].EndsWith('s') == plural ? ObjectFilter.Token : null)
             : departure && noun is ["creature", "or", var second] && SecondType(second) is { } type
                 ? ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(type)
                 : AffectedGroupFamily.ReadEventNoun([.. noun], plural, phrase);
@@ -93,7 +95,9 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
                 toughness = " " + ToughnessWords(limit);
             }
 
-            var noun = (departure && what is ObjectFilter.Or { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasCardType other }
+            var noun = (departure && what is ObjectFilter.IsAToken
+                ? (plural ? "tokens" : "token") + (whose is null ? "" : " " + whose)
+                : departure && what is ObjectFilter.Or { A: ObjectFilter.HasCardType { Type: CardType.Creature }, B: ObjectFilter.HasCardType other }
                 && !plural && SecondType(other.Type.ToString().ToLowerInvariant()) is not null
                     ? "creature or " + other.Type.ToString().ToLowerInvariant() + (whose is null ? "" : " " + whose)
                     : AffectedGroupFamily.PrintEventNoun(what, plural, whose)) + toughness;
@@ -135,8 +139,8 @@ internal readonly record struct PermanentPhrase(ObjectFilter What, TriggerPlayer
         ObjectFilter.Or f => IsKnownAtDeparture(f.A) && IsKnownAtDeparture(f.B),
         ObjectFilter.Not f => f.A is ObjectFilter.IsAToken,
         ObjectFilter.WithCounters c => c.AtLeast == 1 && c.Kind == CounterType.PlusOnePlusOne,
-        ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsAToken or ObjectFilter.PowerCompared
-            or ObjectFilter.ToughnessCompared => true,
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.IsAToken
+            or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared => true,
         _ => false,
     };
 

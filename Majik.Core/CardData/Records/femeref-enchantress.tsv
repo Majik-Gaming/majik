@@ -1,0 +1,4 @@
+card	line	proved by	text
+Femeref Enchantress	hash	529161b46bd9d2b6	
+Femeref Enchantress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Creature — Human Druid 1/2
+Femeref Enchantress	1	family:triggered(watched-event;Whenever an enchantment is put into a graveyard from the battlefield^ draw a card.)	Whenever an enchantment is put into a graveyard from the battlefield, draw a card.

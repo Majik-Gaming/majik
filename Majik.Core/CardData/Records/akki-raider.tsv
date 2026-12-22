@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Raider	hash	6c04be30cf6804a7	
+Akki Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Warrior 2/1
+Akki Raider	1	family:triggered(watched-event;Whenever a land is put into a graveyard from the battlefield^ ~ gets +1/+0 until end of turn.)	Whenever a land is put into a graveyard from the battlefield, this creature gets +1/+0 until end of turn.
