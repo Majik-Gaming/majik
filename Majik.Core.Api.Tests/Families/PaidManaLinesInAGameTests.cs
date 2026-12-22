@@ -47,8 +47,11 @@ public sealed class PaidManaLinesInAGameTests
     {
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
         var printed = line.Parameters.Split(';')[1];
-        // "One mana of any color" is one choice of five (CR 105.1): each is played.
-        var choices = printed == PayAndTapForManaFamily.AnyColor ? Colors : [printed];
+        // "One mana of any color" is one choice of five (CR 105.1) and "two mana in any combination of colors" one of
+        // fifteen: each is played.
+        var pairs = line.Parameters.StartsWith("1;any two colors;", StringComparison.Ordinal);
+        var choices = pairs ? TapForManaFamily.AnyTwoColors
+            : printed == PayAndTapForManaFamily.AnyColor ? Colors : [printed];
 
         foreach (var choice in choices)
         // Paid with colourless mana, and with mana of a colour it does not add.
@@ -65,6 +68,8 @@ public sealed class PaidManaLinesInAGameTests
             var snow = card.Supertypes.Contains(CardSupertype.Snow);
             game.Alice.ManaPool.Counts.Should().Be(ManaCounts.Of(mana, snow),
                 $"{name} takes the {{{paidWith}}} for {{1}} and adds exactly {choice} (CR 605.1a, 107.4b)");
+            game.Alice.ManaPool.Units.Should().OnlyContain(unit => (unit.Restriction != null) == pairs,
+                $"{name} restricts its mana exactly when the line does (CR 106.6)");
             card.IsTapped.Should().BeTrue("{T} is part of the cost (CR 107.5)");
             card.Zone.Should().Be(ZoneType.Battlefield);
             game.Services.Stack.GetAll().Should().BeEmpty("a mana ability does not use the stack (CR 605.3b)");

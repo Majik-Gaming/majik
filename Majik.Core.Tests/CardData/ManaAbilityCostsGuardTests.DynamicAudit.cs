@@ -47,8 +47,6 @@ public sealed partial class ManaAbilityCostsGuardTests
             "choosing how many storage counters to remove and splitting the result between black and red",
         [new("Oasis Ritualist", "", 2, "{T}, Exert this creature: Add two mana of any one color.")] =
             "exerting the source for two mana of one color",
-        [new("Orb of Dragonkind", "", 1, "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons.")] =
-            "choosing two mana in any combination of colors and limiting it to Dragon spells and abilities",
         [new("Petalmane Baku", "", 2, "{1}, Remove X ki counters from this creature: Add X mana of any one color.")] =
             "choosing how many ki counters to remove for mana of one color",
         [new("Ronin, Shadow Stalker", "", 1, "Pay 2 life: Add two mana of any one color. Spend this mana only to cast Equipment spells or activate equip abilities. Activate only once each turn.")] =
@@ -88,9 +86,14 @@ public sealed partial class ManaAbilityCostsGuardTests
             _ => null,
         };
 
-    private static bool IsProvedTwoManaSplit(string? card, PrintedLine line) =>
-        card == "Terrarion" && line is
-        { Face: null, Number: 2, Text: "{2}, {T}, Sacrifice this artifact: Add two mana in any combination of colors." };
+    private static bool IsProvedTwoManaSplit(string? card, PrintedLine line) => card switch
+    {
+        "Terrarion" => line is
+            { Face: null, Number: 2, Text: "{2}, {T}, Sacrifice this artifact: Add two mana in any combination of colors." },
+        "Orb of Dragonkind" => line is
+            { Face: null, Number: 1, Text: "{1}, {T}: Add two mana in any combination of colors. Spend this mana only to cast Dragon spells or activate abilities of Dragons." },
+        _ => false,
+    };
 
     private static readonly ManaCost[] TwoManaOfAnyColors = "WUBRG"
         .SelectMany((first, i) => "WUBRG".Skip(i).Select(second => ManaCost.Parse(new string([first, second]))))

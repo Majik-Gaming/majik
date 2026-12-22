@@ -123,9 +123,9 @@ public sealed class TapForManaWriterTests
         var frames = card.Definition.Faces[0].Abilities;
         frames.Should().Equal(new TapManaDef(Seq.Of("{C}")),
             new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
-                SpendOnly: new CostSpellFilter.Both(new CostSpellFilter.Subtype(subtype), new CostSpellFilter.Type(CardType.Creature))));
+                SpendOnly: new SpendOnlyDef(new CostSpellFilter.Both(new CostSpellFilter.Subtype(subtype), new CostSpellFilter.Type(CardType.Creature)))));
         DefinitionSource.Write(card).Should().Contain(
-            $"SpendOnly: new CostSpellFilter.Both(new CostSpellFilter.Subtype(CardSubtype.{subtype}), new CostSpellFilter.Type(CardType.Creature)))");
+            $"SpendOnly: new SpendOnlyDef(new CostSpellFilter.Both(new CostSpellFilter.Subtype(CardSubtype.{subtype}), new CostSpellFilter.Type(CardType.Creature))))");
         var reading = Family.Read((CardEntity?)null, text)!;
         Family.TryRender(reading).Should().Be(text);
         Family.Uncite(Family.Cite(reading)).Should().Be(reading);
@@ -176,7 +176,7 @@ public sealed class TapForManaWriterTests
         Grammar.Engine.ReadLine<LineReading>(owned, card, out _).Should().Be(expected);
         Family.Uncite(citation, card, owned).Should().Be(expected);
         Family.Define(expected)!.Value.Should().Equal(new TapManaDef(Seq.Of("{W}", "{U}", "{B}", "{R}", "{G}"),
-            SpendOnly: CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon)));
+            SpendOnly: new SpendOnlyDef(CostSpellFilter.CreatureOfSubtype(CardSubtype.Dragon))));
     }
 
     // The writer takes exactly what the family defines: any other list of outputs is another shape.

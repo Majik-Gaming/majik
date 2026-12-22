@@ -6,6 +6,11 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Definitions;
 
+/// <summary>CR 106.4, 106.6 — "Spend this mana only to cast <paramref name="Spells"/> spells" and, when
+/// <paramref name="AbilitiesOf"/> is given, "or activate abilities of" such permanents (CR 109.2). Without it the mana
+/// pays for a creature spell of a named creature type only; with it, a card type or subtype describes each half.</summary>
+public sealed record SpendOnlyDef(CostSpellFilter Spells, CostSpellFilter? AbilitiesOf = null);
+
 /// <summary>
 /// CR 605.1a, 106.1, 602.1. A printed mana ability whose cost is {T}, or mana and {T}: one entry of
 /// <paramref name="Outputs"/> is all the mana one activation makes ("{C}{G}" is made together), and more than one entry is a
@@ -16,14 +21,14 @@ namespace Majik.Core.Definitions;
 /// CR 106.7): it prints no mana of its own, so <paramref name="Outputs"/> is empty, and it has no price,
 /// damage rider or spending restriction.
 /// A <paramref name="Rider"/> is what happens when the mana the line adds is spent (CR 106.6a): each unit it makes
-/// carries it. <paramref name="SpendOnly"/> restricts the fixed outputs to casting a creature spell of a named
-/// creature type (CR 106.4).
+/// carries it. <paramref name="SpendOnly"/> restricts what the fixed outputs may be spent on
+/// (<see cref="SpendOnlyDef"/>, CR 106.4).
 /// <paramref name="DoubleOutputIf"/> doubles a single selected color after paying the tap cost (CR 605.3b, 608.2h).
 /// <paramref name="ActivationCondition"/> is read immediately before paying the tap cost (CR 602.5b, 605.3a).
 /// <paramref name="SacrificeSelf"/> adds "Sacrifice this artifact" to the cost (CR 701.21), as a Treasure's line has it.
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
-    ManaOutputSet? Set = null, ManaRiderDef? Rider = null, CostSpellFilter? SpendOnly = null,
+    ManaOutputSet? Set = null, ManaRiderDef? Rider = null, SpendOnlyDef? SpendOnly = null,
     ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null,
     bool SacrificeSelf = false) : FrameDef
 {
@@ -86,7 +91,7 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
             _ => throw new InvalidOperationException("This activation condition has no projected tap-mana read."),
         };
         var rider = Rider?.Build((Permanent)source);
-        var restriction = SpendOnly is { } filter ? SpendRestriction.ForCreatureSpell(filter) : null;
+        var restriction = SpendOnly is { } only ? SpendRestriction.For(only) : null;
         foreach (var output in Outputs)
         {
             var mana = ManaCost.Parse(output);
