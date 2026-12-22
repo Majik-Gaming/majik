@@ -845,12 +845,16 @@ Majik.Core/Game/Casting/AnnounceChoices.cs	Majik.Core.Tests	class	Spells.GiftMec
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed permission is rebuilt on the copy
 Majik.Core/Definitions/Frames/StaticCreatureFlashPermissionDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed permission materializes its ability
 Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 601.2i: the grant is read as the spell becomes cast, after costs
+Majik.Core/Game/Casting/BecomeCast.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	CR 601.2i: the grant reads the spent mana and the turn before the cast is recorded
 Majik.Core/Rules/CastKeywordGrants.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 604.1, 109.5: the grants the caster's permanents have as the spell is cast
+Majik.Core/Rules/CastKeywordGrants.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	CR 601.2h-i: the first cast paid with Treasure mana
 Majik.Core/Keywords/CascadeHelper.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 702.85a: the granted cascade trigger resolves, captures the mana value and survives in forks
 Majik.Core/Abilities/TriggerManager.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 603.3b: granted cast triggers publish and order with the spell's own
 Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 608.2h: the cascade keyword program is rebuilt in a fork
 Majik.Core/Simulation/TriggerBinder.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	CR 608.2h: the cascade trigger's spell bearer is bound in a fork
 Majik.Core/CardText/Families/CastFromHandKeywordGrantFamily.cs	Majik.Core.Api.Tests	class	Families.WildsearInAGameTests	-	the printed grant is read, proved in games and mutated
+Majik.Core/CardText/Families/FirstTreasureSpellCascadeFamily.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	the printed grant is read, proved in games and mutated
+Majik.Core/Definitions/Frames/CostSpellFilter.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	CR 601.2a: the any-spell filter of a spell grant
 Majik.Core/Definitions/Frames/StaticSpellKeywordGrantDef.cs	Majik.Core.Tests	class	Definitions.CopiedDefinitionCardsGuardTests	-	the typed grant is rebuilt on the copy
 Majik.Core/Definitions/Frames/StaticSpellKeywordGrantDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed grant materializes its ability
 Majik.Core.Tests/Definitions/Cases/Frames/StaticSpellKeywordGrantDefCase.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	the typed grant's frame case is built and copied
@@ -1097,7 +1101,9 @@ Majik.Core/CardText/Families/BlessedSubtypeBonusFamily.cs	Majik.Core.Api.Tests	c
 Majik.Core/CardText/Families/TriggeredPartitions/EachUpkeepSaprolingPartition.cs	Majik.Core.Api.Tests	class	Families.TendershootDryadInAGameTests	-	Separate firings for every upkeep preserve the printed token and controller
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Layers.AbilityGrantsAsDataTests	-	Refresh cast-count readers after recording the cast
 Majik.Core/Game/TurnState.cs	Majik.Core.Tests	class	Game.TurnDeathCountTests	-	Death counts reverse with the action
+Majik.Core/Game/TurnState.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	the casts paid with Treasure mana, kept and copied with the turn
 Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Record actual nontoken deaths throughout the turn
+Majik.Core/Game/TurnDriver.cs	Majik.Core.Api.Tests	class	Families.RainOfRichesInAGameTests	-	each cast is recorded with whether Treasure mana paid
 Majik.Core/Definitions/Quantities/PlayerCounts.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Count this turn’s deaths at resolution
 Majik.Core/CardText/Families/EndStepNontokenDeathTreasureFamily.cs	Majik.Core.Api.Tests	class	Families.GadrakInAGameTests	-	Match only the printed trigger and exercise both table roles
 Majik.Core/Abilities/TriggeredAbility.cs	Majik.Core.Tests	class	Simulation.CastSpellPowerInAGameTests	-	CR 608.2h: per-occurrence cast power and its departure snapshot

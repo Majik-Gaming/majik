@@ -22,6 +22,9 @@ internal static class CastKeywordGrants
         Spells.ISpell spell, Player caster, ZoneType castFrom, IReadOnlyList<Player> allPlayers)
     {
         List<TriggeredAbility>? instances = null;
+        // Read once, before this cast is recorded, so every source sees the same answer (CR 601.2i).
+        var firstPaidWithTreasureMana = spell is Spells.Spell { ManaSpent.Treasure: > 0 }
+            && caster.Game is { } game && !game.Services.TurnState.HasCastWithTreasureMana(caster);
         foreach (var player in allPlayers)
         {
             var battlefield = player.Zones.Battlefield.CardsView;
@@ -33,7 +36,7 @@ internal static class CastKeywordGrants
                 var abilities = source.Abilities;
                 for (var j = 0; j < abilities.Count; j++)
                 {
-                    if (abilities[j] is not StaticSpellKeywordGrantDef.Grant { Definition: var grant } || !grant.Gives(spell.Card, castFrom))
+                    if (abilities[j] is not StaticSpellKeywordGrantDef.Grant { Definition: var grant } || !grant.Gives(spell.Card, castFrom, firstPaidWithTreasureMana))
                         continue;
                     // CR 702.85c — each instance triggers separately.
                     for (var n = 0; n < grant.Instances; n++)

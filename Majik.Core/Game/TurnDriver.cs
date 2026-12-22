@@ -341,7 +341,8 @@ public sealed class TurnDriver
             TurnState.RecordSpellCast(
                 caster, Majik.Core.Cards.CardColors.GetColors(card), isNoncreature, isInstantOrSorcery,
                 Majik.Core.Cards.CurrentTypes.HasType(card, Majik.Core.Cards.Types.CardType.Artifact),
-                (card as Majik.Core.Cards.Card)?.Ref ?? default);
+                (card as Majik.Core.Cards.Card)?.Ref ?? default,
+                e.Spell is Majik.Core.Spells.Spell { ManaSpent.Treasure: > 0 });
         }
     }
 

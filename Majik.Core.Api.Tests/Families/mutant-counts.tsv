@@ -59,6 +59,7 @@ line.enters-tapped-unless-opponents-lands	5
 line.equipped-creature-gets	168
 line.exalted	5
 line.exile-top-for-play-spell	88
+line.first-treasure-spell-cascade	8
 line.fixture-enters-gain-life	30
 line.flash	6
 line.graveyard-return-activation	7
