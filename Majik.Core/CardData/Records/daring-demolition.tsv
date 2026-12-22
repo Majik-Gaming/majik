@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daring Demolition	hash	b6e4a2d81f9255bb	
+Daring Demolition	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
+Daring Demolition	1	family:targeted-removal-spell(destroy;target creature or Vehicle)	Destroy target creature or Vehicle.

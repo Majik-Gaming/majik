@@ -1,4 +1,4 @@
 card	line	proved by	text
 Reprisal	hash	3273d44d827f6505	
-Reprisal	0	-	{1}{W} Instant
-Reprisal	1	-	Destroy target creature with power 4 or greater. It can't be regenerated.
+Reprisal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Reprisal	1	family:targeted-removal-spell(destroy;target creature with power 4 or greater;no-regeneration)	Destroy target creature with power 4 or greater. It can't be regenerated.

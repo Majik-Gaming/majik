@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wing Snare	hash	aedf1e563837abb5	
+Wing Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Wing Snare	1	family:targeted-removal-spell(destroy;target creature with flying)	Destroy target creature with flying.

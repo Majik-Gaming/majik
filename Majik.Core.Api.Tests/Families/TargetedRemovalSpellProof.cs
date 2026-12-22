@@ -1,0 +1,89 @@
+using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Zones;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The proof of <see cref="TargetedRemovalSpellFamily"/> (line-shape proof design 4.5): an instant whose only instruction is
+/// the reading is cast in the board of <see cref="TargetedRemovalSpellGame"/> with a regeneration shield on its target.
+/// </summary>
+public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSpellFamily>
+{
+    private const string Fixture = "Removal Fixture";
+    private const string Offered = "offered";
+    private const string Expected = "expected";
+    private const string Picked = "picked";
+
+    public override string PartitionOf(LineReading node) => TargetedRemovalSpellFamily.PartitionOf(node);
+
+    protected override CardEntity Host(LineReading node) => new()
+    {
+        Name = Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = "{0}", OracleText = Family.TryRender(node) ?? "",
+    };
+
+    public override void Arrange(LineReading node, Scene scene) { }
+
+    protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        var game = scene.Game;
+        var you = scene.You;
+        game.SetTurn(you);
+        await TargetedRemovalSpellGame.Board(game, you, combat: true);
+        var definition = CardDefinition.Instant(Fixture, "{0}");
+        var spell = Family.DefineSpell(node)!;
+        if (!omitLine) definition.Spell(targets => targets.Target(spell.Targets[0]), spell.Effect);
+        var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
+        game.Script(you).OtherTargets = request =>
+        {
+            var offered = request.LegalCandidates.OfType<Permanent>().ToList();
+            scene.Facts[Offered] = offered;
+            var picked = TargetedRemovalSpellGame.Pick(offered, you);
+            picked.AddRegenerationShield();
+            scene.Facts[Picked] = picked;
+            return [picked];
+        };
+        (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
+        await game.ResolveAsync();
+    }
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        var (_, words, _) = TargetedRemovalSpellGame.Parts(node);
+        var picked = scene.Facts.GetValueOrDefault(Picked) as Permanent;
+        picked.Should().NotBeNull("a target is asked for");
+        // What the words name before the spell resolved: what is there now, and the pick wherever it went.
+        var named = TargetedRemovalSpellGame.Named(scene.Game, scene.You, words);
+        var offered = (IReadOnlyList<Permanent>)scene.Facts[Offered]!;
+        offered.Where(p => p != picked && p.Zone == ZoneType.Battlefield).Select(TargetedRemovalSpellGame.Id).Should()
+            .BeEquivalentTo(named.Where(p => p != picked).Select(TargetedRemovalSpellGame.Id));
+        TargetedRemovalSpellGame.Removed(scene.Game, picked!, node);
+    }
+
+    /// <summary>The other verb, the regeneration sentence the other way, "you don't control" the other way and the bound the
+    /// other way round.</summary>
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var parts = node.Parameters.Split(';');
+        LineReading With(params string[] changed) => node with { Parameters = string.Join(';', changed) };
+        var words = parts[1];
+
+        yield return With([parts[0] == TargetedRemovalSpellFamily.Destroys ? TargetedRemovalSpellFamily.Exiles
+            : TargetedRemovalSpellFamily.Destroys, words]);
+        if (parts[0] == TargetedRemovalSpellFamily.Destroys)
+            yield return parts.Length > 2 ? With(parts[0], words) : With(parts[0], words, "no-regeneration");
+        // Only the caster's opponent attacks, so for "attacking" alone the words with "you don't control" name the same creatures.
+        if (!words.Contains("attacking", StringComparison.Ordinal) || words.Contains("blocking", StringComparison.Ordinal))
+            yield return With([parts[0], words.EndsWith(" you don't control", StringComparison.Ordinal)
+                ? words[..^" you don't control".Length] : words + " you don't control", .. parts.Skip(2)]);
+        if (words.Contains(" or greater", StringComparison.Ordinal))
+            yield return With([parts[0], words.Replace(" or greater", " or less", StringComparison.Ordinal), .. parts.Skip(2)]);
+        if (words.Contains(" or less", StringComparison.Ordinal))
+            yield return With([parts[0], words.Replace(" or less", " or greater", StringComparison.Ordinal), .. parts.Skip(2)]);
+    }
+}

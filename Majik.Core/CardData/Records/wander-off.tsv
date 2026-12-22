@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wander Off	hash	e57d074624b48d38	
+Wander Off	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Wander Off	1	family:targeted-removal-spell(exile;target creature)	Exile target creature.

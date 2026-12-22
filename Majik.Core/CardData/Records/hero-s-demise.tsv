@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hero's Demise	hash	d540bc9f75ff140c	
+Hero's Demise	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Hero's Demise	1	family:targeted-removal-spell(destroy;target legendary creature)	Destroy target legendary creature.

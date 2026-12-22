@@ -1,4 +1,4 @@
 card	line	proved by	text
 Cast Down	hash	27235f57ba501657	
-Cast Down	0	-	{1}{B} Instant
-Cast Down	1	-	Destroy target nonlegendary creature.
+Cast Down	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Instant
+Cast Down	1	family:targeted-removal-spell(destroy;target nonlegendary creature)	Destroy target nonlegendary creature.
