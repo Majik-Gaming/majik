@@ -94,6 +94,8 @@
 #   tables only          refreshed as above; taken out of the queue just before
 #                        the push, and auto-merge is set again after it. One a
 #                        person took out meanwhile is left as it is
+# When the merged tree has tools/covering-tests/, rows the branch added to the old
+# tools/covering-tests.tsv are moved there in the merge commit.
 # It never pushes to main, never force-pushes and never merges around the queue.
 # Tests: tools/pr-refresh.tests.sh
 set -uo pipefail
@@ -911,6 +913,16 @@ prepare_merge() {
     if [[ -n $views ]]; then
         MERGE=conflict MERGE_WHAT="retired generated tables are tracked: $(paste -sd' ' - <<<"$views")" MERGE_REASON=retired
         return
+    fi
+
+    # Rows a branch added to the old covering-tests table move to the branch's own
+    # file, so that main's next change to it cannot conflict with this branch.
+    if [[ $behind == 1 ]] && grep -qs -- '--move-rows' "$wt/scripts/covering-tests.py"; then
+        if ! (cd "$wt" && "$PYTHON" scripts/covering-tests.py --move-rows "$main" --name "$branch") >>"$LOG" 2>&1 ||
+            ! git -C "$wt" add -A -- tools >>"$LOG" 2>&1; then
+            MERGE=conflict MERGE_WHAT="could not move the rows of tools/covering-tests.tsv, see $LOG" MERGE_REASON=rows
+            return
+        fi
     fi
 
     # A generated file that conflicted holds a mix of two sides, so it has to be

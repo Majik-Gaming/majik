@@ -3,6 +3,7 @@ using Majik.Core.Cards;
 using Majik.Core.CardText;
 using Majik.Core.Costs;
 using Majik.Core.Keywords;
+using Majik.Core.Primitives;
 using Majik.Core.Zones;
 
 namespace Majik.Core.Definitions;
@@ -11,6 +12,17 @@ namespace Majik.Core.Definitions;
 /// card"/"those cards", and the duration on the other side of its usual place. Rendering only: it never changes what
 /// the instruction does.</summary>
 internal readonly record struct ExileWording(bool Pronoun, bool DurationElsewhere);
+
+/// <summary>What happens later to "those cards that are still exiled" (CR 603.7, 603.7c). A closed set: a new act on the
+/// cards is a new leaf, tracked by the same delayed ability.</summary>
+internal abstract record StillExiledDef
+{
+    private StillExiledDef() { }
+
+    /// <summary>"At the beginning of your next end step, [the source] deals N damage to each opponent for each of those
+    /// cards that are still exiled."</summary>
+    public sealed record DamageEachOpponent(int PerCard) : StillExiledDef;
+}
 
 public abstract partial record EffectDef
 {
@@ -23,6 +35,9 @@ public abstract partial record EffectDef
         public ExilePlayExpiry Expiry { get; init; } = ExilePlayExpiry.EndOfTurn;
 
         internal ExileWording Words { get; init; }
+
+        /// <summary>The follow-up about the cards this exiled that are still exiled at your next end step; null for none.</summary>
+        internal StillExiledDef? StillExiled { get; init; }
 
         internal bool SaysPlayIt
         {
@@ -50,6 +65,8 @@ public abstract partial record EffectDef
             if (Words is { Pronoun: true, DurationElsewhere: false }) initializers.Add("SaysPlayIt = true");
             else if (Words != default)
                 initializers.Add($"Words = new({Literal(Words.Pronoun)}, {Literal(Words.DurationElsewhere)})");
+            if (StillExiled is StillExiledDef.DamageEachOpponent damage)
+                initializers.Add($"StillExiled = new StillExiledDef.DamageEachOpponent({DefinitionLiterals.Number(damage.PerCard)})");
             var source = $"new EffectDef.ExileTopForPlay({count})";
             if (initializers.Count > 0) source += " { " + string.Join(", ", initializers) + " }";
             return expiry is null ? source : writer.Using("Majik.Core.Keywords", source);
@@ -73,6 +90,9 @@ public abstract partial record EffectDef
                 ExilePlayPermission.GrantUntil(card, controller, PermittedCastPrice.ItsManaCost,
                     Expiry, ResolvingGame.EventBus(resolution, null));
             }
+
+            if (StillExiled is StillExiledDef.DamageEachOpponent follow)
+                YourNextEndStep.DamageForStillExiled(context, cards.Where(card => card.Zone == ZoneType.Exile), follow.PerCard);
         }
     }
 }

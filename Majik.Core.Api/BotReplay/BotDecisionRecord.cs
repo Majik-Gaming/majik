@@ -236,7 +236,13 @@ public sealed record RecordedActivation(Guid SourceId, int Incarnation, int Abil
 
 /// <summary>The position of a floating or previously produced unit in the pool immediately before an activation.</summary>
 public sealed record RecordedManaInput(int PoolIndex, ManaColor Color, Guid SourceId, int Incarnation,
-    bool Restricted, bool Rider, bool Snow, ManaDuration Lasts);
+    bool Restricted, bool Rider, bool Snow, ManaDuration Lasts)
+{
+    /// <summary>A Treasure made it (CR 106.3). A log written before this was
+    /// recorded leaves it false.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Treasure { get; init; }
+}
 
 /// <summary>A unit of a recorded plan: its type, the object that made it,
 /// whether it carries a restriction or a rider, and the symbol it pays.</summary>
@@ -246,6 +252,11 @@ public sealed record RecordedUnit(string Mana, Guid SourceId, int Incarnation, b
     /// was recorded leaves it false.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
     public bool Snow { get; init; }
+
+    /// <summary>A Treasure made it (CR 106.3). A log written before this was
+    /// recorded leaves it false.</summary>
+    [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Treasure { get; init; }
 
     /// <summary>Position in the projected pool when otherwise identical wire fields describe different mana.</summary>
     [System.Text.Json.Serialization.JsonIgnore(Condition = System.Text.Json.Serialization.JsonIgnoreCondition.WhenWritingNull)]

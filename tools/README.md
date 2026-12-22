@@ -9,7 +9,7 @@ Scripts for working on the repository. All run under Git Bash (Windows) or bash.
 | `pr-shepherd.sh` | Watches the open pull requests; one long-running loop that writes an event line when a session is wanted. | `pr-shepherd.tests.sh` |
 | `rules-map.sh` | Builds the rules map in `artifacts/rules-map/` and prints status totals. Use `--changes` to print changed rules and `--inventory FILE` for citation totals and unlisted numbers. | `RulesMapGuardTests`, `RulesMapTests` |
 | `catalog.sh` | Generates the seven catalog reports into `artifacts/catalog/`, or into `--out DIR`, and prints the summary and the first 20 units of `next.tsv`. This is the command a planner runs; it reads only the checkout. Use `--update-facts` to refresh the tracked family facts (one file per whole-line family) and `pins.tsv`. | `CatalogFactGuardTests`, `CatalogCalculationTests`, `AbilityCatalogGuardTests` |
-| `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the table `covering-tests.tsv`. | `scripts/covering-tests.py --self-test` |
+| `covering-tests.sh` | Prints the `dotnet test` lines for the tests that cover your diff against `origin/main` (or a base you name), ready for `test-slot.sh`. Runs nothing; the routing is the rows of `covering-tests.tsv` and `covering-tests/`. | `scripts/covering-tests.py --self-test` |
 | `status-page/build-status.mjs` | Builds the public ability status page from the catalog tables (Node). | `status-page/build-status.test.mjs` |
 | `status-page/refresh-commander.mjs` | Refreshes the status page's Commander figures from the private deck fixtures and opens a draft pull request when a count changed ([how to run it](../docs/reference/proofs.md#the-status-pages-commander-figures)). | `status-page/refresh-commander.test.mjs` |
 | `status-page/catalog-current.mjs` | Labels a publication with its source SHA and compares the hosted reports with a fresh build. | `status-page/catalog-current.test.mjs` |
@@ -26,12 +26,20 @@ tools/covering-tests.sh <base>  # or against another base (a branch, tag or comm
 ```
 
 It reads the diff of the working tree (committed, staged, unstaged, deleted, moved and new files) and
-`tools/covering-tests.tsv`, and prints one pasteable line per test project, then a closing line. A clean tree prints
+the rows of `tools/covering-tests.tsv` and `tools/covering-tests/*.tsv`, and prints one pasteable line per test project, then a closing line. A clean tree prints
 nothing; a bad base or table prints on standard error and exits non-zero. It builds, fetches and runs nothing, and no
 path or table cell is put on a command line unchecked: the lines hold only identifiers matched against a strict pattern.
 Paste each line, one at a time (a test run takes a slot; at most 3 run on the machine at once).
 
-**The table** has one selector per line: `path project kind target seconds evidence` (the header of the file says what
+**A new row goes in a new file**, `tools/covering-tests/<your branch>.tsv` (lower case, `/` as `-`). Two branches
+then never add at one point, so a merge to `main` leaves the other pull requests free of conflicts.
+`covering-tests.tsv` keeps the earlier rows and takes no new ones (removing or changing a stale row is fine: a
+changed row counts as a new one). If your branch added rows to it, `tools/covering-tests.sh --move-rows` moves
+them to your file; `tools/pr-refresh.sh` does the same when it merges `main` into a branch, and the self-test
+fails the pull request's CI until it is done. A file in the folder that is not a well-formed `.tsv` of rows (or
+`README.md`) is an error. A row that two files hold counts once, and the self-test notes it.
+
+**A row file** has one selector per line: `path project kind target seconds evidence` (the header of the file says what
 each is). A path of `@always` is a source, syntax, assembly or inventory scan with no game in it and under 10 s; the
 set totals under 120 s, and a typical family or mechanism diff selects under 240 s (excluding the build and the wait for
 a slot). The self-test fails when the always rows exceed that, using the seconds recorded in the table. A class that is
@@ -43,13 +51,12 @@ it is a cheap scan with no game in it, else a path row naming the code it guards
 `tools/test-slot.sh -- dotnet test <project> --no-build --filter "FullyQualifiedName~<ns>.<Class>." --logger trx`, the
 test times of the class summed.
 
-The row key is the first four columns. Install the merge driver once per clone with
-`python3 scripts/merge-rows.py --install` so independent row additions merge automatically.
+The row key is the first four columns.
 If a changed test project has files without a matching row, the printer reports it on stderr.
 Run the affected tests and add the corresponding rows before pushing.
 
 **A miss** (a head red in CI on a test the selection did not name): record it as a fixture
-(`scripts/covering-tests-fixtures/README.md`), add the narrowest reusable row with the pull request as evidence, and run
+(`scripts/covering-tests-fixtures/README.md`), add the narrowest reusable row to your branch's file with the pull request as evidence, and run
 `python3 scripts/covering-tests.py --self-test`. A test no path reaches is recorded in the fixture as out of reach.
 
 ## The ability status page

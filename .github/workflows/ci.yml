@@ -64,14 +64,16 @@ jobs:
   # and the leg was cancelled at its limit before its tests ran. They start no
   # testhost. The shepherd suite takes about 5 minutes alone and grows, so it is
   # a leg of its own. The other Linux suites share a leg, and the test-slot
-  # suite exercises Windows process and slot handling on a Windows runner.
+  # suite exercises Windows process and slot handling on a Windows runner. Its
+  # sections took up to 80% of 12 minutes in one leg, so they are two legs.
   script-suites:
     name: script-suites (${{ matrix.leg }})
     # One output per leg, as for the test jobs below.
     outputs:
       shepherd: ${{ steps.passed.outputs.shepherd }}
       other: ${{ steps.passed.outputs.other }}
-      windows-slots: ${{ steps.passed.outputs.windows-slots }}
+      windows-slots-1: ${{ steps.passed.outputs.windows-slots-1 }}
+      windows-slots-2: ${{ steps.passed.outputs.windows-slots-2 }}
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 12
     env:
@@ -84,8 +86,12 @@ jobs:
             runner: ubuntu-latest
           - leg: other
             runner: ubuntu-latest
-          - leg: windows-slots
+          - leg: windows-slots-1
             runner: windows-latest
+            part: 1
+          - leg: windows-slots-2
+            runner: windows-latest
+            part: 2
     permissions:
       contents: read
     steps:
@@ -155,9 +161,9 @@ jobs:
         run: node --test tools/status-page/*.test.mjs
 
       - name: Windows test-slot wrapper
-        if: matrix.leg == 'windows-slots'
+        if: startsWith(matrix.leg, 'windows-slots-')
         shell: pwsh
-        run: ./tools/test-slot.ps1 --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1
+        run: ./tools/test-slot.ps1 --light -- pwsh -NoProfile -File tools/test-slot.tests.ps1 -Part ${{ matrix.part }}
 
       - name: Job time
         shell: bash
@@ -672,7 +678,7 @@ jobs:
           echo "API leg results: $API_RESULTS"
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
-          all_passed "$SCRIPT_RESULTS" 3 && all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
+          all_passed "$SCRIPT_RESULTS" 4 && all_passed "$CORE_RESULTS" 4 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()

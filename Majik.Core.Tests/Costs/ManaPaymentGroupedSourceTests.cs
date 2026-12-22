@@ -40,6 +40,28 @@ public sealed class ManaPaymentGroupedSourceTests(ITestOutputHelper output)
         return (paid ? payment : null, ManaPaymentResolver.OrderedSearchStatesTotal);
     }
 
+    // CR 106.3, 601.2g: nothing the search asks reads which mana is from a
+    // Treasure, so equal sources with and without the subtype stay one group.
+    [Fact]
+    public void SourcesWhoseManaDiffersOnlyInBeingFromATreasureStayGrouped()
+    {
+        using var plain = new TestGame();
+        using var mixed = new TestGame();
+        foreach (var game in new[] { plain, mixed }) Place(game, "Forest", 4);
+        Place(plain, "Gruul Signet", 4);
+        var signets = Place(mixed, "Gruul Signet", 4);
+        foreach (var signet in signets.Skip(2)) mixed.Services.Effects.Register(TypeEffects.AddSubtype(signet, CardSubtype.Treasure));
+        signets.Count(signet => ManaUnit.IsTreasureSource(signet)).Should().Be(2);
+
+        foreach (var cost in new[] { "{2}{R}{R}", "{R}{R}{R}{R}{G}{G}{G}{G}" })
+        {
+            var (same, states) = Select(plain, cost);
+            var (payment, marked) = Select(mixed, cost);
+            marked.Should().BePositive().And.Be(states, cost);
+            (payment is null).Should().Be(same is null, cost);
+        }
+    }
+
     private static string Coloured(char symbol, int count) => string.Concat(Enumerable.Repeat($"{{{symbol}}}", count));
 
     [Theory]

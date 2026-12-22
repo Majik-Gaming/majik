@@ -70,6 +70,13 @@ internal sealed class ActivateManaAbilities : ManaAbilitiesStage<CastProposal, C
             plan = await CastPayment.ChooseAsync(cost, paymentContext, card, context.Stack.FindCast(card)?.Id,
                 agent, ctx, ct: ct).ConfigureAwait(false);
         }
+        else if (CastPayment.LeavesTreasureChoice(cost, paymentContext))
+        {
+            // CR 601.2h — cast while something resolves: the player still
+            // chooses which floating mana pays.
+            plan = await CastPayment.ChooseAsync(cost, paymentContext, card, context.Stack.FindCast(card)?.Id,
+                agent, ctx, ct: ct).ConfigureAwait(false);
+        }
         else if (!total.ManaToPay.IsZero)
         {
             plan = Majik.Core.Payments.Payment.Propose(cost, paymentContext)

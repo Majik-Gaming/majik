@@ -118,6 +118,68 @@ internal static class ManaUnitSelection
         }
     }
 
+    /// <summary>
+    /// CR 601.2g-h — whether the permitted units of <paramref name="pool"/> can
+    /// pay <paramref name="cost"/> with different amounts of mana from
+    /// Treasures (CR 106.3), so which units pay is a choice that matters.
+    /// </summary>
+    internal static bool TreasureSpendVaries(ManaPool pool, ManaCost cost, ManaSpendContext spend)
+    {
+        var made = 0;
+        foreach (var unit in pool.Units) if (unit.Treasure) made++;
+        if (made == 0) return false;
+
+        var units = pool.Units.Where(unit => unit.CanSpendOn(spend)).ToList();
+        // All Treasure mana can still differ: a two-brid symbol takes one unit or two.
+        if (!units.Any(unit => unit.Treasure)) return false;
+
+        var fewestFirst = units.OrderBy(unit => unit.Treasure).ToList();
+        var mostFirst = units.OrderByDescending(unit => unit.Treasure).ToList();
+        var fewest = int.MaxValue;
+        var most = -1;
+        foreach (var plain in cost.HybridResolutions())
+        {
+            if (TreasureUnitsOfPayment(fewestFirst, plain) is not { } low) continue;
+            fewest = Math.Min(fewest, low);
+            most = Math.Max(most, TreasureUnitsOfPayment(mostFirst, plain)!.Value);
+        }
+        return most > fewest;
+    }
+
+    // The units that can each pay their own symbol of a cost form a matroid, so
+    // taking them in order while they still can gives a payment with the most
+    // of those taken first. Null when the units pay no such cost.
+    private static int? TreasureUnitsOfPayment(List<ManaUnit> ordered, ManaCost plain)
+    {
+        Span<int> pips = [plain.Colorless, plain.White, plain.Blue, plain.Black, plain.Red, plain.Green];
+        Span<int> other = stackalloc int[pips.Length];
+        Span<int> snow = stackalloc int[pips.Length];
+        var taken = 0;
+        var treasures = 0;
+        foreach (var unit in ordered)
+        {
+            var type = Array.IndexOf(Types, unit.Color);
+            var counts = unit.Snow ? snow : other;
+            counts[type]++;
+            // Mana over its type's symbols pays generic; snow mana may pay {S} too (CR 107.4h).
+            var overOther = 0;
+            var overSnow = 0;
+            for (var i = 0; i < pips.Length; i++)
+            {
+                overOther += Math.Max(0, other[i] - pips[i]);
+                overSnow += Math.Max(0, snow[i] - Math.Max(0, pips[i] - other[i]));
+            }
+            if (overOther > plain.PlainGeneric || overOther + overSnow > plain.PlainGeneric + plain.Snow)
+            {
+                counts[type]--;
+                continue;
+            }
+            taken++;
+            if (unit.Treasure) treasures++;
+        }
+        return taken == plain.TotalValue ? treasures : null;
+    }
+
     // Try the usual selection first. For activation costs the choice may
     // affect a later payment. Enumerate other legal multisets only on demand.
     // With anySource, unrestricted units alike but for the object that made
