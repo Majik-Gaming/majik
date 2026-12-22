@@ -1,0 +1,5 @@
+card	line	proved by	text
+Territorial Hellkite	hash	922b9c7aa79d66c9	
+Territorial Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Dragon 6/5
+Territorial Hellkite	1	family:combat-keyword(flying;haste)	Flying, haste
+Territorial Hellkite	2	family:triggered(random-opponent-last-combat;At the beginning of combat on your turn^ choose an opponent at random that ~ didn't attack during your last combat. ~ attacks that player this combat if able. If you can't choose an opponent this way^ tap ~.)	At the beginning of combat on your turn, choose an opponent at random that this creature didn't attack during your last combat. This creature attacks that player this combat if able. If you can't choose an opponent this way, tap this creature.
