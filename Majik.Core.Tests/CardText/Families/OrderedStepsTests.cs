@@ -108,7 +108,7 @@ public sealed class OrderedStepsTests
     [InlineData("Enchantment", "normal", false)]
     [InlineData("Creature — Goblin", "normal", false)]
     [InlineData("Sorcery", "split", false)]
-    [InlineData("Creature — Goblin // Sorcery — Adventure", "normal", false)]
+    [InlineData("Sorcery // Instant", "normal", false)]
     public void TheSpellFamily_ReadsTheParagraphOfAnInstantOrSorceryWithOneFace(string types, string layout, bool reads)
     {
         const string text = "You draw two cards and lose 2 life.";
