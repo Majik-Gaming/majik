@@ -121,29 +121,16 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     private static PrintedCondition? ReadAnyCondition(string words, CardEntity? card, bool defendingForm)
     {
         if (!words.StartsWith(Defender, StringComparison.Ordinal))
-            return Condition(words, card) is { } own ? new PrintedCondition(own, Defender: false) : null;
+            return ConditionPhrases.Condition(words, card) is { } own ? new PrintedCondition(own, Defender: false) : null;
         if (!defendingForm) return null;
         var rest = words[Defender.Length..];
         var mine = rest.StartsWith("controls ", StringComparison.Ordinal) ? $"you control {rest["controls ".Length..]}"
             : rest.StartsWith("is ", StringComparison.Ordinal) ? $"you're {rest["is ".Length..]}"
             : null;
-        return mine is not null && Condition(mine, card) is { } theirs ? new PrintedCondition(theirs, Defender: true) : null;
+        return mine is not null && ConditionPhrases.Condition(mine, card) is { } theirs ? new PrintedCondition(theirs, Defender: true) : null;
     }
 
     private static string? Own(string subject, CardEntity card) => Normalised(subject, card) == OwnName ? subject : null;
-
-    /// <summary>The condition printed after "unless", "if" or "as long as", or null when no family reads it and renders it
-    /// back to the same words.</summary>
-    internal static ConditionDef? Condition(string words, CardEntity? card)
-    {
-        if (words.Length == 0 || !char.IsLower(words[0])) return null;
-        var sentence = char.ToUpperInvariant(words[0]) + words[1..];
-        var session = Grammar.Engine.Start(card);
-        return session.Read<ConditionDef>(NodeKind.Condition, new Phrase(sentence, card)) is { } condition
-            && session.Render(NodeKind.Condition, condition) == sentence
-            ? condition
-            : null;
-    }
 
     /// <summary>The rule a reading stands for, as the creature's frame.</summary>
     internal static FrameDef? Frame(LineReading reading, CardEntity? card = null)
@@ -227,7 +214,7 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
     }
 
     // The filters the conditions make (ConditionDef.AsFilter over the noun family's terms).
-    private static string? WriteFilter(ObjectFilter filter) => filter switch
+    internal static string? WriteFilter(ObjectFilter filter) => filter switch
     {
         ObjectFilter.HasCardType { Type: var type } => $"ObjectFilter.Is(CardType.{type})",
         ObjectFilter.HasCardSubtype { Subtype: var subtype } => $"ObjectFilter.Is(CardSubtype.{subtype})",
@@ -244,6 +231,8 @@ public sealed class ConditionalCombatRestrictionFamily : WholeLineFamily, IAbili
             WriteFilter(one) is { } a ? $"ObjectFilter.YouControlA({a})" : null,
         ObjectFilter.YouControlSeveral { Count: var count, Matching: var several } =>
             WriteFilter(several) is { } a ? $"ObjectFilter.YouControlAtLeast({DefinitionLiterals.Number(count)}, {a})" : null,
+        ObjectFilter.IsCommander => "new ObjectFilter.IsCommander()",
+        ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
         ObjectFilter.YouAreAtMaxSpeed => "ObjectFilter.YouHaveMaxSpeed",
         ObjectFilter.YouHavePoison => "ObjectFilter.YouArePoisoned",
         ObjectFilter.YouHoldTheCrown => "ObjectFilter.YouAreTheMonarch",

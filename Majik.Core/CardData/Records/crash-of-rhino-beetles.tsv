@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crash of Rhino Beetles	hash	755b4ae429b0641d	
+Crash of Rhino Beetles	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Insect 5/5
+Crash of Rhino Beetles	1	family:combat-keyword(trample)	Trample
+Crash of Rhino Beetles	2	family:conditional-self-static(last;+10/+10;;you control ten or more lands;)	This creature gets +10/+10 as long as you control ten or more lands.
