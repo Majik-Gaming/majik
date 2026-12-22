@@ -1,0 +1,5 @@
+card	line	proved by	text
+Super Shredder	hash	968d192cef20e585	
+Super Shredder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Mutant Ninja Human 1/1
+Super Shredder	1	family:combat-keyword(menace)	Menace
+Super Shredder	2	family:triggered(watched-event;Whenever another permanent leaves the battlefield^ put a +1/+1 counter on ~.)	Whenever another permanent leaves the battlefield, put a +1/+1 counter on Super Shredder.

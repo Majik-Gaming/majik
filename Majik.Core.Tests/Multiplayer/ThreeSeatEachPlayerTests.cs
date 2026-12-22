@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -80,6 +81,24 @@ public class ThreeSeatEachPlayerTests
     {
         _game.SetTurn(player, StepStateType.Untap, turn);
         await _game.BeginStepAsync(StepStateType.Upkeep);
+    }
+
+    // CR 121.2c: each seat draws by the damage that its own sources dealt, Carol's included.
+    [Fact]
+    [ThreeSeatProof("Grothama, All-Devouring", 2, Each)]
+    public async Task Grothama_EachPlayerDrawsByTheirOwnDamage()
+    {
+        foreach (var player in Everyone) GiveLibrary(player, 6);
+        var grothama = (Permanent)_game.Place(Alice, "Grothama, All-Devouring");
+        var bears = GiveEach("Grizzly Bears");
+        using (_game.Game.EnterScope())
+            for (var seat = 0; seat < Everyone.Length; seat++)
+                DamageFunnel.Deal(grothama, seat + 1, (Permanent)bears[Everyone[seat]]);
+
+        _game.Leave(grothama, ZoneType.Exile);
+        await _game.ResolveAsync();
+
+        Everyone.Select(player => player.Zones.Hand.GetCards().Count()).Should().Equal(1, 2, 3);
     }
 
     // ── Spells ──────────────────────────────────────────────────────────

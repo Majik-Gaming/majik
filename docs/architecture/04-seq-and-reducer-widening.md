@@ -1,5 +1,7 @@
 # PLAN 04 — Monotonic `seq` on state + events, then widen the client reducer
 
+> **Status (checked 2026-12-22):** engine part implemented (`Seq` on `GameStateDto` and `EventDto`); the portal part is abandoned, the portal being deprecated.
+
 ## Goal
 Eliminate the bulk of full-snapshot refetches by (1) stamping a per-game monotonic `seq` on every `GameStateDto` and `EventDto` so the portal can drop stale snapshots + detect gaps deterministically (retiring the `reconnectResyncOwnsState` hack), and (2) enriching the `→ Battlefield` `CardMovedEvent` payload + adding a `CounterAddedEvent` payload with the `CardSnapshotDto` fields, so the reducer applies ETB and counter deltas in-place instead of bailing on the two most common live actions.
 

@@ -136,7 +136,7 @@ with throwaway rewrites in `Harness/SelfTest.cs`. CI runs `--self-test` in the
    `CONTRIBUTING.md`); the count falls by what was rewritten, and the failure of a
    guard that was not lowered tells you what is still listed.
 3. Run the tests that cover the files (`tools/test-slot.sh`), then push to a draft pull request: CI runs the
-   guards (`tools/test-slot.sh --guards`, to diagnose a failure of its `guards` job).
+   guards (`tools/test-slot.sh --guards`, to diagnose a failure of its `bot-server-gate (guards-*)` legs).
 4. The pull request says: sites rewritten by the tool, sites left for a person
    (the report's list), the baseline before and after.
 
@@ -173,7 +173,7 @@ not part of this change.
 ## Relation to the line-shape proof design (majik.project#154)
 
 The line-shape proof design (`docs/superpowers/specs/2026-12-09-line-shape-proof-design.md`
-in `Majik-Gaming/majik.project`) asks for codemod tooling twice: rollout step
+in the umbrella `Majik-Gaming/majik.project`) asks for codemod tooling twice: rollout step
 L12 ("a first codemod under `tools/` that deletes the factory code a committed
 definition replaces") and step L17 (migration of cards with factories "by
 generator and codemod", in batches of about 200 cards, each lowering the ban's

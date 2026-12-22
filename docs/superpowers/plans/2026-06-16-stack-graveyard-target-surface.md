@@ -1,5 +1,7 @@
 # Stack + Graveyard Click-to-Target Surface Implementation Plan
 
+> **Status (checked 2026-12-22):** engine part implemented (`StackCandidateDto`); the portal part is moot, the portal being deprecated.
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Let the human click a spell on the stack (counterspell targets) and a card in a graveyard to choose it as a target, reusing the `SelectionService` + affordance flow from PRs #140/#141/#3005.

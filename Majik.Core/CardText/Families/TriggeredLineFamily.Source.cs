@@ -122,7 +122,11 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
         if (t.OrSelf) flags.Add("OrSelf: true");
         if (t.OneOrMore) flags.Add("OneOrMore: true");
         if (t.PrintedReference is not null) flags.Add($"PrintedReference: {writer.Self(t.PrintedReference)}");
-        return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))})";
+        var init = new List<string>(2);
+        if (t.Host is { } host) init.Add($"Host = new Affected.AttachedHost(Attachment.{host.Attachment})");
+        if (t.SaysWhen) init.Add("SaysWhen = true");
+        var wording = init.Count == 0 ? "" : $" {{ {string.Join(", ", init)} }}";
+        return $"new TriggerDef.ObjectLeaves(TriggerPlayer.{t.Whose}, {what}, DepartureEvent.{t.To}{string.Concat(flags.Select(flag => ", " + flag))}){wording}";
     }
 
     private static string? Trigger(TriggerDef when, DefinitionSourceWriter writer) => when switch

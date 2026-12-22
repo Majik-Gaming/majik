@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vengeful Townsfolk	hash	5fbf132d73e29eba	
+Vengeful Townsfolk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Citizen 3/3
+Vengeful Townsfolk	1	family:triggered(watched-event;Whenever one or more other creatures you control die^ put a +1/+1 counter on ~.)	Whenever one or more other creatures you control die, put a +1/+1 counter on this creature.

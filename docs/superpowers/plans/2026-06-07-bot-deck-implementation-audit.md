@@ -1,5 +1,7 @@
 # Bot-Deck Implementation Audit Implementation Plan
 
+> **Status (checked 2026-12-22):** implemented (`KnownPartialImplementations`, `BotDeckImplementationAuditTests`).
+
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development (recommended) or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
 **Goal:** Statically detect bot-deck cards that are unimplemented (do nothing), missing an implied trigger, or a documented partial — as a CI gate plus an on-demand per-deck health report — so coverage gaps surface at PR time instead of in play.

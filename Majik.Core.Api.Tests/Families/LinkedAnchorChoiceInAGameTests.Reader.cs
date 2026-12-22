@@ -25,7 +25,7 @@ public sealed partial class LinkedAnchorChoiceInAGameTests
         Grammar.Engine.ReadLine<LineReading>(line, card, out _).Should().Be(reading);
         var frame = Assert.IsType<LinkedAnchorTriggersDef>(Assert.Single(family.Define(reading)!.Value));
         frame.FirstTrigger.Effect.Should().Be(new EffectDef.ExileTopForPlay(1));
-        frame.SecondTrigger.When.Should().BeOfType<TriggerDef.ControlledCreatureLeaves>();
+        frame.SecondTrigger.When.Should().BeOfType<TriggerDef.ObjectLeaves>().Which.To.Should().Be(DepartureEvent.Leaves);
         frame.SecondTrigger.Targets.Should().Equal(TargetSpec.AnyTarget());
         var changedDamage = new TriggeredAbilityDef(frame.SecondTrigger.When,
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(2)) { PrintedSource = "this enchantment" },

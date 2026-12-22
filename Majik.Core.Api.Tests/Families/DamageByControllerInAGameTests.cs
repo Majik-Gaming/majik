@@ -94,7 +94,7 @@ public sealed partial class DamageByControllerInAGameTests
 
     private static TestGame FourSeats() => new(Stocked(), Stocked(), Stocked(), dave: Stocked());
 
-    // The card stays refused for its first line, so the witness is a definition with the printed second line only.
+    // The witness is a definition with the printed second line only, so nothing here depends on the first.
     private static Permanent Wurm(TestGame game, Player player)
     {
         var definition = CardDefinition.Creature(Grothama, "{3}{G}{G}", 10, 8)

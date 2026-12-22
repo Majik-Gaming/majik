@@ -1364,7 +1364,8 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
             // The targeted fight can suspend while the controller decides. Use the same
             // announced object after that pause, including if a participant left (CR 400.7, 608.2b).
-            if (Program is Simulation.TriggerProgram.FrameProgram { Frame.OptionalEntryFight: not null })
+            if (Program is Simulation.TriggerProgram.FrameProgram { Frame.OptionalFight: not null }
+                && rc.ChosenTargets.Count > 0)
             {
                 recheck = RecheckTargets(game);
                 if (!recheck.Resolves)
@@ -1420,13 +1421,15 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
         // CR 121.3, 121.4, 608.2d: a draw prohibition removes the choice. An empty library does not.
         if (program.Frame.Effect is Definitions.EffectDef.Draw)
             return controller.Replacements?.Prohibits(new DrawCardIntent(controller)) == true ? null : offered;
-        if (program.Frame.OptionalEntryFight is not null)
+        if (program.Frame.OptionalFight is { } fight)
         {
-            if (Definitions.EffectDef.FightTriggeringPermanent.Fighters(context) is not { } pair) return null;
+            // CR 608.2d, 701.14b: with a fighter gone there is nothing to choose.
+            if (Source is not Majik.Core.Cards.ICard fighterCard || fight.Fighters(context, fighterCard) is not { } pair) return null;
             var first = CardNames.Current(pair.First.Card).Display;
             var second = CardNames.Current(pair.Second.Card).Display;
             return offered with
             {
+                Intent = fight.IntentFor(pair, controller),
                 Question = first.Length == 0 || second.Length == 0 ? offered.Question : $"Have {first} fight {second}?",
             };
         }

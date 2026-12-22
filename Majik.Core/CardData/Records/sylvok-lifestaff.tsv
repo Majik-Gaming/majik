@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sylvok Lifestaff	hash	cc26152b9ade0383	
+Sylvok Lifestaff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact — Equipment
+Sylvok Lifestaff	1	family:equipped-creature-gets(+1/+0)	Equipped creature gets +1/+0.
+Sylvok Lifestaff	2	family:triggered(watched-event;Whenever equipped creature dies^ you gain 3 life.)	Whenever equipped creature dies, you gain 3 life.
+Sylvok Lifestaff	3	family:equip({1})	Equip {1}

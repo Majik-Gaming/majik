@@ -7,6 +7,7 @@ using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
 using Majik.Core.Zones;
 
@@ -30,13 +31,25 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         $"Creatures you control;+1/+1;flying;{Draws}");
 
     private sealed record Seen((int, int, string) Mine, int Triggers, (int, int, string) Theirs, int TheirTriggers, int Drawn,
-        int Countered, int Exiled, int TriggersAfter);
+        int Countered, int Exiled, int TriggersAfter, int FoughtDamage, bool Died);
 
     public override IEnumerable<LineReading> PoolReadings => [.. PrintedReadings, Fixture];
 
     public override string PartitionOf(LineReading node) => StaticGrantFamily.PartitionOf(node) ?? "";
 
-    protected override CardEntity Host(LineReading node) => new() { Name = "Fixture Overseer", TypeLine = "Creature — Bird" };
+    // A quote that names its granter is read on a card of that name (CR 201.5a).
+    protected override CardEntity Host(LineReading node) => new()
+    {
+        Name = GranterNamed(node) ?? "Fixture Overseer", TypeLine = "Creature — Bird",
+    };
+
+    private static string? GranterNamed(LineReading node)
+    {
+        var quote = StaticGrantFamily.Parse(node.Parameters)!.Quote;
+        const string fight = "fight ";
+        var at = quote.IndexOf(fight, StringComparison.Ordinal);
+        return at < 0 ? null : quote[(at + fight.Length)..^1];
+    }
 
     public override void Arrange(LineReading node, Scene scene)
     {
@@ -47,7 +60,7 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
     {
         var game = scene.Game;
         var you = scene.You;
-        var definition = CardDefinition.Creature("Fixture Overseer", "{4}", 3, 5);
+        var definition = CardDefinition.Creature(Host(node).Name, "{4}", 3, 5);
         if (!omitLine)
         {
             var abilities = Family.DefineOn(Host(node), node)
@@ -69,10 +82,20 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         await game.ResolveAsync();
         var (drawn, countered) = (you.Zones.Hand.Count - hand, mine.Counters.Count(CounterType.PlusOnePlusOne) - counters);
         var exiled = library - you.Zones.Library.Count - drawn;
-        game.Leave(card, ZoneType.Graveyard);
+        var (fought, died) = (0, false);
+        if (GranterNamed(node) is not null)
+        {
+            game.Script(you).QueueYesNo(true);
+            game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)mine, game.Bob));
+            await game.ResolveAsync();
+            (fought, died) = (card.MarkedDamage, mine.Zone == ZoneType.Graveyard);
+        }
+        // A mutant's bigger creature can kill the granter in the fight.
+        if (card.Zone == ZoneType.Battlefield) game.Leave(card, ZoneType.Graveyard);
         game.CheckStateBasedActions();
         scene.Facts[Observed] = new Seen(seen, triggers, theirsSeen, theirTriggers, drawn, countered, exiled,
-            mine.Abilities.OfType<ITriggeredAbility>().Count());
+            theirs.Abilities.OfType<ITriggeredAbility>().Count() + (died ? 0 : mine.Abilities.OfType<ITriggeredAbility>().Count()),
+            fought, died);
     }
 
     private static (int, int, string) Read(Permanent card)
@@ -90,7 +113,8 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
         seen.Mine.Should().Be((1 + power, 1 + toughness, keywords), "your permanent of the group has the printed change (CR 613.4c)");
         seen.Theirs.Should().Be((1, 1, ""), "another player's permanent is not in the group (CR 109.5)");
         seen.Triggers.Should().Be(1, "it has the quoted trigger once (CR 613.1f)");
-        seen.TheirTriggers.Should().Be(0);
+        var yoursOnly = parts.Subject.EndsWith("you control", StringComparison.Ordinal);
+        seen.TheirTriggers.Should().Be(yoursOnly ? 0 : 1);
         seen.TriggersAfter.Should().Be(0, "the grant ends with its source (CR 611.3a)");
         var quote = parts.Quote;
         (seen.Drawn, seen.Countered, seen.Exiled).Should().Be(
@@ -98,6 +122,8 @@ public sealed class StaticGrantProof : WholeLineProof<StaticGrantFamily>
                 quote.Contains("+1/+1 counter", StringComparison.Ordinal) ? 1 : 0,
                 quote.Contains("exile the top card", StringComparison.Ordinal) ? 1 : 0),
             "the quoted trigger does what is printed, once");
+        // The group's 1/1 and the 3/5 granter deal each other damage (CR 701.14a).
+        (seen.FoughtDamage, seen.Died).Should().Be(StaticGrantLinesInAGameTests.IsAttackFight(quote) ? (1, true) : (0, false));
     }
 
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
