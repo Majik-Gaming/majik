@@ -6,7 +6,7 @@ namespace Majik.Core.Mana;
 
 /// <summary>
 /// CR 601.2h — the mana spent to cast a spell: the units of mana the
-/// payment spent, each with its type, source and snow flag
+/// payment spent, each with its type, source and snow and Treasure flags
 /// (<see cref="SpentMana"/>). It is made once, from the payment's receipt, and
 /// every question about "the mana spent to cast it" ("if {R}{R} was spent", "{N} or more mana was spent",
 /// converge, adamant) is a read of it: a count kept beside it would be a second record.
@@ -36,7 +36,7 @@ public sealed class ManaSpent : IEquatable<ManaSpent>
         if (spent.Count == 0) return None;
         var units = ImmutableArray.CreateBuilder<SpentMana>(spent.Count);
         for (var i = 0; i < spent.Count; i++)
-            units.Add(new SpentMana(spent[i].Color, spent[i].Source, spent[i].Snow));
+            units.Add(new SpentMana(spent[i].Color, spent[i].Source, spent[i].Snow, spent[i].Treasure));
         return new ManaSpent(units.MoveToImmutable());
     }
 
@@ -85,10 +85,23 @@ public sealed class ManaSpent : IEquatable<ManaSpent>
         }
     }
 
+    /// <summary>How many units of mana a Treasure produced were spent
+    /// (CR 601.2h; the source as it was when it made the mana).</summary>
+    public int Treasure
+    {
+        get
+        {
+            var count = 0;
+            foreach (var unit in _units)
+                if (unit.Treasure) count++;
+            return count;
+        }
+    }
+
     /// <summary>How many units the object <paramref name="source"/> produced (CR 106.3): "mana from this" of a
     /// source that is known. It does not say what that object was: a source may have changed since, and its last
-    /// known information is not kept for a record. A card that asks for mana from a kind of source (a Treasure)
-    /// needs that kind recorded on the mana as it is produced, as <see cref="ManaUnit.Snow"/> is.</summary>
+    /// known information is not kept for a record. A card that asks for mana from a kind of source reads what was
+    /// recorded on the mana as it was produced (<see cref="Treasure"/>, <see cref="Snow"/>).</summary>
     public int From(ObjectRef source)
     {
         var count = 0;
@@ -111,9 +124,10 @@ public sealed class ManaSpent : IEquatable<ManaSpent>
 }
 
 /// <summary>One unit of mana that was spent (CR 106.1): its type, the object
-/// that produced it (CR 106.3) and whether it is snow mana (CR 107.4h).</summary>
+/// that produced it (CR 106.3), whether it is snow mana (CR 107.4h) and whether a Treasure made it.</summary>
 /// <param name="Color">The mana's type (CR 106.1b).</param>
 /// <param name="Source">The object that produced it; <c>default</c> for mana
 /// placed by a starting position.</param>
 /// <param name="Snow">A snow source produced it.</param>
-public readonly record struct SpentMana(ManaColor Color, ObjectRef Source, bool Snow);
+/// <param name="Treasure">The source was a Treasure when it produced it.</param>
+public readonly record struct SpentMana(ManaColor Color, ObjectRef Source, bool Snow, bool Treasure = false);

@@ -47,7 +47,8 @@ public class CopiedDefinitionCardsGuardTests
             var statics = face.Abilities.OfType<AbilityDef.Static>().ToList();
 
             // A token that's a copy.
-            foreach (var except in new CopyExceptions?[] { null, new CopyExceptions(Name: "Renamed") })
+            foreach (var except in new CopyExceptions?[]
+                { null, new CopyExceptions(Name: "Renamed", AddSupertypes: [CardSupertype.Legendary]) })
             {
                 using var game = new TestGame();
                 game.UseRiotCounterForUnscriptedEntry();
@@ -58,6 +59,9 @@ public class CopiedDefinitionCardsGuardTests
                 var token = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry).Single();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
+                if (except is not null)
+                    token.Supertypes.Should().ContainSingle(type => type == CardSupertype.Legendary,
+                        $"{name}: the added supertype is the token's own (CR 205.4, 707.9b)");
                 token.Definition.Should().BeSameAs(definition, $"{name}: built as the card is built");
             }
 

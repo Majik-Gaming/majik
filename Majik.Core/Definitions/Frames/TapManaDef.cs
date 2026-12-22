@@ -23,7 +23,7 @@ namespace Majik.Core.Definitions;
 /// </summary>
 public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null, int DamageToController = 0,
     ManaOutputSet? Set = null, ManaRiderDef? Rider = null, CostSpellFilter? SpendOnly = null,
-    ConditionDef.YouControl? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null) : FrameDef
+    ConditionDef? ActivationCondition = null, ConditionDef.YouControl? DoubleOutputIf = null) : FrameDef
 {
     internal override void Materialize(FrameBuildContext context)
     {
@@ -58,7 +58,14 @@ public sealed record TapManaDef(Seq<string> Outputs, CostDef.Mana? Price = null,
         }
         var price = Price is null ? null : ManaCost.Parse(Price.Cost);
         var damage = DamageToController > 0 ? ManaAbilityCosts.DealsDamage(DamageToController) : null;
-        var canActivate = ActivationCondition is { } condition ? ManaRead.Controls((Permanent)source, condition.Filter) : null;
+        var canActivate = ActivationCondition switch
+        {
+            null => null,
+            ConditionDef.YouControl condition => ManaRead.Controls((Permanent)source, condition.Filter),
+            ConditionDef.YouControlAtLeast condition =>
+                ManaRead.Controls((Permanent)source, condition.Filter, condition.Count),
+            _ => throw new InvalidOperationException("This activation condition has no projected tap-mana read."),
+        };
         var rider = Rider?.Build((Permanent)source);
         var restriction = SpendOnly is { } filter ? SpendRestriction.ForCreatureSpell(filter) : null;
         foreach (var output in Outputs)

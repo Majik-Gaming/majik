@@ -929,6 +929,8 @@ public static class Payment
     internal static ManaPool? PoolAfter(Player payer, IEnumerable<IManaAbility> abilities)
     {
         var pool = payer.ManaPool;
+        // Null when no effect can change which sources are Treasures: the units stand as projected.
+        var state = ManaPaymentState.TreasuresCanChange(payer) ? ManaPaymentState.Start(payer) : null;
         foreach (var ability in abilities)
         {
             if (ability.ExtraCost?.Mana is { IsZero: false } own)
@@ -937,7 +939,14 @@ public static class Payment
                 if (paid is null || pool.Remove(paid).Total != pool.Total - paid.Count) return null;
                 pool = pool.Remove(paid);
             }
-            pool = pool.Add(ProjectedManaAbility.UnitsOf(ability));
+            var units = ProjectedManaAbility.UnitsOf(ability);
+            if (state is not null)
+            {
+                (var marked, state) = state.Produce(ability);
+                if (marked is null) return null;
+                units = marked;
+            }
+            pool = pool.Add(units);
         }
         return pool;
     }

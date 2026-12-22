@@ -121,7 +121,8 @@ internal static class ManaUnitSelection
     // Try the usual selection first. For activation costs the choice may
     // affect a later payment. Enumerate other legal multisets only on demand.
     // With anySource, unrestricted units alike but for the object that made
-    // them are one choice, for a search that does not ask whose mana it spent.
+    // them (and whether it was a Treasure) are one choice, for a search that
+    // does not ask whose mana it spent.
     internal static IEnumerable<IReadOnlyList<ManaUnit>> Payments(ManaPool pool, ManaCost cost, ManaSpendContext spend,
         bool anySource = false)
     {
@@ -145,7 +146,7 @@ internal static class ManaUnitSelection
             var seen = new HashSet<ManaUnit>();
             for (var i = start; i <= units.Length - left; i++)
             {
-                if (!seen.Add(anySource && units[i].Restriction is null ? units[i] with { Source = default } : units[i])) continue;
+                if (!seen.Add(anySource && units[i].Restriction is null ? units[i] with { Source = default, Treasure = false } : units[i])) continue;
                 picked.Add(units[i]);
                 foreach (var found in Pick(plain, i + 1)) yield return found;
                 picked.RemoveAt(picked.Count - 1);

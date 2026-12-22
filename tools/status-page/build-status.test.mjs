@@ -274,3 +274,18 @@ for (const file of Object.keys(tables())) {
     assert.match(build(catalog).stderr, /duplicate/);
   });
 }
+
+test('decks that pass with no recorded games wait for the games and show no refusals', () => {
+  const data = progress();
+  for (const deck of data.priority.decks) deck.twoSeats = deck.fourSeats = { refusedCards: 0, deckProblems: 0 };
+  data.priority.games = { outcome: 'AwaitingGames', observedGames: 0 };
+  const priority = renderCommanderProgress(data).split('<section id="other-precons"')[0];
+  assert.match(priority, /Waiting for recorded games/);
+  assert.match(priority, /<strong>4<\/strong> <span>of 4<\/span>/);
+  assert.doesNotMatch(priority, /Waiting for deck validation|Gameplay (verified|checks failed)/);
+  data.priority.games.observedGames = 18;
+  assert.throws(() => renderCommanderProgress(data), /game gate/);
+  data.priority.games.observedGames = 0;
+  data.priority.decks[0].twoSeats = { refusedCards: 1, deckProblems: 0 };
+  assert.throws(() => renderCommanderProgress(data), /game gate/);
+});

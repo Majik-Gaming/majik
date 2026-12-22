@@ -20,6 +20,10 @@ public sealed record SpellFace(
     /// <summary>The mana cost in brace form ("{1}{U}"), as <see cref="Card.ManaCost"/> reports it.</summary>
     public string ManaCostText { get; private init; } = ManaCost.ToBraceString();
 
+    /// <summary>CR 702.8a — whether this face has flash itself. It counts only for a face other than
+    /// the front, which has none of the front's abilities (<see cref="Majik.Core.Rules.TimingRules"/>).</summary>
+    public bool HasFlash { get; init; }
+
     internal static SpellFace FaceDown { get; } =
         Spell("", ValueObjects.ManaCost.Zero, CardType.Creature) with { ManaCostText = "" };
 

@@ -31,6 +31,16 @@ internal sealed class BoundDuration(
     // CR 732.1: a rolled-back action never changed the condition.
     public void Resume() => Ended = false;
 
+    /// <summary>The objects the condition is about.</summary>
+    internal IEnumerable<Card> Objects
+    {
+        get
+        {
+            if (_source is not null) yield return _source.Card;
+            if (_affected is not null) yield return _affected.Card;
+        }
+    }
+
     /// <summary>Whether any candidate departure would end this bound duration (CR 611.2b).</summary>
     internal bool DependsOnDepartureOf(IReadOnlySet<ICard> candidates)
     {

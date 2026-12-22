@@ -57,6 +57,7 @@ export function validate(progress) {
   requireCount(observedGames, 0, targetGames, 'recorded priority games');
   const allReady = priority.decks.every(ready);
   const valid = outcome === 'AdmissionBlocked' ? !allReady && observedGames === 0
+    : outcome === 'AwaitingGames' ? allReady && observedGames === 0
     : allReady && observedGames === targetGames && (outcome === 'GameplayFailed' || outcome === 'Verified');
   if (!valid) throw new Error('Priority game gate disagrees with admission or recorded games');
 }
@@ -116,6 +117,7 @@ function gameMilestones(priority) {
   const decksReady = priority.decks.filter(ready).length;
   const state = {
     AdmissionBlocked: { heading: 'Waiting for deck validation', detail: 'All four decks must pass at both table sizes.' },
+    AwaitingGames: { heading: 'Waiting for recorded games', detail: 'All four decks pass validation. The full games are still to be recorded.' },
     GameplayFailed: { heading: 'Gameplay checks failed', detail: 'All games were recorded. The full-game gate did not pass.' },
     Verified: { heading: 'Gameplay verified', detail: 'All required games passed.' },
   }[games.outcome];

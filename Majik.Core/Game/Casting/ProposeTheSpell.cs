@@ -178,15 +178,6 @@ internal sealed class ProposeTheSpell : ICastStage
             return $"Cannot cast {card.Name} via surge: caster has not cast another spell this turn (CR 702.115a).";
         }
 
-        // CR 117.1 / 715.3b / 709.3 — a sorcery adventure or split half.
-        if (!proposal.WhileResolving && alternativeCost is IFaceCastCost face
-            && !face.IsLegalInContext(ctx.ActivePlayer, ctx.CurrentPhase, stackIsEmpty, caster))
-        {
-            return alternativeCost is AdventureAlternativeCost adventure
-                ? $"Cannot cast {card.Name} as {adventure.Kind}: sorcery-speed restriction (CR 117.1 / 715.3b)."
-                : $"Cannot cast {face.FaceName}: a sorcery is cast only in its caster's main phase with an empty stack (CR 117.1 / 307.1).";
-        }
-
         // CR 601.2a / 117.6 / 113.6 — the zone it is cast from (Hogaak,
         // Drannith Magistrate, Grafdigger's Cage).
         if (Majik.Core.Rules.ActionValidator.WhyCantCastFrom(card, caster, card.Zone) is { } zone)
@@ -206,14 +197,16 @@ internal sealed class ProposeTheSpell : ICastStage
     /// cast. A cast with priority keeps its card's timing however it is paid
     /// for; one an effect makes while resolving does not (CR 608.2g). Either
     /// way a card's own "cast only ..." clause holds (CR 601.3). A context with
-    /// no step judges no timing.
+    /// no step judges no timing. A cast as another face is judged as that spell:
+    /// the card already reads as it (<c>SpellCastFlow</c>, <c>OfferDryRun</c>).
     /// </summary>
     private static string? WhyNotAtThisTime(CastProposal proposal, GameContext ctx, bool stackIsEmpty)
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
         if (ctx.CurrentPhase is not { } step) return null;
 
-        if (proposal.WithPriority)
+        // CR 709.3a, 715.3b — a face cast made outside a resolving effect keeps its own timing.
+        if (proposal.WithPriority || proposal is { Alternative: IFaceCastCost, WhileResolving: false })
         {
             var sorcerySpeed = step.IsMain() && ReferenceEquals(ctx.ActivePlayer, caster) && stackIsEmpty;
             if (Majik.Core.Rules.ActionValidator.WhyCantCastNow(card, caster, sorcerySpeed, step) is { } now)

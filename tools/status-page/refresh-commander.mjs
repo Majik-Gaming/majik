@@ -2,15 +2,19 @@
 // lists are private local files. Run it on a timer (docs/reference/proofs.md): a run with nothing to do is one
 // git fetch.
 //
-//   node tools/status-page/refresh-commander.mjs [--fixtures DIR] [--force] [--acceptance FILE] [--no-pr --out FILE]
+//   node tools/status-page/refresh-commander.mjs [--fixtures DIR] [--timed] [--force] [--acceptance FILE]
+//                                                [--no-pr --out FILE]
 //
 //   --fixtures DIR     the folder holding the two private deck fixtures (or MAJIK_COMMANDER_FIXTURES)
+//   --timed            the scheduled run: tools/pr-shepherd.sh reports it when it stops succeeding
 //   --force            measure now, whatever merged and however recently the last run was
-//   --acceptance FILE  the report of tools/commander-acceptance.ps1, needed once the four decks are admitted
+//   --acceptance FILE  the report of tools/commander-acceptance.ps1: once the four decks are admitted, their
+//                      full-game result is published only with it
 //   --no-pr --out FILE measure and write the figures to FILE; no branch, no pull request, no state
 //
 // MAJIK_COMMANDER_STATE (default ~/.majik/commander-refresh) holds the lock, the log, the state and the build
-// worktree. Exit 0: done or nothing to do. Exit 2: refused or failed, nothing written.
+// worktree, and the health file the watcher reads. Exit 0: done or nothing to do. Exit 2: refused or failed,
+// nothing written.
 import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import os from 'node:os';
@@ -32,12 +36,13 @@ const day = 24 * 60 * 60 * 1000;
 export class Refusal extends Error {}
 
 export function parseArgs(args) {
-  const options = { force: false, noPr: false };
+  const options = { force: false, noPr: false, timed: false };
   const valued = { '--fixtures': 'fixtures', '--acceptance': 'acceptance', '--out': 'out' };
   for (let i = 0; i < args.length; i++) {
     const name = args[i];
     if (name === '--force') options.force = true;
     else if (name === '--no-pr') options.noPr = true;
+    else if (name === '--timed') options.timed = true;
     else if (valued[name] && args[i + 1] && !args[i + 1].startsWith('--') && !options[valued[name]]) options[valued[name]] = args[++i];
     else throw new Refusal(`Unknown, repeated or incomplete option ${name}.`);
   }
@@ -53,9 +58,14 @@ function findFixtures(directory) {
   return found;
 }
 
-/** Builds the published figures from the measured rows, refusing anything that does not add up. */
+/**
+ * Builds the published figures from the measured rows, refusing anything that does not add up. A null
+ * acceptance means all four priority decks are admitted and no games were reported. A published group that
+ * says so (with or without a recorded result) is kept, with its own revision and date; one that still shows
+ * refusals is replaced by what was measured, with the games still to be recorded.
+ */
 export function assemble({ rows, acceptance, current, revision, measured }) {
-  if (acceptance?.identity?.sourceRevision !== revision)
+  if (acceptance !== null && acceptance?.identity?.sourceRevision !== revision)
     throw new Refusal('The acceptance report is for another revision.');
   const expected = [...current.priority.decks, ...current.other.decks].map(deck => deck.name);
   const names = rows.map(row => row.name);
@@ -67,6 +77,11 @@ export function assemble({ rows, acceptance, current, revision, measured }) {
 
   for (const name of priorityNames) {
     const row = rows.find(r => r.name === name);
+    if (acceptance === null) {
+      if (['twoSeats', 'fourSeats'].some(key => row[key].problems))
+        throw new Refusal(`The measurement disagrees with the stock admission audit for ${name}.`);
+      continue;
+    }
     for (const [seats, key] of [[2, 'twoSeats'], [4, 'fourSeats']]) {
       const stock = acceptance.admission?.find(a => a.deck === name && a.seats === seats);
       if (!stock || stock.refusedCards !== row[key].refusedCards || stock.formatProblems !== row[key].deckProblems ||
@@ -81,10 +96,11 @@ export function assemble({ rows, acceptance, current, revision, measured }) {
     fourSeats: { refusedCards: row.fourSeats.refusedCards, deckProblems: row.fourSeats.deckProblems },
   });
   const next = {
-    priority: {
+    priority: acceptance === null && current.priority.games.outcome !== 'AdmissionBlocked' ? current.priority : {
       revision, measured,
       decks: priorityNames.map(name => publish(rows.find(r => r.name === name))),
-      games: { outcome: acceptance.outcome, observedGames: acceptance.observedGames },
+      games: acceptance === null ? { outcome: 'AwaitingGames', observedGames: 0 }
+        : { outcome: acceptance.outcome, observedGames: acceptance.observedGames },
     },
     other: {
       revision, measured,
@@ -171,6 +187,18 @@ function readState(file) {
   }
 }
 
+/**
+ * What tools/pr-shepherd.sh reads to report the timed run: when a run last succeeded (seconds) and whether it
+ * needs a person. Only --timed creates the file, so a run by hand on a machine with no timer reports nothing.
+ * A failed run writes nothing, and so grows old.
+ */
+function health(stateDir, now, person) {
+  const file = path.join(stateDir, 'health');
+  if (!fs.existsSync(file)) return;
+  person ??= /^person 1$/m.test(fs.readFileSync(file, 'utf8'));
+  fs.writeFileSync(file, `succeeded ${Math.floor(now / 1000)}\nperson ${Number(person)}\n`);
+}
+
 /** Runs a command; build and engine output goes to the log, never to the console (it names local paths). */
 export function runner(command, args, { cwd, log } = {}) {
   const run = spawnSync(command, args, { cwd, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024, timeout: 45 * 60 * 1000 });
@@ -189,6 +217,10 @@ export function refresh({ args, env = process.env, run = runner, now = Date.now(
   };
 
   try {
+    // Before anything can fail: a timed run that never succeeds must be reported too.
+    const armed = path.join(stateDir, 'health');
+    if (args.includes('--timed') && !(fs.existsSync(armed) && /^succeeded \d+$/m.test(fs.readFileSync(armed, 'utf8'))))
+      fs.writeFileSync(armed, `succeeded ${Math.floor(now / 1000)}\nperson 0\n`);
     const options = parseArgs(args);
     const fixtures = findFixtures(options.fixtures || env.MAJIK_COMMANDER_FIXTURES);
     const unlock = lock(stateDir, now);
@@ -228,6 +260,14 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
   let revision = tip;
   const current = JSON.parse(git('Reading the published figures', 'show', `${tip}:${progressPath}`));
 
+  // A recorded result answers the question; only a page still waiting for one can need a person.
+  const unrecorded = ['AdmissionBlocked', 'AwaitingGames'].includes(current.priority.games.outcome);
+  // A run that had nothing to do succeeded; whether it needs a person is as the last measurement left it.
+  const idle = message => {
+    if (!options.noPr) health(stateDir, now, unrecorded ? undefined : false);
+    report(message);
+  };
+
   let acceptance;
   if (options.acceptance) {
     // The games took hours: measure at the revision they were played at, which must be merged.
@@ -238,15 +278,14 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
       throw new Refusal('The acceptance report is not for a merged revision.');
     revision = played;
   } else if (!options.force && !options.noPr) {
-    const waiting = state.retryAfter > now ? 'The last run needs a person (see refresh.log)'
-      : now - state.at < minimumInterval ? 'Measured less than an hour ago' : null;
-    if (waiting) return report(`${waiting}; nothing to do.`);
+    // Not a success: the last measurement, under an hour ago, may have failed.
+    if (now - state.at < minimumInterval) return report('Measured less than an hour ago; nothing to do.');
     const since = state.revision ?? current.priority.revision;
     const diff = run('git', ['-C', repoRoot, 'diff', '--name-only', since, revision]);
     const merged = diff.status !== 0 || diff.stdout.split('\n').some(file => inputs.test(file));
     // A change in the other 36 decks waits for the next day.
     if (!merged && !(state.deferred && state.date !== today))
-      return report(`Nothing that can change a count merged since ${since.slice(0, 9)}.`);
+      return idle(`Nothing that can change a count merged since ${since.slice(0, 9)}.`);
   }
 
   if (!options.noPr) {
@@ -255,10 +294,10 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
         'number,headRefName,isCrossRepository']).stdout)
       // A fork's branch name is anyone's choice: it must not stop the refresh.
       .find(pr => !pr.isCrossRepository && pr.headRefName.startsWith(branchPrefix));
-    if (open) return report(`Refresh pull request #${open.number} is still open; nothing to do.`);
+    if (open) return idle(`Refresh pull request #${open.number} is still open; nothing to do.`);
   }
 
-  save({ at: now, retryAfter: 0 });
+  save({ at: now });
   // A killed run leaves its scratch folder; this run holds the lock, so none of them is in use.
   for (const name of fs.readdirSync(stateDir).filter(n => n.startsWith('run-')))
     fs.rmSync(path.join(stateDir, name), { recursive: true, force: true });
@@ -283,13 +322,15 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     const admission = path.join(scratch, 'admission.json');
     const audit = must('The stock admission audit', 'dotnet', [console_, 'commander-audit', '--fixture', fixtures.four,
       '--expect-revision', revision, '--out', admission], { ...inTree, ok: [0, 1] });
-    if (!acceptance) {
-      if (audit.status === 0) {
-        save({ retryAfter: now + day });
-        throw new Refusal(`All four priority decks are admitted at ${revision}, so the page now needs the ${targetGames} ` +
+    const admitted = !acceptance && audit.status === 0;
+    const person = admitted && unrecorded;
+    if (admitted) {
+      acceptance = null;
+      if (person)
+        report(`All four priority decks are admitted at ${revision}, so their figures wait for the ${targetGames} ` +
           `recorded games. Run: pwsh -File tools/commander-acceptance.ps1 -ExpectedRevision ${revision} ` +
           `-Fixture <the four-deck fixture> -Out <report>, then this command with --acceptance <report>.`);
-      }
+    } else if (!acceptance) {
       const out = path.join(scratch, 'acceptance.json');
       must('The stock acceptance report', 'dotnet', [console_, 'commander-acceptance-evidence', '--fixture', fixtures.four,
         '--expect-revision', revision, '--run-id', crypto.randomUUID().replaceAll('-', ''), '--admission', admission,
@@ -304,6 +345,10 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
     const next = assemble({
       rows: JSON.parse(fs.readFileSync(measuredFile, 'utf8')), acceptance, current, revision, measured: today,
     });
+    // Timed runs publish the other decks while the recorded games are played: never put older figures over them.
+    if (options.acceptance &&
+        run('git', ['-C', repoRoot, 'merge-base', '--is-ancestor', current.other.revision, revision]).status !== 0)
+      next.other = current.other;
     const moved = changes(current, next);
     const lines = [...moved.priority, ...moved.other];
 
@@ -313,7 +358,10 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
       return;
     }
     // Recorded only once it is dealt with, so a failed push or pull request is tried again.
-    const done = deferred => save({ revision, date: today, deferred });
+    const done = deferred => {
+      save({ revision, date: today, deferred });
+      health(stateDir, now, person);
+    };
     if (!lines.length) {
       done(false);
       return report('No count changed; no pull request.');
@@ -322,7 +370,7 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
       done(true);
       return report('Only other decks changed and they were published today; waiting for tomorrow.');
     }
-    publish({ must, tree, tip, next, lines, revision, scratch, report });
+    publish({ must, tree, tip, next, lines, revision, scratch, report, measured: today, waiting: person });
     done(false);
   } finally {
     removeTree();
@@ -330,7 +378,7 @@ function measureAndPublish({ options, fixtures, stateDir, log, run, now, repoRoo
   }
 }
 
-function publish({ must, tree, tip, next, lines, revision, scratch, report }) {
+function publish({ must, tree, tip, next, lines, revision, scratch, report, measured, waiting }) {
   const short = revision.slice(0, 9);
   const branch = branchPrefix + short;
   const title = `Refresh the Commander precon figures at ${short}`;
@@ -344,7 +392,8 @@ function publish({ must, tree, tip, next, lines, revision, scratch, report }) {
   inTree('Pushing the branch', 'push', '--quiet', '--force', remote, `HEAD:refs/heads/${branch}`);
   const body = path.join(scratch, 'body.md');
   fs.writeFileSync(body, `Measured by \`tools/status-page/refresh-commander.mjs\` at engine \`${revision}\` on ` +
-    `${next.priority.measured}. Counts only.\n\n${lines.map(line => `- ${line}`).join('\n')}\n\n` +
+    `${measured}. Counts only.\n\n${lines.map(line => `- ${line}`).join('\n')}\n\n` +
+    (waiting ? 'The four priority decks pass admission; their full games are still to be recorded.\n\n' : '') +
     `Project item: ${projectItem}\n\nBuilt by: Claude\n\nClient impact: none\n`);
   const url = must('Opening the pull request', 'gh', ['pr', 'create', '--repo', repository, '--draft', '--base', 'main',
     '--head', branch, '--title', title, '--body-file', body]).stdout.trim();

@@ -468,6 +468,8 @@ public static class TokenFactory
             token.SetTokenColors(values.Colors.ToArray());
             foreach (var type in values.Types) token.AddCardType(type);
             foreach (var subtype in values.Subtypes) token.AddSubtype(subtype);
+            // CR 205.4, 707.9b: a printed build has the card's supertypes, without the exceptions' changes.
+            token.SetPrintedSupertypes(values.Supertypes);
             if (values.Power is { } power && values.Toughness is { } toughness)
                 token.SetPrintedPowerToughness(power, toughness);
         }
