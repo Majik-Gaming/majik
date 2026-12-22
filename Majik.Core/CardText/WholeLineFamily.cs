@@ -50,10 +50,17 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     /// is proved and whose printed lines have no reader (connive). The reader guard holds it to that.</summary>
     public virtual bool ReadsNoLineYet => false;
 
+    /// <summary>Whether no card a game can play has a line this family reads: the family reads pool lines, but each is on a
+    /// card with another line still unread. The claim guard holds it to that, so the first such card removes it.</summary>
+    public virtual bool ClaimsNoCardYet => ReadsNoLineYet;
+
     /// <summary>Whether the family consumes owned modal paragraphs as a unit.</summary>
     protected virtual bool ReadsModalParagraphs => false;
 
     protected virtual bool ReadsAnchoredChoices => false;
+
+    /// <summary>CR 714.2 — whether the family reads Saga chapter lines. A family opts in with its own proof.</summary>
+    protected virtual bool ReadsChapters => false;
 
     /// <summary>CR 715.2b, 720.2b — whether a line of one face of an adventurer card is read against that face
     /// alone, as the line of a one-face card. A family opts in with its own proof.</summary>
@@ -63,7 +70,8 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     private bool ReadsScope(PrintedLine printed) => LineText.IsUnconditional(printed)
         || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed)
-        || ReadsAnchoredChoices && LineText.IsUnconditionalAnchoredChoice(printed);
+        || ReadsAnchoredChoices && LineText.IsUnconditionalAnchoredChoice(printed)
+        || ReadsChapters && LineText.IsChapter(printed);
 
     public string Id => $"line.{_name}";
 
@@ -111,7 +119,7 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     public LineReading? Read(CardEntity? card, string text)
     {
         if (card is null) return ReadLine(text, null);
-        return LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs, ReadsAnchoredChoices) is { } printed
+        return LineText.UnconditionalParagraph(card, LineText.Bare(text), ReadsModalParagraphs, ReadsAnchoredChoices, ReadsChapters) is { } printed
             ? ReadOwned(printed, card, text) : null;
     }
 
@@ -148,7 +156,7 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     {
         var lines = PrintedLines.Of(card);
         foreach (var text in lines.Where(ReadsScope).Select(line => line.RecordText).Distinct(StringComparer.Ordinal))
-            if (LineText.UnconditionalParagraph(lines, text, ReadsModalParagraphs, ReadsAnchoredChoices) is { } printed
+            if (LineText.UnconditionalParagraph(lines, text, ReadsModalParagraphs, ReadsAnchoredChoices, ReadsChapters) is { } printed
                 && Read(card, printed) is { } reading)
                 yield return reading;
     }

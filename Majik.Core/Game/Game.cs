@@ -356,7 +356,11 @@ public sealed partial class Game
             TeamsByPlayer = source?.TeamsByPlayer,
             SetUpEnds = source?.SetUpEnds ?? 0,
         };
-        if (source is not null) game.DayNight.RestoreDesignation(source.DayNight.Designation);
+        if (source is not null)
+        {
+            game.DayNight.RestoreDesignation(source.DayNight.Designation);
+            game.CopyLastCombatsFrom(source);
+        }
         // CR 506 — a copy made during a combat is in that combat: the record
         // names cards and players by id, which are the same in the copy.
         if (source?.Combat is { } combat) game.Combat = new Majik.Core.Combat.CombatState(game, combat);

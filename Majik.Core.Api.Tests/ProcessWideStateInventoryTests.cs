@@ -113,6 +113,7 @@ public sealed partial class ProcessWideStateInventoryTests(ITestOutputHelper out
         ["Majik.Core.CardData.SpellTemplates.UnchargedAdditionalCosts.List"] = "Table: printed or rules data",
         ["Majik.Core.CardData.ThreeSeatProofs.Proved"] = "Table: the embedded three-seat table",
         ["Majik.Core.CardData.ThreeSeatProofs.Refusals"] = "Cache: refusals read from the three-seat table",
+        ["Majik.Core.CardText.LineReadingCache._current"] = "Ambient: what one definition generator call has read of its card, per thread",
         ["Majik.Core.Combat.AttackRestrictionRegistryProvider._ambient"] = "Ambient: the running game's store",
         ["Majik.Core.Costs.ManaPaymentResolver.BudgetOverride"] = "Ambient: a search budget for the current flow",
         ["Majik.Core.Costs.ManaPaymentResolver.GroupingOff"] = "Ambient: a test turns source grouping off, to compare both searches",
