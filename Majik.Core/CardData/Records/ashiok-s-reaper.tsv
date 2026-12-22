@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ashiok's Reaper	hash	afe8149399a114aa	
+Ashiok's Reaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Nightmare 3/3
+Ashiok's Reaper	1	family:triggered(watched-event;Whenever an enchantment you control is put into a graveyard from the battlefield^ draw a card.)	Whenever an enchantment you control is put into a graveyard from the battlefield, draw a card.

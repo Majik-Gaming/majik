@@ -1,5 +1,7 @@
 # Stack + graveyard click-to-target surface — design
 
+> **Status (checked 2026-12-22):** engine part implemented (`StackCandidateDto`); the portal part is moot, the portal being deprecated.
+
 Date: 2026-06-16
 Repos: majik.core (engine + wire, stack only) and majik.portal (UI). Cross-repo, contract change, api-first deploy.
 

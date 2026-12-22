@@ -15,7 +15,7 @@ this folder holds rule numbers only.
 ## Level
 
 One row for every number of `rule-numbers.txt`: each rule (`704.5`) and each lettered subrule (`704.5j`), 3183
-in all. The code cites at the letter (of the 1025 rules that engine types cite, 569 are lettered), so the row is the lettered rule; the parent row is the rule's own text. A citation of `704.5` does
+in all. The code cites at the letter (most rules that engine types cite are lettered), so the row is the lettered rule; the parent row is the rule's own text. A citation of `704.5` does
 not credit `704.5j`, and the reverse. A section head (`704.`) is no rule and has no row.
 
 ## Status, derived from the code

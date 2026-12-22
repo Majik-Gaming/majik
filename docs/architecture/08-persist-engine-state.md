@@ -1,5 +1,7 @@
 # PLAN 08 — Persist engine event-log / snapshots for replica rehydration
 
+> **Status (checked 2026-12-22):** abandoned for the server (its persistence and scale-out code was removed in 779e73638, #3042). The engine can replay a game (`GameFacade.FromSnapshot`, `GameFacade.Rehydrate`).
+
 ## Goal
 Make live game state survive a replica restart/crash by durably persisting the canonical ordered event/command stream (and periodic engine snapshots) so a surviving/restarting replica can rehydrate an in-flight `GameFacade` instead of losing the game. Today live state is in-process only; a crash forces the operational "auto-deploy-off" posture (project memory).
 

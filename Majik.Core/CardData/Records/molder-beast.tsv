@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molder Beast	hash	e5ed9475a9f70b97	
+Molder Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 5/3
+Molder Beast	1	family:combat-keyword(trample)	Trample
+Molder Beast	2	family:triggered(watched-event;Whenever an artifact is put into a graveyard from the battlefield^ ~ gets +2/+0 until end of turn.)	Whenever an artifact is put into a graveyard from the battlefield, this creature gets +2/+0 until end of turn.

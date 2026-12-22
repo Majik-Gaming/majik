@@ -2,6 +2,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardData.Sagas;
 using Majik.Core.CardData.Parsing;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -342,6 +343,7 @@ internal static class ConstructedTriggers
                             Report($"no typed Backup trigger for value {value}");
                     }
                     else if (ConstructedKeywordMarkers.IsPlain(name)) Marker(name, value);
+                    else if (name == "Read ahead") ReadAheadAbility();
                     else if (name == "Morph")
                     {
                         Marker(name, value);
@@ -363,6 +365,14 @@ internal static class ConstructedTriggers
                     else Report($"the keyword {name} has no comparison. Add its installation check in " +
                         $"Majik.Core.Api.Tests/DoneRecords/ConstructedTriggers.cs, {nameof(Check)} → {nameof(Keywords)}()");
                 }
+            }
+
+            // CR 702.155a: the face's own read ahead, which the chapter choice on entry reads.
+            void ReadAheadAbility()
+            {
+                // Not consumed: the line's definition comparison matches this same ability.
+                if (abilities.OfType<ReadAhead>().Any()) Count(found.Compared, "read ahead");
+                else Report("no installed read ahead");
             }
 
             // CR 702.21a: the price belongs to the targeting trigger on the printed face.

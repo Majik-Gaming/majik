@@ -30,7 +30,7 @@ public class CopiedDefinitionCardsGuardTests
         [CardType.Creature, CardType.Artifact, CardType.Enchantment, CardType.Land, CardType.Planeswalker];
 
     [Fact]
-    public void EveryFrameOfEveryDefinitionCard_IsOnItsTokenCopy_AndOnAPermanentThatBecomesItsCopy()
+    public async Task EveryFrameOfEveryDefinitionCard_IsOnItsTokenCopy_AndOnAPermanentThatBecomesItsCopy()
     {
         var names = NamedCardFactory.GeneratedDefinitionNames
             .Where(n => PermanentTypes.Contains(NamedCardFactory.DefinitionOf(n)!.Faces[0].Printed.Types[0]))
@@ -56,7 +56,13 @@ public class CopiedDefinitionCardsGuardTests
                 // CR 303.4f, 707.2: a new Aura token needs its own legal host as it enters.
                 var entry = aura ? AuraEntry.AttachedTo(game.Place(game.Alice, "Grizzly Bears")) : null;
                 var before = game.Services.Replacements.Count;
-                var token = TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry).Single();
+                // CR 702.155a, 614.12: a read-ahead Saga asks for its chapter on an awaited entry only.
+                var asks = face.Abilities.OfType<ReadAheadDef>().Any();
+                if (asks) game.Script(game.Alice).QueueMode(0);
+                var token = (asks
+                    ? await TokenFactory.CreateCopiesAsync(source, game.Alice,
+                        new ResolutionContext(game.Alice, null, game.Context(game.Alice), []), 1, game.Services.Zones, except, auraEntry: entry)
+                    : TokenFactory.CreateCopies(source, game.Alice, 1, game.Services.Zones, except, auraEntry: entry)).Single();
                 problems.AddRange(FrameExpectations.CopyProblems($"{name}, token copy", face, token, game.Services.Replacements.Count - before, DefinitionCases.All, reached));
                 ObserveStatics($"{name}, token copy", statics, token);
                 if (except is not null)

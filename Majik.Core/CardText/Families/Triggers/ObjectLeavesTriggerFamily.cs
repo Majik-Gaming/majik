@@ -1,16 +1,21 @@
+using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "Whenever [this creature or] [a|an|another] [permanent] [you control] dies" (CR 700.4, 603.10a). The permanent is read by
-/// <see cref="PermanentPhrase"/>, with the words a departing permanent is asked (its counters and toughness); this family reads
-/// only the source named beside it and "dies". "One or more", "is put into a graveyard" and "leaves the battlefield" are not
-/// read.
+/// "Whenever [this creature or] [a|an|another] [permanent] [you control] [dies | is put into a graveyard from the battlefield |
+/// leaves the battlefield]", "Whenever one or more [other] [permanents] [you control] [die | ...]" and "When[ever]
+/// [enchanted|equipped] creature [dies | leaves the battlefield]" (CR 700.4, 603.6c, 603.10a, 603.2c). The permanent is read by
+/// <see cref="PermanentPhrase"/>, with the words a departing permanent is asked (its counters and toughness), and the host by
+/// the family of <see cref="Affected.AttachedHost"/>; this family reads only what is around them. "Your graveyard" asks the
+/// card's owner, which the record does not carry, and is not read.
 /// </summary>
 public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLeaves>
 {
     private const string Whenever = "Whenever ";
+    private const string When = "When ";
     private const string OrAnother = " or another ";
 
     public string Id => "trigger.object-leaves";
@@ -19,16 +24,46 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
 
     public Type NodeType => typeof(TriggerDef.ObjectLeaves);
 
-    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 603.1", "CR 603.2", "CR 603.6c", "CR 603.10a", "CR 700.4",
-        "CR 109.5", "CR 102.3", "CR 201.5");
+    public FamilyInfo Info { get; } = TriggerPhrases.Info("CR 603.1", "CR 603.2", "CR 603.2c", "CR 603.6c", "CR 603.10a",
+        "CR 700.4", "CR 109.5", "CR 102.3", "CR 201.5", "CR 303.4", "CR 301.5");
 
     public TriggerDef.ObjectLeaves? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        if (!text.StartsWith(Whenever, StringComparison.Ordinal) || !text.EndsWith(ObjectLeavesWords.Dies, StringComparison.Ordinal)
-            || text.Length <= Whenever.Length + ObjectLeavesWords.Dies.Length) return null;
-        var subject = text[Whenever.Length..^ObjectLeavesWords.Dies.Length];
+        var saysWhen = text.StartsWith(When, StringComparison.Ordinal);
+        if (!saysWhen && !text.StartsWith(Whenever, StringComparison.Ordinal)) return null;
+        var rest = text[(saysWhen ? When.Length : Whenever.Length)..];
 
+        var plural = rest.StartsWith(ObjectLeavesWords.OneOrMore, StringComparison.Ordinal);
+        if (plural) rest = rest[ObjectLeavesWords.OneOrMore.Length..];
+        foreach (var to in Enum.GetValues<DepartureEvent>())
+        {
+            var verb = ObjectLeavesWords.Verb(to, plural);
+            if (!rest.EndsWith(verb, StringComparison.Ordinal) || rest.Length <= verb.Length) continue;
+            var subject = rest[..^verb.Length];
+            if (ObjectLeavesWords.AttachmentOf(subject) is not null)
+                return !plural && grammar.Read<Affected.AttachedHost>(NodeKind.Filter, new Phrase(subject, phrase.Card)) is { } host
+                    ? new TriggerDef.ObjectLeaves(TriggerPlayer.APlayer, ObjectFilter.Is(CardType.Creature), to)
+                        { Host = host, SaysWhen = saysWhen }
+                    : null;
+            if (saysWhen) return null;
+            return plural ? ReadGroup(subject, to, phrase) : ReadOne(subject, to, phrase);
+        }
+
+        return null;
+    }
+
+    private static TriggerDef.ObjectLeaves? ReadGroup(string subject, DepartureEvent to, Phrase phrase)
+    {
+        var another = subject.StartsWith(ObjectLeavesWords.Other, StringComparison.Ordinal);
+        if (another) subject = subject[ObjectLeavesWords.Other.Length..];
+        return PermanentPhrase.Read(subject, phrase.Card, plural: true, departure: true) is { } read
+            ? new TriggerDef.ObjectLeaves(read.Whose, read.What, to, another, OneOrMore: true)
+            : null;
+    }
+
+    private static TriggerDef.ObjectLeaves? ReadOne(string subject, DepartureEvent to, Phrase phrase)
+    {
         string? self = null;
         if (subject.IndexOf(OrAnother, StringComparison.Ordinal) is var join and > 0)
         {
@@ -39,26 +74,55 @@ public sealed class ObjectLeavesTriggerFamily : INodeFamily<TriggerDef.ObjectLea
 
         if (PermanentPhrase.Read(subject, phrase.Card, departure: true) is not { } read) return null;
         if (self is not null && !read.Another) return null;
-        return new TriggerDef.ObjectLeaves(read.Whose, read.What, DepartureEvent.Dies, read.Another, OrSelf: self is not null,
+        return new TriggerDef.ObjectLeaves(read.Whose, read.What, to, read.Another, OrSelf: self is not null,
             PrintedReference: self);
     }
 
     public string Render(TriggerDef.ObjectLeaves node, IRenderer renderer) =>
-        Whenever + (ObjectLeavesWords.Of(node) ?? throw new InvalidOperationException($"{Id} does not write {node}."));
+        (node.SaysWhen ? When : Whenever)
+        + (ObjectLeavesWords.Of(node) ?? throw new InvalidOperationException($"{Id} does not write {node}."));
 }
 
-/// <summary>The words of an <see cref="TriggerDef.ObjectLeaves"/> after "Whenever".</summary>
+/// <summary>The words of an <see cref="TriggerDef.ObjectLeaves"/> after "When" or "Whenever".</summary>
 internal static class ObjectLeavesWords
 {
-    internal const string Dies = " dies";
+    internal const string OneOrMore = "one or more ";
+    internal const string Other = "other ";
+    private const string EnchantedCreature = "enchanted creature";
+    private const string EquippedCreature = "equipped creature";
 
-    /// <summary>"a creature you control dies", "this creature or another creature dies"; null when the record is not words a
-    /// line can say.</summary>
+    internal static string Verb(DepartureEvent to, bool plural) => to switch
+    {
+        DepartureEvent.Dies => plural ? " die" : " dies",
+        DepartureEvent.PutIntoGraveyard => (plural ? " are" : " is") + " put into a graveyard from the battlefield",
+        _ => plural ? " leave the battlefield" : " leaves the battlefield",
+    };
+
+    internal static Attachment? AttachmentOf(string subject) => subject switch
+    {
+        EnchantedCreature => Attachment.Enchanted,
+        EquippedCreature => Attachment.Equipped,
+        _ => null,
+    };
+
+    /// <summary>"a creature you control dies", "one or more other creatures die", "enchanted creature leaves the battlefield";
+    /// null when the record is not words a line can say.</summary>
     internal static string? Of(TriggerDef.ObjectLeaves trigger)
     {
-        if (trigger.To != DepartureEvent.Dies || trigger.OneOrMore) return null;
-        var noun = PermanentPhrase.Print(new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another), departure: true);
+        var verb = Verb(trigger.To, trigger.OneOrMore);
+        if (trigger.Host is { } host)
+            return trigger is { Whose: TriggerPlayer.APlayer, Another: false, OrSelf: false, OneOrMore: false,
+                    PrintedReference: null, What: ObjectFilter.HasCardType { Type: CardType.Creature } }
+                ? (host.Attachment == Attachment.Enchanted ? EnchantedCreature : EquippedCreature) + verb
+                : null;
+        if (trigger.SaysWhen) return null;
+        var noun = PermanentPhrase.Print(
+            new PermanentPhrase(trigger.What, trigger.Whose, trigger.Another && !trigger.OneOrMore), trigger.OneOrMore,
+            departure: true);
         if (noun is null) return null;
+        if (trigger.OneOrMore)
+            return trigger.OrSelf || trigger.PrintedReference is not null ? null
+                : OneOrMore + (trigger.Another ? Other : "") + noun + verb;
         if (trigger.OrSelf)
         {
             if (!trigger.Another || trigger.PrintedReference is null) return null;
@@ -66,6 +130,6 @@ internal static class ObjectLeavesWords
         }
         else if (trigger.PrintedReference is not null) return null;
 
-        return noun + Dies;
+        return noun + verb;
     }
 }

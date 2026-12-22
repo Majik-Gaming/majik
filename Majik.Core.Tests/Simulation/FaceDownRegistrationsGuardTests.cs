@@ -118,6 +118,7 @@ public sealed partial class FaceDownRegistrationsGuardTests(ITestOutputHelper ou
         game.Script(game.Alice).QueueFromPile((ICard?)null); // decline optional copy
         // CR 702.136a. Take the counter when isolating printed registrations from an entry-created haste effect.
         game.Script(game.Alice).QueueYesNo(permanent.HasRiotMarker);
+        game.AnswerReadAhead(game.Alice, permanent);
         await game.EnterAsync(game.Alice, permanent);
         // Some Auras require another kind of host. Exercise their actual battlefield
         // entries even when the generic Bear was not a legal choice on the move.

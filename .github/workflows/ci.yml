@@ -140,6 +140,11 @@ jobs:
         # it still knows every generated table and generator test.
         run: tools/pr-refresh.tests.sh
 
+      - name: Remote test client
+        if: matrix.leg == 'other'
+        # tools/test-remote.sh against a throwaway repository and a stand-in gh.
+        run: tools/test-remote.tests.sh
+
       - name: Codemod harness self-test
         if: matrix.leg == 'other'
         # #5367: scripts/codemod, every rewrite over its fixtures (before, after,
@@ -154,6 +159,14 @@ jobs:
         # check fails on a planted analyzer error. Small projects of its own.
         run: tools/full-check.tests.sh
 
+      - name: Document links and paths
+        if: matrix.leg == 'other'
+        # Every relative link and anchor in a tracked .md, and the repository
+        # paths the current documents name (scripts/check-doc-links.py).
+        run: |
+          python3 scripts/check-doc-links.py --self-test
+          python3 scripts/check-doc-links.py
+
       - name: Test shard layout
         # #5261 — scripts/ci-shards.json against the test sources and this file.
         # #6171 — tools/covering-tests.tsv against the test sources, its bounds and the
@@ -165,6 +178,7 @@ jobs:
           python3 scripts/ci-slow-legs.py --self-test
           python3 scripts/ci-rules-map.py --self-test
           python3 scripts/covering-tests.py --self-test
+          python3 scripts/remote-tests.py --self-test
 
       - name: Catalog publication and status page fixtures
         if: matrix.leg == 'other'

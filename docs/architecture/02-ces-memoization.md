@@ -1,5 +1,7 @@
 # PLAN 02 — Memoize `ContinuousEffectsService.Compute` (performance)
 
+> **Status (checked 2026-12-22):** implemented (the generation-keyed cache in `ContinuousEffectsService`). The text below is the 2026-05-30 plan.
+
 ## Goal
 Eliminate redundant full layer-system recomputation in `ContinuousEffectsService.Compute`. Every `Creature.Power`/`Creature.Toughness` read runs the whole CR 613 pipeline (`ComputeStrippedSet`, `SyncAbilityGrants`, two LINQ `.Where().ToList()`, `GroupBy`/`OrderBy`, O(n²) `TopoSortByDependencies` per layer) from scratch — even with zero effects registered. Combat, the SBA fixed-point loop, and snapshotting multiply it. Deliver a zero-effect fast path and a generation-counter cache, without ever returning stale characteristics.
 

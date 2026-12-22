@@ -19,6 +19,9 @@ public abstract record FrameDef : AbilityDef, IDefinitionData
     // Where the reader found this frame. Only the objects it registers can account for those words.
     internal FaceParagraph? SourceParagraph { get; init; }
 
+    /// <summary>The C# of this ability in a generated Class definition; null for a record with no spelling there.</summary>
+    internal virtual string? SourceIn(CardText.DefinitionSourceWriter writer) => null;
+
     /// <summary>Make the runtime ability on the card being built.</summary>
     internal abstract void Materialize(FrameBuildContext context);
 

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grothama, All-Devouring	hash	676179249f88906a	
+Grothama, All-Devouring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Wurm 10/8
+Grothama, All-Devouring	1	GrothamaInAGameTests.AttackersFightItToDeathAndTheirControllerDrawsByTheDamage, GrothamaInAGameTests.TheAttackersControllerIsAskedAndTheCreaturesFight, family:static-grant(Other creatures;;;Whenever this creature attacks%2C you may have it fight Grothama%2C All-Devouring.)	Other creatures have "Whenever this creature attacks, you may have it fight Grothama, All-Devouring."
+Grothama, All-Devouring	2	GrothamaInAGameTests.AttackersFightItToDeathAndTheirControllerDrawsByTheDamage, family:triggered(leaves-damage-draw;When ~ leaves the battlefield^ each player draws cards equal to the amount of damage dealt to ~ this turn by sources they controlled.)	When Grothama leaves the battlefield, each player draws cards equal to the amount of damage dealt to Grothama this turn by sources they controlled.

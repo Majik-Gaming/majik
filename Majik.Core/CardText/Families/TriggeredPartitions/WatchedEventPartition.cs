@@ -19,9 +19,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
 
     internal override string Id => Name;
 
-    /// <summary>The trigger rows: single deaths (CR 700.4).</summary>
-    internal static bool Watches(TriggerDef trigger) =>
-        trigger is TriggerDef.ObjectLeaves { To: DepartureEvent.Dies, OneOrMore: false };
+    /// <summary>The trigger rows: the departures, one by one or together (CR 603.6c, 603.2c, 700.4).</summary>
+    internal static bool Watches(TriggerDef trigger) => trigger is TriggerDef.ObjectLeaves;
 
     internal override bool Owns(TriggeredAbilityDef frame) =>
         Watches(frame.When) && frame.Effect is EffectDef.Draw or EffectDef.GainLife or EffectDef.PutCounters

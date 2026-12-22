@@ -33,6 +33,14 @@ public sealed record ClassLevelDef : FrameDef
 
     internal override IEnumerable<LinkDef> Reads => Abilities.SelectMany(ability => ability.Reads);
 
+    internal override string? SourceIn(CardText.DefinitionSourceWriter writer)
+    {
+        var under = Abilities.Select(ability => ability.SourceIn(writer)).ToList();
+        return under.Any(source => source is null) ? null
+            : $"new ClassLevelDef({CardText.DefinitionLiterals.Number(Level)}, new CostDef.Mana({CardText.DefinitionLiterals.Literal(Cost.Cost)}), "
+                + $"Seq.Of<FrameDef>({string.Join(", ", under)}))";
+    }
+
     internal override void Materialize(FrameBuildContext context)
     {
         if (context.Card is not Permanent card)

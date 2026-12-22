@@ -108,35 +108,6 @@ public abstract partial record TriggerDef : IDefinitionData
                 && ReferenceEquals(damage.Recipient, bearer) && damage.RecipientObject == bearer.Ref);
     }
 
-    /// <summary>"Whenever a creature you control leaves the battlefield" (CR 603.6c, 603.10a).</summary>
-    public sealed record ControlledCreatureLeaves : TriggerDef
-    {
-        internal override string Words => "a creature you control leaves the battlefield";
-        internal override Referent Referent => Referent.TriggeringPermanent;
-
-        internal override ITriggerCondition Bind(ICard source, Player builtFor) => ControlledCreatureDeparture.Instance;
-    }
-
-    private sealed class ControlledCreatureDeparture : ICopiableRulesTrigger
-    {
-        internal static readonly ControlledCreatureDeparture Instance = new();
-        public Type EventType => typeof(CardMovedEvent);
-        ZoneTriggerTiming ITriggerCondition.ZoneTiming => ZoneTriggerTiming.LookBack;
-        ZoneTriggerTiming ITriggerCondition.TimingFor(GameEvent occurrence) =>
-            occurrence is CardMovedEvent { LeavesBattlefield: true } ? ZoneTriggerTiming.LookBack : ZoneTriggerTiming.Inapplicable;
-
-        public bool Matches(GameEvent occurrence, ITriggeredAbility ability)
-        {
-            if (occurrence is not CardMovedEvent { LeavesBattlefield: true, LkiController: { } controller } move
-                || ability is not TriggeredAbility firing || !ReferenceEquals(firing.ControllerNow(), controller)
-                || !move.LkiHasType(CardType.Creature) || move.DepartedCard is not Permanent permanent
-                || move.DepartingObject is not { } departed) return false;
-
-            firing.SetTriggeringObject(permanent, departed);
-            return true;
-        }
-    }
-
     /// <summary>"When this creature becomes monstrous" (CR 603.1, 701.37).</summary>
     public sealed record BecomesMonstrousSelf : TriggerDef
     {
@@ -622,11 +593,9 @@ public sealed record TriggeredAbilityDef : FrameDef
 
     internal bool CanOfferOptionalDraw => Effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0;
 
-    internal EffectDef.FightTriggeringPermanent? OptionalEntryFight => this is
-        {
-            Optional: true, When: TriggerDef.ObjectEnters { OneOrMore: false }, Effect: EffectDef.FightTriggeringPermanent fight,
-            Targets: [var target],
-        } && target == TargetSpec.CreaturePermanentYouDontControl ? fight : null;
+    /// <summary>"You may have it fight ...": an optional fight whose two fighters the effect names (CR 603.5, 701.14).</summary>
+    internal INamedFight? OptionalFight =>
+        Optional && Effect is INamedFight fight && fight.OfferedBy(this) ? fight : null;
 
     internal EffectDef.BecomeCopyOfTriggeringPermanent? OptionalEntryCopy => this is
         {
@@ -643,6 +612,24 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal static TriggeredAbilityDef SelfPump(TriggerDef when, int power, int toughness) => new(when,
         new EffectDef.ModifyPt(new Affected.ThisObject(), new QuantityDef.Fixed(power),
             new QuantityDef.Fixed(toughness), DurationDef.UntilEndOfTurn));
+
+    // A Class section's cast and enter triggers (CR 716.3). A record with anything more than these words has no spelling.
+    internal override string? SourceIn(CardText.DefinitionSourceWriter writer)
+    {
+        var trigger = When switch
+        {
+            TriggerDef.EntersSelf { PrintedReference: { } self } => $"new TriggerDef.EntersSelf({writer.Self(self)})",
+            TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null } =>
+                writer.Using("Majik.Core.Definitions", "new TriggerDef.SpellCast(TriggerPlayer.You, null)"),
+            _ => null,
+        };
+        var condition = If is null ? "" : writer.Condition(If) is { } spelled ? $" {{ If = {spelled} }}" : null;
+        return trigger is not null && condition is not null && Targets.Count == 0
+            && this with { SourceParagraph = null } == new TriggeredAbilityDef(When, Effect) { If = If }
+            && Effect.SourceIn(writer) is { } effect
+            ? $"new TriggeredAbilityDef({trigger}, {effect}){condition}"
+            : null;
+    }
 
     internal override void Materialize(FrameBuildContext context)
     {
@@ -682,8 +669,8 @@ public sealed record TriggeredAbilityDef : FrameDef
                 prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: put a +1/+1 counter on this creature?", put.Intent);
             else if (CanOfferOptionalDraw)
                 prompt = restoredPrompt ?? CardData.OptionalTriggerBinder.PromptForEffect(card.Name, "draw a card");
-            else if (OptionalEntryFight is not null)
-                prompt = restoredPrompt ?? new OptionalTriggerPrompt("Have the entering creature fight its target?", Cards.BotIntent.Removal);
+            else if (OptionalFight is { } fight)
+                prompt = restoredPrompt ?? new OptionalTriggerPrompt(fight.Question, Cards.BotIntent.Removal);
             else if (OptionalEntryCopy is { } copy)
                 prompt = restoredPrompt
                     ?? new OptionalTriggerPrompt($"Have {card.Name} become a copy of that permanent?", copy.Intent);

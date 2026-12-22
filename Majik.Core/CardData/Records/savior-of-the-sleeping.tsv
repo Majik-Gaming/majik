@@ -1,0 +1,5 @@
+card	line	proved by	text
+Savior of the Sleeping	hash	3e82949187dad280	
+Savior of the Sleeping	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/3
+Savior of the Sleeping	1	family:combat-keyword(vigilance)	Vigilance
+Savior of the Sleeping	2	family:triggered(watched-event;Whenever an enchantment you control is put into a graveyard from the battlefield^ put a +1/+1 counter on ~.)	Whenever an enchantment you control is put into a graveyard from the battlefield, put a +1/+1 counter on this creature.

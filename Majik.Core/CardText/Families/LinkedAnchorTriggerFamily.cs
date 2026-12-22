@@ -59,7 +59,8 @@ public sealed class LinkedAnchorTriggerFamily : WholeLineFamily, IAbilitySourceW
 
     private static readonly LinkedAnchorTriggersDef Frame = new(
         EntryAnchor.Khans, new TriggeredAbilityDef(new TriggerDef.YourStep(StepStateType.Upkeep), new EffectDef.ExileTopForPlay(1)),
-        EntryAnchor.Dragons, new TriggeredAbilityDef(new TriggerDef.ControlledCreatureLeaves(),
+        EntryAnchor.Dragons, new TriggeredAbilityDef(
+            new TriggerDef.ObjectLeaves(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature), DepartureEvent.Leaves),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(1)) { PrintedSource = Enchantment },
             Seq.Of(TargetSpec.AnyTarget())));
 
@@ -94,9 +95,10 @@ public sealed class LinkedAnchorTriggerFamily : WholeLineFamily, IAbilitySourceW
         var source = writer.Self(Enchantment);
         return AbilitySourceCall.Needing(
             $"WithAbility(new LinkedAnchorTriggersDef(EntryAnchor.Khans, {first},\n" +
-            "            EntryAnchor.Dragons, new TriggeredAbilityDef(new TriggerDef.ControlledCreatureLeaves(),\n" +
+            "            EntryAnchor.Dragons, new TriggeredAbilityDef(new TriggerDef.ObjectLeaves(TriggerPlayer.You,\n" +
+            "                ObjectFilter.Is(CardType.Creature), DepartureEvent.Leaves),\n" +
             $"                new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(1)) {{ PrintedSource = {source} }},\n" +
             "                Seq.Of(TargetSpec.AnyTarget()))))",
-            [.. writer.Namespaces, "Majik.Core.Targeting"]);
+            [.. writer.Namespaces, "Majik.Core.Cards.Types", "Majik.Core.Targeting"]);
     }
 }

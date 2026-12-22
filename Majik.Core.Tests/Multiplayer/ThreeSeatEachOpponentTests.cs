@@ -1025,4 +1025,29 @@ public class ThreeSeatEachOpponentTests
         life.Where(e => e.Player == Alice).Select(e => e.NewLife - e.PreviousLife).Should().Equal([1]);
         survivors.Zone.Should().Be(ZoneType.Battlefield);
     }
+
+    [Fact]
+    [ThreeSeatProof("Alchemist's Talent", 5, Each)]
+    public async Task AlchemistsTalent_ASpellPaidWithTreasureManaDamagesBothOpponents()
+    {
+        var talent = (Permanent)await _game.EnterAsync(Alice, "Alchemist's Talent");
+        await _game.ResolveAsync();
+        foreach (var (bar, mana) in new[] { ("{1}{R}: Level 2", "1R"), ("{4}{R}: Level 3", "4R") })
+        {
+            _game.SetTurn(Alice);
+            _game.AddMana(Alice, mana);
+            (await _game.ActivateAsync(Alice, talent.Abilities.OfType<ActivatedAbility>().Single(a => a.Label == bar)))
+                .Should().BeTrue();
+            await _game.ResolveAsync();
+        }
+        var treasure = (Permanent)Majik.Core.Tokens.TokenFactory.CreateTreasure(Alice, _game.Services.Zones);
+        var mana2 = treasure.Abilities.OfType<IManaAbility>().First(a => a.ManaGenerated.Green == 2);
+        (await _game.ActAsync(Alice, new PriorityAction.ActivateManaAbility(treasure, mana2))).Should().BeTrue();
+
+        (await _game.CastAsync(Alice, _game.Place(Alice, "Grizzly Bears", ZoneType.Hand))).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(18, "the spell's mana value is 2");
+        Alice.LifeTotal.Should().Be(20);
+    }
 }
