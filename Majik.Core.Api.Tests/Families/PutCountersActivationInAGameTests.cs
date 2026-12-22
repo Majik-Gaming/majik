@@ -90,6 +90,8 @@ public sealed class PutCountersActivationInAGameTests
 
         var targets = put.Who is Affected.Target ? new object[] { mine } : [];
         (await game.ActivateAsync(game.Alice, Ability(source, frame), targets)).Should().BeTrue();
+        CostsArePaid(game, source, frame, sacrificed);
+        placements.Should().BeEmpty("the counters wait for the ability to resolve");
         await game.ResolveAsync();
 
         var recipients = put.Who switch
@@ -111,6 +113,26 @@ public sealed class PutCountersActivationInAGameTests
         }
 
         placements.Should().HaveCount(rule == Rule.Prohibited ? 0 : recipients.Length, "each permanent gets one placement");
+    }
+
+    // CR 601.2h, 602.2b: every cost is paid by the time the ability is on the stack, before anyone can answer.
+    private static void CostsArePaid(TestGame game, Permanent source, ActivatedAbilityDef frame, Permanent? sacrificed)
+    {
+        game.Services.Stack.IsEmpty.Should().BeFalse();
+        foreach (var cost in frame.Costs)
+            switch (cost)
+            {
+                case CostDef.TapSelf when source.Zone == ZoneType.Battlefield: source.IsTapped.Should().BeTrue(); break;
+                case CostDef.SacrificeSelf: source.Zone.Should().Be(ZoneType.Graveyard); break;
+                case CostDef.Sacrifice: sacrificed!.Zone.Should().Be(ZoneType.Graveyard); break;
+                case CostDef.Discard: game.Alice.Zones.Hand.Count.Should().Be(0); break;
+                case CostDef.TapPermanents tap:
+                    game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsTapped).Should().Be(tap.Count);
+                    break;
+                case CostDef.Mana mana:
+                    game.Alice.ManaPool.Total.Should().Be(36 - Majik.Core.ValueObjects.ManaCost.Parse(mana.Cost).TotalValue);
+                    break;
+            }
     }
 
     // "Each other ..." leaves the source out, and a group asked for something the source has not got does too.

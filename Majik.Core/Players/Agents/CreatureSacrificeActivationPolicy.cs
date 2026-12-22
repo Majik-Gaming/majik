@@ -55,13 +55,20 @@ public static class CreatureSacrificeActivationPolicy
         new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The cost of <paramref name="ability"/> that sacrifices a
-    /// creature <paramref name="self"/> chooses, or null.</summary>
+    /// creature <paramref name="self"/> chooses, or null. For +1/+1 counters it is any permanent the player chooses:
+    /// a creature beside an artifact that also pays ("another creature or artifact"), a planeswalker or a land is
+    /// weighed by the same measure.</summary>
     public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self) =>
         ability.Costs.OfType<ISacrificeChoiceCost>()
             .FirstOrDefault(c => c.EligiblePermanents(self) is { Count: > 0 } eligible
                 // With fewer than the cost asks for, nothing can be given up.
                 && eligible.Count >= c.SacrificeCount
-                && eligible.All(p => p.IsEffectivelyCreature()));
+                && (CounterPlacement(ability) is not null || eligible.All(p => p.IsEffectivelyCreature())));
+
+    /// <summary>The +1/+1 counters the ability's definition puts, or null.</summary>
+    private static EffectDef.PutCounters? CounterPlacement(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PutCounters put } }
+            && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
     /// <summary>The creature the bot would sacrifice: the one its sacrifice
     /// choice puts first.</summary>
@@ -124,8 +131,7 @@ public static class CreatureSacrificeActivationPolicy
             return PointsPerCard * (draws - discards);
         }
 
-        if (concrete.Definition is ActivatedAbilityDef { Effect: EffectDef.PutCounters put }
-            && put.Counter == CounterType.PlusOnePlusOne
+        if (CounterPlacement(ability) is { } put
             && Recipients(put.Who, ability.Source, self, fodder) is { } recipients)
             return CounterBonus * put.Count * recipients;
 

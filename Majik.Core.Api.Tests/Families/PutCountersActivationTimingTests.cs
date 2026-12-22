@@ -74,6 +74,56 @@ public sealed class PutCountersActivationTimingTests
         Counters(victim).Should().Be(1);
     }
 
+    // CR 701.21a, 400.7: "a creature" may be the source, which then is not there to take its counter.
+    [Fact]
+    public async Task ASourceSacrificedToItsOwnCost_GivesNobodyACounter()
+    {
+        using var game = NewGame();
+        var thrinax = Put(game, game.Alice, "Scarland Thrinax");
+        var bear = Put(game, game.Alice, "Grizzly Bears");
+        game.Script(game.Alice).QueueChoice(legal => [legal.Single(candidate => ReferenceEquals(candidate, thrinax))]);
+        (await game.ActivateAsync(game.Alice, Only(thrinax))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        thrinax.Zone.Should().Be(ZoneType.Graveyard);
+        new[] { thrinax, bear }.Select(Counters).Should().Equal(0, 0);
+    }
+
+    // CR 302.6: a creature's {T} waits for a turn under its controller; tapping others for a cost without {T} does not.
+    [Fact]
+    [ExpectsContainedFault]
+    public async Task ASummoningSickCreature_CannotPayTheTapSymbol_ButCanPayATapCostWithoutIt()
+    {
+        using var game = NewGame();
+        var phil = Put(game, game.Alice, Group);
+        var gemguard = Put(game, game.Alice, "Adaptive Gemguard");
+        phil.HasSummoningSickness = gemguard.HasSummoningSickness = true;
+
+        (await game.ActivateAsync(game.Alice, Only(phil))).Should().BeFalse();
+        (await game.ActivateAsync(game.Alice, Only(gemguard))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Counters(gemguard).Should().Be(1);
+        new[] { phil, gemguard }.Should().OnlyContain(permanent => permanent.IsTapped);
+    }
+
+    // CR 603.10a: the creature the cost sacrifices had its counter as it died, so the Shadowcat draws.
+    [Fact]
+    public async Task ShadowcatsOwnCost_TriggersItsDraw()
+    {
+        using var game = NewGame();
+        var cat = Put(game, game.Alice, "Skyclave Shadowcat");
+        var bear = Put(game, game.Alice, "Grizzly Bears");
+        using (game.Game.EnterScope()) bear.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        game.AddMana(game.Alice, "BB");
+        var hand = game.Alice.Zones.Hand.Count;
+        (await game.ActivateAsync(game.Alice, Only(cat))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        Counters(cat).Should().Be(1);
+        game.Alice.Zones.Hand.Count.Should().Be(hand + 1);
+    }
+
     // CR 115.1c: "another" does not offer the source.
     [Fact]
     [ExpectsContainedFault]
@@ -257,7 +307,7 @@ public sealed class PutCountersActivationTimingTests
     }
 
     // A fork taken with the ability on the stack resolves it for itself and leaves the game alone.
-    [Fact(Skip = "Blocked by https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=337494299")]
+    [Fact(Skip = "Blocked by https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=348858218")]
     public async Task AForkWithTheAbilityOnTheStack_GivesTheSameCounters()
     {
         using var game = NewGame(3);
