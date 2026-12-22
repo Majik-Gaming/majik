@@ -14,5 +14,5 @@ public static partial class YevaNaturesHerald
         .WithSupertype(CardSupertype.Legendary)
         .WithSubtypes(CardSubtype.Elf, CardSubtype.Shaman)
         .WithKeyword("Flash")
-        .WithAbility(new StaticCreatureFlashPermissionDef(ManaColor.Green));
+        .WithAbility(new StaticFlashPermissionDef(new CostSpellFilter.Both(new CostSpellFilter.Color(ManaColor.Green), new CostSpellFilter.Type(CardType.Creature))));
 }

@@ -84,8 +84,10 @@ internal static class FlashGame
     internal static async Task Plays(string name, Variant variant, bool omitLine = false)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        row.ManaCost.Should().NotBeNullOrEmpty();
-        var mana = KeywordLines.Mana(row.ManaCost);
+        // CR 715.4, 720.4: an adventurer card cast as itself has its front's cost.
+        var cost = FaceCast.Front(row).ManaCost;
+        cost.Should().NotBeNullOrEmpty();
+        var mana = KeywordLines.Mana(cost);
 
         // The control is offered at sorcery timing, and both are, with the mana for each in the pool.
         await Offered(name, row, variant, Moment.SorceryTiming, omitLine: false, flashed: false);
@@ -94,7 +96,7 @@ internal static class FlashGame
             await Offered(name, row, variant, moment, omitLine, flashed: true);
             await Cast(name, row, variant, moment, mana, omitLine);
             if (KeywordLines.OneShort(mana) is { } less) await Refused(name, row, variant, moment, less, "one short");
-            if (WrongColor(row.ManaCost!, mana) is { } wrong) await Refused(name, row, variant, moment, wrong, "of the wrong color");
+            if (WrongColor(cost!, mana) is { } wrong) await Refused(name, row, variant, moment, wrong, "of the wrong color");
         }
     }
 
@@ -147,7 +149,7 @@ internal static class FlashGame
         var card = Place(game, table, name, omitLine);
         var control = Place(game, table, Control, omitLine: false);
         Targets(game, table, row);
-        var mana = KeywordLines.Mana(row.ManaCost);
+        var mana = KeywordLines.Mana(FaceCast.Front(row).ManaCost);
         KeywordLines.Give(game, table.You, mana);
         game.AddMana(table.You, "1G");
         var offered = KeywordLines.Offer(game, table.You).CastableCardIds;
@@ -172,7 +174,7 @@ internal static class FlashGame
         (await CastIt(game, table, card, Targets(game, table, row))).Should().BeTrue(
             $"{name} has flash: it is cast {Describe(moment)} (CR 702.8a; {CardImplementation.RefusalOf(card)?.Reason})");
         card.Zone.Should().Be(ZoneType.Stack);
-        table.You.ManaPool.IsEmpty.Should().BeTrue($"{row.ManaCost} is paid");
+        table.You.ManaPool.IsEmpty.Should().BeTrue($"{FaceCast.Front(row).ManaCost} is paid");
         game.Services.Stack.GetAll().Should().HaveCount(stack + 1);
         var spell = game.Services.Stack.GetAll().OfType<ISpell>().Should().ContainSingle(s => ReferenceEquals(s.Card, card)).Subject;
         spell.Controller.Should().Be(table.You);

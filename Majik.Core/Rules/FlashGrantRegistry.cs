@@ -100,25 +100,6 @@ public static class FlashGrantRegistry
     }
 
     /// <summary>
-    /// CR 117.1, 611.3a, 708.2a — "<paramref name="source"/>'s controller ... have flash" as a
-    /// static ability of <paramref name="source"/>: the grant is in force while it is on the
-    /// battlefield face up, and the card owns that lifetime
-    /// (<see cref="Majik.Core.Cards.BattlefieldRegistrations"/>), so the store holds nothing
-    /// while it is anywhere else.
-    /// </summary>
-    internal static void WhileOnBattlefield(Majik.Core.Cards.Card source, Func<ICard, bool> predicate)
-    {
-        ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(predicate);
-        source.AddBattlefieldRegistration(() =>
-        {
-            var token = new object();
-            AddGrant(token, card => ReferenceEquals(card.Owner, source.Controller) && predicate(card));
-            return () => RemoveGrant(token);
-        });
-    }
-
-    /// <summary>
     /// Remove the flash-grant registered under <paramref name="token"/>.
     /// Used when a source permanent leaves the battlefield. Idempotent
     /// (no-op if the token isn't registered).
