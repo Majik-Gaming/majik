@@ -20,5 +20,16 @@ internal sealed class EffectDefMayPutFromHandCase : RecordCase<EffectDef.MayPutF
         new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), QuantityDef.Of(0)),
         new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())
             { StampsEntry = true },
+        new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())
+            { MaximumCount = QuantityDef.Of(2) },
     ];
+}
+
+internal sealed class EffectDefRevealCreaturesToBattlefieldThenShuffleCase
+    : RecordCase<EffectDef.RevealCreaturesToBattlefieldThenShuffle>
+{
+    protected override EffectDef.RevealCreaturesToBattlefieldThenShuffle Make() => new(new QuantityDef.VotesFor("wild"));
+
+    internal override IEnumerable<object> Different() =>
+        [new EffectDef.RevealCreaturesToBattlefieldThenShuffle(QuantityDef.Of(1))];
 }

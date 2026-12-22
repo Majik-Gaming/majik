@@ -31,14 +31,26 @@ public abstract partial record EffectDef
         /// (CR 508.4a). The entry is not stamped with the ability.</summary>
         public bool EntersTappedAndAttacking { get; init; }
 
+        /// <summary>"... for each": any number of cards up to this many, read once as the instruction begins (CR 608.2d),
+        /// all put onto the battlefield at the same time (CR 101.4, 613.7m). Null for "a card". Such an entry neither
+        /// records its ability nor attacks.</summary>
+        public QuantityDef? MaximumCount { get; init; }
+
         internal override BotIntent Intent => BotIntent.CheatIntoPlay;
 
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (SpellCostReductionFamily.SourceOf(What, writer.Namespaces) is not { } what) return null;
             if (StampsEntry && EntersTappedAndAttacking) return null;
+            if (MaximumCount is not null && (StampsEntry || EntersTappedAndAttacking)) return null;
             var stamps = StampsEntry ? " { StampsEntry = true }"
                 : EntersTappedAndAttacking ? " { EntersTappedAndAttacking = true }" : "";
+            if (MaximumCount is not null)
+            {
+                if (MaximumCount.SourceIn(writer) is not { } count) return null;
+                stamps = $" {{ MaximumCount = {count} }}";
+            }
+
             if (MaximumManaValue is null) return $"new EffectDef.MayPutFromHand({what}){stamps}";
             return MaximumManaValue.SourceIn(writer) is { } bound
                 ? $"new EffectDef.MayPutFromHand({what}, {bound}){stamps}" : null;
@@ -55,6 +67,12 @@ public abstract partial record EffectDef
             {
                 IReadOnlySet<ManaColor>? colors = null;
                 return What.Matches(card, ref colors) && (cap is null || SpellManaValue.Of(card) <= cap);
+            }
+
+            if (MaximumCount is { } most)
+            {
+                await PutSeveral(context, most.Evaluate(context), Eligible).ConfigureAwait(false);
+                return;
             }
 
             var hand = you.Zones.Hand;
@@ -80,6 +98,43 @@ public abstract partial record EffectDef
                 ? ZoneService.PutOntoBattlefieldWithAsync(chosen, you, resolution, new(source, resolution.CopyEffect))
                 : ZoneService.PutOntoBattlefieldAsync(chosen, you, resolution);
             await entry.ConfigureAwait(false);
+        }
+
+        private async ValueTask PutSeveral(EffectContext context, int most, Func<Card, bool> eligible)
+        {
+            var you = context.Controller;
+            var resolution = context.Resolution;
+            if (StampsEntry || EntersTappedAndAttacking)
+                throw new NotSupportedException("An entry of several cards records no ability and does not attack.");
+
+            var hand = you.Zones.Hand;
+            // CR 614.17: a card that may not enter is not one that can be put onto the battlefield.
+            var offered = hand.CardsView.OfType<Card>()
+                .Where(card => eligible(card) && !ZoneService.EntryIsProhibited(card, you))
+                .ToList<ICard>();
+            var limit = Math.Min(most, offered.Count);
+            if (limit <= 0) return;
+
+            var held = HeldChoiceCards.Capture(offered);
+            var choice = new ChooseSome<ICard>(you,
+                new DecisionContext(DecisionReason.FromHand,
+                    $"Choose up to {limit} cards in your hand to put onto the battlefield.")
+                {
+                    View = resolution.Game?.AsSeenBy(you),
+                    Intent = Intent,
+                    Chooser = you,
+                },
+                offered, 0, limit);
+            var answer = await resolution.Decisions.Ask(choice, resolution.Ct).ConfigureAwait(false);
+            if (you.HasLost || answer is null) return;
+
+            // CR 400.7: only an object that is still the one offered enters.
+            var here = held.StillHere();
+            var entries = answer.OfType<Card>()
+                .Where(card => here.Contains(card) && card.Zone == ZoneType.Hand && hand.CardsView.Contains(card) && eligible(card))
+                .Select(card => new ZoneMove(card, ZoneType.Battlefield, you) { ExpectedObject = card.Ref })
+                .ToList();
+            await ZoneService.PutOntoBattlefieldAsync(entries, resolution).ConfigureAwait(false);
         }
     }
 }

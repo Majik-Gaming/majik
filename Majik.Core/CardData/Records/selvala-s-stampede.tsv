@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selvala's Stampede	hash	89d67591835c727a	
+Selvala's Stampede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Sorcery
+Selvala's Stampede	1	family:vote-reveal-creatures-and-hand-entry(wild/free)	Council's dilemma — Starting with you, each player votes for wild or free. Reveal cards from the top of your library until you reveal a creature card for each wild vote. Put those creature cards onto the battlefield, then shuffle the rest into your library. You may put a permanent card from your hand onto the battlefield for each free vote.
