@@ -133,6 +133,76 @@ public sealed class PutCountersSpellTimingTests
         card.Zone.Should().Be(ZoneType.Hand);
     }
 
+    // CR 614.16, 616.1: with two replacements each creature's controller chooses the order for each creature.
+    [Theory]
+    [InlineData(Group)]
+    [InlineData(Targets)]
+    public async Task TwoReplacements_AreOrderedForEachCreature(string name)
+    {
+        using var game = NewGame();
+        var bears = new[] { Bear(game, game.Alice), Bear(game, game.Alice) };
+        game.Place(game.Alice, "Hardened Scales");
+        game.Place(game.Alice, "Doubling Season");
+        game.Script(game.Alice).QueueReplacementOrder(0);
+        game.Script(game.Alice).QueueReplacementOrder(1);
+        await Cast(game, name, name == Targets ? bears : null);
+        await game.ResolveAsync();
+
+        game.Script(game.Alice).ReplacementOrdersAsked.Should().HaveCount(2, "one choice for each creature");
+        bears.Select(Counters).Should().BeEquivalentTo([4, 3], "(1 + 1) * 2 for one, 1 * 2 + 1 for the other");
+    }
+
+    // CR 614.17: a prohibition for one creature leaves the others' counters.
+    [Theory]
+    [InlineData(Group)]
+    [InlineData(Targets)]
+    public async Task ACreatureThatCantHaveCounters_GetsNone_AndTheOtherDoes(string name)
+    {
+        using var game = NewGame();
+        var bears = new[] { Bear(game, game.Alice), Bear(game, game.Alice) };
+        game.Services.Replacements.Register<CounterAddIntent>(new ConditionalCounterAmountReplacement<CounterAddIntent>(
+            Bear(game, game.Bob), CounterAmountChange.None, intent => ReferenceEquals(intent.Target, bears[0])));
+        await Cast(game, name, name == Targets ? bears : null);
+        await game.ResolveAsync();
+
+        bears.Select(Counters).Should().Equal(0, 1);
+    }
+
+    // CR 603.2c: "one or more counters are put on a permanent" triggers once for each creature, not for each counter.
+    [Theory]
+    [InlineData("Strength of the Pack")]
+    [InlineData(Targets)]
+    public async Task APutOnTrigger_TriggersOnceForEachCreature(string name)
+    {
+        using var game = NewGame();
+        var bears = new[] { Bear(game, game.Alice), Bear(game, game.Alice) };
+        game.Place(game.Alice, "Animation Module");
+        await Cast(game, name, name == Targets ? bears : null);
+        game.AddMana(game.Alice, "GGGG");
+        // Two answers for two triggers: a third would find the script empty.
+        game.Script(game.Alice).QueueYesNo(true);
+        game.Script(game.Alice).QueueYesNo(true);
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(permanent => permanent.IsToken).Should().Be(2);
+    }
+
+    // CR 601.2c: "each of up to two target creatures" is one use of "target", so one creature is not chosen twice.
+    [Fact]
+    [ExpectsContainedFault]
+    public async Task OneCreature_IsNotChosenTwice()
+    {
+        using var game = NewGame();
+        var bear = Bear(game, game.Alice);
+        Bear(game, game.Alice);
+        var card = (Card)game.Place(game.Alice, Targets, ZoneType.Hand);
+        game.AddMana(game.Alice, "W");
+        game.Script(game.Alice).QueueTargets([bear, bear]);
+
+        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, []))).Should().BeFalse();
+        card.Zone.Should().Be(ZoneType.Hand);
+    }
+
     // CR 707.10, 109.5: the copy is its own controller's, with targets of its own.
     [Fact]
     public async Task ACopyWithNewTargets_PutsItsCountersForTheCopiesController()
