@@ -97,6 +97,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
     private const string IfWord = "if ";
     private const string MayWords = "you may ";
     private const string OptionalDiscard = "you may discard a card. If you do, ";
+    private const string HaveItFight = "have it fight " + QuotedAbility.GranterMark;
+    private const string FightGranterWords = MayWords + HaveItFight;
 
     // Each cut is read in a session of its own, so a cut that does not read leaves no target behind.
     private static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? ReadCut(Phrase phrase, string head, string effect,
@@ -184,6 +186,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             var frame = new TriggeredAbilityDef(trigger, new EffectDef.OptionalDiscardDraw(draw));
             return OptionalDiscardDrawPartition.Matches(frame) ? (frame, []) : null;
         }
+        // CR 201.5a: the mark is the granting card's name in a quote, and "it" is the attacking creature that has the ability.
+        if (word is null && condition is null && effect == FightGranterWords && trigger is TriggerDef.AttacksSelf { While: null })
+            return (new TriggeredAbilityDef(trigger, new EffectDef.FightGranter()) { Optional = true }, []);
         if (word is null && condition is null && effect.StartsWith(MayWords, StringComparison.Ordinal)
             && EntryBecomeCopyPartition.Read(trigger, effect[MayWords.Length..], phrase.Card) is { } becomes)
             return (becomes, []);
@@ -257,7 +262,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (HandCastLibraryRevealPartition.Render(node) is { } reveal) return reveal;
         if (LeavesDamageDrawPartition.Render(node) is { } leaving) return leaving;
         renderer.UseTargets([.. node.Targets]);
-        var effect = CombatDamageTokensPartition.Render(node)
+        var effect = (node.Effect is EffectDef.FightGranter ? HaveItFight : null)
+            ?? CombatDamageTokensPartition.Render(node)
             ?? AttackSubtypeTokenDamagePartition.RenderBody(node, renderer)
             ?? SelfEntryOrAttackExileCountPartition.RenderBody(node)
             ?? (node.Effect is EffectDef.BecomeCreatureForm form ? CreatureFormEffect.Render(form) : null)
