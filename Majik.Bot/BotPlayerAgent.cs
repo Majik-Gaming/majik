@@ -504,6 +504,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             // CR 701.38a — a ballot: the policy shared by both bots.
             if (VotePolicy.TryChoose(req, out var voteAnswer))
                 return voteAnswer;
+            // CR 702.16 — a protection chosen as an instruction resolves: the policy shared by both bots.
+            if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
+                return protectionAnswer;
             // What a tap cost taps: the policy shared by both bots.
             if (req.Legends is { } legends)
                 return legends.RankedAnswer();
@@ -646,7 +649,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         WrapAsync(() => YesNoPolicy.Accepts(_self, view: null, question, intent, sourceCardName), ct);
 
     public Task<ICard?> ChooseFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, bool optional, BotIntent intent, CancellationToken ct = default) =>
-        BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
+        DiscardForDrawPolicy.Asks(optional, intent)
+            ? Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates))
+            : BaselineAnswers.ChooseFromHandAsync(this, chooser, candidates, optional, intent, ct);
 
     public Task<IReadOnlyList<ICard>> ChooseAndOrderFromHandAsync(Player chooser, IReadOnlyList<ICard> candidates, int count, BotIntent intent, CancellationToken ct = default) =>
         BaselineAnswers.ChooseAndOrderFromHandAsync(this, chooser, candidates, count, intent, ct);

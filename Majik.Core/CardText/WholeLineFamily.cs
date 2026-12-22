@@ -68,6 +68,9 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
 
     internal bool ReadsFacesAlone => ReadsInsetFaces;
 
+    /// <summary>Which of its readings of a face an opted-in family claims: one whose proof is per shape names them.</summary>
+    protected virtual bool ClaimsOnInsetFace(LineReading reading) => true;
+
     private bool ReadsScope(PrintedLine printed) => LineText.IsUnconditional(printed)
         || ReadsModalParagraphs && LineText.IsUnconditionalModal(printed)
         || ReadsAnchoredChoices && LineText.IsUnconditionalAnchoredChoice(printed)
@@ -132,7 +135,7 @@ public abstract class WholeLineFamily : INodeFamily<LineReading>
     {
         if (!ReadsInsetFaces || LineText.AdventurerLine(card, printed) is not var (face, own))
             return ReadPrintedLine(printed, card, text);
-        return ReadsScope(own) ? ReadPrintedLine(own, face, own.Text) : null;
+        return ReadsScope(own) && ReadPrintedLine(own, face, own.Text) is { } read && ClaimsOnInsetFace(read) ? read : null;
     }
 
     protected virtual LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>

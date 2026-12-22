@@ -459,6 +459,7 @@ public sealed class EquippedCreatureGetsProofTests(ITestOutputHelper output)
         var splitter = Put(game, game.Alice, "Bonesplitter");
         await Equip(game, game.Alice, splitter, mastodon);
 
+        game.Script(game.Alice).QueueChoiceIndex(5); // Artifacts, after the five colours
         await Cast(game, game.Alice, "Apostle's Blessing", "1W", mastodon);
 
         splitter.AttachedTo.Should().BeNull("protection from artifacts makes the attachment illegal (CR 702.16d, 704.5n)");

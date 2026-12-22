@@ -22,6 +22,8 @@ public abstract partial record EffectDef
         QuantityDef Count, int Power, int Toughness, Seq<ManaColor> Colors, Seq<CardSubtype> Subtypes, Seq<string> Keywords)
         : EffectDef
     {
+        internal override bool HasChapterGame => CreatureTokenEffectFamily.IsFixedWithOptionalFlying(this);
+
         private readonly Seq<FrameDef> _abilities;
 
         /// <summary>Tokens of one colour.</summary>

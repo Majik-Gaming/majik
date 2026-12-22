@@ -224,6 +224,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
         if (read is null or EffectDef.PutCounters { Who: Affected.TriggeringPermanent }) return null;
+        // Read for a Saga chapter (line.chapter), with games only there: no triggered line has one.
+        if (read is EffectDef.DiscardThenDrawThatMany
+            or EffectDef.DealDamage { Recipient: Affected.Each, PrintedSource: SelfReference.Mark }) return null;
         // The larger cohorts and the wider token shapes are proved for spells. A triggered token keeps one colour, at most two
         // subtypes and at most two tokens until its own games play more.
         if (read is EffectDef.CreateCreatureTokens made

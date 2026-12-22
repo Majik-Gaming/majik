@@ -44,6 +44,25 @@ internal sealed class PlacedTable : IDisposable
             prompt = await Read();
         }
         Facade.LiveStack.Count.Should().Be(1);
+        _last = prompt;
+    }
+
+    private PromptDto? _last;
+
+    /// <summary>Passes priority until the game asks a question <paramref name="until"/> accepts.</summary>
+    internal async Task<PromptDto> Pass(Func<PromptDto, bool> until)
+    {
+        var prompt = _last!;
+        while (!until(prompt))
+        {
+            await Facade.SubmitAsync(Majik.Core.Api.Tests.SnapshotReplayTests.NextCommand(Facade, prompt) with
+            {
+                PlayerId = prompt.PlayerId,
+            }).WaitAsync(HangGuard.Bound);
+            prompt = await Read();
+        }
+
+        return prompt;
     }
 
     /// <summary>The next question the game asks.</summary>

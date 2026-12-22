@@ -27,24 +27,25 @@ internal static class ChapterSagaGame
     internal static string Lines(params (string Numbers, string Effect)[] chapters) =>
         string.Join("\n", chapters.Select(c => $"{c.Numbers} — {char.ToUpperInvariant(c.Effect[0])}{c.Effect[1..]}"));
 
-    internal static CardEntity Row(string text, string name = "Chronicle of the Test") => new()
+    internal static CardEntity Row(string text, string name = "Chronicle of the Test", string cost = "{1}{W}") => new()
     {
         Name = name,
-        ManaCost = "{1}{W}",
+        ManaCost = cost,
         TypeLine = "Enchantment — Saga",
         OracleText = text,
         Layout = "saga",
     };
 
     /// <summary>The generated definition of the test card: the generator refuses nothing.</summary>
-    internal static CardDefinition Definition(string text)
+    internal static CardDefinition Definition(string text, string cost = "{1}{W}")
     {
-        var result = DefinitionGenerator.Generate(Row(text));
+        var result = DefinitionGenerator.Generate(Row(text, cost: cost));
         result.Refusals.Should().BeEmpty();
         return result.Card!.Definition;
     }
 
-    internal static Permanent Build(string text, Player owner) => (Permanent)DefinitionBuild.Build(Definition(text), owner);
+    internal static Permanent Build(string text, Player owner, string cost = "{1}{W}") =>
+        (Permanent)DefinitionBuild.Build(Definition(text, cost), owner);
 
     /// <summary>The card is cast from the player's hand and resolves, with what it triggers.</summary>
     internal static async Task<Permanent> Cast(TestGame game, Player player, string text)

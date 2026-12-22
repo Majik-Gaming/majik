@@ -68,7 +68,7 @@ public sealed class CountedActivationTests
                 var brave = game.Place(game.Bob, "Brave the Elements", ZoneType.Hand);
                 game.AddMana(game.Bob, "W");
                 game.Script(game.Bob).QueuePriority(new PriorityAction.CastSpell(brave, []));
-                game.Script(game.Bob).QueueMode(3); // red
+                game.Script(game.Bob).QueueChoiceIndex(3); // red
                 break;
         }
 

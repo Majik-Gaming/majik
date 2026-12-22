@@ -1626,6 +1626,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // CR 701.38a — a ballot: the policy shared by both bots.
         if (VotePolicy.TryChoose(req, out var voteAnswer))
             return Task.FromResult(voteAnswer);
+        // CR 702.16 — a protection chosen as an instruction resolves: the policy shared by both bots.
+        if (ProtectionChoicePolicy.TryChoose(ctx, req, out var protectionAnswer))
+            return Task.FromResult(protectionAnswer);
         // What a tap cost taps: the policy shared by both bots.
         if (req.Legends is { } legends)
             return Task.FromResult(legends.RankedAnswer());
@@ -1738,6 +1741,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     {
         if (candidates == null || candidates.Count == 0)
             return Task.FromResult<ICard?>(null);
+
+        if (DiscardForDrawPolicy.Asks(optional, intent))
+            return Task.FromResult(DiscardForDrawPolicy.Pick(chooser, candidates));
 
         if (intent.HasAny(BotIntent.Discard | BotIntent.DiscardCost))
         {
