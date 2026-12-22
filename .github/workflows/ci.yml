@@ -56,8 +56,9 @@ jobs:
   # tests 3.5-5 min, the script checks then run here 2-3 min), api-tests (rest)
   # up to 95% of 15. The engine tests are split in two by top-level namespace
   # (engine-mechanics, engine) and api-tests (rest) in two (catalog, rest).
-  # engine-mechanics then reached its limit again: core-tests has five legs
-  # (costs split off, engine namespaces spread over the legs with time to spare).
+  # engine-mechanics then reached its limit again: core-tests has six legs
+  # (the payment searches, which are CPU bound, in two of their own, engine
+  # namespaces spread over the legs with time to spare).
   # .github/workflows/ci-slow-legs.yml finds a leg over 70% on main, and
   # build-test's summary says which leg a time limit ended.
 
@@ -182,6 +183,7 @@ jobs:
     outputs:
       definitions: ${{ steps.passed.outputs.definitions }}
       card-data: ${{ steps.passed.outputs.card-data }}
+      payment-search: ${{ steps.passed.outputs.payment-search }}
       costs: ${{ steps.passed.outputs.costs }}
       engine-mechanics: ${{ steps.passed.outputs.engine-mechanics }}
       engine: ${{ steps.passed.outputs.engine }}
@@ -192,7 +194,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        shard: [definitions, card-data, costs, engine-mechanics, engine]
+        shard: [definitions, card-data, payment-search, costs, engine-mechanics, engine]
     permissions:
       contents: read
     steps:
@@ -686,7 +688,7 @@ jobs:
           echo "API leg results: $API_RESULTS"
           echo "Bot, server and guards leg results: $BOT_SERVER_RESULTS"
           all_passed() { jq -es --argjson count "$2" 'length == 1 and (.[0] | length == $count and all(.[]; . == "success"))' <<<"$1" >/dev/null; }
-          all_passed "$SCRIPT_RESULTS" 4 && all_passed "$CORE_RESULTS" 5 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
+          all_passed "$SCRIPT_RESULTS" 4 && all_passed "$CORE_RESULTS" 6 && all_passed "$API_RESULTS" 4 && all_passed "$BOT_SERVER_RESULTS" 9
 
       - uses: actions/checkout@v7
         if: failure() || cancelled()
