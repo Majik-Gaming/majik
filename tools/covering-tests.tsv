@@ -1171,6 +1171,7 @@ Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	DeckCardBehav
 Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	ResolutionPaymentReachGuardTests	-	The instant reaches the shared resolution payment under facade play
 Majik.Core.Tests/Definitions/Cases/PaidGraveyardReturnCases.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discover the new typed effect's record example
 Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All typed frames rebuild on their actual bearers across waiting and stacked routes
+Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Frames/TriggeredAbilityDef.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	-	All registered frame programs preserve their source and active zones
 Majik.Core/Definitions/Effects/PayToReturnSelfFromGraveyard.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	A graveyard trigger really asks its controller for the resolution payment
 Majik.Core/CardText/Families/PaidGraveyardReturnTriggerFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.TriggeredMayInventoryTests	-	The printed optional payment is measured in a live game
@@ -1274,12 +1275,16 @@ Majik.Core.Api.Tests/Families/CombatKeywordLinesInAGameTests.cs	Majik.Core.Api.T
 Majik.Core.Api.Tests/Families/TriggeredPartitions/ParapetThrasherInAGameTests.cs	Majik.Core.Api.Tests	class	DeckValidation.LineZeroIsClaimedOnlyByTheCharacteristicsProof	3	#6810: the gameplay proof leaves line zero to the shared characteristics proof
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherInAGameTests	-	Fixed simultaneous damage excludes the captured combat recipient
 Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherInAGameTests	-	One exiled card with ordinary play timing and costs
+Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Effects/Modal.cs	Majik.Core.Api.Tests	class	Families.ParapetThrasherReplayTests	-	Replay preserves used modes, target positions and the captured recipient
 Majik.Core/Definitions/Effects/Modal.cs	Majik.Core.Tests	class	Simulation.FrameProgramPoolGuardTests	3	#6810: announce typed modes with real targets before testing fork selection
 Majik.Core.Api.Tests/Families/EtaliFreeCastsInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Ordered casts from this exile event, including departure and replay
 Majik.Core.Api.Tests/Families/TriggeredPartitions/AttackExileEachFreeCastsGame.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Discovered attack trigger proof and its mutations
 Majik.Core.Tests/Definitions/Cases/EffectDefExileTopOfEachLibraryAndCastSpellsCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	Discovery of the simultaneous exile and cast effect record
 Majik.Core/CardText/Families/TriggeredPartitions/AttackExileEachFreeCastsPartition.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Admits the complete self-attack trigger
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.SelfEntryOrAttackExileCountPartitionTests	-	Project 350720496: cards still exiled at your next end step
+Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Tests	class	CardText.Families.StillExiledReaderTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Effects/ExileTopOfEachLibraryAndCastSpells.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	Simultaneous exile and immediate casts from the committed objects
 Majik.Core/CardText/Families/ExileTopOfEachLibraryAndCastSpellsEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.EtaliFreeCastsReaderTests	-	Exact whole effect and generated trigger rule
 Majik.Core/Costs/AdventureAlternativeCost.cs	Majik.Core.Api.Tests	class	Families.EtaliFreeCastsInAGameTests	-	An effect can cast an opponent-owned Adventure
@@ -1317,6 +1322,7 @@ Majik.Core.Api.Tests/Families/GoldlustTriadInAGameTests.cs	Majik.Core.Api.Tests	
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Tests	class	Simulation.NextEndStepCommandReturnTests	-	CR 513.2 and 603.7c: return the tracked object at the next actual end step
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	NextEndStepCommandReturnVisibilityTests	-	Use the existing stack and public command-zone views
 Majik.Core/Primitives/NextEndStep.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	CR 513.2 and 603.7c: replay the exact return after accepting an entry offer
+Majik.Core/Primitives/YourNextEndStep.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
 Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryInAGameTests	-	CR 400.7 and 903.3: keep an exact owned commander through entry and return
 Majik.Core/Definitions/Effects/MayPutOwnedCommander.cs	Majik.Core.Api.Tests	class	Families.OwnedCommanderEntryReplayTests	-	Replay the suspended command-zone choice and its delayed return
 Majik.Core/CardText/Families/TriggeredPartitions/OwnedCommanderEntryPartition.cs	Majik.Core.Tests	class	CardText.OwnedCommanderEntryReaderTests	-	Verify the exact entry and return wording and exclusive proof partition
@@ -1383,9 +1389,3 @@ Majik.Core/Definitions/Conditions/ConditionDef.cs	Majik.Core.Api.Tests	class	Fam
 Majik.Core/Definitions/Conditions/TreasureManaSpentOnTriggeringSpell.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the cast condition in real games
 Majik.Core/Definitions/Quantities/TriggeringSpellManaValue.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the triggering spell mana value in real games
 Majik.Core/Definitions/PrintedClassAndCaseFaces.cs	Majik.Core.Tests	class	Definitions.PrintedClassTreasureCastGameTests	-	the Class level 3 reader
-Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
-Majik.Core/Primitives/YourNextEndStep.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
-Majik.Core/Definitions/Effects/ExileTopForPlay.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
-Majik.Core/Simulation/TriggerProgram.cs	Majik.Core.Api.Tests	class	Families.DragonhawkInAGameTests	-	Project 350720496: cards still exiled at your next end step
-Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Api.Tests	class	Families.SelfEntryOrAttackExileCountPartitionTests	-	Project 350720496: cards still exiled at your next end step
-Majik.Core/CardText/Families/TriggeredPartitions/SelfEntryOrAttackExileCountPartition.cs	Majik.Core.Tests	class	CardText.Families.StillExiledReaderTests	-	Project 350720496: cards still exiled at your next end step
