@@ -62,7 +62,9 @@ internal static class TargetedRemovalSpellGame
         game.SetTurn(foe, StepStateType.DeclareBlockers);
         using var scope = game.Game.EnterScope();
         var (flier, walker) = (Find(game, foe, "Serra Angel"), Find(game, foe, "Grizzly Bears"));
-        LiveAttack.Declare(foe, you, flier, walker);
+        // A second small attacker, so that a copy has another creature to take among those with little power.
+        var scout = Find(game, foe, "Llanowar Elves");
+        LiveAttack.Declare(foe, you, flier, walker, scout);
         LiveAttack.Block(Find(game, you, "Air Elemental"), flier);
         LiveAttack.Block(Find(game, you, "Llanowar Elves"), walker);
     }

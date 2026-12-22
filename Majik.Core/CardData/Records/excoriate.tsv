@@ -1,4 +1,4 @@
 card	line	proved by	text
 Excoriate	hash	a5a455fc3658f215	
-Excoriate	0	-	{3}{W} Sorcery
-Excoriate	1	-	Exile target tapped creature.
+Excoriate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Excoriate	1	family:targeted-removal-spell(exile;target tapped creature)	Exile target tapped creature.

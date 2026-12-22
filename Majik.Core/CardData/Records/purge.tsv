@@ -1,4 +1,4 @@
 card	line	proved by	text
 Purge	hash	ac546a296f589e00	
-Purge	0	-	{1}{W} Instant
-Purge	1	-	Destroy target artifact creature or black creature. It can't be regenerated.
+Purge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Purge	1	family:targeted-removal-spell(destroy;target artifact creature or black creature;no-regeneration)	Destroy target artifact creature or black creature. It can't be regenerated.

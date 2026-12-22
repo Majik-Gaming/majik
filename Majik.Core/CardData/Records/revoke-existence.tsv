@@ -1,4 +1,4 @@
 card	line	proved by	text
 Revoke Existence	hash	fd01772cd97ad149	
-Revoke Existence	0	-	{1}{W} Sorcery
-Revoke Existence	1	-	Exile target artifact or enchantment.
+Revoke Existence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Sorcery
+Revoke Existence	1	family:targeted-removal-spell(exile;target artifact or enchantment)	Exile target artifact or enchantment.

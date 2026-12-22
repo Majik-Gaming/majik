@@ -1,4 +1,4 @@
 card	line	proved by	text
 Ironwright's Cleansing	hash	bdee8fcbee5719bb	
-Ironwright's Cleansing	0	-	{2}{W} Sorcery
-Ironwright's Cleansing	1	-	Exile target artifact or enchantment.
+Ironwright's Cleansing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Ironwright's Cleansing	1	family:targeted-removal-spell(exile;target artifact or enchantment)	Exile target artifact or enchantment.

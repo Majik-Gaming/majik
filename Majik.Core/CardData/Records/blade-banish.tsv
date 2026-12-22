@@ -1,4 +1,4 @@
 card	line	proved by	text
 Blade Banish	hash	4cf8115ecd990a85	
-Blade Banish	0	-	{3}{W} Instant
-Blade Banish	1	-	Exile target creature with power 4 or greater.
+Blade Banish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Blade Banish	1	family:targeted-removal-spell(exile;target creature with power 4 or greater)	Exile target creature with power 4 or greater.

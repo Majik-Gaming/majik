@@ -1,4 +1,4 @@
 card	line	proved by	text
 Defeat	hash	c407e4ffdae6e577	
-Defeat	0	-	{1}{B} Sorcery
-Defeat	1	-	Destroy target creature with power 2 or less.
+Defeat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Defeat	1	family:targeted-removal-spell(destroy;target creature with power 2 or less)	Destroy target creature with power 2 or less.

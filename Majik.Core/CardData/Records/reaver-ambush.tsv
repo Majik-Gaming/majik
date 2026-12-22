@@ -1,4 +1,4 @@
 card	line	proved by	text
 Reaver Ambush	hash	2963220a038921cc	
-Reaver Ambush	0	-	{2}{B} Instant
-Reaver Ambush	1	-	Exile target creature with power 3 or less.
+Reaver Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Reaver Ambush	1	family:targeted-removal-spell(exile;target creature with power 3 or less)	Exile target creature with power 3 or less.

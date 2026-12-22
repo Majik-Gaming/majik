@@ -1,4 +1,4 @@
 card	line	proved by	text
 Gravkill	hash	f1ff21b1f4e4ebc1	
-Gravkill	0	-	{3}{B} Instant
-Gravkill	1	-	Exile target creature or Spacecraft.
+Gravkill	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Instant
+Gravkill	1	family:targeted-removal-spell(exile;target creature or Spacecraft)	Exile target creature or Spacecraft.

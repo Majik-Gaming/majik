@@ -1,4 +1,4 @@
 card	line	proved by	text
 Blessed Light	hash	b9b785ab39702212	
-Blessed Light	0	-	{4}{W} Instant
-Blessed Light	1	-	Exile target creature or enchantment.
+Blessed Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Blessed Light	1	family:targeted-removal-spell(exile;target creature or enchantment)	Exile target creature or enchantment.

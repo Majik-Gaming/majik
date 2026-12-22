@@ -1,4 +1,4 @@
 card	line	proved by	text
 Legion's Judgment	hash	73e862b49898f59a	
-Legion's Judgment	0	-	{2}{W} Sorcery
-Legion's Judgment	1	-	Destroy target creature with power 4 or greater.
+Legion's Judgment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Legion's Judgment	1	family:targeted-removal-spell(destroy;target creature with power 4 or greater)	Destroy target creature with power 4 or greater.

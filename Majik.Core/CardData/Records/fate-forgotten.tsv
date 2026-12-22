@@ -1,4 +1,4 @@
 card	line	proved by	text
 Fate Forgotten	hash	ff964e3a705806c2	
-Fate Forgotten	0	-	{2}{W} Instant
-Fate Forgotten	1	-	Exile target artifact or enchantment.
+Fate Forgotten	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Fate Forgotten	1	family:targeted-removal-spell(exile;target artifact or enchantment)	Exile target artifact or enchantment.

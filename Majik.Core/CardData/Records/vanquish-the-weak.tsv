@@ -1,4 +1,4 @@
 card	line	proved by	text
 Vanquish the Weak	hash	593c3f340f70f790	
-Vanquish the Weak	0	-	{2}{B} Instant
-Vanquish the Weak	1	-	Destroy target creature with power 3 or less.
+Vanquish the Weak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Vanquish the Weak	1	family:targeted-removal-spell(destroy;target creature with power 3 or less)	Destroy target creature with power 3 or less.
