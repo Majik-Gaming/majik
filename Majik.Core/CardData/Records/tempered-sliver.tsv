@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tempered Sliver	hash	ae194ac9e1a2f148	
+Tempered Sliver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Sliver 2/2
+Tempered Sliver	1	family:static-grant(Sliver creatures you control;;;Whenever this creature deals combat damage to a player%2C put a +1/+1 counter on it.)	Sliver creatures you control have "Whenever this creature deals combat damage to a player, put a +1/+1 counter on it."

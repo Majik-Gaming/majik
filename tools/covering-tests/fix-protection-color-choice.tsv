@@ -1,0 +1,5 @@
+# A chosen protection is asked as it resolves (Project item 351668691).
+Majik.Core/Effects/ChosenProtection.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ChosenColorProtectionInAGameTests	-	Project item 351668691: each spell and ability asks on resolution
+Majik.Core/Effects/ChosenProtection.cs	Majik.Core.Tests	class	Rules.ChosenProtectionGuardTests	-	Project item 351668691: no default choice
+Majik.Core/Players/Agents/ProtectionChoicePolicy.cs	Majik.Core.Tests	class	Rules.ProtectionChoiceBotTests	-	Project item 351668691: the bot names the threat quality
+Majik.Core/Effects/ChosenProtection.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.ChosenProtectionForkAndReplayTests	-	Project item 351668691: fork, save, replay and departure at the question

@@ -112,6 +112,8 @@ public sealed class PithingNeedleStaticEffect
     {
         var moved = e;
         if (_source != null && !ReferenceEquals(moved.Card, _source)) return;
+        // CR 604.1 — a write made from a later event is still this permanent's static ability.
+        using var standing = StandingSource.Of(_source);
         Sync();
     }
 
@@ -123,7 +125,9 @@ public sealed class PithingNeedleStaticEffect
             // Resolve the chosen name lazily — the agent might not be
             // ready to prompt at construction time, but is by the time
             // the Needle resolves and ETBs.
-            var name = _nameSelector(_controller);
+            string name;
+            // What the choice sets off is not this permanent's ability.
+            using (StandingSource.Of(null)) name = _nameSelector(_controller);
             if (string.IsNullOrEmpty(name))
             {
                 // Selector declined to choose — nothing to register.

@@ -85,7 +85,7 @@ public static class UntapStepRestrictions
         // Per-permanent skip: while at least one entry targets a permanent, it
         // does not untap. Entries keyed by source token so multiple effects can
         // stack without trampling each other.
-        internal readonly List<(object Token, Permanent Target)> PermanentSkips = new();
+        internal readonly List<(object Token, Permanent Target, Permanent? Source)> PermanentSkips = new();
         // "Doesn't untap during … next untap step", in the order made.
         internal readonly List<NextUntapSkip> NextUntapSkips = new();
         // The number the next entry gets.
@@ -93,7 +93,7 @@ public static class UntapStepRestrictions
         // Subtype skip: while at least one entry targets a subtype, every
         // permanent with that subtype is skipped regardless of controller. The
         // token guarantees per-source removability.
-        internal readonly List<(object Token, CardSubtype Subtype)> SubtypeSkips = new();
+        internal readonly List<(object Token, CardSubtype Subtype, Permanent? Source)> SubtypeSkips = new();
         // Count caps: while at least one cap is registered, the untap step's
         // candidate list (after ShouldSkipUntap thinning) is filtered through
         // ApplyCountCaps so any cap's filter selects at most MaxCount survivors.
@@ -105,7 +105,7 @@ public static class UntapStepRestrictions
         // inverse of a skip — Endbringer's "Untap this creature during each
         // other player's untap step", CR 502.1 + the printed static).
         // Keyed by source token for per-source removability.
-        internal readonly List<(object Token, Permanent Target)> ExtraUntaps = new();
+        internal readonly List<(object Token, Permanent Target, Permanent? Source)> ExtraUntaps = new();
         internal readonly object Gate = new();
 
         /// <summary>#5824 — a copy of the game untaps as the game does (CR 502.3).</summary>
@@ -113,7 +113,8 @@ public static class UntapStepRestrictions
         {
             lock (Gate)
             {
-                foreach (var (token, target) in PermanentSkips) copy.PermanentSkips.Add((rebinder.Bound(token), rebinder.Bound(target)));
+                Permanent? Of(Permanent? source) => (Permanent?)rebinder.Rebind(source);
+                foreach (var (token, target, source) in PermanentSkips) copy.PermanentSkips.Add((rebinder.Bound(token), rebinder.Bound(target), Of(source)));
                 foreach (var skip in NextUntapSkips)
                     copy.NextUntapSkips.Add(skip with
                     {
@@ -121,9 +122,9 @@ public static class UntapStepRestrictions
                         Of = skip.Of is null ? null : rebinder.Bound(skip.Of),
                     });
                 copy.NextUntapSeq = NextUntapSeq;
-                foreach (var (token, subtype) in SubtypeSkips) copy.SubtypeSkips.Add((rebinder.Bound(token), subtype));
+                foreach (var (token, subtype, source) in SubtypeSkips) copy.SubtypeSkips.Add((rebinder.Bound(token), subtype, Of(source)));
                 foreach (var cap in CountCaps) copy.CountCaps.Add(rebinder.Bound(cap));
-                foreach (var (token, target) in ExtraUntaps) copy.ExtraUntaps.Add((rebinder.Bound(token), rebinder.Bound(target)));
+                foreach (var (token, target, source) in ExtraUntaps) copy.ExtraUntaps.Add((rebinder.Bound(token), rebinder.Bound(target), Of(source)));
             }
         }
     }
@@ -194,6 +195,8 @@ public static class UntapStepRestrictions
         public int MaxCount { get; }
         public Func<Permanent, bool> Filter { get; }
         public Func<bool> IsActive { get; }
+        /// <summary>CR 604.1 — whose static ability the cap is, if a permanent's.</summary>
+        internal Permanent? Source { get; } = StandingSource.Current;
 
         public UntapCountCap(object token, int maxCount, Func<Permanent, bool> filter, Func<bool> isActive)
         {
@@ -225,7 +228,7 @@ public static class UntapStepRestrictions
                     return;
                 }
             }
-            store.PermanentSkips.Add((token, permanent));
+            store.PermanentSkips.Add((token, permanent, StandingSource.Current));
         }
     }
 
@@ -248,7 +251,7 @@ public static class UntapStepRestrictions
                     return;
                 }
             }
-            store.SubtypeSkips.Add((token, subtype));
+            store.SubtypeSkips.Add((token, subtype, StandingSource.Current));
         }
     }
 
@@ -301,7 +304,7 @@ public static class UntapStepRestrictions
                     return;
                 }
             }
-            store.ExtraUntaps.Add((token, permanent));
+            store.ExtraUntaps.Add((token, permanent, StandingSource.Current));
         }
     }
 
@@ -325,6 +328,8 @@ public static class UntapStepRestrictions
             var result = new List<Permanent>();
             foreach (var entry in store.ExtraUntaps)
             {
+                // CR 613.1f — a source that lost the ability adds no untap.
+                if (StandingSource.IsLost(entry.Source)) continue;
                 var p = entry.Target;
                 if (p.Zone != Zones.ZoneType.Battlefield) continue;
                 if (!p.IsTapped) continue;
@@ -372,12 +377,12 @@ public static class UntapStepRestrictions
         {
             foreach (var entry in store.PermanentSkips)
             {
-                if (ReferenceEquals(entry.Target, permanent)) return true;
+                if (ReferenceEquals(entry.Target, permanent) && !StandingSource.IsLost(entry.Source)) return true;
             }
             if (HeldByNextUntap(store, permanent, untappingPlayer)) return true;
             foreach (var entry in store.SubtypeSkips)
             {
-                if (CurrentTypes.HasSubtype(permanent, entry.Subtype)) return true;
+                if (!StandingSource.IsLost(entry.Source) && CurrentTypes.HasSubtype(permanent, entry.Subtype)) return true;
             }
             return false;
         }
@@ -434,7 +439,7 @@ public static class UntapStepRestrictions
 
         foreach (var cap in snapshot)
         {
-            if (!cap.IsActive()) continue;
+            if (StandingSource.IsLost(cap.Source) || !cap.IsActive()) continue;
             var remaining = cap.MaxCount;
             foreach (var perm in candidates)
             {

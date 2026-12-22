@@ -242,8 +242,9 @@ public sealed class FrameBuildContext
 
     // A static animation starts in layer 4. A keyword grant and a base P/T set continue in layers 6 and 7b.
     // The other frames use their power and toughness modifier's layer, or layer 6 for a grant alone. A static
-    // ability on its own source can give one quoted trigger beside the keywords (CR 613.1f); its condition is its
-    // selector, asked as the first part applies (CR 613.6). An animation of the source replaces its creature types
+    // ability on its own source, over a battlefield group or over the attached permanent can give one quoted trigger
+    // beside the keywords (CR 613.1f); on its source its condition is its selector, asked as the first part applies
+    // (CR 613.6). An animation of the source replaces its creature types
     // (CR 205.1a), sets its base power and toughness and can give one quoted activated ability.
     // A definition that asks for more is refused until there is a frame that applies it (CR 613.1).
     private Layer LayerOf(AbilityDef.Static ability)
@@ -319,6 +320,9 @@ public sealed class FrameBuildContext
         if (givesAbilities > 0)
         {
             var animatesGroup = changesType && !onItself;
+            // The permanents a group or an attachment names each get their own trigger (CR 611.3a, 613.1f).
+            var grantsToOthers = !changesType && !onItself
+                && ability.Effect.Affects is ZoneSelector { Zone: ZoneType.Battlefield } or AttachedToSelector;
             // A group "with flying" that is itself given flying re-enters the layer pass (CR 613.8, #3890).
             if ((filter.Reads & CharacteristicSet.Abilities) != 0)
                 throw new NotSupportedException(
@@ -326,13 +330,14 @@ public sealed class FrameBuildContext
             foreach (LayerPart.Abilities part in parts.Where(p => p is LayerPart.Abilities))
                 if (part.Change is not AbilityChange.AddAbilities add
                     || add.Added.Any(a => !IsMarker(a) && !(animatesGroup && IsCombatDraw(a))
+                        && !(grantsToOthers && a is TriggeredAbilityDef)
                         && !(onItself && (changesType ? a is ActivatedAbilityDef : a is TriggeredAbilityDef)))
                     || add.Added.Count(a => a is TriggeredAbilityDef or ActivatedAbilityDef) > 1)
                     throw new NotSupportedException(
                         animatesGroup
                             ? $"{_card.Name}: a static animation can grant keyword markers and one fixed combat-damage draw trigger (CR 613.1f)."
-                            : $"{_card.Name}: only an added keyword that works from its marker alone, and on the source itself one "
-                                + "quoted trigger, or one quoted activation in an animation, have a static ability frame yet "
+                            : $"{_card.Name}: only an added keyword that works from its marker alone, one quoted trigger, or on the "
+                                + "source itself one quoted activation in an animation, have a static ability frame yet "
                                 + "(CR 613.1f, #3842).");
         }
         foreach (LayerPart.PtModify part in parts.Where(p => p is LayerPart.PtModify))

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Supplementation Node	hash	5436609e6ad3d844	
 Supplementation Node	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact Creature — Borg 2/2
-Supplementation Node	1	GrantedCombatHitInAGameTests.NodeAndMemniteEachGrowOnTheirOwnHit	Artifact creatures you control have "Whenever this creature deals combat damage to a player, put a +1/+1 counter on it."
+Supplementation Node	1	GrantedCombatHitInAGameTests.NodeAndMemniteEachGrowOnTheirOwnHit, family:static-grant(Artifact creatures you control;;;Whenever this creature deals combat damage to a player%2C put a +1/+1 counter on it.)	Artifact creatures you control have "Whenever this creature deals combat damage to a player, put a +1/+1 counter on it."
