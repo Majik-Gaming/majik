@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unmake	hash	221f87ca80ee03ce	
+Unmake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W/B}{W/B}{W/B} Instant
+Unmake	1	family:targeted-removal-spell(exile;target creature)	Exile target creature.

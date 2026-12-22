@@ -64,6 +64,24 @@ public abstract record ObjectFilter
     /// <summary>A battlefield permanent with mana value at least <paramref name="value"/> (CR 202.3).</summary>
     public static ObjectFilter PermanentManaValueAtLeast(int value) => new PermanentManaValue(value);
 
+    /// <summary>A battlefield permanent with mana value at most <paramref name="value"/> (CR 202.3).</summary>
+    public static ObjectFilter PermanentManaValueAtMost(int value) => new PermanentManaValue(value, AtLeast: false);
+
+    /// <summary>"With mana value 3": a battlefield permanent with exactly that mana value (CR 202.3).</summary>
+    public static ObjectFilter PermanentManaValueExactly(int value) => new PermanentManaValue(value, AtLeast: null);
+
+    /// <summary>"With toughness 4 or greater" (CR 208.1): the object's toughness, through the layers, is at least <paramref name="value"/>.</summary>
+    public static ObjectFilter ToughnessAtLeast(int value) => new ToughnessCompared(value, AtLeast: true);
+
+    /// <summary>"With toughness 2 or less" (CR 208.1): the object's toughness, through the layers, is at most <paramref name="value"/>.</summary>
+    public static ObjectFilter ToughnessAtMost(int value) => new ToughnessCompared(value, AtLeast: false);
+
+    /// <summary>"Multicolored": two or more colours as they are now (CR 105.2b).</summary>
+    public static ObjectFilter Multicolored { get; } = new ColorsCounted(Several: true);
+
+    /// <summary>"Monocolored": exactly one colour as it is now (CR 105.2a).</summary>
+    public static ObjectFilter Monocolored { get; } = new ColorsCounted(Several: false);
+
     /// <summary>"With power 5 or greater" (CR 208.1): the object's power, through the layers, is at least <paramref name="value"/>.</summary>
     public static ObjectFilter PowerAtLeast(int value) => new PowerCompared(value, AtLeast: true);
 
@@ -318,12 +336,52 @@ public abstract record ObjectFilter
         internal override CharacteristicSet Reads => CharacteristicSet.Abilities;
     }
 
-    internal sealed record PermanentManaValue(int Minimum) : ObjectFilter
+    /// <param name="Value">The number compared with.</param>
+    /// <param name="AtLeast">True for "or greater", false for "or less", null for exactly the number.</param>
+    internal sealed record PermanentManaValue(int Value, bool? AtLeast = true) : ObjectFilter
     {
         public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
-            obj.Zone == ZoneType.Battlefield && now.ManaValue >= Minimum;
+            obj.Zone == ZoneType.Battlefield && Includes(now.ManaValue);
+
+        internal bool Includes(int manaValue) => AtLeast switch
+        {
+            true => manaValue >= Value,
+            false => manaValue <= Value,
+            null => manaValue == Value,
+        };
 
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
+    }
+
+    internal sealed record ToughnessCompared(int Value, bool AtLeast) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            (obj.Zone != ZoneType.Battlefield || now.Types.Contains(CardType.Creature))
+            && now.Toughness is { } toughness && Includes(toughness);
+
+        internal bool Includes(int toughness) => AtLeast ? toughness >= Value : toughness <= Value;
+
+        // CR 208.3: a noncreature permanent has no toughness.
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Toughness;
+    }
+
+    internal sealed record ColorsCounted(bool Several) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now)
+        {
+            var colors = 0;
+            foreach (var color in Colors)
+                if (now.Colors.Contains(color)) colors++;
+            return Includes(colors);
+        }
+
+        internal bool Includes(int colors) => Several ? colors > 1 : colors == 1;
+
+        // CR 105.1: the five colours.
+        internal static readonly ManaColor[] Colors =
+            [ManaColor.White, ManaColor.Blue, ManaColor.Black, ManaColor.Red, ManaColor.Green];
+
+        internal override CharacteristicSet Reads => CharacteristicSet.Colors;
     }
 
     internal sealed record PowerCompared(int Value, bool AtLeast) : ObjectFilter

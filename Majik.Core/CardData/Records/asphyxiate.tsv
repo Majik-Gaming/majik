@@ -1,0 +1,4 @@
+card	line	proved by	text
+Asphyxiate	hash	e1c22d0ac5cc7c46	
+Asphyxiate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Asphyxiate	1	family:targeted-removal-spell(destroy;target untapped creature)	Destroy target untapped creature.

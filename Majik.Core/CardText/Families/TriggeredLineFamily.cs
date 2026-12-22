@@ -143,7 +143,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
         // Unclaimed land searches, predefined tokens and hand entries have no game in this fallback:
         // the games compare the power, toughness, keywords and counters of the board, and see no token made.
-        return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens or EffectDef.MayPutFromHand) &&
+        // Destroying and exiling chosen targets has no game in this frame yet either: it gets its own partition.
+        return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens or EffectDef.MayPutFromHand
+                or EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target }) &&
             (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
                 ? frame is
                 {

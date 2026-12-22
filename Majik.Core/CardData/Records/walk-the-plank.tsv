@@ -1,0 +1,4 @@
+card	line	proved by	text
+Walk the Plank	hash	717683718ce3300c	
+Walk the Plank	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Sorcery
+Walk the Plank	1	family:targeted-removal-spell(destroy;target non-Merfolk creature)	Destroy target non-Merfolk creature.

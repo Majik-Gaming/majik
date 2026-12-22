@@ -1,4 +1,4 @@
 card	line	proved by	text
 Eyeblight's Ending	hash	0b59d990202455a8	
-Eyeblight's Ending	0	-	{2}{B} Kindred Instant — Elf
-Eyeblight's Ending	1	-	Destroy target non-Elf creature.
+Eyeblight's Ending	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Kindred Instant — Elf
+Eyeblight's Ending	1	family:targeted-removal-spell(destroy;target non-Elf creature)	Destroy target non-Elf creature.

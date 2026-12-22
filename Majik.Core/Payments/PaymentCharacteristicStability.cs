@@ -225,7 +225,7 @@ internal static class PaymentCharacteristicStability
             // layer can write it, including at an intermediate layer (CR 613.6).
             ObjectFilter.ControlledByYou => !HasOtherController(card, you, writes),
             ObjectFilter.PermanentManaValue value when (writes & value.Reads) == 0 && card is Permanent permanent =>
-                permanent.GetEffectiveManaValue() >= value.Minimum,
+                value.Includes(permanent.GetEffectiveManaValue()),
             ObjectFilter.HasCardType type when (writes & type.Reads) == 0 =>
                 CurrentTypes.HasType(card, type.Type),
             ObjectFilter.HasCardSubtype subtype when (writes

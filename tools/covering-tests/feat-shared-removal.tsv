@@ -1,0 +1,11 @@
+Majik.Core/CardText/Families/TargetPhraseFamily.cs	Majik.Core.Tests	class	CardText.Families.RemovalPhraseReaderTests	-	Project 348809445 slice 1: the destroy and exile readings
+Majik.Core/CardText/Families/DestroyEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.RemovalPhraseReaderTests	-	Project 348809445 slice 1: the destroy and exile readings
+Majik.Core/CardText/Families/ExileEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.RemovalPhraseReaderTests	-	Project 348809445 slice 1: the destroy and exile readings
+Majik.Core/CardText/Families/RemovalPhrase.cs	Majik.Core.Tests	class	CardText.Families.RemovalPhraseReaderTests	-	Project 348809445 slice 1: the destroy and exile readings
+Majik.Core/CardText/Families/TargetedRemovalSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.RemovalPhraseReaderTests	-	Project 348809445 slice 1: the destroy and exile readings
+Majik.Core/CardText/Families/TargetedRemovalSpellFamily.cs	Majik.Core.Api.Tests	class	Families.TargetedRemovalSpellAdversarialTests	-	Project 348809445 slice 1: who the spells may choose and what leaves
+Majik.Core/CardText/Families/TargetedRemovalSpellFamily.cs	Majik.Core.Api.Tests	class	Families.TargetedRemovalSpellProofTests	-	Project 348809445 slice 1: the family games
+Majik.Core/CardText/Families/TargetedRemovalSpellFamily.cs	Majik.Core.Tests	class	Simulation.TargetedRemovalForkTests	-	Project 348809445 slice 1: a removal spell in a fork
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Api.Tests	class	Families.TargetedRemovalSpellAdversarialTests	-	Project 348809445 slice 1: who the spells may choose and what leaves
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Api.Tests	class	Families.TargetedRemovalSpellProofTests	-	Project 348809445 slice 1: the family games
+Majik.Core/Targeting/ObjectFilter.cs	Majik.Core.Tests	class	Simulation.TargetedRemovalForkTests	-	Project 348809445 slice 1: a removal spell in a fork

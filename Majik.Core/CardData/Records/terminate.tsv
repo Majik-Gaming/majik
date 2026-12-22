@@ -1,4 +1,4 @@
 card	line	proved by	text
 Terminate	hash	618484e688135401	
-Terminate	0	-	{B}{R} Instant
-Terminate	1	-	Destroy target creature. It can't be regenerated.
+Terminate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Instant
+Terminate	1	family:targeted-removal-spell(destroy;target creature;no-regeneration)	Destroy target creature. It can't be regenerated.

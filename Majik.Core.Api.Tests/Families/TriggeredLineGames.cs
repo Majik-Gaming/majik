@@ -212,7 +212,7 @@ internal static partial class TriggeredLineGames
         var ok = true;
         if (Take(@"\byou control\b")) ok &= ReferenceEquals(p.Controller, you);
         // No seat of these games has a teammate, so every other controller is an opponent (CR 102.2).
-        if (Take(@"\ban opponent controls\b")) ok &= !ReferenceEquals(p.Controller, you);
+        if (Take(@"\b(an opponent controls|you don't control)\b")) ok &= !ReferenceEquals(p.Controller, you);
         if (Take(@"\bwithout flying\b")) ok &= !CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith flying\b")) ok &= CombatAbilities.HasKeyword(p, "Flying");
         if (Take(@"\bwith toxic\b")) ok &= CombatAbilities.HasKeyword(p, "Toxic");

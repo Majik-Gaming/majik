@@ -122,6 +122,7 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         (" with toxic", ObjectFilter.HasKeyword("toxic")),
         (" that's attacking alone", new ObjectFilter.IsAttackingAlone()),
         (" blocking this creature", new ObjectFilter.BlocksSource()),
+        (" you don't control", ObjectFilter.OpponentControls),
         (" you control", ObjectFilter.YouControl),
         (" an opponent controls", ObjectFilter.AnOpponentControls),
     ];
@@ -137,6 +138,13 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         var power = Regex.Match(text, @"^(.+) with power (\d+) or (greater|less)$");
         if (power.Success && int.TryParse(power.Groups[2].Value, out var n))
             return WithRider(power.Groups[1].Value, new ObjectFilter.PowerCompared(n, power.Groups[3].Value == "greater"));
+        var toughness = Regex.Match(text, @"^(.+) with toughness (\d+) or (greater|less)$");
+        if (toughness.Success && int.TryParse(toughness.Groups[2].Value, out var t))
+            return WithRider(toughness.Groups[1].Value, new ObjectFilter.ToughnessCompared(t, toughness.Groups[3].Value == "greater"));
+        var value = Regex.Match(text, @"^(.+) with mana value (\d+)( or greater| or less)?$");
+        if (value.Success && int.TryParse(value.Groups[2].Value, out var mv))
+            return WithRider(value.Groups[1].Value, new ObjectFilter.PermanentManaValue(mv,
+                value.Groups[3].Value switch { " or greater" => true, " or less" => false, _ => null }));
 
         if (text.StartsWith("nonattacking, nonblocking ", StringComparison.Ordinal))
             return !text.Contains(" or ", StringComparison.Ordinal) && ReadFilter(text["nonattacking, nonblocking ".Length..]) is { } idle
@@ -155,18 +163,23 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return ReadTerms(words);
     }
 
-    // A controller after two complete noun phrases qualifies both (CR 102.2, 109.5: "an opponent controls" too). A trailing
-    // characteristic can qualify just the final noun ("artifact or creature with flying").
-    // Leave that wording unread until its scope has a proof.
+    // A controller after two complete noun phrases qualifies both (CR 102.2, 109.5: "an opponent controls" too), and so does
+    // a mana value after "creature or planeswalker". A trailing characteristic can qualify just the final noun
+    // ("artifact or creature with flying"). Leave that wording unread until its scope has a proof.
     private static ObjectFilter? WithRider(string text, ObjectFilter rider)
     {
         var noun = ReadFilter(text);
-        if (noun is null || !IsController(rider) && HasAlternativeNouns(noun)) return null;
+        if (noun is null || !IsController(rider) && HasAlternativeNouns(noun)
+            && !(rider is ObjectFilter.PermanentManaValue && noun == CreatureOrPlaneswalker)) return null;
         return noun & rider;
     }
 
     private static bool IsController(ObjectFilter rider) =>
-        rider == ObjectFilter.YouControl || rider == ObjectFilter.AnOpponentControls;
+        rider == ObjectFilter.YouControl || rider == ObjectFilter.OpponentControls
+        || rider == ObjectFilter.AnOpponentControls;
+
+    private static readonly ObjectFilter CreatureOrPlaneswalker =
+        ObjectFilter.Is(CardType.Creature) | ObjectFilter.Is(CardType.Planeswalker);
 
     private static bool HasAlternativeNouns(ObjectFilter term) => term switch
     {
@@ -278,6 +291,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         if (word == "token") return ObjectFilter.Token;
         if (word == "permanent") return ObjectFilter.Any;
         if (word == "colorless") return Colorless;
+        if (word == "multicolored") return ObjectFilter.Multicolored;
+        if (word == "monocolored") return ObjectFilter.Monocolored;
+        if (Negated(word) is { } not) return not;
         if (word is "white" or "blue" or "black" or "red" or "green")
             return ObjectFilter.Is(Enum.Parse<ManaColor>(word, true));
         if (word is "legendary" or "snow") return ObjectFilter.Is(Enum.Parse<CardSupertype>(word, true));
@@ -294,6 +310,18 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
         return negative ? !ObjectFilter.Is(subtype) : ObjectFilter.Is(subtype);
     }
 
+    // "Nonland", "nonblack", "nontoken", "nonlegendary" (CR 105.2, 205): the joined prefix; a subtype takes "non-".
+    private static ObjectFilter? Negated(string word) => word switch
+    {
+        "nonartifact" or "noncreature" or "nonenchantment" or "nonland" =>
+            !ObjectFilter.Is(Enum.Parse<CardType>(word[3..], true)),
+        "nonwhite" or "nonblue" or "nonblack" or "nonred" or "nongreen" =>
+            !ObjectFilter.Is(Enum.Parse<ManaColor>(word[3..], true)),
+        "nonlegendary" => !ObjectFilter.Is(CardSupertype.Legendary),
+        "nontoken" => !ObjectFilter.Token,
+        _ => null,
+    };
+
     private static string SubtypeWord(CardSubtype subtype) => subtype == CardSubtype.AssemblyWorker ? "Assembly-Worker" : subtype.ToString();
 
     private static string WriteFilter(ObjectFilter filter)
@@ -307,6 +335,11 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
                 if (and.B.Equals(term)) return WriteFilter(and.A) + suffix;
             if (and.B is ObjectFilter.PowerCompared power)
                 return $"{WriteFilter(and.A)} with power {power.Value} or {(power.AtLeast ? "greater" : "less")}";
+            if (and.B is ObjectFilter.ToughnessCompared tough)
+                return $"{WriteFilter(and.A)} with toughness {tough.Value} or {(tough.AtLeast ? "greater" : "less")}";
+            if (and.B is ObjectFilter.PermanentManaValue mana)
+                return $"{WriteFilter(and.A)} with mana value {mana.Value}"
+                    + (mana.AtLeast switch { true => " or greater", false => " or less", null => "" });
             return $"{WriteFilter(and.A)} {WriteFilter(and.B)}";
         }
         return filter switch
@@ -317,6 +350,9 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
             ObjectFilter.HasCardSubtype type => SubtypeWord(type.Subtype),
             ObjectFilter.Not { A: ObjectFilter.HasCardSubtype sub } => "non-" + WriteFilter(sub),
             ObjectFilter.HasColor color => color.Color.ToString().ToLowerInvariant(),
+            ObjectFilter.ColorsCounted count => count.Several ? "multicolored" : "monocolored",
+            ObjectFilter.Not { A: ObjectFilter.HasCardType or ObjectFilter.HasColor or ObjectFilter.HasCardSupertype
+                or ObjectFilter.IsAToken } not => "non" + WriteFilter(not.A),
             ObjectFilter.ExactPt pt => $"{pt.Power}/{pt.Toughness}",
             ObjectFilter.IsAttackingNow => "attacking",
             ObjectFilter.Blocking => "blocking",

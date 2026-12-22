@@ -1,0 +1,4 @@
+card	line	proved by	text
+Defenestrate	hash	da4c7c17e312a9ca	
+Defenestrate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Defenestrate	1	family:targeted-removal-spell(destroy;target creature without flying)	Destroy target creature without flying.

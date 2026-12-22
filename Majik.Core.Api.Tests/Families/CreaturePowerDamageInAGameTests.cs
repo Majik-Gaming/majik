@@ -54,14 +54,15 @@ public sealed partial class CreaturePowerDamageInAGameTests
     [Theory]
     [InlineData("target creature you don't control")]
     [InlineData("target creature or planeswalker you don't control")]
-    public void ItsTargetSpecDoesNotExpandTheSharedPrintedTargetReader(string words)
+    public void ItsSecondTargetIsTheOneTheSharedPrintedTargetReaderReads(string words)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(BiteDown)!;
         var family = new CreaturePowerDamageFamily();
         var reading = family.Read(row, row.OracleText!);
         Assert.NotNull(reading);
         Assert.Equal(TargetSpec.CreatureOrPlaneswalkerYouDontControl, family.DefineSpell(reading)!.Targets[1]);
-        Assert.Null(Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(words)));
+        var shared = Grammar.Engine.Start().Read<TargetSpec>(NodeKind.Filter, new Phrase(words));
+        Assert.Equal(words, shared!.Description);
     }
 
     [Theory]

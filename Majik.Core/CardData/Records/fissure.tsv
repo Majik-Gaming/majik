@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fissure	hash	a0cf39fb54c8d2c3	
+Fissure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Instant
+Fissure	1	family:targeted-removal-spell(destroy;target creature or land;no-regeneration)	Destroy target creature or land. It can't be regenerated.
