@@ -271,6 +271,82 @@ public sealed class DomriAnarchInAGameTests
             Majik.Core.Rules.CastingRestrictions.Running.UncounterableCasts.Should().ContainSingle();
     }
 
+    /// <summary>The counterspell is on the stack over the covered spell when the game is copied, and copied again.</summary>
+    [Fact]
+    public async Task AForkAndANestedFork_ResolveTheCoveredSpellUnderACounterspell()
+    {
+        using var game = new TestGame();
+        await PlusOne(game, game.Alice);
+        var bears = await ScenarioKit.Cast(game, game.Alice, Bears, "1G");
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", Top(game));
+
+        var fork = Fork(game);
+        var nested = Copy(fork.Game);
+        foreach (var copy in new[] { nested, fork })
+        {
+            copy.State.IsComplete.Should().BeTrue();
+            using (copy.Driver.Open()) await copy.Driver.PriorityRoundAsync();
+            copy.State.CardMap[bears.InstanceId].Zone.Should().Be(ZoneType.Battlefield, "the copy has the effect and the cast");
+            game.Services.Stack.Count.Should().Be(2, "the original game goes on by itself");
+        }
+
+        await game.ResolveAsync();
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task ACounterspellsOtherEffectStillHappens()
+    {
+        using var game = new TestGame();
+        await PlusOne(game, game.Alice);
+        var bears = await ScenarioKit.Cast(game, game.Alice, Bears, "1G");
+        game.Place(game.Bob, "Forest", ZoneType.Library);
+        var hand = game.Bob.Zones.Hand.Count;
+
+        await ScenarioKit.Cast(game, game.Bob, "Exclude", "2U", Top(game));
+        await game.ResolveAsync();
+
+        bears.Zone.Should().Be(ZoneType.Battlefield, "CR 101.2");
+        game.Bob.Zones.Hand.Count.Should().Be(hand + 1, "Exclude had a legal target, so its card is drawn");
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task CounterUnlessItsControllerPays_IsACounter(bool covered)
+    {
+        using var game = new TestGame();
+        if (covered) await PlusOne(game, game.Alice);
+        game.Alice.EmptyManaPool();
+        game.SetTurn(game.Alice);
+        var bears = await ScenarioKit.Cast(game, game.Alice, Bears, "1G");
+
+        await ScenarioKit.Cast(game, game.Bob, "Mana Leak", "1U", Top(game));
+        await game.ResolveAsync();
+
+        bears.Zone.Should().Be(covered ? ZoneType.Battlefield : ZoneType.Graveyard);
+    }
+
+    /// <summary>One Forest and Grizzly Bears: the bot can cast it only with the mana of the +1.</summary>
+    [Fact]
+    public async Task ABotTakesThePlusOne_AndSpendsItsMana()
+    {
+        var t = LiveTable.Create(new Seat(Hand: [Bears], Battlefield: [Domri, "Forest"]), new Seat());
+        using var facade = t.Facade;
+        var bot = System.Reflection.DispatchProxy
+            .Create<IPlayerAgent, BotNeverPaysItsLastLifeForManaInAGameTests.KeepsItsHand>();
+        ((BotNeverPaysItsLastLifeForManaInAGameTests.KeepsItsHand)(object)bot).Inner = new Majik.Bot.BotPlayerAgent(
+            t.Alice, new Majik.Bot.BotConfig("Burn", Strategy: "heuristic", RandomSeed: 1));
+        facade.ReplaceAliceAgent(bot);
+        var bears = t.In(t.Alice, ZoneType.Hand, Bears);
+
+        await t.RunAsync(_ => null, maxTurns: 1);
+
+        t.Problems.Should().BeEmpty();
+        ((Permanent)t.In(t.Alice, ZoneType.Battlefield, Domri)).GetEffectiveLoyalty().Should().Be(4);
+        bears.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
     [Fact]
     public async Task VeilOfSummer_KeepsItsControllersSpellsFromBeingCountered()
     {
@@ -383,7 +459,9 @@ public sealed class DomriAnarchInAGameTests
         return rally;
     }
 
-    private static SandboxGame Fork(TestGame game) => SandboxGame.From(game.Players, new GameRandom(1),
+    private static SandboxGame Fork(TestGame game) => Copy(game.Game);
+
+    private static SandboxGame Copy(Majik.Core.Game.Game game) => SandboxGame.From(game.Players, new GameRandom(1),
         _ => new ScriptedAgent { PlainAnswers = true }, game.Services.Stack, game.Services.TurnState,
         Majik.Core.CardData.EmbeddedCardRepository.Shared);
 

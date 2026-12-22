@@ -98,6 +98,7 @@ public sealed class LoyaltyLineProof : WholeLineProof<LoyaltyLineFamily>
                 ((List<object>)scene.Facts[Offered]!).Should().Equal(mana.Colors.Select(c => (object)c));
                 var pool = (ManaCounts)scene.Facts[Pool]!;
                 pool.Total.Should().Be(1);
+                pool[mana.Colors[^1]].Should().Be(1, "the last color was chosen");
                 ((Card)scene.Facts[Spell]!).Zone.Should().Be(ZoneType.Battlefield);
                 break;
             default:
