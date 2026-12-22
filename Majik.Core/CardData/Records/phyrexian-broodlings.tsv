@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Broodlings	hash	2e1d608d8a6ce3cc	
+Phyrexian Broodlings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Creature — Phyrexian Minion 2/2
+Phyrexian Broodlings	1	family:put-counters-activation({1}%2C Sacrifice a creature;1;this)	{1}, Sacrifice a creature: Put a +1/+1 counter on this creature.

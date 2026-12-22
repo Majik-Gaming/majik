@@ -1,0 +1,4 @@
+card	line	proved by	text
+Adaptive Gemguard	hash	fc6dffecf74d9701	
+Adaptive Gemguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact Creature — Gnome 3/3
+Adaptive Gemguard	1	family:put-counters-activation(Tap two untapped artifacts and/or creatures you control;1;this;Activate only as a sorcery.)	Tap two untapped artifacts and/or creatures you control: Put a +1/+1 counter on this creature. Activate only as a sorcery.

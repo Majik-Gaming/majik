@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scarland Thrinax	hash	76a707c1b2ac6c3a	
+Scarland Thrinax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R}{G} Creature — Lizard 2/2
+Scarland Thrinax	1	family:put-counters-activation(Sacrifice a creature;1;this)	Sacrifice a creature: Put a +1/+1 counter on this creature.

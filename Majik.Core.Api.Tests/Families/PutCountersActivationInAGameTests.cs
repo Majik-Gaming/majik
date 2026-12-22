@@ -1,0 +1,164 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// "[costs]: Put N +1/+1 counters on [this, a target, a group, or the enchanted creature].": every card that prints it has
+/// its ability activated in a real game at two and four seats (CR 602.2b, 608.2c, 122.6). Each recipient gets one
+/// placement, so a replacement applies once for it (CR 614.16), and a prohibition stops it (CR 614.17).
+/// </summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[PlaysFamily(FamilyName)]
+public sealed class PutCountersActivationInAGameTests
+{
+    private const string FamilyName = "put-counters-activation";
+
+    public enum Rule
+    {
+        Plain,
+        Doubled,
+        Prohibited,
+    }
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
+
+    public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(FamilyName);
+
+    /// <summary>The cards built from definitions. A card with a factory of its own keeps the proof it has.</summary>
+    public static bool Selects(CardEntity card) => NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
+
+    public static TheoryData<string, int, int, Rule> Lines()
+    {
+        var data = new TheoryData<string, int, int, Rule>();
+        foreach (var name in Family.PlayedCards())
+            foreach (var line in Family.LinesOf(name))
+                foreach (var seats in new[] { 2, 4 })
+                    foreach (var rule in Enum.GetValues<Rule>())
+                        data.Add(name, line.Line, seats, rule);
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(Lines))]
+    public async Task EveryCard_PutsItsCountersOnItsRecipients(string name, int line, int seats, Rule rule)
+    {
+        var frame = (ActivatedAbilityDef)Family.Define(Family.LinesOf(name).Single(found => found.Line == line).Reading)!.Value[0];
+        var put = (EffectDef.PutCounters)frame.Effect;
+        using var game = NewGame(seats);
+        var source = (Permanent)game.Place(game.Alice, name);
+        source.ClearSummoningSickness();
+
+        // Every creature type, so a Changeling answers to each noun a card asks for; keyword and +1/+1 counters give it
+        // what a group or a target phrase asks of it.
+        var mine = Changeling(game, game.Alice);
+        var other = Changeling(game, game.Alice);
+        var theirs = Changeling(game, game.Bob);
+        var words = Family.LinesOf(name).Single(found => found.Line == line).Text;
+        using (game.Game.EnterScope())
+            foreach (var creature in new[] { mine, other, theirs })
+                Qualify(creature, words);
+        if (put.Who is Affected.AttachedHost)
+            using (game.Game.EnterScope())
+                source.AttachTo(mine);
+        if (rule == Rule.Doubled) game.Place(game.Alice, "Hardened Scales");
+        if (rule == Rule.Prohibited) game.Place(game.Alice, "Solemnity");
+
+        var before = new[] { source, mine, other, theirs }.ToDictionary(p => p, Counters);
+        var placements = game.Record<Majik.Core.Events.CounterAddedEvent>();
+        var sacrificed = Arrange(game, source, frame);
+
+        var targets = put.Who is Affected.Target ? new object[] { mine } : [];
+        (await game.ActivateAsync(game.Alice, Ability(source, frame), targets)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        var recipients = put.Who switch
+        {
+            Affected.ThisObject => [source],
+            Affected.Target => [mine],
+            Affected.AttachedHost => [mine],
+            _ => Group(words, source, mine, other),
+        };
+        recipients = [.. recipients.Where(p => p.Zone == ZoneType.Battlefield && !ReferenceEquals(p, sacrificed))];
+        var each = rule switch { Rule.Prohibited => 0, Rule.Doubled => put.Count + 1, _ => put.Count };
+
+        foreach (var (permanent, had) in before)
+        {
+            if (permanent.Zone != ZoneType.Battlefield) continue;
+            // Hardened Scales adds to a creature's counters only (CR 614.16).
+            var gets = rule == Rule.Doubled && permanent is not Creature ? put.Count : each;
+            (Counters(permanent) - had).Should().Be(recipients.Contains(permanent) ? gets : 0, permanent.Name);
+        }
+
+        placements.Should().HaveCount(rule == Rule.Prohibited ? 0 : recipients.Length, "each permanent gets one placement");
+    }
+
+    // "Each other ..." leaves the source out, and a group asked for something the source has not got does too.
+    private static Permanent[] Group(string words, Permanent source, Permanent mine, Permanent other) =>
+        words.Contains("each other ", StringComparison.Ordinal) || words.Contains("control with ", StringComparison.Ordinal)
+            || source is not Creature ? [mine, other] : [source, mine, other];
+
+    private static void Qualify(Permanent creature, string words)
+    {
+        foreach (var (asked, counter) in new[]
+        {
+            ("with flying", CounterType.Flying), ("with lifelink", CounterType.Lifelink), ("with menace", CounterType.Menace),
+            ("with trample", CounterType.Trample), ("with vigilance", CounterType.Vigilance),
+            ("with a +1/+1 counter on it", CounterType.PlusOnePlusOne),
+        })
+            if (words.Contains(asked, StringComparison.Ordinal)) creature.Counters.Add(counter, 1);
+    }
+
+    /// <summary>What the costs take. The permanent the caster sacrifices, if any.</summary>
+    private static Permanent? Arrange(TestGame game, Permanent source, ActivatedAbilityDef frame)
+    {
+        Permanent? fodder = null;
+        game.AddMana(game.Alice, "WWWWWWUUUUUUBBBBBBRRRRRRGGGGGGCCCCCC");
+        foreach (var cost in frame.Costs)
+        {
+            if (cost is CostDef.Sacrifice sacrifice)
+            {
+                fodder = sacrifice.Noun.Contains("Swamp", StringComparison.Ordinal)
+                    ? (Permanent)game.Place(game.Alice, "Swamp") : Changeling(game, game.Alice);
+                var offered = fodder;
+                game.Script(game.Alice).QueueChoice(legal => [legal.Single(candidate => ReferenceEquals(candidate, offered))]);
+            }
+            else if (cost is CostDef.Discard)
+            {
+                game.Place(game.Alice, "Grizzly Bears", ZoneType.Hand);
+            }
+            else if (cost is CostDef.TapPermanents tap)
+            {
+                for (var i = 0; i < tap.Count; i++) game.Place(game.Alice, "Ornithopter");
+            }
+        }
+
+        return fodder;
+    }
+
+    private static ActivatedAbility Ability(Permanent source, ActivatedAbilityDef frame) =>
+        source.Abilities.OfType<ActivatedAbility>().Single(ability => ability.Definition is ActivatedAbilityDef held
+            && held.Costs == frame.Costs && held.Effect == frame.Effect && held.Timing == frame.Timing);
+
+    private static TestGame NewGame(int seats)
+    {
+        var seat = new TestSeat(Deck: ["Plains", "Plains", "Plains", "Plains"]);
+        return new TestGame(seat, seat, seats > 2 ? seat : null, dave: seats > 3 ? seat : null);
+    }
+
+    private static Permanent Changeling(TestGame game, Majik.Core.Players.Player player) =>
+        (Permanent)game.Place(player, "Woodland Changeling");
+
+    private static int Counters(Permanent permanent) => permanent.Counters.Count(CounterType.PlusOnePlusOne);
+}
