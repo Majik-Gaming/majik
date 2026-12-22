@@ -73,9 +73,13 @@ internal static class CastFrom
                 continue;
             // A permission that names no price casts the card as from the
             // hand, so for any cost of its own (CR 118.9a).
+            // CR 715.3d — the Adventure's own exile casts the card, not the Adventure.
+            if (way.NotItsInset && alternative is AdventureAlternativeCost) continue;
+            // A way that names a price is matched by that price, for the face
+            // being cast (CR 715.3a, 709.3).
             if (alternative is FaceDownCastCost faceDown
                     ? faceDown.Matches(way, caster)
-                    : way.Cost is null ? IsAPriceAlone(alternative) : CastCosts.SamePrice(way.Cost, alternative))
+                    : way.Cost is null ? IsAPriceAlone(alternative) : CastCosts.SamePrice(way.Cost, alternative?.PermissionCost))
             {
                 libraryHaste = way.GrantsCastHaste;
                 return null;
@@ -89,7 +93,8 @@ internal static class CastFrom
 
     // The costs that stand for a permission or a zone of their own: none of
     // them is a price of a card cast as from the hand.
-    private static bool IsAPriceAlone(IAlternativeCost? alternative) => alternative is not (
+    private static bool IsAPriceAlone(IAlternativeCost? alternative) =>
+        ReferenceEquals(alternative?.PermissionCost, alternative) && alternative is not (
         FlashbackAlternativeCost or EscapeAlternativeCost or HarmonizeAlternativeCost or MadnessAlternativeCost
         or PayLifeEqualToManaValueAlternativeCost
         or CastFromExileAlternativeCost or ExileCastAlternativeCost

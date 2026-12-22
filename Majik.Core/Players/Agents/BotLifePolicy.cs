@@ -108,12 +108,22 @@ public static class BotLifePolicy
         _ => 0,
     };
 
-    private static int AlternativeLife(PriorityAction.CastSpell c) => c.AlternativeCost switch
+    private static int AlternativeLife(PriorityAction.CastSpell c) => c.AlternativeCost?.PermissionCost switch
     {
         PayLifeIfControlSwampAlternativeCost s => s.LifeAmount,
         PrintedAlternativeCost printed => printed.Spec.Life,
-        PayLifeEqualToManaValueAlternativeCost => PayLifeEqualToManaValueAlternativeCost.LifeAmountFor(c.Card),
+        PayLifeEqualToManaValueAlternativeCost => LifeForManaValue(c),
         GraveyardCastAlternativeCost g => g.LifeCost,
         _ => 0,
     };
+
+    // CR 118.9, 202.3 — the mana value is that of the spell being cast: a half, an inset or a back face.
+    private static int LifeForManaValue(PriorityAction.CastSpell c)
+    {
+        var face = c.MdfcBackFace == true && c.Card.Owner is { } owner
+            ? CastFaces.BackFace(c.Card, owner)
+            : CastFaces.For(c.Card, c.AlternativeCost);
+        using var asCast = face is not null && c.Card is Cards.Card card ? card.ReadAsFace(face) : null;
+        return PayLifeEqualToManaValueAlternativeCost.LifeAmountFor(c.Card);
+    }
 }

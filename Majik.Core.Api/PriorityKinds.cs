@@ -80,7 +80,7 @@ public static class PriorityKinds
         // unless its cost can't be paid at all (CR 118.6): a standing
         // permission lists such a card for as long as it lasts.
         hasCastable = hasCastable
-            || CastOptions.Permitted(ctx.Self, ctx).Any(o => !UnpayableCost.Applies(o.Card, o.Alternative)
+            || CastOptions.Permitted(ctx.Self, ctx).Any(o => !OfferedCostUnpayable(o, ctx.Self)
                 && (sorceryWindow || OfferedSpellAtInstantSpeed(o, ctx.Self)));
         if (hasCastable)
         {
@@ -214,6 +214,16 @@ public static class PriorityKinds
         || (card is Card { AdventureSpec: not null } or Card { MdfcState: not null } || SplitCards.For(card) is not null
                 || FaceDownCastCost.Of(card) is not null)
             && CastFaces.AnyFaceMeets(card, caster, face => AtInstantSpeed(face, caster));
+
+    // CR 118.6 — judged on the spell that would be cast (a back face of a land, CR 712.8).
+    private static bool OfferedCostUnpayable(CastOption option, Player caster)
+    {
+        var face = option.BackFace == true
+            ? CastFaces.BackFace(option.Card, caster)
+            : CastFaces.For(option.Card, option.Alternative);
+        using var asCast = face is not null && option.Card is Card card ? card.ReadAsFace(face) : null;
+        return UnpayableCost.Applies(option.Card, option.Alternative);
+    }
 
     private static bool OfferedSpellAtInstantSpeed(CastOption option, Player caster)
     {

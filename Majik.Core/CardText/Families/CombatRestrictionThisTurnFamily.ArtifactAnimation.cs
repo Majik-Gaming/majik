@@ -33,7 +33,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
                 Costs: [CostDef.Mana], FlavorWord: null, Targets.Count: 0, ActivatedFrom: null, MaxSpeed: false, Boast: false,
                 Effect: EffectDef.Sequence
                 {
-                    Steps: [EffectDef.AnimateSelf animation, EffectDef.RestrictCombat { Who: Affected.ThisObject { PrintedReference: null } } rider],
+                    Steps: [EffectDef.AnimateSelf animation, EffectDef.RestrictCombat { Who: Affected.ThisObject { PrintedReference: null }, Duration: null } rider],
                 },
             }
             || frame.Timing != TimingDef.AnyTime || rider.Restrictions != RestrictCombatEffectFamily.Verbs[0].Restrictions)

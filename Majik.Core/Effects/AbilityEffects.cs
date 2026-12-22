@@ -70,9 +70,14 @@ public static class AbilityEffects
     /// (CR 611.2b). The caller checks that <paramref name="source"/> is still there as the
     /// effect is made: if it is not, there is no effect.</summary>
     public static DefinedEffect LoseAllWhileRemains(Permanent target, Permanent source) =>
-        new(OnOne(new LayerPart.Abilities(AbilityChange.RemoveAll), new DurationDef.Conditional(
-                Seq.Of(new DurationCondition(DurationObject.Source, DurationState.OnBattlefield)))),
-            Layer.Abilities, Required(target), durationSource: Required(source));
+        LoseAllWhile(target, Required(source), you: null, new DurationDef.Conditional(
+            Seq.Of(new DurationCondition(DurationObject.Source, DurationState.OnBattlefield))));
+
+    /// <summary>CR 613.1f, 611.2b — "loses all abilities for as long as [condition]".</summary>
+    internal static DefinedEffect LoseAllWhile(Permanent target, ICard? source, Player? you,
+        DurationDef.Conditional duration) =>
+        new(OnOne(new LayerPart.Abilities(AbilityChange.RemoveAll), duration),
+            Layer.Abilities, Required(target), you, durationSource: source);
 
     internal static DefinedEffect GrantWhile(Permanent target, string keyword, ICard? source, Player you,
         DurationDef.Conditional duration)
