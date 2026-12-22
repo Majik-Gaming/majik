@@ -347,4 +347,134 @@ public sealed class TreasureManaInAGameTests
         state.Stack!.GetAll().OfType<Spell>().Single().ManaSpent.Treasure.Should().Be(1);
         copy.Players[0].ManaPool.Units.Should().ContainSingle().Which.Treasure.Should().BeTrue();
     }
+
+    // CR 601.2h, 605.3a: the source's own cost ends the effect that made it a
+    // Treasure, so it is none as it makes the mana. The proposal and the live
+    // activation must agree, or the payment is refused.
+    [Fact]
+    public async Task ASourceWhoseOwnCostEndsItsTreasureType_IsNotCounted()
+    {
+        using var game = new TestGame();
+        var tower = (Permanent)game.Place(game.Alice, "Phyrexian Tower");
+        var maker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        MakeTreasures(game, maker, ObjectFilter.Is(CardType.Land));
+        var stone = game.Place(game.Alice, "Mind Stone", ZoneType.Hand);
+        game.Script(game.Alice).QueueManaFrom([tower]);
+
+        (await game.CastAsync(game.Alice, stone)).Should().BeTrue();
+
+        maker.Zone.Should().Be(ZoneType.Graveyard);
+        tower.IsTapped.Should().BeTrue();
+        SpentOn(game, stone).Total.Should().Be(2);
+        SpentOn(game, stone).Treasure.Should().Be(0);
+    }
+
+    // CR 605.3a: tapping the source of the type effect for a cost does not end it.
+    [Fact]
+    public async Task ATypeEffectWhoseSourceIsOnlyTapped_StillMakesTreasures()
+    {
+        using var game = new TestGame();
+        var drum = game.Place(game.Alice, "Springleaf Drum");
+        var mountain = game.Place(game.Alice, "Mountain");
+        var maker = (Permanent)game.Place(game.Alice, "Grizzly Bears");
+        MakeTreasures(game, maker, ObjectFilter.Is(CardType.Land));
+        var stone = game.Place(game.Alice, "Mind Stone", ZoneType.Hand);
+        game.Script(game.Alice).QueueManaFrom([drum, mountain]);
+
+        (await game.CastAsync(game.Alice, stone)).Should().BeTrue();
+
+        maker.IsTapped.Should().BeTrue();
+        SpentOn(game, stone).Treasure.Should().Be(1);
+    }
+
+    // CR 400.7, 106.3: the source is blinked while its mana floats. The new object
+    // says nothing about the mana the old one made, whichever of them is a Treasure.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task ASourceBlinkedWhileItsManaFloats_IsReadAsItWas(bool wasTreasure)
+    {
+        using var game = new TestGame();
+        var elves = (Permanent)game.Place(game.Alice, "Llanowar Elves");
+        var maker = (Permanent)game.Place(game.Alice, "Ornithopter");
+        if (wasTreasure) MakeTreasures(game, maker, ObjectFilter.Is(CardType.Creature));
+        var before = elves.Ref;
+        await Tap(game, game.Alice, elves, ManaColor.Green);
+        if (wasTreasure) game.Leave(maker, ZoneType.Graveyard);
+        else MakeTreasures(game, maker, ObjectFilter.Is(CardType.Creature));
+        game.AddMana(game.Alice, "W");
+        (await game.CastAsync(game.Alice, game.Place(game.Alice, "Cloudshift", ZoneType.Hand), elves)).Should().BeTrue();
+        await game.ResolveAsync();
+        elves.Zone.Should().Be(ZoneType.Battlefield);
+        elves.Ref.Should().NotBe(before);
+        CurrentTypes.HasSubtype(elves, CardSubtype.Treasure).Should().Be(!wasTreasure);
+        var other = game.Place(game.Alice, "Elvish Mystic", ZoneType.Hand);
+
+        (await game.CastAsync(game.Alice, other)).Should().BeTrue();
+
+        SpentOn(game, other).From(before).Should().Be(1);
+        SpentOn(game, other).Treasure.Should().Be(wasTreasure ? 1 : 0);
+    }
+
+    // CR 616.1, 106.3: two replacements whose order the player chooses. The
+    // Treasure is gone when they are asked, and is still what made the mana.
+    [Theory]
+    [InlineData(ManaColor.White)]
+    [InlineData(ManaColor.Green)]
+    public async Task AReplacementThatAsks_KeepsTheProducer(ManaColor chosen)
+    {
+        using var game = new TestGame();
+        var treasure = Treasure(game, game.Alice);
+        game.Services.Replacements.Register(new ReplaceColoredMana(game.Alice, ManaColor.White));
+        game.Services.Replacements.Register(new ReplaceColoredMana(game.Alice, ManaColor.Green));
+        var asked = 0;
+        var symbol = chosen == ManaColor.White ? "{W}" : "{G}";
+        game.Services.Replacements.OrderChooser = (_, orders) =>
+        {
+            asked++;
+            treasure.Zone.Should().NotBe(ZoneType.Battlefield);
+            return orders.ToList().FindIndex(o => o.EndsWith(symbol, StringComparison.Ordinal));
+        };
+        await Tap(game, game.Alice, treasure, ManaColor.Red);
+
+        asked.Should().Be(1);
+        var unit = game.Alice.ManaPool.Units.Should().ContainSingle().Subject;
+        unit.Color.Should().Be(chosen);
+        unit.Treasure.Should().BeTrue();
+    }
+
+    // CR 601.2h: each cast counts only its own units of what one Treasure made.
+    [Fact]
+    public async Task ManaFromOneTreasureSpentOnTwoSpells_IsCountedOnEach()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Goldspan Dragon");
+        var treasure = Treasure(game, game.Alice);
+        var ability = Majik.Core.Payments.Payment.AbilitiesOf(treasure, layers: null).First(a => a.ManaGenerated.Red == 2);
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(treasure, ability))).Should().BeTrue();
+
+        (await CastBolt(game)).Treasure.Should().Be(1);
+        (await CastBolt(game)).Treasure.Should().Be(1);
+        game.Alice.ManaPool.IsEmpty.Should().BeTrue();
+    }
+
+    // CR 613: a payment projects the board for the mark only when an effect could
+    // change it. Common type and control effects cannot, and must stay cheap.
+    [Theory]
+    [InlineData("Urborg, Tomb of Yawgmoth")]
+    [InlineData("Blood Moon")]
+    [InlineData("Dryad of the Ilysian Grove")]
+    public void AnOrdinaryTypeEffect_NeedsNoSecondRead(string card)
+    {
+        using var game = new TestGame();
+        game.Enter(game.Bob, card);
+        var land = (Permanent)game.Place(game.Alice, "Mutavault");
+        game.Services.Effects.Register(new Majik.Core.CardData.Factories.MutavaultAnimateEffect(land));
+        Majik.Core.Payments.ManaPaymentState.HasTypeEffects(game.Alice).Should().BeTrue();
+        Majik.Core.Payments.ManaPaymentState.TreasuresCanChange(game.Alice).Should().BeFalse();
+
+        MakeTreasures(game, land, ObjectFilter.Is(CardType.Artifact));
+
+        Majik.Core.Payments.ManaPaymentState.TreasuresCanChange(game.Alice).Should().BeTrue();
+    }
 }

@@ -520,29 +520,27 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                 : next with { ReservedByOpaqueCost = next.ReservedByOpaqueCost.Add(source) };
         }
 
-        // CR 605.3a, 608.2h. Earlier taps and departures may have ended or begun the
-        // effect that makes a source a Treasure: its units are marked as it will be.
-        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false);
-        if (types is not null && MarkedAs(ability, types) is null) yield break;
-        IManaAbility Marked(IManaAbility projected) => types is null ? projected : MarkedAs(projected, types) ?? projected;
-
+        // CR 605.3a, 608.2h. This payment may end or begin the effect that makes a
+        // source a Treasure: its units are marked as it will be.
+        var rereads = TreasuresCanChange(Payer);
+        IEnumerable<(IManaAbility Step, ManaPool After)> Activate(IManaAbility projected, ManaPaymentState paid) =>
+            (rereads ? MarkedAs(projected, paid) : projected) is { } made
+                ? Payment.ActivateFrom(Pool, made, mana, anySource) : [];
         var production = postCost is not null ? null
             : (HasPaidResource || recomputeOutput) && original?.OutputRead is { } output
             && openingReads?.FixedOutput(ability) != true
-            ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand)
-                .SelectMany(projected => Payment.ActivateFrom(Pool, Marked(projected), mana, anySource))
-            : Payment.ActivateFrom(Pool, Marked(ability), mana, anySource);
+            ? ProjectedManaAbility.WithProduction(ability, output.In(this), spend, demand) : (IEnumerable<IManaAbility>)[ability];
         foreach (var (selected, tap) in next.Choices(ability, spend, objects, equivalent, objectPrefix))
         {
             var paid = selected.Count == 0 ? next
                 : tap ? next with { Tapped = next.Tapped.Union(selected) }
                 : next with { Unavailable = next.Unavailable.Union(selected), HasPaidResource = true };
-            var outcomes = production;
+            var outcomes = production?.SelectMany(projected => Activate(projected, paid));
             if (postCost is not null)
             {
                 if ((openingReads?.PostCostAmount(ability) ?? postCost.In(paid)) is { } amount)
                     outcomes = ProjectedManaAbility.WithProduction(ability, amount, spend, demand)
-                        .SelectMany(projected => Payment.ActivateFrom(Pool, Marked(projected), mana, anySource));
+                        .SelectMany(projected => Activate(projected, paid));
                 else
                 {
                     // The live activation deposits its full output. A surplus
@@ -551,7 +549,7 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
                             ((effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint)?.ManaRead.ReadsPool == true) == true)
                         continue;
                     outcomes = ProjectedManaAbility.WithGuaranteedProduction(ability, postCost.Single, postCost.Double, spend, demand)
-                        .SelectMany(projected => Payment.ActivateFrom(Pool, Marked(projected), mana, anySource));
+                        .SelectMany(projected => Activate(projected, paid));
                     paid = paid with { HasUnprojectedMana = true };
                 }
             }
@@ -569,17 +567,53 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
         }
     }
 
-    // The ability with each unit's Treasure mark read from its source's row, or null when
-    // a source on the battlefield has no known subtypes there: that order is refused.
-    private IManaAbility? MarkedAs(IManaAbility ability, ManaCharacteristics types)
+    /// <summary>CR 205.1, 613.1d — whether an effect in force can make a permanent a
+    /// Treasure, or stop it being one, while a cost is paid. The usual type effects
+    /// (Urborg, Blood Moon, an animated land) cannot, and then no board is projected.</summary>
+    internal static bool TreasuresCanChange(Player payer)
+    {
+        if (payer.Game is not { } game) return false;
+        var effects = game.Services.Effects.RegisteredEffects;
+        for (var i = 0; i < effects.Count; i++)
+        {
+            var effect = effects[i];
+            if (effect.Layer > Layer.Type || !effect.ChangesCharacteristics || KeepsTreasures(effect)) continue;
+            if (effect.StaticAbilityOf?.Zone is ZoneType.Hand or ZoneType.Library) continue;
+            if (effect.StaticAbilityOf is { Zone: ZoneType.Battlefield } || effect.IsLive()) return true;
+        }
+        return false;
+
+        static bool KeepsTreasures(ContinuousEffect effect)
+        {
+            // CR 707.2. A copy that does not end during the payment stays what it is.
+            if (effect is DefinedEffect { Copy: not null } copy)
+                return ((IDefinedEffect)copy).Def.Duration is not DurationDef.Conditional;
+            if (((effect as IDefinedEffect)?.Def ?? effect.PaymentFootprint) is not { } definition) return false;
+            foreach (var part in definition.Parts)
+                if (part.Sublayer <= Sublayer.Type && part is not LayerPart.Control
+                    && (part is not LayerPart.Type type || !type.Change.Preserves(CardSubtype.Treasure))) return false;
+            return true;
+        }
+    }
+
+    // CR 106.3, 608.2h. The ability with each unit's Treasure mark as its source is once
+    // its activation's own cost is paid, or as it last was if that cost took it. Null when that is not known: this order is refused.
+    private IManaAbility? MarkedAs(IManaAbility ability, ManaPaymentState paid)
     {
         var units = ProjectedManaAbility.UnitsOf(ability);
+        if (units.Count == 0 || paid.CharacteristicView(Sublayer.Type, needsBoardFacts: false) is not { } now) return ability;
+        ManaCharacteristics? before = null;
         ManaUnit[]? marked = null;
         for (var i = 0; i < units.Count; i++)
         {
             var unit = units[i];
+            var types = now;
+            if (!types.View.TryGet(unit.Source, out var row))
+            {
+                types = before ??= CharacteristicView(Sublayer.Type, needsBoardFacts: false);
+                if (types is null || !types.View.TryGet(unit.Source, out row)) continue;
+            }
             if (!types.IsKnown(unit.Source, CharacteristicSet.Subtypes)) return null;
-            if (!types.View.TryGet(unit.Source, out var row)) continue;
             var treasure = row.Subtypes.Contains(CardSubtype.Treasure);
             if (treasure == unit.Treasure) continue;
             marked ??= [.. units];
@@ -593,8 +627,6 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
     /// refused (<see cref="Advance"/>).</summary>
     internal (IReadOnlyList<ManaUnit>? Units, ManaPaymentState After) Produce(IManaAbility ability)
     {
-        var types = CharacteristicView(Sublayer.Type, needsBoardFacts: false);
-        var marked = types is null ? ability : MarkedAs(ability, types);
         var after = this;
         if (ability.Source is ICard source)
         {
@@ -602,7 +634,10 @@ internal sealed record ManaPaymentState(Player Payer, ManaPool Pool, int Life, i
             if (ability.CostSacrificesOnlyItsSource) after = after with { Unavailable = after.Unavailable.Add(source) };
         }
         if ((ability as ProjectedManaAbility)?.CostObjects is { Count: > 0 } objects)
-            after = after with { Unavailable = after.Unavailable.Union(objects) };
+            after = ability.ExtraCost?.Component is ITapChoiceCost
+                ? after with { Tapped = after.Tapped.Union(objects) }
+                : after with { Unavailable = after.Unavailable.Union(objects) };
+        var marked = MarkedAs(ability, after);
         return (marked is null ? null : ProjectedManaAbility.UnitsOf(marked), after);
     }
 
