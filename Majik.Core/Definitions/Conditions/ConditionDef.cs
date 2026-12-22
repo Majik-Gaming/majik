@@ -159,6 +159,18 @@ public abstract partial record ConditionDef : IDefinitionData
         internal override ObjectFilter AsFilter() => ObjectFilter.YouControlYourCommander;
     }
 
+    /// <summary>"Two or more nonland permanents entered the battlefield under your control this turn" (CR 400.7, 110.2):
+    /// at least <paramref name="AtLeast"/> entries, each judged by whose control it entered under and its types as it
+    /// entered. What has since left or changed controller still counts.</summary>
+    public sealed record NonlandPermanentsEnteredUnderYourControl(int AtLeast) : ConditionDef
+    {
+        internal override bool AsksOnlyPlayers => true;
+
+        public int AtLeast { get; } = AtLeast >= 1 ? AtLeast : throw new ArgumentOutOfRangeException(nameof(AtLeast));
+
+        internal override ObjectFilter AsFilter() => ObjectFilter.YouHadNonlandEntries(AtLeast);
+    }
+
     /// <summary>"There is a Mountain on the battlefield", "there's another creature on the battlefield": some permanent of any
     /// player matches <paramref name="Filter"/>. <paramref name="Contracted"/> is the printed "there's".</summary>
     public sealed record ThereIsOnTheBattlefield(ObjectFilter Filter, bool Contracted) : ConditionDef

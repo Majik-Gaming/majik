@@ -1,0 +1,13 @@
+# A random choice of an opponent as a definition node, and the search copy that does not repeat a combat step (Project 350776408).
+Majik.Core/Definitions/Effects/ChooseRandomOpponent.cs	Majik.Core.Tests	class	Combat.RandomOpponentTests	-	Random opponent: the choice, its draw count, the log, forks and replay
+Majik.Core/Effects/RuleEffects.cs	Majik.Core.Tests	class	Combat.RandomOpponentTests	-	Random opponent: the choice, its draw count, the log, forks and replay
+Majik.Core/Effects/DefinedEffects.cs	Majik.Core.Tests	class	Combat.RandomOpponentTests	-	Random opponent: the choice, its draw count, the log, forks and replay
+Majik.Core/Definitions/Effects/ChooseRandomOpponent.cs	Majik.Core.Api.Tests	class	Families.RandomOpponentAttackInAGameTests	-	Proof games, forks and save replay of the choice
+Majik.Core/CardText/Families/ChooseRandomOpponentEffectFamily.cs	Majik.Core.Api.Tests	class	Families.RandomOpponentAttackInAGameTests	-	Proof games, forks and save replay of the choice
+Majik.Core/CardText/Families/TriggeredPartitions/RandomOpponentAttackPartition.cs	Majik.Core.Api.Tests	class	Families.RandomOpponentAttackInAGameTests	-	Proof games, forks and save replay of the choice
+Majik.Bot/Search/EngineSimulator.cs	Majik.Bot.Tests	class	RandomOpponentBotTests	-	A search copy resumed in combat does not announce the step again
+Majik.Core/Game/TurnDriver.cs	Majik.Bot.Tests	class	RandomOpponentBotTests	-	A search copy resumed in combat does not announce the step again
+Majik.Core/Game/GameDriver.cs	Majik.Bot.Tests	class	RandomOpponentBotTests	-	A search copy resumed in combat does not announce the step again
+Majik.Core/Simulation/SandboxGame.cs	Majik.Bot.Tests	class	RandomOpponentBotTests	-	A search copy resumed in combat does not announce the step again
+Majik.Core/Definitions/Effects/ChooseRandomOpponent.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	The effect has a registered structural sample
+Majik.Core/Definitions/Effects/ChooseRandomOpponent.cs	Majik.Core.Tests	class	Multiplayer.ThreeSeatTableTests	-	The three-seat claim for the printed card

@@ -289,6 +289,8 @@ public sealed class AbilityGrantsAsDataTests : IDisposable
                 GrantMutation.Tapped => (ObjectFilter.Tapped, bearer.HoldTapped, bearer.ReverseTap),
                 GrantMutation.SpellsCast => (!ObjectFilter.YouHaveCastNoSpellThisTurn,
                     _game.Alice.RecordSpellCast, _game.Alice.ResetTurnTrackers),
+                GrantMutation.Entries => (ObjectFilter.YouHadNonlandEntries(1),
+                    () => _game.Enter(_game.Alice, new Artifact("Entrant", "{0}")), _game.Services.TurnState.Reset),
                 _ => throw new InvalidOperationException($"Exercise the new grant input {input} at its mutator."),
             };
             var grant = AbilityEffects.PermanentsHave(lord, ObjectFilter.Named("Bearer") & mutation.Filter, Mana());

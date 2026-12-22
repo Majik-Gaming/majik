@@ -49,7 +49,7 @@ public class ObjectStateClassificationTests
         "Card._printedManaCostValue", "Card._splitCombinedCost", "Card.ColorIndicator", "Card.IsDevoid",
         "Card.TokenColorsOverride", "Card.AdventureSpec", "Card.SplitSpec", "Card._mdfcState", "Card.BackFaceOf",
         "Card._castTimingRestriction", "Card._restrictedCastZones", "Card.IsVanillaShell",
-        "Card.SelfManagesEntersWithCounters", "Card.PrintedEvoke", "Card.PrintedFlashback",
+        "Card.SelfManagesEntersWithCounters", "Card.PrintedEvoke", "Card.PrintedFlashback", "Card.PrintedHarmonize",
         "Card.PrintedKickerCost", "Card.PrintedOffspring", "Card.PrintedSpectacleCost", "Card.PrintedDiscardedThisTurnCost", "Card.PrintedSplice", "Card.PrintedAlternativeCost", "Card.UnreadAlternativeCost", "Card.PrintedSuspend", "Card.PrintedEscape", "Card.MiracleCost", "Card.PrintedGraveyardCastCost",
         // what the object is in every zone, until it ceases to exist (CR 707.12, 704.5e)
         "Card.IsCardCopy",

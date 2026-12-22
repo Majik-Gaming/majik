@@ -80,6 +80,17 @@ public static class PrintedCastCostParser
     public static ManaCost? Spectacle(string? oracle) =>
         SpectacleBinder.TryParseCost(oracle, out var cost) ? cost : null;
 
+    private static readonly Regex HarmonizeLine = new(
+        @"^Harmonize ((?:\{[^}]+\})+)\s*(?:\(.*)?$", RegexOptions.Multiline | RegexOptions.CultureInvariant);
+
+    /// <summary>CR 702.180a — the harmonize cost ("Harmonize {5}{U}"), or null.</summary>
+    public static ManaCost? Harmonize(string? oracle)
+    {
+        if (string.IsNullOrEmpty(oracle)) return null;
+        var m = HarmonizeLine.Match(oracle.Replace("\r", ""));
+        return m.Success ? ManaCost.Parse(m.Groups[1].Value) : null;
+    }
+
     /// <summary>CR 702.74a — the evoke cost, or null.</summary>
     public static EvokeDescriptor? Evoke(string? oracle)
     {

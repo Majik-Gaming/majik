@@ -1,0 +1,4 @@
+card	line	proved by	text
+Armory Mice	hash	3b8f86bfd535a376	
+Armory Mice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Mouse 3/1
+Armory Mice	1	family:conditional-self-static(last;+0/+2;;two or more nonland permanents entered the battlefield under your control this turn;)	Celebration — This creature gets +0/+2 as long as two or more nonland permanents entered the battlefield under your control this turn.

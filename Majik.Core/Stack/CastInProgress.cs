@@ -34,6 +34,10 @@ public sealed class CastInProgress
     /// <summary>The alternative cost or permission the spell is cast with (CR 601.2b), if any.</summary>
     public IAlternativeCost? Alternative { get; }
 
+    /// <summary>The additional costs announced so far (CR 601.2b), when X is chosen: they
+    /// can raise the total, lower it, or tap a creature that then makes no mana.</summary>
+    public IReadOnlyList<IAdditionalCost> Additional { get; internal set; } = [];
+
     /// <summary>The current mana value after choices are announced (CR 601.2b, 202.3e, 903.3e).</summary>
     internal int? AnnouncedManaValue { get; set; }
 

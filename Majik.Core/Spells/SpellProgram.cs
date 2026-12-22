@@ -161,6 +161,8 @@ internal sealed record SpellProgram(
                 OffspringAdditionalCost offspring => new(cost.GetType(), printedIndex, option, null, 0, offspring.Payment),
                 EscalateManaAdditionalCost escalate => new(cost.GetType(), null, option, escalate.EscalateCost, 0),
                 EscalateDiscardAdditionalCost => new(cost.GetType(), null, option, null, 0),
+                // The creature was tapped as the spell was cast; nothing reads it later.
+                HarmonizeTapCost => new(cost.GetType(), null, option, null, 0),
                 _ when printedIndex is not null => new(cost.GetType(), printedIndex, option, null, 0),
                 _ => null,
             };
@@ -179,6 +181,8 @@ internal sealed record SpellProgram(
                 cost = new EscalateManaAdditionalCost(Mana!);
             else if (Kind == typeof(EscalateDiscardAdditionalCost))
                 cost = new EscalateDiscardAdditionalCost(spell.Card);
+            else if (Kind == typeof(HarmonizeTapCost))
+                cost = new HarmonizeTapCost(spell.Card, creature: null);
             else if (PrintedIndex is { } index && index < definition.AdditionalCostsOrEmpty.Count)
                 cost = definition.AdditionalCostsOrEmpty[index];
 
@@ -189,7 +193,7 @@ internal sealed record SpellProgram(
         }
     }
 
-    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure, Evoke, Blitz }
+    internal enum StackCleanup { Default, Flashback, Surge, Miracle, Overload, Adventure, Evoke, Blitz, Harmonize }
 
     internal readonly record struct AlternativeChoice(Type? Kind, ManaCost? Mana, StackCleanup Cleanup)
     {
@@ -200,6 +204,7 @@ internal sealed record SpellProgram(
             CastTransformedCost or CastConvertedCost or RoomDoorCastCost or SplitCardCastCost or FaceDownCastCost
                 => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Default),
             FlashbackAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Flashback),
+            HarmonizeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Harmonize),
             SurgeAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Surge),
             MiracleAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Miracle),
             OverloadAlternativeCost => new(cost.GetType(), cost.AlternativeManaCost, StackCleanup.Overload),
@@ -224,6 +229,7 @@ internal sealed record SpellProgram(
             // CR 715.3d: grant the caster permission to play the card from exile.
             StackCleanup.Adventure when card is Card { AdventureSpec: { } adventure } => new AdventureAlternativeCost(adventure),
             StackCleanup.Flashback => new FlashbackAlternativeCost(Mana!),
+            StackCleanup.Harmonize => new HarmonizeAlternativeCost(Mana!),
             StackCleanup.Surge => new SurgeAlternativeCost(Mana!, services.TurnState),
             StackCleanup.Miracle => new MiracleAlternativeCost(Mana!),
             StackCleanup.Overload => new OverloadAlternativeCost(Mana!),
