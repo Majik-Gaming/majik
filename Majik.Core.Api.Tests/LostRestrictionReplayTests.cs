@@ -15,11 +15,13 @@ namespace Majik.Core.Api.Tests;
 /// <summary>
 /// CR 601.3, 611.3a, 613.1f — through the facade: Gaddock Teeg stops Concentrate, Merfolk Trickster takes Teeg's
 /// abilities for the turn and it may be cast, and the next turn it may not. A game saved while Teeg has no
-/// abilities and one saved after they are back are rebuilt with the same offers and the same state.
+/// abilities and one saved after they are back are rebuilt with the same offers and the same state. The same for
+/// a permission (CR 305.1): Ramunap Excavator's land in the graveyard, offered only while it has its ability.
 /// </summary>
 public sealed class LostRestrictionReplayTests
 {
     private const string Trickster = "Merfolk Trickster", Teeg = "Gaddock Teeg", Spell = "Concentrate";
+    private const string Excavator = "Ramunap Excavator", Land = "Forest";
     private const int Seed = 6899;
 
     private static GameFacade Position()
@@ -34,6 +36,13 @@ public sealed class LostRestrictionReplayTests
     {
         internal GameFacade Facade => facade;
         internal PromptDto Prompt { get; private set; } = null!;
+
+        internal Guid? Target { get; set; }
+
+        internal bool OffersLand => facade.Alice.Zones.Graveyard.CardsView
+            .Any(c => Prompt.LegalActions!.PlayableLandIds.Contains(c.InstanceId));
+
+        internal Guid OwnId(string name) => Id(facade.Alice, name);
 
         internal async Task NextAsync() => Prompt = await prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
 
@@ -51,7 +60,7 @@ public sealed class LostRestrictionReplayTests
         }
 
         internal Task PlainAsync() => AnswerAsync(
-            Prompt.TargetsView is not null ? new ChooseTargetsCommand([Id(facade.Bob, Teeg)])
+            Prompt.TargetsView is not null ? new ChooseTargetsCommand([Target ?? Id(facade.Bob, Teeg)])
             : Prompt.ExpectedKinds.Contains(nameof(ChooseManaCommand)) ? new ChooseManaCommand([])
             : Prompt.ExpectedKinds.Contains(nameof(DeclareAttackersCommand)) ? new DeclareAttackersCommand([])
             : SnapshotReplayTests.NextCommand(facade, Prompt));
@@ -68,6 +77,14 @@ public sealed class LostRestrictionReplayTests
             await AnswerAsync(new CastSpellCommand(Id(facade.Alice, name, ZoneType.Hand), [], null, null));
             while (!(Prompt.LegalActions is not null && Prompt.PlayerId == facade.Alice.Id && facade.LiveStack.IsEmpty))
                 await PlainAsync();
+        }
+
+        // Alice passes, the opponent casts with priority, and the game is played on until Alice may act again.
+        internal async Task OpponentCastsAsync(string name)
+        {
+            while (Prompt.PlayerId != facade.Bob.Id || Prompt.LegalActions is null) await PlainAsync();
+            await AnswerAsync(new CastSpellCommand(Id(facade.Bob, name, ZoneType.Hand), [], null, null));
+            while (!(AliceMain)) await PlainAsync();
         }
 
         internal string State() => StateFingerprint.Of(facade.Seats, facade.LiveStack, facade.Triggers.PendingCount);
@@ -113,6 +130,47 @@ public sealed class LostRestrictionReplayTests
             Assert.False(table.Offers(Spell));
             return Task.CompletedTask;
         });
+    }
+
+    private static GameFacade PermissionPosition()
+    {
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(Seed));
+        return LiveTable.Create(
+            new Seat(Battlefield: [Excavator], Graveyard: [Land]),
+            new Seat(Hand: [Trickster], Battlefield: ["Island", "Island"])).Facade;
+    }
+
+    [Fact]
+    public async Task AGameSavedWhileAPermissionIsLost_AndAfterItIsBack_IsRebuiltWithTheSameOffers()
+    {
+        using var facade = PermissionPosition();
+        var live = Watch(facade, out var subscription);
+        using var _ = subscription;
+        await facade.StartFullGameAsync(firstPlayerSlot: 0, maxTurns: 4, rng: new GameRandom(Seed));
+        await live.NextAsync();
+        while (!live.AliceMain) await live.PlainAsync();
+        Assert.True(live.OffersLand, "the Excavator permits the land in the graveyard");
+
+        live.Target = live.OwnId(Excavator);
+        await live.OpponentCastsAsync(Trickster);
+        Assert.False(live.OffersLand, "the Excavator has no abilities");
+
+        Table? again = null;
+        IDisposable? replayed = null;
+        var blank = Save(facade);
+        using (var replay = await GameFacade.FromSnapshot(blank, PermissionPosition,
+            rebuilt => again = Watch(rebuilt, out replayed)).WaitAsync(HangGuard.Bound))
+        {
+            using var __ = replayed;
+            await again!.LastAsync();
+            Assert.Equal(live.State(), again.State());
+            Assert.False(again.OffersLand);
+            do await again.PlainAsync(); while (!again.AliceMain);
+            Assert.True(again.OffersLand, "it has its ability back on the next turn");
+        }
+
+        do await live.PlainAsync(); while (!live.AliceMain);
+        Assert.True(live.OffersLand);
     }
 
     // Plays the same on from the saved game and from the live one, and compares what they come to.

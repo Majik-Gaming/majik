@@ -41,6 +41,8 @@ public sealed record StaticFlashPermissionDef : FrameDef
         context.WhileOnBattlefield(() =>
         {
             var token = new object();
+            // HasAttachedAbility below answers CR 613.1f for this ability alone, so an ability given later is kept.
+            using var marked = Majik.Core.Effects.StandingSource.Of(null);
             FlashGrantRegistry.AddGrant(token, (spell, caster) =>
             {
                 IReadOnlySet<ManaColor>? colors = null;

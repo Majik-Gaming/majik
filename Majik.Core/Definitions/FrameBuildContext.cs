@@ -210,6 +210,8 @@ public sealed class FrameBuildContext
             var controller = source.Controller ?? source.Owner;
             if (controller is null) return static () => { };
             var token = new object();
+            // The marker above answers CR 613.1f for this ability alone, so an ability given later is kept.
+            using var marked = Majik.Core.Effects.StandingSource.Of(null);
             ZonePlayPermissions.Add(token, controller, active);
             return () => ZonePlayPermissions.Remove(token);
         }, frame);
