@@ -69,6 +69,10 @@ public sealed class FrameTriggersInAForkTests
         // CR 603.6c, 603.10a, 700.4
         ["DiesSelf"] = new(new TriggerDef.DiesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),
+        // CR 603.6c, 603.10a, 700.4: another permanent's death, asked as it was on the battlefield.
+        ["ObjectLeaves"] = new(new TriggerDef.ObjectLeaves(TriggerPlayer.You, ObjectFilter.Is(CardType.Creature),
+                DepartureEvent.Dies, Another: true), new EffectDef.Draw(new QuantityDef.Fixed(1)),
+            (game, _) => { Kill(game, (Permanent)game.Place(game.Alice, "Grizzly Bears")); return Task.CompletedTask; }),
         // CR 603.6c, 603.10a: it looks back at its source however it left.
         ["LeavesSelf"] = new(new TriggerDef.LeavesSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1)),
             (game, bearer) => { Kill(game, bearer); return Task.CompletedTask; }),

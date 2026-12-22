@@ -106,8 +106,11 @@ internal abstract record TriggerProgram
 
     /// <summary>The program of a definition's triggered ability (<see cref="Definitions.TriggeredAbilityDef"/>):
     /// its frame, the immutable record the card printed.</summary>
-    internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame, OptionalTriggerPrompt? prompt = null) =>
-        prompt is { } question ? new OptionalFrameProgram(frame, question) : new FrameProgram(frame);
+    internal static TriggerProgram OfFrame(Definitions.TriggeredAbilityDef frame, OptionalTriggerPrompt? prompt = null,
+        Cards.ObjectRef? granter = null) =>
+        prompt is { } question
+            ? new OptionalFrameProgram(frame, question) { Granter = granter }
+            : new FrameProgram(frame) { Granter = granter };
 
     /// <summary>The program of one chapter of a definition's chapter line (CR 714.2): the line and the number.</summary>
     internal static TriggerProgram OfChapter(Definitions.ChapterDef chapter, int number) => new ChapterProgram(chapter, number);
@@ -291,6 +294,10 @@ internal abstract record TriggerProgram
     /// <param name="Frame">The frame the card printed.</param>
     internal record FrameProgram(Definitions.TriggeredAbilityDef Frame) : TriggerProgram
     {
+        /// <summary>The object that gave this ability, when its frame names it (CR 201.5a): the object as it was as it
+        /// gave the ability, so a copy of the game finds the same one and a later object of the card does not.</summary>
+        internal Cards.ObjectRef? Granter { get; init; }
+
         internal override bool CanBuild => true;
 
         internal override int Targets => Frame.TargetRequestCount;

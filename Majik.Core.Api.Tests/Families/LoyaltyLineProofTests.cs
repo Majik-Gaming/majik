@@ -26,7 +26,7 @@ public sealed class LoyaltyLineProofTests(ITestOutputHelper output)
     [Theory]
     [MemberData(nameof(Readings))]
     [ProvesFamily(F, Scenario.Baseline)]
-    public Task Baseline_EveryReadingPaysItsLoyaltyAndMakesItsToken(string parameters) =>
+    public Task Baseline_EveryReadingPaysItsLoyaltyAndDoesWhatItSays(string parameters) =>
         ProofRunner.For(Proof()).Baseline(new LineReading(LoyaltyLineFamily.FamilyName, parameters));
 
     [Fact]

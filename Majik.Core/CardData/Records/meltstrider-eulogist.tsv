@@ -1,0 +1,4 @@
+card	line	proved by	text
+Meltstrider Eulogist	hash	1c52a8a158998774	
+Meltstrider Eulogist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Soldier 3/3
+Meltstrider Eulogist	1	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it dies^ draw a card.)	Whenever a creature you control with a +1/+1 counter on it dies, draw a card.

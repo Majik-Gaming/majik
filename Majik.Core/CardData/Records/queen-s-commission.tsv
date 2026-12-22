@@ -1,0 +1,4 @@
+card	line	proved by	text
+Queen's Commission	hash	0aae9aec6e69dfca	
+Queen's Commission	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Queen's Commission	1	family:fixed-creature-token-spell(Create two 1/1 white Vampire creature tokens with lifelink.)	Create two 1/1 white Vampire creature tokens with lifelink.

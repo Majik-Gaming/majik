@@ -16,8 +16,9 @@ namespace Majik.Core.CardText.Families;
 /// and toughness and keywords before the quote as printed ("... get +1/+1 and have flying and "..."").
 /// <para>The group is one <see cref="AffectedGroupFamily.ReadDeclarationGroup"/> reads ("Other creatures", "Sliver creatures
 /// you control"); "All ...", "Each ..." and a list of types are not. The quote is read against a card with the bearer's
-/// types, so "this creature" is the permanent that has the ability and "you" is its controller (CR 109.5, 201.5). Left
-/// unread: a quote no family reads whole, a quote that is no triggered ability, two quotes, and a line that does not end in
+/// types, so "this creature" is the permanent that has the ability and "you" is its controller (CR 109.5, 201.5). The
+/// card's name in the quote is the granter (CR 201.5a): it is marked before the quote is read, and the reading stands only
+/// if the frame uses the granter. Left unread: a quote no family reads whole, a quote that is no triggered ability, two quotes, and a line that does not end in
 /// its quote. The line must print back exactly.</para>
 /// <para>Parameters: the group as printed, the change of power and toughness or nothing, the keywords joined by "|" and the
 /// quote, joined by ";": <c>Sliver creatures you control;;;Whenever this creature deals combat damage to a player, ...</c>.</para>
@@ -131,19 +132,22 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>The quote is read against the card's group, so a definition needs the card (<see cref="DefineOn"/>).</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) => Defined(reading, OwnName);
 
-    public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => Defined(reading, card.Name);
+    public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => Defined(reading, card.Name, card);
 
-    private static Seq<AbilityDef>? Defined(LineReading reading, string cardName) =>
-        Frame(reading, null) is { } frame && Write(frame, cardName) is not null ? Seq.Of<AbilityDef>(frame) : null;
+    private static Seq<AbilityDef>? Defined(LineReading reading, string cardName, CardEntity? card = null) =>
+        Frame(reading, card) is { } frame && Write(frame, cardName) is not null ? Seq.Of<AbilityDef>(frame) : null;
 
-    // The static ability of a reading, or null when its quote is not a triggered ability a family reads whole.
+    // The static ability of a reading, or null when its quote is not a triggered ability a family reads whole. With the
+    // card, its name in the quote is the granter (CR 201.5a).
     private static AbilityDef.Static? Frame(LineReading reading, CardEntity? card)
     {
         if (Parse(reading.Parameters) is not { } parts
             || AffectedGroupFamily.ReadDeclarationGroup(parts.Subject) is not { } group
             // No frame applies an ability change to a group chosen by its abilities, power or toughness (CR 613.8, #3890, #4592).
-            || (group.Filter.Reads & Unframed) != 0
-            || QuotedAbility.Read(parts.Quote, Bearer(group.Filter)) is not TriggeredAbilityDef trigger) return null;
+            || (group.Filter.Reads & Unframed) != 0) return null;
+        var quote = card is null ? parts.Quote : SelfReference.MarkNames(parts.Quote, card, QuotedAbility.GranterMark);
+        if (QuotedAbility.Read(quote, Bearer(group.Filter)) is not TriggeredAbilityDef trigger
+            || !QuotedAbility.UsesGranterAsPrinted(quote, trigger)) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), trigger];
         List<LayerPart> layers = [];
         if (parts.Change is { } c) layers.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));

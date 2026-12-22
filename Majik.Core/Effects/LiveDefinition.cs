@@ -80,7 +80,7 @@ internal static class LiveDefinition
         ObjectFilter.Not f => ReadsNoSource(f.A),
         ObjectFilter.WithAttached f => ReadsNoSource(f.Attachment),
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
-            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.PowerCompared
+            or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PermanentManaValue or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.ControlsGreatestPowerCreature
             or ObjectFilter.ExactPt or ObjectFilter.WithCounters or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow or ObjectFilter.IsMonstrous
             or ObjectFilter.IsAttackingNow or ObjectFilter.Blocking or ObjectFilter.IsBlockedNow or ObjectFilter.HasName => true,
@@ -109,7 +109,7 @@ internal static class LiveDefinition
         ObjectFilter.ControlsGreatestPowerCreature => liveOnlyConditions,
         ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
             or ObjectFilter.SourceIsAttached or ObjectFilter.IsAttachedToTheSource or ObjectFilter.UnspentManaBelow
-            or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared
+            or ObjectFilter.DevotionBelow or ObjectFilter.HasColor or ObjectFilter.WithKeyword or ObjectFilter.PowerCompared or ObjectFilter.ToughnessCompared
             or ObjectFilter.PermanentManaValue
             or ObjectFilter.YouControlTotalPowerAtLeast or ObjectFilter.LowerPowerThanSource or ObjectFilter.HigherPowerThanSource
             or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent or ObjectFilter.NotTheSource or ObjectFilter.HasChosenCreatureType
@@ -182,6 +182,8 @@ internal static class LiveDefinition
             && permanent.GetEffectiveManaValue() >= f.Minimum,
         ObjectFilter.PowerCompared f => obj is Permanent strong && strong.IsEffectivelyCreature() // a noncreature has no power (CR 208.3)
             && f.Includes(strong.GetEffectivePower()),
+        ObjectFilter.ToughnessCompared f => obj is Permanent tough && tough.IsEffectivelyCreature() // CR 208.3
+            && (f.AtLeast ? tough.GetEffectiveToughness() >= f.Value : tough.GetEffectiveToughness() <= f.Value),
         ObjectFilter.LowerPowerThanSource => obj is Permanent candidate && candidate.IsEffectivelyCreature()
             && scope.Source is { } source && source.IsEffectivelyCreature()
             && candidate.GetEffectivePower() < source.GetEffectivePower(),

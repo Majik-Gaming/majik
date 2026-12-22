@@ -1,0 +1,4 @@
+card	line	proved by	text
+Village Cannibals	hash	69f3152934ae6638	
+Village Cannibals	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human 2/2
+Village Cannibals	1	family:triggered(watched-event;Whenever another Human creature dies^ put a +1/+1 counter on ~.)	Whenever another Human creature dies, put a +1/+1 counter on this creature.

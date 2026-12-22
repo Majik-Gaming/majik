@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sworn Companions	hash	9952fe6fb31b4ab5	
+Sworn Companions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Sorcery
+Sworn Companions	1	family:fixed-creature-token-spell(Create two 1/1 white Soldier creature tokens with lifelink.)	Create two 1/1 white Soldier creature tokens with lifelink.

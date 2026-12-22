@@ -70,6 +70,12 @@ public abstract record ObjectFilter
     /// <summary>"With power 2 or less" (CR 208.1): the object's power, through the layers, is at most <paramref name="value"/>.</summary>
     public static ObjectFilter PowerAtMost(int value) => new PowerCompared(value, AtLeast: false);
 
+    /// <summary>"With toughness 4 or greater" (CR 208.1): the object's toughness, through the layers, is at least <paramref name="value"/>.</summary>
+    public static ObjectFilter ToughnessAtLeast(int value) => new ToughnessCompared(value, AtLeast: true);
+
+    /// <summary>"With toughness 2 or less" (CR 208.1).</summary>
+    public static ObjectFilter ToughnessAtMost(int value) => new ToughnessCompared(value, AtLeast: false);
+
     internal static ObjectFilter PowerLessThanSource { get; } = new LowerPowerThanSource();
 
     /// <summary>"With greater power than its power" (CR 208.1), "it" being the effect's source: both are creatures and the
@@ -336,6 +342,16 @@ public abstract record ObjectFilter
 
         // CR 208.3: a noncreature permanent has no power, even if its printed card does.
         internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Power;
+    }
+
+    internal sealed record ToughnessCompared(int Value, bool AtLeast) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) =>
+            (obj.Zone != ZoneType.Battlefield || now.Types.Contains(CardType.Creature))
+            && now.Toughness is { } toughness && (AtLeast ? toughness >= Value : toughness <= Value);
+
+        // CR 208.3: a noncreature permanent has no toughness, even if its printed card does.
+        internal override CharacteristicSet Reads => CharacteristicSet.Types | CharacteristicSet.Toughness;
     }
 
     internal sealed record LowerPowerThanSource : ObjectFilter

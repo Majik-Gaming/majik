@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flurry of Horns	hash	832d27538ff807cf	
+Flurry of Horns	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Sorcery
+Flurry of Horns	1	family:fixed-creature-token-spell(Create two 2/3 red Minotaur creature tokens with haste.)	Create two 2/3 red Minotaur creature tokens with haste.

@@ -1,0 +1,11 @@
+Majik.Core/Rules/CounterRules.cs	Majik.Core.Api.Tests	class	Families.DomriAnarchInAGameTests	-	Project 350773634 step 4: the one query for whether a stack object can be countered
+Majik.Core/Rules/CastingRestrictions.cs	Majik.Core.Api.Tests	class	Families.DomriAnarchInAGameTests	-	Project 350773634 step 4: the turn-long uncounterable casts
+Majik.Core/CardData/OracleSpellBinder.cs	Majik.Core.Api.Tests	class	Families.DomriAnarchInAGameTests	-	Project 350773634 step 4: the counter primitive asks the one query
+Majik.Core/Players/Agents/TargetPoolDefaults.cs	Majik.Core.Api.Tests	class	Families.DomriAnarchInAGameTests	-	Project 350773634 step 4: bots ask the one query
+Majik.Core/Definitions/Effects/AddManaOfChosenColor.cs	Majik.Core.Api.Tests	class	Families.DomriAnarchInAGameTests	-	Project 350773634 step 4: mana of a color chosen on resolution
+Majik.Core/Definitions/Effects/SpellsYouCastCannotBeCounteredThisTurn.cs	Majik.Core.Api.Tests	class	Families.DomriAnarchInAGameTests	-	Project 350773634 step 4: the turn-long effect
+Majik.Core/CardText/Families/LoyaltyFrameFamily.Mana.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	-	Project 350773634 step 4: the loyalty line proof plays it
+Majik.Core/CardText/Families/UncounterableCastsEffectFamily.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	-	Project 350773634 step 4: the loyalty line proof plays it
+Majik.Core/CardText/Families/LoyaltyFrameFamily.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	-	Project 350773634 step 4: the two-sentence loyalty effect
+Majik.Core/CardText/Families/LoyaltyLineFamily.cs	Majik.Core.Api.Tests	class	Families.LoyaltyLineProofTests	-	Project 350773634 step 4: the lines the family claims
+Majik.Core/Definitions/Effects/AddManaOfChosenColor.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Project 350773634 step 4: a new definition record
