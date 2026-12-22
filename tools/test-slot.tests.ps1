@@ -23,6 +23,7 @@ $env:MAJIK_TEST_SLOTS_LIGHT = $null
 $env:MAJIK_TEST_SLOT_LIGHT_HELD = $null
 $env:MAJIK_TEST_SLOT_LIGHT_LIMIT = $null
 $env:MAJIK_TEST_SLOT_CLOCK = $null
+$env:MAJIK_TEST_SLOT_LOG_DIR = $null
 # Not "testhost": no real one is ever started, stopped or counted here.
 $env:MAJIK_TEST_SLOT_HOSTS = 'majik-fake-host'
 
@@ -336,6 +337,9 @@ Start-Sleep -Seconds 1
     Send-CtrlC $i
     Assert ($i.WaitForExit(30000) -and $i.ExitCode -eq 130) 'while running: 130'
     Assert (-not (Test-Alive $grandchild)) 'the grandchild is gone'
+    $records = @(Get-Content (Join-Path $work 'ctrlc-times\times.jsonl') | ConvertFrom-Json)
+    Assert ($records.Count -eq 2 -and $records[0].exit -eq 130 -and $null -eq $records[0].runMs -and
+        $records[1].exit -eq 130 -and $null -ne $records[1].runMs) 'both are recorded, the waiting one without a run'
     $k = Start-Holder 'k' @('-Slots', '1')
     Assert (Wait-Until { Test-Running 'k' } 20) 'the slot is free again'
     Release 'k'
@@ -976,6 +980,197 @@ exit $LASTEXITCODE
     Release 'z'
     $null = $y.WaitForExit(30000)
 
+    Write-Host 'A record of the wait and run times'
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'times'
+    $summary = Join-Path $PSScriptRoot 'test-slot-times.ps1'
+    $recordStub = Join-Path $work 'recordstub'
+    New-Item -ItemType Directory $recordStub | Out-Null
+    $testStub = Join-Path $recordStub 'dotnet.cmd'
+    Set-Content $testStub '@exit /b 0'
+    function Get-Lines([string] $Folder) {
+        $file = Join-Path $Folder 'times.jsonl'
+        if (Test-Path -LiteralPath $file) { @(Get-Content -LiteralPath $file | Where-Object { $_ }) } else { @() }
+    }
+    function Get-Shape([string] $Category, [string] $Filter, [string] $Code, [string] $Run = '\d+') {
+        '^\{"start":"\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z","waitMs":\d+,"runMs":' + $Run +
+            ',"category":"' + [regex]::Escape($Category) + '","filter":' + $Filter + ',"exit":' + $Code + '\}$'
+    }
+    $env:MAJIK_TEST_SLOT_LOG_DIR = $null
+    & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+    Assert (@(Get-Lines (Join-Path $work 'times-times')).Count -eq 1) 'a private slot folder keeps its record beside it'
+    Assert (-not (Test-Path (Join-Path $env:MAJIK_TEST_SLOT_DIR 'times.jsonl'))) 'and not among the slots'
+
+    foreach ($engine in 'pwsh', 'powershell') {
+        if (-not (Get-Command $engine -ErrorAction SilentlyContinue)) { continue }
+        $env:MAJIK_TEST_SLOT_LOG_DIR = $log = Join-Path $work "log-$engine"
+        $cases = @(
+            @('Bot.Tests', 'true', 0, @($testStub, 'test', 'x/Majik.Bot.Tests.csproj', '--filter', 'Name~Secret')),
+            @('Core.Tests', 'true', 0, @($testStub, 'test', 'x\Majik.Core.Tests\Majik.Core.Tests.csproj', '--no-build', '--filter=A')),
+            @('other-tests', 'true', 0, @($testStub, 'test', 'Other.csproj', '--filter', 'Majik.Core.Tests')),
+            @('solution', 'true', 0, @($testStub, 'test', 'Majik.sln', '-m:1', '--filter', 'A')),
+            @('other', 'false', 0, @($testStub, 'build', 'Majik.Core.Tests')),
+            @('other', 'false', 3, @('cmd', '/c', 'exit 3')),
+            @('other-tests', 'true', 0, @($testStub, 'test', 'no-such-drive-4541:\Other.csproj', '--filter', 'A')))
+        foreach ($case in $cases) {
+            $before = @(Get-Lines $log).Count
+            $command = $case[3]
+            & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- @command
+            $code = $LASTEXITCODE
+            $lines = @(Get-Lines $log)
+            Assert ($code -eq $case[2] -and $lines.Count -eq $before + 1 -and $lines[-1] -match (Get-Shape $case[0] $case[1] $case[2])) `
+                "${engine}: $($case[0]) filter=$($case[1]) exit $($case[2]) (got $code, $(if ($lines) { $lines[-1] }))"
+        }
+        $suiteFolder = Join-Path $work 'Majik.Core.Api.Tests'
+        [void][IO.Directory]::CreateDirectory($suiteFolder)
+        Push-Location $suiteFolder
+        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test --filter A } finally { Pop-Location }
+        Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'Core.Api.Tests' 'true' 0)) "${engine}: without a target, the current directory names the suite"
+        Push-Location $suiteFolder
+        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $testStub test . --filter A } finally { Pop-Location }
+        Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'Core.Api.Tests' 'true' 0)) "${engine}: '.' is the current directory"
+        $solutionFolder = Join-Path $work 'solutionroot'
+        [void][IO.Directory]::CreateDirectory($solutionFolder)
+        Set-Content (Join-Path $solutionFolder 'Majik.sln') ''
+        Push-Location $solutionFolder
+        # As an array: written out, PowerShell would pass "-m:1" as two arguments.
+        $command = @($testStub, 'test', '-m:1', '--filter', 'A')
+        try { & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- @command } finally { Pop-Location }
+        Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'solution' 'true' 0)) "${engine}: a directory that holds a solution runs the solution"
+        & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper --light -- cmd /c exit 0
+        Assert (@(Get-Lines $log)[-1] -match (Get-Shape 'light' 'false' 0)) "${engine}: a light run"
+        $before = @(Get-Lines $log).Count
+        & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+        Assert (@(Get-Lines $log).Count -eq $before + 1) "${engine}: a wrapper inside a wrapper records once"
+        & $engine -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout 5s -- $engine -NoProfile -Command 'Start-Sleep 60' 2>$null
+        $code = $LASTEXITCODE
+        $last = @(Get-Lines $log)[-1]
+        Assert ($code -eq 124 -and $last -match (Get-Shape 'other' 'false' 124) -and ($last | ConvertFrom-Json).runMs -ge 4000) `
+            "${engine}: a run stopped at its limit is recorded as 124: $last"
+        $said = & $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $log 2>&1
+        Assert ($LASTEXITCODE -eq 0 -and ($said -join "`n") -match '(?m)^Bot\.Tests\s+1\s') "${engine}: the summary reads what was written"
+    }
+
+    # A waits for the one slot; so does a run whose caller then dies.
+    $env:MAJIK_TEST_SLOT_LOG_DIR = $log = Join-Path $work 'log-wait'
+    $holder = Start-Holder 'ta' @('-Slots', '1')
+    Assert (Wait-Until { Test-Running 'ta' }) 'one holds the slot'
+    $never = Start-Process $shell -PassThru -NoNewWindow -RedirectStandardError (Join-Path $work 'tb.err') -ArgumentList @(
+        '-NoProfile', '-ExecutionPolicy', 'Bypass', '-Command',
+        "`"& '$wrapper' -Slots 1 -- cmd /c exit 0`"")
+    $null = $never.Handle
+    $started.Add($never)
+    Assert (Wait-Until { (Get-Waiting 'tb').Count -gt 0 }) 'a second waits'
+    Stop-Process -Id $never.Id -Force
+    Assert (Wait-Until { @(Get-Lines $log).Count -eq 1 }) 'and is recorded when its caller dies'
+    Assert (@(Get-Lines $log)[0] -match (Get-Shape 'other' 'false' 130 'null')) "as a run that never got a slot: $(@(Get-Lines $log)[0])"
+    $waiter = Start-Holder 'tc' @('-Slots', '1')
+    Assert (Wait-Until { (Get-Waiting 'tc').Count -gt 0 }) 'another waits'
+    Start-Sleep -Seconds 3
+    Release 'ta'
+    Assert (Wait-Until { Test-Running 'tc' }) 'it gets the slot'
+    Release 'tc'
+    $null = $holder.WaitForExit(30000)
+    $null = $waiter.WaitForExit(30000)
+    $last = @(Get-Lines $log)[-1] | ConvertFrom-Json
+    Assert ($last.waitMs -ge 3000 -and $last.exit -eq 0) "its wait is counted: $(@(Get-Lines $log)[-1])"
+
+    Write-Host 'Writers at once'
+    $env:MAJIK_TEST_SLOT_LOG_DIR = $log = Join-Path $work 'log-many'
+    $many = @(1..8 | ForEach-Object { Start-Holder "tm$_" @('--light', '-Slots', '8') })
+    Assert (Wait-Until { @(1..8 | Where-Object { Test-Running "tm$_" }).Count -eq 8 } 120) 'eight runs are running'
+    1..8 | ForEach-Object { Release "tm$_" }
+    foreach ($process in $many) { $null = $process.WaitForExit(120000) }
+    $lines = @(Get-Lines $log)
+    Assert ($lines.Count -eq 8 -and @($lines | Where-Object { $_ -match (Get-Shape 'light' 'false' 0) }).Count -eq 8) `
+        "eight whole records, one each (got $($lines.Count))"
+
+    Write-Host 'A record that cannot be written changes nothing'
+    function Assert-Unchanged([string] $Folder, [string] $What) {
+        $env:MAJIK_TEST_SLOT_LOG_DIR = $Folder
+        $watch = [Diagnostics.Stopwatch]::StartNew()
+        $run = Start-Process $shell -PassThru -NoNewWindow -Wait `
+            -RedirectStandardOutput (Join-Path $work 'broken.out') -RedirectStandardError (Join-Path $work 'broken.err') `
+            -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$wrapper`"", '--',
+                "`"$shell`"", '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$emitScript`"", 'x')
+        $out = "$(Get-Content (Join-Path $work 'broken.out') -Raw)".Trim()
+        $err = "$(Get-Content (Join-Path $work 'broken.err') -Raw)".Trim()
+        # Generous: it covers two starts of PowerShell on a loaded machine.
+        Assert ($run.ExitCode -eq 7 -and $out -ceq 'arg<x>' -and $err -ceq 'to-stderr' -and $watch.Elapsed.TotalSeconds -lt 90) `
+            "${What}: exit $($run.ExitCode), out '$out', err '$err', $([int]$watch.Elapsed.TotalSeconds) s"
+    }
+    $notFolder = Join-Path $work 'a-file'
+    Set-Content $notFolder x
+    Assert-Unchanged (Join-Path $notFolder 'sub') 'a folder that cannot be made'
+    Assert-Unchanged 'no-such-drive-4541:\x' 'a drive that is not there'
+    $broken = Join-Path $work 'log-broken'
+    [void][IO.Directory]::CreateDirectory($broken)
+    foreach ($name in 'times.lock', 'times.jsonl') {
+        $held = [IO.File]::Open((Join-Path $broken $name), 'OpenOrCreate', 'ReadWrite', 'None')
+        try { Assert-Unchanged $broken "$name locked" } finally { $held.Dispose() }
+    }
+    Set-ItemProperty (Join-Path $broken 'times.jsonl') IsReadOnly $true
+    Assert-Unchanged $broken 'a read-only record'
+    Set-ItemProperty (Join-Path $broken 'times.jsonl') IsReadOnly $false
+    $held = [IO.File]::Open((Join-Path $broken 'times.lock'), 'OpenOrCreate', 'ReadWrite', 'None')
+    try {
+        & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -Timeout 5s -- $shell -NoProfile -Command 'Start-Sleep 60' 2>$null
+        Assert ($LASTEXITCODE -eq 124) "a limit still ends a run with 124: $LASTEXITCODE"
+    } finally { $held.Dispose() }
+    Assert (@(Get-Lines $broken).Count -eq 0) 'and none of those left a line'
+    # What a full disk leaves: half a line.
+    [IO.File]::WriteAllText((Join-Path $broken 'times.jsonl'), '{"start":"20')
+    & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+    $lines = @(Get-Lines $broken)
+    Assert ($lines.Count -eq 2 -and $lines[1] -match (Get-Shape 'other' 'false' 0)) 'the next record starts on a line of its own'
+
+    Write-Host 'The record is bounded'
+    $env:MAJIK_TEST_SLOT_LOG_DIR = $log = Join-Path $work 'log-full'
+    [void][IO.Directory]::CreateDirectory($log)
+    $current = Join-Path $log 'times.jsonl'
+    $older = Join-Path $log 'times.1.jsonl'
+    foreach ($round in 'first', 'second') {
+        [IO.File]::WriteAllText($current, "$round`n" + ('x' * (2MB - 20)) + "`n")
+        & $shell -NoProfile -ExecutionPolicy Bypass -File $wrapper -- cmd /c exit 0
+        Assert (@(Get-Lines $log).Count -eq 1 -and (Get-Content $older -TotalCount 1) -eq $round) "a full file becomes the older one ($round)"
+    }
+    Assert (@(Get-ChildItem $log).Count -eq 3 -and (Get-ChildItem $log | Measure-Object Length -Sum).Sum -le 4MB) `
+        'two files and the lock, at most 4 MiB'
+
+    Write-Host 'The summary of a date range'
+    $sums = Join-Path $work 'log-summary'
+    [void][IO.Directory]::CreateDirectory($sums)
+    function Get-Record([string] $Start, [int] $Wait, $Run, [string] $Category, [int] $Code) {
+        $ran = if ($null -eq $Run) { 'null' } else { $Run }
+        "{`"start`":`"$Start`",`"waitMs`":$Wait,`"runMs`":$ran,`"category`":`"$Category`",`"filter`":true,`"exit`":$Code}"
+    }
+    Set-Content (Join-Path $sums 'times.1.jsonl') (Get-Record '2026-12-20T23:59:59.000Z' 999000 1000 'Bot.Tests' 0)
+    Set-Content (Join-Path $sums 'times.jsonl') @(
+        (Get-Record '2026-12-21T00:00:00.000Z' 10000 30000 'Core.Tests' 0),
+        (Get-Record '2026-12-21T12:00:00.000Z' 30000 90000 'Core.Tests' 124),
+        (Get-Record '2026-12-21T23:59:59.999Z' 20000 $null 'Core.Tests' 130),
+        (Get-Record '2026-12-21T12:00:00.000Z' 5000 5000 'light' 0),
+        'not a record',
+        (Get-Record '2026-12-22T00:00:00.000Z' 999000 1000 'Bot.Tests' 0))
+    foreach ($engine in 'pwsh', 'powershell') {
+        if (-not (Get-Command $engine -ErrorAction SilentlyContinue)) { continue }
+        $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-21 -To 2026-12-21) -join "`n"
+        $row = '\s+3\s+1\s+3\s+2\s+1\s+60\s+20\.0\s+30\.0\s+120\s+30\.0\s+90\.0(\n|$)'
+        Assert ($said -match "Core\.Tests$row" -and $said -match "all but light$row") "${engine}: counts and times of the day: $said"
+        Assert ($said -notmatch 'Bot\.Tests' -and $said -match 'skipped 1 unreadable' -and $said -match 'Waiting was 33%') `
+            "${engine}: other days left out, a bad line counted, the share of waiting"
+        $said = @(& $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 2026-12-01 -To 2026-12-01) -join "`n"
+        Assert ($said -match 'no runs recorded' -and $said -match 'only goes back to 2026-12-20') "${engine}: an empty range says so: $said"
+        $null = & $engine -NoProfile -ExecutionPolicy Bypass -File $summary -Path $sums -From 21/12/2026 2>&1
+        Assert ($LASTEXITCODE -eq 2) "${engine}: a bad date is refused"
+    }
+    if (Test-Path $gitBash) {
+        $env:MAJIK_TEST_SLOT_LOG_DIR = $log = Join-Path $work 'log-bash'
+        & $gitBash $bashWrapper -- cmd //c exit 4
+        Assert ($LASTEXITCODE -eq 4 -and @(Get-Lines $log)[-1] -match (Get-Shape 'other' 'false' 4)) "through test-slot.sh: $(@(Get-Lines $log)[-1])"
+    }
+    $env:MAJIK_TEST_SLOT_LOG_DIR = $null
+    $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'slots'
+
     Write-Host 'Git Bash'
     if (Test-Path $gitBash) {
         # A Linux CI job has no slots: the runner is its own machine.
@@ -1145,7 +1340,7 @@ exit $LASTEXITCODE
     }
     foreach ($name in @('a', 'b', 'c', 'd', 'e', 'f', 'g', 'h', 'i', 'j', 'k', 'l', 'm', 'n', 'o', 'p', 'q', 'r', 't', 'u', 'v', 'w', 'x', 'y', 'z',
             'mutant1', 'mutant2', 'between') + @(1..5 | ForEach-Object { "l$_"; "s$_" }) +
-            @(1..3 | ForEach-Object { "normal$_"; "light$_" })) { Release $name }
+            @(1..3 | ForEach-Object { "normal$_"; "light$_" }) + 'ta', 'tc' + @(1..8 | ForEach-Object { "tm$_" })) { Release $name }
     foreach ($file in Get-ChildItem $work -Include *.grandchild, *.server -Recurse) {
         $left = Get-Process -Id ([int](Get-Content $file)) -ErrorAction SilentlyContinue
         # Started after the file was written: the id was reused, not ours.

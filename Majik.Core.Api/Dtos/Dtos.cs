@@ -1251,7 +1251,7 @@ public sealed record UnavailableAbilityDto(
 /// stack. The card is cast when its last time counter is removed at its
 /// owner's upkeep), <c>"SplitHalf"</c> (one half of a split card, CR 709.3),
 /// <c>"Fuse"</c> (both halves of a split card with fuse, CR 702.102) or
-/// <c>"Adventure"</c> (an adventurer card's adventure, CR 715.3), or
+/// <c>"Adventure"</c> (an adventurer-layout card's Adventure or Omen, CR 715.3, 720.3; the label says which), or
 /// <c>"Morph"</c> (a face-down creature spell, CR 702.37). More kinds may be added.
 /// Show <paramref name="Label"/> for any kind.</param>
 /// <param name="ManaCost">The mana to pay, e.g. <c>"{2}{R}"</c>; <c>"{0}"</c>

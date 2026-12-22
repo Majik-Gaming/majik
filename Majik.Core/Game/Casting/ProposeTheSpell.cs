@@ -107,6 +107,14 @@ internal sealed class ProposeTheSpell : ICastStage
     private static bool GrantedLibraryPrice(CastProposal proposal, GameContext game) =>
         proposal.Alternative is { } price && CastCosts.IsPermissionPrice(price, proposal, game);
 
+    // CR 715.3b — a card cast as its inset has the inset's types, not the card's.
+    private static bool IsLandAsCast(ICard card, IAlternativeCost? alternativeCost)
+    {
+        using var asCast = alternativeCost is AdventureAlternativeCost && card is Card concrete
+            ? concrete.ReadAsFace(CastFaces.For(card, alternativeCost)) : null;
+        return CurrentTypes.HasType(card, CardType.Land);
+    }
+
     /// <summary>
     /// CR 601.3 / 117.1 / 118.9 — why the player may not begin to cast it this
     /// way, or null: timing, the zone it is cast from, the alternative cost's
@@ -125,7 +133,7 @@ internal sealed class ProposeTheSpell : ICastStage
         // CR 305.9 — a land is played, never cast, whatever else it is and
         // whatever cost a permission names; casting one would pass by the land
         // play (#4867).
-        if (CurrentTypes.HasType(card, CardType.Land))
+        if (IsLandAsCast(card, alternativeCost))
         {
             return $"Cannot cast {card.Name}: a land is played, not cast (CR 305.9).";
         }
@@ -174,8 +182,8 @@ internal sealed class ProposeTheSpell : ICastStage
         if (!proposal.WhileResolving && alternativeCost is IFaceCastCost face
             && !face.IsLegalInContext(ctx.ActivePlayer, ctx.CurrentPhase, stackIsEmpty, caster))
         {
-            return alternativeCost is AdventureAlternativeCost
-                ? $"Cannot cast {card.Name} as Adventure: sorcery-speed restriction (CR 117.1 / 715.3b)."
+            return alternativeCost is AdventureAlternativeCost adventure
+                ? $"Cannot cast {card.Name} as {adventure.Kind}: sorcery-speed restriction (CR 117.1 / 715.3b)."
                 : $"Cannot cast {face.FaceName}: a sorcery is cast only in its caster's main phase with an empty stack (CR 117.1 / 307.1).";
         }
 

@@ -71,6 +71,16 @@ a run from its shell. The compiler server is left running; MSBuild nodes are not
 reused inside a run. A slot left by a wrapper without a job object (an older
 checkout) stays busy while its command runs.
 
+A call that takes a slot, or is stopped while it waits for one, leaves one line
+in a local record: UTC start, wait and run time in ms, a category from a fixed
+list, whether a filter was given, and the exit code. No paths, arguments or
+names. tools/test-slot-times.ps1 summarizes a date range. The record is in
+%LOCALAPPDATA%\majik\test-slot-times (times.jsonl and one older file, at most
+2 MiB each). Writing it never changes the run: it gives up after a few seconds
+without a word. A wrapper killed from outside leaves no line.
+$env:MAJIK_TEST_SLOT_LOG_DIR overrides the folder; without it, a private
+MAJIK_TEST_SLOT_DIR keeps the record in a folder beside it ("<dir>-times").
+
 Windows only. The slot files (slot-N.lock, light-N.lock) are in
 %ProgramData%\majik\test-slots. For test-slot.tests.ps1 only:
 $env:MAJIK_TEST_SLOT_DIR overrides that folder, $env:MAJIK_TEST_SLOT_CLOCK names
@@ -128,6 +138,7 @@ using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using System.IO;
 using System.Management;
 using System.Runtime.InteropServices;
@@ -177,6 +188,98 @@ public static class MajikTestSlotJob
     static readonly object Gate = new object();
     static IntPtr job;
 
+    // The record of this run's wait and run time (test-slot-times.ps1). Each
+    // file holds at most MaxLog bytes; there are two.
+    const long MaxLog = 2 * 1024 * 1024;
+    static string logDirectory, logCategory;
+    static bool logFiltered;
+    static DateTime logStart;
+    static Stopwatch logClock;
+    static long logWaited = -1;
+
+    // Called when the run starts to wait. "category" is from a fixed list.
+    public static void Record(string directory, string category, bool filtered)
+    {
+        logCategory = category;
+        logFiltered = filtered;
+        logStart = DateTime.UtcNow;
+        logClock = Stopwatch.StartNew();
+        logDirectory = directory;
+    }
+
+    public static void Acquired()
+    {
+        if (logClock != null) logWaited = logClock.ElapsedMilliseconds;
+    }
+
+    // Writes the record, once. On a thread of its own and not waited for long:
+    // a locked, full or unreachable folder must not hold up the run.
+    public static void Finish(int code)
+    {
+        string directory = logDirectory;
+        if (directory == null) return;
+        logDirectory = null;
+        try
+        {
+            long now = logClock.ElapsedMilliseconds;
+            string line = String.Format(CultureInfo.InvariantCulture,
+                "{{\"start\":\"{0:yyyy-MM-ddTHH:mm:ss.fffZ}\",\"waitMs\":{1},\"runMs\":{2},\"category\":\"{3}\",\"filter\":{4},\"exit\":{5}}}\n",
+                logStart, logWaited < 0 ? now : logWaited,
+                logWaited < 0 ? "null" : (now - logWaited).ToString(CultureInfo.InvariantCulture),
+                logCategory, logFiltered ? "true" : "false", code);
+            var writer = new Thread(() => Append(directory, line));
+            writer.IsBackground = true;
+            writer.Start();
+            writer.Join(3000);
+        }
+        catch (Exception) { }
+    }
+
+    // One writer at a time, by way of a lock file that Windows frees if the
+    // writer dies. Anything that goes wrong loses the line and nothing else.
+    static void Append(string directory, string line)
+    {
+        try
+        {
+            Directory.CreateDirectory(directory);
+            string path = Path.Combine(directory, "times.jsonl");
+            for (var watch = Stopwatch.StartNew(); ; Thread.Sleep(10))
+            {
+                try
+                {
+                    using (new FileStream(Path.Combine(directory, "times.lock"), FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.None))
+                    {
+                        var current = new FileInfo(path);
+                        if (current.Exists && current.Length + line.Length + 1 > MaxLog)
+                        {
+                            string older = Path.Combine(directory, "times.1.jsonl");
+                            File.Delete(older);
+                            File.Move(path, older);
+                        }
+                        using (var stream = new FileStream(path, FileMode.OpenOrCreate, FileAccess.ReadWrite, FileShare.ReadWrite | FileShare.Delete))
+                        {
+                            // A line cut short (a full disk) must not take this one with it.
+                            if (stream.Length > 0)
+                            {
+                                stream.Seek(-1, SeekOrigin.End);
+                                if (stream.ReadByte() != '\n') line = "\n" + line;
+                            }
+                            stream.Seek(0, SeekOrigin.End);
+                            byte[] bytes = System.Text.Encoding.ASCII.GetBytes(line);
+                            stream.Write(bytes, 0, bytes.Length);
+                        }
+                    }
+                    return;
+                }
+                catch (IOException)
+                {
+                    if (watch.ElapsedMilliseconds > 2000) return;
+                }
+            }
+        }
+        catch (Exception) { }
+    }
+
     static void KillOnClose(bool on)
     {
         var limits = new ExtendedLimits();
@@ -206,6 +309,7 @@ public static class MajikTestSlotJob
                 if (job == IntPtr.Zero) return;
                 try { Console.Error.WriteLine("test-slot: the caller (pid " + caller.Id + ") is gone; stopping the run"); }
                 catch (Exception) { }
+                Finish(130);
                 TerminateJobObject(job, 130);
             }
         });
@@ -443,6 +547,7 @@ public static class MajikTestSlotJob
         say.IsBackground = true;
         say.Start();
         say.Join(5000);
+        Finish(code);
         TerminateJobObject(job, (uint)code);
     }
 
@@ -781,18 +886,19 @@ function Get-LargeSuite([string] $Target) {
     }
 }
 
+# VSTest CLI options with a separate value: a filter, logger or output name
+# can look like a project path or an MSBuild switch.
+$valueOptions = @(
+    '-a', '--arch', '--artifacts-path', '--blame-crash-dump-type', '--blame-hang-dump-type', '--blame-hang-timeout',
+    '-c', '--configuration', '--collect', '-d', '--diag', '-e', '--environment', '-f', '--framework', '--filter',
+    '-l', '--logger', '-o', '--output', '--os', '-p', '--p', '/p', '-property', '--property', '/property',
+    '-r', '--runtime', '--results-directory', '-s', '--settings',
+    '--test-adapter-path', '-v', '--verbosity'
+)
+
 # Refuses a "dotnet test" that may start several testhosts, or runs a whole large
 # suite without saying why.
 function Assert-TestArguments([string[]] $Arguments, [string] $FullReason) {
-    # VSTest CLI options with a separate value: a filter, logger or output name
-    # can look like a project path or an MSBuild switch.
-    $valueOptions = @(
-        '-a', '--arch', '--artifacts-path', '--blame-crash-dump-type', '--blame-hang-dump-type', '--blame-hang-timeout',
-        '-c', '--configuration', '--collect', '-d', '--diag', '-e', '--environment', '-f', '--framework', '--filter',
-        '-l', '--logger', '-o', '--output', '--os', '-p', '--p', '/p', '-property', '--property', '/property',
-        '-r', '--runtime', '--results-directory', '-s', '--settings',
-        '--test-adapter-path', '-v', '--verbosity'
-    )
     $explicit = $false
     $solution = $false
     $serial = $false
@@ -901,6 +1007,59 @@ if ([IO.Path]::GetFileNameWithoutExtension($name) -eq 'dotnet') {
     if ($dotnetTest) { Assert-TestArguments @($rest | Select-Object -Skip ($verbAt + 1)) $fullReason }
 }
 
+# The record's category: a name from this list, never words of the command.
+$suiteNames = 'Core.Tests', 'Core.Api.Tests', 'Bot.Tests', 'Bot.Tests.Integration', 'Server.Tests'
+function Get-Category {
+    if ($light) { return 'light' }
+    if ($rest -contains '--guards-held') { return 'guards' }
+    if ([IO.Path]::GetFileNameWithoutExtension($name) -ne 'dotnet') { return 'other' }
+    $at = Get-DotnetVerbIndex $rest
+    if ($at -lt 0 -or $rest[$at] -notin 'test', 'vstest') { return 'other' }
+    $targets = @()
+    for ($i = $at + 1; $i -lt $rest.Count -and $rest[$i] -ne '--'; $i++) {
+        if ($rest[$i] -in $valueOptions) { $i++; continue }
+        if ($rest[$i] -notmatch '^-') { $targets += $rest[$i] }
+    }
+    # Without a target, dotnet takes what is in the current directory.
+    if (-not $targets) { $targets = @((Get-Location).ProviderPath) }
+    foreach ($target in $targets) {
+        # "." and ".." name a directory, so the name is taken from the full path.
+        # A target that is no usable path keeps the name it was given.
+        $full = $target
+        try { $full = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($target) } catch { }
+        $leaf = ($full.TrimEnd('\', '/') -split '[\\/]')[-1] -replace '\.(csproj|dll)$'
+        foreach ($suite in $suiteNames) { if ($leaf -eq "Majik.$suite") { return $suite } }
+        if ($leaf -match '\.sln[fx]?$') { return 'solution' }
+        try { if ((Test-Path -LiteralPath $full -PathType Container) -and (Test-SolutionDirectory $full)) { return 'solution' } }
+        catch { }
+    }
+    return 'other-tests'
+}
+
+function Test-Filtered {
+    if ($rest -contains '--guards-held') { return $true }
+    foreach ($argument in $rest) {
+        if ($argument -eq '--') { break }
+        if ($argument -match '^(--|/)(filter|testcasefilter)([:=]|$)') { return $true }
+    }
+    return $false
+}
+
+# A record that cannot be set up is left out; the run goes on.
+function Start-Record {
+    try {
+        $folder = $env:MAJIK_TEST_SLOT_LOG_DIR
+        if (-not $folder -and $env:MAJIK_TEST_SLOT_DIR) { $folder = $env:MAJIK_TEST_SLOT_DIR.TrimEnd('\', '/') + '-times' }
+        if (-not $folder) {
+            $local = [Environment]::GetFolderPath('LocalApplicationData')
+            if (-not $local) { return }
+            $folder = Join-Path $local 'majik\test-slot-times'
+        }
+        $folder = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($folder)
+        [MajikTestSlotJob]::Record($folder, (Get-Category), (Test-Filtered))
+    } catch { }
+}
+
 $DefaultLimit = 1800   # seconds
 $limit = $DefaultLimit
 # The slot this call would run in. A normal slot covers both classes; a light one
@@ -969,6 +1128,7 @@ try {
         Enter-RunJob $jobName
         $inJob = $true
         Watch-Caller
+        Start-Record
 
         $directory = $env:MAJIK_TEST_SLOT_DIR
         if (-not $directory) {
@@ -980,6 +1140,7 @@ try {
         $prefix = if ($light) { 'light' } else { 'slot' }
         $kind = if ($light) { 'light slot' } else { 'slot' }
         $slot = Wait-Slot $directory ([int]$slots) $prefix $kind
+        [MajikTestSlotJob]::Acquired()
         $record = @{
             pid     = $PID
             since   = [DateTime]::UtcNow.Ticks
@@ -1057,6 +1218,8 @@ try {
         $slot.SetLength(0)
         $slot.Dispose()
     }
+    # After the slot is free. A run stopped by the job itself recorded it there.
+    if ($inJob) { [MajikTestSlotJob]::Finish($(if ($finished) { $code } else { 130 })) }
     # Ctrl+C skips "exit $code" below, and the process would then report success.
     if (-not $finished) { $host.SetShouldExit(130) }
 }

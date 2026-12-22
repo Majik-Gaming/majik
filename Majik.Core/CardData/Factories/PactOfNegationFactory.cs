@@ -50,7 +50,7 @@ namespace Majik.Core.CardData.Factories;
 ///   resolves — the decision flows through the agent prompt, but there is no
 ///   resolution-time "tap a land for {3}{U}{U}" sub-prompt.
 /// - <b>"At the beginning of your next upkeep"</b> single-step approximation
-///   mirrors <see cref="MishrasBaubleFactory"/> / <see cref="WrennsResolveFactory"/>:
+///   mirrors <see cref="MishrasBaubleFactory"/>:
 ///   the trigger fires on the first Upkeep <see cref="StepStartedEvent"/>
 ///   with timestamp strictly after the resolve. Multi-player turn-skipping
 ///   nuances deferred.

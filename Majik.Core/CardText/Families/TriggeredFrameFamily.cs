@@ -148,7 +148,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         {
             if (grouped.To != TriggerPlayer.APlayer || word is not null || condition is not null
                 || effect != GroupedDamageHandEntryPartition.Instruction) return null;
-            return (new TriggeredAbilityDef(trigger, new EffectDef.MayPutPermanentFromHandWithinDamage()), []);
+            return (new TriggeredAbilityDef(trigger,
+                new EffectDef.MayPutFromHand(new CostSpellFilter.PermanentCard(), new QuantityDef.TriggeringCombatDamage())), []);
         }
         if (effect == OwnedCommanderEntryPartition.Instruction)
         {

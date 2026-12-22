@@ -104,6 +104,14 @@ public class DefinitionRecordsTests
         ((Action)(() => new CardDefinition("Name", Layout.Normal, Seq<FaceDef>.Empty))).Should().Throw<ArgumentException>();
         ((Action)(() => new SpellDef(Seq.Of(TargetSpec.Target("target creature")), new EffectDef.Modal(1, 1, Seq.Of(Mode("a"), Mode("b"))))))
             .Should().Throw<ArgumentException>("a modal spell's targets are its modes'");
+        var commander = new ConditionDef.YouControl(new ObjectFilter.IsCommander());
+        ((Action)(() => new EffectDef.Modal(1, 2, two, new ModeLimit(commander, 2)))).Should().Throw<ArgumentException>("that limits nothing");
+        ((Action)(() => new EffectDef.Modal(2, 2, two, new ModeLimit(commander, 1)))).Should().Throw<ArgumentException>("below the minimum");
+        ((Action)(() => new EffectDef.Modal(0, 2, two, new ModeLimit(commander, 0)))).Should().Throw<ArgumentException>("no modes at all");
+        ((Action)(() => new ModeLimit(new ConditionDef.AttackingAlone(), 1))).Should().Throw<ArgumentException>("it asks the source");
+        ((Action)(() => new ModeLimit(new ConditionDef.AttackedWithTotalPower(6), 1))).Should().Throw<ArgumentException>("it asks an attack");
+        ((Action)(() => new ModeLimit(new ConditionDef.YouControl(ObjectFilter.Is(CardSubtype.Giant) & ObjectFilter.Other), 1)))
+            .Should().Throw<ArgumentException>("a spell being cast has no 'another'");
     }
 
     private static FaceDef Face(params AbilityDef[] abilities) =>

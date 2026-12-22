@@ -15,6 +15,36 @@ namespace Majik.Core.Tests.Combat;
 
 public sealed class TriggeringPermanentControllerTests
 {
+    // CR 102.2, 109.5, 508.3a: whose declared attacker the ability watches, for its controller's and another player's creature.
+    [Theory]
+    [InlineData(TriggerPlayer.You, true, true, "a creature you control attacks")]
+    [InlineData(TriggerPlayer.You, false, false, "a creature you control attacks")]
+    [InlineData(TriggerPlayer.AnOpponent, true, false, "a creature an opponent controls attacks")]
+    [InlineData(TriggerPlayer.AnOpponent, false, true, "a creature an opponent controls attacks")]
+    [InlineData(TriggerPlayer.APlayer, true, true, "a creature attacks")]
+    [InlineData(TriggerPlayer.APlayer, false, true, "a creature attacks")]
+    public async Task TheScopeSelectsWhoseAttackersTrigger(TriggerPlayer whose, bool own, bool fires, string words)
+    {
+        using var game = new TestGame(new(Deck: ["Mountain", "Mountain"]), new(Deck: ["Mountain", "Mountain"]), new());
+        var frame = new TriggeredAbilityDef(new TriggerDef.ObjectAttacks(ObjectFilter.Is(CardType.Creature), whose),
+            new EffectDef.DealDamage(new Affected.TriggeringPermanentController(), QuantityDef.Of(1), new Affected.TriggeringPermanent()));
+        var observer = (Permanent)DefinitionBuild.Build(
+            CardDefinition.Enchantment("Attack observer", "").WithAbility(frame).Build(), game.Alice);
+        game.Place(game.Alice, observer);
+        Assert.Equal("Attack observer: " + words, Assert.Single(Assert.Single(observer.Abilities.OfType<TriggeredAbility>()).Effects).Description);
+        var active = own ? game.Alice : game.Bob;
+        var attacker = game.Place(active, new Creature("Test attacker", "1", 3, 3));
+        attacker.ClearSummoningSickness();
+        var hits = game.Record<DamageDealtEvent>();
+        var attacks = game.Record<CreatureAttacksEvent>();
+        game.Script(active).QueueAttackers(new CombatPlan([new(attacker, game.Carol)]));
+
+        await game.RunTurnAsync(active);
+
+        Assert.Equal(fires ? 1 : 0, hits.Count(hit => hit.DamageType == DamageType.Ability && hit.TargetPlayer == active));
+        Assert.Same(attacker, Assert.Single(attacks).Attacker);
+    }
+
     [Theory]
     [InlineData(false, false)]
     [InlineData(true, false)]
