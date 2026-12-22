@@ -402,6 +402,27 @@ public sealed class FerociousManaInAGameTests(ITestOutputHelper output)
         }
     }
 
+    // CR 601.2g, 605.3a. The Tower takes the only creature with the power, so it goes after the read.
+    [Fact]
+    public async Task TheTowerTakesTheOnlyWitnessAfterItIsRead()
+    {
+        using var game = ChangingBoard("Shivan Dragon", Whisperer, extra: null, lands: 0, treasures: 3, out var sources);
+        var dragon = game.Alice.Zones.Battlefield.GetCards().Cast<Card>().Single(card => card.Name == "Shivan Dragon");
+        var request = TestPayments.Request(game.Alice, "3BBGG");
+        var found = Assert.IsType<PaymentPlan>(request.PlanFrom(sources));
+        var tower = found.Activations.Single(use => use.Source == sources[0].Ref) with { CostObjects = [dragon] };
+        var rest = found.Activations.Where(use => use.Source != tower.Source).ToArray();
+        var early = request.PlanWith([tower, .. rest]);
+        Assert.NotNull(request.Check(PaymentAnswer.Of(early)));
+        Assert.False((await Payment.ExecuteAsync(request.Cost, early, request.Context, game.Context())).Paid);
+        Assert.All(sources.Append(dragon), card => Assert.Equal(ZoneType.Battlefield, card.Zone));
+
+        var late = request.PlanWith([.. rest, tower]);
+        Assert.Null(request.Check(PaymentAnswer.Of(late)));
+        Assert.True((await Payment.ExecuteAsync(request.Cost, late, request.Context, game.Context())).Paid);
+        Assert.Equal(ZoneType.Graveyard, dragon.Zone);
+    }
+
     private static TestGame ChangingBoard(string witness, string creature, string? extra, int lands, int treasures,
         out List<Card> sources)
     {
