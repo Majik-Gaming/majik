@@ -11,6 +11,7 @@ using Majik.Core.Costs;
 using Majik.Core.Decisions;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
+using Majik.Core.Game.Offering;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -106,15 +107,12 @@ public sealed partial class PumpUntilEndOfTurnProofTests
             || omitLine && LineText.IsA(row, "Sorcery")) game.SetTurn(you);
         if (!omitLine && name == "Violent Outburst") game.Script(you).QueueYesNo(false);
         game.AddMana(you, omitLine ? "R" : SpellLines.Mana(face.ManaCost));
-        // An exile permission offers an adventurer card's front only, so its inset is cast by a resolving effect.
-        var byAnEffect = !omitLine && face.IsInset && variant == Variant.ControlChange;
-        if (byAnEffect)
-            await CastInsetByAnEffect(game, you, (Card)spell, face, targets,
-                team ? null : ControlEffects.Gain(theirs, you));
-        else if (!omitLine && variant == Variant.ControlChange)
+        if (!omitLine && variant == Variant.ControlChange)
         {
+            // CR 715.3a, 720.3 — the permission offers the face that prints the line at that face's cost.
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
-            var way = PlayPermissions.Casts(you, game.Players, table.Active, 1).Single(w => w.Card == spell).Cost;
+            var way = CastOptions.Candidates(you, game.Context(you))
+                .Single(o => o.Card == spell && o.Alternative is AdventureAlternativeCost == face.IsInset).Alternative;
             game.Script(you).QueueTargets(targets);
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue(name);
         }
@@ -127,12 +125,9 @@ public sealed partial class PumpUntilEndOfTurnProofTests
             (await game.CastAsync(you, spell, targets)).Should().BeTrue(name);
 
         var initial = team ? 2 : 3;
-        if (!byAnEffect)
-        {
-            Stats(affected).Should().Be((initial, initial));
-            if (keyword is not null) CombatAbilities.HasKeyword(affected, keyword).Should().BeFalse();
-        }
-        if (variant == Variant.ControlChange && !team && !byAnEffect)
+        Stats(affected).Should().Be((initial, initial));
+        if (keyword is not null) CombatAbilities.HasKeyword(affected, keyword).Should().BeFalse();
+        if (variant == Variant.ControlChange && !team)
             game.Services.Effects.Register(ControlEffects.Gain(theirs, you));
         if (variant == Variant.Copy)
         {
@@ -152,23 +147,6 @@ public sealed partial class PumpUntilEndOfTurnProofTests
         await game.RunTurnAsync(you);
         Stats(affected).Should().Be((initial, initial));
         if (keyword is not null) CombatAbilities.HasKeyword(affected, keyword).Should().BeFalse();
-    }
-
-    // CR 608.2g: the inset is cast as the effect resolves, then resolves itself; the target changes hands in between.
-    private static async Task CastInsetByAnEffect(TestGame game, Player you, Card card, FaceCast face, object[] targets,
-        ContinuousEffect? change)
-    {
-        var cast = false;
-        var effect = Majik.Core.Abilities.Effect.WithContext("cast the inset", async resolution =>
-        {
-            cast = await resolution.Game!.CastWhileResolving!(you, card, Majik.Core.Game.EffectCast.WithoutPaying(), resolution.Ct);
-            if (change is not null) game.Services.Effects.Register(change);
-        });
-        game.Script(you).QueueMode(1); // the ways to cast it: the front, then the inset
-        game.Script(you).QueueTargets(targets);
-        game.PushSpell(you, game.Game.CreateCard(you, "Lightning Bolt"), effect);
-        await game.ResolveAsync();
-        cast.Should().BeTrue($"{face.Name} is cast");
     }
 
     [Theory]
