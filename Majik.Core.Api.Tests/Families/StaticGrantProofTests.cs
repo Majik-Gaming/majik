@@ -26,7 +26,8 @@ public sealed class StaticGrantProofTests(ITestOutputHelper output)
     public async Task Baseline_EveryReadingGivesItsGroupTheTrigger()
     {
         var runner = ProofRunner.For(Proof());
-        foreach (var reading in runner.Cases.Cast<LineReading>()) await runner.Baseline(reading);
+        foreach (var reading in runner.Cases.Cast<LineReading>().Where(r => StaticGrantFamily.PartitionOf(r) == Group))
+            await runner.Baseline(reading);
     }
 
     [Fact]
@@ -48,4 +49,35 @@ public sealed class StaticGrantProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Group)]
     public Task ADepartingPermanentKeepsItsGrantedTrigger() =>
         new GroupGrantedTriggerInAGameTests().AGrantedDiesTriggerLooksBack("both", 1);
+
+    private const string Attached = StaticGrantFamily.AttachedTrigger;
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Baseline, Partition = Attached)]
+    public async Task Baseline_EveryReadingGivesTheAttachedCreatureTheTrigger()
+    {
+        var runner = ProofRunner.For(Proof());
+        foreach (var reading in runner.Cases.Cast<LineReading>().Where(r => StaticGrantFamily.PartitionOf(r) == Attached))
+            await runner.Baseline(reading);
+    }
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = Attached)]
+    public Task ControlChange_EveryAttachedCard() =>
+        Proof().Sweep(Attached, Variant.ControlChange, StaticGrantLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = Attached)]
+    public Task ThreeSeats_EveryAttachedCard() =>
+        Proof().Sweep(Attached, Variant.ThreeSeats, StaticGrantLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.Copy, Partition = Attached)]
+    public Task Copy_EveryAttachedCard() =>
+        Proof().Sweep(Attached, Variant.Copy, StaticGrantLinesInAGameTests.Play, output);
+
+    [Fact]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = Attached)]
+    public Task ADepartingAttachedCreatureKeepsItsGrantedTrigger() =>
+        new AttachedGrantedTriggerInAGameTests().ADiesTriggerHappensThoughTheAuraGoesWithItsHost();
 }

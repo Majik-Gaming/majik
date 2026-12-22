@@ -13,7 +13,6 @@ Choke	handler:CardMovedEvent
 Conversion	effect:DefinedStaticEffect | handler:CardMovedEvent
 Cryptic Coat	effect:DefinedStaticEffectx2
 Darksteel Forge	handler:CardMovedEvent
-Diamond Pick-Axe	effect:DefinedStaticEffect
 Dryad of the Ilysian Grove	effect:DefinedStaticEffectx5 | handler:CardMovedEventx5
 Dwynen, Gilt-Leaf Daen	effect:DefinedStaticEffect
 Endbringer	handler:CardMovedEvent
