@@ -177,7 +177,7 @@ public sealed partial class LostRegistrationsInAGameTests
     }
 
     // CR 611.2c: what sets a registration off is not the permanent's ability: an effect another handler makes as
-    // the Bridge's own effect arrives keeps its own duration.
+    // Light of Day's own effect arrives keeps its own duration.
     [Fact]
     public async Task AnEffectMadeAsAStandingOneArrives_IsNotThatPermanentsAbility()
     {
@@ -191,10 +191,10 @@ public sealed partial class LostRegistrationsInAGameTests
             made = true;
             game.Services.Effects.Register(RuleEffects.Cant(CombatRestriction.CannotBlock, bears));
         });
-        var bridge = (Permanent)await game.EnterAsync(game.Alice, "Ensnaring Bridge");
+        var light = (Permanent)await game.EnterAsync(game.Alice, "Light of Day");
         Assert.True(made);
 
-        Lose(game, bridge);
+        Lose(game, light);
         Assert.True(Read(game, () => game.Services.Effects.HasRestriction(bears, CombatRestriction.CannotBlock)));
     }
 
