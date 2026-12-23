@@ -1,0 +1,5 @@
+card	line	proved by	text
+Panther Robot	hash	d7aedadde5c8b527	
+Panther Robot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{10} Artifact Creature — Cat Robot 8/8
+Panther Robot	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Panther Robot	2	family:combat-keyword(reach;trample)	Reach, trample

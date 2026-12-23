@@ -378,7 +378,6 @@ D10D4D5FEB41FADBC8803218C56AA125682576F114FD85FEC556414B1A251E3F.1	#5518	Existin
 D190CADC868AB7A9809CCB34B46709603A89D8AE526C8F5D2FD9D95C3ACB6585.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/OracleLandActivatedAbilityBinder.cs)
 D1A399811FFD407BB2264087ED9F5F13C772D7E83406B672A48202CBE742B2D5.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/UnderworldCookbookFactory.cs)
 D1F61C3784987E8F8E57BB0B6AFADEC598A6A8523904AF6681BFC276DBC69543.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/SwordOfHearthAndHomeFactory.cs)
-D21773D456BE5708978EB92515FE5B803E90ECFAB176BDD411A61B0EA8BDA455.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/SojournersCompanionFactory.cs)
 D222921EA15ECDE06AAF8761EE4FEEE11BFECDEB0A210C864D3905E61DC8C79D.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/SpellTemplates/Templates/Bespoke/MalevolentRumblePatternTemplate.cs)
 D22331351E4B49F87339DC71596CD7DF835CFB115C863036263DB7B536203C9C.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/ManlandBinder.cs)
 D22F04A09D971DFCECF1C25FFAA3A369CA6CC3ABF3917539E4B5002E8AA8DA56.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/GoldveinHydraFactory.cs)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Plated Onslaught	hash	1dc24bc44188d145	
+Plated Onslaught	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Instant
+Plated Onslaught	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Plated Onslaught	2	family:pump-until-end-of-turn(spell-team;2;1)	Creatures you control get +2/+1 until end of turn.

@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -614,7 +615,8 @@ public sealed class CombatState
     /// <summary>
     /// CR 506.4 — remove <paramref name="permanent"/> from combat, for an
     /// effect that says so, a creature that regenerates (CR 701.19c) or a
-    /// permanent whose controller changed: it stops being an attacking,
+    /// permanent whose controller changed (one that stops being a creature is
+    /// found by <see cref="ReconcileCombatants"/>): it stops being an attacking,
     /// blocking, blocked and unblocked creature, and the rest of the combat
     /// goes on. An attacker it was blocking stays blocked (CR 509.1h). A
     /// planeswalker or battle that was attacked is no longer attacked: its
@@ -624,16 +626,11 @@ public sealed class CombatState
     public void RemoveFromCombat(Permanent permanent)
     {
         ArgumentNullException.ThrowIfNull(permanent);
-        var data = _data;
         var self = permanent.Ref;
+        var data = Without(_data, self);
         Current = data with
         {
-            Attacks = data.Attacks.RemoveAll(a => a.Attacker == self)
-                .ConvertAll(a => a.Target.Permanent == self
-                    ? a with { Target = a.Target with { Permanent = NothingAttacked } }
-                    : a),
-            Blocks = data.Blocks.RemoveAll(b => b.Blocker == self),
-            Blocked = data.Blocked.Remove(self),
+            Attacks = data.Attacks.ConvertAll(a => a.Target.Permanent == self ? Unattacking(a) : a),
         };
     }
 
@@ -642,27 +639,57 @@ public sealed class CombatState
     // battlefield or it is gone.
     // ------------------------------------------------------------------
 
-    // CR 506.4. Once an object stops being a combatant, a later type change
-    // cannot make it rejoin that combat. Keep the defending seat for CR 508.5.
-    internal void ReconcileBattleTypes()
+    /// <summary>
+    /// CR 506.4 — what stopped being what combat needs of it leaves the combat: an attacking or
+    /// blocking permanent that is not a creature (or is a battle), and an attacked permanent that
+    /// is no longer the planeswalker or battle it was (CR 506.4c). The record is removed, so it
+    /// does not come back when the type does. Each role is judged by itself (CR 506.4d, 506.4e).
+    /// Asked when permanents enter or leave the battlefield, which is at once (a blink within one
+    /// resolution counts), and before each pass of state-based actions, for a type changed by
+    /// anything else. Nothing is allocated when nothing has changed.
+    /// </summary>
+    internal void ReconcileCombatants()
     {
-        var data = _data;
-        var combatants = data.Attacks.Select(a => a.Attacker).Concat(data.Blocks.Select(b => b.Blocker)).Distinct();
-        foreach (var reference in combatants)
-            if (OnBattlefield(reference) is { IsBattle: true } battle) RemoveFromCombat(battle);
-
+        // Each loop reads the list as it was: a removal replaces _data and leaves this one alone.
         var attacks = _data.Attacks;
-        foreach (var attack in attacks)
+        for (var i = 0; i < attacks.Count; i++)
         {
-            if (!attack.Target.IsBattle || attack.Target.Permanent is not { } reference ||
-                reference == NothingAttacked || Resolve(attack.Target) is not null) continue;
-            Current = _data with
-            {
-                Attacks = _data.Attacks.Replace(attack,
-                    attack with { Target = attack.Target with { Permanent = NothingAttacked } }),
-            };
+            if (NoLongerACombatant(attacks[i].Attacker)) Current = Without(_data, attacks[i].Attacker);
+        }
+
+        var blocks = _data.Blocks;
+        for (var i = 0; i < blocks.Count; i++)
+        {
+            if (NoLongerACombatant(blocks[i].Blocker)) Current = Without(_data, blocks[i].Blocker);
+        }
+
+        attacks = _data.Attacks;
+        for (var i = 0; i < attacks.Count; i++)
+        {
+            var target = attacks[i].Target;
+            if (target.Permanent is not { } reference || reference == NothingAttacked) continue;
+            // A planeswalker that left is another object, which Resolve already answers with nothing.
+            var gone = target.IsBattle
+                ? Resolve(target) is null
+                : OnBattlefield(reference) is { } walker && !CurrentTypes.HasType(walker, CardType.Planeswalker);
+            if (gone) Current = _data with { Attacks = _data.Attacks.SetItem(i, Unattacking(attacks[i])) };
         }
     }
+
+    private bool NoLongerACombatant(ObjectRef reference) =>
+        OnBattlefield(reference) is { } permanent && (!permanent.IsEffectivelyCreature() || permanent.IsBattle);
+
+    /// <summary><paramref name="data"/> in which <paramref name="creature"/> is no longer an
+    /// attacking, blocking, blocked or unblocked creature.</summary>
+    private static Data Without(Data data, ObjectRef creature) => data with
+    {
+        Attacks = data.Attacks.RemoveAll(a => a.Attacker == creature),
+        Blocks = data.Blocks.RemoveAll(b => b.Blocker == creature),
+        Blocked = data.Blocked.Remove(creature),
+    };
+
+    private static Attack Unattacking(Attack attack) =>
+        attack with { Target = attack.Target with { Permanent = NothingAttacked } };
 
     private List<(Attack Record, Permanent Creature)> LiveAttacks()
     {

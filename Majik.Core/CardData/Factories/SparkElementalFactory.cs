@@ -134,8 +134,6 @@ public static class SparkElementalFactory
             $"{CardName}: at the beginning of the end step, sacrifice this creature",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
-                var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
                 // Only sacrifice while still on the battlefield (it may have
                 // already left — e.g. died in combat earlier the same turn).
                 if (!rc.SourceIsStillThatPermanent(abilitySource)) return;
@@ -146,19 +144,7 @@ public static class SparkElementalFactory
                 // through Fx.Sacrifice(perm, player, bus) so a
                 // PermanentSacrificedEvent fires (CR 701.16a) crediting the
                 // controller as the sacrificing player.
-                if (eventBusInPlay != null)
-                {
-                    await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
-                }
-                else if (zoneServiceInPlay != null)
-                {
-                    await zoneServiceInPlay.MoveCardAsync(
-                        abilitySource, ZoneType.Battlefield, ZoneType.Graveyard, rc, rc.You(abilitySource)).ConfigureAwait(false);
-                }
-                else
-                {
-                    await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
-                }
+                await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
             });
 
         var endStepTrigger = new TriggeredAbility(

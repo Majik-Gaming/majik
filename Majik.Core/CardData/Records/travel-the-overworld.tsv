@@ -1,0 +1,5 @@
+card	line	proved by	text
+Travel the Overworld	hash	f1cdeaf81e4dc4b2	
+Travel the Overworld	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Sorcery
+Travel the Overworld	1	family:self-cost-reduction(affinity;Town)	Affinity for Towns
+Travel the Overworld	2	family:draw-cards(4)	Draw four cards.
