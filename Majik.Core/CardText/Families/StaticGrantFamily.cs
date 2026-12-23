@@ -11,16 +11,18 @@ using Majik.Core.Targeting;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// A static ability that gives a quoted triggered ability to a group of battlefield permanents (CR 604.1, 611.3a,
-/// 613.1f), as a whole line of a one-faced card: "&lt;group&gt; have "&lt;quoted triggered ability&gt;"", with a change of power
-/// and toughness and keywords before the quote as printed ("... get +1/+1 and have flying and "..."").
-/// <para>The group is one <see cref="AffectedGroupFamily.ReadDeclarationGroup"/> reads ("Other creatures", "Sliver creatures
+/// A static ability that gives a quoted triggered ability to a group of battlefield permanents or to the creature an Aura
+/// or Equipment is attached to (CR 301.5, 303.4, 604.1, 611.3a, 613.1f), as a whole line of a one-faced card:
+/// "&lt;group&gt; have "&lt;quoted triggered ability&gt;"" or "Enchanted creature has "..."", with a change of power and toughness
+/// and keywords before the quote as printed ("... get +1/+1 and have flying and "..."").
+/// <para>An attached subject is "Enchanted creature" on an Aura or "Equipped creature" on an Equipment that is no creature
+/// itself. A group is one <see cref="AffectedGroupFamily.ReadDeclarationGroup"/> reads ("Other creatures", "Sliver creatures
 /// you control"); "All ...", "Each ..." and a list of types are not. The quote is read against a card with the bearer's
 /// types, so "this creature" is the permanent that has the ability and "you" is its controller (CR 109.5, 201.5). The
 /// card's name in the quote is the granter (CR 201.5a): it is marked before the quote is read, and the reading stands only
 /// if the frame uses the granter. Left unread: a quote no family reads whole, a quote that is no triggered ability, two quotes, and a line that does not end in
 /// its quote. The line must print back exactly.</para>
-/// <para>Parameters: the group as printed, the change of power and toughness or nothing, the keywords joined by "|" and the
+/// <para>Parameters: the group or attached subject as printed, the change of power and toughness or nothing, the keywords joined by "|" and the
 /// quote, joined by ";": <c>Sliver creatures you control;;;Whenever this creature deals combat damage to a player, ...</c>.</para>
 /// </summary>
 public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceWriter
@@ -31,9 +33,11 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>A group of battlefield permanents has a quoted triggered ability.</summary>
     public const string GroupTrigger = "group-trigger";
 
-    private const string Get = " get ";
-    private const string Have = " have ";
-    private const string And = " and have ";
+    /// <summary>The creature an Aura or Equipment is attached to has a quoted triggered ability.</summary>
+    public const string AttachedTrigger = "attached-trigger";
+
+    private const string Enchanted = "Enchanted creature";
+    private const string Equipped = "Equipped creature";
     private const string Comma = "%2C";
     private const CharacteristicSet Unframed =
         CharacteristicSet.Abilities | CharacteristicSet.Power | CharacteristicSet.Toughness;
@@ -41,13 +45,14 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     [GeneratedRegex(@"^(?<power>[+-]\d{1,3})/(?<toughness>[+-]\d{1,3})$", RegexOptions.CultureInvariant)]
     private static partial Regex Change();
 
-    public StaticGrantFamily() : base(FamilyName, "CR 201.5", "CR 604.1", "CR 611.3a", "CR 613.1f", "CR 613.4c")
+    public StaticGrantFamily() : base(FamilyName, "CR 201.5", "CR 301.5", "CR 303.4", "CR 604.1", "CR 611.3a", "CR 613.1f",
+        "CR 613.4c")
     {
         Info = Info with
         {
             Form = ProofForm.Scenarios,
             Item = Item,
-            Partitions = [GroupTrigger],
+            Partitions = [GroupTrigger, AttachedTrigger],
             Exclusions =
             [
                 new ScenarioExclusion(Scenario.Replacement,
@@ -59,10 +64,22 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>What a reading's parameters hold.</summary>
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords, string Quote);
 
-    public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) is null ? null : GroupTrigger;
+    public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) is not { } parts
+        ? null : IsAttached(parts.Subject) ? AttachedTrigger : GroupTrigger;
+
+    internal static bool IsAttached(string subject) => subject is Enchanted or Equipped;
 
     private static bool CanRead(CardEntity card) =>
         LineText.HasOneFace(card) && card.Faces.Count == 0 && !LineText.IsInstantOrSorcery(card);
+
+    // CR 301.5, 303.4: only an Aura enchants and only an Equipment equips. One that is a creature too is not read.
+    private static bool CanAttach(CardEntity card, string subject) =>
+        card.TypeLine.Contains(subject == Equipped ? "Equipment" : "Aura", StringComparison.Ordinal)
+        && !LineText.IsA(card, "Creature");
+
+    // The verbs agree with the subject: a group "get"s and "have"s, one creature "gets" and "has".
+    private static (string Get, string Have) Verbs(string subject) =>
+        IsAttached(subject) ? (" gets ", " has ") : (" get ", " have ");
 
     protected override LineReading? ReadLine(string text, CardEntity? card)
     {
@@ -74,22 +91,25 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         var head = line[..open];
         if (quote.Contains('"', StringComparison.Ordinal)) return null;
 
-        var verb = head.IndexOf(Get, StringComparison.Ordinal);
-        if (verb < 0) verb = head.IndexOf(Have, StringComparison.Ordinal);
+        var (get, have) = Verbs(head.StartsWith(Enchanted + " ", StringComparison.Ordinal) ? Enchanted
+            : head.StartsWith(Equipped + " ", StringComparison.Ordinal) ? Equipped : head);
+        var verb = head.IndexOf(get, StringComparison.Ordinal);
+        if (verb < 0) verb = head.IndexOf(have, StringComparison.Ordinal);
         if (verb <= 0) return null;
         var subject = head[..verb];
+        if (IsAttached(subject) && !CanAttach(card, subject)) return null;
         var rest = head[verb..];
         string change = "";
-        if (rest.StartsWith(Get, StringComparison.Ordinal))
+        if (rest.StartsWith(get, StringComparison.Ordinal))
         {
-            var has = rest.IndexOf(And, StringComparison.Ordinal);
+            var and = " and" + have;
+            var has = rest.IndexOf(and, StringComparison.Ordinal);
             if (has < 0) return null;
-            change = rest[Get.Length..has];
-            rest = rest[has..];
-            rest = Have + rest[And.Length..];
+            change = rest[get.Length..has];
+            rest = have + rest[(has + and.Length)..];
         }
-        if (!rest.StartsWith(Have, StringComparison.Ordinal)) return null;
-        var words = rest[Have.Length..].Split([", and ", " and ", ", ", " and", ","],
+        if (!rest.StartsWith(have, StringComparison.Ordinal)) return null;
+        var words = rest[have.Length..].Split([", and ", " and ", ", ", " and", ","],
             StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
         var reading = new LineReading(Name, string.Join(';', subject, change, string.Join('|', words), quote));
         // The reading has to print as the line: a list or a quote the rules do not spell so is not read.
@@ -100,7 +120,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     internal static Parts? Parse(string parameters)
     {
         if (parameters.Split(';', 4) is not [var subject, var change, var keywords, var quote]
-            || quote.Length == 0 || AffectedGroupFamily.ReadDeclarationGroup(subject) is null) return null;
+            || quote.Length == 0 || (!IsAttached(subject) && AffectedGroupFamily.ReadDeclarationGroup(subject) is null)) return null;
         (int, int)? pt = null;
         if (change.Length > 0)
         {
@@ -119,7 +139,8 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         if (reading.Self is not null || reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
         ImmutableArray<string> items = [.. parts.Keywords, $"\"{parts.Quote}\""];
         // Signs are taken from the citation, so "+0" and "-0" print as they are printed.
-        var head = parts.Change is null ? Have : $"{Get}{reading.Parameters.Split(';')[1]}{And}";
+        var (get, have) = Verbs(parts.Subject);
+        var head = parts.Change is null ? have : $"{get}{reading.Parameters.Split(';')[1]} and{have}";
         return parts.Subject + head + StaticBonusFamily.List(items);
     }
 
@@ -129,7 +150,7 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     protected override LineReading? UnciteCore(string citation, CardEntity? card = null) =>
         base.UnciteCore(citation.Replace(Comma, ",", StringComparison.Ordinal), card);
 
-    /// <summary>The quote is read against the card's group, so a definition needs the card (<see cref="DefineOn"/>).</summary>
+    /// <summary>The quote is read against the bearer's types and the card's name, so a definition needs the card (<see cref="DefineOn"/>).</summary>
     public override Seq<AbilityDef>? Define(LineReading reading) => Defined(reading, OwnName);
 
     public override Seq<AbilityDef>? DefineOn(CardEntity card, LineReading reading) => Defined(reading, card.Name, card);
@@ -141,17 +162,24 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     // card, its name in the quote is the granter (CR 201.5a).
     private static AbilityDef.Static? Frame(LineReading reading, CardEntity? card)
     {
-        if (Parse(reading.Parameters) is not { } parts
-            || AffectedGroupFamily.ReadDeclarationGroup(parts.Subject) is not { } group
-            // No frame applies an ability change to a group chosen by its abilities, power or toughness (CR 613.8, #3890, #4592).
-            || (group.Filter.Reads & Unframed) != 0) return null;
+        if (Parse(reading.Parameters) is not { } parts) return null;
+        Selector affected = Selector.AttachedTo;
+        var bearer = new CardEntity { Name = "", TypeLine = "Creature" };
+        if (!IsAttached(parts.Subject))
+        {
+            if (AffectedGroupFamily.ReadDeclarationGroup(parts.Subject) is not { } group
+                // No frame applies an ability change to a group chosen by its abilities, power or toughness (CR 613.8,
+                // #3890, #4592).
+                || (group.Filter.Reads & Unframed) != 0) return null;
+            (affected, bearer) = (group, Bearer(group.Filter));
+        }
         var quote = card is null ? parts.Quote : SelfReference.MarkNames(parts.Quote, card, QuotedAbility.GranterMark);
-        if (Granted(quote, QuotedAbility.Read(quote, Bearer(group.Filter))) is not { } trigger) return null;
+        if (Granted(quote, QuotedAbility.Read(quote, bearer)) is not { } trigger) return null;
         List<AbilityDef> abilities = [.. parts.Keywords.Select(k => new AbilityDef.Keyword(SliceInfo.Sentence(k))), trigger];
         List<LayerPart> layers = [];
         if (parts.Change is { } c) layers.Add(new LayerPart.PtModify(PtFormula.Of(c.Power, c.Toughness)));
         layers.Add(new LayerPart.Abilities(AbilityChange.Add([.. abilities])));
-        return new AbilityDef.Static(ContinuousEffectDef.Of(group, [.. layers]));
+        return new AbilityDef.Static(ContinuousEffectDef.Of(affected, [.. layers]));
     }
 
     /// <summary>The ability a marked quote gives: a triggered ability that uses its granter exactly when the quote names it
@@ -185,15 +213,13 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) => Write(ability, cardName);
 
-    // Exactly the effects Frame makes: a battlefield group, a change, then keywords and one trigger.
+    // Exactly the effects Frame makes: the attached creature or a battlefield group, a change, then keywords and one trigger.
     private static AbilitySourceCall? Write(AbilityDef ability, string cardName)
     {
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility
-            || fixedAbility.Effect is not { Affects: ZoneSelector group } effect
-            || group.Zone != Majik.Core.Zones.ZoneType.Battlefield
+            || fixedAbility.Effect is not { } effect
             || effect.Duration != DurationDef.WhileAbilityExists
-            || TargetSpecSource.WriteFilter(group.Filter) is not { } filter
-            || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is null) return null;
+            || WriteAffected(effect.Affects) is not { } selector) return null;
 
         var rest = effect.Parts.ToList();
         var lines = new List<string>();
@@ -218,8 +244,17 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
         lines.Add($"new LayerPart.Abilities(AbilityChange.Add({string.Join(",\n            ", added)}))");
 
         return AbilitySourceCall.Needing(
-            $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({filter}),\n            "
+            $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of({selector},\n            "
             + string.Join(",\n            ", lines) + ")))",
             ["Majik.Core.Cards.Types", "Majik.Core.Counters", "Majik.Core.Layers", "Majik.Core.Targeting", .. writer.Namespaces]);
     }
+
+    private static string? WriteAffected(Selector affected) => affected switch
+    {
+        _ when affected.Equals(Selector.AttachedTo) => "Selector.AttachedTo",
+        ZoneSelector { Zone: Majik.Core.Zones.ZoneType.Battlefield } group
+            when AffectedGroupFamily.PrintDeclarationGroup(group.Filter) is not null
+                && TargetSpecSource.WriteFilter(group.Filter) is { } filter => $"Selector.Permanents({filter})",
+        _ => null,
+    };
 }

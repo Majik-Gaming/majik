@@ -1,0 +1,5 @@
+card	line	proved by	text
+Commander's Authority	hash	0867938b6e01a7b0	
+Commander's Authority	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment — Aura
+Commander's Authority	1	family:enchant-creature(creature)	Enchant creature
+Commander's Authority	2	family:static-grant(Enchanted creature;;;At the beginning of your upkeep%2C create a 1/1 white Human creature token.)	Enchanted creature has "At the beginning of your upkeep, create a 1/1 white Human creature token."

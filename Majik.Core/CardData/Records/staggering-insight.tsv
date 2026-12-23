@@ -1,0 +1,5 @@
+card	line	proved by	text
+Staggering Insight	hash	bf5dd9873bbfa8d8	
+Staggering Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{U} Enchantment — Aura
+Staggering Insight	1	family:enchant-creature(creature)	Enchant creature
+Staggering Insight	2	family:static-grant(Enchanted creature;+1/+1;lifelink;Whenever this creature deals combat damage to a player%2C draw a card.)	Enchanted creature gets +1/+1 and has lifelink and "Whenever this creature deals combat damage to a player, draw a card."

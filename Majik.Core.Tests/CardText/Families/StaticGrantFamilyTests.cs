@@ -65,6 +65,71 @@ public sealed class StaticGrantFamilyTests
     [InlineData("Creatures you control have \"When this creature dies, create a 1/1 white Spirit creature token with flying.\"")]
     public void ANearMissIsUnread(string line) => Read(line).Parameters.Should().BeNull();
 
+    private const string Aura = "Enchantment — Aura";
+    private const string Equipment = "Artifact — Equipment";
+
+    private static (CardEntity Host, string? Parameters) Attached(string typeLine, string line)
+    {
+        var host = new CardEntity { Name = "Fixture Charm", TypeLine = typeLine, OracleText = line };
+        return (host, new StaticGrantFamily().ParametersOf(host, line));
+    }
+
+    [Theory]
+    [InlineData(Aura, "Enchanted creature has " + Draws)]
+    [InlineData(Aura, "Enchanted creature has flying and " + Draws)]
+    [InlineData(Aura, "Enchanted creature gets +1/+1 and has " + Draws)]
+    [InlineData(Aura, "Enchanted creature gets +1/+1 and has lifelink, trample, and " + Draws)]
+    [InlineData(Equipment, "Equipped creature has " + Draws)]
+    [InlineData(Equipment, "Equipped creature gets -1/-0 and has " + Draws)]
+    public void AnAttachedLineItReadsBuildsACard(string typeLine, string line)
+    {
+        var (host, parameters) = Attached(typeLine, line);
+        parameters.Should().NotBeNull();
+        var family = new StaticGrantFamily();
+        var reading = family.Read(host, line)!;
+        family.TryRender(reading).Should().Be(line);
+        StaticGrantFamily.PartitionOf(reading).Should().Be(StaticGrantFamily.AttachedTrigger);
+        using var game = new TestGame();
+        var definition = CardDefinition.Artifact(host.Name, "{4}");
+        foreach (var ability in family.DefineOn(host, reading)!) definition.WithAbility(ability);
+
+        var build = () => DefinitionBuild.Build(definition.Build(), game.Alice);
+
+        build.Should().NotThrow();
+    }
+
+    [Theory]
+    // CR 303.4, 301.5: the subject must be what the card can be attached as.
+    [InlineData(Equipment, "Enchanted creature has " + Draws)]
+    [InlineData(Aura, "Equipped creature has " + Draws)]
+    [InlineData("Enchantment Creature — Nautilus Aura", "Enchanted creature has " + Draws)]
+    [InlineData("Artifact Creature — Equipment Golem", "Equipped creature has " + Draws)]
+    [InlineData(Aura, "Enchanted permanent has " + Draws)]
+    [InlineData(Aura, "Enchanted artifact has " + Draws)]
+    [InlineData(Aura, "Enchanted creature you control has " + Draws)]
+    [InlineData(Aura, "Enchanted creature have " + Draws)]
+    [InlineData(Aura, "Enchanted creature get +1/+1 and have " + Draws)]
+    [InlineData(Aura, "Enchanted creature has " + Draws + " until end of turn.")]
+    [InlineData(Aura, "Enchanted creature has " + Draws + " and " + Draws)]
+    [InlineData(Aura, "Enchanted creature has ward {1} and " + Draws)]
+    [InlineData(Aura, "Enchanted creature gets +X/+X and has " + Draws)]
+    [InlineData(Aura, "Enchanted creature gets +1/+1, has " + Draws + ", and is a Wizard in addition to its other types.")]
+    [InlineData(Aura, "Enchanted creature has \"{T}: Draw a card.\"")]
+    public void AnAttachedNearMissIsUnread(string typeLine, string line) => Attached(typeLine, line).Parameters.Should().BeNull();
+
+    // CR 201.5: "this creature" in the quote is the creature that has the ability, never the Aura.
+    [Fact]
+    public void ThisCreatureInAnAttachedQuoteIsTheBearer()
+    {
+        var (host, _) = Attached(Aura, "Enchanted creature has " + Draws);
+        var family = new StaticGrantFamily();
+        var frame = family.DefineOn(host, family.Read(host, host.OracleText!)!)!.OfType<AbilityDef.Static>().Single();
+
+        var trigger = frame.Effect.Parts.OfType<LayerPart.Abilities>().Select(part => part.Change)
+            .OfType<AbilityChange.AddAbilities>().SelectMany(change => change.Added).OfType<TriggeredAbilityDef>().Single();
+        trigger.NamesGranter.Should().BeFalse();
+    }
+
     // CR 201.5a: in a quote the card's name is the granter and "this creature" the bearer.
     [Theory]
     [InlineData("Fixture Overseer", "this creature deals damage to Fixture Overseer", "this creature deals damage to #")]
@@ -158,7 +223,7 @@ public sealed class StaticGrantFamilyTests
     [InlineData("At the beginning of your upkeep, you may have it fight Fixture Warden, the Hungry.")]
     public void ANearMissOfTheGranterFightIsUnread(string quote) => ReadGranter(quote).Should().BeNull();
 
-    // CR 201.5a: these quotes name their granter in a way no phrase reads. The attached lines have no family.
+    // CR 201.5a: these quotes name their granter in a way no phrase reads.
     [Theory]
     [InlineData("Spare Dagger")]
     [InlineData("Animal Friend")]

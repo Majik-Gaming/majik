@@ -1,5 +1,5 @@
 card	line	proved by	text
 Tendrils of Agony	hash	edc890836077700c	
 Tendrils of Agony	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Sorcery
-Tendrils of Agony	1	StormInAGameTests.TendrilsOfAgony_AfterTwoSpells_DrainsSix, StormInAGameTests.TendrilsOfAgony_CanTargetItsOwnController	Target player loses 2 life and you gain 2 life.
+Tendrils of Agony	1	StormInAGameTests.TendrilsOfAgony_AfterTwoSpells_DrainsSix, StormInAGameTests.TendrilsOfAgony_CanTargetItsOwnController, family:ordered-steps-spell(target player loses 2 life and you gain 2 life)	Target player loses 2 life and you gain 2 life.
 Tendrils of Agony	2	StormInAGameTests.TendrilsOfAgony_AfterTwoSpells_DrainsSix	Storm
