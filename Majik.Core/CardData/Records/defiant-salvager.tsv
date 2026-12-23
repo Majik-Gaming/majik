@@ -1,0 +1,4 @@
+card	line	proved by	text
+Defiant Salvager	hash	f075cd6b5feb52f3	
+Defiant Salvager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Aetherborn Artificer 2/2
+Defiant Salvager	1	family:put-counters-activation(Sacrifice an artifact or creature;1;this;Activate only as a sorcery.)	Sacrifice an artifact or creature: Put a +1/+1 counter on this creature. Activate only as a sorcery.

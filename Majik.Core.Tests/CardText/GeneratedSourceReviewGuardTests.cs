@@ -138,7 +138,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
     [Fact]
     public void TheNounOfASacrificeCostIsBuilderData() =>
-        Assert.Empty(UnexpectedText("new CostDef.Sacrifice(filter, 1, \"an artifact\");"));
+        Assert.All(["an artifact", "another creature", "another creature or planeswalker", "an artifact or creature"],
+            noun => Assert.Empty(UnexpectedText($"new CostDef.Sacrifice(filter, 1, \"{noun}\");")));
 
     [Fact]
     public void TheNounOfATapCostIsBuilderData() =>

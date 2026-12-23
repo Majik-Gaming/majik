@@ -1,0 +1,4 @@
+card	line	proved by	text
+Voracious Null	hash	c153ceda87290455	
+Voracious Null	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 2/2
+Voracious Null	1	family:put-counters-activation({1}{B}%2C Sacrifice another creature;2;this;Activate only as a sorcery.)	{1}{B}, Sacrifice another creature: Put two +1/+1 counters on this creature. Activate only as a sorcery.

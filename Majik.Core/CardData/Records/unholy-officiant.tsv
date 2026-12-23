@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unholy Officiant	hash	e48b87fdb474205b	
+Unholy Officiant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Vampire Cleric 1/2
+Unholy Officiant	1	family:combat-keyword(vigilance)	Vigilance
+Unholy Officiant	2	family:put-counters-activation({4}{W};1;this)	{4}{W}: Put a +1/+1 counter on this creature.

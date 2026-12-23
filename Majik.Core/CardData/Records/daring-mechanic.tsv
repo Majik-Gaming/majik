@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daring Mechanic	hash	4ba6ea86e0c841b1	
+Daring Mechanic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Artificer 3/3
+Daring Mechanic	1	family:put-counters-activation({3}{W};1;target Mount or Vehicle)	{3}{W}: Put a +1/+1 counter on target Mount or Vehicle.

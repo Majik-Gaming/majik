@@ -73,7 +73,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     private static readonly string[] Expected =
     [
         "Backup Agent", Beetle, Moogle, "Cold-Blooded Crew", "Dauntless Survivor", "Guardian Gladewalker", Bully,
-        "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
+        "Dueling Coach", "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
         "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
     ];
 
@@ -82,7 +82,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each card has another printed line that still needs proof or a definition, including Blitz (#4859) and Warp (#4162).
     internal static readonly string[] Refused =
     [
-        "Caldaia Strongarm", "Drix Fatemaker", "Dueling Coach", "Duskshell Crawler",
+        "Caldaia Strongarm", "Drix Fatemaker", "Duskshell Crawler",
         "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang", "SP//dr, Piloted by Peni",
         "Tenured Inkcaster", "Urdnan, Dromoka Warrior",
     ];
@@ -94,7 +94,8 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Gavony Silversmith", "Jade Bearer", "Jade Guardian", "Keen-Eyed Raven", "Kujar Seedsculptor",
         "Ornery Kudu", "Pileated Provisioner", "Pith Driller", "Rishkar, Peema Renegade", "Sanguine Glorifier", "Simian Simulacrum",
         "Skinrender", "Sterling Supplier", "Stromkirk Mentor", "Teyo's Lightshield", "Virtuous Variant",
-        "Will Riker, Assuming Command",
+        "Will Riker, Assuming Command", "Duskfang Mentor", "Frillscare Mentor", "Hornbash Mentor", "Keensight Mentor",
+        "Wingspan Mentor",
     ];
 
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
@@ -102,11 +103,11 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Alharu, Solemn Ritualist", "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
-        "Duskfang Mentor", "Exemplar of Strength", "Fire Nation Salvagers", "Frillscare Mentor", "Hornbash Mentor", "Hunter of Eyeblights", "Jukai Preserver", "Keensight Mentor", "Merfolk Skydiver",
+        "Exemplar of Strength", "Fire Nation Salvagers", "Hunter of Eyeblights", "Jukai Preserver", "Merfolk Skydiver",
         "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental", "Plague Belcher",
         "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
-        "Weftblade Enhancer", "Wingspan Mentor",
+        "Weftblade Enhancer",
     ];
 
     // The dies, attacks, enters-or-dies and enters-or-attacks lines (#6120, part 3), the cards a game plays today.
