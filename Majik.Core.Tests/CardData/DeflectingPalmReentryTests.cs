@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
+using Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
@@ -35,14 +36,19 @@ public class DeflectingPalmReentryTests : IDisposable
 
     public void Dispose() => _game.Dispose();
 
-    private async Task<Card> PalmAsync(Player caster)
+    // The shield on its own, taking any source: these tests are about the shield meeting its own rider, and a
+    // source chosen as Palm resolves (CR 609.7) has its game in HandBuiltLinesInAGameTests.
+    private Card Shield(Player caster, string name = "Deflecting Palm", string rider = "bounce")
+    {
+        var card = (Card)_game.Place(caster, name, ZoneType.Graveyard);
+        Bus.Register(DeflectingPalmFamilyTemplate.BuildShield(rider, caster, card));
+        return card;
+    }
+
+    private Task<Card> PalmAsync(Player caster)
     {
         _game.SetTurn(caster);
-        var palm = (Card)_game.Place(caster, "Deflecting Palm", ZoneType.Hand);
-        _game.AddMana(caster, "RW");
-        (await _game.CastAsync(caster, palm)).Should().BeTrue();
-        await _game.ResolveAsync();
-        return palm;
+        return Task.FromResult(Shield(caster));
     }
 
     private async Task BoltAsync(Player caster, Player target)
@@ -305,14 +311,11 @@ public class DeflectingPalmReentryTests : IDisposable
         }
         copy.Script(Alice).QueueTargets([copy.Of(Alice)]);
 
+        // The Bolt first: Palm chooses a source that exists as it resolves (CR 609.7).
+        (await copy.ActAsync(Alice, new PriorityAction.CastSpell(bolt, []))).Should().BeTrue();
         (await copy.ActAsync(Alice, new PriorityAction.CastSpell(palm, []))).Should().BeTrue();
         await copy.ResolveAsync();
-        copy.Services.Replacements.Registered<DamageIntent>().OfType<PreventNextDamageFromChosenSourceShield>()
-            .Should().ContainSingle("registered on the copy's bus");
         Bus.Count.Should().Be(before, "the live bus is unchanged");
-
-        (await copy.ActAsync(Alice, new PriorityAction.CastSpell(bolt, []))).Should().BeTrue();
-        await copy.ResolveAsync();
         copy.Of(Alice).LifeTotal.Should().Be(17);
         copy.Services.Replacements.Registered<DamageIntent>().Should().BeEmpty();
         Alice.LifeTotal.Should().Be(20);
@@ -323,6 +326,7 @@ public class DeflectingPalmReentryTests : IDisposable
     public async Task ATemplateShieldOnTheStackResolvesOnlyInTheCopy()
     {
         var reverse = _game.Place(Alice, "Reverse Damage", ZoneType.Hand);
+        _game.Place(Bob, "Grizzly Bears");
         _game.AddMana(Alice, "1WW");
         (await _game.CastAsync(Alice, reverse)).Should().BeTrue();
         using var copy = new GameCopy(_game);
@@ -330,7 +334,7 @@ public class DeflectingPalmReentryTests : IDisposable
         var shield = copy.Services.Replacements.Registered<DamageIntent>()
             .OfType<PreventNextDamageFromChosenSourceShield>().Should().ContainSingle().Subject;
         shield.Beneficiary.Should().BeSameAs(copy.Of(Alice));
-        DamageFunnel.Deal(copy.Of(Alice), 2, copy.Of(Bob)).Should().Be(0);
+        DamageFunnel.Deal(copy.Of(Alice), 2, copy.Of(Bob).Zones.Battlefield.GetCards().Single()).Should().Be(0);
         copy.Of(Alice).LifeTotal.Should().Be(22);
         Alice.LifeTotal.Should().Be(20);
         Shields.Should().Be(0);
@@ -344,10 +348,7 @@ public class DeflectingPalmReentryTests : IDisposable
     {
         await PalmAsync(Alice);
         _game.SetTurn(Alice);
-        var reverse = (Card)_game.Place(Alice, "Reverse Damage", ZoneType.Hand);
-        _game.AddMana(Alice, "1WW");
-        (await _game.CastAsync(Alice, reverse)).Should().BeTrue();
-        await _game.ResolveAsync();
+        Shield(Alice, "Reverse Damage", "gain_life");
         Shields.Should().Be(2);
         IReadOnlyList<string>? offered = null;
         Bus.OrderChooser = (_, labels) =>
@@ -379,10 +380,7 @@ public class DeflectingPalmReentryTests : IDisposable
     public async Task ReverseDamage_ThenBoltYourself_PreventsOnce_AndGainsTheLifeOnce()
     {
         _game.SetTurn(Alice);
-        var card = (Card)_game.Place(Alice, "Reverse Damage", ZoneType.Hand);
-        _game.AddMana(Alice, "1WW");
-        (await _game.CastAsync(Alice, card)).Should().BeTrue();
-        await _game.ResolveAsync();
+        Shield(Alice, "Reverse Damage", "gain_life");
         Shields.Should().Be(1);
 
         await BoltAsync(Alice, Alice);
@@ -395,10 +393,7 @@ public class DeflectingPalmReentryTests : IDisposable
     public async Task HonorablePassage_ThenBoltYourself_PreventsOnce()
     {
         _game.SetTurn(Alice);
-        var card = (Card)_game.Place(Alice, "Honorable Passage", ZoneType.Hand);
-        _game.AddMana(Alice, "1W");
-        (await _game.CastAsync(Alice, card)).Should().BeTrue();
-        await _game.ResolveAsync();
+        Shield(Alice, "Honorable Passage", "red_bounce");
         Shields.Should().Be(1);
 
         await BoltAsync(Alice, Alice);

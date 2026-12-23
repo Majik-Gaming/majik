@@ -47,11 +47,8 @@ public sealed class DiscardCardsAdditionalCost : CostWithSource, IAdditionalCost
         // CR 601.2h, 400.7 — exactly the chosen cards while still in hand;
         // never a pick made for the player (Majik.Core.Costs.ChosenCards.Resolve).
         var picks = Majik.Core.Costs.ChosenCards.Resolve(this, caster).ToList();
-        foreach (var pick in picks)
-        {
-            // CR 701.8 — through the discard chokepoint (wasCost: true).
-            Majik.Core.Primitives.Fx.DiscardCard(caster, pick, wasCost: true, source: CostSource);
-        }
+        // CR 701.9 — through the discard chokepoint (wasCost: true), all at once.
+        Majik.Core.Primitives.DiscardChoice.Together(picks, asCost: true, source: CostSource);
         Discarded = picks;
         return true;
     }

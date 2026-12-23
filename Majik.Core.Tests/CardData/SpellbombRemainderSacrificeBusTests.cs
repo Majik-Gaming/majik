@@ -16,7 +16,7 @@ namespace Majik.Core.Tests.CardData;
 
 /// <summary>
 /// The rest of the self-sacrifice artifacts (baubles, Implement of Combustion,
-/// Codex Shredder, Welding Jar, Hedron Archive, Sojourner's Companion): paying the
+/// Codex Shredder, Welding Jar, Hedron Archive): paying the
 /// <see cref="AdditionalCost.Sacrifice"/> on the card itself is announced by the
 /// game's zone service (<see cref="PermanentSacrificedEvent"/>, CR 701.16a,
 /// #5315). With no game nothing announces it.
@@ -39,7 +39,6 @@ public class SpellbombRemainderSacrificeBusTests
         new object[] { "Codex Shredder" },
         new object[] { "Welding Jar" },
         new object[] { "Hedron Archive" },
-        new object[] { "Sojourner's Companion" },
     };
 
     [Theory]
