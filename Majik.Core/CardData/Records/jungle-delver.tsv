@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jungle Delver	hash	e4b1330b8cd1d3ad	
+Jungle Delver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Merfolk Warrior 1/1
+Jungle Delver	1	family:put-counters-activation({3}{G};1;this)	{3}{G}: Put a +1/+1 counter on this creature.

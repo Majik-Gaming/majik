@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodflow Connoisseur	hash	73e0c3964b2c028c	
+Bloodflow Connoisseur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire 1/1
+Bloodflow Connoisseur	1	family:put-counters-activation(Sacrifice a creature;1;this)	Sacrifice a creature: Put a +1/+1 counter on this creature.

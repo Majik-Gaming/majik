@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jenara, Asura of War	hash	800455d6eadb9082	
+Jenara, Asura of War	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W}{U} Legendary Creature — Angel 3/3
+Jenara, Asura of War	1	family:combat-keyword(flying)	Flying
+Jenara, Asura of War	2	family:put-counters-activation({1}{W};1;this)	{1}{W}: Put a +1/+1 counter on Jenara.
