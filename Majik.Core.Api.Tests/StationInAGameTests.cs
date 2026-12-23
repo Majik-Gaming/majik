@@ -12,6 +12,11 @@ using Majik.Core.Layers;
 using Majik.Core.Stack;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
+using System.Text.Json;
+using Majik.Core.Api.BotReplay;
+using Majik.Core.Game;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
 using Majik.TestSupport;
 using Xunit;
 
@@ -134,6 +139,52 @@ public sealed class StationInAGameTests
         stacked.Should().Be(0);
         t.Alice.Zones.Battlefield.GetCards().Cast<Permanent>().Should().OnlyContain(c => !c.IsTapped);
         Charge(ship).Should().Be(0);
+    }
+
+    [Fact]
+    public async Task ARecordedStationActivationReplaysIntoTheSameGame()
+    {
+        const int seed = 7021;
+        var records = new List<BotDecisionRecord>();
+        string fingerprint;
+        using (DeterministicIdScope.Push(new DeterministicIdSource(seed)))
+        using (var live = new TestGame(seed: seed))
+        {
+            var (ship, giant) = Arrange(live);
+            var bot = live.Script(live.Alice);
+            bot.QueuePriority(new PriorityAction.ActivateAbility(Station(ship), []));
+            bot.QueueChoice(_ => [giant]);
+            live.SetAgent(live.Alice, new RecordingPlayerAgent(bot, record =>
+            {
+                records.Add(record);
+                return Task.CompletedTask;
+            }));
+            await live.PlayOnAsync(live.Alice, turn: 1, lastTurn: 1);
+            Charge(ship).Should().Be(3);
+            fingerprint = Fingerprint(live);
+        }
+
+        using var ids = DeterministicIdScope.Push(new DeterministicIdSource(seed));
+        using var replay = new TestGame(seed: seed);
+        var (replayedShip, replayedGiant) = Arrange(replay);
+        var reader = new ScriptedPlayerAgent(JsonSerializer.Deserialize<BotDecisionRecord[]>(JsonSerializer.Serialize(records))!);
+        replay.SetAgent(replay.Alice, reader);
+        await replay.PlayOnAsync(replay.Alice, turn: 1, lastTurn: 1);
+
+        Charge(replayedShip).Should().Be(3);
+        replayedGiant.IsTapped.Should().BeTrue("the recorded creature pays again");
+        reader.Consumed.Should().Be(records.Count);
+        Fingerprint(replay).Should().Be(fingerprint);
+
+        static (Permanent Ship, Permanent Giant) Arrange(TestGame game)
+        {
+            var ship = PlaceShip(game);
+            game.Place(game.Alice, "Memnite");
+            return (ship, (Permanent)game.Place(game.Alice, "Hill Giant"));
+        }
+
+        static string Fingerprint(TestGame game) => StateFingerprint.Of(game.Players, game.Services.Stack,
+            game.Services.Triggers.PendingCount, includeStackIdentity: true);
     }
 
     // A ship, a Hill Giant and the station ability waiting on the stack.

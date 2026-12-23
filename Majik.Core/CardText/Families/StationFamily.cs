@@ -14,7 +14,7 @@ public sealed class StationFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public StationFamily() : base("station", "CR 702.184a")
     {
-        Info = Info with { Item = "Majik-Gaming/majik.project#124" };
+        Info = Info with { Item = "Majik-Gaming/majik#5658" };
     }
 
     public override bool ClaimsNoCardYet => true;

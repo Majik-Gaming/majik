@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -24,7 +23,6 @@ namespace Majik.Core.Api.Tests.Families;
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily("station")]
-[CatalogOwner(typeof(StationFamily))]
 public sealed class StationLinesInAGameTests
 {
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, 2));
