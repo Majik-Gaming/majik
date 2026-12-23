@@ -810,11 +810,7 @@ public partial class Card : ICard
 
     internal void NotifyZoneChange(ZoneType from, ZoneType to)
     {
-        if (_selfGrants is { Count: > 0 } && this is Permanent permanent && SelfGrantService(permanent) is { } effects)
-        {
-            foreach (var grant in _selfGrants) effects.UpdateSelfGrant(permanent, grant);
-            effects.SyncSelfAbilityGrants(permanent);
-        }
+        SyncSelfGrants();
         _battlefieldRegistrations?.OnZoneChanged(this, from, to, BattlefieldFaceOrdinal);
         ZoneChanged?.Invoke(from, to);
     }

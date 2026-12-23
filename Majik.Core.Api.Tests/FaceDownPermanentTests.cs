@@ -81,6 +81,22 @@ public class FaceDownPermanentTests
         }
     }
 
+    // CR 208.2 — a "*" is no number: the look shows the card's own size, never the 2/2 it is face down.
+    [Theory]
+    [InlineData("Battle Squadron", 0, 0)]
+    [InlineData("Cephalopod Sentry", 0, 5)]
+    [InlineData("Hill Giant", 3, 3)]
+    public void ItsController_SeesTheCardsOwnSize(string name, int power, int toughness)
+    {
+        _game.Place(_bob, name, ZoneType.Library);
+        ManifestEffect.Resolve(_bob, _game.Services.Zones);
+
+        var dto = Battlefield(Snap(_bob), _bob);
+
+        (dto.Power, dto.Toughness).Should().Be((2, 2));
+        (dto.FaceDownCard!.Power, dto.FaceDownCard.Toughness).Should().Be((power, toughness));
+    }
+
     [Fact]
     public void AFaceUpPermanent_CarriesNoMarker()
     {

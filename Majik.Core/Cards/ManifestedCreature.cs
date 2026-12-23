@@ -17,8 +17,6 @@ public sealed class ManifestedCreature : Creature
     /// <summary>The card that was manifested.</summary>
     public ICard UnderlyingCard { get; private set; }
 
-    /// <summary>CR 701.58a — cloaked: the face-down permanent has ward {2}.</summary>
-
     // CR 708.2, 708.8 — this permanent is that card, face down: one object,
     // one ObjectRef, whichever of the two C# objects holds it.
     private protected override Card Identity => UnderlyingCard as Card ?? this;
