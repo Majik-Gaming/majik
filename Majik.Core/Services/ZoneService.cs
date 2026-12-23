@@ -518,37 +518,6 @@ public partial class ZoneService
     }
 
     /// <summary>
-    /// CR 708.8 — turning a face-down permanent face up does not make it
-    /// enter the battlefield: it is the same permanent, now with the card's
-    /// characteristics. The card takes the face-down object's place in the
-    /// same battlefield list and all of its status
-    /// (<see cref="Permanent.TakeOverStatusFrom"/>); no move is made or announced, no
-    /// enters ability triggers, and neither object's zone-change count is
-    /// bumped. The card's battlefield registrations and abilities are made as
-    /// it becomes the permanent (its zone reads battlefield).
-    /// </summary>
-    internal static void TurnFaceUpInPlace(ManifestedCreature faceDown, Permanent card, Player controller)
-    {
-        using var change = controller.Game?.Services.Effects.ChangeTogether();
-        var battlefield = faceDown.HeldBy as Zone ?? (Zone)controller.Zones.Battlefield;
-        var index = battlefield.GetCards().TakeWhile(c => !ReferenceEquals(c, faceDown)).Count();
-        faceDown.KeepIdentityWhile(() =>
-        {
-            battlefield.RemoveCard(faceDown);
-            faceDown.Zone = ZoneType.Exile; // it exists nowhere now (as CommitStandInLeave)
-        });
-        // Before the card is placed, so that what its arrival registers sees
-        // the permanent's status.
-        card.TakeOverStatusFrom(faceDown);
-        card.KeepIdentityWhile(() =>
-        {
-            card.HeldBy?.RemoveCard(card);
-            battlefield.Place(card, Math.Min(index, battlefield.GetCards().Count()));
-        });
-        controller.Game?.RebindGoadedObject(card);
-    }
-
-    /// <summary>
     /// #4510 — put <paramref name="card"/> into <paramref name="destination"/>
     /// as a starting position (<see cref="Majik.Core.Game.Game.Place"/>): the
     /// commit of a move without the move. Nothing replaces it and nothing is
@@ -1043,7 +1012,7 @@ public partial class ZoneService
 
     private Announcement[] CommitOne(PreparedMove prepared)
     {
-        prepared = ResolveFaceDownRedirect(prepared);
+        prepared = EnterAsTheCardItself(ResolveFaceDownRedirect(prepared));
         Announcement[] occurrences = [Occurrence(prepared.Move)];
         MatchDepartures(occurrences);
         occurrences[0] = Commit(prepared, occurrences[0]);
@@ -1056,6 +1025,17 @@ public partial class ZoneService
     {
         var move = prepared.Move;
         if (move.Intent.ToZone == ZoneType.Battlefield || ManifestingCard(move) is not { } card) return prepared;
+        return prepared with { Move = move with { Card = card, Intent = move.Intent with { Card = card } } };
+    }
+
+    // CR 701.40a, 708.3, 708.8. The entry was judged as a face-down 2/2 (CR 614.12); what arrives is the creature
+    // card itself, face down, so that turning it face up leaves it the same object to everything that names it. A
+    // card that is no creature card can't be turned face up, and the stand-in is its permanent.
+    private static PreparedMove EnterAsTheCardItself(PreparedMove prepared)
+    {
+        var move = prepared.Move;
+        if (move.Intent.ToZone != ZoneType.Battlefield || ManifestingCard(move) is not Creature card) return prepared;
+        card.EnterFaceDownAs((ManifestedCreature)move.Card);
         return prepared with { Move = move with { Card = card, Intent = move.Intent with { Card = card } } };
     }
 

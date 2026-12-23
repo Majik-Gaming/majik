@@ -33,7 +33,7 @@ public sealed class SeatCardViewTests : IDisposable
             var expected = seats.Contains(viewer);
             view.MayKnowFace.Should().Be(expected, "{0} and {1}", viewer.Name, card.Name);
             view.TryGetFace(out var face).Should().Be(expected, "{0}", viewer.Name);
-            if (expected) face.Name.Should().Be((card is ManifestedCreature m ? m.UnderlyingCard : card).Name);
+            if (expected) face.Name.Should().Be((card is ManifestedCreature m ? SeatCardView.RepresentedCard(m) : card).Name);
         }
     }
 
@@ -189,8 +189,8 @@ public sealed class SeatCardViewTests : IDisposable
         var manifested = ManifestEffect.Resolve(Bob, _game.Services.Zones)!;
 
         AssertKnownOnlyTo(manifested, Bob);
-        AssertNothingObservable(manifested.UnderlyingCard, Alice);
-        SeatCardView.Of(Alice, manifested.UnderlyingCard).Key.Should().Be(Guid.Empty);
+        AssertNothingObservable(SeatCardView.RepresentedCard(manifested), Alice);
+        SeatCardView.Of(Alice, SeatCardView.RepresentedCard(manifested)).Key.Should().Be(Guid.Empty);
         SeatCardView.Of(Alice, manifested).ManaValue.Should().Be(0);
         SeatCardView.Of(Bob, manifested).TryGetFace(out var face).Should().BeTrue();
         face.ManaValue.Should().Be(4);

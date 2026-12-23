@@ -60,7 +60,7 @@ public static class CardColors
     {
         if (card == null) throw new ArgumentNullException(nameof(card));
 
-        if (card is Card { HasFaceDownCastFace: true }) return System.Collections.Immutable.ImmutableHashSet<ManaColor>.Empty;
+        if (card is Card { HasFaceDownCastFace: true } or Card { ShowsFaceDown: true }) return System.Collections.Immutable.ImmutableHashSet<ManaColor>.Empty;
 
         if (card is Card { SelectedPrint: { } selected })
             return selected.ColorFaces.Where(f => !f.Abilities.OfType<Layers.AbilityDef.Keyword>().Any(k => k.Name == "Devoid"))

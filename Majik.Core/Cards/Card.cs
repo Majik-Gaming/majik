@@ -168,15 +168,6 @@ public partial class Card : ICard
         ((this as Permanent)?.ActiveEffects ?? Owner?.Game?.Services.Effects)?.BumpGeneration();
     }
 
-    /// <summary>CR 708.8 — <paramref name="other"/> and this are one object
-    /// that is now this one: everything that belongs to it moves here as a
-    /// whole, and <paramref name="other"/> keeps none of it.</summary>
-    private protected void TakeObjectOf(Card other)
-    {
-        _object = other._object;
-        other._object = null;
-    }
-
     /// <summary>CR 603.10a / 608.2h — keep the object that has just left the
     /// battlefield or the stack, or was exiled from a graveyard for its copiable values, under its own <see cref="ObjectRef"/>.</summary>
     private void Remember(ObjectRef departed, ZoneType from, ZoneType to, PermanentState? status, CastStamps? cast,
@@ -231,8 +222,8 @@ public partial class Card : ICard
     internal string ManaCostForPrintInspection => _printedManaCost;
     internal int ManaValueForPrintInspection => (_splitCombinedCost?.Value ?? _printedManaCostValue).TotalValue;
 
-    internal Definitions.SelectedFaces? SelectedPrint => HasFaceDownCastFace ? null : Definitions.SelectedFaces.Multi(this);
-    public string Name => SelectedPrint is { } faces ? faces.ActiveNames.Display
+    internal Definitions.SelectedFaces? SelectedPrint => HasFaceDownCastFace || ShowsFaceDown ? null : Definitions.SelectedFaces.Multi(this);
+    public string Name => ShowsFaceDown ? ManifestedCreature.FaceDownName : SelectedPrint is { } faces ? faces.ActiveNames.Display
         : FaceBeingCast?.Name ?? TransformingFaceName ?? SplitSpec?.Name ?? PrintedName;
 
     /// <summary>The name this card object was built with, whatever face it is
@@ -244,7 +235,7 @@ public partial class Card : ICard
     /// 715.3b); off the stack, a split card's is both halves' combined
     /// (CR 709.4b); back face up, one carrying only the front face's mana
     /// value (CR 712.8e); otherwise the printed cost.</summary>
-    public string ManaCost => SelectedPrint?.Cost ?? FaceBeingCast?.ManaCostText ?? BackFaceUpCost?.Text ?? _splitCombinedCost?.Text ?? _printedManaCost;
+    public string ManaCost => ShowsFaceDown ? string.Empty : SelectedPrint?.Cost ?? FaceBeingCast?.ManaCostText ?? BackFaceUpCost?.Text ?? _splitCombinedCost?.Text ?? _printedManaCost;
 
     /// <summary>The mana cost as a client shows it. Off the stack a split card
     /// shows both halves' costs, "{1}{R} // {W}" (CR 709.4a); the cost the
@@ -319,6 +310,12 @@ public partial class Card : ICard
 
     internal bool HasFaceDownState => _object?.Permanent?.IsFaceDown == true;
 
+    /// <summary>CR 708.2, 708.2a: a face-down permanent is a creature with no name, mana cost, colour, subtypes or
+    /// supertypes, whatever the card it is. Its own values are the <c>ForPrintInspection</c> ones.</summary>
+    internal bool ShowsFaceDown => _zone == ZoneType.Battlefield && HasFaceDownState;
+
+    private static readonly IReadOnlyList<CardType> FaceDownTypes = System.Array.AsReadOnly(new[] { CardType.Creature });
+
     public IDisposable ReadAsFace(SpellFace? face) => ProjectFace(face, IsInspectingExiledFaceForPlay);
 
     // Rule 406.3a: judge the face that will be played while retaining the
@@ -379,7 +376,7 @@ public partial class Card : ICard
     /// <summary>
     /// The mana cost as a value object.
     /// </summary>
-    public ValueObjects.ManaCost ManaCostValue => SelectedPrint is { } selected ? ValueObjects.ManaCost.Parse(IsCopyOfABackFace(selected) ? "" : selected.ManaValueBasis) :
+    public ValueObjects.ManaCost ManaCostValue => ShowsFaceDown ? ValueObjects.ManaCost.Zero : SelectedPrint is { } selected ? ValueObjects.ManaCost.Parse(IsCopyOfABackFace(selected) ? "" : selected.ManaValueBasis) :
         FaceBeingCast?.ManaCost ?? BackFaceUpCost?.Value ?? _splitCombinedCost?.Value ?? _printedManaCostValue;
 
     // CR 202.3b, 712.8e — a double-faced token with its back face up is a copy of a back face:
@@ -403,17 +400,17 @@ public partial class Card : ICard
     /// <summary>
     /// The card types (cards can have multiple types).
     /// </summary>
-    public IReadOnlyList<CardType> CardTypes => SelectedPrint is { } print ? print.TypeLine.SelectMany(p => p.Types).Distinct().ToArray() : FaceBeingCast?.CardTypes ?? UpBackFace?.Types ?? EffectiveCardTypes();
+    public IReadOnlyList<CardType> CardTypes => ShowsFaceDown ? FaceDownTypes : SelectedPrint is { } print ? print.TypeLine.SelectMany(p => p.Types).Distinct().ToArray() : FaceBeingCast?.CardTypes ?? UpBackFace?.Types ?? EffectiveCardTypes();
 
     /// <summary>
     /// The card supertypes.
     /// </summary>
-    public IReadOnlyList<CardSupertype> Supertypes => SelectedPrint is { } print ? print.TypeLine.SelectMany(p => p.Supertypes).Distinct().ToArray() : FaceBeingCast != null ? Array.Empty<CardSupertype>() : UpBackFace?.Supertypes ?? (_supertypesView ??= _supertypes.AsReadOnly());
+    public IReadOnlyList<CardSupertype> Supertypes => ShowsFaceDown ? Array.Empty<CardSupertype>() : SelectedPrint is { } print ? print.TypeLine.SelectMany(p => p.Supertypes).Distinct().ToArray() : FaceBeingCast != null ? Array.Empty<CardSupertype>() : UpBackFace?.Supertypes ?? (_supertypesView ??= _supertypes.AsReadOnly());
 
     /// <summary>
     /// The card subtypes.
     /// </summary>
-    public IReadOnlyList<CardSubtype> Subtypes => SelectedPrint is { } print ? print.TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray() : FaceBeingCast?.Subtypes ?? UpBackFace?.Subtypes ?? EffectiveSubtypes();
+    public IReadOnlyList<CardSubtype> Subtypes => ShowsFaceDown ? Array.Empty<CardSubtype>() : SelectedPrint is { } print ? print.TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray() : FaceBeingCast?.Subtypes ?? UpBackFace?.Subtypes ?? EffectiveSubtypes();
     
     public Player? Owner { get; internal set; }
 
@@ -977,15 +974,11 @@ public partial class Card : ICard
 
     internal void BeginCommit() => _commitDepth++;
 
-    [NotCopied(CopyRule.Transient, "Only set during a face-up swap (CR 708.8).")]
+    [NotCopied(CopyRule.Transient, "Only set while a reversed action takes back what it made (CR 732.1).")]
     private bool _keepsIdentity;
 
-    /// <summary>CR 708.8 — runs <paramref name="change"/> as part of a commit
-    /// whose zone change is not a new object: turning a face-down permanent
-    /// face up swaps the object that stood for the card with the card itself,
-    /// and the permanent stays the same one. No zone-change count is bumped
-    /// and no leave or enter reset runs (CR 400.7 does not apply).
-    /// Used by <see cref="Services.ZoneService"/> only.</summary>
+    /// <summary>Runs <paramref name="change"/> as part of a commit whose zone change is not a new object: a reversed
+    /// action takes back an object it made (CR 732.1), so no zone-change count is bumped and no leave reset runs.</summary>
     internal void KeepIdentityWhile(Action change)
     {
         BeginCommit();
@@ -3304,10 +3297,10 @@ public partial class Card : ICard
 
     /// <summary>The printed card types, without any an off-battlefield ability
     /// grants (<see cref="CardTypes"/> includes those off the battlefield).</summary>
-    public IReadOnlyList<CardType> PrintedCardTypes => SelectedPrint is { } selected ? selected.TypeLine.SelectMany(p => p.Types).Distinct().ToArray() : UpBackFace?.Types ?? (_cardTypesView ??= _cardTypes.AsReadOnly());
+    public IReadOnlyList<CardType> PrintedCardTypes => ShowsFaceDown ? FaceDownTypes : SelectedPrint is { } selected ? selected.TypeLine.SelectMany(p => p.Types).Distinct().ToArray() : UpBackFace?.Types ?? (_cardTypesView ??= _cardTypes.AsReadOnly());
 
     /// <summary>The printed subtypes; see <see cref="PrintedCardTypes"/>.</summary>
-    public IReadOnlyList<CardSubtype> PrintedSubtypes => SelectedPrint is { } selected ? selected.TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray() : UpBackFace?.Subtypes ?? (_subtypesView ??= _subtypes.AsReadOnly());
+    public IReadOnlyList<CardSubtype> PrintedSubtypes => ShowsFaceDown ? Array.Empty<CardSubtype>() : SelectedPrint is { } selected ? selected.TypeLine.SelectMany(p => p.Subtypes).Distinct().ToArray() : UpBackFace?.Subtypes ?? (_subtypesView ??= _subtypes.AsReadOnly());
 
     /// <summary>Subtype companion to <see cref="EffectiveCardTypes"/>.</summary>
     private IReadOnlyList<CardSubtype> EffectiveSubtypes()
@@ -3319,6 +3312,7 @@ public partial class Card : ICard
 
     public bool HasType(CardType type)
     {
+        if (ShowsFaceDown) return type == CardType.Creature;
         if (SelectedPrint is { } selected) return selected.TypeLine.Any(p => p.Types.Contains(type));
         // CR 709.3a / 715.3b — a spell cast as a face has only its types.
         if (FaceBeingCast is { } face) return face.CardTypes.Contains(type);
@@ -3336,6 +3330,7 @@ public partial class Card : ICard
 
     public bool HasSupertype(CardSupertype supertype)
     {
+        if (ShowsFaceDown) return false;
         if (SelectedPrint is { } selected) return selected.TypeLine.Any(p => p.Supertypes.Contains(supertype));
         if (FaceBeingCast != null) return false;
         return Supertypes.Contains(supertype);
@@ -3343,6 +3338,7 @@ public partial class Card : ICard
 
     public bool HasSubtype(CardSubtype subtype)
     {
+        if (ShowsFaceDown) return false;
         if (SelectedPrint is { } selected) return selected.TypeLine.Any(p => p.Subtypes.Contains(subtype));
         if (FaceBeingCast is { } face) return face.Subtypes.Contains(subtype);
         if (UpBackFace is { } back) return back.Subtypes.Contains(subtype);

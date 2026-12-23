@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -155,13 +156,13 @@ public sealed class Cr613LostAbilitiesAndFaceDownInAGameTests
             () => LiveTable.Cast(shifts[1]),
             () =>
             {
-                t.TargetOrder.Enqueue(t.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().First().InstanceId);
+                t.TargetOrder.Enqueue(t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().First(p => p.IsFaceDown).InstanceId);
                 return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Echoing Truth"));
             },
             () => null));
 
         t.Problems.Should().BeEmpty();
-        t.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().ContainSingle(
+        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown).Should().ContainSingle(
             "only the target is returned: a nameless object has the same name as none");
     }
 

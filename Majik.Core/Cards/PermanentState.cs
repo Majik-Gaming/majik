@@ -45,20 +45,6 @@ public sealed class PermanentState
         Counters.Stamps = () => Majik.Core.Game.TimestampAuthority.For(owner);
     }
 
-    /// <summary>CR 708.8 — this state was <paramref name="from"/>'s and is
-    /// <paramref name="to"/>'s now, one permanent: what is attached to it and
-    /// what it is attached to name the new object.</summary>
-    internal void MoveLinks(Permanent from, Permanent to)
-    {
-        BelongsTo(to);
-        foreach (var attached in Attachments) attached.LiveState.Host = TrackedObject.Of(to);
-        if (AttachedTo?.LiveState.AttachmentList is { } onHost)
-        {
-            var index = onHost.FindIndex(a => ReferenceEquals(a.Card, from));
-            if (index >= 0) onHost[index] = TrackedObject.Of(to)!;
-        }
-    }
-
     /// <summary>CR 610.3 - second one-shot effects created when a card was exiled
     /// until this object leaves the battlefield.</summary>
     internal List<Primitives.DepartureHold>? ReturnsOnDeparture { get; set; }
@@ -93,6 +79,9 @@ public sealed class PermanentState
     public bool IsFaceDown { get; internal set; }
 
     internal bool IsFlipped { get; set; }
+    /// <summary>CR 701.40b, 701.58 — face down because it was manifested or cloaked, which is what lets its
+    /// controller turn a creature card face up for its mana cost. Set only while <see cref="IsFaceDown"/> is.</summary>
+    internal bool IsManifested { get; set; }
     // Only the front and back bits are used. Keep room for the lazy goad
     // reference without growing every permanent and payment snapshot.
     private byte _unlockedDoorBits;

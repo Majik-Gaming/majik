@@ -4,6 +4,7 @@ using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.Cards;

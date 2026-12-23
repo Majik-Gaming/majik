@@ -102,13 +102,13 @@ public sealed class StackProducerTests
         using var game = new TestGame(alice: new(Deck: ["Grizzly Bears"]));
         await game.EnterAsync(game.Alice, "Cryptic Coat");
         await game.ResolveAsync();
-        var cloaked = game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        var cloaked = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
         game.AddMana(game.Alice, "1G");
         // CR 116.2b — a special action: no activated ability, nothing on the stack, face up at once.
         cloaked.Abilities.OfType<IActivatedAbility>().Should().BeEmpty();
         (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(cloaked))).Should().BeTrue();
         game.Services.Stack.Count.Should().Be(0);
-        game.Alice.Zones.Battlefield.GetCards().Should().Contain(cloaked.UnderlyingCard);
+        game.Alice.Zones.Battlefield.GetCards().Should().Contain(SeatCardView.RepresentedCard(cloaked));
     }
 
     [Theory]

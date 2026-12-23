@@ -60,10 +60,10 @@ public class CrypticCoatFactoryTests
 
         // A face-down 2/2 cloaked creature is now on the battlefield...
         var cloaked = _alice.Zones.Battlefield.GetCards()
-            .OfType<ManifestedCreature>().Single();
+            .OfType<Permanent>().Single(p => p.IsFaceDown);
         cloaked.IsFaceDown.Should().BeTrue();
-        cloaked.UnderlyingCard.Should().BeSameAs(top);
-        cloaked.Power.Should().Be(2, "CR 708.2 — cloaked creatures are 2/2");
+        SeatCardView.RepresentedCard(cloaked).Should().BeSameAs(top);
+        ((Creature)cloaked).Power.Should().Be(2, "CR 708.2 — cloaked creatures are 2/2");
 
         // ...with ward {2} (CR 702.168a)...
         cloaked.EffectiveAbilities.OfType<KeywordAbility>()
@@ -86,7 +86,7 @@ public class CrypticCoatFactoryTests
         foreach (var e in etb.Effects) e.Execute();
 
         coat.AttachedTo.Should().BeNull("empty library → nothing cloaked, nothing to attach");
-        _alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().BeEmpty();
+        _alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown).Should().BeEmpty();
     }
 
     [Fact]

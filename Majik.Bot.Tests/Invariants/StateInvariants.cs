@@ -63,7 +63,7 @@ public sealed class CardZoneInvariant : IInvariant
         {
             var real = card switch
             {
-                ManifestedCreature faceDown => faceDown.UnderlyingCard,
+                Permanent faceDown => SeatCardView.RepresentedCard(faceDown),
                 Card c => c.BackFaceOf,
                 _ => null,
             };

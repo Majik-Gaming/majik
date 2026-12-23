@@ -466,7 +466,7 @@ public sealed class ChangelingInAGameTests
         game.AddMana(alice, "1U");
         (await game.CastAsync(alice, shift, bears)).Should().BeTrue("its controller manifests the top card");
         await game.ResolveAsync();
-        var manifested = alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        var manifested = alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
 
         CurrentTypes.Subtypes(manifested).Should().BeEmpty("a face-down permanent has no subtypes (CR 708.2a)");
         game.AddMana(alice, "1G");

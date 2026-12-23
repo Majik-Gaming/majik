@@ -234,4 +234,8 @@ public readonly struct SeatCardFace
     public bool HasSubtype(CardSubtype subtype) => _card is Card card
         ? card.SubtypesForPrintInspection.Contains(subtype)
         : CurrentTypes.HasSubtype(_card, subtype);
+
+    /// <summary>The power and toughness the card prints (CR 208.1); null when it prints none.</summary>
+    public (int Power, int Toughness)? PowerAndToughness =>
+        _card is Permanent permanent ? permanent.PowerAndToughnessForPrintInspection : null;
 }

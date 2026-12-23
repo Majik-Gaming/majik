@@ -341,7 +341,7 @@ public sealed class FaceDownRegistrationsInAGameTests
         using var game = new TestGame(alice: new(Deck: ["Grizzly Bears", "Mountain"]));
         game.Enter(game.Alice, "Cryptic Coat");
         await game.ResolveAsync();
-        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
 
         faceDown.EffectiveAbilities.OfType<KeywordAbility>().Should().Contain(a => a.Keyword == "Ward");
         faceDown.MarkFaceDown();

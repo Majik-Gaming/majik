@@ -22,12 +22,8 @@ internal sealed record GoadEffect(DurationDef Duration) : IEffect
     {
         if (context.Controller.Game is not { } game) return [];
         Permanent? source = null;
-        if (Duration is DurationDef.Conditional && context.Source is { } permanent)
-        {
-            if (context.SourceIsStillThatPermanent(permanent)) source = permanent;
-            else if (permanent is ManifestedCreature && context.SourceObject is { } reference)
-                source = game.TryGet(reference) as Permanent;
-        }
+        if (Duration is DurationDef.Conditional && context.Source is { } permanent
+            && context.SourceIsStillThatPermanent(permanent)) source = permanent;
         List<Permanent>? affected = null;
         foreach (var item in selected)
             if (item is Permanent creature && game.Goad(context.Controller, creature, Duration, source, namedPlayer, context))

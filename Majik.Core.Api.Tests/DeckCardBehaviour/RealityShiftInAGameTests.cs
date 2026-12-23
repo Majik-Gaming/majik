@@ -48,13 +48,13 @@ public sealed class RealityShiftInAGameTests
         Assert.Contains(victim, game.Bob.Zones.Exile.GetCards());
         Assert.Contains(otherLibrary, game.Bob.Zones.Library.GetCards());
         Assert.Same(next, Assert.Single(controller.Zones.Library.GetCards()));
-        var entered = Assert.Single(controller.Zones.Battlefield.GetCards().OfType<ManifestedCreature>());
+        var entered = Assert.Single(controller.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown));
         Assert.Same(controller, entered.Controller);
         Assert.Same(controller, entered.Owner);
-        Assert.Same(top, entered.UnderlyingCard);
+        Assert.Same(top, SeatCardView.RepresentedCard(entered));
         Assert.True(entered.IsFaceDown);
-        Assert.Equal(2, entered.Power);
-        Assert.Equal(2, entered.Toughness);
+        Assert.Equal(2, ((Creature)entered).Power);
+        Assert.Equal(2, ((Creature)entered).Toughness);
         Assert.Collection(moves.Where(move => move.Card == victim || move.Card == entered),
             exile => Assert.Equal((victim, ZoneType.Battlefield, ZoneType.Exile), (exile.Card, exile.FromZone, exile.ToZone)),
             manifest => Assert.Equal((entered, ZoneType.Library, ZoneType.Battlefield), (manifest.Card, manifest.FromZone, manifest.ToZone)));
@@ -93,8 +93,8 @@ public sealed class RealityShiftInAGameTests
         await game.ResolveAsync();
 
         Assert.Equal(stays ? ZoneType.Battlefield : ZoneType.Graveyard, victim.Zone);
-        var manifested = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>());
-        Assert.Same(top, manifested.UnderlyingCard);
+        var manifested = Assert.Single(game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown));
+        Assert.Same(top, SeatCardView.RepresentedCard(manifested));
         Assert.Same(game.Alice, manifested.Owner);
     }
 
@@ -116,10 +116,10 @@ public sealed class RealityShiftInAGameTests
         using (fork.Driver.Open()) await fork.Driver.PriorityRoundAsync();
 
         Assert.Contains(forkVictim, forkBob.Zones.Exile.GetCards());
-        var entered = Assert.Single(forkBob.Zones.Battlefield.GetCards().OfType<ManifestedCreature>());
+        var entered = Assert.Single(forkBob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown));
         Assert.Same(forkBob, entered.Owner);
-        Assert.Same(forkTop, entered.UnderlyingCard);
-        Assert.NotSame(top, entered.UnderlyingCard);
+        Assert.Same(forkTop, SeatCardView.RepresentedCard(entered));
+        Assert.NotSame(top, SeatCardView.RepresentedCard(entered));
         Assert.Contains(victim, live.Bob.Zones.Battlefield.GetCards());
         Assert.Contains(top, live.Bob.Zones.Library.GetCards());
     }
@@ -136,7 +136,7 @@ public sealed class RealityShiftInAGameTests
         game.Script(game.Bob).QueueYesNo(redirect);
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => move is { ToZone: ZoneType.Battlefield, Card: ManifestedCreature wrapper }
-                && ReferenceEquals(wrapper.UnderlyingCard, top),
+                && ReferenceEquals(SeatCardView.RepresentedCard(wrapper), top),
             (move, _) => move,
             async (move, _, context) =>
             {
@@ -155,12 +155,12 @@ public sealed class RealityShiftInAGameTests
         if (redirect)
         {
             Assert.Contains(top, game.Bob.Zones.Exile.GetCards());
-            Assert.Empty(game.Bob.Zones.Battlefield.GetCards().OfType<ManifestedCreature>());
+            Assert.Empty(game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown));
         }
         else
         {
-            var entered = Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<ManifestedCreature>());
-            Assert.Same(top, entered.UnderlyingCard);
+            var entered = Assert.Single(game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown));
+            Assert.Same(top, SeatCardView.RepresentedCard(entered));
             Assert.Same(game.Bob, entered.Owner);
         }
     }
@@ -178,7 +178,7 @@ public sealed class RealityShiftInAGameTests
         {
             game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                 (move, _) => move.ToZone == ZoneType.Battlefield && move.Card is ManifestedCreature wrapper
-                    && wrapper.UnderlyingCard == top,
+                    && SeatCardView.RepresentedCard(wrapper) == top,
                 (move, _) => move with { ToZone = destination }, oneShot: false, tag: destination.ToString()));
         }
         script.QueueReplacementOrder(exile ? 0 : 1);
@@ -209,7 +209,7 @@ public sealed class RealityShiftInAGameTests
         if (illegal) await Cast(game, game.Bob, "Swords to Plowshares", "{W}", victim);
         await game.ResolveAsync();
 
-        Assert.Empty(game.Bob.Zones.Battlefield.GetCards().OfType<ManifestedCreature>());
+        Assert.Empty(game.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown));
         if (top is null)
         {
             Assert.Contains(victim, game.Bob.Zones.Exile.GetCards());

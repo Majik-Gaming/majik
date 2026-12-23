@@ -19,7 +19,7 @@ public class Creature : Permanent
     /// </summary>
     public int BasePower
     {
-        get => SelectedPrint?.Power ?? (UpBackFace is { IsCreature: true } back ? back.Power : _basePower); // CR 712.8e
+        get => ShowsFaceDown ? Effects.ContinuousEffectsService.FaceDownSize : SelectedPrint?.Power ?? (UpBackFace is { IsCreature: true } back ? back.Power : _basePower); // CR 712.8e
         set
         {
             _basePower = value;
@@ -34,7 +34,7 @@ public class Creature : Permanent
     /// </summary>
     public int BaseToughness
     {
-        get => SelectedPrint?.Toughness ?? (UpBackFace is { IsCreature: true } back ? back.Toughness : _baseToughness);
+        get => ShowsFaceDown ? Effects.ContinuousEffectsService.FaceDownSize : SelectedPrint?.Toughness ?? (UpBackFace is { IsCreature: true } back ? back.Toughness : _baseToughness);
         set
         {
             _baseToughness = value;
@@ -42,6 +42,8 @@ public class Creature : Permanent
             ActiveEffects?.BumpGeneration();
         }
     }
+
+    internal override (int Power, int Toughness)? PowerAndToughnessForPrintInspection => (_basePower, _baseToughness);
 
     /// <inheritdoc/>
     public override (int Power, int Toughness)? PrintedPowerToughness =>

@@ -20,7 +20,7 @@ namespace Majik.Bot.Tests;
 [Trait("Category", "Guard")]
 public sealed class TurnFaceUpPolicyTests
 {
-    private static ManifestedCreature Manifest(BotTestScenario s)
+    private static Permanent Manifest(BotTestScenario s)
     {
         using var scope = s.Game.Game.EnterScope();
         return ManifestEffect.Resolve(s.Self, s.Game.Services.Zones)!;

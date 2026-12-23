@@ -61,7 +61,7 @@ public class ObjectStateClassificationTests
         "Permanent._heldAsItLeaves",
         "Creature._basePower", "Creature._baseToughness",
         "Permanent._printedPowerToughness", "Permanent._definedPowerToughness", "Permanent._powerToughnessModifier",
-        "Battle.StartingDefense", "Planeswalker.StartingLoyalty", "ManifestedCreature.UnderlyingCard",
+        "Battle.StartingDefense", "Planeswalker.StartingLoyalty", "ManifestedCreature.UnderlyingCard", "ManifestedCreature.IsCloaked",
         "Permanent.IsToken", "Permanent.TokenDefinition", "Permanent.ActiveEffects", "Permanent.AdditionalLandPlaysGranted",
         "Permanent._faceDownIntrinsicAbilities",
     ];
@@ -265,8 +265,8 @@ public class ObjectStateClassificationTests
             .Where(kv => !Equals(kv.Value, fresh[kv.Key]))
             .Select(kv => kv.Key);
         string[] expected = from == ZoneType.Stack
-            ? ["IsTapped", "IsFaceDown", "FaceDownId", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"]
-            : ["IsTapped", "IsFaceDown", "FaceDownId", "LoyaltyBody"];
+            ? ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"]
+            : ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"];
         carried.Should().BeEquivalentTo(expected);
         // (A card put straight onto a board with a loyalty body gets that loyalty.)
         bear.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(0);
@@ -301,32 +301,26 @@ public class ObjectStateClassificationTests
         copy.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
     }
 
-    // #4568 / CR 708.8 — turning face up moves the face-down permanent's state
-    // as a whole. This sets every property PermanentState has, by reflection,
-    // so one added later is checked here without an edit.
+    // #4568 / CR 708.8 — turning face up changes what says "face down" and nothing else. This sets every
+    // property PermanentState has, by reflection, so one added later is checked here without an edit.
     [Fact]
-    public void TurningFaceUp_CarriesEveryPropertyOfTheState()
+    public void TurningFaceUp_KeepsEveryOtherPropertyOfTheState()
     {
-        var card = Bear();
-        card.ChangeOwner(APlayer("Owner"));
-        var faceDown = new ManifestedCreature(card);
-        faceDown.ChangeOwner(card.Owner!);
-        faceDown.SetZone(ZoneType.Hand);
-        faceDown.SetZone(ZoneType.Battlefield);
+        var card = OnTheBattlefield();
         var host = OnTheBattlefield();
         var worn = OnTheBattlefield();
-        Dirty(faceDown);
-        faceDown.AttachTo(host);
-        worn.AttachTo(faceDown);
-        var had = Values(StateOf(faceDown));
+        Dirty(card);
+        card.AttachTo(host);
+        worn.AttachTo(card);
+        card.MarkFaceDown();
+        var had = Values(StateOf(card));
 
-        faceDown.TryTurnFaceUp().Should().BeSameAs(card);
+        card.TurnFaceUp();
 
-        // Turning face up is what clears what said "face down".
         had["IsFaceDown"] = false;
         had["FaceDownId"] = null;
+        had["IsManifested"] = false;
         Values(StateOf(card)).Should().BeEquivalentTo(had);
-        card.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
         card.AttachedTo.Should().BeSameAs(host);
         host.Attachments.Should().Equal(card);
         card.Attachments.Should().Equal(worn);
@@ -441,9 +435,9 @@ public class ObjectStateClassificationTests
 
         string[] kept = to switch
         {
-            ZoneType.Stack => ["IsFaceDown", "FaceDownId"],
-            ZoneType.Battlefield when from == ZoneType.Stack => ["IsTapped", "IsFaceDown", "FaceDownId", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"],
-            ZoneType.Battlefield => ["IsTapped", "IsFaceDown", "FaceDownId", "LoyaltyBody"],
+            ZoneType.Stack => ["IsFaceDown", "FaceDownId", "IsManifested"],
+            ZoneType.Battlefield when from == ZoneType.Stack => ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody", "EvokeWasPaid", "BlitzWasPaid"],
+            ZoneType.Battlefield => ["IsTapped", "IsFaceDown", "FaceDownId", "IsManifested", "LoyaltyBody"],
             _ => [],
         };
         var fresh = Values(StateOf(Bear()));

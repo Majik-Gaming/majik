@@ -49,12 +49,9 @@ public sealed class TrackedObject
     public static TrackedObject? Of(ICard? card) =>
         card is Card c ? new TrackedObject(c, awaitsTheBattlefield: false) : null;
 
-    /// <summary>The object a firing named, even if its card has since changed zones (CR 400.7).
-    /// A face-down permanent turned face up since then is still that object, and is
-    /// the card it represented from then on (CR 708.8).</summary>
+    /// <summary>The object a firing named, even if its card has since changed zones (CR 400.7).</summary>
     internal static TrackedObject Of(TriggeringObject named) =>
-        new(named.Card is ManifestedCreature { IsFaceDown: false, UnderlyingCard: Card faceUp } ? faceUp : named.Card,
-            awaitsTheBattlefield: false) { _object = named.Object, _taken = true };
+        new(named.Card, awaitsTheBattlefield: false) { _object = named.Object, _taken = true };
 
     /// <summary>
     /// CR 400.7a / 611.2 — the permanent <paramref name="card"/> becomes when

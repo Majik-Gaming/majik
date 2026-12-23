@@ -358,7 +358,8 @@ public class PriorityPolicy
 
             // CR 116.2b, 701.40b — turning a manifested or cloaked creature card face up trades the 2/2
             // for its body; worth the mana only when the body is bigger.
-            PriorityAction.TurnFaceUp { Permanent: ManifestedCreature { UnderlyingCard: Creature body } } =>
+            PriorityAction.TurnFaceUp turnUp when SeatCardView.Of(self, turnUp.Permanent).TryGetFace(out var card)
+                && card.PowerAndToughness is { } body =>
                 current + _weights.BoardPower * (Math.Max(0, body.Power) - 2)
                     + _weights.BoardToughness * (Math.Max(0, body.Toughness) - 2)
                     + (body.Power >= 4 ? _weights.KeyCardInPlay : 0),

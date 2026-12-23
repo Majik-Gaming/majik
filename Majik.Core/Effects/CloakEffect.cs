@@ -53,13 +53,13 @@ public static class CloakEffect
     public const int CloakWardAmount = 2;
 
     /// <summary>
-    /// CR 702.168 — cloak the top card of <paramref name="controller"/>'s
+    /// CR 701.58 — cloak the top card of <paramref name="controller"/>'s
     /// library. Routes zone moves through <paramref name="zones"/> when
     /// supplied so ETB triggers / replacement effects fire; otherwise falls
-    /// back to raw-zone moves. Returns the face-down wrapper put onto the
-    /// battlefield, or null when the library was empty.
+    /// back to raw-zone moves. Returns the face-down permanent, or null when the
+    /// library was empty.
     /// </summary>
-    public static ManifestedCreature? Cloak(Player controller, ZoneService? zones = null)
+    public static Permanent? Cloak(Player controller, ZoneService? zones = null)
     {
         if (controller is null) throw new ArgumentNullException(nameof(controller));
 
@@ -71,14 +71,11 @@ public static class CloakEffect
     }
 
     /// <summary>
-    /// CR 702.168 — cloak <paramref name="card"/> under <paramref name="controller"/>: build the shared
-    /// face-down 2/2 wrapper (which its controller may turn face up for its mana
-    /// cost if it's a creature card, as a special action, CR 116.2b, 701.40b) and layer the
-    /// cloak ward {2} (CR 702.168a) onto it. Exposed for callers (e.g.
-    /// Cryptic Coat's ETB) that cloak a specific card and then need the
-    /// resulting wrapper (to attach an Equipment to it, etc.).
+    /// CR 701.58a — cloak <paramref name="card"/> under <paramref name="controller"/>: manifest it, with ward {2}
+    /// while it is face down. Exposed for callers (Cryptic Coat) that cloak a specific card and then attach to the
+    /// resulting permanent.
     /// </summary>
-    public static ManifestedCreature CloakCard(
+    public static Permanent CloakCard(
         Player controller,
         ICard card,
         ZoneService? zones)
@@ -86,20 +83,16 @@ public static class CloakEffect
         if (controller is null) throw new ArgumentNullException(nameof(controller));
         if (card is null) throw new ArgumentNullException(nameof(card));
 
-        // Shared manifest wrapper construction — a face-down 2/2 that may be
-        // turned face up for its mana cost (a special action, CR 116.2b) iff
-        // the underlying card is a creature card.
-        var wrapper = ManifestEffect.ManifestCard(controller, card, zones);
+        return ManifestEffect.ManifestCard(controller, card, zones, cloaked: true);
+    }
 
-        // CR 702.168a — the cloaked permanent additionally has ward {2}.
-        // Flagged as face-down-intrinsic so EffectiveAbilities surfaces it
-        // even though the underlying card's printed abilities are hidden by
-        // CR 708.2.
+    // CR 702.168a — flagged as face-down-intrinsic, so it is what the face-down permanent has while the card's own
+    // abilities are hidden (CR 708.2), and it ends with being face down.
+    internal static void GiveWard(Permanent faceDown)
+    {
         var cloakWard = new KeywordAbility(
-            "Ward", wrapper, controller, arg: CloakWardAmount);
-        wrapper.AddAbility(cloakWard);
-        wrapper.MarkFaceDownIntrinsicAbility(cloakWard);
-
-        return wrapper;
+            "Ward", faceDown, (faceDown.Controller ?? faceDown.Owner)!, arg: CloakWardAmount);
+        faceDown.AddAbility(cloakWard);
+        faceDown.MarkFaceDownIntrinsicAbility(cloakWard);
     }
 }

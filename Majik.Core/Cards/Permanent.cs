@@ -282,20 +282,56 @@ public class Permanent : Card
     private protected virtual Guid NewFaceDownId() => Majik.Core.Game.DeterministicIdScope.NewId();
 
     /// <summary>
-    /// CR 708.8 — restore the permanent's characteristics and announce the change once.
-    /// The caller is responsible for any payment.
+    /// CR 708.8 — turn this permanent face up and announce it once. It is the same object: nothing moves, so
+    /// everything that names it (effects, combat, attachments, targets, delayed abilities) still does, and no
+    /// enters ability triggers. The caller is responsible for any payment. A <see cref="ManifestedCreature"/>
+    /// stands for a card that is no creature card, and stays face down (CR 701.40b, 701.40g).
     /// </summary>
-    public void TurnFaceUp()
+    public void TurnFaceUp() => TurnFaceUp(default(Rules.LibraryTopProposalVisibility.Scope));
+
+    internal void TurnFaceUp(Rules.LibraryTopProposalVisibility.Scope libraryTopSight)
     {
-        if (!IsFaceDown) return;
-        if (this is ManifestedCreature wrapper && Zone == ZoneType.Battlefield)
-        {
-            wrapper.TryTurnFaceUp();
-            return;
-        }
+        if (!IsFaceDown || this is ManifestedCreature) return;
         var alias = FaceDownId ?? InstanceId;
         ClearFaceDownState();
-        if (Zone == ZoneType.Battlefield) AnnounceTurnFaceUp(alias);
+        libraryTopSight.Dispose(); // CR 401.5 — the paid special action has finished.
+        if (Zone != ZoneType.Battlefield) return;
+        AnnounceTurnFaceUp(alias);
+    }
+
+    /// <summary>The power and toughness the card itself prints, whatever face it shows (CR 708.5).</summary>
+    internal virtual (int Power, int Toughness)? PowerAndToughnessForPrintInspection => null;
+
+    /// <summary>
+    /// CR 701.40b, 701.58a, 708.7 — the mana cost its controller may pay to turn this manifested or cloaked
+    /// permanent face up as a special action: the mana cost of the creature card it is. Null when it is neither,
+    /// its card is no creature card, or that card has no mana cost, which cannot be paid (CR 118.6).
+    /// </summary>
+    internal string? TurnUpManaCost =>
+        IsFaceDown && State.IsManifested && this is not ManifestedCreature
+        && TypesForPrintInspection.Contains(CardType.Creature) && !string.IsNullOrWhiteSpace(ManaCostForPrintInspection)
+            ? ManaCostForPrintInspection
+            : null;
+
+    /// <summary>
+    /// CR 701.40a, 701.58a, 708.3 — this card is about to be put onto the battlefield face down in place of
+    /// <paramref name="entrant"/>, the object the entry was judged as. It is known by that object's id while it
+    /// is face down (CR 708.2).
+    /// </summary>
+    internal void EnterFaceDownAs(ManifestedCreature entrant)
+    {
+        State.IsFaceDown = true;
+        State.IsManifested = true;
+        State.FaceDownId = entrant.InstanceId;
+        if (entrant.IsCloaked) Effects.CloakEffect.GiveWard(this);
+    }
+
+    // CR 708.2a, 400.7: what only the face-down object had (cloak's ward) ends with being face down.
+    private void DropFaceDownAbilities()
+    {
+        if (_faceDownIntrinsicAbilities.Count == 0 || this is ManifestedCreature) return;
+        foreach (var ability in _faceDownIntrinsicAbilities) RemoveAbility(ability);
+        _faceDownIntrinsicAbilities.Clear();
     }
 
     internal void AnnounceTurnFaceUp(Guid alias) =>
@@ -310,7 +346,9 @@ public class Permanent : Card
         if (State.IsFaceDown && Zone == ZoneType.Battlefield)
             StampAgain(TimestampAuthority.For(this).ForATurnedPermanent());
         State.IsFaceDown = false;
+        State.IsManifested = false;
         State.FaceDownId = null;
+        DropFaceDownAbilities();
         SyncFaceRegistrations();
         // CR 708.6 — restoring native characteristics changes the layer
         // pipeline's seed; invalidate the memoization cache (see MarkFaceDown).
@@ -664,24 +702,6 @@ public class Permanent : Card
     }
 
     /// <summary>
-    /// CR 708.8 — a face-down permanent turned face up is the same permanent:
-    /// the card it represented takes over its object as a whole, so all of its
-    /// status comes with it, whatever <see cref="PermanentState"/> holds. Only
-    /// the links that name the C# object are pointed at the card. Called by
-    /// <see cref="Services.ZoneService.TurnFaceUpInPlace"/> only.
-    /// </summary>
-    internal void TakeOverStatusFrom(Permanent faceDown)
-    {
-        TakeObjectOf(faceDown);
-        State.MoveLinks(faceDown, this);
-        // CR 613.7f — the permanent was turned face up: a new timestamp, which
-        // the effects of its static abilities have (CR 613.7a).
-        StampAgain(TimestampAuthority.For(this).ForATurnedPermanent());
-        ActiveEffects?.BumpGeneration();
-        faceDown.ActiveEffects?.BumpGeneration();
-    }
-
-    /// <summary>
     /// CR 400.7 — what ending the old object means for a permanent card beyond
     /// replacing its state: nothing stays linked to an object that is gone, and
     /// the state of one that left the battlefield is returned, to be kept as its
@@ -718,6 +738,7 @@ public class Permanent : Card
         gone.EndLinks();
         Unlink(gone, keepsHost: false);
         ClassState?.ResetToLevelOne(); // CR 716.2a
+        DropFaceDownAbilities();
         TurnFrontFaceUpAsItLeaves(); // CR 712.8a
         // CR 506.4 — a permanent that leaves the battlefield is removed from
         // combat. Nothing to do here: the game's combat names the object that

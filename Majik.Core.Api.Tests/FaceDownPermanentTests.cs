@@ -31,7 +31,7 @@ public class FaceDownPermanentTests
 
     /// <summary>Bob manifests the top card of his library: a creature with an
     /// activated ability, so the wrapper also gets "turn face up".</summary>
-    private ManifestedCreature ManifestForBob()
+    private Permanent ManifestForBob()
     {
         var goyf = new Creature("Tarmogoyf", "{1}{G}", 0, 1);
         goyf.SetOwner(_bob); goyf.SetController(_bob);
