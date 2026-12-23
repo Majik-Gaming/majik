@@ -532,6 +532,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
             .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
+            // A group destroyed or exiled: not at more cost to the bot than to its opponents.
+            .Where(a => GroupRemovalPolicy.WorthActivating(a, ctx))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first

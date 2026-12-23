@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shatterstorm	hash	db76f91a707ba76d	
+Shatterstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Shatterstorm	1	family:group-removal(destroy-no-regeneration;all artifacts)	Destroy all artifacts. They can't be regenerated.
