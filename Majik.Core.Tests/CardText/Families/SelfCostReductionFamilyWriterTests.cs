@@ -1,3 +1,5 @@
+using Majik.TestSupport;
+using Majik.Core.Abilities;
 using FluentAssertions;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -32,6 +34,18 @@ public sealed class SelfCostReductionFamilyWriterTests
                 && f.Operation == CostOperation.Reduce && f.Pips == default && f.Amount is CostZoneAmount);
 
         DefinitionSource.Write(Written(row)).Should().Contain("new CostZoneAmount(").And.NotContain(line.Text);
+    }
+
+    [Theory]
+    [InlineData("Frogmite", "Affinity")]
+    [InlineData("Curtains' Call", "Undaunted")]
+    public void TheBuiltCardCarriesItsPrintedKeyword(string name, string keyword)
+    {
+        using var game = new TestGame();
+
+        var card = game.Game.CreateCard(game.Alice, name);
+
+        card.Abilities.OfType<KeywordAbility>().Should().ContainSingle(k => k.Keyword == keyword);
     }
 
     [Theory]

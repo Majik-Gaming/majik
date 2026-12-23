@@ -26,7 +26,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// </summary>
 [Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
-[CatalogOwner(typeof(SelfCostReductionFamily))]
 [PlaysFamily(SelfCostReductionFamily.FamilyName)]
 public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
 {

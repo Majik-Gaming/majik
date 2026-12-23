@@ -1,3 +1,4 @@
+using Majik.Core.Costs;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Sagas;
@@ -302,6 +303,9 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             (TriggeredAbility trigger, TriggeredAbility installed) => LiveBinding.Difference(trigger, installed) is null,
             // CR 702.155: read ahead holds nothing, so the one on the card's face is the one the line declares.
             (ReadAhead, ReadAhead) => true,
+            // CR 601.2f: a text binder notes the printed line its cost came from, which is not part of the price.
+            (CostModifierAbility cost, CostModifierAbility installed) => LiveBinding.Same(
+                cost.Definition with { SourceParagraph = null }, installed.Definition with { SourceParagraph = null }),
             _ => LiveBinding.Same(expected, live),
         };
     }

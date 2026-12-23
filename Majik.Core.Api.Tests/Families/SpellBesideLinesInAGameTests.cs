@@ -78,6 +78,8 @@ public sealed partial class SpellBesideLinesInAGameTests
                     reinforce.Groups["cost"].Value, seats);
             else if (PayLife().Match(line.Text) is { Success: true } pay)
                 await PaysLife(row, pay.Groups["land"].Value, int.Parse(pay.Groups["life"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
+            // Every game here pays the printed cost; what lowers it is played by SelfCostReductionLinesInAGameTests.
+            else if (new SelfCostReductionFamily().Read(row, line.Text) is not null) continue;
             else if (line.Text == "Create a Clue token.") await CreatesAClue(row, seats);
             else if (new TargetedRemovalSpellFamily().Read(row, line.Text) is { } removal) await Removes(row, removal, seats);
             else if (new GraveyardReturnSpellFamily().Read(row, line.Text) is { } returned) await Returns(row, returned, seats);
@@ -102,17 +104,20 @@ public sealed partial class SpellBesideLinesInAGameTests
         var named = TargetedRemovalSpellGame.Named(game, you, words);
         // The attack comes from one seat: what only an attacker is may be no one else's.
         var picked = named.LastOrDefault(p => ReferenceEquals(p.Controller, foe)) ?? TargetedRemovalSpellGame.Pick(named, you);
+        List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(TargetedRemovalSpellGame.Picks(words) - 1)];
         var others = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>())
-            .Where(p => !ReferenceEquals(p, picked)).ToList();
+            .Where(p => !targets.Contains(p)).ToList();
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        game.Script(you).QueueTargets([.. targets]);
 
-        (await game.CastAsync(you, card, picked)).Should().BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
+        (await game.CastAsync(you, card)).Should().BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
         game.Script(you).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.OfType<Permanent>()
             .Select(p => p.InstanceId).Should().BeEquivalentTo(named.Select(p => p.InstanceId));
         await game.ResolveAsync();
 
-        ((Card)picked).Zone.Should().Be(TargetedRemovalSpellFamily.PartitionOf(reading) == TargetedRemovalSpellFamily.Exiles
-            ? ZoneType.Exile : ZoneType.Graveyard);
+        foreach (var target in targets)
+            ((Card)target).Zone.Should().Be(TargetedRemovalSpellFamily.PartitionOf(reading) == TargetedRemovalSpellFamily.Exiles
+                ? ZoneType.Exile : ZoneType.Graveyard);
         others.Where(p => p.Zone != ZoneType.Battlefield).Should().OnlyContain(p => p.HasSubtype(CardSubtype.Aura));
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
