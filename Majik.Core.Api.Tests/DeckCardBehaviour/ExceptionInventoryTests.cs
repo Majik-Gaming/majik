@@ -5,6 +5,7 @@ using Xunit.Sdk;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "unit test of the helper the card inventories share")]
 public sealed class ExceptionInventoryTests : IDisposable
 {
     private readonly string _path = Path.GetTempFileName();
