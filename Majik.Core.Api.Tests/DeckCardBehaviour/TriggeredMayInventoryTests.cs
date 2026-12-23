@@ -381,7 +381,7 @@ public sealed class TriggeredMayInventoryTests
         notAsked.Except(NotAskedKnown.Keys).Should().BeEmpty(
             "a triggered \"you may\" is the controller's choice as the ability resolves (CR 603.5, 608.2d); list a card in NotAskedKnown with its item only if it cannot ask yet");
         NotAskedKnown.Keys.Except(notAsked).Should().BeEmpty("a listed card now asks: remove its entry (shrink-only)");
-        ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not asks (#4370; MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1)", "asks", rows, 160,
+        ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not asks (#4370; MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1)", "asks", rows, 178,
             update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY") == "1",
             $"the checked-in inventory lists every card whose verdict is not \"asks\"; {GeneratedTables.HowToRegenerate("maytriggers")}");
     }

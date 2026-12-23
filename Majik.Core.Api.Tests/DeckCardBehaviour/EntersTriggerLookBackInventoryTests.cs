@@ -205,7 +205,7 @@ public sealed class EntersTriggerLookBackInventoryTests
         LostAllowed.Keys.Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
         exiledForGood.Should().BeEmpty(
             "an \"until this leaves the battlefield\" exile whose source has left exiles nothing (CR 610.3c, #4120)");
-        ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)", "kept", rows, 500,
+        ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)", "kept", rows, 545,
             update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_ENTERS_INVENTORY") == "1",
             $"the checked-in inventory lists every card whose verdict is not \"kept\"; {GeneratedTables.HowToRegenerate("enters")}");
     }

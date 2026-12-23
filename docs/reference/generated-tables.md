@@ -35,8 +35,9 @@ column of `scripts/generated-tables.tsv` holds the end state, in a fixed vocabul
 | `deleted with #N[,#M]` | It describes code that item deletes (the factories, the JSON definitions, a legacy contract). |
 | `undecided` | No item owns it yet. Listed for the architect; not guessed. A new table may not be `undecided` (`GeneratedTablesTests.ANewTable_CannotBeUndecided`): name the item that ends yours. |
 
-`enters`, `handchoice`, `sweepers` and `maytriggers` list only the cards whose verdict is not the usual one
-(`ExceptionInventory`): the guard measures every card, and a card that behaves as expected changes no file.
+`enters`, `handchoice` and `maytriggers` list only the cards whose verdict is not the usual one
+(`ExceptionInventory`): the guard measures every card, and a card that behaves as expected changes no file. `sweepers`
+lists every card: each row also records which permanents the card changed on each side.
 
 Changing a value is an edit of that one column and the "Why" cell below. A table whose end comes is deleted with
 its row, its `.gitattributes` line, its switch and its guard in one pull request.
@@ -66,7 +67,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `validation` | `MAJIK_UPDATE_DECK_VALIDATION` | DeckValidationTableTests | 5, 717 | yes | `undecided` | Per-deck tables of printed lines proved by `[Validates]` tests; the line-shape design keeps `[Validates]` but nothing says when the deck tables go. |
 | `enters` | `MAJIK_UPDATE_ENTERS_INVENTORY` | EntersTriggerLookBackInventoryTests | 1, 195 | yes | `undecided` | A measurement of the whole class that lists only the cards whose verdict is not the usual one, with a shrink-only list whose entries each cite their own item; no list-level item. |
 | `handchoice` | `MAJIK_UPDATE_HAND_CHOICE_INVENTORY` | HandChoiceInventoryTests | 1, 1 | yes | `undecided` | Same as `enters`. |
-| `sweepers` | `MAJIK_UPDATE_SWEEPER_INVENTORY` | SweeperInventoryInAGameTests | 1, 10 | yes | `undecided` | Same as `enters`. |
+| `sweepers` | `MAJIK_UPDATE_SWEEPER_INVENTORY` | SweeperInventoryInAGameTests | 1, 18 | yes | `undecided` | Same as `enters`. |
 | `maytriggers` | `MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY` | TriggeredMayInventoryTests | 1, 59 | yes | `undecided` | Same as `enters`. |
 | `parity` | `MAJIK_REGEN_JSON_PARITY` | JsonCardDefToCardDefParityTests | 1428, 70,168 | yes | `deleted with #4631` | The golden digest of the JSON card definitions, which #4631 deletes (run-time JSON loading, 1,378 files). |
 | `openapi` | `MAJIK_REGEN_OPENAPI` | OpenApiContractDriftTests | 2, 24 | yes | `deleted with #3565` | The legacy server contract: it goes if #3565 decides the server goes. |
