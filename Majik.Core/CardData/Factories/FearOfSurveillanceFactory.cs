@@ -17,7 +17,7 @@ namespace Majik.Core.CardData.Factories;
 /// A thin wrapper that loads
 /// <c>Majik.Core/CardData/Cards/fear-of-surveillance.json</c> and lets
 /// <see cref="CardDefinitionFactory"/> build the runtime card — the same posture
-/// as <see cref="SinisterStarfishFactory"/> (the surveil body) crossed with the
+/// as Sinister Starfish (the surveil body) crossed with the
 /// declarative attack trigger. Both clauses are fully declarative JSON:
 ///
 /// - <b>Vigilance</b> — the <c>keywords</c> array carries the evergreen keyword
@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefRuntime"/> surveil builder consults the controller's agent
 ///   (look at the top card, may put it into the graveyard), falling back to the
 ///   all-to-graveyard default when no agent is registered — identical to
-///   <see cref="SinisterStarfishFactory"/>'s surveil body.
+///   Sinister Starfish's surveil body.
 /// </summary>
 [CardName("Fear of Surveillance")]
 public static class FearOfSurveillanceFactory

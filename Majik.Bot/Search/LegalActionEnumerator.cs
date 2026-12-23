@@ -111,6 +111,10 @@ internal static class LegalActionEnumerator
                     when ProliferateActivationPolicy.OnlyProliferates(proliferating)
                         && !ProliferateActivationPolicy.WorthActivating(proliferating, self, ctx.AllPlayers):
                     continue;
+                // No mill, and no scry or surveil of an empty library.
+                case PriorityAction.ActivateAbility { Ability: var look }
+                    when !LibraryActivationPolicy.WorthActivating(look, self):
+                    continue;
                 // #4219 — graveyard hate (Relic of Progenitus, Tormod's Crypt)
                 // is held until there is a graveyard threat to answer.
                 case PriorityAction.ActivateAbility { Ability: var hate }
@@ -147,7 +151,7 @@ internal static class LegalActionEnumerator
         EmptySpellRule.TargetPools pools) =>
         cast.AlternativeCost is not Majik.Core.Costs.SuspendAlternativeCost
         && EmptySpellRule.DoesNothing(ctx, self, cast.Card, free: cast.AlternativeCost is not null,
-            // CR 107.3b � an alternative cost whose exiled card defines X (a Shoal).
+            // CR 107.3b — an alternative cost whose exiled card defines X (a Shoal).
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(
                     printed, cast.Card, ctx.SpellDefinitions?.Invoke(cast.Card, self), ctx, self)

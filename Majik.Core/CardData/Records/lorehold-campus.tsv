@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lorehold Campus	hash	69653ac9ebc299af	
+Lorehold Campus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Lorehold Campus	1	family:enters-tapped(this)	This land enters tapped.
+Lorehold Campus	2	family:tap-for-mana(R or W)	{T}: Add {R} or {W}.
+Lorehold Campus	3	family:simple-activation(scry;{4}%2C {T}: Scry 1.)	{4}, {T}: Scry 1.

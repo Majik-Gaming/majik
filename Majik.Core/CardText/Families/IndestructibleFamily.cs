@@ -29,8 +29,10 @@ public sealed class IndestructibleFamily() : WholeLineFamily("indestructible", "
         _ => null,
     };
 
-    public override Seq<AbilityDef>? Define(LineReading reading) =>
-        reading.Parameters == WithDeathtouch
-            ? Seq.Of<AbilityDef>(new AbilityDef.Keyword("Deathtouch"), new AbilityDef.Keyword("Indestructible"))
-            : null;
+    public override Seq<AbilityDef>? Define(LineReading reading) => reading.Parameters switch
+    {
+        "this" => Seq.Of<AbilityDef>(new AbilityDef.Keyword("Indestructible")),
+        WithDeathtouch => Seq.Of<AbilityDef>(new AbilityDef.Keyword("Deathtouch"), new AbilityDef.Keyword("Indestructible")),
+        _ => null,
+    };
 }

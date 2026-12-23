@@ -12,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="ExcavatedWallFactory"/>.
+/// Unit tests for Excavated Wall.
 ///
 /// Oracle (Scryfall, verified 2026-06-14): {1} Artifact Creature — Wall 0/4,
 ///   "Defender

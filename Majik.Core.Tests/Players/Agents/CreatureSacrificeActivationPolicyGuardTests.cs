@@ -28,7 +28,7 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
 
     /// <summary>Whether each sacrifice of the pool is judged, by card: one game per card (built as a deck builds
     /// it), with something of each kind the pool's costs name.</summary>
-    private static List<(string Card, bool Judged)> Sacrifices()
+    private static List<(string Card, bool Judged)> Sacrifices(List<string> twice)
     {
         var repo = new EmbeddedCardRepository();
         var found = new List<(string, bool)>();
@@ -55,6 +55,10 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
             game.Place(alice, card, ZoneType.Battlefield);
             foreach (var a in abilities)
             {
+                // One owner: no other policy of the bots judges what gives up a chosen permanent.
+                if (TurnChangePolicy.Judges(a) || LibraryActivationPolicy.Judges(a)
+                    || ProliferateActivationPolicy.OnlyProliferates(a) || GraveyardHateActivationPolicy.IsGraveyardHate(a))
+                    twice.Add(entity.Name);
                 var cost = a.Costs.OfType<ISacrificeChoiceCost>().First();
                 var eligible = cost.EligiblePermanents(alice);
                 // A kind the board has none of (a Food, a Desert): the effect is read with the Bears standing in.
@@ -69,10 +73,14 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
     [Fact]
     public void EverySacrificeOfAChosenPermanent_IsJudgedByThePolicy_OrListed()
     {
-        var sacrifices = Sacrifices();
+        var twice = new List<string>();
+        var sacrifices = Sacrifices(twice);
         sacrifices.Select(x => x.Card).Should().Contain(
-            ["Yawgmoth, Thran Physician", "Goblin Bombardment", "Atog", "Arcbound Ravager", "Village Rites", "Plagued Rusalka", "Bog Naughty"]);
+            ["Yawgmoth, Thran Physician", "Goblin Bombardment", "Atog", "Arcbound Ravager", "Village Rites", "Plagued Rusalka", "Bog Naughty",
+                "Viscera Seer", "Umbral Collar Zealot"]);
         sacrifices.Count.Should().BeGreaterThan(130);
+
+        twice.Should().BeEmpty("the sacrifice policy decides alone");
 
         var notJudged = sacrifices
             .Where(x => !x.Judged)

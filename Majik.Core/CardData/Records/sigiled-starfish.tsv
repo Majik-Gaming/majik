@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sigiled Starfish	hash	cc6c9e8f9cad040b	
+Sigiled Starfish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Starfish 0/3
+Sigiled Starfish	1	family:simple-activation(scry;{T}: Scry 1.)	{T}: Scry 1.

@@ -510,6 +510,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Once a turn, but a sacrifice that wins is repeated until it has.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
+            // No mill, and no look into an empty library.
+            .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null

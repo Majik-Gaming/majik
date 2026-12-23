@@ -195,6 +195,36 @@ public sealed class SacrificeValueInAGameTests
         rites.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    /// <summary>A look at one card is worth a creature only when that creature is leaving anyway.</summary>
+    [Theory]
+    [InlineData("Viscera Seer")]
+    [InlineData("Umbral Collar Zealot")]
+    public async Task ALookIsPaidForOnlyWithWhatIsLeaving(string outlet)
+    {
+        foreach (var (bot, seats) in new[] { ("heuristic", 2), ("heuristic", 4), ("engine", 2), ("engine", 4) })
+            foreach (var leaving in new[] { true, false })
+            {
+                using var game = Game(seats);
+                var looks = game.Record<Majik.Core.Domain.DomainEvents.AbilityActivatedEvent>();
+                var source = Put(game, outlet);
+                var champion = Put(game, "Steel Leaf Champion");
+                var elves = Put(game, "Llanowar Elves");
+                if (leaving)
+                {
+                    var swords = Put(game, "Swords to Plowshares", game.Bob, ZoneType.Hand);
+                    game.SetTurn(game.Alice);
+                    game.AddMana(game.Bob, "W");
+                    (await game.CastAsync(game.Bob, swords, champion)).Should().BeTrue();
+                }
+
+                await Turn(game, bot);
+
+                StillThere(source, elves);
+                champion.Zone.Should().Be(leaving ? ZoneType.Graveyard : ZoneType.Battlefield, $"{bot} at {seats}");
+                looks.Count(l => ReferenceEquals(l.Ability.Source, source)).Should().Be(leaving ? 1 : 0, $"{bot} at {seats}");
+            }
+    }
+
     // ── The least valuable legal object ────────────────────────────────
 
     [Theory]

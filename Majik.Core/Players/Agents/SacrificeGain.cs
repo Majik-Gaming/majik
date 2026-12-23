@@ -51,7 +51,7 @@ public static class SacrificeGain
     private static readonly Regex Protect = Rx(@"\b(?:it|this creature|~)\s+gains\s+(indestructible|hexproof|shroud)\b");
     private static readonly Regex Tokens = Rx(@"\bcreates?\s+" + Number + @"\s+(?:tapped\s+)?(\d+)/(\d+)\b");
     private static readonly Regex ResourceToken = Rx(@"\bcreates?\s+" + Number + @"\s+(?:tapped\s+)?(treasure|clue|food|blood|map)\s+tokens?\b");
-    private static readonly Regex Scry = Rx(@"\bscry\s+(\d+)\b");
+    private static readonly Regex Look = Rx(@"\b(?:scry|surveil)\s+(\d+)\b");
     private static readonly Regex GainLife = Rx(@"\bgains?\s+(\d+)\s+life\b");
     private static readonly Regex SearchLand = Rx(@"search your library for (up to two )?[^.]*\bland cards?\b");
     private static readonly Regex SearchCreature = Rx(@"search your library for [^.]*\bcreature card");
@@ -114,6 +114,11 @@ public static class SacrificeGain
                     ? int.MinValue
                     : CreatureSacrificeActivationPolicy.PointsPerCard * cards.Value;
             if (definition.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gained }) return gained.Value;
+            // A point for each card looked at (CR 701.22, 701.25); a mill is worth nothing to a bot that reads no
+            // graveyard (CR 701.17).
+            if (definition.Effect is EffectDef.LibraryLook { Count: QuantityDef.Fixed looks })
+                return Math.Min(looks.Value, self.Zones.Library.Count);
+            if (definition.Effect is EffectDef.Mill) return 0;
 
             if (definition.Effect is EffectDef.PutCounters put
                 && put.Counter == CounterType.PlusOnePlusOne
@@ -285,7 +290,7 @@ public static class SacrificeGain
             Add(Count(made.Groups[1].Value) * (Count(made.Groups[2].Value) + Count(made.Groups[3].Value)));
         if (ResourceToken.Match(text) is { Success: true } resource)
             Add(Count(resource.Groups[1].Value) * 2);
-        if (Scry.Match(text) is { Success: true } scry) Add(Count(scry.Groups[1].Value));
+        if (Look.Match(text) is { Success: true } look) Add(Math.Min(Count(look.Groups[1].Value), self.Zones.Library.Count));
         if (GainLife.Match(text) is { Success: true } life) Add(Count(life.Groups[1].Value));
         if (SearchLand.Match(text) is { Success: true } lands)
             Add((lands.Groups[1].Success ? 2 : 1) * LandFound);

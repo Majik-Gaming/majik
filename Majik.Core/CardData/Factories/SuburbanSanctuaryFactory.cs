@@ -17,7 +17,7 @@ namespace Majik.Core.CardData.Factories;
 /// A thin wrapper that loads
 /// <c>Majik.Core/CardData/Cards/suburban-sanctuary.json</c> and lets
 /// <see cref="CardDefinitionFactory"/> build the runtime card — the same posture
-/// as <see cref="UndercitySewersFactory"/> / <see cref="SinisterStarfishFactory"/>.
+/// as <see cref="UndercitySewersFactory"/> / Sinister Starfish.
 /// The whole card body is fully declarative JSON:
 ///
 /// - <b>{T}: Add {G} or {W} (CR 605.1a)</b> — two single-colour
@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   plus a <c>tap_self</c>, and whose <c>surveil_self</c> effect peeks the top
 ///   card and, via the controller's registered agent, decides graveyard-vs-top.
 ///   With no agent it defaults to all-peeked-to-graveyard — the same posture as
-///   <see cref="SinisterStarfishFactory"/>'s {T}: Surveil 1.
+///   Sinister Starfish's {T}: Surveil 1.
 ///
 /// ## Note on enters-tapped (CR 614.1c)
 /// "This land enters tapped." is applied on the production load path by

@@ -21,6 +21,11 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Artifact Creature — Golem", "Sacrifice this creature: You gain 3 life.", "gain-life", "CostDef.SacrificeSelf.ThisCreature")]
     [InlineData("Land", "{T}, Sacrifice a creature: Draw a card. Activate only once each turn.", "draw", "TimingDef.OncePerTurn")]
     [InlineData("Creature — Cat", "{W/U}, {T}: You gain 1 life. Activate only as a sorcery.", "gain-life", "TimingDef.Sorcery")]
+    [InlineData("Creature — Vampire", "Sacrifice a creature: Scry 1.", "scry", "new EffectDef.LibraryLook(LibraryOperation.Scry")]
+    [InlineData("Artifact", "{1}, {T}: Scry 2.", "scry", "new EffectDef.LibraryLook(LibraryOperation.Scry")]
+    [InlineData("Creature — Turtle", "{2}{U}: Surveil 1.", "surveil", "new EffectDef.LibraryLook(LibraryOperation.Surveil")]
+    [InlineData("Creature — Cleric", "{T}: Mill two cards.", "mill", "new EffectDef.Mill(Millers.You")]
+    [InlineData("Artifact", "{3}: Each player mills two cards.", "each-player-mills", "new EffectDef.Mill(Millers.EachPlayer")]
     public void TheFrameOfOneInstructionRoundTrips(string type, string line, string partition, string source)
     {
         var row = Row(type, line);
@@ -78,7 +83,17 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}, Sacrifice a creature: Draw a card. You lose 1 life.")]
     [InlineData("{T}, Sacrifice a creature: Draw a card. You gain 1 life.")]
     [InlineData("{T}, Sacrifice a creature: Scry 1, then draw a card.")]
-    [InlineData("{T}, Sacrifice a creature: Scry 1.")]
+    [InlineData("{T}, Sacrifice a creature: Scry X.")]
+    [InlineData("{T}, Sacrifice a creature: Scry 21.")]
+    [InlineData("{T}: Surveil X.")]
+    [InlineData("{T}: Scry 1. Draw a card.")]
+    [InlineData("{T}: You may mill a card.")]
+    [InlineData("{T}: Mill X cards.")]
+    [InlineData("{T}: Mill six cards.")]
+    [InlineData("{T}: Target player mills two cards.")]
+    [InlineData("{T}: Each opponent mills two cards.")]
+    [InlineData("{T}: Mill a card, then you gain 1 life.")]
+    [InlineData("{T}: Look at the top card of your library.")]
     [InlineData("{T}, Sacrifice a creature: You gain 1 life and draw a card.")]
     // Restrictions this frame leaves to others, and words before a dash (CR 207.2c, 207.2d).
     [InlineData("{T}, Sacrifice a creature: Draw a card. Activate only if you control a Forest.")]
@@ -110,6 +125,7 @@ public sealed class SimpleActivationFamilyTests
     [Theory]
     [InlineData("Artifact", "{1}, {T}, Sacrifice this artifact: Draw a card.")]
     [InlineData("Land", "{1}, {T}, Sacrifice this land: Draw a card.")]
+    [InlineData("Land", "{1}{U}, {T}: Surveil 1.")]
     public void AnEarlierDrawFamilyKeepsItsLines(string type, string line)
     {
         var row = Row(type, line);

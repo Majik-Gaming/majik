@@ -1,0 +1,6 @@
+card	line	proved by	text
+Quandrix Campus	hash	0d1ba1f575033471	
+Quandrix Campus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Quandrix Campus	1	family:enters-tapped(this)	This land enters tapped.
+Quandrix Campus	2	family:tap-for-mana(G or U)	{T}: Add {G} or {U}.
+Quandrix Campus	3	family:simple-activation(scry;{4}%2C {T}: Scry 1.)	{4}, {T}: Scry 1.
