@@ -169,6 +169,95 @@ public sealed class EndOfCombatPriorityInAGameTests
         Assert.Equal([.. Names.Take(seats), .. Names.Take(seats)], SeatsAt(windows, EndOfCombat));
     }
 
+    // CR 506.4, 510.4, 511.3 — after two damage steps there is one end of combat step; the attacker and its
+    // blocker are in combat for all of it and out of combat in the next phase.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AttackersAndBlockersStayInCombatUntilTheStepEndsAfterFirstStrikeDamage(int seats)
+    {
+        var table = Table(seats, new Seat(Battlefield: ["Boros Swiftblade"]), new Seat(Battlefield: ["Wall of Omens"]));
+        using var facade = table.Facade;
+        var swiftblade = table.In(table.Alice, ZoneType.Battlefield, "Boros Swiftblade");
+        var wall = table.In(table.Bob, ZoneType.Battlefield, "Wall of Omens");
+        table.Attack.Add(swiftblade.InstanceId);
+        table.Blocks.Add((wall.InstanceId, swiftblade.InstanceId));
+        var began = new List<StepStateType>();
+        facade.EventBus.Subscribe<StepStartedEvent>(e => began.Add(e.StepType));
+        var inCombat = new List<int>();
+        int? afterwards = null;
+        table.Observe = p =>
+        {
+            if (p.LegalActions is null) return;
+            var count = facade.Game.Combat?.AttackingOrBlocking().Count() ?? 0;
+            if (facade.CurrentPhase == EndOfCombat) inCombat.Add(count);
+            if (facade.CurrentPhase == StepStateType.PostCombatMain) afterwards ??= count;
+        };
+
+        await table.RunAsync(_ => null);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(2, began.Count(s => s == StepStateType.CombatDamage));
+        Assert.Equal(1, began.Count(s => s == EndOfCombat));
+        Assert.Equal(Enumerable.Repeat(2, seats), inCombat);
+        Assert.Equal(0, afterwards);
+    }
+
+    // CR 702.49a — an unblocked attacker is still attacking here, so ninjutsu can be activated; the Ninja
+    // enters attacking after damage and is out of combat when the step ends.
+    [Fact]
+    public async Task NinjutsuCanBeActivatedAfterDamage()
+    {
+        var table = Table(2, new Seat(Hand: ["Ninja of the Deep Hours"], Battlefield: ["Memnite", "Island", "Island"]));
+        using var facade = table.Facade;
+        var ninja = (Permanent)table.In(table.Alice, ZoneType.Hand, "Ninja of the Deep Hours");
+        var memnite = table.In(table.Alice, ZoneType.Battlefield, "Memnite");
+        table.Attack.Add(memnite.InstanceId);
+        var activated = false;
+        var attacking = false;
+
+        await table.RunAsync(p =>
+        {
+            if (facade.CurrentPhase != EndOfCombat || table.StackCount > 0) return null;
+            if (activated)
+            {
+                attacking = facade.Game.Combat!.IsAttacking(ninja);
+                return null;
+            }
+            activated = true;
+            return new ActivateAbilityCommand(ninja.InstanceId,
+                p.LegalActions!.ActivatableAbilities.Single(a => a.PermanentInstanceId == ninja.InstanceId).AbilityId);
+        });
+
+        Assert.Empty(table.Problems);
+        Assert.True(attacking);
+        Assert.Equal(ZoneType.Hand, memnite.Zone);
+        Assert.Equal(19, table.Bob.LifeTotal);
+        Assert.Null(facade.Game.Combat);
+    }
+
+    // CR 800.4j — the active player leaves in the step: the others finish its priority and the turn goes on.
+    [Fact]
+    public async Task TheStepGoesOnWhenTheActivePlayerLeavesInIt()
+    {
+        var table = Table(4, new Seat(Battlefield: ["Savannah Lions"]));
+        using var facade = table.Facade;
+        table.Attack.Add(table.In(table.Alice, ZoneType.Battlefield, "Savannah Lions").InstanceId);
+        var windows = Windows(table);
+        Task? left = null;
+        table.CancelPrompt = p =>
+        {
+            if (p.PlayerId != table.Alice.Id || left is not null || facade.CurrentPhase != EndOfCombat) return false;
+            left = facade.ConcedeAsync(table.Alice.Id);
+            return true;
+        };
+
+        await table.RunAsync(_ => null, maxTurns: 2);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(["Alice", "Bob", "Carol", "Dan", "Bob", "Carol", "Dan"], SeatsAt(windows, EndOfCombat));
+    }
+
     // CR 800.4a — a player who has left the game gets no priority.
     [Fact]
     public async Task APlayerWhoLeftIsPassedOverInTheEndOfCombatStep()
