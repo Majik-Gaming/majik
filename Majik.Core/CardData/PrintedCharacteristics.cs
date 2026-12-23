@@ -70,7 +70,8 @@ public static class PrintedCharacteristics
         }
 
         // Power and toughness (CR 208), when printed as numbers.
-        if (card is Permanent body
+        // CR 721.2c: a station card has none off the battlefield.
+        if (card is Permanent body && !CardText.PrintedLines.IsStation(entity.OracleText)
             && int.TryParse(entity.Power, out var power) && int.TryParse(entity.Toughness, out var toughness)
             && body.PrintedPowerToughness != (power, toughness))
         {

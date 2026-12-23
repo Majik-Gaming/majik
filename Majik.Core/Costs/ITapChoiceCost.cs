@@ -111,6 +111,11 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
 
     public bool CanPay(Player player) => player != null && Requirement.Fewest(EligibleToTap(player)) is not null;
 
+    /// <summary>The permanents about to be tapped, for a cost that records them (CR 608.2h).</summary>
+    private protected virtual void Paying(IReadOnlyList<Permanent> tapped)
+    {
+    }
+
     public void Pay(Player player)
     {
         ArgumentNullException.ThrowIfNull(player);
@@ -122,6 +127,7 @@ public abstract class TapPermanentsCost : ICost, ITapChoiceCost
             : Requirement.Fewest(eligible)
               ?? throw new InvalidOperationException($"Cannot pay {Description}: not enough eligible permanents.");
         _chosen = null;
+        Paying(tapped);
         using var change = Fx.ChangeTogether(player);
         foreach (var p in tapped) Fx.Tap(p, player, asCost: true);
     }

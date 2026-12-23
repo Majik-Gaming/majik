@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
@@ -131,6 +132,9 @@ public sealed class LandwalkLinesInAGameTests(ITestOutputHelper output)
         foreach (var name in Family.PlayedCards()) data.Add(name);
         return data;
     }
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new LandwalkLinesInAGameTests(new NoOutput()).EveryClaimedCard_PlaysItsPrintedKeyword(name));
 
     [Theory]
     [MemberData(nameof(Readings))]

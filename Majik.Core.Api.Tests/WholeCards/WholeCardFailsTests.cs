@@ -20,12 +20,24 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     // More than enough to find a card whose definition holds the line.
     private const int MostTried = 12;
 
-    // Families whose line no definition of a card holds an effect for, with the reason. Each is checked to be so.
+    private const string NotBuiltFromADefinition = "no card with this line, all of whose lines have a game, is built from a definition";
+
+    // Families whose line no definition of a card holds an effect for, with the reason. Each is checked to be so, and an
+    // ability is taken off a card of the family as it is built instead.
     private static readonly Dictionary<string, string> NothingToRemove = new(StringComparer.Ordinal)
     {
         ["partner"] = "a deck-building rule the deck check reads from the printed text (CR 702.124a); "
             + "PartnerLinesInAGameTests changes the text",
         ["attached-blocking-grant"] = "no card with this line is built from a definition",
+        ["zone-ability"] = "no card with this line is built from a definition",
+        ["connive"] = NotBuiltFromADefinition,
+        ["explore"] = NotBuiltFromADefinition,
+        ["investigate"] = NotBuiltFromADefinition,
+        ["mill"] = NotBuiltFromADefinition,
+        ["proliferate"] = NotBuiltFromADefinition,
+        ["scry"] = NotBuiltFromADefinition,
+        ["surveil"] = NotBuiltFromADefinition,
+        ["station"] = "no station card is playable yet: the station symbols are not read (CR 721)",
         ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
             + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };
@@ -39,6 +51,7 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         if (NothingToRemove.TryGetValue(family, out var reason))
         {
             candidates.Should().BeEmpty($"{family} is excused because {reason}");
+            await ABuiltCardMissingAnAbilityFails(family);
             return;
         }
 
@@ -135,6 +148,38 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
             .And.Contain("nothing was played");
     }
 
+    // A card no definition builds: the line's ability is taken off the card as it is made. A family whose cards are all
+    // spells without an ability, or that no played card has, has none to take off.
+    private async Task ABuiltCardMissingAnAbilityFails(string family)
+    {
+        var tried = new List<string>();
+        foreach (var card in WholeCards.Cards.Where(card => NamedCardFactory.DeclaredDefinitionOf(card) is null
+            && WholeCards.LinesOf(card).Any(l => l.Family?.Name == family)))
+        {
+            var abilities = 0;
+            await WholeCards.Play(card, WholeCards.LineGames, made => abilities = Math.Max(abilities, made.Abilities.Count()));
+            for (var i = 0; i < abilities; i++)
+            {
+                var at = i;
+                Exception? failure = null;
+                try
+                {
+                    await WholeCards.Play(card, WholeCards.LineGames, made =>
+                    {
+                        if (made.Abilities.ElementAtOrDefault(at) is { } ability) made.RemoveAbility(ability);
+                    });
+                }
+                catch (WholeCardFailure e) { failure = e; }
+                if (Noticed(failure, family)) return;
+            }
+
+            if (abilities > 0) tried.Add(card);
+            if (tried.Count == MostTried) break;
+        }
+
+        tried.Should().BeEmpty($"the game of {family} notices a card without one of its abilities");
+    }
+
     private bool Noticed(Exception? failure, string family)
     {
         if (failure is not WholeCardFailure || !failure.Message.Contains($"({family})", StringComparison.Ordinal)) return false;
@@ -146,16 +191,28 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         Func<CardDefinition, CardDefinition> alter)
     {
         var removed = false;
+        Exception? unmade = null;
+        Exception? failure = null;
         using var altered = DefinitionBuild.Altering(definition =>
         {
             if (definition.Name != card) return definition;
-            var without = alter(definition);
-            removed |= !ReferenceEquals(without, definition);
-            return without;
+            try
+            {
+                var without = alter(definition);
+                removed |= !ReferenceEquals(without, definition);
+                return without;
+            }
+            catch (Exception e)
+            {
+                unmade = e;
+                throw;
+            }
         });
         try { await WholeCards.Play(card); }
-        catch (Exception e) { return (removed, e); }
-        return (removed, null);
+        catch (Exception e) { failure = e; }
+        // A card that could not be made without the line shows nothing: no game was played.
+        if (unmade is not null) throw new InvalidOperationException($"{card} could not be made without the line.", unmade);
+        return (removed, failure);
     }
 
     private static async Task PartnerIsNotReadFromTheDefinition()
@@ -201,7 +258,12 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     }
 
     private static SpellDef Emptied(SpellDef spell) =>
-        new(spell.Targets, new EffectDef.Sequence(Seq<EffectDef>.Empty));
+        new(spell.Targets, new NothingHappens());
+
+    private sealed record NothingHappens : EffectDef
+    {
+        internal override ValueTask Resolve(EffectContext context) => default;
+    }
 
     // Every definition of the card with one ability fewer, or with a spell that does nothing.
     private static IEnumerable<Func<CardDefinition, CardDefinition>> OneFewer(string card)

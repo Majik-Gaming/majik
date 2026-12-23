@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -228,6 +229,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
                 Grammar.Engine.ReadLine<ActivatedAbilityDef>(line, card, out _));
         }
     }
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
 
     [Theory]
     [MemberData(nameof(Cards))]

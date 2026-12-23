@@ -63,7 +63,7 @@ public sealed class StaticBonusLinesInAGameTests
             .Select(k => k.ToLowerInvariant()).Distinct())
             await GrantedKeywordDoes.Check(name, groups, keyword);
         if (groups.Count > 0) SourceInItsGroup.Check(name, groups);
-    }, IsOfAGroup, containedFaults: true);
+    }, containedFaults: true);
 
     private static bool IsOfAGroup(FoundLine line) =>
         StaticBonusFamily.Parse(line.Parameters) is { } parts && (parts.IsGroup || parts.Group is not null);

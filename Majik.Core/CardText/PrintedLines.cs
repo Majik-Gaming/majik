@@ -21,6 +21,12 @@ public static class PrintedLines
         ],
     };
 
+    /// <summary>CR 721.2c: whether the text prints station. A station card has power and toughness only as the creature its
+    /// symbol makes it, so none is read from its card data.</summary>
+    internal static bool IsStation(string? oracleText) =>
+        oracleText is not null && oracleText.Contains("Station", StringComparison.Ordinal)
+        && oracleText.Split('\n').Any(static line => LineSplitter.WithoutReminderText(line) == "Station");
+
     /// <summary>Line 0, then the lines of the card's rules text (a multi-faced card whose row has none: those of each face
     /// in turn, each named by its face).</summary>
     public static IReadOnlyList<PrintedLine> Of(CardEntity card)

@@ -38,9 +38,21 @@ public sealed class PredefinedTokenLinesInAGameTests
     {
         var games = new PredefinedTokenLinesInAGameTests();
         foreach (var line in lines)
-            await (Claims().Single(l => l.Card == name && l.Line == line.Line).IsRole
-                ? games.ACardWhoseLineCreatesARole_AttachesItToTheCreatureTheLineNames(name, line.Line)
-                : games.ACardWhoseWholeLineCreatesThem_CreatesThem(name, line.Line));
+        {
+            var claim = Claims().Single(l => l.Card == name && l.Line == line.Line);
+            if (claim.IsRole)
+            {
+                await games.ACardWhoseLineCreatesARole_AttachesItToTheCreatureTheLineNames(name, line.Line);
+                await games.ACardWhoseLineCreatesARole_CreatesNoneWithNoCreatureToAttachItTo(name, line.Line);
+                continue;
+            }
+
+            await games.ACardWhoseWholeLineCreatesThem_CreatesThem(name, line.Line);
+            if (!claim.IsSpell) await games.APermanentWhoseLineCreatesThem_CreatesThemWhenItDies_OnlyIfItSaysSo(name, line.Line);
+            if (!claim.OnCombatDamage) continue;
+            await games.ACreatureWhoseLineCreatesThem_CreatesThemWhenItDealsCombatDamageToAPlayer(name, line.Line);
+            await games.ACreatureWhoseLineCreatesThem_CreatesNoneWhenItsDamageIsDealtToACreature(name, line.Line);
+        }
     });
 
     /// <param name="When">"" for a spell's instruction, else the trigger:

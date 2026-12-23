@@ -72,7 +72,8 @@ def outcome(status, pct, limit_min):
 # then fails). A job cancelled by a newer push or by hand has neither.
 JOB_LIMIT_NOTE = re.compile(r"^The job has exceeded the maximum execution time\b")
 GUARDS_LIMIT_NOTE = re.compile(r"^guards-[\w-]+ exceeded the build and test deadline\b")
-TEST_FAILURE = re.compile(r"\bFailed:\s*[1-9]\d*|\bFailed [\w.+]+(?:\([^\n]*\))? \[|\[FAIL\]|Test Run Aborted")
+TEST_FAILURE = re.compile(r"\bFailed:\s*[1-9]\d*|\bFailed [\w.+]+(?:\([^\n]*\))? \[|\[FAIL\]|Test Run Aborted"
+                          r"|Z +(FAIL[: ]|not ok [0-9]|✖ )|Z FAILED \(|Z ci-job-summary: (UNFINISHED-RUN|never finished:)")
 
 
 def leg_verdicts(jobs, annotations_of, log_of):
@@ -190,6 +191,10 @@ def self_test():
     notes = {1: [hosted], 2: ["The run was canceled by @someone."], 7: [guards],
              8: [guards.replace("guards-core", "guards-other")], 10: [hosted]}
     logs = {8: "Failed!  - Failed:     1, Passed: 10\n", 10: "2026-12-15T09:00:00.000Z   Failed Engine.Tests.Activates [3 s]"}
+    if not all(TEST_FAILURE.search("2026-12-15T09:00:00.000Z " + line) for line in
+               ("  FAIL  a script suite check", "not ok 2 - a node test", "ci-job-summary: UNFINISHED-RUN stopped")) \
+            or TEST_FAILURE.search("2026-12-15T09:00:00.000Z   ok    says FAIL in passing"):
+        return ["a failure line of a script suite or an unfinished run is read wrongly"]
     def annotations_of(job_id):
         return notes.get(job_id, [])
 

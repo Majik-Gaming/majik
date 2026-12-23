@@ -1,0 +1,21 @@
+Majik.Core/Keywords/Station.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: station ability
+Majik.Core/Keywords/Station.cs	Majik.Core.Api.Tests	class	Families.StationLinesInAGameTests	-	Project 353358839: station ability
+Majik.Core/Keywords/Station.cs	Majik.Core.Tests	class	CardText.Families.StationWriterTests	-	Project 353358839: station ability
+Majik.Core/Definitions/StationDefinitions.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: station ability
+Majik.Core/Definitions/StationDefinitions.cs	Majik.Core.Api.Tests	class	Families.StationLinesInAGameTests	-	Project 353358839: station ability
+Majik.Core/Definitions/StationDefinitions.cs	Majik.Core.Tests	class	CardText.Families.StationWriterTests	-	Project 353358839: station ability
+Majik.Core/Definitions/Quantities/TappedCreaturePower.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: station ability
+Majik.Core/Definitions/Quantities/TappedCreaturePower.cs	Majik.Core.Api.Tests	class	Families.StationLinesInAGameTests	-	Project 353358839: station ability
+Majik.Core/Definitions/Quantities/TappedCreaturePower.cs	Majik.Core.Tests	class	CardText.Families.StationWriterTests	-	Project 353358839: station ability
+Majik.Core/CardText/Families/StationFamily.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: station ability
+Majik.Core/CardText/Families/StationFamily.cs	Majik.Core.Api.Tests	class	Families.StationLinesInAGameTests	-	Project 353358839: station ability
+Majik.Core/CardText/Families/StationFamily.cs	Majik.Core.Tests	class	CardText.Families.StationWriterTests	-	Project 353358839: station ability
+Majik.Core/Costs/TapUntappedPermanentsCost.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: station ability
+Majik.Core/Costs/TapUntappedPermanentsCost.cs	Majik.Core.Api.Tests	class	Families.StationLinesInAGameTests	-	Project 353358839: station ability
+Majik.Core/Costs/TapUntappedPermanentsCost.cs	Majik.Core.Tests	class	CardText.Families.StationWriterTests	-	Project 353358839: station ability
+Majik.Core/Costs/ITapChoiceCost.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: paid objects of a tap cost
+Majik.Core/Costs/PaidObjectCost.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: paid objects of a tap cost
+Majik.Core/Costs/ObjectCostSelection.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: paid objects of a tap cost
+Majik.Core/Payments/Payment.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: paid objects of a tap cost
+Majik.Core/Definitions/Frames/ActivatedAbilityDef.cs	Majik.Core.Api.Tests	class	StationInAGameTests	-	Project 353358839: paid objects of a tap cost
+Majik.Core/Definitions/Quantities/TappedCreaturePower.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Project 353358839: a new definition record

@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -26,6 +27,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("group-removal")]
 public sealed class GroupRemovalLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new GroupRemovalLinesInAGameTests().EveryGroupRemovalLine_TakesExactlyThePrintedGroup_FromEverySeat(name));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("group-removal");
