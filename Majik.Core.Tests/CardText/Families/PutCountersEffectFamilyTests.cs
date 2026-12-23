@@ -79,7 +79,7 @@ public sealed class PutCountersEffectFamilyTests
     [InlineData("put a +1/+1 counter on it", Referent.None)]
     [InlineData("put a +1/+1 counter on target creature each", Referent.Source)]
     [InlineData("put a +1/+1 counter on this creature and target creature each", Referent.Source)]
-    [InlineData("put a -1/-1 counter on it", Referent.Source)]
+    [InlineData("put a -1/-1 counter on it", Referent.TriggeringPermanent)]
     [InlineData("put six +1/+1 counters on it", Referent.Source)]
     [InlineData("put two +1/+1 counter on it", Referent.Source)]
     [InlineData("put a +1/+1 counter on it and draw a card", Referent.Source)]

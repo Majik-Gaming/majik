@@ -189,13 +189,17 @@ public sealed class StaticGrantLinesInAGameTests
     internal static void Expect(Permanent creature, StaticGrantFamily.Parts parts, bool has, string because)
     {
         var (power, toughness) = has ? parts.Change ?? (0, 0) : (0, 0);
-        // A +1/+1 counter the granted trigger put there stays after the grant ends (CR 122.1a).
-        var counters = creature.Counters.Count(CounterType.PlusOnePlusOne);
+        // A counter the granted trigger put there stays after the grant ends (CR 122.1a).
+        var counters = Net(creature);
         StaticBonusProof.Stats(creature).Should().Be((1 + power + counters, 1 + toughness + counters), because);
         StaticBonusProof.Keywords(creature).Should().Equal(
             has ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [], because);
         creature.Abilities.OfType<ITriggeredAbility>().Should().HaveCount(has ? 1 : 0, because);
     }
+
+    // +1/+1 counters less -1/-1 counters (CR 122.1a).
+    private static int Net(Permanent creature) =>
+        creature.Counters.Count(CounterType.PlusOnePlusOne) - creature.Counters.Count(CounterType.MinusOneMinusOne);
 
     /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
     internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible, int Pumped);
@@ -210,7 +214,7 @@ public sealed class StaticGrantLinesInAGameTests
         var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
             : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
             : Says("Saproling creature token") ? "Saproling" : "";
-        return new(Says("draw a card") && token != "Clue" ? 1 : 0, Says("+1/+1 counter") ? 1 : 0,
+        return new(Says("draw a card") && token != "Clue" ? 1 : 0, Says("+1/+1 counter") ? 1 : Says("-1/-1 counter") ? -1 : 0,
             (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
             Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0);
     }
@@ -220,7 +224,7 @@ public sealed class StaticGrantLinesInAGameTests
     {
         var (you, foe) = (table.You, table.Foe);
         var library = you.Zones.Library.Count;
-        var (hand, life, counters) = (you.Zones.Hand.Count, you.LifeTotal, bearer.Counters.Count(CounterType.PlusOnePlusOne));
+        var (hand, life, counters) = (you.Zones.Hand.Count, you.LifeTotal, Net(bearer));
         var power = bearer.GetEffectivePower();
         var tokens = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).ToHashSet();
         var other = quote.Contains("another target attacking creature", StringComparison.Ordinal)
@@ -259,7 +263,7 @@ public sealed class StaticGrantLinesInAGameTests
         var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !tokens.Contains(p))
             .Select(p => p.Name.Replace(" Token", "", StringComparison.Ordinal).Split(' ')[^1]).ToArray();
         var drawn = you.Zones.Hand.Count - hand;
-        var grown = bearer.Counters.Count(CounterType.PlusOnePlusOne) - counters;
+        var grown = Net(bearer) - counters;
         var pumped = bearer.Zone == ZoneType.Battlefield ? bearer.GetEffectivePower() - power - grown : 0;
         return new(drawn, grown, you.LifeTotal - life,
             library - you.Zones.Library.Count - drawn, string.Join(',', made),
