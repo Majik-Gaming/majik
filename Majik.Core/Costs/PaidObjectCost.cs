@@ -34,8 +34,17 @@ public sealed record PaidObjectView(
     }
 }
 
-internal interface IObjectSelectionCost
+/// <summary>A cost that records the objects it paid with, for the instructions that read them (CR 608.2h).</summary>
+internal interface IRecordsPaidObjects
+{
+    ObjectCostAction PaidAction { get; }
+    ImmutableArray<PaidObject> PaidObjects { get; }
+}
+
+internal interface IObjectSelectionCost : IRecordsPaidObjects
 {
     ObjectCostSelection Selection { get; }
-    ImmutableArray<PaidObject> PaidObjects { get; }
+    new ImmutableArray<PaidObject> PaidObjects { get; }
+    ObjectCostAction IRecordsPaidObjects.PaidAction => Selection.Action;
+    ImmutableArray<PaidObject> IRecordsPaidObjects.PaidObjects => PaidObjects;
 }
