@@ -24,6 +24,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// with the result written out by hand and not derived from the printed words. Then the cases that need a board of their own.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[WholeCards.OwnCardRows("results written by hand at two and four seats: whose hand, what may not be chosen, and a stolen source")]
 public sealed class ReturnToHandCardsInAGameTests
 {
     // Alice's side; the last seat owns the Corpse she controls. The two seats between them have the last line.
