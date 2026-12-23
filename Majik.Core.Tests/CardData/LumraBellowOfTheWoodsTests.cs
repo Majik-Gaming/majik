@@ -162,7 +162,7 @@ public class LumraBellowOfTheWoodsTests
             _alice.Zones.Library.AddCard(c);
         }
 
-        LumraBellowOfTheWoodsFactory.ResolveEtb(lumra, _alice);
+        LumraBellowOfTheWoodsFactory.ResolveEtb(_alice);
 
         // Mill four — four spells now in the graveyard, three left in library.
         _alice.Zones.Graveyard.GetCards().Should().HaveCount(4);
@@ -192,7 +192,7 @@ public class LumraBellowOfTheWoodsTests
         _alice.Zones.Library.AddCard(island);
         _alice.Zones.Library.AddCard(filler2);
 
-        LumraBellowOfTheWoodsFactory.ResolveEtb(lumra, _alice);
+        LumraBellowOfTheWoodsFactory.ResolveEtb(_alice);
 
         // Both lands are back on the battlefield, tapped; the two spells stay
         // in the graveyard.
@@ -227,7 +227,7 @@ public class LumraBellowOfTheWoodsTests
         _alice.Zones.Graveyard.AddCard(corpse);
         corpse.SetZone(ZoneType.Graveyard);
 
-        LumraBellowOfTheWoodsFactory.ResolveEtb(lumra, _alice);
+        LumraBellowOfTheWoodsFactory.ResolveEtb(_alice);
 
         _alice.Zones.Battlefield.GetCards().Should().Contain(swamp);
         swamp.IsTapped.Should().BeTrue();

@@ -155,7 +155,7 @@ public static class KonaRescueBeastieFactory
         if (card.Zone == ZoneType.Battlefield && !card.IsTapped) return;
 
         // CR 603.3a (#4225): the resolving ability's controller when there is one.
-        var controller = (Player?)ctx.Controller ?? card.Controller ?? owner;
+        var controller = ctx.You(card);
 
         // Candidate set: every permanent card (CR 110.4a) in the controller's
         // hand. Instants / sorceries are not permanent cards.

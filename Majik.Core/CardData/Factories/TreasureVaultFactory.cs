@@ -125,7 +125,7 @@ public static class TreasureVaultFactory
             $"{CardName}: create X Treasure tokens ({{X}}{{X}}, {{T}}, Sacrifice)",
             async rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 var x = rc.ChosenX ?? 0;
 
                 // Sacrifice payment (CR 701.16) — move Treasure Vault to its

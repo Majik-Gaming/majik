@@ -139,7 +139,7 @@ public static class HugsGrislyGuardianFactory
         var etbEffect = Effect.WithContext(
             $"{CardName}: exile top X library cards; play them until end of your next turn",
             rc => ResolveEtb(
-                card, rc.ChosenX ?? 0, owner, ResolvingGame.EventBus(rc, null)));
+                rc.ChosenX ?? 0, rc.You(card), ResolvingGame.EventBus(rc, null)));
 
         var etbTrigger = new TriggeredAbility(
             source: card,
@@ -153,10 +153,8 @@ public static class HugsGrislyGuardianFactory
         triggers?.RegisterTriggeredAbility(etbTrigger);
     }
 
-    private static void ResolveEtb(Permanent card, int x, Player owner, IEventBus? eventBus)
+    private static void ResolveEtb(int x, Player controller, IEventBus? eventBus)
     {
-        var controller = card.Controller ?? owner;
-
         // X = the value paid for {X} in Hugs's own mana cost, carried by
         // its entry (CR 107.3m). 0 when not cast → exile nothing.
         if (x <= 0) return;

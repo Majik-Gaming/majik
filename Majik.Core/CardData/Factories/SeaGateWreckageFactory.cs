@@ -96,11 +96,11 @@ public static class SeaGateWreckageFactory
         // does not yet expose a generic CanActivate hook (same posture
         // as Magmatic Channeler's delirium-style gate).
         // ----------------------------------------------------------------
-        var drawEffect = new Effect(
+        var drawEffect = Effect.WithContext(
             $"{CardName}: draw a card",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 Fx.DrawCards(controller, 1);
             });
 

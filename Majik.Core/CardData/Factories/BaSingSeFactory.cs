@@ -109,7 +109,7 @@ public static class BaSingSeFactory
             $"{CardName}: Earthbend {EarthbendAmount} (animate target land you control)",
             rc =>
             {
-                var you = abilitySource.Controller ?? owner;
+                var you = rc.You(abilitySource);
                 var chosen = FirstChosen(ability);
                 if (chosen is not Permanent target) return;
                 // CR 608.2b — resolve-time legality recheck.

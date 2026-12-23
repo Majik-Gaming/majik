@@ -102,7 +102,7 @@ public static class CadaverImpFactory
 
         var etbEffect = Effect.WithContext(
             $"{CardName}: return target creature card from your graveyard to your hand",
-            rc => ResolveReturnCreatureToHand(abilitySource, owner, etb, ResolvingGame.Zones(rc, zoneService)));
+            rc => ResolveReturnCreatureToHand(rc.You(abilitySource), etb, ResolvingGame.Zones(rc, zoneService)));
 
         etb = new TriggeredAbility(
             source: card,
@@ -134,15 +134,12 @@ public static class CadaverImpFactory
     /// direct zone mutation.
     /// </summary>
     private static void ResolveReturnCreatureToHand(
-        Permanent imp,
-        Player owner,
+        Player controller,
         TriggeredAbility? etb,
         ZoneService? zoneService)
     {
         // CR 110.2 — "your graveyard" is the controller's graveyard at
         // resolution (handles control-change edge cases).
-        var controller = imp.Controller ?? owner;
-
         ICard? picked = null;
 
         // 1) Honour the agent-set target if present (production path).

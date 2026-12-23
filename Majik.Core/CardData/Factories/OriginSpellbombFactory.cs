@@ -131,7 +131,7 @@ public static class OriginSpellbombFactory
             {
                 // Sacrifice payment stub: move spellbomb Battlefield → Graveyard.
                 await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
-                CreateMyrToken(abilitySource, owner, ResolvingGame.Zones(rc, zones));
+                CreateMyrToken(rc.You(abilitySource), ResolvingGame.Zones(rc, zones));
             });
 
         var tokenAbility = new ActivatedAbility(
@@ -194,10 +194,8 @@ public static class OriginSpellbombFactory
     /// additively for the artifact-creature multi-type (same multi-type stamp
     /// as <see cref="ServoSchematicFactory"/>'s Servo).
     /// </summary>
-    private static void CreateMyrToken(Permanent source, Player owner, ZoneService? zones)
+    private static void CreateMyrToken(Player controller, ZoneService? zones)
     {
-        var controller = source.Controller ?? owner;
-
         var spec = new TokenFactory.TokenSpec(
             Name: MyrTokenName,
             Power: MyrPower,

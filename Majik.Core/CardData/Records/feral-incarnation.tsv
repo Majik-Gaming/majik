@@ -1,0 +1,5 @@
+card	line	proved by	text
+Feral Incarnation	hash	fb399b9cd46de9d6	
+Feral Incarnation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{G} Sorcery
+Feral Incarnation	1	family:convoke(convoke)	Convoke
+Feral Incarnation	2	family:fixed-creature-token-spell(Create three 3/3 green Beast creature tokens.)	Create three 3/3 green Beast creature tokens.

@@ -148,7 +148,7 @@ public static class WishclawTalismanFactory
 
                 var newController = opponentChooser();
                 if (newController == null) return;
-                if (ReferenceEquals(newController, abilitySource.Controller)) return;
+                if (ReferenceEquals(newController, rc.You(abilitySource))) return;
 
                 // CR 613.1b — the layer 2 control-changing effect.
                 effectsInPlay.Register(ControlEffects.Gain(abilitySource, newController));

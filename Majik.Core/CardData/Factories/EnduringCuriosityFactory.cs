@@ -130,9 +130,9 @@ public static class EnduringCuriosityFactory
             }),
             effects: new IEffect[]
             {
-                Fx.Inline(
+                Effect.WithContext(
                     $"{CardName}: a creature you control hit a player — draw {DrawCount}",
-                    () => { Fx.DrawCards(abilitySource.Controller ?? owner, DrawCount); }),
+                    rc => Fx.DrawCards(rc.You(abilitySource), DrawCount)),
             },
             activeZones: new[] { ZoneType.Battlefield });
         card.AddAbility(drawTrigger);

@@ -233,7 +233,7 @@ public static class SanctumOfUginFactory
         if (ownerOfSelf == null) return;
         if (self.Zone != ZoneType.Battlefield) return;
 
-        var holder = self.Controller ?? ownerOfSelf;
+        var holder = rc.You(self);
         await Majik.Core.Primitives.Fx.SacrificeAsync(self, rc).ConfigureAwait(false);
     }
 }

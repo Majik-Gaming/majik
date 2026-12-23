@@ -146,7 +146,7 @@ public static class TectonicEdgeFactory
                 // opponent has four lands, so the destroy half is skipped (the
                 // cost was paid; the body is a no-op — Magmatic Channeler
                 // posture).
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 if (!OpponentControlsFourOrMoreLands(controller, ctx.Game?.AllPlayers))
                 {
                     return;

@@ -184,8 +184,7 @@ public static class ColossalSkyturtleFactory
                 // is the channel-controller's, read from the live source off
                 // ResolutionContext.Source (the bearer after a RebindTo;
                 // otherwise this Skyturtle), never the captured card.
-                var controller = (ctx.Source as Permanent)?.Controller
-                    ?? card.Controller ?? owner;
+                var controller = ctx.You(card);
 
                 // 1) Honour the agent-set target if present (production path).
                 ICard? picked = null;

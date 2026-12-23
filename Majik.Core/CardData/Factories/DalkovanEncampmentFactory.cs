@@ -145,7 +145,7 @@ public static class DalkovanEncampmentFactory
         // ----------------------------------------------------------------
         var activateEffect = Effect.WithContext(
             $"{CardName}: install this-turn attack trigger → 2 red Warrior tokens per attack",
-            rc => InstallAttackTrigger(abilitySource, owner, ResolvingGame.Triggers(rc, triggers)));
+            rc => InstallAttackTrigger(abilitySource, rc.You(abilitySource), ResolvingGame.Triggers(rc, triggers)));
 
         land.AddAbility(new ActivatedAbility(
             source: land,
@@ -167,12 +167,10 @@ public static class DalkovanEncampmentFactory
     /// </summary>
     private static void InstallAttackTrigger(
         Permanent land,
-        Player owner,
+        Player controller,
         TriggerManager? triggers)
     {
         if (triggers == null) return;
-
-        var controller = land.Controller ?? owner;
 
         // The per-attack token effect: fires each time one of the
         // controller's creatures attacks while this trigger is live.

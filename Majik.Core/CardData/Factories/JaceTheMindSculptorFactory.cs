@@ -171,7 +171,7 @@ public static class JaceTheMindSculptorFactory
                     // bottom hop through the registered ZoneService so a
                     // CardMovedEvent publishes (the movement-provenance fix);
                     // raw-zone fallback when no service is registered.
-                    LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null), source.Controller ?? owner, target, "Jace, the Mind Sculptor");
+                    LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null), rc.You(source), target, "Jace, the Mind Sculptor");
                     BottomHop(target, top);
                     return default;
                 }),
@@ -184,9 +184,9 @@ public static class JaceTheMindSculptorFactory
         // activation gate) + CR 121 (draw) + CR 701.20 (hand → library
         // top). Printed-order resolution (CR 608.2c) — draw first, then
         // return.
-        jace.AddAbility(new LoyaltyAbility(jace, 0, () =>
+        jace.AddAbility(new LoyaltyAbility(jace, 0, ctx =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
             // 1. Draw three (CR 121). DrawCards is idempotent on empty
             //    library (stamps the loss condition, halts the loop).
             Fx.DrawCards(controller, ZeroDrawCount);

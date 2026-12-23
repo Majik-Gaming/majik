@@ -125,7 +125,7 @@ public static class ThespiansStageFactory
                 var effectsInPlay = ResolvingGame.Effects(rc, effects);
                 if (copyAbility == null) return;
 
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // No service wired — shape-only path (NamedCardFactory.Create).
                 if (effectsInPlay == null) return;

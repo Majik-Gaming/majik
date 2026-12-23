@@ -172,7 +172,7 @@ public static class SqueeDubiousMonarchFactory
                     Subtypes: new[] { CardSubtype.Goblin },
                     Keywords: null,
                     Colors: new[] { Majik.Core.ValueObjects.ManaColor.Red });
-                await EntersAttacking.CreateTokensAsync(ctx, abilitySource.Controller ?? owner, spec)
+                await EntersAttacking.CreateTokensAsync(ctx, ctx.You(abilitySource), spec)
                     .ConfigureAwait(false);
             });
 

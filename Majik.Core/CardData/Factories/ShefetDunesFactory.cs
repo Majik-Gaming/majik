@@ -148,7 +148,7 @@ public static class ShefetDunesFactory
             async rc =>
             {
                 var effectsInPlay = ResolvingGame.Effects(rc, effects);
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // Snapshot the creatures BEFORE the sacrifice so ordering is
                 // irrelevant (the sac'd land is never a creature, so it's not
@@ -195,7 +195,7 @@ public static class ShefetDunesFactory
     private static async ValueTask SacrificeSelfAsync(Permanent land, Player owner, ResolutionContext rc)
     {
         if (land.Zone != ZoneType.Battlefield) return;
-        var holder = land.Controller ?? owner;
+        var holder = rc.You(land);
         await Majik.Core.Primitives.Fx.SacrificeAsync(land, rc).ConfigureAwait(false);
     }
 }

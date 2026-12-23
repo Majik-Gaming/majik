@@ -102,7 +102,7 @@ public static class WitchsOvenFactory
             $"{CardName}: create 1 or 2 Food tokens (toughness ≥{BigCreatureToughnessThreshold} → 2)",
             rc =>
             {
-                var controller = rc.Controller ?? abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 // CR 111.10 — Food token. Always create one; conditionally
                 // create a second when the sacrificed creature's printed
                 // toughness was 4 or greater.

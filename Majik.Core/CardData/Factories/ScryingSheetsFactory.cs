@@ -103,7 +103,7 @@ public static class ScryingSheetsFactory
         // ----------------------------------------------------------------
         var lookAndRevealEffect = Effect.WithContext(
             $"{CardName}: look at top card; if snow, may reveal + put into hand",
-            rc => LookAndReveal(abilitySource.Controller ?? owner, ResolvingGame.EventBus(rc, null)));
+            rc => LookAndReveal(rc.You(abilitySource), ResolvingGame.EventBus(rc, null)));
 
         land.AddAbility(new ActivatedAbility(
             source: land,

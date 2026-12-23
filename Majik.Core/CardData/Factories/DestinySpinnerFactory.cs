@@ -145,7 +145,7 @@ public static class DestinySpinnerFactory
                 var candidates = targetLandResolver?.Invoke();
                 if (candidates == null) return;
 
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 using var change = Majik.Core.Primitives.Fx.ChangeTogether(continuousEffectsInPlay);
                 foreach (var land in candidates)

@@ -143,7 +143,7 @@ public static class AftermathAnalystFactory
             $"{CardName}: return all land cards from your graveyard to the battlefield tapped",
             ctx =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 ReturnAllLands(controller);
                 return ValueTask.CompletedTask;
             });

@@ -1767,7 +1767,7 @@ public static class OracleActivatedAbilityBinder
                 // CR 109.5 / 400.7 — "you" = the ability's controller. Read the
                 // BEARER's controller AT RESOLUTION (the re-homed scope), never
                 // the exiled imprinted card's controller.
-                var you = bearer.Controller ?? controller;
+                var you = rc.You(bearer);
 
                 // Snapshot the affected creatures first (CR 608.2) so any
                 // same-step zone moves don't disturb the enumeration. When a live
@@ -2220,7 +2220,7 @@ public static class OracleActivatedAbilityBinder
                 // CR 109.5 / 400.7 — "opponent" is relative to the ability's
                 // controller. Read the BEARER's controller AT RESOLUTION (the
                 // re-homed scope), never the exiled imprinted card's controller.
-                var you = rc.Controller ?? bearer.Controller ?? controller;
+                var you = rc.Controller ?? rc.You(bearer);
                 if (you == null || rc.Game == null) return ValueTask.CompletedTask;
 
                 // The opponent set is resolved LIVE off the game (CR 109.5 — a

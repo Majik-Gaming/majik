@@ -264,11 +264,11 @@ public static class BirgiGodOfStorytellingFactory
             costs: new ICost[] { new DiscardACardCost() },
             effects: new IEffect[]
             {
-                new Effect(
+                Effect.WithContext(
                     $"{BackName}: exile top two, you may play those cards this turn",
-                    () =>
+                    rc =>
                     {
-                        var controller = harnfel.Controller ?? owner;
+                        var controller = rc.You(harnfel);
                         var grants = new List<Action>(CardsExiled);
                         for (var i = 0; i < CardsExiled; i++)
                         {

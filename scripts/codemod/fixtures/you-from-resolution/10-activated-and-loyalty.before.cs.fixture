@@ -1,0 +1,32 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+
+namespace Fixture;
+
+public static class Factory
+{
+    // The card under a second name, as the factories write it: both names are the ability's source.
+    public static ActivatedAbility Activated(Creature card, Player owner)
+    {
+        Card abilitySource = card;
+        var effect = new Effect("drain", () => (abilitySource.Controller ?? owner).LoseLife(1));
+        return new ActivatedAbility(source: card, controller: owner, effects: new IEffect[] { effect });
+    }
+
+    // A loyalty ability takes its body, or its effects, in third place.
+    public static LoyaltyAbility Body(Creature card, Player owner) =>
+        new LoyaltyAbility(card, 1, () => (card.Controller ?? owner).LoseLife(1));
+
+    public static LoyaltyAbility Effects(Creature card, Player owner) =>
+        new LoyaltyAbility(card, -2, new IEffect[] { new Effect("two", ctx => { (card.Controller ?? owner).LoseLife(1); return ValueTask.CompletedTask; }) });
+
+    // A second name that is given another card later is not the source.
+    public static ActivatedAbility Reassigned(Creature card, Creature other, Player owner)
+    {
+        Card subject = card;
+        subject = other;
+        var effect = new Effect("drain", () => (subject.Controller ?? owner).LoseLife(1));
+        return new ActivatedAbility(source: card, controller: owner, effects: new IEffect[] { effect });
+    }
+}

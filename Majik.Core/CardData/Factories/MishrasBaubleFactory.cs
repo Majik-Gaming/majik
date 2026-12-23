@@ -107,8 +107,8 @@ public static class MishrasBaubleFactory
                 // told through a viewer-scoped CardRevealedEvent (#4391). An
                 // empty library publishes nothing.
                 // ----------------------------------------------------------
-                LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null),
-                    abilitySource.Controller ?? owner, owner, "Mishra's Bauble");
+                var you = rc.You(abilitySource); // CR 109.5, 113.8
+                LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null), you, you, "Mishra's Bauble");
 
                 // ----------------------------------------------------------
                 // Sacrifice payment is currently a no-op stub in
@@ -151,16 +151,16 @@ public static class MishrasBaubleFactory
                 // ability was set up — is what we go with here.
                 var activatedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
                 DelayedTriggeredAbility? delayed = null;
-                var drawEffect = new Effect(
+                var drawEffect = Effect.WithContext(
                     "Mishra's Bauble: draw a card (delayed upkeep)",
-                    () =>
+                    drawing =>
                     {
-                        Fx.DrawCards(owner, 1);
+                        Fx.DrawCards(drawing.YouOf(you), 1); // CR 603.7d
                     });
 
                 delayed = new DelayedTriggeredAbility(
                     source: abilitySource,
-                    controller: owner,
+                    controller: you,
                     about: About.NoObject,
                     condition: new EventTriggerCondition<StepStartedEvent>(
                         (e, _) => e.StepType == StepStateType.Upkeep

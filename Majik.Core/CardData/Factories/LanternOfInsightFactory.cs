@@ -114,7 +114,7 @@ public static class LanternOfInsightFactory
             $"{CardName}: target player shuffles + sac self",
             async rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 await SacrificeSelfAsync(abilitySource, owner, controller, ResolvingGame.EventBus(rc, null), rc).ConfigureAwait(false);
 
                 Player targetPlayer = controller;

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scatter the Seeds	hash	848b2f393380fcff	
+Scatter the Seeds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Instant
+Scatter the Seeds	1	family:convoke(convoke)	Convoke
+Scatter the Seeds	2	family:fixed-creature-token-spell(Create three 1/1 green Saproling creature tokens.)	Create three 1/1 green Saproling creature tokens.

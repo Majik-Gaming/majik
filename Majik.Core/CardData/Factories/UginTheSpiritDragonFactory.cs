@@ -183,7 +183,7 @@ public static class UginTheSpiritDragonFactory
                 {
                     // 1. Life — CR 119.3. The controller is the planeswalker's
                     // controller at resolution time.
-                    var controller = rc.Controller ?? source.Controller ?? owner;
+                    var controller = rc.You(source);
                     Fx.GainLife(controller, UltimateLifeGain);
 
                     // 2. Return up to 7 permanent cards from controller's

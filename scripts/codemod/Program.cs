@@ -77,7 +77,8 @@ try
     }, registry);
     ReportWriter.Write(Console.Out, report, diff);
     if (report.Errors.Count > 0) return 1;
-    return check && report.Rewritten > 0 ? 1 : 0;
+    var strict = registry.First(r => r.Name == rewrite).SkipsFailCheck;
+    return check && (report.Rewritten > 0 || strict && report.Skipped > 0) ? 1 : 0;
 }
 catch (UsageException e)
 {

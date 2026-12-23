@@ -138,7 +138,7 @@ public static class VivienChampionOfTheWildsFactory
                 // a structural keyword-marker grant when no service is wired
                 // (pure card-shape tests) — the markers persist, matching the
                 // pre-duration posture.
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 if (continuousEffectsInPlay != null)
                 {
                     if (creature.ActiveEffects == null) creature.ActiveEffects = continuousEffectsInPlay;
@@ -162,7 +162,7 @@ public static class VivienChampionOfTheWildsFactory
         //    (CR 606 + CR 701.15 + CR 601.3e) ----------------------------------
         vivien.AddAbility(new LoyaltyAbility(vivien, Minus2Loyalty, async rc =>
         {
-            var controller = abilitySource.Controller ?? owner;
+            var controller = rc.You(abilitySource);
             var picked = await RevealAndChoose.RevealTopAndChooseAsync(
                 rc,
                 caster: controller,

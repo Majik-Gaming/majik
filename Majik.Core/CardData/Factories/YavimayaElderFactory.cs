@@ -149,7 +149,7 @@ public static class YavimayaElderFactory
             async rc =>
             {
                 await SacrificeSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
-                Fx.DrawCards(owner, 1);
+                Fx.DrawCards(rc.You(abilitySource), 1); // CR 109.5, 113.8
             });
 
         var drawAbility = new ActivatedAbility(
@@ -180,7 +180,7 @@ public static class YavimayaElderFactory
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
         if (card.Zone != ZoneType.Battlefield) return;
-        var controller = card.Controller ?? owner;
+        var controller = rc.You(card);
         await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }
 

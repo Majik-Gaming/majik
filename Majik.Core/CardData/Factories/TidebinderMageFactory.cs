@@ -113,7 +113,7 @@ public static class TidebinderMageFactory
 
         var etbEffect = Effect.WithContext(
             "Tidebinder Mage — tap target red/green opponent creature; it doesn't untap while you control this",
-            rc => ResolveEtbTrigger(abilitySource, etbTrigger, ResolvingGame.EventBus(rc, null)));
+            rc => ResolveEtbTrigger(abilitySource, etbTrigger, rc));
 
         etbTrigger = new TriggeredAbility(
             source: card,
@@ -138,7 +138,7 @@ public static class TidebinderMageFactory
 
     // --- ETB body (CR 608.2b / 701.20 / 502.1 / 611.2b) -------------------
 
-    private static void ResolveEtbTrigger(Permanent source, TriggeredAbility? etbTrigger, IEventBus? eventBus)
+    private static void ResolveEtbTrigger(Permanent source, TriggeredAbility? etbTrigger, ResolutionContext rc)
     {
         if (etbTrigger == null) return;
 
@@ -154,7 +154,7 @@ public static class TidebinderMageFactory
         if (!IsRedOrGreen(target)) return;
 
         // CR 701.20 / 701.26a — tap the target creature (no-op if already tapped).
-        Majik.Core.Primitives.Fx.Tap(target, source.Controller);
+        Majik.Core.Primitives.Fx.Tap(target, rc.You(source));
 
         // CR 502.1 — "doesn't untap during its controller's untap step".
         // CR 611.2b — duration is "for as long as you control this creature",
@@ -163,7 +163,7 @@ public static class TidebinderMageFactory
         var skipToken = new object();
         UntapStepRestrictions.MarkPermanentDoesNotUntap(skipToken, target);
 
-        ScheduleSourceLeavesCleanup(source, skipToken, eventBus);
+        ScheduleSourceLeavesCleanup(source, skipToken, ResolvingGame.EventBus(rc, null));
     }
 
     private static void ScheduleSourceLeavesCleanup(Permanent source, object skipToken, IEventBus? eventBus)

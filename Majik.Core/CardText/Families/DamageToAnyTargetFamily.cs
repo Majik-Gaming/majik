@@ -1,42 +1,48 @@
 using System.Globalization;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText;
 
 /// <summary>
-/// "[name] deals N damage to any target." as the one line of an instant or sorcery (CR 120, 115.4). The parameter is N.
+/// "[name] deals N damage to any target." as a spell paragraph of a one-face instant or sorcery (CR 115.4, 120.3), read by
+/// <see cref="SpellLineFamily"/>. The parameter is N.
 /// </summary>
-public sealed class DamageToAnyTargetFamily() : WholeLineFamily("damage-to-any-target", "CR 120.3", "CR 115.4"), IAbilitySourceWriter
+public sealed class DamageToAnyTargetFamily() : SpellLineFamily("damage-to-any-target", "CR 120.3", "CR 115.4")
 {
     private const string Target = "any target";
 
-    protected override LineReading? ReadLine(string text, CardEntity? card) =>
-        card is not null && text.EndsWith(" damage to any target.", StringComparison.Ordinal)
-        && LineText.IsInstantOrSorcery(card)
-        && FixedDamagePhrase.Read(Normalised(text, card), Target) is { Source: OwnName } phrase
-            ? new LineReading(Name, phrase.Amount)
+    private protected override bool Candidate(string paragraph) =>
+        paragraph.Contains(" damage to any target.", StringComparison.Ordinal);
+
+    // The citation was written from the line with the card's name as the mark.
+    private protected override string Words(string paragraph, CardEntity face) => Normalised(paragraph[..^1], face);
+
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+        FixedDamagePhrase.Read(words.Text + ".", Target) is { Source: OwnName } phrase
+        && int.TryParse(phrase.Amount, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
+        && amount > 0 && phrase.Amount == DefinitionLiterals.Number(amount)
+            ? new EffectDef.DealDamage(new Affected.Target(grammar.DeclareTarget(TargetSpec.AnyTarget())),
+                new QuantityDef.Fixed(amount))
             : null;
 
-    protected override string? PrintLine(LineReading reading) =>
-        FixedDamagePhrase.IsDigits(reading.Parameters) ? FixedDamagePhrase.Print(OwnName, reading.Parameters, Target) : null;
+    private protected override bool Accepts(SpellDef spell) =>
+        spell.Effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed { Value: > 0 } amount }
+        && spell == new SpellDef(Seq.Of(TargetSpec.AnyTarget()), new EffectDef.DealDamage(new Affected.Target(0), amount));
 
-    public override SpellDef? DefineSpell(LineReading reading) =>
-        reading.Family == Name && reading.Self is null && reading.Rest is null
-        && int.TryParse(reading.Parameters, NumberStyles.None, CultureInfo.InvariantCulture, out var amount)
-        && reading.Parameters == DefinitionLiterals.Number(amount)
-            ? SpellFor(amount)
-            : null;
+    private protected override string PartitionOfFrame(SpellDef spell) => "";
 
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
-        spell.Effect is EffectDef.DealDamage { Amount: QuantityDef.Fixed amount } && spell == SpellFor(amount.Value)
-            ? AbilitySourceCall.Needing("Spell(static targets => targets.Target(TargetSpec.AnyTarget()),\n"
-                + $"            new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed({DefinitionLiterals.Number(amount.Value)})))",
-                "Majik.Core.Targeting")
-            : null;
+    private static string AmountIn(SpellDef spell) =>
+        DefinitionLiterals.Number(((QuantityDef.Fixed)((EffectDef.DealDamage)spell.Effect).Amount).Value);
 
-    private static SpellDef? SpellFor(int amount) => amount > 0
-        ? new(Seq.Of(TargetSpec.AnyTarget()), new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(amount)))
-        : null;
+    private protected override string Parameters(string partition, SpellDef spell, string words) => AmountIn(spell);
+
+    private protected override string? Instruction(LineReading reading) =>
+        FixedDamagePhrase.IsDigits(reading.Parameters)
+            ? FixedDamagePhrase.Print(OwnName, reading.Parameters, Target)[..^1] : null;
+
+    private protected override string? Render(SpellDef spell, string self) =>
+        FixedDamagePhrase.Print(OwnName, AmountIn(spell), Target)[..^1];
 }

@@ -130,9 +130,9 @@ public static class LegionLoyalistFactory
         var condition = new EventTriggerCondition<AttackersDeclaredEvent>(
             (e, _) => IsBattalionMatch(e, card, owner));
 
-        var effect = new Effect(
+        var effect = Effect.WithContext(
             $"{CardName}: creatures you control gain first strike and trample and can't be blocked by creature tokens until end of turn (CR 508.1f)",
-            () => ApplyBattalion(card, owner));
+            rc => ApplyBattalion(rc.You(card)));
 
         return new TriggeredAbility(
             source: card,
@@ -177,10 +177,8 @@ public static class LegionLoyalistFactory
     /// creature tokens" restriction (CR 509.1b). Creatures without a live
     /// <see cref="ContinuousEffectsService"/> no-op cleanly.
     /// </summary>
-    private static void ApplyBattalion(Permanent card, Player owner)
+    private static void ApplyBattalion(Player controller)
     {
-        var controller = card.Controller ?? owner;
-
         // Snapshot to a list before applying (CR 608.2 — current game state)
         // so any same-step side effects don't disturb the enumeration.
         var creatures = controller.Zones.Battlefield.GetCards()

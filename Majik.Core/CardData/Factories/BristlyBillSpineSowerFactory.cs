@@ -179,11 +179,11 @@ public static class BristlyBillSpineSowerFactory
     /// </summary>
     private static void AttachDoubleCountersAbility(Permanent card, Player owner)
     {
-        var doubleEffect = new Effect(
+        var doubleEffect = Effect.WithContext(
             $"{CardName}: double the +1/+1 counters on each creature you control",
-            () =>
+            rc =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = rc.You(card);
 
                 // Snapshot first (CR 608.2 — resolve against the live
                 // battlefield, but read counts before mutating so additions

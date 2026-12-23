@@ -108,11 +108,11 @@ public static class FountainportFactory
         // rail (CR 111.8 / 701.16). Resolution draws one card through
         // Fx.DrawCards so DrawCardIntent replacements participate.
         // ----------------------------------------------------------------
-        var drawEffect = new Effect(
+        var drawEffect = Effect.WithContext(
             $"{CardName}: draw a card",
-            () =>
+            resolution =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = resolution.You(abilitySource);
                 Fx.DrawCards(controller, 1);
             });
 
@@ -133,7 +133,7 @@ public static class FountainportFactory
         // ----------------------------------------------------------------
         var fishEffect = Effect.WithContext(
             $"{CardName}: create a 1/1 blue Fish creature token",
-            rc => CreateFishToken(abilitySource.Controller ?? owner, ResolvingGame.Zones(rc, zoneService)));
+            rc => CreateFishToken(rc.You(abilitySource), ResolvingGame.Zones(rc, zoneService)));
 
         land.AddAbility(new ActivatedAbility(
             source: land,
@@ -151,7 +151,7 @@ public static class FountainportFactory
         // ----------------------------------------------------------------
         var treasureEffect = Effect.WithContext(
             $"{CardName}: create a Treasure token",
-            ctx => TokenFactory.CreateTreasure(abilitySource.Controller ?? owner, ResolvingGame.Zones(ctx, zoneService)));
+            ctx => TokenFactory.CreateTreasure(ctx.You(abilitySource), ResolvingGame.Zones(ctx, zoneService)));
 
         land.AddAbility(new ActivatedAbility(
             source: land,

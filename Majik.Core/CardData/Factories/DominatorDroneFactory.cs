@@ -158,9 +158,9 @@ public static class DominatorDroneFactory
         // (printed / Devoid-aware) rather than GetEffectiveColors() — see the
         // class xmldoc gap note re: Layer-5 colour changers.
         // ----------------------------------------------------------------
-        bool ControlsAnotherColorlessCreature()
+        bool ControlsAnotherColorlessCreature(TriggeredAbility fired)
         {
-            var controller = abilitySource.Controller ?? owner;
+            var controller = fired.Controller; // CR 603.4
             return controller.Zones.Battlefield.GetCards().Any(c =>
                 !ReferenceEquals(c, abilitySource)                          // "another"
                 && c.HasType(CardType.Creature)                    // colorless CREATURE
@@ -191,7 +191,7 @@ public static class DominatorDroneFactory
             controller: owner,
             condition: Triggers.OnEnterBattlefieldSelf(card),
             effects: new IEffect[] { drainEffect },
-            interveningIf: ControlsAnotherColorlessCreature,
+            interveningIfFor: ControlsAnotherColorlessCreature,
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(etbTrigger);
