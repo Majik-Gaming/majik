@@ -207,6 +207,21 @@ internal static partial class TriggeredLineGames
         }
     }
 
+    // The ability offers exactly the permanents the words name (CR 603.3d). One that offers fewer or more fails here, and not
+    // as an answer the engine refuses.
+    private static void Aim(TestGame game, TriggeredWords words, Player you, Permanent[]? targets, Func<Permanent?> source)
+    {
+        if (targets is null) return;
+        game.Script(you).OtherTargets = request =>
+        {
+            var named = game.Players.SelectMany(player => player.Zones.Battlefield.GetCards()).OfType<Permanent>()
+                .Where(p => Picks(TargetNoun(words.Subject).Filter, p, source(), you, []));
+            request.LegalCandidates.ToHashSet(ReferenceEqualityComparer.Instance).SetEquals(named).Should().BeTrue(
+                $"'{request.Description}' offers what '{words.Subject}' names");
+            return targets;
+        };
+    }
+
     /// <summary>
     /// A trigger on an entry: first the source's own entry when provided, then each permanent of
     /// <see cref="Candidates"/> enters and the ability is looked at around its resolution; a permanent the words do not name
@@ -219,7 +234,7 @@ internal static partial class TriggeredLineGames
         if (enter is not null)
         {
             var chosen = Chosen(words, board, null, you);
-            if (chosen is not null) game.Script(you).QueueTargets(chosen);
+            Aim(game, words, you, chosen, () => source);
             source = enter();
             Attach(source, words, board);
             if (entry is { Another: true, OrSelf: false })
@@ -230,6 +245,8 @@ internal static partial class TriggeredLineGames
             {
                 if (sourceLeaves) Leave(game, source);
                 var before = Look(game, words, source, you, chosen, [], board, entrant: source);
+                // CR 603.5: the question waits for the resolution.
+                if (words.Optional && game.Services.Triggers.PendingCount > 0) game.Script(you).QueueYesNo(true);
                 await game.ResolveAsync();
                 Compare(game, you, words, before, Capture(game, words));
                 if (sourceLeaves) return;
@@ -251,7 +268,7 @@ internal static partial class TriggeredLineGames
             if (candidate.Fires)
             {
                 targets = Chosen(words, board, bearer, you);
-                if (targets is not null) game.Script(you).QueueTargets(targets);
+                Aim(game, words, you, targets, () => bearer);
             }
 
             var entrant = candidate.Enter(game, player);

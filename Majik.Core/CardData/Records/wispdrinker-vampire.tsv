@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wispdrinker Vampire	hash	f61c05f4b785db12	
+Wispdrinker Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Creature — Vampire Rogue 2/4
+Wispdrinker Vampire	1	family:combat-keyword(flying)	Flying
+Wispdrinker Vampire	2	family:triggered(watched-event;Whenever another creature you control with power 2 or less enters^ each opponent loses 1 life and you gain 1 life.)	Whenever another creature you control with power 2 or less enters, each opponent loses 1 life and you gain 1 life.
+Wispdrinker Vampire	3	family:pump-activation(group;{5}{W}{B}: Creatures you control with power 2 or less gain deathtouch and lifelink until end of turn.)	{5}{W}{B}: Creatures you control with power 2 or less gain deathtouch and lifelink until end of turn.

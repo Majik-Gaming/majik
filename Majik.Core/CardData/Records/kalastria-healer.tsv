@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kalastria Healer	hash	e7043cfa64b81583	
+Kalastria Healer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Cleric Ally 1/2
+Kalastria Healer	1	family:triggered(watched-event;Rally — Whenever ~ or another Ally you control enters^ each opponent loses 1 life and you gain 1 life.)	Rally — Whenever this creature or another Ally you control enters, each opponent loses 1 life and you gain 1 life.

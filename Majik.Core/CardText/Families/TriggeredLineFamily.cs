@@ -384,7 +384,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     public TriggeredLineFamily() : base(FamilyName, "CR 603.1", "CR 603.2", "CR 603.3", "CR 603.3a", "CR 603.3d", "CR 603.4", "CR 603.5", "CR 608.2b")
     {
-        var partitions = Proved.Concat(TriggeredLinePartition.All.Select(partition => partition.Id)).ToArray();
+        var partitions = Proved.Concat(TriggeredLinePartition.All.SelectMany(partition => partition.Citations)).ToArray();
         if (partitions.Distinct(StringComparer.Ordinal).Count() != partitions.Length)
             throw new InvalidOperationException("A discovered trigger partition duplicates a built-in partition.");
         Info = Info with
@@ -522,7 +522,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal static (string Name, bool CreatureOnly)? ProofOf(TriggeredAbilityDef frame)
     {
         if (TriggeredLinePartition.OwnerOf(frame) is { } owner)
-            return owner.Accepts(frame) ? (owner.Id, owner.RequiresCreature) : null;
+            return owner.Accepts(frame) ? (owner.CitationOf(frame), owner.RequiresCreature) : null;
         if (frame.Effect is EffectDef.Modal || !ProvedBefore(frame)) return null;
         return (PartitionOf(frame), frame.When is TriggerDef.AttacksSelf { While: not null } || IsFixedSelfCreatureToken(frame));
     }
