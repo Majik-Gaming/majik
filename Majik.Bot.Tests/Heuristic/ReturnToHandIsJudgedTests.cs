@@ -94,4 +94,36 @@ public sealed class ReturnToHandIsJudgedTests
 
         Worth(game, seal).Should().BeTrue();
     }
+
+    /// <summary>A free ability is not activated again while its return waits on the stack, or the bot would never pass.</summary>
+    [Theory]
+    [InlineData("Blinking Spirit", 0)]
+    [InlineData("Darting Merfolk", 6)]
+    public async Task ASelfReturnThatWaits_IsNotActivatedAgain(string name, int islands)
+    {
+        using var game = new TestGame();
+        var source = Put(game, game.Alice, name);
+        for (var i = 0; i < islands; i++) Put(game, game.Alice, "Island");
+        await Shock(game, source);
+        var ability = source.Abilities.OfType<ActivatedAbility>().Single();
+
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+
+        Proposed(game, source).Should().BeEmpty();
+        Worth(game, source).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task AReturnOfItsOwnThatWaits_IsNotDoubledByAnother()
+    {
+        using var game = new TestGame();
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+        var first = Put(game, game.Alice, "Seal of Removal");
+        var second = Put(game, game.Alice, "Seal of Removal");
+        await Shock(game, bears);
+
+        (await game.ActivateAsync(game.Alice, first.Abilities.OfType<ActivatedAbility>().Single(), bears)).Should().BeTrue();
+
+        Worth(game, second).Should().BeFalse("the first already saves it");
+    }
 }

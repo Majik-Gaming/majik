@@ -39,18 +39,46 @@ public static class ReturnToHandActivationPolicy
         return candidates > 0 && saved == candidates;
     }
 
-    // An opposing spell or ability that targets it, or an opposing spell whose group would take it off the battlefield.
+    // An opposing spell or ability that targets it, or an opposing spell whose group would take it off the battlefield. One that
+    // resolves after the bot's own waiting return of the same permanent finds it gone (CR 400.7, 608.1), so a free activation is
+    // made once and not again before it resolves.
     private static bool Threatened(GameContext ctx, Player self, Permanent permanent)
     {
-        foreach (var waiting in ctx.Stack.GetAll())
+        var stack = ctx.Stack.GetAll();
+        for (var i = stack.Count - 1; i >= 0; i--)
         {
-            if (ReferenceEquals(waiting.Controller, self)) continue;
+            var waiting = stack[i];
+            if (ReferenceEquals(waiting.Controller, self))
+            {
+                if (Returns(ctx, waiting, permanent)) return false;
+                continue;
+            }
             foreach (var target in OntoTheStack.TargetsOf(waiting))
                 if (ReferenceEquals(target, permanent)) return true;
-            if (waiting is Spells.Spell spell
-                && ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.Effect?.Removes is { } group
+            if (waiting is Spells.Spell spell && EffectOf(ctx, spell)?.Removes is { } group
                 && group.Includes(permanent, spell.Controller)) return true;
         }
         return false;
     }
+
+    // Whether the bot's own waiting object returns the permanent to hand.
+    private static bool Returns(GameContext ctx, IStackObject waiting, Permanent permanent)
+    {
+        var effect = waiting switch
+        {
+            ActivatedAbility { Definition: ActivatedAbilityDef frame } => frame.Effect,
+            Spells.Spell spell => EffectOf(ctx, spell),
+            _ => null,
+        };
+        return effect switch
+        {
+            EffectDef.ReturnSelfToOwnersHand => waiting is ActivatedAbility own && ReferenceEquals(own.Source, permanent),
+            EffectDef.ReturnToOwnersHand { Who: Affected.Each group } => group.Includes(permanent, waiting.Controller),
+            EffectDef.ReturnToOwnersHand => OntoTheStack.TargetsOf(waiting).Contains(permanent),
+            _ => false,
+        };
+    }
+
+    private static EffectDef? EffectOf(GameContext ctx, Spells.Spell spell) =>
+        ctx.SpellDefinitions?.Invoke(spell.Card, spell.Controller)?.Effect;
 }

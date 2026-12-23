@@ -4,10 +4,9 @@ namespace Majik.Core.CardText.Families.SpellInstructionRows;
 
 /// <summary>"Return all creatures to their owners' hands.": the group is picked as the spell resolves and returned at once,
 /// each card to its owner (CR 400.3, 608.2c, 611.2c). The sentences are a closed list of the printed ones, since the cards
-/// print "their owners' hands", "their owner's hand" and "its owner's hand" for the one instruction.</summary>
+/// print "their owners' hands" or "their owner's hand" for the one instruction.</summary>
 internal sealed class ReturnGroupSpellRow : SpellInstructionRow
 {
-    // The group's words and the ending each card prints.
     // The twelve printed sentences: the group and whether the card prints the singular owner.
     private static readonly IReadOnlyList<(string Words, Affected.Each Group)> List = [.. new (string Group, bool Singular)[]
     {
