@@ -81,6 +81,10 @@ internal static class CounterWords
 
     internal static CounterWord? Of(CounterType counter) => ByCounter.GetValueOrDefault(counter);
 
+    /// <summary>The article a counter word is printed with. It follows the sound: "an hour counter", "a unity counter".</summary>
+    internal static string Article(string word) =>
+        word is "hour" or "hourglass" || (word != "unity" && word[0] is 'a' or 'e' or 'i' or 'o' or 'u') ? "an" : "a";
+
     // A marker's printed word is its counter's name in lower case.
     private static CounterWord Marker(CounterType counter) =>
         new(counter.Name.ToLowerInvariant(), counter, CounterWordKind.Marker);

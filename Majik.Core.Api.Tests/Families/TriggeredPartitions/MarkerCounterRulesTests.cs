@@ -209,6 +209,38 @@ public sealed class MarkerCounterRulesTests
         source.Counters.Count(CounterType.Charge).Should().Be(5);
     }
 
+    // CR 303.4, 109.5, 611.3a: the enchanted creature has the ability, so it is weakened in its own controller's upkeep, not in
+    // the upkeep of the Aura's controller, and it keeps the counter when the Aura leaves.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ConsumingFervorWeakensTheCreatureInItsOwnControllersUpkeep(int seats)
+    {
+        const string fervor = "Consuming Fervor";
+        CardPlayability.RefusedIn([fervor], EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, seats == 4 ? seat : null, dave: seats == 4 ? seat : null, playersGame: true);
+        var host = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.SetTurn(game.Alice, StepStateType.PreCombatMain);
+        var aura = (Permanent)game.Place(game.Alice, fervor, ZoneType.Hand);
+        game.AddMana(game.Alice, "R");
+        (await game.CastAsync(game.Alice, aura, host)).Should().BeTrue();
+        await game.ResolveAsync();
+        aura.Zone.Should().Be(ZoneType.Battlefield);
+        (host.GetEffectivePower(), host.GetEffectiveToughness()).Should().Be((5, 5));
+
+        await Upkeep(game, game.Alice, 2);
+        host.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0, "it is not Bob's upkeep");
+        await Upkeep(game, game.Bob, 3);
+        host.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(1);
+        aura.Counters.Count(CounterType.MinusOneMinusOne).Should().Be(0);
+        (host.GetEffectivePower(), host.GetEffectiveToughness()).Should().Be((4, 4));
+
+        game.Leave(aura, ZoneType.Graveyard);
+        game.CheckStateBasedActions();
+        (host.GetEffectivePower(), host.GetEffectiveToughness()).Should().Be((1, 1));
+    }
+
     // CR 603.3: a fork taken with the ability on the stack, and a fork of that fork, resolve as the game does.
     [Fact]
     public async Task AForkAndItsForkResolveTheAbilityAsTheGameDoes()

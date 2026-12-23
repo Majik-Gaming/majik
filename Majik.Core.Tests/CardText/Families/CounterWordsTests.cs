@@ -1,3 +1,4 @@
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -44,12 +45,24 @@ public sealed class CounterWordsTests
         markers.Should().HaveCountGreaterThan(30);
         foreach (var row in markers)
         {
-            var article = row.Word[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an" : "a";
+            var article = CounterWords.Article(row.Word);
             Read($"put {article} {row.Word} counter on this artifact")!.Counter.Should().Be(row.Counter);
             Read($"put two {row.Word} counters on it")!.Counter.Should().Be(row.Counter);
             Read($"put {article} {row.Word} counter on target creature").Should().BeNull(row.Word);
             PutCountersEffectFamily.CounterOf(row.Word).Should().BeNull(row.Word);
         }
+    }
+
+    // The article follows the sound of the word, so it is checked against every card that prints one.
+    [Fact]
+    public void EachWordHasTheArticleThePoolPrintsItWith()
+    {
+        var printed = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, int.MaxValue)
+            .SelectMany(card => Regex.Matches(card.OracleText ?? "", @"\b([Aa]n?) (\S+(?: strike)?) counter\b"))
+            .Select(match => (Article: match.Groups[1].Value.ToLowerInvariant(), Word: match.Groups[2].Value))
+            .Where(found => CounterWords.Of(found.Word) is not null).Distinct().ToArray();
+        printed.Should().Contain([("an", "hour"), ("a", "unity"), ("an", "oil"), ("a", "charge")]);
+        printed.Should().OnlyContain(found => CounterWords.Article(found.Word) == found.Article);
     }
 
     [Fact]

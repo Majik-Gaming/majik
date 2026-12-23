@@ -57,9 +57,9 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne
         || CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
 
-    /// <summary>"a" for one ("an" before a vowel), the word for two to five; null outside them.</summary>
+    /// <summary>The article for one (<see cref="CounterWords.Article"/>), the word for two to five; null outside them.</summary>
     internal static string? Number(int count, string kind) =>
-        count == 1 ? kind[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an" : "a"
+        count == 1 ? CounterWords.Article(kind)
         : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
 
     // Markers are read only for the source and for a cost paid from it; a row in the table admits no target and no whole
