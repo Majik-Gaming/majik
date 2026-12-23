@@ -91,6 +91,9 @@ internal static class EmptySpellRule
                 }
                 return impact;
             }
+            // A bounce is not judged: returning the bot's own threatened permanent saves it (CR 400.7, 608.2b). Which
+            // permanent it takes by choice is still the target policy's.
+            if (effect is EffectDef.ReturnTargetToOwnersHand) return Impact.CouldHelp;
             return effect.DescribeRecipientChange() switch
             {
                 { Who: Affected.Target { JoinedSource: null } target } change =>
