@@ -14,7 +14,7 @@ namespace Majik.Core.CardData.Factories;
 /// A thin wrapper that loads
 /// <c>Majik.Core/CardData/Cards/wary-watchdog.json</c> and lets
 /// <see cref="CardDefinitionFactory"/> build the runtime card — the same posture
-/// as <see cref="SinisterStarfishFactory"/>.
+/// as Sinister Starfish.
 ///
 /// The "enters or dies" wording (CR 603.6e / CR 700.4) is modelled as TWO
 /// declarative triggered abilities that share the same surveil-1 effect:

@@ -1,0 +1,6 @@
+card	line	proved by	text
+S.H.I.E.L.D. Helicarrier	hash	8563cbeca183467f	
+S.H.I.E.L.D. Helicarrier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Vehicle 4/5
+S.H.I.E.L.D. Helicarrier	1	family:combat-keyword(flying)	Flying
+S.H.I.E.L.D. Helicarrier	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 white Soldier creature tokens.)	When this Vehicle enters, create two 1/1 white Soldier creature tokens.
+S.H.I.E.L.D. Helicarrier	3	family:crew(6)	Crew 6

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eager Glyphmage	hash	614133185b842caa	
+Eager Glyphmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Cat Cleric 3/3
+Eager Glyphmage	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white and black Inkling creature token with flying.)	When this creature enters, create a 1/1 white and black Inkling creature token with flying.

@@ -60,6 +60,9 @@ public sealed class StaticGrantFamilyTests
     // No frame applies an ability change to a group its own abilities, power or toughness choose (CR 613.8).
     [InlineData("Creatures you control with flying have " + Draws)]
     [InlineData("Creatures you control with power 4 or greater have " + Draws)]
+    // The grant's games do not check these token shapes.
+    [InlineData("Creatures you control have \"Whenever this creature deals combat damage to a player, create a 1/1 colorless Borg artifact creature token.\"")]
+    [InlineData("Creatures you control have \"When this creature dies, create three 1/1 white Spirit creature tokens with flying.\"")]
     public void ANearMissIsUnread(string line) => Read(line).Parameters.Should().BeNull();
 
     private const string Aura = "Enchantment — Aura";

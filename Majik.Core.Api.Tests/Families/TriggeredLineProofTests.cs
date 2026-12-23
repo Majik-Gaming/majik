@@ -439,10 +439,21 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string OptionalEntersYours = TriggeredLineFamily.OptionalEntersYours;
     private const string OptionalEntersAny = TriggeredLineFamily.OptionalEntersAny;
 
+    private const string UnnamedToken = "#352621588 (Project item): its factory names the token without \"Token\" (CR 111.4).";
+
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
+        ["Bastion of Remembrance"] = UnnamedToken,
+        ["Blade Splicer"] = UnnamedToken,
+        ["Myr Battlesphere"] = UnnamedToken,
+        ["Pia Nalaar"] = UnnamedToken,
+        ["Pia and Kiran Nalaar"] = UnnamedToken,
         ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
+        ["Sandstorm Salvager"] = UnnamedToken,
+        ["Siege-Gang Commander"] = UnnamedToken,
+        ["Tinker's Tote"] = UnnamedToken,
+        ["Worldspine Wurm"] = UnnamedToken,
     };
 
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName);
@@ -744,6 +755,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersAny)]
+    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ControlChange)
             : Proof().Sweep(partition, Variant.ControlChange, Plays, output);
@@ -790,6 +802,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersAny)]
     [InlineData(TriggeredLineFamily.CreatureCastPump)]
+    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
             : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
@@ -835,6 +848,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
+    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.Copy)
             : Proof().Sweep(partition, Variant.Copy, Plays, output);

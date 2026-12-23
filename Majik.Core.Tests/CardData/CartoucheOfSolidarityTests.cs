@@ -152,7 +152,7 @@ public class CartoucheOfSolidarityTests
             "exactly one Warrior token is created when the Aura enters");
 
         var token = tokens.Single();
-        token.Name.Should().Be("Warrior");
+        token.Name.Should().Be("Warrior Token", "CR 111.4");
         token.BasePower.Should().Be(1);
         token.BaseToughness.Should().Be(1);
         token.HasSubtype(CardSubtype.Warrior).Should().BeTrue();

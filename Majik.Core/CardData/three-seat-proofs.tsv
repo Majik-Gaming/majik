@@ -70,6 +70,7 @@ Bristling Backwoods	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesert
 Brutal Cathar // Moonrage Brute	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	Whenever this creature enters or transforms into Brutal Cathar, exile target creature an opponent controls until this creature leaves the battlefield.
 Bump in the Night	1	target opponent	ThreeSeatTargetOpponentTests.BumpInTheNight_TheTargetedOpponentLosesThree	Target opponent loses 3 life.
 Burglar Rat	1	each opponent	ThreeSeatEachOpponentTests.BurglarRat_EachOpponentDiscards	When this creature enters, each opponent discards a card.
+Burning Fields	1	target opponent	ThreeSeatDamageSpellTests.BurningFields_DamagesTheTargetedOpponent	Burning Fields deals 5 damage to target opponent or planeswalker.
 Burning Inquiry	1	each player	-	Each player draws three cards, then discards three cards at random.
 Burrog Befuddler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -1/-0 until end of turn.
 Cast Out	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -165,6 +166,7 @@ Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_I
 Frost Lynx	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
 Geralf's Messenger	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses 2 life.
+Ghoulcaller's Bell	1	each player	LibraryActivationThreeSeatTests.GhoulcallersBell_EachOfTheThreeMillsACard	{T}: Each player mills a card.
 Gibbering Descent	1	each player	ThreeSeatEachPlayerTests.GibberingDescent_AtEachPlayersUpkeep_ThatPlayerLosesOneAndDiscards	At the beginning of each player's upkeep, that player loses 1 life and discards a card.
 Gifts Ungiven	1	target opponent	ThreeSeatTargetOpponentTests.GiftsUngiven_TheTargetedOpponentChoosesTheTwo	Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.
 Gisela, Blade of Goldnight	2	an opponent	ThreeSeatAnOpponentTests.DamageToEitherOpponent_OrToTheirPermanents_IsDoubled	If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.
@@ -182,6 +184,7 @@ Graveyard Trespasser // Graveyard Glutton	5	each opponent	ThreeSeatEachOpponentT
 Gray Merchant of Asphodel	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way.
 Grenzo's Ruffians	2	an opponent	ThreeSeatAnOpponentTests.GrenzosRuffians_HittingEitherOpponent_DealsThatMuchToTheOther	Whenever this creature deals combat damage to an opponent, it deals that much damage to each other opponent.
 Grief	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Grim Bauble	1	an opponent	LibraryActivationThreeSeatTests.GrimBauble_ShrinksOnlyTheThirdSeatsCreature	When this artifact enters, target creature an opponent controls gets -2/-2 until end of turn.
 Grim Physician	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Grist, the Hunger Tide	4	each opponent	ThreeSeatEachOpponentTests.Grist_EachOpponentLosesLifeForYourCreatureCards	−5: Each opponent loses life equal to the number of creature cards in your graveyard.
 Grothama, All-Devouring	2	each player	ThreeSeatEachPlayerTests.Grothama_EachPlayerDrawsByTheirOwnDamage	When Grothama leaves the battlefield, each player draws cards equal to the amount of damage dealt to Grothama this turn by sources they controlled.
@@ -214,7 +217,7 @@ Ifnir Deadlands	3	an opponent	ThreeSeatAnOpponentControlsTests.IfnirDeadlands_Sh
 Imaginary Threats	1	target opponent	-	Creatures target opponent controls attack this turn if able. During that player's next untap step, creatures they control don't untap.
 Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Inferno	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Inferno deals 6 damage to each creature and each player.
-Inferno Jet	1	target opponent	-	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTargetedOpponent	Inferno Jet deals 6 damage to target opponent or planeswalker.
 Intimidation Tactics	1	target opponent	-	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
 Into the Flood Maw	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
 Iridescent Vinelasher	2	target opponent	ThreeSeatTargetOpponentTests.IridescentVinelasher_Landfall_DamagesTheTargetedOpponent	Landfall — Whenever a land you control enters, this creature deals 1 damage to target opponent.
@@ -322,6 +325,7 @@ Scrapshooter	3	an opponent	PermanentGiftThreeSeatTests.TheThirdSeatsArtifactIsAV
 Sea Monster	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Sea of Clouds	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Seal Away	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.
+Searing Flesh	1	target opponent	ThreeSeatDamageSpellTests.SearingFlesh_DamagesTheTargetedOpponent	Searing Flesh deals 7 damage to target opponent or planeswalker.
 Selvala's Stampede	1	each player	SelvalasStampedeThreeSeatTests.EachOfThreePlayersVotesAndTheCasterTakesTheOutcomes	Council's dilemma — Starting with you, each player votes for wild or free. Reveal cards from the top of your library until you reveal a creature card for each wild vote. Put those creature cards onto the battlefield, then shuffle the rest into your library. You may put a permanent card from your hand onto the battlefield for each free vote.
 Septic Rats	2	defending player	ThreeSeatDefendingPlayerTests.SepticRats_GrowAgainstAPoisonedDefender	Whenever this creature attacks, if defending player is poisoned, it gets +1/+1 until end of turn.
 Serpent of the Endless Sea	2	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
@@ -435,6 +439,7 @@ Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargeted
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
 Warleader's Call	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Wheel of Fortune	1	each player	-	Each player discards their hand, then draws seven cards.
+Whetstone	1	each player	LibraryActivationThreeSeatTests.Whetstone_EachOfTheThreeMillsTwo	{3}: Each player mills two cards.
 Whimwader	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a blue permanent.
 Wick, the Whorled Mind	2	each opponent	ThreeSeatEachOpponentTests.Wick_SacrificeASnail_DealsItsPowerToEachOpponent	{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the sacrificed creature's power.
 Wishclaw Talisman	2	an opponent	-	{1}, {T}, Remove a wish counter from this artifact: Search your library for a card, put it into your hand, then shuffle. An opponent gains control of this artifact. Activate only during your turn.

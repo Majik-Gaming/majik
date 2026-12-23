@@ -1,19 +1,20 @@
 using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="SeersLanternFactory"/> (Khans of Tarkir / Dragons of
+/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.SeersLantern"/> (Khans of Tarkir / Dragons of
 /// Tarkir). Artifact. Oracle text (Scryfall-confirmed 2026-06):
 ///   "{T}: Add {C}.
 ///    {2}, {T}: Scry 1. (Look at the top card of your library. You may put
@@ -45,7 +46,7 @@ public class SeersLanternFactoryTests
     [Fact]
     public void SeersLantern_IsArtifact_WithThreeGenericCost()
     {
-        var lantern = SeersLanternFactory.Create(_alice);
+        var lantern = (Artifact)NamedCardFactory.Create("Seer's Lantern", _alice);
 
         lantern.Should().BeOfType<Artifact>();
         lantern.Name.Should().Be("Seer's Lantern");
@@ -65,7 +66,7 @@ public class SeersLanternFactoryTests
     [Fact]
     public void SeersLantern_TapForColorless_ProducesOneColorless_AndTapsSelf()
     {
-        var lantern = SeersLanternFactory.Create(_alice);
+        var lantern = (Artifact)NamedCardFactory.Create("Seer's Lantern", _alice);
 
         var mana = lantern.Abilities.OfType<ManaAbility>().Single();
         mana.CanActivate().Should().BeTrue();
@@ -90,7 +91,7 @@ public class SeersLanternFactoryTests
     [Fact]
     public void SeersLantern_HasScryActivatedAbility_WithTwoGenericAndSelfTapCost()
     {
-        var lantern = SeersLanternFactory.Create(_alice);
+        var lantern = (Artifact)NamedCardFactory.Create("Seer's Lantern", _alice);
 
         lantern.Abilities.OfType<ActivatedAbility>().Should().ContainSingle(
             "{2}, {T}: Scry 1");
@@ -113,36 +114,23 @@ public class SeersLanternFactoryTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void SeersLantern_ScryResolution_PutsTopCardOnBottom_WithNoAgent()
+    public async Task ScryResolution_PutsTheTopCardOnBottom()
     {
-        var alice = new Player("Alice", 20);
-        var top = new Card("Top", ""); top.SetOwner(alice);
-        var second = new Card("Second", ""); second.SetOwner(alice);
-        foreach (var c in new[] { top, second })
-        {
-            alice.Zones.Library.AddCard(c);
-            c.SetZone(ZoneType.Library);
-        }
+        using var game = new TestGame();
+        var lantern = (Artifact)game.Place(game.Alice, "Seer's Lantern");
+        var cards = new[] { "Plains", "Island", "Swamp" }
+            .Select(name => game.Place(game.Alice, name, ZoneType.Library)).ToArray();
+        var library = game.Alice.Zones.Library;
+        var before = library.GetCards().ToArray();
+        var seen = before.Take(1).ToArray();
+        game.Script(game.Alice).QueueScryDecision(new(seen, []));
+        game.Alice.AddManaToPool(ManaCost.Parse("2"));
 
-        var lantern = SeersLanternFactory.Create(alice);
-        alice.Zones.Battlefield.AddCard(lantern);
-        lantern.SetZone(ZoneType.Battlefield);
+        (await game.ActivateAsync(game.Alice, lantern.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility))).Should().BeTrue();
+        lantern.IsTapped.Should().BeTrue("the {T} cost taps the source");
+        await game.ResolveAsync();
 
-        var scry = lantern.Abilities.OfType<ActivatedAbility>().Single();
-
-        // Pay {2} + {T}, then resolve the scry.
-        alice.AddManaToPool(ManaCost.Parse("2"));
-        foreach (var cost in scry.Costs)
-        {
-            cost.Pay(alice);
-        }
-        lantern.IsTapped.Should().BeTrue("the {T} cost taps the lantern");
-        scry.Resolve();
-
-        // No agent registered → fall-back sends the single peeked card (Top) to
-        // the bottom; the previously-second card is now on top. Library size is
-        // unchanged (CR 701.20 — scry never draws).
-        alice.Zones.Library.GetCards().Should().Equal(new[] { second, top });
-        alice.Zones.Graveyard.GetCards().Should().BeEmpty();
+        library.GetCards().Should().Equal(before.Skip(1).Concat(seen));
+        game.Alice.Zones.Graveyard.GetCards().Should().BeEmpty();
     }
 }

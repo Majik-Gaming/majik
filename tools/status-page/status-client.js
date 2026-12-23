@@ -38,6 +38,7 @@ function paginate(count, previous, next, pageSize, labels, render) {
 
 function enhanceDeckExplorer() {
   const emptyRow = $('#deck-empty');
+  if (!emptyRow) return; // no unfinished deck beyond the next ones: there is no table
   const rows = Array.from(document.querySelectorAll('#decks [data-deck]'), row => ({
     row, name: row.querySelector('th').firstChild.textContent.trim(),
     two: Number(row.dataset.atTwo), four: Number(row.dataset.atFour),

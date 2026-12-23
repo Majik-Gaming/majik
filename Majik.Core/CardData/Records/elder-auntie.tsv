@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elder Auntie	hash	d5ac8df3a09b0dd2	
+Elder Auntie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin Warlock 2/2
+Elder Auntie	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 black and red Goblin creature token.)	When this creature enters, create a 1/1 black and red Goblin creature token.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Broadcast Rambler	hash	095c231642985d25	
+Broadcast Rambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Artifact — Vehicle 5/4
+Broadcast Rambler	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this Vehicle enters, create a 1/1 colorless Thopter artifact creature token with flying.
+Broadcast Rambler	2	family:crew(1)	Crew 1

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magitek Armor	hash	fdd1111eee56f721	
+Magitek Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact — Vehicle 4/4
+Magitek Armor	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Hero creature token.)	When this Vehicle enters, create a 1/1 colorless Hero creature token.
+Magitek Armor	2	family:crew(1)	Crew 1

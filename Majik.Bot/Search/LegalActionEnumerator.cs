@@ -109,6 +109,10 @@ internal static class LegalActionEnumerator
                     when ProliferateActivationPolicy.OnlyProliferates(proliferating)
                         && !ProliferateActivationPolicy.WorthActivating(proliferating, self, ctx.AllPlayers):
                     continue;
+                // No mill, and no scry or surveil that costs more than it shows.
+                case PriorityAction.ActivateAbility { Ability: var look }
+                    when !LibraryActivationPolicy.WorthActivating(look, self):
+                    continue;
                 // #4219 — graveyard hate (Relic of Progenitus, Tormod's Crypt)
                 // is held until there is a graveyard threat to answer.
                 case PriorityAction.ActivateAbility { Ability: var hate }

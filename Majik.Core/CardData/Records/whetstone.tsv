@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whetstone	hash	ee3ba3c4a07713e7	
+Whetstone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Whetstone	1	family:simple-activation(each-player-mills;{3}: Each player mills two cards.)	{3}: Each player mills two cards.

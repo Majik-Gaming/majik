@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enlightened Maniac	hash	5079bd98f248568f	
+Enlightened Maniac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human 0/2
+Enlightened Maniac	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 3/2 colorless Eldrazi Horror creature token.)	When this creature enters, create a 3/2 colorless Eldrazi Horror creature token.

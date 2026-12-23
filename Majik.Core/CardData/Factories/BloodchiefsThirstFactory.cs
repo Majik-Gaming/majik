@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   cost) is data-driven: loaded from
 ///   <c>Majik.Core/CardData/Cards/bloodchiefs-thirst.json</c> via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built by
-///   <see cref="CardDefinitionFactory"/> (mirrors <see cref="RoastFactory"/>).
+///   <see cref="CardDefinitionFactory"/> (as other JSON-backed spells).
 ///   The kicker-conditional destroy body is supplied in code via
 ///   <see cref="BuildSpellDefinition"/> because the JSON ability schema does
 ///   not yet model a targeted destroy spell or kicker.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Viscera Seer	hash	3d08830060ba3c09	
-Viscera Seer	0	-	{B} Creature — Vampire Wizard 1/1
-Viscera Seer	1	-	Sacrifice a creature: Scry 1.
+Viscera Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Wizard 1/1
+Viscera Seer	1	family:simple-activation(scry;Sacrifice a creature: Scry 1.)	Sacrifice a creature: Scry 1.

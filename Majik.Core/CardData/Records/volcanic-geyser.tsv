@@ -1,0 +1,4 @@
+card	line	proved by	text
+Volcanic Geyser	hash	e2784f74304a682c	
+Volcanic Geyser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R}{R} Instant
+Volcanic Geyser	1	family:targeted-damage(spell;X;any-target)	Volcanic Geyser deals X damage to any target.

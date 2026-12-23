@@ -131,9 +131,9 @@ public static class DeckCardBuilder
         var print = (shell as Card)?.PrintedDefinition ?? entity?.Print;
         // A definition card has one route. No binder or printed-text overlay runs.
         if (NamedCardFactory.DeclaredDefinitionOf(BuildName(shell)) is { } definition)
-            // A row with no type line holds no printed card (a stand-in repository): the definition is the card.
+            // A row with no card type holds no printed card (a stand-in repository): the definition is the card.
             return Majik.Core.Definitions.DefinitionBuild.Build(
-                entity is { TypeLine.Length: 0 } ? definition : print ?? definition, new CardBuildContext(owner, entity,
+                print is { NamesACardType: true } ? print : definition, new CardBuildContext(owner, entity,
                 services ?? GameBuilder.BuildDetached().Services));
 
         if (print is not null && (print.Layout == Majik.Core.Definitions.Layout.Flip

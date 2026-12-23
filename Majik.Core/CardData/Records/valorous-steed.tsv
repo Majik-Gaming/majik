@@ -1,0 +1,5 @@
+card	line	proved by	text
+Valorous Steed	hash	e4de8a63bf15d231	
+Valorous Steed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Unicorn 3/3
+Valorous Steed	1	family:combat-keyword(vigilance)	Vigilance
+Valorous Steed	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 white Knight creature token with vigilance.)	When this creature enters, create a 2/2 white Knight creature token with vigilance.

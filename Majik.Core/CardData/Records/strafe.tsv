@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strafe	hash	8fcd2ec2d9af3fc4	
+Strafe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Strafe	1	family:targeted-damage(spell;3;nonred-creature)	Strafe deals 3 damage to target nonred creature.

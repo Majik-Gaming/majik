@@ -1,0 +1,5 @@
+card	line	proved by	text
+Searchlight Companion	hash	22fc6f07c4629758	
+Searchlight Companion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Drone 1/1
+Searchlight Companion	1	family:combat-keyword(flying)	Flying
+Searchlight Companion	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Spirit creature token.)	When this creature enters, create a 1/1 colorless Spirit creature token.

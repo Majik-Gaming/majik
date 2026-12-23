@@ -1,0 +1,4 @@
+card	line	proved by	text
+Umbral Collar Zealot	hash	10452a50e42cf3ab	
+Umbral Collar Zealot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric 3/2
+Umbral Collar Zealot	1	family:simple-activation(surveil;Sacrifice another creature or artifact: Surveil 1.)	Sacrifice another creature or artifact: Surveil 1.

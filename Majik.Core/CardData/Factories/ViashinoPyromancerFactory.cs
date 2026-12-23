@@ -43,7 +43,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Player"/> / <see cref="Planeswalker"/> (CR 608.2b), and
 ///   routes through <see cref="Fx.DealDamageAny(object, int)"/> so a
 ///   planeswalker target converts to loyalty removal (CR 306.8) — same
-///   damage shape as <see cref="LavaAxeFactory"/> /
+///   damage shape as Lava Axe /
 ///   <see cref="FanaticalFirebrandFactory"/>.
 ///
 /// ## Deferred (v1 gaps)

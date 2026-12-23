@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rummaging Wizard	hash	28877e3ea0e0656b	
+Rummaging Wizard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Wizard 2/2
+Rummaging Wizard	1	family:simple-activation(surveil;{2}{U}: Surveil 1.)	{2}{U}: Surveil 1.
