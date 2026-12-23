@@ -855,47 +855,45 @@ public sealed class CombatKeywordLinesInAGameTests
         if (attackers.Count > 0)
             g.Script(attacker).QueueAttackers(new CombatPlan(attackers.Select(a => new AttackerDeclaration(a, defender)).ToList()));
         g.Script(defender).QueueBlockers(new BlockPlan(blocks.Select(b => new BlockerDeclaration(b.Blocker, b.Attacker)).ToList()));
-        var bystander = Table.Of(g).Bystanders.SingleOrDefault();
-        var bystanderSeat = bystander is null ? -1 : Array.IndexOf(g.Players.ToArray(), bystander);
-        var bystanderPermanents = bystander?.Zones.Battlefield.GetCards().OfType<Permanent>()
+        var bystanders = Table.Of(g).Bystanders.ToArray();
+        var bystanderSeats = bystanders.Select(seat => Array.IndexOf(g.Players.ToArray(), seat)).ToArray();
+        var bystanderPermanents = bystanders.SelectMany(seat => seat.Zones.Battlefield.GetCards().OfType<Permanent>())
             .Select(p => (Card: p, p.IsTapped)).ToArray();
-        var before = bystander is null ? null : Snapshot.Of(g);
+        var before = bystanders.Length == 0 ? null : Snapshot.Of(g);
 
-        if (bystander is not null)
+        if (bystanders.Length > 0)
         {
             var script = g.Script(attacker);
             // Keep the combat observer out of Parapet Thrasher's separate triggered effect (CR 700.2).
             if (attackers.Any(card => card.Name == "Parapet Thrasher"))
                 script.QueueMode(2); // Exile the top card of the attacker's library.
 
-            // CR 702.116a. Each Myriad instance offers one copy against the observer.
+            // CR 702.116a. Each Myriad instance offers one copy against each observer.
             var myriadOffers = attackers.Sum(card => card.Abilities.OfType<TriggeredAbility>()
                 .Count(trigger => trigger.KeywordName == Myriad.Keyword));
-            for (var i = 0; i < myriadOffers; i++) script.QueueYesNo(false);
+            for (var i = 0; i < myriadOffers * bystanders.Length; i++) script.QueueYesNo(false);
         }
 
         // A scripted seat's refused declaration is a fault (CR 508.1, 509.1).
         using var faults = EngineDiagnostics.Collect();
         await g.RunTurnAsync(attacker);
-        if (bystander is not null)
+        if (bystanders.Length > 0)
         {
             attacks.Should().NotContain(a => !ReferenceEquals(a.DefendingPlayer, defender),
                 "the attackers were declared against the chosen defender (CR 508.1b)");
             blocked.Should().NotContain(b => !ReferenceEquals(b.Blocker.Controller, defender),
                 "the defending seat declares the blocks (CR 509.1a)");
             var expected = before!.Seats.ToArray();
-            var bystanderDamage = damage.Where(d => ReferenceEquals(d.TargetPlayer, bystander)
-                || ReferenceEquals(d.TargetCard?.Controller, bystander));
+            var bystanderDamage = damage.Where(d => bystanders.Any(seat => ReferenceEquals(d.TargetPlayer, seat)
+                || ReferenceEquals(d.TargetCard?.Controller, seat)));
             if (attacks.Any(a => a.Attacker.Name == "Adeline, Resplendent Cathar"))
             {
                 // Adeline's separate attack trigger puts a 1/1 Human into combat against each opponent (CR 508.4).
-                var hit = bystanderDamage.Should().ContainSingle().Which;
-                hit.Source.Name.Should().Be("Human");
-                hit.Source.IsToken.Should().BeTrue();
-                hit.Source.Controller.Should().BeSameAs(attacker);
-                hit.TargetPlayer.Should().BeSameAs(bystander);
-                hit.Amount.Should().Be(1);
-                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - 1 };
+                bystanderDamage.Should().HaveCount(bystanders.Length);
+                bystanderDamage.Select(hit => hit.TargetPlayer).Should().BeEquivalentTo(bystanders);
+                bystanderDamage.Should().OnlyContain(hit => hit.Source.Name == "Human" && hit.Source.IsToken
+                    && hit.Source.Controller == attacker && hit.Amount == 1);
+                foreach (var seat in bystanderSeats) expected[seat] = expected[seat] with { Life = expected[seat].Life - 1 };
             }
             else
             {
@@ -904,16 +902,19 @@ public sealed class CombatKeywordLinesInAGameTests
             // Dragonhawk's separate attack trigger exiles one card (its own power is the only one of 4 or greater),
             // which these games leave there: 2 damage to each opponent at that turn's end step (CR 603.7).
             if (attacks.Any(a => a.Attacker.Name == "Dragonhawk, Fate's Tempest"))
-                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - 2 };
+                foreach (var seat in bystanderSeats) expected[seat] = expected[seat] with { Life = expected[seat].Life - 2 };
             // Poison-Tip Archer's separate trigger: each opponent loses 1 life for each other creature that dies (CR 603.2).
             if (g.Players.Any(p => p.Zones.Battlefield.GetCards().Concat(p.Zones.Graveyard.GetCards()).Any(c => c.Name == "Poison-Tip Archer")))
             {
                 var died = g.Players.SelectMany(p => p.Zones.Graveyard.GetCards())
                     .Count(c => c.Name != "Poison-Tip Archer" && c.HasType(Majik.Core.Cards.Types.CardType.Creature));
-                expected[bystanderSeat] = expected[bystanderSeat] with { Life = expected[bystanderSeat].Life - died };
+                foreach (var seat in bystanderSeats) expected[seat] = expected[seat] with { Life = expected[seat].Life - died };
             }
-            ScenarioKit.Unchanged(new Snapshot(expected), Snapshot.Of(g), bystanderSeat);
-            foreach (var (card, wasTapped) in bystanderPermanents!)
+            // Locthwain Lancer's separate trigger: each opponent loses 1 life when it dies, a nontoken Knight (CR 603.6c).
+            var lancers = g.Players.SelectMany(p => p.Zones.Graveyard.GetCards()).Count(c => c.Name == "Locthwain Lancer");
+            foreach (var seat in bystanderSeats) expected[seat] = expected[seat] with { Life = expected[seat].Life - lancers };
+            foreach (var seat in bystanderSeats) ScenarioKit.Unchanged(new Snapshot(expected), Snapshot.Of(g), seat);
+            foreach (var (card, wasTapped) in bystanderPermanents)
             {
                 card.IsTapped.Should().Be(wasTapped);
                 card.WasDealtDamageThisTurn.Should().BeFalse();
