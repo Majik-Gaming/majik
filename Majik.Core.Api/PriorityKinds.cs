@@ -185,6 +185,19 @@ public static class PriorityKinds
         => kinds.Length == 1 && kinds[0] == typeof(PassPriorityCommand);
 
     /// <summary>
+    /// The window the engine passes for an auto-passing seat (phase stops and Full Control still
+    /// show it): passing is the only command, or the step is the end of combat (CR 511.1), the stack
+    /// is empty and all else offered is mana, with nothing to spend it on.
+    /// </summary>
+    internal static bool IsDeadWindow(GameContext ctx)
+    {
+        var kinds = Build(ctx);
+        return IsPassOnly(kinds)
+            || (ctx.CurrentPhase == StepStateType.EndOfCombat && ctx.Stack.IsEmpty
+                && kinds.All(k => k == typeof(PassPriorityCommand) || k == typeof(ActivateManaAbilityCommand)));
+    }
+
+    /// <summary>
     /// Conservative per-ability narrowing for the <see cref="ActivateAbilityCommand"/>
     /// kind: an activated ability on <paramref name="source"/> is plausibly
     /// usable right now UNLESS it carries a {T} cost (an
