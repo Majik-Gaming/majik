@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fires of Undeath	hash	6f50f3112b6e362c	
+Fires of Undeath	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Fires of Undeath	1	family:damage-to-any-target(2)	Fires of Undeath deals 2 damage to any target.
+Fires of Undeath	2	family:flashback-keyword({5}{B})	Flashback {5}{B}

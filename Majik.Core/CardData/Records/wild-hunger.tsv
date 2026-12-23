@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wild Hunger	hash	2df0a834a2a179b7	
+Wild Hunger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Wild Hunger	1	family:pump-until-end-of-turn(spell-trample;3;1;Trample)	Target creature gets +3/+1 and gains trample until end of turn.
+Wild Hunger	2	family:flashback-keyword({3}{R})	Flashback {3}{R}

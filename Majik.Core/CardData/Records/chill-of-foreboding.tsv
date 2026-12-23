@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chill of Foreboding	hash	03934eb36e46978a	
+Chill of Foreboding	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Chill of Foreboding	1	family:mill(each player;5)	Each player mills five cards.
+Chill of Foreboding	2	family:flashback-keyword({7}{U})	Flashback {7}{U}

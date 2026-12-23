@@ -1,0 +1,5 @@
+card	line	proved by	text
+Howling Gale	hash	f2d2ab26d91fe4af	
+Howling Gale	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Howling Gale	1	family:group-damage(fixed;1;each creature with flying and each player)	Howling Gale deals 1 damage to each creature with flying and each player.
+Howling Gale	2	family:flashback-keyword({1}{G})	Flashback {1}{G}

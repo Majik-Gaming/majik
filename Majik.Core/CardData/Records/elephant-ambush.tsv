@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elephant Ambush	hash	fe7b0ebf1fa7c27d	
+Elephant Ambush	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Instant
+Elephant Ambush	1	family:fixed-creature-token-spell(Create a 3/3 green Elephant creature token.)	Create a 3/3 green Elephant creature token.
+Elephant Ambush	2	family:flashback-keyword({6}{G}{G})	Flashback {6}{G}{G}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Devil's Play	hash	4bffb82e945140ab	
+Devil's Play	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Sorcery
+Devil's Play	1	FlashbackCardsInAGameTests.EveryPrintedClauseWorks	Devil's Play deals X damage to any target.
+Devil's Play	2	family:flashback-keyword({X}{R}{R}{R})	Flashback {X}{R}{R}{R}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Otherworldly Gaze	hash	049bdb04e9598095	
+Otherworldly Gaze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Otherworldly Gaze	1	family:surveil(you;3)	Surveil 3.
+Otherworldly Gaze	2	family:flashback-keyword({1}{U})	Flashback {1}{U}

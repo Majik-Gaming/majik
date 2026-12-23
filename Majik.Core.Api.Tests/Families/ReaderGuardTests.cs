@@ -302,7 +302,7 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             foreach (var oracle in new[]
             {
                 "",
-                $"Station\n7+ | {hit.Text}",
+                StationSection(hit.Text),
                 $"Choose one —\n• {hit.Text}\n• Draw a card.",
                 $"II — {hit.Text}",
                 $"Solved — {hit.Text}",
@@ -336,7 +336,7 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
             {
                 ($"{hit.Text}\nOther creatures you control have “Flying.”", $"{hit.Text}\nOther creatures you control have “{hit.Text}”"),
                 ($"Other creatures you control have “Flying.”\n{hit.Text}", $"Other creatures you control have “{hit.Text}”\n{hit.Text}"),
-                ($"{hit.Text}\nStation\n7+ | Flying", $"{hit.Text}\nStation\n7+ | {hit.Text}"),
+                ($"{hit.Text}\n{StationSection("Flying", hit.Text)}", $"{hit.Text}\n{StationSection(hit.Text)}"),
             })
             {
                 var control = Fresh(hit.Card, controlOracle);
@@ -359,6 +359,11 @@ public sealed class ReaderGuardTests(ITestOutputHelper output)
         static PrintedLine? Owned(CardEntity card, string text) => Majik.Core.CardText.PrintedLines.Of(card)
             .SingleOrDefault(line => LineText.IsUnconditional(line) && line.RecordText == text);
     }
+
+    // A station section holding the line (CR 721). The "Station" line itself is the plain header of one (and then an
+    // ability of its own), so it is put under the header spelled "STATION 7+".
+    private static string StationSection(string line, string? own = null) =>
+        (own ?? line).StartsWith("Station", StringComparison.Ordinal) ? $"STATION 7+ | {line}" : $"Station\n7+ | {line}";
 
     private static CardEntity Fresh(CardEntity source, string? oracle) => new()
     {
