@@ -463,6 +463,11 @@ new Player	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/CoriMountainMonasteryFactoryTests.cs	5
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoriSteelCutterFactoryTests.cs	2
 new Player	CardData/Factories/CoriSteelCutterFactoryTests.cs	1
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CoruscationMageFactoryTests.cs	7
+new EventBus	CardData/Factories/CoruscationMageFactoryTests.cs	7
+new Player	CardData/Factories/CoruscationMageFactoryTests.cs	2
+new Stack	CardData/Factories/CoruscationMageFactoryTests.cs	7
+new TriggerManager	CardData/Factories/CoruscationMageFactoryTests.cs	7
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/CounterfluxFactoryTests.cs	1
 new EventBus	CardData/Factories/CounterfluxFactoryTests.cs	1
 new Player	CardData/Factories/CounterfluxFactoryTests.cs	2

@@ -529,6 +529,8 @@ non-static card lambda	CardData/Factories/CopperlineGorgeFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/CoriMountainMonasteryFactory.cs	2
 non-static card lambda	CardData/Factories/CoriMountainMonasteryFactory.cs	2
 non-static card lambda	CardData/Factories/CorruptedConvictionFactory.cs	2
+ICard.HasType(CardType)	CardData/Factories/CoruscationMageFactory.cs	1
+non-static card lambda	CardData/Factories/CoruscationMageFactory.cs	2
 non-static card lambda	CardData/Factories/CostlyPlunderFactory.cs	2
 non-static card lambda	CardData/Factories/CounselOfTheSoratamiFactory.cs	1
 non-static card lambda	CardData/Factories/CounterbalanceFactory.cs	2
@@ -1441,6 +1443,7 @@ Card.HasSubtype(CardSubtype)	CardData/Factories/KorOutfitterFactory.cs	1
 class test: Creature	CardData/Factories/KorOutfitterFactory.cs	1
 non-static card lambda	CardData/Factories/KorOutfitterFactory.cs	1
 non-static card lambda	CardData/Factories/KorSkyfisherFactory.cs	2
+non-static card lambda	CardData/Factories/KorSpiritdancerFactory.cs	2
 Card.HasSubtype(CardSubtype)	CardData/Factories/KothOfTheHammerFactory.cs	1
 ICard.HasSubtype(CardSubtype)	CardData/Factories/KothOfTheHammerFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/KothOfTheHammerFactory.cs	1

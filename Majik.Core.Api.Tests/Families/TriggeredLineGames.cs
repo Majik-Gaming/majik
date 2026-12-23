@@ -80,7 +80,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^~ deals (?<n>\d+) damage to each opponent$")]
     private static partial Regex Deals();
 
-    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone) tokens?$")]
+    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone|Clue) tokens?$")]
     private static partial Regex Makes();
 
     // CR 608.2c: the parts of a joined sentence, each a draw or life gained or lost.

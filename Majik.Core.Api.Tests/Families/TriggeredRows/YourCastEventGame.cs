@@ -84,13 +84,27 @@ internal static class CastSpells
             ["an Aura, Equipment, or Vehicle"] = (Of("{2}", CardType.Artifact, CardSubtype.Equipment), Relic),
         };
 
+    // Kinds only pool lines name, for the line games. The product's pairs need one of each shape, which Kinds has.
+    private static readonly IReadOnlyDictionary<string, Spell> LineKinds = new Dictionary<string, Spell>(StringComparer.Ordinal)
+    {
+        ["a planeswalker"] = new("{1}{U}{U}", CardType.Planeswalker, [], Pool: "Jace Beleren"),
+        ["a blue permanent"] = Of("{1}{U}", CardType.Creature, CardSubtype.Bear),
+        ["a Druid"] = Of("{1}{G}", CardType.Creature, CardSubtype.Druid),
+        ["a Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Hero),
+        ["a Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
+        ["a Cat, Dog, or Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Cat),
+        ["an Aura or Equipment"] = Of("{2}", CardType.Artifact, CardSubtype.Equipment),
+        ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
+    };
+
     /// <summary>The spells of the head "Whenever you cast [kind] spell".</summary>
     internal static (Spell? Match, Spell? Miss) Of(string head)
     {
         const string prefix = "Whenever you cast ";
         var kind = head[prefix.Length..^" spell".Length];
-        Assert.True(Kinds.TryGetValue(kind, out var spells), "The games have no spells for: " + head);
-        return spells;
+        if (Kinds.TryGetValue(kind, out var spells)) return spells;
+        Assert.True(LineKinds.TryGetValue(kind, out var spell), "The games have no spells for: " + head);
+        return (spell, null);
     }
 
     internal static Card Hold(TestGame game, Player owner, Spell spell)

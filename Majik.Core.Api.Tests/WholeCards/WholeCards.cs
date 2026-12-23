@@ -96,10 +96,16 @@ public static class WholeCards
                 .ToList();
 
             var built = 0;
+            // A caller's own audit still hears of every card: a game it counts may be one of these.
+            var heard = ConstructionAudit.Current?.BuiltForGame;
             using var faults = EngineDiagnostics.Collect();
             try
             {
-                using (ConstructionAudit.Begin(made => built += IsThe(card, made) ? 1 : 0))
+                using (ConstructionAudit.Begin(made =>
+                {
+                    heard?.Invoke(made);
+                    built += IsThe(card, made) ? 1 : 0;
+                }))
                     await game.Play(card, found);
             }
             catch (Exception e) when (e is not OperationCanceledException)
