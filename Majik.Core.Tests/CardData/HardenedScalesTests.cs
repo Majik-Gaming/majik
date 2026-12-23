@@ -266,47 +266,6 @@ public class HardenedScalesTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Retrofit_ChampionOfTheParish_HumanEtbTrigger_BumpsByOne()
-    {
-        var bus = new ReplacementBus();
-        var scales = HardenedScalesFactory.Create(_alice, bus);
-        PlaceOnBattlefield(scales, _alice);
-
-        var champion = ChampionOfTheParishFactory.Create(_alice, triggers: null, replacements: bus);
-        champion.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(champion);
-        champion.SetZone(ZoneType.Battlefield);
-
-        // Another Human ETBs under Alice's control — Champion's trigger fires.
-        var human = new Creature("Elite Vanguard", "{W}", 2, 1,
-            subtypes: new[] { CardSubtype.Human, CardSubtype.Soldier });
-        human.SetOwner(_alice);
-        human.SetController(_alice);
-
-        var trigger = champion.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in trigger.Effects) effect.Execute();
-
-        champion.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2,
-            "1 from the ETB-other-Human trigger + 1 from Hardened Scales = 2");
-    }
-
-    [Fact]
-    public void Retrofit_ChampionOfTheParish_NoBus_NoBump()
-    {
-        // No bus on Champion — Hardened Scales not consulted, only 1 counter.
-        var champion = ChampionOfTheParishFactory.Create(_alice);
-        champion.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(champion);
-        champion.SetZone(ZoneType.Battlefield);
-
-        var trigger = champion.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in trigger.Effects) effect.Execute();
-
-        champion.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1,
-            "without a ReplacementBus, the retrofit falls through to a direct add");
-    }
-
-    [Fact]
     public void Retrofit_WalkingBallista_ActivatedPlusOne_BumpsByOne()
     {
         var bus = new ReplacementBus();

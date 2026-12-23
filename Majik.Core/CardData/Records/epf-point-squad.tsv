@@ -1,0 +1,4 @@
+card	line	proved by	text
+EPF Point Squad	hash	efdbfe9210d3619d	
+EPF Point Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W}{R/W} Creature — Human Soldier 2/1
+EPF Point Squad	1	family:triggered(watched-event;Alliance — Whenever another creature you control enters^ put a +1/+1 counter on ~.)	Alliance — Whenever another creature you control enters, put a +1/+1 counter on this creature.

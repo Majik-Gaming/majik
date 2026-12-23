@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wretched Anurid	hash	44877e0038f167d5	
+Wretched Anurid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Frog Beast 3/3
+Wretched Anurid	1	family:triggered(watched-event;Whenever another creature enters^ you lose 1 life.)	Whenever another creature enters, you lose 1 life.

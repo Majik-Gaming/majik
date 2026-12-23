@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tunneling Geopede	hash	447b56177a09e40f	
+Tunneling Geopede	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Insect 3/2
+Tunneling Geopede	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ ~ deals 1 damage to each opponent.)	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.

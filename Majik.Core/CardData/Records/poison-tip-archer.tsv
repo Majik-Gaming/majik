@@ -1,0 +1,6 @@
+card	line	proved by	text
+Poison-Tip Archer	hash	a6cc94c98374d5c0	
+Poison-Tip Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Creature — Elf Archer 2/3
+Poison-Tip Archer	1	family:combat-keyword(reach)	Reach
+Poison-Tip Archer	2	family:combat-keyword(deathtouch)	Deathtouch
+Poison-Tip Archer	3	family:triggered(watched-event;Whenever another creature dies^ each opponent loses 1 life.)	Whenever another creature dies, each opponent loses 1 life.
