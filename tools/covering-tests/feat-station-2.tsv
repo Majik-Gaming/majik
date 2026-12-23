@@ -3,3 +3,4 @@ Majik.Core/Definitions/Frames/StationSymbolDef.cs	Majik.Core.Api.Tests	class	Sta
 Majik.Core/Effects/ContinuousEffectsService.cs	Majik.Core.Api.Tests	class	StationSymbolsInAGameTests	-	A creature symbol's grants in the type layer
 Majik.Core/Cards/Card.TransformedFace.cs	Majik.Core.Api.Tests	class	StationSymbolsInAGameTests	-	A copy's granted static ability is live
 Majik.Core/Definitions/Frames/StationSymbolDef.cs	Majik.Core.Tests	class	Keywords.StationSymbolGuardTests	-	No card code counts charge counters itself
+Majik.Core/Layers/Legacy/LegacyBoard.cs	Majik.Core.Api.Tests	class	StationSymbolsInAGameTests	-	The layer view starts a creature symbol's abilities in layer 4
