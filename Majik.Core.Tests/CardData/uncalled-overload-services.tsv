@@ -492,7 +492,6 @@ Merchant of Secrets	TriggerManager	Factory:owner/name/args	-	-
 Merfolk Branchwalker	TriggerManager	Factory:owner/name/args	-	-
 Merrow Reejerey	TriggerManager	Factory:effects	-	-
 Metalwork Colossus	ZoneService	Factory:owner/name/args	-	-
-Meteor Golem	TriggerManager	Factory:owner/name/args	-	-
 Midnight Reaper	TriggerManager	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ContinuousEffectsService	Factory:owner/name/args	-	-
 Mimeoplasm, Revered One	ReplacementBus	Factory:owner/name/args	-	-
@@ -599,7 +598,6 @@ Pentad Prism	ReplacementBus	Factory:owner/name/args	-	-
 Phantasmal Bear	TriggerManager	Factory:owner/name/args	-	-
 Phelia, Exuberant Shepherd	TriggerManager	Factory:owner/name/args	EsperBlink	-
 Phoenix Chick	TriggerManager	Factory:owner/name/args	-	-
-Phyrexian Arena	TriggerManager	Factory:owner/name/args	-	-
 Phyrexian Obliterator	TriggerManager	Factory:owner/name/args	-	-
 Pilgrim's Eye	TriggerManager	Factory:owner/name/args	-	-
 Pinnacle Emissary	TriggerManager	Factory:owner/name/args	Affinity	-
@@ -634,7 +632,6 @@ Ranger of Eos	TriggerManager	Factory:owner/name/args	-	-
 Ranger-Captain of Eos	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Rattlechains	ContinuousEffectsService	Factory:owner/name/args	-	handler:CardMovedEvent
 Rattlechains	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
-Ravenous Chupacabra	TriggerManager	Factory:owner/name/args	-	-
 Razorkin Hordecaller	TriggerManager	Factory:owner/name/args	-	-
 Razorkin Hordecaller	ZoneService	Factory:owner/name/args	-	-
 Razzle-Dazzler	ReplacementBus	Factory:owner/name/args	-	handler:TurnStartedEvent
@@ -645,7 +642,6 @@ Reckless Bushwhacker	TriggerManager	Factory:owner/name/args	-	-
 Reckless Lackey	ZoneService	Factory:owner/name/args	-	-
 Reckoner Bankbuster	TriggerManager	Factory:owner/name/args	-	-
 Reckoner Bankbuster	ZoneService	Factory:owner/name/args	-	-
-Reclamation Sage	TriggerManager	Factory:owner/name/args	-	-
 Recruiter of the Guard	TriggerManager	Factory:owner/name/args	-	-
 Reflector Mage	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Reflector Mage	ZoneService	Factory:owner/name/args	AzoriusBlink	-
@@ -697,7 +693,6 @@ Sandstorm Salvager	ZoneService	Factory:owner/name/args	-	-
 Sanguine Bond	TriggerManager	Factory:owner/name/args	-	-
 Sanguine Evangelist	TriggerManager	Factory:owner/name/args	-	-
 Sanguine Evangelist	ZoneService	Factory:owner/name/args	-	-
-Sanguine Syphoner	TriggerManager	Factory:owner/name/args	-	-
 Satyr Wayfinder	TriggerManager	Factory:owner/name/args	Yawg	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-

@@ -648,9 +648,6 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Theory]
-    [InlineData("Whenever this creature attacks, put a +1/+1 counter on it.", "attacks")]
-    [InlineData("At the beginning of your upkeep, put a +1/+1 counter on this creature.", "your-step")]
-    [InlineData("Whenever this creature deals combat damage to an opponent, put a +1/+1 counter on it.", "combat-damage")]
     [InlineData("Whenever this creature deals combat damage to a player, put a +1/+1 counter on target creature.", "combat-damage")]
     public void AnUnprovedCombinationCannotClaimOrRereadALine(string line, string partition)
     {
@@ -662,8 +659,7 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Theory]
-    [InlineData("Whenever this creature attacks, put a +1/+1 counter on it.")]
-    [InlineData("Whenever this creature deals combat damage to an opponent, put a +1/+1 counter on it.")]
+    [InlineData("Whenever this creature deals combat damage to a player, put a +1/+1 counter on target creature.")]
     public void NoWriterWritesASelfCounterFrameNoGameProves(string line) =>
         AbilitySource.Writers.Should().NotContain(writer => writer.Writer.TryWriteAbility(Read(line)!, Creature().Name) != null);
 

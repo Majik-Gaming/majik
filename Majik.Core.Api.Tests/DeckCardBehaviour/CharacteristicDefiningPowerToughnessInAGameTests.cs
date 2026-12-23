@@ -73,6 +73,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Snow Villiers"] = ((4, 3), (3, 3), (3, 3)),
             ["Soulsurge Elemental"] = ((4, 1), (3, 1), (3, 1)),
             ["Spellheart Chimera"] = ((2, 3), (2, 3), (2, 3)),
+            ["Sturmgeist"] = ((0, 0), (1, 1), (0, 0)),
             ["Sylvan Yeti"] = ((0, 4), (1, 4), (0, 4)),
             ["Terravore"] = ((1, 1), (1, 1), (1, 1)),
             ["Adeline, Resplendent Cathar"] = ((4, 4), (3, 4), (3, 4)),

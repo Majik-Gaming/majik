@@ -63,7 +63,6 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, draw X cards.")]
     [InlineData("Whenever this creature attacks, draw a card for each creature you control.")]
     [InlineData("Whenever this creature attacks, draw a card, then discard a card.")]
-    [InlineData("Whenever this creature attacks, draw a card and you gain 1 life.")]
     [InlineData("Whenever this creature attacks, each player draws a card.")]
     [InlineData("Whenever this creature attacks, target player draws a card.")]
     [InlineData("Whenever this creature attacks, you gain 0 life.")]
@@ -75,7 +74,6 @@ public sealed class TriggeredEffectReadersTests
     [InlineData("Whenever this creature attacks, you gain that much life.")]
     [InlineData("Whenever this creature attacks, target player gains 2 life.")]
     [InlineData("Whenever this creature attacks, each opponent gains 2 life.")]
-    [InlineData("Whenever this creature attacks, you gain 2 life and draw a card.")]
     [InlineData("Whenever this creature attacks, you may gain 2 life.")]
     public void AnotherWording_IsRefusedWhole(string line) => Read(line).Should().BeNull();
 
