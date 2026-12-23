@@ -120,13 +120,8 @@ public abstract partial record EffectDef
 
         internal override Cards.BotIntent Intent => Cards.BotIntent.Buff;
 
-        internal override async ValueTask Resolve(EffectContext context)
-        {
-            var you = context.Controller;
-            var zones = ResolvingGame.Zones(context.Resolution, null) ?? you.Game?.Services.Zones;
-            foreach (var card in Who.Resolve(context).OfType<ICard>().Where(card => card.Zone == ZoneType.Graveyard).ToList())
-                await Fx.ReturnFromGraveyardToBattlefieldAsync(card, you, context.Resolution, zones).ConfigureAwait(false);
-        }
+        internal override ValueTask Resolve(EffectContext context) =>
+            Return(context, Who.Resolve(context), new ReturnTo.Battlefield());
     }
 
     /// <summary>"It deals that much damage to each other opponent": the source deals the triggering amount

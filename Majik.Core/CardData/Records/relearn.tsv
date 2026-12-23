@@ -1,0 +1,4 @@
+card	line	proved by	text
+Relearn	hash	be66009ff1ed7bf3	
+Relearn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Sorcery
+Relearn	1	family:graveyard-return-spell(hand;target instant or sorcery card)	Return target instant or sorcery card from your graveyard to your hand.

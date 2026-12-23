@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zombify	hash	ca13cef5f13ca98d	
+Zombify	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Zombify	1	family:graveyard-return-spell(battlefield;target creature card)	Return target creature card from your graveyard to the battlefield.
