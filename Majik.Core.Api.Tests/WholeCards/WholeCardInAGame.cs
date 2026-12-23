@@ -8,6 +8,7 @@ namespace Majik.Core.Api.Tests.WholeCards;
 /// <summary>Every printed line of each card the families ask to be played whole, on the real card in a real game
 /// (CR 113.1; owner: a card is playable only when all of its abilities work).</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("NotAGuard", "plays each card once, in api-tests; WholeCardGuardTests is the guard on which cards are played")]
 public sealed class WholeCardInAGame(ITestOutputHelper output)
 {
     public static TheoryData<string> Cards() => [.. WholeCards.Cards];
