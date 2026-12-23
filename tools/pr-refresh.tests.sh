@@ -703,6 +703,31 @@ run --rerun-flaky 7
 check "a failed guard project before the deadline needs an agent" line "NEEDS-AGENT 7 failed:*bot-server-gate (guards-other)*"
 check "the guard failure is left alone" not_called
 
+# The blame collector lost its event channel and killed a run that had not finished
+# (scripts/ci-test-verdict.py).
+lost_log() {
+    printf '222\tbot-server-gate (guards-api-rest)\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
+    printf '2026-01-01T00:00:00.0Z %s\n' 'ci-test-verdict: LOST-CHANNEL-UNFINISHED 6871 tests ran, then ...' \
+        'Passed!  - Failed:     0, Passed: 6866' 'Test Run Aborted.' "$@" >"$FAKE_GH/log"
+}
+pr OPEN pr-auto MERGEABLE - false -
+limit_run 'Process completed with exit code 1.'
+lost_log
+run --rerun-flaky 7
+check "a run Blame killed blind, with no failed test, is run again" line "RERAN 7 (bot-server-gate (guards-api-rest) (lost event channel)*"
+
+pr OPEN pr-auto MERGEABLE - false -
+limit_run 'Process completed with exit code 1.'
+lost_log 'ci-test-verdict: HANG Cases.B_Second (1 tests ran)'
+run --rerun-flaky 7
+check "a hang beside a lost event channel needs an agent" line "NEEDS-AGENT 7 failed:*bot-server-gate (guards-api-rest)*"
+
+pr OPEN pr-auto MERGEABLE - false -
+limit_run 'Process completed with exit code 1.'
+lost_log 'Failed!  - Failed:     1, Passed:   3'
+run --rerun-flaky 7
+check "a failed test beside a lost event channel needs an agent" line "NEEDS-AGENT 7 failed:*bot-server-gate (guards-api-rest)*"
+
 pr OPEN pr-auto MERGEABLE - false -
 limit_run 'error CS1002: ; expected'
 printf '222\tbot-server-gate (tests)\tfailure\n333\tbuild-test\tfailure\n' >"$FAKE_GH/jobs"
