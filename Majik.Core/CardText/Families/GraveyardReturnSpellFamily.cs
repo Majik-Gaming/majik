@@ -1,4 +1,3 @@
-using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -6,12 +5,12 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// "Return target creature card from your graveyard to your hand.", "Return up to two target creature cards from your
-/// graveyard to the battlefield." as the one paragraph instruction of a one-face instant or sorcery (CR 113.3a, 115.1a,
-/// 601.2c, 608.2b). The parameters are the destination ("hand", "battlefield", "battlefield-tapped") and the target words
-/// without "from your graveyard", each comma written as " &amp;". The definition is a <see cref="SpellDef"/> of one target
-/// slot and the <see cref="EffectDef.ReturnFromGraveyard"/> the effect reader gives.
+/// graveyard to the battlefield." as a spell paragraph of a one-face instant or sorcery (CR 113.3a, 115.1a, 601.2c,
+/// 608.2b), read by <see cref="SpellLineFamily"/>. The parameters are the destination ("hand", "battlefield",
+/// "battlefield-tapped") and the target words without "from your graveyard", each comma written as " &amp;". The definition
+/// is a <see cref="SpellDef"/> of one target slot and the <see cref="EffectDef.ReturnFromGraveyard"/> the effect reader gives.
 /// </summary>
-public sealed class GraveyardReturnSpellFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class GraveyardReturnSpellFamily : SpellLineFamily
 {
     public const string FamilyName = "graveyard-return-spell";
 
@@ -35,39 +34,30 @@ public sealed class GraveyardReturnSpellFamily : WholeLineFamily, IAbilitySource
     };
 
     /// <summary>The partition of a reading.</summary>
-    public static string PartitionOf(LineReading reading) =>
-        reading.Parameters.StartsWith(ToHand + ";", StringComparison.Ordinal) ? ToHand : ToBattlefield;
+    public static string PartitionOf(LineReading reading) => Head(reading) == ToHand ? ToHand : ToBattlefield;
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
-    {
-        if (card is null || card.Faces.Count != 0 || !LineText.HasOneFace(card) || !LineText.IsInstantOrSorcery(card))
-            return null;
-        var bare = LineText.Bare(text);
-        if (!bare.StartsWith("Return ", StringComparison.Ordinal) || !bare.EndsWith('.')
-            || !bare.Contains(From + " to ", StringComparison.Ordinal) || Spell(bare[..^1]) is not { } spell) return null;
-        var reading = new LineReading(Name, Parameters(spell));
-        return PrintLine(reading) == bare ? reading : null;
-    }
+    private protected override bool Candidate(string paragraph) =>
+        paragraph.StartsWith("Return ", StringComparison.Ordinal)
+        && paragraph.Contains(From + " to ", StringComparison.Ordinal);
 
-    private static SpellDef? Spell(string instruction)
-    {
-        var session = Grammar.Engine.Start();
-        var effect = session.Read<EffectDef>(NodeKind.Effect, new Phrase(instruction));
-        return effect is EffectDef.ReturnFromGraveyard && session.Targets.Count == 1
-            ? new SpellDef(new Seq<TargetSpec>(session.Targets), effect)
-            : null;
-    }
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+        grammar.Read<EffectDef>(NodeKind.Effect, words);
 
-    private static string Parameters(SpellDef spell)
+    private protected override bool Accepts(SpellDef spell) =>
+        spell is { Targets.Count: 1, Effect: EffectDef.ReturnFromGraveyard };
+
+    private protected override string PartitionOfFrame(SpellDef spell) =>
+        ((EffectDef.ReturnFromGraveyard)spell.Effect).To is ReturnTo.Hand ? ToHand : ToBattlefield;
+
+    private protected override string Parameters(string partition, SpellDef spell, string words)
     {
         var to = ((EffectDef.ReturnFromGraveyard)spell.Effect).To;
-        var words = GraveyardTargetPhrase.Print(spell.Targets[0])!;
-        return (to switch { ReturnTo.Hand => ToHand, ReturnTo.Battlefield { Tapped: true } => Tapped, _ => ToBattlefield })
-            + ";" + words[..^From.Length].Replace(",", " &", StringComparison.Ordinal);
+        var target = GraveyardTargetPhrase.Print(spell.Targets[0])!;
+        return (to is ReturnTo.Battlefield { Tapped: true } ? Tapped : partition)
+            + ";" + target[..^From.Length].Replace(",", " &", StringComparison.Ordinal);
     }
 
-    // The instruction a citation's parameters stand for: only the canonical spelling, the one the reader writes.
-    private static (SpellDef Spell, string Instruction)? Of(LineReading reading)
+    private protected override string? Instruction(LineReading reading)
     {
         var parts = reading.Parameters.Split(';');
         if (parts is not ([ToHand or ToBattlefield or Tapped, _])) return null;
@@ -77,27 +67,9 @@ public sealed class GraveyardReturnSpellFamily : WholeLineFamily, IAbilitySource
             Tapped => " to the battlefield tapped",
             _ => " to the battlefield",
         };
-        var instruction = $"return {parts[1].Replace(" &", ",", StringComparison.Ordinal)}{From}{destination}";
-        return Spell(instruction) is { } spell && Parameters(spell) == reading.Parameters ? (spell, instruction) : null;
+        return $"return {parts[1].Replace(" &", ",", StringComparison.Ordinal)}{From}{destination}";
     }
 
-    protected override string? PrintLine(LineReading reading) =>
-        reading.Family == Name && reading.Self is null && reading.Rest is null && Of(reading) is var (_, instruction)
-            ? SliceInfo.Sentence(instruction) + "."
-            : null;
-
-    public override SpellDef? DefineSpell(LineReading reading) =>
-        PrintLine(reading) is null ? null : Of(reading)!.Value.Spell;
-
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
-    {
-        if (spell is not { Targets.Count: 1, Effect: EffectDef.ReturnFromGraveyard }) return null;
-        var writer = new DefinitionSourceWriter(cardName);
-        if (TargetSpecSource.TryWrite(spell.Targets[0], writer) is not { } target
-            || Of(new LineReading(Name, Parameters(spell))) is not { } read || read.Spell != spell
-            || spell.Effect.SourceIn(writer) is not { } effect) return null;
-        writer.Namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting", "Majik.Core.Zones"]);
-        return AbilitySourceCall.Needing($"Spell(static targets => targets.Target({target}),\n            {effect})",
-            [.. writer.Namespaces]);
-    }
+    private protected override IEnumerable<string> Imports(IReadOnlyList<string> targets) =>
+        [.. base.Imports(targets), "Majik.Core.Zones"];
 }
