@@ -103,7 +103,7 @@ public static class RealitySmasherFactory
         new(card, new DiscardACardCost());
 
     /// <summary>
-    /// Construct Reality Smasher with no live wiring. Trample + Haste + Ward
+    /// Construct Reality Smasher with no live wiring. The Trample and Haste
     /// keyword markers and the ward <see cref="TriggeredAbility"/> are attached
     /// to the card shape; the trigger is not registered (no stack / trigger
     /// manager) so the counter is a no-op. This is the overload
