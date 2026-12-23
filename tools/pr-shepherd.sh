@@ -2718,7 +2718,7 @@ queue_drop_judge() {
     fi
     runs=$(tr -d '\r' <<<"$runs" | sort -t $'\t' -k1,1nr)
     while IFS=$'\t' read -r created commit id status conclusion path; do
-        [[ $created =~ ^[0-9]+$ ]] && ((created >= after && created <= before)) || continue
+        if ! [[ $created =~ ^[0-9]+$ ]] || ((created < after || created > before)); then continue; fi
         group=${group:-$commit}
         [[ $commit == "$group" ]] || continue
         if [[ $path == .github/workflows/ci.yml* ]]; then
