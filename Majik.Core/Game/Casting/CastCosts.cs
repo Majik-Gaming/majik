@@ -55,11 +55,7 @@ internal static class CastCosts
         }
 
         var required = new List<IAdditionalCost>();
-        if (alternative?.PermissionCost is FlashbackAlternativeCost flashback
-            && AddFlashbackCosts(flashback, card, caster, required) is { } unpayable)
-        {
-            return unpayable;
-        }
+        required.AddRange(FlashbackParts(alternative, card));
 
         // CR 118.8 — the card's own "cast from your graveyard by …".
         if (alternative?.PermissionCost is GraveyardCastAlternativeCost { PaysPrintedCost: true }
@@ -264,21 +260,14 @@ internal static class CastCosts
     private static bool HasPaymentKeyword(ICard card, Player caster, string keyword) =>
         TotalCostPayments.KindsOn(card, caster).Any(k => string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase));
 
-    // CR 702.34a — the parts of the printed flashback cost that are not mana. A
-    // flashback an effect gives the card has none of them.
-    private static string? AddFlashbackCosts(
-        FlashbackAlternativeCost flashback, ICard card, Player caster, List<IAdditionalCost> into)
-    {
-        if (card is not Card concrete
-            || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)
-            || PrintedCastCosts.Flashback(concrete) is not { } printed)
-        {
-            return null;
-        }
-
-        foreach (var part in printed.Parts) into.Add(part.AsAdditionalCost());
-        return null;
-    }
+    /// <summary>CR 702.34a — the parts of the printed flashback cost <paramref name="alternative"/> is that are not
+    /// mana, each a new cost to pay. A flashback an effect gives the card has none of them.</summary>
+    internal static IEnumerable<IAdditionalCost> FlashbackParts(IAlternativeCost? alternative, ICard card) =>
+        alternative?.PermissionCost is FlashbackAlternativeCost flashback && card is Card concrete
+            && !concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)
+            && PrintedCastCosts.Flashback(concrete) is { } printed
+            ? printed.Parts.Select(part => part.AsAdditionalCost())
+            : [];
 
     // A proposal that names a required cost is matched by what it charges.
     private static bool IsSameRequiredCost(IAdditionalCost required, IAdditionalCost proposed) =>
