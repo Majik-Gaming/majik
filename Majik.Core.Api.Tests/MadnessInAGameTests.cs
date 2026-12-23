@@ -222,4 +222,92 @@ public sealed class MadnessInAGameTests
         Assert.Equal(ZoneType.Graveyard, temper.Zone);
         Assert.Equal(cast ? 17 : 20, table.Bob.LifeTotal);
     }
+
+    // CR 732.1 — a cast backed out of was not made, so the card is put into the graveyard.
+    [Theory]
+    [InlineData(nameof(ChooseTargetsCommand))]
+    [InlineData(nameof(ChooseManaCommand))]
+    public async Task ACastBackedOutOf_PutsTheCardIntoTheGraveyard(string at)
+    {
+        var table = Overfull(2, ["Fiery Temper"], "Mountain");
+        using var facade = table.Facade;
+        var temper = Discarding(table, "Fiery Temper")[0];
+        var backedOut = 0;
+        table.CancelAt = p => p.ExpectedKinds.Contains(at) && ++backedOut > 0;
+
+        await table.RunAsync(_ => null, maxTurns: 2);
+
+        Assert.Empty(table.Problems);
+        Assert.Equal(1, backedOut);
+        Assert.Equal(ZoneType.Graveyard, temper.Zone);
+        Assert.Equal(20, table.Bob.LifeTotal);
+    }
+
+    // CR 614.6 — the move into the graveyard is replaced, and the card is not offered again.
+    [Fact]
+    public async Task ADeclinedCardThatCannotReachTheGraveyard_IsAskedAboutOnce()
+    {
+        var table = Overfull(4, ["Blazing Rootwalla"], "Rest in Peace");
+        using var facade = table.Facade;
+        var rootwalla = Discarding(table, "Blazing Rootwalla")[0];
+        table.ModeAnswer = 1;
+
+        await table.RunAsync(_ => null, maxTurns: 2);
+
+        Assert.Empty(table.Problems);
+        Assert.Single(CastOffers(table));
+        Assert.Equal(ZoneType.Exile, rootwalla.Zone);
+    }
+
+    // CR 514.3a, 514.1, 514.2 — a card drawn in cleanup is discarded in the next one; the pump ended in the first.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheNextCleanupChecksTheHandAgain(int seats)
+    {
+        var table = Table(seats, new Seat(Hand: ["Nagging Thoughts", "Giant Growth", .. SevenLands],
+            Battlefield: ["Forest", "Island", "Island", "Grizzly Bears"], Library: ["Wastes", "Wastes"]));
+        using var facade = table.Facade;
+        var bears = (Creature)table.In(table.Alice, ZoneType.Battlefield, "Grizzly Bears");
+        var growth = table.In(table.Alice, ZoneType.Hand, "Giant Growth");
+        table.PreferTargets.AddRange([table.In(table.Alice, ZoneType.Hand, "Nagging Thoughts").InstanceId, bears.InstanceId]);
+        var powerAtCleanup = new List<int>();
+        facade.EventBus.Subscribe<StepStartedEvent>(e => { if (e.StepType == StepStateType.Cleanup) powerAtCleanup.Add(bears.Power); });
+
+        await table.RunAsync(table.InMain(() => LiveTable.Cast(growth)));
+
+        Assert.Empty(table.Problems);
+        Assert.Equal([5, 2], powerAtCleanup);
+        Assert.Equal(7, table.Alice.Zones.Hand.GetCards().Count());
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AnOpponentsEffectOnTheirTurn_LetsTheOwnerCastASorcerySpeedCard(int seats)
+    {
+        var alice = new Seat(Hand: ["Kitchen Imp", "Memnite"], Battlefield: ["Swamp"]);
+        var bob = new Seat(Hand: ["Mind Rot"], Battlefield: ["Swamp", "Swamp", "Swamp"]);
+        var table = seats == 2
+            ? LiveTable.Create(alice, bob)
+            : LiveTable.Create(alice, bob, new Seat(), new Seat());
+        using var facade = table.Facade;
+        var imp = table.In(table.Alice, ZoneType.Hand, "Kitchen Imp");
+        var rot = table.In(table.Bob, ZoneType.Hand, "Mind Rot");
+        table.PreferTargets.AddRange([table.Alice.Id, imp.InstanceId, table.In(table.Alice, ZoneType.Hand, "Memnite").InstanceId]);
+        table.ChoiceTake = 2;
+        var cast = false;
+
+        await table.RunAsync(_ => null, _ =>
+        {
+            if (cast || facade.ActivePlayerId != table.Bob.Id || !table.IsMain) return null;
+            cast = true;
+            return LiveTable.Cast(rot);
+        }, maxTurns: 2);
+
+        Assert.Empty(table.Problems);
+        Assert.True(cast);
+        Assert.Equal(table.Alice.Id, Assert.Single(CastOffers(table)).PlayerId);
+        Assert.Equal(ZoneType.Battlefield, imp.Zone);
+    }
 }
