@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nim Shrieker	hash	a2fee1fedb45adde	
+Nim Shrieker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 0/1
+Nim Shrieker	1	family:combat-keyword(flying)	Flying
+Nim Shrieker	2	family:self-count-bonus(+1/+0 artifact you control)	This creature gets +1/+0 for each artifact you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Potion of Healing	hash	86385031c3e2397d	
+Potion of Healing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact
+Potion of Healing	1	family:enters-draw(1)	When this artifact enters, draw a card.
+Potion of Healing	2	family:simple-activation(gain-life;{W}%2C {T}%2C Sacrifice this artifact: You gain 3 life.)	{W}, {T}, Sacrifice this artifact: You gain 3 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kingpin's Enforcers	hash	2a80602cbfc01664	
+Kingpin's Enforcers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Villain 2/3
+Kingpin's Enforcers	1	family:combat-keyword(lifelink)	Lifelink
+Kingpin's Enforcers	2	family:simple-activation(draw;{2}{B}%2C Sacrifice an artifact or creature: Draw a card.)	{2}{B}, Sacrifice an artifact or creature: Draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battle Squadron	hash	22d0944550f922e6	
+Battle Squadron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Goblin */*
+Battle Squadron	1	family:combat-keyword(flying)	Flying
+Battle Squadron	2	family:counted-size(each the number of creatures you control)	Battle Squadron's power and toughness are each equal to the number of creatures you control.

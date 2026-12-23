@@ -223,6 +223,7 @@ public sealed partial class ManaPaymentResolver
                     return false;
                 if (card.CharacteristicPowerToughness is not { } defined) continue;
                 if (defined.SourceIndependentCount is { } count ? !Describes(count)
+                    : defined.Formula is { } formula ? !Describes(formula.Power) || !Describes(formula.Toughness)
                     : defined.PaymentRead is null || !Describes(defined.PaymentRead)) return false;
             }
             return true;
@@ -246,6 +247,8 @@ public sealed partial class ManaPaymentResolver
             Quantity.GreatestManaValueOf(var objects) => objects.CanProjectMana,
             Quantity.Sum(var first, var second) => Describes(first) && Describes(second),
             Quantity.Negated(var inner) => Describes(inner),
+            Quantity.Product(var each, _) => Describes(each),
+            Quantity.BasicLandTypesOf(var objects) => objects.CanProjectMana,
             _ => false,
         };
     }

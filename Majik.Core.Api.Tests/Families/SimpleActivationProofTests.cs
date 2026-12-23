@@ -1,0 +1,242 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Majik.Core.Effects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The games of <see cref="SimpleActivationFamily"/>: every reading on a fixture card, and each claimed card as
+/// printed, at two and three seats, under a changed controller, as a copy, short of each cost, with the instruction
+/// replaced and with the source gone before the ability resolves.</summary>
+[Trait("Category", "Guard")]
+[PlaysFamily(SimpleActivationFamily.FamilyName)]
+public sealed class SimpleActivationProofTests(ITestOutputHelper output)
+{
+    private const string FamilyId = "line." + SimpleActivationFamily.FamilyName;
+    private const string Draw = SimpleInstructionRows.Draw;
+    private const string GainLife = SimpleInstructionRows.GainLife;
+    private static readonly SimpleActivationFamily Family = new();
+    private static readonly SimpleActivationProof Proof = new();
+
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static TheoryData<string> Cards() => Family.Cards();
+
+    // A card with its own definition is this family's only where that definition holds the frame the line reads as; the
+    // others keep the proofs of their own ability.
+    public static bool Plays(CardEntity card, PrintedLine line) =>
+        !EmbeddedCardRepository.HasFactory(card.Name)
+        || Family.Read(card, line) is { } reading && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
+            && definition.Faces[0].Abilities.Contains(Family.From(reading)!);
+
+    [Fact]
+    public void EveryClaimedLinePrintsBackExactly()
+    {
+        var hits = FamilyCards.PoolLines()
+            .SelectMany(pair => pair.Lines.Select(line => (pair.Card, Line: line, Reading: Family.Read(pair.Card, line))))
+            .Where(hit => hit.Reading is not null).ToArray();
+        hits.Should().NotBeEmpty();
+        foreach (var (card, line, reading) in hits)
+        {
+            Family.TryRender(reading!).Should().Be(line.RecordText, card.Name);
+            Family.Uncite(Family.Cite(reading!), card).Should().Be(reading, card.Name);
+        }
+
+        output.WriteLine($"{hits.Length} lines on {hits.Select(h => h.Card.Name).Distinct().Count()} cards; "
+            + $"{Family.All().Count} played on {Family.PlayedCards().Count}");
+    }
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Draw)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = GainLife)]
+    public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
+    {
+        var proof = ProofRunner.For(Proof);
+        var failed = new List<string>();
+        foreach (var reading in proof.Cases.Cast<LineReading>())
+        {
+            try { await proof.Baseline(reading); }
+            catch (Exception exception) { failed.Add($"{reading.Parameters}: {exception.Message.ReplaceLineEndings(" ")}"); }
+        }
+
+        failed.Should().BeEmpty();
+    }
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public Task NamedCard(string card) => PlayCard(card, Variant.Plain);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Draw)]
+    public Task DrawUnderAnotherControllersControl() => Sweep(Draw, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = GainLife)]
+    public Task GainLifeUnderAnotherControllersControl() => Sweep(GainLife, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Draw)]
+    public Task DrawAtThreeSeats() => Sweep(Draw, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = GainLife)]
+    public Task GainLifeAtThreeSeats() => Sweep(GainLife, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Draw)]
+    public Task DrawAsATokenCopy() => Sweep(Draw, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = GainLife)]
+    public Task GainLifeAsATokenCopy() => Sweep(GainLife, Variant.Copy);
+
+    /// <summary>CR 614.6, 616.1: a draw or a life gain that is replaced is replaced once.</summary>
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Draw)]
+    public Task EveryDrawCardWithTheDrawReplaced() => Proof.Sweep(Draw, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = GainLife)]
+    public Task EveryGainLifeCardWithTheGainReplaced() => Proof.Sweep(GainLife, Variant.Plain, Replaced, output);
+
+    /// <summary>CR 113.7a, 400.7, 113.8: the source leaves, leaves and returns, or changes controller with the ability on the
+    /// stack; the player who activated it gets what it says.</summary>
+    [Theory]
+    [InlineData("leave")]
+    [InlineData("return")]
+    [InlineData("control")]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Draw)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = GainLife)]
+    public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
+        Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
+
+    /// <summary>CR 118.3, 732.1: each cost one short in turn. The ability is refused and nothing is paid.</summary>
+    [Fact]
+    public Task EveryCardShortOfEachCost() =>
+        ScenarioSweep.Run("short of a cost", Family.PlayedCards(), Variant.Plain, Short, output);
+
+    private Task Sweep(string partition, Variant variant) => Proof.Sweep(partition, variant, PlayCard, output);
+
+    private static IEnumerable<string> LinesOf(string name) =>
+        Family.LinesOf(name).Select(found => found.Text).Distinct();
+
+    private static (TestGame, Table, Permanent) Open(string name, Variant variant)
+    {
+        var game = Table.New(variant);
+        var table = Table.Of(game);
+        return (game, table, table.Put(name));
+    }
+
+    private static async Task PlayCard(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            var run = new SimpleActivationGame(game, table.You, source, line);
+            run.Arrange();
+            var ability = run.Ability();
+            ability.Should().NotBeNull($"{name} has the ability its line prints");
+            (await run.ActivateAsync(ability!)).Should().BeTrue(line);
+            run.CheckPaid();
+            await game.ResolveAsync();
+            run.Check();
+        }
+    }
+
+    private static async Task Replaced(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name))
+        {
+            var (game, table, source) = Open(name, variant);
+            using var opened = game;
+            var printed = PrintedActivation.Of(line);
+            // Each draw is replaced by nothing, once; the life gain is doubled, once (CR 614.5).
+            var replaced = 0;
+            if (printed.Draws > 0)
+                game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
+                    (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
+            else
+                await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
+            var run = new SimpleActivationGame(game, table.You, source, line);
+            run.Arrange();
+            (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            await game.ResolveAsync();
+            replaced.Should().Be(printed.Draws);
+            run.Check(draws: 0, life: 2 * printed.Life);
+        }
+    }
+
+    private static async Task Changed(string name, string change)
+    {
+        foreach (var line in LinesOf(name))
+        {
+            var (game, table, source) = Open(name, Variant.Plain);
+            using var opened = game;
+            var run = new SimpleActivationGame(game, table.You, source, line);
+            run.Arrange();
+            (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            // A source paid as a cost is already gone; what comes back is another object (CR 400.7).
+            if (run.Printed.SacrificesSource)
+            {
+                if (change != "return") { await game.ResolveAsync(); run.Check(); continue; }
+                game.Place(table.You, name);
+            }
+            else if (change == "control") game.Services.Effects.Register(ControlEffects.Gain(source, table.Foe));
+            else
+            {
+                game.Leave(source, ZoneType.Graveyard);
+                if (change == "return") game.Place(table.You, name);
+            }
+
+            await game.ResolveAsync();
+            foreach (var seat in game.Players)
+                seat.HasLost.Should().BeFalse();
+            run.CheckResolved();
+        }
+    }
+
+    private static async Task Short(string name, Variant variant)
+    {
+        foreach (var line in LinesOf(name))
+        {
+            var printed = PrintedActivation.Of(line);
+            var shorts = new List<string>();
+            if (printed.Mana.Length > 0) shorts.Add("mana");
+            if (printed.Noun is not null) shorts.Add("sacrifice");
+            if (printed.TapsSource) shorts.Add("tapped");
+            foreach (var missing in shorts)
+            {
+                var (game, table, source) = Open(name, variant);
+                using var opened = game;
+                var run = new SimpleActivationGame(game, table.You, source, line);
+                run.Arrange(withMana: missing != "mana");
+                var ability = run.Ability()!;
+                if (missing == "tapped") source.Tap();
+                else
+                    foreach (var permanent in table.You.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray())
+                        if (permanent != source) game.Leave(permanent, ZoneType.Exile);
+                // The source itself may be what the noun names ("a Beast"): then nothing is short.
+                if (missing == "sacrifice" && !printed.Another && ability.Costs.Any(cost => cost.CanPay(table.You) is false) is false)
+                    continue;
+
+                var mana = table.You.ManaPool.Total;
+                var battlefield = table.You.Zones.Battlefield.Count;
+                (await game.ActivateAsync(table.You, ability)).Should().BeFalse($"{line} is short of {missing}");
+                game.Services.Stack.Count.Should().Be(0);
+                table.You.ManaPool.Total.Should().Be(mana);
+                table.You.Zones.Battlefield.Count.Should().Be(battlefield);
+                source.IsTapped.Should().Be(missing == "tapped");
+            }
+        }
+    }
+}

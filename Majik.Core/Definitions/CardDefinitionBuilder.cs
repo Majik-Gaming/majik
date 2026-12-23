@@ -15,6 +15,11 @@ public sealed partial record CardDefinition
     public static CardDefinitionBuilder CreatureWithTwoStars(string name, string manaCost) =>
         new(name, manaCost, CardType.Creature, null, null, null, twoStars: true);
 
+    /// <summary>A creature that prints a star for its power only, which its characteristic-defining ability supplies
+    /// (CR 208.2a).</summary>
+    public static CardDefinitionBuilder CreatureWithStarPower(string name, string manaCost, int toughness) =>
+        new(name, manaCost, CardType.Creature, null, toughness, null, starPower: true);
+
     public static CardDefinitionBuilder Instant(string name, string manaCost) =>
         new(name, manaCost, CardType.Instant, null, null, null);
 
@@ -65,6 +70,7 @@ public sealed class CardDefinitionBuilder
     private readonly int? _toughness;
     private readonly int? _loyalty;
     private readonly bool _twoStars;
+    private readonly bool _starPower;
     private readonly List<CardSubtype> _subtypes = [];
     private readonly List<CardSupertype> _supertypes = [];
     private readonly List<ManaColor> _indicator = [];
@@ -72,7 +78,7 @@ public sealed class CardDefinitionBuilder
     private SpellDef? _spell;
 
     internal CardDefinitionBuilder(string name, string manaCost, CardType type, int? power, int? toughness, int? loyalty,
-        bool twoStars = false)
+        bool twoStars = false, bool starPower = false)
     {
         _name = name;
         _manaCost = manaCost;
@@ -81,6 +87,7 @@ public sealed class CardDefinitionBuilder
         _toughness = toughness;
         _loyalty = loyalty;
         _twoStars = twoStars;
+        _starPower = starPower;
     }
 
     public CardDefinitionBuilder WithSubtype(CardSubtype subtype) { _subtypes.Add(subtype); return this; }
@@ -144,13 +151,14 @@ public sealed class CardDefinitionBuilder
 
     public CardDefinition Build()
     {
-        if (_twoStars && _abilities.Count(ability => ability is ControlledSubtypePowerToughnessDef) != 1)
-            throw new NotSupportedException($"{_name}: the two stars need one characteristic-defining ability.");
+        if ((_twoStars || _starPower) && _abilities.Count(ability => ability is FrameDef { DefinesPowerToughness: true }) != 1)
+            throw new NotSupportedException($"{_name}: a printed star needs one characteristic-defining ability.");
         return new CardDefinition(_name, Layout.Normal, Seq.Of(new FaceDef(
             new PrintedFace(
                 _name, _manaCost, new Seq<CardType>(_types), new Seq<CardSubtype>(_subtypes),
                 new Seq<CardSupertype>(_supertypes), _power, _toughness, _loyalty, new Seq<ManaColor>(_indicator),
-                PrintedPower: _twoStars ? "*" : null, PrintedToughness: _twoStars ? "*" : null),
+                PrintedPower: _twoStars || _starPower ? "*" : null, PrintedToughness: _twoStars ? "*"
+                    : _starPower ? CardText.DefinitionLiterals.Number(_toughness) : null),
             new Seq<AbilityDef>(_abilities),
             _spell)));
     }

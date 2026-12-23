@@ -1,0 +1,5 @@
+card	line	proved by	text
+Terravore	hash	8537b2abbf197c8d	
+Terravore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Lhurgoyf */*
+Terravore	1	family:combat-keyword(trample)	Trample
+Terravore	2	family:counted-size(each the number of land cards in all graveyards)	Terravore's power and toughness are each equal to the number of land cards in all graveyards.

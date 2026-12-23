@@ -1,0 +1,4 @@
+card	line	proved by	text
+Benalish Heralds	hash	a2de342fe420df52	
+Benalish Heralds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 2/4
+Benalish Heralds	1	family:simple-activation(draw;{3}{U}%2C {T}: Draw a card.)	{3}{U}, {T}: Draw a card.

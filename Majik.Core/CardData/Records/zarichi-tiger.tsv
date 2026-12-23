@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zarichi Tiger	hash	aa3b0f6b1ad13f8b	
+Zarichi Tiger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Cat 2/3
+Zarichi Tiger	1	family:simple-activation(gain-life;{1}{W}%2C {T}: You gain 2 life.)	{1}{W}, {T}: You gain 2 life.

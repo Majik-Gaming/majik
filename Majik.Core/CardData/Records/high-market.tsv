@@ -1,0 +1,5 @@
+card	line	proved by	text
+High Market	hash	049fbf24ad6cf5e5	
+High Market	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+High Market	1	family:tap-for-mana(C)	{T}: Add {C}.
+High Market	2	family:simple-activation(gain-life;{T}%2C Sacrifice a creature: You gain 1 life.)	{T}, Sacrifice a creature: You gain 1 life.

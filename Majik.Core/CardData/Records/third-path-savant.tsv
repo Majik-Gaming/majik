@@ -1,0 +1,4 @@
+card	line	proved by	text
+Third Path Savant	hash	68e7a70b5515bcd9	
+Third Path Savant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Wizard 2/3
+Third Path Savant	1	family:simple-activation(draw;{7}: Draw two cards.)	{7}: Draw two cards.

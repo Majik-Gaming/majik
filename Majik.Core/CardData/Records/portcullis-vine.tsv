@@ -1,0 +1,5 @@
+card	line	proved by	text
+Portcullis Vine	hash	a5bdb525c60f6629	
+Portcullis Vine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Plant Wall 0/3
+Portcullis Vine	1	family:combat-keyword(defender)	Defender
+Portcullis Vine	2	family:simple-activation(draw;{2}%2C {T}%2C Sacrifice a creature with defender: Draw a card.)	{2}, {T}, Sacrifice a creature with defender: Draw a card.

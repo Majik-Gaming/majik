@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tower of Fortunes	hash	91b35d4431b0529d	
+Tower of Fortunes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Tower of Fortunes	1	family:simple-activation(draw;{8}%2C {T}: Draw four cards.)	{8}, {T}: Draw four cards.

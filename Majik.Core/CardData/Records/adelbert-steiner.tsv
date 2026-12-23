@@ -1,0 +1,5 @@
+card	line	proved by	text
+Adelbert Steiner	hash	13c79683c41dbefe	
+Adelbert Steiner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Knight 2/1
+Adelbert Steiner	1	family:combat-keyword(lifelink)	Lifelink
+Adelbert Steiner	2	family:self-count-bonus(+1/+1 Equipment you control)	Adelbert Steiner gets +1/+1 for each Equipment you control.

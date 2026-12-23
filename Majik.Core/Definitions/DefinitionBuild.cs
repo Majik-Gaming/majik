@@ -134,6 +134,11 @@ public static class DefinitionBuild
         return card;
     }
 
+    // CR 208.2a. The definition supplies exactly the numbers the card prints as a star.
+    private static bool PrintsStarsFor(PrintedFace printed, FrameDef defining) => defining.DefinesToughness
+        ? printed is { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
+        : printed is { PrintedPower: "*", Power: null, Toughness: not null };
+
     /// <summary>
     /// The one place a face's abilities become runtime objects: for a card being built
     /// (<paramref name="markers"/>: validate the printed face and install keyword markers) and for a copy of one
@@ -209,11 +214,12 @@ public static class DefinitionBuild
                     frames.AddStatic(fixedAbility);
                     break;
                 // CR 707.9b–d: a copy may change the type line and retain its definition of power and toughness.
-                case ControlledSubtypePowerToughnessDef when markers
+                case FrameDef { DefinesPowerToughness: true } defining when markers
                     && (definition.Layout != Layout.Normal || !printed.Types.Contains(CardType.Creature)
-                        || printed is not { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
-                        || abilities.Count(a => a is ControlledSubtypePowerToughnessDef) != 1):
-                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with two stars.");
+                        || !PrintsStarsFor(printed, defining)
+                        || abilities.Count(a => a is FrameDef { DefinesPowerToughness: true }) != 1):
+                    throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with "
+                        + (defining.DefinesToughness ? "two stars." : "a printed star for its power."));
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;

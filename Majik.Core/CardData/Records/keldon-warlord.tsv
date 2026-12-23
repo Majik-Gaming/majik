@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keldon Warlord	hash	4a40a7c1212dd565	
+Keldon Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Human Barbarian */*
+Keldon Warlord	1	family:counted-size(each the number of non-Wall creatures you control)	Keldon Warlord's power and toughness are each equal to the number of non-Wall creatures you control.

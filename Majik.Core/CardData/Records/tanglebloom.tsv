@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tanglebloom	hash	431db9fa15df81d9	
+Tanglebloom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Tanglebloom	1	family:simple-activation(gain-life;{1}%2C {T}: You gain 1 life.)	{1}, {T}: You gain 1 life.
