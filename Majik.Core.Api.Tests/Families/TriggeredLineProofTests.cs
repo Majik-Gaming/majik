@@ -353,7 +353,7 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
         if (partition == TriggeredLineFamily.SpellCastDraw + ";")
         {
             var kind = line.StartsWith("Whenever you cast a creature", StringComparison.Ordinal) ? "an artifact" : "a creature";
-            yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment) spell", $"Whenever you cast {kind} spell"));
+            yield return With(Regex.Replace(line, @"^Whenever you cast an? (artifact|creature|enchantment|noncreature) spell", $"Whenever you cast {kind} spell"));
         }
         if (partition is TriggeredLineFamily.OpponentCastCounter + ";" or TriggeredLineFamily.PlayerCastCounter + ";")
         {

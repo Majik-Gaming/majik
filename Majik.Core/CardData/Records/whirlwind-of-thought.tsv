@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whirlwind of Thought	hash	6d86772f5125cc92	
+Whirlwind of Thought	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R}{W} Enchantment
+Whirlwind of Thought	1	family:triggered(spell-cast-draw;Whenever you cast a noncreature spell^ draw a card.)	Whenever you cast a noncreature spell, draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sire of the Storm	hash	b89f13ce9e7f8299	
+Sire of the Storm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Creature — Spirit 3/3
+Sire of the Storm	1	family:combat-keyword(flying)	Flying
+Sire of the Storm	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ you may draw a card.)	Whenever you cast a Spirit or Arcane spell, you may draw a card.

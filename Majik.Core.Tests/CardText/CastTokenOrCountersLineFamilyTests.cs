@@ -61,8 +61,6 @@ public sealed class CastTokenOrCountersLineFamilyTests
     }
 
     [Theory]
-    [InlineData("Whenever you cast a noncreature spell, draw a card.")]
-    [InlineData("Whenever you cast a noncreature spell, you may draw a card.")]
     [InlineData("Whenever you cast a noncreature spell, put three +1/+1 counters on target creature.")]
     public void TheNewFilterDoesNotOpenOtherRawFrames(string text)
     {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Storyteller Pixie	hash	5d12f1ccce09b28c	
+Storyteller Pixie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Faerie Wizard 3/3
+Storyteller Pixie	1	family:combat-keyword(flying)	Flying
+Storyteller Pixie	2	family:triggered(watched-event;Whenever you cast an Adventure spell^ draw a card.)	Whenever you cast an Adventure spell, draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jhoira, Weatherlight Captain	hash	2135d7cff3c56cb7	
+Jhoira, Weatherlight Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R} Legendary Creature — Human Artificer 3/3
+Jhoira, Weatherlight Captain	1	family:triggered(watched-event;Whenever you cast a historic spell^ draw a card.)	Whenever you cast a historic spell, draw a card.

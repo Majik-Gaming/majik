@@ -1,0 +1,5 @@
+card	line	proved by	text
+Orbweaver Kumo	hash	aa766d727c58214b	
+Orbweaver Kumo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Spirit 3/4
+Orbweaver Kumo	1	family:combat-keyword(reach)	Reach
+Orbweaver Kumo	2	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ ~ gains forestwalk until end of turn.)	Whenever you cast a Spirit or Arcane spell, this creature gains forestwalk until end of turn.

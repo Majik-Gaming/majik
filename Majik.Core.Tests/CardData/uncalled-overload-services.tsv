@@ -35,7 +35,6 @@ Arcbound Stinger	TriggerManager	Factory:owner/name/args	-	-
 Arcbound Worker	ReplacementBus	Factory:owner/name/args	-	-
 Arcbound Worker	TriggerManager	Factory:owner/name/args	-	-
 Architects of Will	TriggerManager	Factory:owner/name/args	-	-
-Archmage of Runes	TriggerManager	Factory:owner/name/args	-	-
 Archon of Cruelty	TriggerManager	Factory:owner/name/args	GrixisReanimator	-
 Ardent Plea	TriggerManager	Factory:owner/name/args	-	-
 Artist's Talent	TriggerManager	Factory:owner/name/args	RubyStorm	-
@@ -197,7 +196,6 @@ Eldrazi Mimic	ContinuousEffectsService	Factory:owner/name/args	-	-
 Eldrazi Mimic	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	TriggerManager	Factory:owner/name/args	-	-
 Eldrazi Skyspawner	ZoneService	Factory:owner/name/args	-	-
-Electrostatic Field	TriggerManager	Factory:owner/name/args	-	-
 Elvish Visionary	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	TriggerManager	Factory:owner/name/args	-	-
 Elvish Warmaster	ZoneService	Factory:owner/name/args	-	-
@@ -260,12 +258,10 @@ Fertile Ground	TriggerManager	Factory:owner/name/args	-	-
 Fervent Champion	TriggerManager	Factory:owner/name/args	-	-
 Festering Mummy	ReplacementBus	Factory:owner/name/args	-	-
 Festering Mummy	TriggerManager	Factory:owner/name/args	-	-
-Festival Crasher	TriggerManager	Factory:effects	-	-
 Festival of Embers	ReplacementBus	Factory:owner/name/args	-	replacement:FestivalOfEmbersGraveToExileReplacement
 Fierce Empath	TriggerManager	Factory:owner/name/args	-	-
 Fiery Temper	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
 Filigree Familiar	TriggerManager	Factory:owner/name/args	-	-
-Firebrand Archer	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
 Flickerwisp	TriggerManager	Factory:owner/name/args	AzoriusBlink | EsperBlink	-
@@ -330,7 +326,6 @@ Gray Merchant of Asphodel	TriggerManager	Factory:owner/name/args	-	-
 Grist, the Hunger Tide	ZoneService	Factory:owner/name/args	Yawg	-
 Guardian Idol	ContinuousEffectsService	Factory:owner/name/args	-	-
 Guardian Idol	ReplacementBus	Factory:owner/name/args	-	-
-Guttersnipe	TriggerManager	Factory:owner/name/args	-	-
 Hammer of Nazahn	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hammer of Nazahn	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffectx2
 Hand That Feeds	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -393,11 +388,9 @@ Kazandu Mammoth	TriggerManager	FrontFactory:owner/name/args	-	-
 Kemba, Kha Regent	ReplacementBus	Factory:owner/name/args	-	-
 Kemba, Kha Regent	TriggerManager	Factory:owner/name/args	-	-
 Kemba, Kha Regent	ZoneService	Factory:owner/name/args	-	-
-Kessig Flamebreather	TriggerManager	Factory:owner/name/args	-	-
 Ketramose, the New Dawn	TriggerManager	Factory:effects	-	-
 Kiki-Jiki, Mirror Breaker	TriggerManager	Factory:owner/name/args	-	-
 Kiki-Jiki, Mirror Breaker	ZoneService	Factory:owner/name/args	-	-
-Kiln Fiend	TriggerManager	Factory:effects	-	-
 Kitesail Freebooter	TriggerManager	Factory:owner/name/args	-	-
 Knight of Autumn	TriggerManager	Factory:owner/name/args	-	-
 Knight of the Ebon Legion	ContinuousEffectsService	Factory:owner/name/args	-	-
@@ -767,8 +760,6 @@ Spark Elemental	TriggerManager	Factory:effects	-	-
 Spark Elemental	ZoneService	Factory:effects	-	-
 Spell Queller	Stack	Factory:owner/name/args	-	-
 Spell Queller	TriggerManager	Factory:owner/name/args	-	-
-Spellgorger Weird	ReplacementBus	Factory:owner/name/args	-	-
-Spellgorger Weird	TriggerManager	Factory:owner/name/args	-	-
 Spellseeker	TriggerManager	Factory:owner/name/args	-	-
 Spellstutter Sprite	Stack	Factory:owner/name/args	AzoriusBlink	-
 Spellstutter Sprite	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
@@ -781,14 +772,11 @@ Spiteful Prankster	TriggerManager	Factory:owner/name/args	-	effect:ConditionalFi
 Splash Lasher	TriggerManager	Factory:owner/name/args	-	-
 Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
 Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-
-Sprite Dragon	ReplacementBus	Factory:owner/name/args	-	-
-Sprite Dragon	TriggerManager	Factory:owner/name/args	-	-
 Spymaster's Vault	TurnState	Factory:owner/name/args	Yawg	-
 Squee, Dubious Monarch	TriggerManager	Factory:owner/name/args	-	-
 Squee, Dubious Monarch	ZoneService	Factory:owner/name/args	-	-
 Squee, Goblin Nabob	TriggerManager	Factory:owner/name/args	-	-
 Squee, Goblin Nabob	ZoneService	Factory:owner/name/args	-	-
-Sram, Senior Edificer	TriggerManager	Factory:owner/name/args	-	-
 Star Pupil	ReplacementBus	Factory:owner/name/args	-	-
 Star Pupil	TriggerManager	Factory:owner/name/args	-	-
 Stasis	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
@@ -852,7 +840,6 @@ Sword of War and Peace	TriggerManager	Factory:owner/name/args	-	effect:DefinedSt
 Sword of the Meek	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Sword of the Meek	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Sword of the Meek	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Sythis, Harvest's Hand	TriggerManager	Factory:owner/name/args	-	-
 Tarrian's Soulcleaver	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	ReplacementBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
@@ -987,8 +974,6 @@ Weapons Manufacturing	ZoneService	Factory:owner/name/args	Affinity	-
 Wedding Announcement // Wedding Festivity	TriggerManager	Factory:effects	-	handler:CreatureAttacksEvent | handler:TurnStartedEvent
 Wedding Announcement // Wedding Festivity	ZoneService	Factory:effects	-	handler:CreatureAttacksEvent | handler:TurnStartedEvent
 Wedding Invitation	TriggerManager	Factory:effects	-	-
-Wee Dragonauts	ContinuousEffectsService	Factory:owner/name/args	-	-
-Wee Dragonauts	TriggerManager	Factory:owner/name/args	-	-
 Werewolf Pack Leader	TriggerManager	Factory:effects	-	-
 Wick, the Whorled Mind	ReplacementBus	Factory:owner/name/args	-	-
 Wick, the Whorled Mind	TriggerManager	Factory:owner/name/args	-	-

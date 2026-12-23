@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mesa Enchantress	hash	6a3723f445e4a682	
+Mesa Enchantress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Human Druid 0/2
+Mesa Enchantress	1	family:triggered(watched-event;Whenever you cast an enchantment spell^ you may draw a card.)	Whenever you cast an enchantment spell, you may draw a card.

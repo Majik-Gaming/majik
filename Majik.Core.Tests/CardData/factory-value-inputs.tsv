@@ -65,7 +65,6 @@ Glint-Nest Crane	onEtbResolved	Legacy factory overload retained until #4631.
 Glissa Sunslayer	mode	Legacy factory overload retained until #4631.
 Goblin Piledriver	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Goblin Rabblemaster	attackingCreaturesSource	Legacy factory overload retained until #4631.
-Goblin Wardriver	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Graveyard Trespasser	players	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	destroyTargetResolver	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	sacrificeResolver	Legacy factory overload retained until #4631.

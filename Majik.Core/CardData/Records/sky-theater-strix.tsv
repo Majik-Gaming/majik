@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky Theater Strix	hash	320a8f5dccfc9055	
+Sky Theater Strix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Bird 1/2
+Sky Theater Strix	1	family:combat-keyword(flying)	Flying
+Sky Theater Strix	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ gets +1/+0 until end of turn.)	Whenever you cast a noncreature spell, this creature gets +1/+0 until end of turn.

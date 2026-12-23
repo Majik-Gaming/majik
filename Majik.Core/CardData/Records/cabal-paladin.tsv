@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cabal Paladin	hash	1043556f85f712e5	
+Cabal Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Knight 4/2
+Cabal Paladin	1	family:triggered(watched-event;Whenever you cast a historic spell^ ~ deals 2 damage to each opponent.)	Whenever you cast a historic spell, this creature deals 2 damage to each opponent.
