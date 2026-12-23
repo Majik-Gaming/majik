@@ -1,0 +1,5 @@
+card	line	proved by	text
+Utrom Monitor	hash	96403ecde7900d0c	
+Utrom Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Artifact Creature — Utrom Scientist 3/3
+Utrom Monitor	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Utrom Monitor	2	family:combat-keyword(flying)	Flying
