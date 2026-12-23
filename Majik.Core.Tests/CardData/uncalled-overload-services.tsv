@@ -822,8 +822,8 @@ Stormchaser's Talent	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	ZoneService	Factory:owner/name/args	-	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Strangleroot Geist	ReplacementBus	Factory:owner/name/args	-	-
-Strangleroot Geist	TriggerManager	Factory:owner/name/args	-	-
+Strangleroot Geist	ReplacementBus	Factory:owner/name/args	Yawg	-
+Strangleroot Geist	TriggerManager	Factory:owner/name/args	Yawg	-
 Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Sulfuric Vortex	ReplacementBus	Factory:owner/name/args	-	replacement:CantGainLife
