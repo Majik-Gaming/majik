@@ -16,10 +16,18 @@ public sealed class SpellLineFamilyTests
     private const string Removal = "Exile target nonland permanent.";
     private const string Return = "Return target creature card from your graveyard to your hand.";
     private const string Damage = "Zz Fixture Spell deals 3 damage to target creature.";
+    private const string Tokens = "Create two 1/1 white Soldier creature tokens.";
+    private const string Counters = "Put a +1/+1 counter on each creature you control.";
+    private const string AnyTarget = "Zz Fixture Spell deals 3 damage to any target.";
+    private const string Steps = "You draw two cards and lose 2 life.";
     private const string Cycling = "Cycling {2} ({2}, Discard this card: Draw a card.)";
 
     private static readonly WholeLineFamily[] Families =
-        [new TargetedRemovalSpellFamily(), new GraveyardReturnSpellFamily(), new TargetedDamageFamily()];
+        [
+            new TargetedRemovalSpellFamily(), new GraveyardReturnSpellFamily(), new TargetedDamageFamily(),
+            new FixedCreatureTokenSpellFamily(), new PutCountersSpellFamily(), new DamageToAnyTargetFamily(),
+            new OrderedStepsSpellFamily(),
+        ];
 
     private static CardEntity Spell(string text, string type = "Instant") =>
         Row("Zz Fixture Spell", type, text, cost: "{2}{B}", power: null, toughness: null);
@@ -28,6 +36,10 @@ public sealed class SpellLineFamilyTests
     [InlineData(Removal)]
     [InlineData(Return)]
     [InlineData(Damage)]
+    [InlineData(Tokens)]
+    [InlineData(Counters)]
+    [InlineData(AnyTarget)]
+    [InlineData(Steps)]
     public void AParagraphBesideACyclingLine_IsReadAndTheCardGetsBoth(string paragraph)
     {
         var card = Written(Spell($"{paragraph}\n{Cycling}"));
@@ -41,6 +53,10 @@ public sealed class SpellLineFamilyTests
     [InlineData(Removal)]
     [InlineData(Return)]
     [InlineData(Damage)]
+    [InlineData(Tokens)]
+    [InlineData(Counters)]
+    [InlineData(AnyTarget)]
+    [InlineData(Steps)]
     public void AParagraphBesideAnUnreadLine_LeavesTheCardRefusedForThatLineAlone(string paragraph) =>
         Refused(Spell($"{paragraph}\nZz an unread sentence.")).Should().ContainSingle()
             .Which.Should().Contain("line 2").And.Contain("not read whole");
@@ -66,7 +82,7 @@ public sealed class SpellLineFamilyTests
     public void APermanentsParagraph_IsNotASpells(string type)
     {
         foreach (var family in Families)
-            foreach (var paragraph in new[] { Removal, Return, Damage })
+            foreach (var paragraph in new[] { Removal, Return, Damage, Tokens, Counters, AnyTarget, Steps })
                 family.Read(Spell(paragraph, type), paragraph).Should().BeNull();
     }
 

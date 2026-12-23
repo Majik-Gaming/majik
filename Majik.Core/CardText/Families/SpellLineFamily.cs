@@ -75,7 +75,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
         if (ReadSpell(words, face) is not { } spell || Earlier.Any(family => family.Read(card, printed) is not null)) return null;
         var reading = Reading(spell, words, printed.Face);
         if (reading.Self is { } self && (self == OwnName || !SelfReference.IsWholeReference(self, face))) return null;
-        return PrintLine(reading) == (printed.Face is null ? paragraph : $"{printed.Face}: {paragraph}") ? reading : null;
+        return PrintLine(reading) is { } back
+            && LineText.Prints(back, printed.Face is null ? paragraph : $"{printed.Face}: {paragraph}", face) ? reading : null;
     }
 
     // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.8), or null.
@@ -87,8 +88,9 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
             : null;
     }
 
-    // The words the grammar is asked, and a citation stands for: in lower case but for a name the paragraph begins with.
-    private static string Words(string paragraph, CardEntity face)
+    /// <summary>The words the grammar is asked, and a citation stands for: in lower case but for a name the paragraph begins
+    /// with. A family whose citation was written with the card's name as <see cref="WholeLineFamily.OwnName"/> overrides it.</summary>
+    private protected virtual string Words(string paragraph, CardEntity face)
     {
         var words = paragraph[..^1];
         return SelfReference.MarkNames(words, face, OwnName).StartsWith(OwnName, StringComparison.Ordinal)
@@ -179,6 +181,10 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
         foreach (var name in TargetSpecSource.NamespacesOf(target)) yield return name;
     }
 
+    /// <summary>The C# of the spell from its declaration of targets and its effect. A family whose files were written another
+    /// way keeps their layout.</summary>
+    private protected virtual string Call(string declare, string effect) => $"Spell({declare},\n            {effect})";
+
     private AbilitySourceCall? Write(SpellDef spell, string cardName)
     {
         var writer = new DefinitionSourceWriter(cardName);
@@ -197,6 +203,6 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
             [var one] => $"static targets => targets.Target({one})",
             _ => $"static targets => {{ {string.Concat(targets.Select(target => $"targets.Target({target}); "))}}}",
         };
-        return AbilitySourceCall.Needing($"Spell({declare},\n            {effect})", [.. writer.Namespaces]);
+        return AbilitySourceCall.Needing(Call(declare, effect), [.. writer.Namespaces]);
     }
 }
