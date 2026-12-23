@@ -1,0 +1,5 @@
+card	line	proved by	text
+Forsake the Worldly	hash	eeb59d8d13863897	
+Forsake the Worldly	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Forsake the Worldly	1	family:targeted-removal-spell(exile;target artifact or enchantment)	Exile target artifact or enchantment.
+Forsake the Worldly	2	family:cycling({2})	Cycling {2}

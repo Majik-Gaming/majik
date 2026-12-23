@@ -1,0 +1,5 @@
+card	line	proved by	text
+True Ancestry	hash	a8be70f6000c8314	
+True Ancestry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery — Lesson
+True Ancestry	1	family:graveyard-return-spell(hand;up to one target permanent card)	Return up to one target permanent card from your graveyard to your hand.
+True Ancestry	2	family:clue(you;1)	Create a Clue token.

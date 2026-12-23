@@ -26,7 +26,7 @@ internal static class GraveyardReturnSpellGame
 {
     internal static readonly string[] Graveyard =
     [
-        "Grizzly Bears", "Soul Warden", "Goblin Guide", "Serra Angel", "Hill Giant", "Watchwolf", "Walking Corpse",
+        "Grizzly Bears", "Soul Warden", "Goblin Guide", "Serra Angel", "Hill Giant", "Watchwolf", "Walking Corpse", "Vampire Nighthawk",
         "Llanowar Elves", "Ant-Man, Scott Lang", "Ornithopter", "Mind Stone", "Glorious Anthem", "Forest", "Seat of the Synod",
         "Lightning Bolt", "Divination", "Jace Beleren", "Boggart Birth Rite", "Giant Growth", "Terminate",
     ];
@@ -88,6 +88,13 @@ internal static class GraveyardReturnSpellGame
                 game.Place(player, name, ZoneType.Graveyard);
     }
 
+    /// <summary>What another line of the card costs beside its mana (CR 601.2b, 118.8): an artifact of the caster's to
+    /// sacrifice.</summary>
+    private static void PayableCosts(TestGame game, CardEntity row, Player caster)
+    {
+        if (row.OracleText!.Contains("sacrifice an artifact", StringComparison.Ordinal)) game.Place(caster, "Mind Stone");
+    }
+
     private static LineReading ReadingOf(string name) =>
         Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which.Reading;
 
@@ -136,6 +143,7 @@ internal static class GraveyardReturnSpellGame
         named.Should().NotBeEmpty($"the graveyard has something \"{words}\" names");
         var picked = Pick(named, words);
         var others = Others(game, picked);
+        PayableCosts(game, row, caster);
 
         Card spell;
         game.Script(caster).QueueTargets(picked.Cast<object>().ToList());
@@ -201,6 +209,7 @@ internal static class GraveyardReturnSpellGame
         var others = Others(game, picked);
 
         var spell = game.Place(you, name, ZoneType.Hand);
+        PayableCosts(game, row, you);
         game.AddMana(you, ManaOf(row));
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
         (await game.CastAsync(you, spell)).Should().BeTrue();
@@ -209,6 +218,7 @@ internal static class GraveyardReturnSpellGame
         picked.Should().OnlyContain(c => c.Zone == ZoneType.Graveyard, "a countered spell does not resolve (CR 701.6a)");
 
         using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        PayableCosts(game, row, you);
         game.AddMana(you, ManaOf(row));
         game.Script(you).QueueTargets(picked.Cast<object>().ToList());
         (await game.CastAsync(you, spell)).Should().BeTrue();

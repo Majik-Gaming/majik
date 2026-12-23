@@ -200,7 +200,6 @@
 6700DFD9EB115784279A9051FC0C32945E70794D9B0D8637EA07F776D0E71AF3.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/GristFactory.cs)
 677D09F2609D463864B5ADBE37965107E256893068ACFC6FB4092BC07A438CFF.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/LovestruckBeastFactory.cs)
 67BF619099FCC365E3EF85D05CEEB04F0DA7E5A0F5493175262A881CFC2D9C6C.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/StormsplitterFactory.cs)
-683382DD52AA042D3B89A004BBB4ED6595E220378E88169F4AEBB17E2F2EBAE3.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/UnearthFactory.cs)
 68487AE62ABBFA328FBF64A030702B1C5EB429391BF92B71A24FC163DF942999.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/PeerThroughDepthsFactory.cs)
 69C71DCAFA6059E7A6B88B9572276E2786D91652FA0D1874D2A4DB1B660D72C6.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/DwarvenMineFactory.cs)
 6AD58706AFE0D5679AAB63C4705C91523DEC01A5A2E4CB41DED33762C3E14AD9.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/Keywords/Unearth.cs)

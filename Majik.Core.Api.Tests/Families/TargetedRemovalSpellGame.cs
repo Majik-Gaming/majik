@@ -81,11 +81,19 @@ internal static class TargetedRemovalSpellGame
     internal static IReadOnlyList<Permanent> Named(TestGame game, Player you, string words) =>
         [.. Permanents(game).Where(p => Words(words, p, you))];
 
+    /// <summary>How many permanents the games pick for the words: two where they ask for several.</summary>
+    internal static int Picks(string words) => words.StartsWith("target ", StringComparison.Ordinal) ? 1 : 2;
+
+    // "two target creatures", "any number of target creatures": each permanent picked is one the singular words name.
+    private static string Singular(string words) =>
+        Regex.Match(words, @"^(two |any number of )target (?<noun>[a-z]+)s$") is { Success: true } m
+            ? "target " + m.Groups["noun"].Value : words;
+
     // The words read as a person reads them: the closing qualifiers, then nouns joined by "or", an adjective before "or"
     // sharing the noun that follows it.
     private static bool Words(string words, Permanent p, Player you)
     {
-        var text = words["target ".Length..];
+        var text = Singular(words)["target ".Length..];
         for (var more = true; more;)
         {
             more = false;
@@ -192,6 +200,11 @@ internal static class TargetedRemovalSpellGame
 
     private static string ManaOf(CardEntity row) => SpellLines.Mana(row.ManaCost);
 
+    // "sacrifice a creature or pay {3}{B}": the mana that pays instead.
+    private static string OtherMana(CardEntity row) =>
+        Regex.Match(row.OracleText!, @"sacrifice a creature or pay (?<mana>(\{[^}]+\})+)") is { Success: true } m
+            ? SpellLines.Mana(m.Groups["mana"].Value) : "";
+
     /// <summary>A permanent of a foe's where one is named, else any of them.</summary>
     internal static Permanent Pick(IReadOnlyList<Permanent> offered, Player you) =>
         offered.FirstOrDefault(p => !ReferenceEquals(p.Controller, you)) ?? offered[0];
@@ -262,8 +275,10 @@ internal static class TargetedRemovalSpellGame
         }
 
         spell.Zone.Should().Be(ZoneType.Graveyard, "a finished instant or sorcery goes to its owner's graveyard (CR 608.2n)");
-        // An Aura whose creature left goes to the graveyard (CR 704.5m); nothing else does.
-        untouched.Where(p => p.Zone != ZoneType.Battlefield).Should().OnlyContain(p => p.HasSubtype(CardSubtype.Aura));
+        // An Aura whose creature left goes to the graveyard (CR 704.5m); nothing else does, but what another line of the
+        // card sacrificed to pay for it (CR 118.8).
+        var gone = untouched.Where(p => p.Zone != ZoneType.Battlefield && !p.HasSubtype(CardSubtype.Aura)).ToList();
+        gone.Should().HaveCount(row.OracleText!.Contains("sacrifice a creature", StringComparison.Ordinal) ? 1 : 0);
     }
 
     /// <summary>CR 608.2b, 701.6a, 400.7: a countered spell removes nothing; a target that left and came back is a new object
@@ -281,14 +296,23 @@ internal static class TargetedRemovalSpellGame
         var before = Permanents(game);
 
         var spell = game.Place(you, name, ZoneType.Hand);
-        game.AddMana(you, ManaOf(row));
-        (await game.CastAsync(you, spell, picked)).Should().BeTrue();
-        await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
-        await game.ResolveAsync();
-        Permanents(game).Select(Id).Should().BeEquivalentTo(before.Select(Id), "a countered spell does not resolve (CR 701.6a)");
+        // CR 101.2: a spell that can't be countered has no countered case.
+        if (!row.OracleText!.Contains("can't be countered", StringComparison.Ordinal))
+        {
+            // What a cost sacrifices, the caster pays in mana instead here.
+            game.AddMana(you, ManaOf(row) + OtherMana(row));
+            (await game.CastAsync(you, spell, picked)).Should().BeTrue();
+            await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+            await game.ResolveAsync();
+            // CR 601.2h, 701.6a: what a cost sacrificed stays paid; the countered spell removes nothing.
+            var left = Permanents(game);
+            left.Select(Id).Should().BeSubsetOf(before.Select(Id));
+            (before.Count - left.Count).Should().BeLessThanOrEqualTo(
+                row.OracleText!.Contains("sacrifice a creature", StringComparison.Ordinal) ? 1 : 0, "a countered spell does not resolve");
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        }
 
-        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
-        game.AddMana(you, ManaOf(row));
+        game.AddMana(you, ManaOf(row) + OtherMana(row));
         (await game.CastAsync(you, spell, picked)).Should().BeTrue();
         var card = (Card)picked;
         var controller = card.Controller!;

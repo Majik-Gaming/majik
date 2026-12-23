@@ -1,0 +1,131 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+/// <summary>The shared frame of a spell paragraph (<see cref="SpellLineFamily"/>): the paragraph is read beside the card's other
+/// lines, which are their families' to prove, and a paragraph that leans on another one is not read.</summary>
+[Trait("Category", "Guard")]
+public sealed class SpellLineFamilyTests
+{
+    private const string Removal = "Exile target nonland permanent.";
+    private const string Return = "Return target creature card from your graveyard to your hand.";
+    private const string Damage = "Zz Fixture Spell deals 3 damage to target creature.";
+    private const string Cycling = "Cycling {2} ({2}, Discard this card: Draw a card.)";
+
+    private static readonly WholeLineFamily[] Families =
+        [new TargetedRemovalSpellFamily(), new GraveyardReturnSpellFamily(), new TargetedDamageFamily()];
+
+    private static CardEntity Spell(string text, string type = "Instant") =>
+        Row("Zz Fixture Spell", type, text, cost: "{2}{B}", power: null, toughness: null);
+
+    [Theory]
+    [InlineData(Removal)]
+    [InlineData(Return)]
+    [InlineData(Damage)]
+    public void AParagraphBesideACyclingLine_IsReadAndTheCardGetsBoth(string paragraph)
+    {
+        var card = Written(Spell($"{paragraph}\n{Cycling}"));
+
+        card.Lines.Should().HaveCount(2);
+        card.Lines[0].Spell.Should().Be(Written(Spell(paragraph)).Lines.Single().Spell);
+        card.Definition.Faces[0].Abilities.Should().ContainSingle();
+    }
+
+    [Theory]
+    [InlineData(Removal)]
+    [InlineData(Return)]
+    [InlineData(Damage)]
+    public void AParagraphBesideAnUnreadLine_LeavesTheCardRefusedForThatLineAlone(string paragraph) =>
+        Refused(Spell($"{paragraph}\nZz an unread sentence.")).Should().ContainSingle()
+            .Which.Should().Contain("line 2").And.Contain("not read whole");
+
+    [Theory]
+    [InlineData("Destroy that creature.")]
+    [InlineData("Destroy that creature instead.")]
+    [InlineData("Exile the chosen creature.")]
+    [InlineData("If this spell was kicked, destroy target creature.")]
+    [InlineData("Destroy target creature dealt damage this way.")]
+    [InlineData("Return that card from your graveyard to your hand.")]
+    public void AParagraphThatLeansOnAnother_IsNotRead(string paragraph)
+    {
+        var card = Spell($"Exile target creature.\n{paragraph}");
+
+        foreach (var family in Families)
+            family.Read(card, paragraph).Should().BeNull($"{family.Name} cannot say what \"{paragraph}\" leans on");
+    }
+
+    [Theory]
+    [InlineData("Creature — Bird")]
+    [InlineData("Enchantment")]
+    public void APermanentsParagraph_IsNotASpells(string type)
+    {
+        foreach (var family in Families)
+            foreach (var paragraph in new[] { Removal, Return, Damage })
+                family.Read(Spell(paragraph, type), paragraph).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Choose one —\n• Destroy target creature.\n• Draw a card.", "Destroy target creature.")]
+    [InlineData("Exile target creature.\nChoose one —\n• Destroy target creature.\n• Draw a card.", "Destroy target creature.")]
+    public void AModeIsNotAParagraph(string text, string mode)
+    {
+        foreach (var family in Families)
+            family.Read(Spell(text), mode).Should().BeNull();
+    }
+
+    // The default citation keeps the paragraph's words, so only the effect's own wording shows that every word was read.
+    private sealed class DropsAWord : SpellLineFamily
+    {
+        public DropsAWord() : base("zz-drops-a-word", "CR 608.2c")
+        {
+        }
+
+        private protected override bool Candidate(string paragraph) => true;
+
+        private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+            grammar.Read<EffectDef>(NodeKind.Effect, new Phrase(words.Text.Replace(" quickly", "", StringComparison.Ordinal), words.Card));
+
+        private protected override bool Accepts(SpellDef spell) => true;
+
+        private protected override string PartitionOfFrame(SpellDef spell) => "zz";
+    }
+
+    [Theory]
+    [InlineData("Destroy target creature.", true)]
+    [InlineData("Destroy target creature quickly.", false)]
+    public void AWordTheInstructionDoesNotCarry_IsNeverDropped(string paragraph, bool read)
+    {
+        var family = new DropsAWord();
+        var reading = family.Read(Spell(paragraph), paragraph);
+
+        (reading is not null).Should().Be(read);
+        if (reading is null) return;
+        family.TryRender(reading).Should().Be(paragraph);
+        family.Uncite(family.Cite(reading)).Should().Be(reading);
+    }
+
+    [Theory]
+    [InlineData("{X}{R}", true)]
+    [InlineData("{2}{R}", false)]
+    public void AnAnnouncedX_NeedsACostThatHasIt(string cost, bool read)
+    {
+        const string line = "Zz Fixture Spell deals X damage to target creature.";
+        var card = Row("Zz Fixture Spell", "Sorcery", line, cost: cost, power: null, toughness: null);
+
+        (new TargetedDamageFamily().Read(card, line) is not null).Should().Be(read);
+    }
+
+    [Fact]
+    public void AnotherCardsName_IsNotTheSpellsOwn()
+    {
+        const string line = "Lightning Bolt deals 3 damage to target creature.";
+
+        new TargetedDamageFamily().Read(Spell(line), line).Should().BeNull();
+    }
+}
