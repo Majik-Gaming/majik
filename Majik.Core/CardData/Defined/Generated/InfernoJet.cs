@@ -11,6 +11,6 @@ public static partial class InfernoJet
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{5}{R}")
         .WithAbility(new CyclingDef(new CostDef.Mana("{2}")))
-        .Spell(static targets => targets.Target(TargetSpec.Target("target opponent or planeswalker")),
+        .Spell(static targets => targets.Target(TargetSpec.OpponentOrPlaneswalker()),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(6)));
 }

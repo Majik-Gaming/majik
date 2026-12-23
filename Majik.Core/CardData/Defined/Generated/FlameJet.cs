@@ -11,6 +11,6 @@ public static partial class FlameJet
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{1}{R}")
         .WithAbility(new CyclingDef(new CostDef.Mana("{2}")))
-        .Spell(static targets => targets.Target(TargetSpec.Target("target player or planeswalker")),
+        .Spell(static targets => targets.Target(TargetSpec.PlayerOrPlaneswalker()),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(3)));
 }

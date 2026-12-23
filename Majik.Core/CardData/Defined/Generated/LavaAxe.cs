@@ -10,6 +10,6 @@ public static partial class LavaAxe
     public const string CardName = "Lava Axe";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{4}{R}")
-        .Spell(static targets => targets.Target(TargetSpec.Target("target player or planeswalker")),
+        .Spell(static targets => targets.Target(TargetSpec.PlayerOrPlaneswalker()),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(5)));
 }

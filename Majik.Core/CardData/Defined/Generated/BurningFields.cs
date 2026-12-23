@@ -10,6 +10,6 @@ public static partial class BurningFields
     public const string CardName = "Burning Fields";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{4}{R}")
-        .Spell(static targets => targets.Target(TargetSpec.Target("target opponent or planeswalker")),
+        .Spell(static targets => targets.Target(TargetSpec.OpponentOrPlaneswalker()),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(5)));
 }

@@ -10,6 +10,6 @@ public static partial class SearingFlesh
     public const string CardName = "Searing Flesh";
 
     public static CardDefinition Definition { get; } = CardDefinition.Sorcery(CardName, "{6}{R}")
-        .Spell(static targets => targets.Target(TargetSpec.Target("target opponent or planeswalker")),
+        .Spell(static targets => targets.Target(TargetSpec.OpponentOrPlaneswalker()),
             new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.Fixed(7)));
 }

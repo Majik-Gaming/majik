@@ -56,7 +56,8 @@ public sealed class TargetPhraseFamily : INodeFamily<TargetSpec>
     {
         "target player" => TargetSpec.Player(),
         "target opponent" => TargetSpec.Opponent(),
-        "target player or planeswalker" or "target opponent or planeswalker" => TargetSpec.Target(text),
+        "target player or planeswalker" => TargetSpec.PlayerOrPlaneswalker(),
+        "target opponent or planeswalker" => TargetSpec.OpponentOrPlaneswalker(),
         _ => null,
     };
 
