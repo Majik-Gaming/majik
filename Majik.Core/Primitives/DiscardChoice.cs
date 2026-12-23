@@ -230,14 +230,15 @@ public static class DiscardChoice
     /// with a chosen name. The cards still in a hand are discarded together,
     /// each by its owner. Returns how many were discarded.
     /// </summary>
-    public static int Together(IEnumerable<ICard> cards, bool asCost = false, IEventBus? eventBus = null)
+    public static int Together(
+        IEnumerable<ICard> cards, bool asCost = false, IEventBus? eventBus = null, ICard? source = null)
     {
         ArgumentNullException.ThrowIfNull(cards);
         var held = cards.Where(static c => c.Zone == ZoneType.Hand && c.Owner is not null)
             .Select(static c => new Answered<ICard>(c.Owner!, c))
             .ToList();
         if (held.Count == 0) return 0;
-        return Carry(held, eventBus, asCost).Count;
+        return Carry(held, eventBus, asCost, source).Count;
     }
 
     /// <summary>
@@ -270,7 +271,7 @@ public static class DiscardChoice
     /// the hand since they were chosen are not discarded.
     /// </summary>
     private static IReadOnlyList<Answered<ICard>> Carry(
-        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost)
+        List<Answered<ICard>> chosen, IEventBus? bus, bool asCost, ICard? source = null)
     {
         var tried = new List<Answered<ICard>>();
         if (chosen.Count == 0) return tried;
@@ -279,7 +280,7 @@ public static class DiscardChoice
             foreach (var (player, card) in chosen)
             {
                 if (card.Zone != ZoneType.Hand) continue;
-                Fx.DiscardCard(player, card, wasCost: asCost, bus);
+                Fx.DiscardCard(player, card, wasCost: asCost, bus, source: source);
                 tried.Add(new Answered<ICard>(player, card));
             }
         }

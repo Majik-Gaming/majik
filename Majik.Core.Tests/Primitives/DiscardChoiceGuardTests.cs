@@ -47,8 +47,6 @@ public sealed class DiscardChoiceGuardTests(ITestOutputHelper output)
         ["EachPlayer.cs"] = (1, "carries out what each player chose through DiscardDecision (CR 101.4, 701.9a)"),
         ["DiscardACardCost.cs"] = (1, "the card is the player's choice at the cost prompt (CR 601.2b, 601.2h, ChosenDiscard.Resolve)"),
         ["DiscardFilteredCost.cs"] = (1, "the cards are the player's choices through ObjectCostSelection (CR 601.2h)"),
-        ["DiscardCardsAdditionalCost.cs"] = (1, "the cards are the player's choice at the cost prompt (CR 601.2b, 601.2h, ChosenCards.Resolve)"),
-        ["DiscardCardsCost.cs"] = (1, "the cards are the player's choice at the cost prompt (CR 601.2b, 601.2h, ChosenCards.Resolve)"),
         ["DiscardSelfCost.cs"] = (1, "\"discard this card\": the card is named by the cost itself (CR 702.29a, 601.2h)"),
         ["IChooseCardToDiscardCost.cs"] = (1, "the card is the player's choice at the cost prompt (CR 601.2b, 601.2h)"),
         ["PitchAndDiscardAlternativeCost.cs"] = (1, "the cards are the player's choice when the alternative cost is announced (CR 118.9, 601.2b, 601.2h)"),

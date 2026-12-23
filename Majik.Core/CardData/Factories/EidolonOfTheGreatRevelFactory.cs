@@ -89,14 +89,7 @@ public static class EidolonOfTheGreatRevelFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // The caster of the triggering spell — captured by the predicate
-        // for the resolve body. CR 603.3 — trigger condition is evaluated
-        // before the ability goes on the stack, so the captured caster is
-        // fresh by the time the effect resolves. Boxed in a single-element
-        // array so the closure can rebind it.
-        var pendingCaster = new Player?[] { null };
-
-        var condition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
+        var condition = new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
             var caster = e.Spell.Controller;
             if (caster is null) return false;
@@ -106,23 +99,17 @@ public static class EidolonOfTheGreatRevelFactory
 
             if (mv > 3) return false;
 
-            pendingCaster[0] = caster;
+            // Each firing keeps its own "that player" (CR 603.3).
+            (ability as TriggeredAbility)?.SetTriggeringPlayer(caster);
             return true;
         });
 
         var damageEffect = new Effect(
             $"{CardName}: 2 damage to the spell's caster",
-            () =>
+            rc =>
             {
-                var caster = pendingCaster[0];
-                pendingCaster[0] = null;
-                if (caster is null) return;
-
-                // CR 119 — direct damage to a player. Player → Fx.DealDamage
-                // routes to Player.LoseLife, which increments
-                // LifeLostThisTurn (so Spectacle / Revolt / lifegain
-                // observers see the loss).
-                Fx.DealDamage(caster, 2);
+                if (rc.TriggeringPlayer is { } caster) Fx.DealDamage(caster, 2);
+                return ValueTask.CompletedTask;
             });
 
         var trigger = new TriggeredAbility(
