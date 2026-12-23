@@ -1,0 +1,4 @@
+card	line	proved by	text
+Meng Huo, Barbarian King	hash	33e9385c2d8ff7d5	
+Meng Huo, Barbarian King	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Human Barbarian Soldier 4/4
+Meng Huo, Barbarian King	1	family:static-bonus(of other_green_creatures_you_control +1/+1)	Other green creatures you control get +1/+1.

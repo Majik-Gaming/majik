@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kobold Overlord	hash	bf362fa9cd56edb4	
+Kobold Overlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Kobold 1/2
+Kobold Overlord	1	family:combat-keyword(first strike)	First strike
+Kobold Overlord	2	family:static-bonus(of other_Kobold_creatures_you_control first strike)	Other Kobold creatures you control have first strike.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pride of the Perfect	hash	003f960444912233	
+Pride of the Perfect	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Pride of the Perfect	1	family:static-bonus(of Elves_you_control +2/+0)	Elves you control get +2/+0.

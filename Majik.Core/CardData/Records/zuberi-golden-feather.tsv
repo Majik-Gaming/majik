@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zuberi, Golden Feather	hash	4e55761c17da989b	
+Zuberi, Golden Feather	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Legendary Creature — Griffin 3/3
+Zuberi, Golden Feather	1	family:combat-keyword(flying)	Flying
+Zuberi, Golden Feather	2	family:static-bonus(of other_Griffin_creatures +1/+1)	Other Griffin creatures get +1/+1.

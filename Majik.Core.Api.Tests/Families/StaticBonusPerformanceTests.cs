@@ -150,4 +150,56 @@ public sealed class StaticBonusPerformanceTests(ITestOutputHelper output)
         (growth[10].Bytes - none.Bytes).Should().BeLessThanOrEqualTo(10 * perStatic1 + none.Bytes / 10, "1 to 10 statics is no faster than linear");
         (growth[40].Bytes - none.Bytes).Should().BeLessThanOrEqualTo(4 * (growth[10].Bytes - none.Bytes) + none.Bytes / 10, "10 to 40 statics is no faster than linear");
     }
+
+    // Many creatures under many sources for any group: each pass is linear in sources times creatures.
+    [Theory]
+    [InlineData("of other_green_creatures_you_control +1/+1")]
+    [InlineData("of other_green_creatures_you_control trample")]
+    [InlineData("of creatures_you_control_with_counters_on_them +1/+1")]
+    public void ManySourcesForAnyGroup_GrowLinearlyOverManyCreatures(string parameters)
+    {
+        (double Ms, long Bytes) Run(int sources)
+        {
+            using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library));
+            var creatures = Enumerable.Range(0, 2 * Creatures)
+                .Select(_ => (Permanent)game.Place(game.Alice, "Grizzly Bears")).ToList();
+            for (var i = 0; i < sources; i++)
+            {
+                using var scope = game.Game.EnterScope();
+                var definition = CardDefinition.Enchantment("Fixture Anthem", "{2}");
+                foreach (var ability in new StaticBonusFamily().Define(new Majik.Core.CardText.LineReading("static-bonus", parameters))!)
+                    definition.WithAbility(ability);
+                game.Place(game.Alice, DefinitionBuild.Build(definition.Build(), game.Alice));
+            }
+
+            long Pass()
+            {
+                var before = GC.GetAllocatedBytesForCurrentThread();
+                CountersService.Add(creatures[0], CounterType.PlusOnePlusOne, 1);
+                var sum = 0;
+                foreach (var creature in creatures)
+                    sum += creature.GetEffectivePower() + creature.GetEffectiveToughness() + (creature.HasEffectiveKeyword("Trample") ? 1 : 0);
+                GC.KeepAlive(sum);
+                return GC.GetAllocatedBytesForCurrentThread() - before;
+            }
+
+            for (var i = 0; i < Warmup; i++) Pass();
+            long bytes = 0;
+            var elapsed = TimeSpan.Zero;
+            Benchmark.Within(TimeSpan.FromMinutes(1), () =>
+            {
+                bytes = 0;
+                for (var i = 0; i < Passes; i++) bytes += Pass();
+            }, time => elapsed = time);
+            return (elapsed.TotalMilliseconds / Passes, bytes / Passes);
+        }
+
+        var none = Run(0);
+        var one = Run(1);
+        var ten = Run(10);
+        output.WriteLine($"{parameters}: 200 creatures; 0 sources {none.Ms:0.00} ms {none.Bytes:N0} B; "
+            + $"1 source {one.Ms:0.00} ms {one.Bytes:N0} B; 10 sources {ten.Ms:0.00} ms {ten.Bytes:N0} B");
+        (ten.Bytes - none.Bytes).Should().BeLessThanOrEqualTo(10 * (one.Bytes - none.Bytes) + none.Bytes / 10,
+            "1 to 10 sources is no faster than linear");
+    }
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Devil Dinosaur	hash	56de83060b0f519a	
+Devil Dinosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Legendary Creature — Dinosaur 5/5
+Devil Dinosaur	1	family:combat-keyword(trample)	Trample
+Devil Dinosaur	2	family:static-bonus(of other_Dinosaurs_you_control +1/+1 hexproof)	Other Dinosaurs you control get +1/+1 and have hexproof.

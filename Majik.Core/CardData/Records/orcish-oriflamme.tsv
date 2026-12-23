@@ -1,0 +1,4 @@
+card	line	proved by	text
+Orcish Oriflamme	hash	33853700b7a5a0c9	
+Orcish Oriflamme	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Enchantment
+Orcish Oriflamme	1	family:static-bonus(of attacking_creatures_you_control +1/+0)	Attacking creatures you control get +1/+0.

@@ -30,8 +30,8 @@ namespace Majik.Core.Rules.Sba.Checks;
 /// through the zone service, so replacements apply and "dies" triggers fire
 /// once each.</item>
 /// </list>
-/// The world rule (CR 704.5k) is not implemented: no Modern-legal card has
-/// the world supertype.
+/// The world rule (CR 704.5k) is not implemented: the definition generator
+/// refuses every card with the world supertype until it is.
 /// </summary>
 public sealed class LegendRuleCheck : IStateBasedActionCheck
 {
