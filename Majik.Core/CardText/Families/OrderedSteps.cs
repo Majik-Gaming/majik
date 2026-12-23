@@ -47,9 +47,11 @@ internal static partial class OrderedSteps
     /// <summary>The instructions of <paramref name="phrase"/>, a sentence or sentences without the last period and with a
     /// lower case first letter, their targets declared in <paramref name="grammar"/> in printed order (CR 601.2c); null
     /// when it is not wholly two or more of them. A frame of any kind calls it with its own phrase, whose card and referent
-    /// each instruction is read with, and prints the result with <see cref="Render"/>.</summary>
-    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar)
+    /// each instruction is read with, and prints the result with <see cref="Render"/>. <paramref name="joins"/> says which
+    /// instructions the frame has games for as a step; without it, those of <see cref="Independent"/>.</summary>
+    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar, Func<EffectDef, bool>? joins = null)
     {
+        joins ??= Independent;
         var (text, card) = (phrase.Text, phrase.Card);
         if (text.Contains('"', StringComparison.Ordinal) || text.Contains('(', StringComparison.Ordinal)) return null;
         var cuts = Joiners().Matches(text);
@@ -76,7 +78,7 @@ internal static partial class OrderedSteps
             {
                 if (!probes.TryGetValue((start, end, afterYou), out var probe))
                     probes[(start, end, afterYou)] = probe =
-                        ReadStep(phrase with { Text = Piece(start, end) }, Grammar.Engine.Start(card), afterYou) is { } read ? IsYours(read.Step) : null;
+                        ReadStep(phrase with { Text = Piece(start, end) }, Grammar.Engine.Start(card), afterYou, joins) is { } read ? IsYours(read.Step) : null;
                 if (probe is not { } yours) continue;
                 chosen.Add((start, end));
                 if (end == cuts.Count)
@@ -93,12 +95,12 @@ internal static partial class OrderedSteps
 
         var steps = new List<EffectDef>();
         var subjects = new List<EffectDef.StepSubject>();
-        var joins = new List<EffectDef.StepJoin>();
+        var between = new List<EffectDef.StepJoin>();
         var lastYours = false;
         foreach (var (from, to) in found[0])
         {
-            var read = ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours)!.Value;
-            if (from > 0) joins.Add(JoinOf(cuts[from - 1].Value));
+            var read = ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours, joins)!.Value;
+            if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);
             lastYours = IsYours(read.Step);
@@ -106,7 +108,7 @@ internal static partial class OrderedSteps
 
         return new EffectDef.Instructions(new Seq<EffectDef>(steps))
         {
-            Joins = new Seq<EffectDef.StepJoin>(joins),
+            Joins = new Seq<EffectDef.StepJoin>(between),
             Subjects = subjects.All(subject => subject == EffectDef.StepSubject.Usual)
                 ? default : new Seq<EffectDef.StepSubject>(subjects),
         };
@@ -117,7 +119,7 @@ internal static partial class OrderedSteps
         step is EffectDef.Draw or EffectDef.GainLife or EffectDef.LoseLife { Who: LifeLosers.You };
 
     private static (EffectDef Step, EffectDef.StepSubject Subject)? ReadStep(
-        Phrase phrase, IGrammar grammar, bool afterYou)
+        Phrase phrase, IGrammar grammar, bool afterYou, Func<EffectDef, bool> joins)
     {
         var piece = phrase.Text;
         var subject = EffectDef.StepSubject.Usual;
@@ -130,7 +132,7 @@ internal static partial class OrderedSteps
         }
 
         if (grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = piece, AsStep = true }) is not { } step
-            || !Independent(step)) return null;
+            || !joins(step)) return null;
         return (step, subject);
     }
 

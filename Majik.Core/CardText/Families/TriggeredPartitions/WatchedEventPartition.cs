@@ -39,7 +39,8 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     internal override bool Accepts(TriggeredAbilityDef frame) =>
         TriggerProduct.OwnEventRowOf(frame) is { } row ? row.Accepts(frame) : Matches(frame);
 
-    private static bool Matches(TriggeredAbilityDef frame) =>
+    /// <summary>The rows hold the frame and their games play it.</summary>
+    internal static bool Matches(TriggeredAbilityDef frame) =>
         frame is { If: null, RequiredAnchor: null }
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
         && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect, frame.Targets)

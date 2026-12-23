@@ -262,6 +262,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 Regex.Replace(line, @"you gain (\d+) life", m => $"you gain {int.Parse(m.Groups[1].Value) + 1} life"),
                 line.Replace("draw a card", "draw two cards", StringComparison.Ordinal),
                 line.Replace("you may destroy ", "destroy ", StringComparison.Ordinal),
+                line.Replace("target artifact or enchantment", "target artifact", StringComparison.Ordinal),
+                line.Replace("target artifact or enchantment", "target enchantment", StringComparison.Ordinal),
+                line.Replace("target permanent", "target creature", StringComparison.Ordinal),
+                line.Replace("target creature.", "target permanent.", StringComparison.Ordinal),
             ];
             return changed.Where(mutant => mutant != line).Distinct(StringComparer.Ordinal);
         }

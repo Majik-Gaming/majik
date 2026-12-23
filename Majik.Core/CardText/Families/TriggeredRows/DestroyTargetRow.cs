@@ -18,16 +18,9 @@ internal sealed class DestroyTargetRow : TriggerInstructionRow
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Destroy
         { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, CantBeRegenerated: false };
 
-    internal override bool Takes(IReadOnlyList<TargetSpec> targets) => targets is
-    [
-        {
-            Min: 0 or 1, Max: 1, Rules: { DistinctFromRequest: null, ControlledByRequest: null },
-            Filter: ZoneSelector { Zone: ZoneType.Battlefield },
-        },
-    ];
+    internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => One(targets, ZoneType.Battlefield);
 
-    internal override TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets) =>
-        targets[0].Rules.NotItsSource ? TriggerOffer.Source : TriggerOffer.None;
+    internal override bool Joins(EffectDef effect) => true;
 
     // CR 603.5: "you may" is chosen as the ability resolves; the target was chosen before.
     internal override bool MayBeOptional(EffectDef effect) => true;

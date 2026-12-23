@@ -594,9 +594,6 @@ public sealed record TriggeredAbilityDef : FrameDef
     internal bool CanOfferOptionalDraw => Effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } } && Targets.Count == 0;
 
     /// <summary>"You may have it fight ...": an optional fight whose two fighters the effect names (CR 603.5, 701.14).</summary>
-    // CR 603.5, 603.3d: the target was chosen as the ability was put on the stack; "may" is asked as it resolves.
-    internal bool CanOfferOptionalDestroy => Effect is EffectDef.Destroy { Who: Affected.Target } && Targets.Count == 1;
-
     internal INamedFight? OptionalFight =>
         Optional && Effect is INamedFight fight && fight.OfferedBy(this) ? fight : null;
 
@@ -677,9 +674,8 @@ public sealed record TriggeredAbilityDef : FrameDef
             else if (OptionalEntryCopy is { } copy)
                 prompt = restoredPrompt
                     ?? new OptionalTriggerPrompt($"Have {card.Name} become a copy of that permanent?", copy.Intent);
-            else if (CanOfferOptionalDestroy)
-                prompt = restoredPrompt
-                    ?? new OptionalTriggerPrompt($"{card.Name}: destroy {Targets[0].Description}?", effect.Intent);
+            else if (effect.OptionalQuestion(Targets) is { } question)
+                prompt = restoredPrompt ?? new OptionalTriggerPrompt($"{card.Name}: {question}?", effect.Intent);
             else
                 throw new InvalidOperationException("This frame cannot offer its optional instruction.");
         }
