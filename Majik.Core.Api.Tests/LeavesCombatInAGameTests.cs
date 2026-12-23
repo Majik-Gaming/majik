@@ -248,6 +248,45 @@ public sealed class LeavesCombatInAGameTests
         t.Bob.LifeTotal.Should().Be(17, "only the first strike damage of the Knight");
     }
 
+    // CR 506.4 takes effect at once: the Knight's two white symbols are gone while Cloudshift has it in
+    // exile, so the god leaves combat, and does not rejoin when the Knight is back before anything else is checked.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Rule506_4_AGodWhoseDevotionBlinksInOneResolution_LeavesCombat(int seats)
+    {
+        var alice = new Seat(Hand: ["Cloudshift"],
+            Battlefield: ["Heliod, Sun-Crowned", "Glorious Anthem", "White Knight", "Hill Giant", "Plains"]);
+        var t = seats == 2
+            ? LiveTable.Create(alice, new Seat())
+            : LiveTable.Create(alice, new Seat(), new Seat(), new Seat());
+        var heliod = On(t, t.Alice, "Heliod, Sun-Crowned");
+        var giant = On(t, t.Alice, "Hill Giant");
+        t.AttackAnswer = _ => new DeclareAttackersCommand(
+            [new(heliod.InstanceId, t.Bob.Id), new(giant.InstanceId, t.Bob.Id)]);
+        var cast = false;
+        Seen? before = null, after = null;
+
+        await t.RunAsync(_ =>
+        {
+            if (t.Facade.CurrentPhase != StepStateType.DeclareAttackers) return null;
+            if (!cast)
+            {
+                cast = true;
+                before = Look(t, heliod);
+                t.TargetOrder.Enqueue(t.In(t.Alice, ZoneType.Battlefield, "White Knight").InstanceId);
+                return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Cloudshift"));
+            }
+            if (t.StackCount == 0) after ??= Look(t, heliod);
+            return null;
+        });
+
+        t.Problems.Should().BeEmpty();
+        before.Should().Be(new Seen(true, true, false, 2, 0));
+        after.Should().Be(new Seen(true, false, false, 1, 0), "a creature again, it is not attacking again (CR 506.4)");
+        t.Bob.LifeTotal.Should().Be(16, "only the Hill Giant, 4/4 with the Anthem");
+    }
+
     [Theory]
     [InlineData(3)]
     [InlineData(4)]

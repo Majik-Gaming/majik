@@ -59,4 +59,42 @@ public sealed class LeavesCombatPlaneswalkerTests
         koth.GetEffectiveLoyalty().Should().Be(loyalty);
         bob.LifeTotal.Should().Be(20);
     }
+
+    // CR 506.4 — at once, not at the next check: what the same resolution (or a mana ability during a
+    // payment) reads after the sacrifice no longer sees the god attacking.
+    [Fact]
+    public async Task Rule506_4_ASacrificeThatEndsAGodsDevotion_TakesItOutForTheRestOfTheResolution()
+    {
+        using var game = new TestGame(alice: new(Deck: ["Plains", "Plains"]), bob: new(Deck: ["Plains", "Plains"]));
+        var alice = game.Alice;
+        var heliod = (Permanent)game.Place(alice, "Heliod, Sun-Crowned");
+        game.Place(alice, "Glorious Anthem");
+        var knight = game.Place(alice, "White Knight");
+        var script = game.Script(alice);
+        script.QueueAttackers(new CombatPlan([new AttackerDeclaration(heliod, game.Bob)]));
+        bool? before = null, creature = null, after = null;
+        var attackers = -1;
+        script.QueuePriorityAt(StepStateType.DeclareAttackers, _ =>
+        {
+            game.PushSpell(alice, new Instant("Sacrifice, then count", "{0}"),
+                new Effect("Sacrifice, then count", ctx =>
+                {
+                    before = heliod.IsAttacking();
+                    game.Services.Zones.Sacrifice(knight, alice);
+                    creature = heliod.IsEffectivelyCreature();
+                    after = heliod.IsAttacking();
+                    attackers = game.Game.Combat!.AttackingCreatures().Count;
+                    return ValueTask.CompletedTask;
+                }));
+            return PriorityAction.Pass;
+        });
+
+        await game.RunTurnAsync(alice);
+
+        before.Should().BeTrue();
+        creature.Should().BeFalse();
+        after.Should().BeFalse("CR 506.4");
+        attackers.Should().Be(0);
+        game.Bob.LifeTotal.Should().Be(20);
+    }
 }

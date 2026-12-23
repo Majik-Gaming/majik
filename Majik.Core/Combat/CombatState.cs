@@ -644,8 +644,9 @@ public sealed class CombatState
     /// blocking permanent that is not a creature (or is a battle), and an attacked permanent that
     /// is no longer the planeswalker or battle it was (CR 506.4c). The record is removed, so it
     /// does not come back when the type does. Each role is judged by itself (CR 506.4d, 506.4e).
-    /// Asked before each pass of state-based actions; nothing is allocated when nothing has
-    /// changed.
+    /// Asked when permanents enter or leave the battlefield, which is at once (a blink within one
+    /// resolution counts), and before each pass of state-based actions, for a type changed by
+    /// anything else. Nothing is allocated when nothing has changed.
     /// </summary>
     internal void ReconcileCombatants()
     {

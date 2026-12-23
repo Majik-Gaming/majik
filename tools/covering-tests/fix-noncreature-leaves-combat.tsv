@@ -2,3 +2,5 @@ Majik.Core/Combat/CombatState.cs	Majik.Core.Api.Tests	class	LeavesCombatInAGameT
 Majik.Core/Combat/CombatState.cs	Majik.Core.Tests	class	Combat.LeavesCombatPlaneswalkerTests	-	Project item 353359576: CR 506.4c
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Api.Tests	class	LeavesCombatInAGameTests	-	Project item 353359576: a combatant that stops being a creature leaves combat (CR 506.4)
 Majik.Core/Rules/StateBasedActions.cs	Majik.Core.Tests	class	Combat.LeavesCombatPlaneswalkerTests	-	Project item 353359576: CR 506.4c
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Api.Tests	class	LeavesCombatInAGameTests	-	Project item 353359576: a combatant that stops being a creature leaves combat (CR 506.4)
+Majik.Core/Services/ZoneService.Simultaneous.cs	Majik.Core.Tests	class	Combat.LeavesCombatPlaneswalkerTests	-	Project item 353359576: CR 506.4c
