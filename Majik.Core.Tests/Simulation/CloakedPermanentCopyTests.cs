@@ -33,17 +33,17 @@ public sealed class CloakedPermanentCopyTests
 
         StartingMana.AddManaToPool(copy.Of(game.Alice), Majik.Core.ValueObjects.ManaCost.Parse("{1}{G}"));
         (await copy.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(copied))).Should().BeTrue();
-        var turnedUp = (Permanent)copied.UnderlyingCard;
-        copy.Of(game.Alice).Zones.Battlefield.GetCards().Should().Contain(turnedUp).And.NotContain(copied);
+        var turnedUp = (Permanent)SeatCardView.RepresentedCard(copied);
+        copy.Of(game.Alice).Zones.Battlefield.GetCards().Should().Contain(turnedUp);
         turnedUp.EffectiveAbilities.OfType<KeywordAbility>().Should().NotContain(a => a.Keyword == "Ward");
         WardOn(live);
     }
 
-    private static async Task<ManifestedCreature> Cloak(TestGame game)
+    private static async Task<Permanent> Cloak(TestGame game)
     {
         await game.EnterAsync(game.Alice, "Cryptic Coat");
         await game.ResolveAsync();
-        return game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        return game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
     }
 
     // CR 701.58a, 708.2: ward belongs to this face-down object.

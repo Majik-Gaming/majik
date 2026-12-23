@@ -1,0 +1,6 @@
+card	line	proved by	text
+Obyra, Dreaming Duelist	hash	f932fdf99b38acff	
+Obyra, Dreaming Duelist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{B} Legendary Creature — Faerie Warrior 2/2
+Obyra, Dreaming Duelist	1	family:flash(this)	Flash
+Obyra, Dreaming Duelist	2	family:combat-keyword(flying)	Flying
+Obyra, Dreaming Duelist	3	family:triggered(watched-event;Whenever another Faerie you control enters^ each opponent loses 1 life.)	Whenever another Faerie you control enters, each opponent loses 1 life.

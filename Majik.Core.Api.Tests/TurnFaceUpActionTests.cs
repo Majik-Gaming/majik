@@ -25,14 +25,14 @@ namespace Majik.Core.Api.Tests;
 public sealed class TurnFaceUpActionTests
 {
     /// <summary>Alice has manifested the card named, from her library, before the game starts.</summary>
-    private static (LiveTable Table, ManifestedCreature FaceDown) TableWithAManifest(string card, params string[] lands)
+    private static (LiveTable Table, Permanent FaceDown) TableWithAManifest(string card, params string[] lands)
     {
         var table = LiveTable.Create(new Seat(Battlefield: lands, Library: [card]), new Seat());
         var faceDown = Manifest(table, card);
         return (table, faceDown);
     }
 
-    internal static ManifestedCreature Manifest(LiveTable table, string card)
+    internal static Permanent Manifest(LiveTable table, string card)
     {
         var game = table.Facade;
         using var scope = game.Game.EnterScope();
@@ -52,7 +52,7 @@ public sealed class TurnFaceUpActionTests
     public async Task ItIsOfferedAsAnActionOfItsOwn_TakenAtOnce_AndPriorityComesBackToThePlayer()
     {
         var (t, faceDown) = TableWithAManifest("Grizzly Bears", "Forest", "Forest");
-        var bears = (Permanent)faceDown.UnderlyingCard;
+        var bears = (Permanent)SeatCardView.RepresentedCard(faceDown);
         PromptDto? offeredAt = null, next = null;
         TurnFaceUpOptionDto? option = null;
         List<PromptDto> bobsPrompts = [];
@@ -151,7 +151,7 @@ public sealed class TurnFaceUpActionTests
                 case 1: // the offer is stale: the permanent is face up
                     return new TurnFaceUpCommand(option!.PermanentInstanceId, option.Id);
                 case 2: // an option that was never offered
-                    return new TurnFaceUpCommand(faceDown.UnderlyingCard.InstanceId, "forged");
+                    return new TurnFaceUpCommand(SeatCardView.RepresentedCard(faceDown).InstanceId, "forged");
                 default:
                     return null;
             }
@@ -215,8 +215,8 @@ public sealed class TurnFaceUpActionTests
         checkedOffer.Should().BeTrue();
         if (hasAnotherCreature)
         {
-            faceDown.UnderlyingCard.Zone.Should().Be(ZoneType.Battlefield);
-            faceDown.UnderlyingCard.As<Permanent>().IsFaceDown.Should().BeFalse();
+            SeatCardView.RepresentedCard(faceDown).Zone.Should().Be(ZoneType.Battlefield);
+            SeatCardView.RepresentedCard(faceDown).As<Permanent>().IsFaceDown.Should().BeFalse();
             t.Alice.Zones.Graveyard.GetCards().Should().ContainSingle(c => c.Name == "Savannah Lions");
         }
         else
@@ -261,7 +261,7 @@ public sealed class TurnFaceUpActionTests
 
         t.Problems.Should().BeEmpty();
         offeredOnBobsTurn.Should().BeTrue("CR 116.2b — any time the player has priority, not at sorcery speed");
-        faceDown.UnderlyingCard.As<Permanent>().IsFaceDown.Should().BeFalse();
+        SeatCardView.RepresentedCard(faceDown).As<Permanent>().IsFaceDown.Should().BeFalse();
     }
 
     // ── Replay and bots ─────────────────────────────────────────────────
@@ -280,7 +280,7 @@ public sealed class TurnFaceUpActionTests
                 t.PreferTargets.Insert(0, t.In(t.Alice, ZoneType.Battlefield, "Innocuous Rat").InstanceId);
                 return LiveTable.Cast(t.In(t.Alice, ZoneType.Hand, "Reality Shift"));
             },
-            () => t.TurnFaceUp(t.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single()),
+            () => t.TurnFaceUp(t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown)),
             () => { saved = t.Facade.SaveSnapshot(); return null; }));
         t.Problems.Should().BeEmpty();
         var logged = t.Facade.Log.Actions.Single(a => a.Command is TurnFaceUpCommand);
@@ -298,7 +298,7 @@ public sealed class TurnFaceUpActionTests
             ? a with { Command = up with { OptionId = "expired" } } : a).ToArray();
         using var restored = await GameFacade.FromSnapshot(snapshot with { Log = log }, () => Position().Facade)
             .WaitAsync(HangGuard.Bound);
-        restored.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().BeEmpty();
+        restored.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown).Should().BeEmpty();
         restored.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Grizzly Bears").Should().Be(1);
     }
 
@@ -307,7 +307,7 @@ public sealed class TurnFaceUpActionTests
     {
         using var game = new Majik.TestSupport.TestGame();
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
-        ManifestedCreature faceDown;
+        Permanent faceDown;
         using (game.Game.EnterScope()) faceDown = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
         game.AddMana(game.Alice, "1G");
         var context = game.Context();

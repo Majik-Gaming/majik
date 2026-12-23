@@ -132,8 +132,6 @@ Cauldron Familiar	ZoneService	Factory:owner/name/args	-	-
 Cenote Scout	TriggerManager	Factory:owner/name/args	-	-
 Chalice of the Void	Stack	Factory:owner/name/args	EldraziTron	-
 Chalice of the Void	TriggerManager	Factory:owner/name/args	EldraziTron	-
-Champion of the Parish	ReplacementBus	Factory:owner/name/args	-	-
-Champion of the Parish	TriggerManager	Factory:owner/name/args	-	-
 Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
 Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Chromatic Star	TriggerManager	Factory:owner/name/args	-	-
@@ -702,7 +700,6 @@ Sanguine Evangelist	TriggerManager	Factory:owner/name/args	-	-
 Sanguine Evangelist	ZoneService	Factory:owner/name/args	-	-
 Sanguine Syphoner	TriggerManager	Factory:owner/name/args	-	-
 Satyr Wayfinder	TriggerManager	Factory:owner/name/args	Yawg	-
-Sazh's Chocobo	TriggerManager	Factory:owner/name/args	-	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-
@@ -805,7 +802,6 @@ Star Pupil	TriggerManager	Factory:owner/name/args	-	-
 Stasis	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Static Prison	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Steamcore Scholar	TriggerManager	Factory:owner/name/args	-	-
-Steel Overseer	ReplacementBus	Factory:owner/name/args	-	-
 Steppe Lynx	TriggerManager	Factory:owner/name/args	-	-
 Stitcher's Supplier	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	TriggerManager	Factory:owner/name/args	-	-
@@ -822,8 +818,8 @@ Stormchaser's Talent	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	ZoneService	Factory:owner/name/args	-	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Strangleroot Geist	ReplacementBus	Factory:owner/name/args	-	-
-Strangleroot Geist	TriggerManager	Factory:owner/name/args	-	-
+Strangleroot Geist	ReplacementBus	Factory:owner/name/args	Yawg	-
+Strangleroot Geist	TriggerManager	Factory:owner/name/args	Yawg	-
 Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Sulfuric Vortex	ReplacementBus	Factory:owner/name/args	-	replacement:CantGainLife
@@ -913,8 +909,6 @@ Thragtusk	ZoneService	Factory:owner/name/args	-	-
 Thundertrap Trainer	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	-
 Tidebinder Mage	TriggerManager	Factory:owner/name/args	-	-
 Tidehollow Sculler	TriggerManager	Factory:owner/name/args	-	-
-Tinker's Tote	TriggerManager	Factory:owner/name/args	-	-
-Tinker's Tote	ZoneService	Factory:owner/name/args	-	-
 Tinybones Joins Up	TriggerManager	Factory:owner/name/args	-	-
 Tinybones, the Pickpocket	TriggerManager	Factory:owner/name/args	-	-
 Tireless Provisioner	TriggerManager	Factory:owner/name/args	-	-
@@ -998,8 +992,6 @@ Wall of Frost	TriggerManager	Factory:owner/name/args	-	-
 Wall of Omens	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Warden of the Inner Sky	ContinuousEffectsService	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
 Warden of the Inner Sky	ReplacementBus	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
-Warleader's Call	ContinuousEffectsService	Factory:owner/name/args	-	effect:ControllerCreatureAnthemEffect
-Warleader's Call	TriggerManager	Factory:owner/name/args	-	effect:ControllerCreatureAnthemEffect
 Warren Warleader	TriggerManager	Factory:owner/name/args	-	-
 Weapons Manufacturing	TriggerManager	Factory:owner/name/args	Affinity	-
 Weapons Manufacturing	ZoneService	Factory:owner/name/args	Affinity	-

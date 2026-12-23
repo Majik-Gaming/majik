@@ -72,7 +72,6 @@ Valley Floodcaller	handler:CardMovedEvent
 Vengevine	handler:TurnStartedEvent
 Voice of the Blessed	effect:VoiceOfTheBlessedFlyingVigilanceEffect | effect:VoiceOfTheBlessedIndestructibleEffect
 Warden of the Inner Sky	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
-Warleader's Call	effect:ControllerCreatureAnthemEffect
 Wedding Announcement // Wedding Festivity	handler:CreatureAttacksEvent | handler:TurnStartedEvent
 Winter Orb	handler:CardMovedEvent
 Witchbane Orb	handler:CardMovedEvent

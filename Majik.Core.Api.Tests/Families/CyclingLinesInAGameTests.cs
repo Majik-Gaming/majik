@@ -117,7 +117,7 @@ public sealed class CyclingLinesInAGameTests
                 game.Alice.Zones.Hand.GetCards().Should().Equal(top);
                 game.Alice.Zones.Library.GetCards().Should().HaveCount(Library.Length - 1);
                 game.Bob.Zones.Hand.GetCards().Should().BeEmpty("only the player who cycled draws");
-                card.Zone.Should().Be(madness ? ZoneType.Exile : ZoneType.Graveyard);
+                card.Zone.Should().Be(ZoneType.Graveyard, "a madness card not cast ends there too (CR 702.35a)");
                 game.Bob.LifeTotal.Should().Be(20);
             }
         }

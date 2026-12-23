@@ -9,9 +9,6 @@ Adarkar Wastes	1	Mana	present	mana ability	{T}: Add {C}.
 Adarkar Wastes	2	Mana	present	mana ability	{T}: Add {W} or {U}. This land deals 1 damage to you.
 Aether Vial	1	Triggered	present	triggered ability	At the beginning of your upkeep, you may put a charge counter on this artifact.
 Aether Vial	2	Activated	present	activated: resolved and changed the game	{T}: You may put a creature card with mana value equal to the number of charge counters on this artifact from your hand onto the battlefield.
-Agatha's Soul Cauldron	1	Static	present	static ability or continuous effect	You may spend mana as though it were mana of any color to activate abilities of creatures you control.
-Agatha's Soul Cauldron	2	Static	present	static ability or continuous effect	Creatures you control with +1/+1 counters on them have all activated abilities of all creature cards exiled with Agatha's Soul Cauldron.
-Agatha's Soul Cauldron	3	Activated	present	activated: resolved and changed the game	{T}: Exile target card from a graveyard. When a creature card is exiled this way, put a +1/+1 counter on target creature you control.
 Agna Qel'a	1	Static	present	entered untapped (the condition holds)	This land enters tapped unless you control a basic land.
 Agna Qel'a	2	Mana	present	mana ability	{T}: Add {U}.
 Agna Qel'a	3	Activated	present	activated: resolved and changed the game	{2}{U}, {T}: Draw a card, then discard a card.
@@ -548,6 +545,8 @@ Stone Rain	1	SpellText	judged by the cast	spell text: judged by the cast	Destroy
 Stormscale Scion	1	Keyword:Flying	present	on the creature in play	Flying
 Stormscale Scion	2	Static	present	static ability or continuous effect	Other Dragons you control get +1/+1.
 Stormscale Scion	3	Keyword:Storm	cannot tell	marker from the card data only; the factory's wiring is not judged here	Storm
+Strangleroot Geist	1	Keyword:Haste	present	on the creature in play	Haste
+Strangleroot Geist	2	Keyword:Undying	present	keyword enforced by keyword trigger	Undying
 Street Wraith	1	Keyword:Swampwalk	present	keyword enforced by combat	Swampwalk
 Street Wraith	2	Keyword:Cycling	present	activated: resolved and changed the game	Cycling—Pay 2 life.
 Strike It Rich	1	SpellText	judged by the cast	spell text: judged by the cast	Create a Treasure token.

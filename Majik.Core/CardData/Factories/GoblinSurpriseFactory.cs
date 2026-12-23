@@ -47,7 +47,7 @@ namespace Majik.Core.CardData.Factories;
 /// from the embedded JSON definition (<c>goblin-surprise.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="WarleadersCallFactory"/>.
+/// Warleader's Call.
 /// </summary>
 [CardName("Goblin Surprise")]
 public static class GoblinSurpriseFactory

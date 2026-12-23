@@ -60,10 +60,10 @@ public sealed partial class FabricateLinesInAGameTests
     public void CompletedCardsPassTheDeckGate(int seats)
     {
         var cards = Family.PlayedCards();
-        cards.Should().HaveCount(11);
+        cards.Should().HaveCount(12);
         CardPlayability.RefusedIn(cards, EmbeddedCardRepository.Shared, seats).Should().BeEmpty();
         CardPlayability.RefusedIn(["Angel of Invention", "Cayth, Famed Mechanist", "Cultivator of Blades",
-            "Marionette Apprentice", "Marionette Master"], EmbeddedCardRepository.Shared, seats).Should().HaveCount(5);
+            "Marionette Master"], EmbeddedCardRepository.Shared, seats).Should().HaveCount(4);
     }
 
     [Fact]

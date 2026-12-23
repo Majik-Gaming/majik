@@ -17,8 +17,9 @@ using Xunit.Abstractions;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>The proof of the watched-event partition: every reading is played against a board on which creatures of every
-/// kind the words can speak of die one after another (CR 603.2, 603.10a, 700.4).</summary>
+/// <summary>The proof of the watched-event partition, one set of games for every event of the product: a departure is played
+/// against a board on which creatures of every kind the words can speak of die one after another (CR 603.2, 603.10a, 700.4),
+/// an entry by permanents that have, and lack, each word of the noun entering under either player (CR 603.6a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
@@ -74,6 +75,12 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (IsEntry(reading))
+            {
+                await PlayEntry(game, reading, TriggeredLineFamily.Frame(reading), doubled: false, sourceLeaves: true);
+                continue;
+            }
+
             var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
             var you = Table.Of(game).You;
             var source = Source(game, you, words, TriggeredLineFamily.Frame(reading));
@@ -95,7 +102,8 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
     }
 
-    // CR 614.6, 700.4: exiled instead, it never dies.
+    // CR 614.6, 700.4: exiled instead, it never dies. CR 614.1c, 614.12: a permanent made to enter tapped is the same entry,
+    // and what the ability places or creates is doubled (CR 614.1a).
     [Fact]
     [ProvesFamily(Family, Scenario.Replacement, Partition = Partition)]
     public async Task AGraveyardReplacedByExileTriggersNothing()
@@ -103,6 +111,14 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
+            if (IsEntry(reading))
+            {
+                await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
+                await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
+                await PlayEntry(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
+                continue;
+            }
+
             var words = TriggeredWords.Of(TriggeredLineProof.Line(reading));
             var you = Table.Of(game).You;
             var source = Source(game, you, words, TriggeredLineFamily.Frame(reading));
@@ -119,6 +135,23 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
     }
 
+    private static bool IsEntry(LineReading reading) =>
+        TriggeredLineGames.EntryOf(TriggeredWords.Of(TriggeredLineProof.Line(reading)).Trigger) is not null;
+
+    // The source is on the battlefield first. It enters as the first of the entries when the words count its own entry, and
+    // when they say "another", so that a source the noun names is seen to be left out (CR 603.6a).
+    private static Task PlayEntry(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
+        bool sourceLeaves = false)
+    {
+        var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
+        var you = game.Alice;
+        if (doubled) words = words with { Doubler = you };
+        var card = SourceCard(you, words, frame);
+        return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)!.Another
+            ? TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves)
+            : TriggeredLineGames.Play(game, you, game.Bob, words, null, (Permanent)game.Place(you, card), sourceLeaves);
+    }
+
     private static LineReading[] PoolReadings()
     {
         var proof = new TriggeredLineProof();
@@ -128,7 +161,10 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
     }
 
     /// <summary>A card of the test's own carrying the reading: it has the types the words name, so that "a" would catch it.</summary>
-    private static Permanent Source(TestGame game, Player owner, TriggeredWords words, TriggeredAbilityDef? frame)
+    private static Permanent Source(TestGame game, Player owner, TriggeredWords words, TriggeredAbilityDef? frame) =>
+        (Permanent)game.Place(owner, SourceCard(owner, words, frame));
+
+    private static Card SourceCard(Player owner, TriggeredWords words, TriggeredAbilityDef? frame)
     {
         // CR 301.5, 303.4m: an attachment names its host by either word.
         var definition = TriggeredLineGames.NamesAHost(words.Trigger)
@@ -138,8 +174,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
             .Select(match => Enum.TryParse<CardSubtype>(match.Value, out var type) ? type : (CardSubtype?)null)
             .OfType<CardSubtype>().ToArray();
         if (subtypes.Length > 0) definition.WithSubtypes(subtypes);
+        // The source has what the noun says beside a creature, so "another" has something to leave out.
+        if (words.Trigger.Contains("legendary", StringComparison.Ordinal)) definition.WithSupertype(CardSupertype.Legendary);
+        if (words.Trigger.Contains(" artifact", StringComparison.Ordinal)) definition.WithType(CardType.Artifact);
         if (frame is not null) definition.WithAbility(frame);
-        return (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner));
+        return (Card)DefinitionBuild.Build(definition.Build(), owner);
     }
 
     private sealed class WatchedEventGame : TriggeredPartitionGame
@@ -148,6 +187,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
         internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame)
         {
+            if (IsEntry(printed)) return PlayEntry(game, printed, frame);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
             var source = Source(game, game.Alice, words, frame);
             return TriggeredLineGames.PlayDeaths(game, game.Alice, words, source);
@@ -169,6 +209,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
+                if (IsEntry(lines[i].Reading))
+                {
+                    var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
+                    TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],
+                        FamilyRegistry.LineFamily(TriggeredLineFamily.FamilyName).LinesOf(card));
+                    await TriggeredLineGames.Play(game, at.You, at.Foe, words,
+                        words.EntersItself ? () => TriggeredLineProofTests.Entry(game, at, card) : null,
+                        words.EntersItself ? null : at.Put(card));
+                    continue;
+                }
                 // CR 303.4f: a token copy of an Aura is made only where it can be attached.
                 if (TriggeredLineGames.NamesAHost(TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading)).Trigger))
                     game.Place(at.You, "Grizzly Bears");
@@ -195,6 +245,16 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 line.Replace("nontoken ", "", StringComparison.Ordinal),
                 line.Replace("creature token", "nontoken creature", StringComparison.Ordinal),
                 Regex.Replace(line, @"(power|toughness) (\d+)", m => $"{m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 2}"),
+                line.Replace("nonbasic ", "", StringComparison.Ordinal),
+                Regex.Replace(line, @"each opponent loses (\d+) life", "~ deals $1 damage to each opponent"),
+                Regex.Replace(line, @"~ deals (\d+) damage to each opponent", "each opponent loses $1 life"),
+                Regex.Replace(line, @"each opponent loses (\d+) life", "you lose $1 life"),
+                Regex.Replace(line, @"you lose (\d+) life", "each opponent loses $1 life"),
+                Regex.Replace(line, @"(loses?|deals) (\d+)", m => $"{m.Groups[1].Value} {int.Parse(m.Groups[2].Value) + 1}"),
+                line.Replace(", investigate.", ", create a Treasure token.", StringComparison.Ordinal),
+                line.Replace("a Treasure token", "a Food token", StringComparison.Ordinal),
+                line.Replace("a Food token", "two Food tokens", StringComparison.Ordinal),
+                line.Replace("tapped ", "", StringComparison.Ordinal),
             ];
             return changed.Where(mutant => mutant != line).Distinct(StringComparer.Ordinal);
         }

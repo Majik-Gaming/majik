@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grim Guardian	hash	aeb8715b5128d06f	
+Grim Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment Creature — Zombie 1/4
+Grim Guardian	1	family:triggered(watched-event;Constellation — Whenever ~ or another enchantment you control enters^ each opponent loses 1 life.)	Constellation — Whenever this creature or another enchantment you control enters, each opponent loses 1 life.

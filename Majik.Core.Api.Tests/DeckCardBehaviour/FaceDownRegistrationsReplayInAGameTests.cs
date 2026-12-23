@@ -32,7 +32,7 @@ public sealed class FaceDownRegistrationsReplayInAGameTests
     }
 
     private static bool IsFaceDown(GameFacade facade) =>
-        facade.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Any();
+        facade.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Any(p => p.IsFaceDown);
 
     [Fact]
     public async Task AFaceDownMagistrate_RestrictsNobody_AndTurnedUp_RestrictsBob_AlsoInTheGameRebuiltFromASave()
@@ -55,7 +55,7 @@ public sealed class FaceDownRegistrationsReplayInAGameTests
                 IsFaceDown(facade).Should().BeTrue("Reality Shift exiled the Rat and manifested the top card");
                 restrictedDown = BobMustCastFromHand(facade);
                 down = facade.SaveSnapshot();
-                var faceDown = facade.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+                var faceDown = facade.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
                 return t.TurnFaceUp(faceDown);
             },
             () =>

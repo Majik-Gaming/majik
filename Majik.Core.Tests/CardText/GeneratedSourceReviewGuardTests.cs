@@ -180,6 +180,7 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [InlineData("Enchantment", "new EffectDef.ReturnSelfToOwnersHand(PrintedReference: \"this enchantment\");")]
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(PrintedReference: \"this creature\", Whose: player, What: filter, OrSelf: true);")]
     [InlineData("Creature — Bird", "new TriggerDef.ObjectEnters(player, filter, true, true, false, \"this creature\");")]
+    [InlineData("Creature — Bird", "new TriggerDef.ObjectLeaves(PrintedReference: \"this creature\", Whose: player, What: filter, To: to);")]
     [InlineData("Creature — Bird", "new Affected.ThisObject(PrintedReference: \"it\");")]
     [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(\"this creature\", CardSubtype.Dragon, 5, 5, \"Flying\");")]
     [InlineData("Creature — Bird", "new EffectDef.BecomeCreatureForm(Keyword: \"Flying\", PrintedReference: \"this creature\", Power: 5, Toughness: 5, Subtype: CardSubtype.Dragon);")]

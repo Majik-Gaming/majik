@@ -31,4 +31,21 @@ public class DeterminizationTransformedCardTests
         opp.Zones.Hand.GetCards().Concat(opp.Zones.GetZone(ZoneType.Library).GetCards())
             .Select(c => c.Name).Should().Equal(["Island"], "the only Delver is on the battlefield");
     }
+
+    // CR 708.5 — the searched player may not look at a card manifested by an opponent: the guess at that
+    // opponent's hand and library must not be one Delver short because the bot was told which card it is.
+    [Fact]
+    public void Resample_AnOpponentsManifestedCard_IsNotCountedAsSeen()
+    {
+        using var game = new TestGame();
+        game.Place(game.Bob, DelverOfSecretsFactory.Create(game.Bob), ZoneType.Library);
+        var manifested = Majik.Core.Effects.ManifestEffect.Resolve(game.Bob, game.Services.Zones)!;
+        manifested.IsFaceDown.Should().BeTrue();
+
+        DeterminizationSampler.Resample([game.Alice, game.Bob], game.Alice.Id,
+            ["Delver of Secrets", "Island"], worldSeed: 1);
+
+        game.Bob.Zones.Hand.GetCards().Concat(game.Bob.Zones.Library.GetCards())
+            .Select(c => c.Name).Should().HaveCount(2).And.Contain(name => name.StartsWith("Delver of Secrets"));
+    }
 }

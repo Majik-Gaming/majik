@@ -132,8 +132,8 @@ public sealed class ZoneServiceSimultaneousTests
         occurrence.FromZone.Should().Be(ZoneType.Library);
         if (manifestFirst && !priest)
         {
-            var wrapper = _game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().ContainSingle().Which;
-            wrapper.UnderlyingCard.Should().BeSameAs(top);
+            var wrapper = _game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown).Should().ContainSingle().Which;
+            SeatCardView.RepresentedCard(wrapper).Should().BeSameAs(top);
             occurrence.Card.Should().BeSameAs(wrapper);
             occurrence.ToZone.Should().Be(ZoneType.Battlefield);
             _game.Alice.Zones.Exile.GetCards().Should().BeEmpty();
@@ -212,7 +212,7 @@ public sealed class ZoneServiceSimultaneousTests
         var forest = _game.Place(_game.Alice, "Forest", ZoneType.Library);
         if (priest) _game.Place(_game.Bob, "Containment Priest");
         var moved = _game.Record<CardMovedEvent>();
-        ManifestedCreature? wrapper;
+        Permanent? wrapper;
 
         using (zones.Simultaneously())
         {
@@ -252,7 +252,7 @@ public sealed class ZoneServiceSimultaneousTests
         var refBefore = forest.Ref;
         var moves = game.Record<CardMovedEvent>();
         var batch = game.Record<CardsMovedTogetherEvent>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         var attempted = false;
         void Compete()
         {
@@ -290,7 +290,7 @@ public sealed class ZoneServiceSimultaneousTests
         Assert.Equal(refBefore.Incarnation + 1, forest.Ref.Incarnation);
         Assert.DoesNotContain(forest, game.Alice.Zones.Graveyard.GetCards());
         Assert.Equal(priest ? 1 : 0, game.Alice.Zones.Exile.GetCards().Count());
-        Assert.Equal(priest ? 0 : 1, game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Count());
+        Assert.Equal(priest ? 0 : 1, game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Count(p => p.IsFaceDown));
         var awaited = Assert.Single(batch);
         Assert.Equal(new ICard[] { side, departure.Card }, awaited.Moves.Moves.Select(m => m.Card));
         if (precommit)
@@ -314,7 +314,7 @@ public sealed class ZoneServiceSimultaneousTests
         var land = (Permanent)game.Place(game.Bob, "Plains");
         if (priest) game.Place(game.Bob, "Containment Priest");
         var moves = game.Record<CardMovedEvent>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
             (move, _) => { wrapper = ManifestEffect.Resolve(game.Alice, zones); return null; }));
@@ -344,7 +344,7 @@ public sealed class ZoneServiceSimultaneousTests
         var side = game.Place(game.Bob, "Mountain", ZoneType.Hand);
         if (priest) game.Place(game.Bob, "Containment Priest");
         var offeredManifest = 0;
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         var moves = game.Record<CardMovedEvent>();
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
@@ -382,7 +382,7 @@ public sealed class ZoneServiceSimultaneousTests
         if (priest) game.Place(game.Bob, "Containment Priest");
         var attempts = 0;
         var contributed = 0;
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         var moves = game.Record<CardMovedEvent>();
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
@@ -477,7 +477,7 @@ public sealed class ZoneServiceSimultaneousTests
         var original = forest.Ref;
         var moves = game.Record<CardMovedEvent>();
         var draws = game.Record<CardDrawnEvent>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         var attempted = false;
         var observations = new List<bool>();
         game.Game.ObserveCard = (card, from) =>
@@ -536,7 +536,7 @@ public sealed class ZoneServiceSimultaneousTests
         var moves = game.Record<CardMovedEvent>();
         var draws = game.Record<CardDrawnEvent>();
         var notifications = new List<(bool InSource, bool InExile)>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         forest.ZoneChanged += (from, to) =>
         {
             if (from != ZoneType.Library || to != ZoneType.Exile) return;
@@ -593,7 +593,7 @@ public sealed class ZoneServiceSimultaneousTests
         var original = forest.Ref;
         var moves = game.Record<CardMovedEvent>();
         var draws = game.Record<CardDrawnEvent>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
             (move, _) => { wrapper = ManifestEffect.Resolve(game.Alice, zones); return move; }));
@@ -666,7 +666,7 @@ public sealed class ZoneServiceSimultaneousTests
         var moves = game.Record<CardMovedEvent>();
         var batches = game.Record<CardsMovedTogetherEvent>();
         var offers = 0;
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
             (move, _) => { wrapper = ManifestEffect.Resolve(game.Alice, zones); return move; }));
@@ -723,7 +723,7 @@ public sealed class ZoneServiceSimultaneousTests
         var original = forest.Ref;
         var moves = game.Record<CardMovedEvent>();
         var applied = new List<ICard>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, later),
             (move, _) => { wrapper = ManifestEffect.Resolve(game.Alice, zones); return move; }));
@@ -1240,7 +1240,7 @@ public sealed class ZoneServiceSimultaneousTests
         var original = mox.Ref;
         var moves = game.Record<CardMovedEvent>();
         var discards = game.Record<DiscardedEvent>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, earlier),
             (move, _) => { wrapper = ManifestEffect.Resolve(game.Alice, zones); return move; })
@@ -1343,7 +1343,7 @@ public sealed class ZoneServiceSimultaneousTests
         var original = forest.Ref;
         var manifestOffers = 0;
         var attempts = 0;
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, parent), (move, _) => move,
             async (move, _, ctx) =>
@@ -1595,12 +1595,12 @@ public sealed class ZoneServiceSimultaneousTests
         using var game = new TestGame();
         var zones = game.Services.Zones;
         var forest = game.Place(game.Alice, "Forest", ZoneType.Library);
-        var previous = Assert.IsType<ManifestedCreature>(ManifestEffect.Resolve(game.Alice, zones));
+        var previous = Assert.IsAssignableFrom<Permanent>(ManifestEffect.Resolve(game.Alice, zones));
         var island = game.Place(game.Alice, "Island", ZoneType.Library);
         var side = game.Place(game.Bob, "Mountain", ZoneType.Hand);
         var notices = new List<ICard>();
         var moves = game.Record<CardMovedEvent>();
-        ManifestedCreature? entered = null;
+        Permanent? entered = null;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
             (move, _) => { entered = ManifestEffect.Resolve(game.Alice, zones); return move; }));
@@ -1642,7 +1642,7 @@ public sealed class ZoneServiceSimultaneousTests
         var oldLife = game.Alice.LifeTotal;
         var initial = land.Ref;
         var moves = game.Record<CardMovedEvent>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         game.Script(game.Alice).QueueYesNo(true);
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
@@ -1687,7 +1687,7 @@ public sealed class ZoneServiceSimultaneousTests
         if (priest) game.Place(game.Bob, "Containment Priest");
         var original = forest.Ref;
         var moves = game.Record<CardMovedEvent>();
-        ManifestedCreature? wrapper = null;
+        Permanent? wrapper = null;
         var offered = 0;
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),
@@ -1725,7 +1725,7 @@ public sealed class ZoneServiceSimultaneousTests
         var side = game.Place(game.Bob, "Mountain", ZoneType.Hand);
         var moves = game.Record<CardMovedEvent>();
         var ctx = new Majik.Core.Abilities.ResolutionContext(game.Bob, null, game.Context(game.Bob), []);
-        ManifestedCreature? first = null, successor = null;
+        Permanent? first = null, successor = null;
         var offers = new List<ICard>();
         game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
             (move, _) => ReferenceEquals(move.Card, side),

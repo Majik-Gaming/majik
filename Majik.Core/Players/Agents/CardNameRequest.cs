@@ -12,4 +12,9 @@ public sealed record CardNameRequest(
     string Label,
     IReadOnlyList<string> Suggested,
     bool NonlandOnly,
-    string? SourceCardName);
+    string? SourceCardName)
+{
+    /// <summary>What a bot names when <see cref="Suggested"/> has nothing worth naming
+    /// (<see cref="Majik.Core.CardData.CardNameChoice.WorthNaming"/>). A person is never shown it.</summary>
+    public string BotDefault { get; init; } = string.Empty;
+}

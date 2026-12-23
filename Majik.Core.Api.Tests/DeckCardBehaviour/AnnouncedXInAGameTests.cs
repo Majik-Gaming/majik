@@ -427,23 +427,29 @@ public sealed class AnnouncedXInAGameTests
     public async Task AMadnessSpellAndItsRetargetedCopyEachUseTheirOwnAnnouncement()
     {
         using var game = new TestGame();
-        var card = game.Place(game.Alice, "Welcome to the Fold", ZoneType.Exile);
+        game.SetTurn(game.Alice);
+        var card = game.Place(game.Alice, "Welcome to the Fold", ZoneType.Hand);
         var first = game.Place(game.Bob, "Hill Giant");
         var second = game.Place(game.Bob, "Hill Giant");
-        var cost = ValueObjects.ManaCost.Parse("{X}{U}{U}");
-        card.GrantMadnessCast(game.Alice, cost);
+        Primitives.Fx.DiscardCard(game.Alice, card, wasCost: false);
         game.AddMana(game.Alice, "3UU");
+        game.Script(game.Alice).QueueMode(0); // cast it for its madness cost
         game.Script(game.Alice).QueueX(3);
         game.Script(game.Alice).QueueTargets([first]);
-        var way = new Costs.ExileCastAlternativeCost("Madness", cost);
-        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: way)))
-            .Should().BeTrue(string.Join(", ", game.Script(game.Alice).ActionsReversed));
         var stack = game.Services.Stack;
-        var original = (StackSpell)stack.Top!;
-        original.ChosenX.Should().Be(3);
-        SpellCopier.PushCopyOfTopSpell(stack, original);
-        new Majik.Core.Targeting.TargetChange((StackSpell)stack.Top!, game.Context()).TryApply([second]).Should().BeTrue();
+        int? announced = null;
+        // First with the madness ability on the stack, then with the spell it cast.
+        game.Script(game.Alice).QueuePriorityAt(StateMachine.StepStateType.PreCombatMain, _ => PriorityAction.Pass);
+        game.Script(game.Alice).QueuePriorityAt(StateMachine.StepStateType.PreCombatMain, _ =>
+        {
+            var original = (StackSpell)stack.Top!;
+            announced = original.ChosenX;
+            SpellCopier.PushCopyOfTopSpell(stack, original);
+            new Majik.Core.Targeting.TargetChange((StackSpell)stack.Top!, game.Context()).TryApply([second]).Should().BeTrue();
+            return PriorityAction.Pass;
+        });
         await game.ResolveAsync();
+        announced.Should().Be(3);
         game.Services.Effects.EffectiveController((Permanent)second).Should().BeSameAs(game.Alice);
         game.Services.Effects.EffectiveController((Permanent)first).Should().BeSameAs(game.Alice);
     }

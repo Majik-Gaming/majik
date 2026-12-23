@@ -146,10 +146,7 @@ public static class HauntwoodsShriekerFactory
         //
         // Resolution reads the chosen target, re-validates it is still on
         // the battlefield AND still face-down (CR 608.2b), then turns it
-        // face up iff the underlying card is a creature — TryTurnFaceUp is
-        // itself gated on "underlying is a Creature" (CR 701.59c / 708.6),
-        // so a non-creature underlying (or a face-down permanent whose
-        // underlying identity the engine can't expose) is a clean no-op.
+        // face up iff its card is a creature card (CR 701.40b, 708.7).
         // "Reveal" has no headless-engine side effect (no hidden-info
         // surface to flip); the turn-face-up is the observable outcome.
         // ----------------------------------------------------------------
@@ -172,14 +169,9 @@ public static class HauntwoodsShriekerFactory
                 if (target.Zone != ZoneType.Battlefield) return;
                 if (!target.IsFaceDown) return;
 
-                // "If it's a creature card, you may turn it face up." Only
-                // manifested/cloaked wrappers expose the underlying card to
-                // the engine; TryTurnFaceUp is gated on a creature underlying
-                // (CR 708.6) and no-ops otherwise. "May" = always-yes in v1.
-                if (target is ManifestedCreature wrapper)
-                {
-                    wrapper.TryTurnFaceUp(capturedZones);
-                }
+                // "If it's a creature card, you may turn it face up." A card that is no creature card is stood
+                // for by a permanent that stays face down (CR 701.40g). "May" = always-yes in v1.
+                if (target.TypesForPrintInspection.Contains(Cards.Types.CardType.Creature)) target.TurnFaceUp();
             });
 
         revealAbility = new ActivatedAbility(

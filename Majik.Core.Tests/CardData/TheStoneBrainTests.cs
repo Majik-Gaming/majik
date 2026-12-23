@@ -29,9 +29,7 @@ namespace Majik.Core.Tests.CardData;
 /// - Identity (Legendary Artifact, {2}, owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - Ability shape: single sorcery-speed <see cref="ActivatedAbility"/> with
-///   {2} mana + {T} tap costs (exile-self handled in the resolve effect, same
-///   posture as Renegade Map's sacrifice — the generic exile-as-cost payment
-///   isn't a primitive yet).
+///   {2} mana + {T} tap + exile-self costs.
 /// - Resolution: exiles up to four copies of the chosen name from the target
 ///   opponent's graveyard, hand, and library; the opponent shuffles and draws
 ///   one card per card exiled from their HAND this way.
@@ -49,6 +47,7 @@ public class TheStoneBrainTests
         var agent = new ScriptedAgent();
         agent.QueueCardName(name);
         var ctx = new ResolutionContext(_alice, agent, null, new IReadOnlyList<object>[] { new object[] { _bob } });
+        ab.Costs.OfType<ExileSelfCost>().Single().Pay(_alice);
         foreach (var e in ab.Effects) await e.ExecuteAsync(ctx);
     }
 
@@ -65,6 +64,9 @@ public class TheStoneBrainTests
         seat.Setup(a => a.ChooseCardNameAsync(
                 It.IsAny<GameContext?>(), It.IsAny<CardNameRequest>(), It.IsAny<CancellationToken>()))
             .Returns(answer.Task);
+        seat.Setup(a => a.ChooseFromPileAsync(It.IsAny<Player>(), It.IsAny<IReadOnlyList<ICard>>(), It.IsAny<string>(),
+                It.IsAny<bool>(), It.IsAny<BotIntent>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Player _, IReadOnlyList<ICard> cards, string _, bool _, BotIntent _, CancellationToken _) => cards[0]);
         var ctx = new ResolutionContext(
             game.Alice, seat.Object, null, new IReadOnlyList<object>[] { new object[] { game.Bob } });
 

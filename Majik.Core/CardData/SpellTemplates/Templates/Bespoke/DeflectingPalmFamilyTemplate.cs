@@ -2,6 +2,8 @@ using Majik.Core.Primitives;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -29,8 +31,8 @@ namespace Majik.Core.CardData.SpellTemplates.Templates.Bespoke;
 ///     binds but is lossy — the shield still only fires for damage aimed
 ///     at the caster (real "choose a target" plumbing would require an
 ///     extra target request + per-target shield).
-///   - "Choose a source" is dropped — the shield fires on the FIRST
-///     qualifying damage intent. See <see cref="PreventNextDamageFromChosenSourceShield"/>.
+///   - The source is chosen as the effect resolves (CR 609.7a) and only that object's damage is
+///     prevented. See <see cref="PreventNextDamageFromChosenSourceShield"/>.
 ///   - Rider semantics:
 ///       * Deflecting Palm: <c>source's controller</c>.LoseLife(prevented).
 ///       * Intervention Pact / Reverse Damage: caster.GainLife(prevented).
@@ -113,18 +115,51 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
             Modes: Array.Empty<string>(),
             HasVariableX: false,
             TargetRequests: Array.Empty<TargetRequest>(),
-            EffectFactory: _ => new IEffect[] { Effect.WithContext("deflecting-palm-family", rc =>
+            EffectFactory: _ => new IEffect[]
             {
-                var you = rc.YouOf(caster);
-                // The game this resolves in: a simulated copy of the game registers on its own bus (#5822).
-                ResolvingGame.Replacements(rc, bus).Register(BuildShield(riderKind, you, ctx.Card));
-            }) });
+                new Effect("deflecting-palm-family", rc => RegisterShieldAsync(
+                    rc, ResolvingGame.Replacements(rc, bus), riderKind, rc.YouOf(caster), ctx.Card)),
+            });
+    }
+
+    /// <summary>CR 609.7a - "a source of your choice" is chosen as the effect resolves: a permanent, a spell, or
+    /// the source of an ability on the stack. With no game (an effect run by hand) the shield takes any source.</summary>
+    internal static async ValueTask RegisterShieldAsync(
+        ResolutionContext rc, ReplacementBus live, string riderKind, Player you, ICard? spellSource)
+    {
+        DamageSourceChoice? source = null;
+        if (rc.Game is { } game)
+        {
+            var onStack = (ResolvingGame.Stack(rc, null)?.GetAll() ?? []).Select(entry => (Entry: (object)entry, Card: entry switch
+            {
+                Majik.Core.Spells.ISpell spell => spell.Card,
+                IActivatedAbility activated => activated.Source as ICard,
+                ITriggeredAbility triggered => triggered.Source as ICard,
+                _ => null,
+            })).Where(e => e.Card is not null).ToList();
+            // The likeliest threat first: what an opponent has on the stack, then their creatures.
+            var candidates = onStack.Select(e => e.Card!).Concat(EveryBattlefield.Permanents(you, chosen: null))
+                .Where(c => !ReferenceEquals(c, spellSource))
+                .Distinct()
+                .OrderBy(c => ReferenceEquals(c.Controller, you) ? 2 : c.Zone == Majik.Core.Zones.ZoneType.Battlefield ? 1 : 0)
+                .ThenBy(c => c.Zone == Majik.Core.Zones.ZoneType.Stack ? 0 : CurrentTypes.IsCreature(c) ? 1 : 2)
+                .ToList();
+            if (candidates.Count == 0) return;
+            var chosen = rc.Decisions.IsSeated(you)
+                ? await rc.Decisions.FromPileAsync(you, candidates, "source of your choice", BotIntent.Protection, rc.Ct)
+                    .ConfigureAwait(false)
+                : candidates[0];
+            if (chosen is Card card) source = DamageSourceChoice.Of(card, onStack.FirstOrDefault(e => ReferenceEquals(e.Card, card)).Entry);
+        }
+        live.Register(BuildShield(riderKind, you, spellSource, source));
     }
 
     // The live shield and the payment preview read the same immediate consequence (CR 615.5).
-    internal static PreventNextDamageFromChosenSourceShield BuildShield(string riderKind, Player caster, ICard? spellSource) =>
+    internal static PreventNextDamageFromChosenSourceShield BuildShield(
+        string riderKind, Player caster, ICard? spellSource, DamageSourceChoice? chosen = null) =>
         new(caster, source: spellSource)
         {
+            Chosen = chosen,
             Aftermath = riderKind switch
             {
                 RiderBounce => new PreventionAftermath.ReturnDamage((object?)spellSource ?? caster),

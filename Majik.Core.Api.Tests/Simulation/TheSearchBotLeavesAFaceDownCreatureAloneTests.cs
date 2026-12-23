@@ -49,7 +49,7 @@ public sealed class TheSearchBotLeavesAFaceDownCreatureAloneTests(ITestOutputHel
 
         var f = GameFacade.Create("Alice", "Bob", Cards(deck), Cards(deck), cardRepo: Repo);
         var faceDown = ManifestForBob(f, card);
-        var represented = (Card)faceDown.UnderlyingCard;
+        var represented = (Card)SeatCardView.RepresentedCard(faceDown);
 
         var thinking = false;
         f.EventBus.SubscribeAll(e => { if (Volatile.Read(ref thinking)) events.Add(e.GetType().Name); });
@@ -85,7 +85,7 @@ public sealed class TheSearchBotLeavesAFaceDownCreatureAloneTests(ITestOutputHel
 
     /// <summary>CR 701.40 — Bob manifests <paramref name="card"/> from his
     /// library before turn 1, by the game's own zone service.</summary>
-    private static ManifestedCreature ManifestForBob(GameFacade f, string card)
+    private static Permanent ManifestForBob(GameFacade f, string card)
     {
         using var scope = f.Game.EnterScope();
         // The seats' services, as a run or a placement has them.
@@ -101,7 +101,7 @@ public sealed class TheSearchBotLeavesAFaceDownCreatureAloneTests(ITestOutputHel
 
     /// <summary>Every card's zone, controller and status; the face-down
     /// permanent and the card it represents; the game's id sequence and clock.</summary>
-    private static string Snapshot(GameFacade f, ManifestedCreature faceDown, Card represented)
+    private static string Snapshot(GameFacade f, Permanent faceDown, Card represented)
     {
         var s = new StringBuilder();
         foreach (var p in f.Game.Players)
@@ -112,7 +112,7 @@ public sealed class TheSearchBotLeavesAFaceDownCreatureAloneTests(ITestOutputHel
                     s.AppendLine($"{p.Name} {zone} {Describe((Card)c)}");
         }
 
-        s.AppendLine($"face-down {Describe(faceDown)} represents #{RuntimeHelpers.GetHashCode(faceDown.UnderlyingCard)}");
+        s.AppendLine($"face-down {Describe(faceDown)} represents #{RuntimeHelpers.GetHashCode(SeatCardView.RepresentedCard(faceDown))}");
         s.AppendLine($"represented {Describe(represented)} zone {represented.Zone} held {Held(represented)} ref {represented.Ref}");
         s.AppendLine($"ids {Counter(f.Game.IdSource)} clock {Counter(f.Game.Clock)}");
         return s.ToString();

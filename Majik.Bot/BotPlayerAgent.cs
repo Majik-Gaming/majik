@@ -326,9 +326,8 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     /// most-threatening known name, which is exactly what a name-a-card hate
     /// piece (Meddling Mage / Pithing Needle / Sanctum Prelate) wants to shut
     /// off. When the engine surfaced no known threats we fall back to the
-    /// supplied <paramref name="fallback"/> (the pre-agent inert default — name
-    /// nothing rather than guess blindly), which keeps existing bot games byte-
-    /// identical on boards with no visible opposing cards.
+    /// supplied <paramref name="fallback"/>: for an engine question a legal name
+    /// (<see cref="CardNameRequest.BotDefault"/>).
     /// </summary>
     public Task<string> ChooseCardNameAsync(
         GameContext? ctx,

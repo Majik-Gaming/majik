@@ -133,17 +133,17 @@ public sealed class GeneratedEntersTappedInAGameTests
     {
         using var game = new TestGame(alice: new TestSeat(Deck: ["Wolf Cove Villager"]));
 
-        ManifestedCreature? manifested;
+        Permanent? manifested;
         using (game.Game.EnterScope()) manifested = ManifestEffect.Resolve(game.Alice, game.Services.Zones);
 
-        manifested!.UnderlyingCard.Name.Should().Be("Wolf Cove Villager");
-        manifested.Zone.Should().Be(ZoneType.Battlefield);
+        ((Card)SeatCardView.RepresentedCard(manifested!)).PrintedName.Should().Be("Wolf Cove Villager");
+        manifested!.Zone.Should().Be(ZoneType.Battlefield);
         manifested.IsTapped.Should().BeFalse();
 
         // CR 708.8 — turned face up, it does not enter again.
         using (game.Game.EnterScope()) manifested.TryTurnFaceUp(game.Services.Zones).Should().NotBeNull();
-        ((Permanent)manifested.UnderlyingCard).Zone.Should().Be(ZoneType.Battlefield);
-        ((Permanent)manifested.UnderlyingCard).IsTapped.Should().BeFalse();
+        ((Permanent)SeatCardView.RepresentedCard(manifested)).Zone.Should().Be(ZoneType.Battlefield);
+        ((Permanent)SeatCardView.RepresentedCard(manifested)).IsTapped.Should().BeFalse();
     }
 
     /// <summary>CR 614.1c, 603.2 — it enters with the status and never becomes tapped: no tap event, and a second

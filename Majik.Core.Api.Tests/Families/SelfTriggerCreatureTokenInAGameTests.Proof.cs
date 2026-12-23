@@ -53,7 +53,7 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
         var family = new TriggeredLineFamily();
         var held = family.All().Where(line => line.Reading.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal)
             && TriggeredLineProofTests.NotYet.ContainsKey(line.Card)).Select(line => line.Card).ToArray();
-        Assert.Equal(9, held.Length);
+        Assert.Equal(8, held.Length);
         foreach (var card in held)
             await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => TriggeredLineProofTests.Plays(card, Variant.Plain));
     }

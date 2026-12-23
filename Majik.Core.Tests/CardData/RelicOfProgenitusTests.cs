@@ -193,6 +193,7 @@ public class RelicOfProgenitusTests
 
         // Resolve through a live GameContext so the sweep reads
         // ctx.Game.AllPlayers (the production path) — all graveyards.
+        sweepAbility.Costs.OfType<ExileSelfCost>().Single().Pay(_alice);
         ContextResolve.Resolve(sweepAbility, _alice, _alice, _bob);
 
         // All graveyard cards are now in Exile.

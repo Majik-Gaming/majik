@@ -306,6 +306,37 @@ public class ThreeSeatEachOpponentTests
         Alice.LifeTotal.Should().Be(21);
     }
 
+    // ── Whenever another object enters or leaves (the watched events) ───
+
+    [Theory]
+    [ThreeSeatCase("Boggart Cursecrafter", 2, Each, "Goblin Piker", false, 1)]
+    [ThreeSeatCase("Elas il-Kor, Sadistic Pilgrim", 3, Each, "Grizzly Bears", false, 1)]
+    [ThreeSeatCase("Grim Guardian", 1, Each, "Glorious Anthem", true, 1)]
+    [ThreeSeatCase("Marionette Apprentice", 2, Each, "Grizzly Bears", false, 1)]
+    [ThreeSeatCase("Molten Gatekeeper", 1, Each, "Grizzly Bears", true, 1)]
+    [ThreeSeatCase("Obyra, Dreaming Duelist", 3, Each, "Faerie Miscreant", true, 1)]
+    [ThreeSeatCase("Plague Belcher", 3, Each, "Walking Corpse", false, 1)]
+    [ThreeSeatCase("Poison-Tip Archer", 3, Each, "Grizzly Bears", false, 1)]
+    [ThreeSeatCase("Reckless Fireweaver", 1, Each, "Sol Ring", true, 1)]
+    [ThreeSeatCase("Sabotender", 2, Each, "Forest", true, 1)]
+    [ThreeSeatCase("Slash, Reptile Rampager", 1, Each, "Grizzly Bears", true, 2)]
+    [ThreeSeatCase("Spitfire Lagac", 1, Each, "Forest", true, 1)]
+    [ThreeSeatCase("Tunneling Geopede", 1, Each, "Forest", true, 1)]
+    [ThreeSeatCase("Vela the Night-Clad", 3, Each, "Grizzly Bears", false, 1)]
+    [ThreeSeatCase("Vengeful Dead", 1, Each, "Walking Corpse", false, 1)]
+    [ThreeSeatCase("Wicked Visitor", 1, Each, "Glorious Anthem", false, 1)]
+    [ThreeSeatCase("Witty Roastmaster", 1, Each, "Grizzly Bears", true, 1)]
+    public async Task AWatchedEvent_ReachesBothOpponents(string card, string other, bool enters, int lost)
+    {
+        _game.Place(Alice, card);
+        if (enters) _game.Enter(Alice, other);
+        else _game.Leave(_game.Place(Alice, other), ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(20 - lost);
+        Alice.LifeTotal.Should().Be(20);
+    }
+
     // ── Whenever a creature you control enters ──────────────────────────
 
     [Theory]
