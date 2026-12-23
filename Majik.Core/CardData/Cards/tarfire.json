@@ -1,6 +1,0 @@
-{
-  "name": "Tarfire",
-  "types": ["Instant", "Kindred"],
-  "subtypes": ["Goblin"],
-  "manaCost": "{R}"
-}

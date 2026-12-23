@@ -1,0 +1,148 @@
+using System.Reflection;
+using FluentAssertions;
+using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.CardText;
+using Majik.TestSupport;
+using Xunit;
+using Xunit.Abstractions;
+using Xunit.Sdk;
+
+namespace Majik.Core.Api.Tests.GeneratedDefinitions;
+
+/// <summary>
+/// Every printed line of every card whose hand-written factory <c>replace-factories</c> replaced, played on the card
+/// itself at two and at four seats (CR 806). The games are those of the family that reads the line, so what each must
+/// show comes from the printed line. The cards are the rows of <c>replaced-factory-cards.txt</c>, which the command
+/// writes: nothing here names one.
+/// </summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+public sealed class ReplacedFactoryCardsAtEverySeatInAGameTests
+{
+    private const string List = "Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt";
+
+    private static readonly Lazy<IReadOnlyList<string>> Cards = new(() =>
+        [.. Ratchet.Rows(Ratchet.Working.Read(List) ?? throw new FileNotFoundException(List)).Select(row => row[0])]);
+
+    public static TheoryData<string, int> FamiliesAndSeats()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var family in FamilyRegistry.LineFamilies.Where(f => Cards.Value.Any(card => f.LinesOf(card).Count > 0)))
+        {
+            data.Add(family.Name, 2);
+            data.Add(family.Name, 4);
+        }
+        return data;
+    }
+
+    [Theory]
+    [MemberData(nameof(FamiliesAndSeats))]
+    // Some families' games declare what the rules refuse: any other contained fault fails below.
+    [ExpectsContainedFault]
+    public async Task EveryPrintedLineDoesWhatItSays(string family, int seats)
+    {
+        var games = FamilyLines.Sources.Single(type => FamilyLines.DeclaredFamilies(type).Contains(family));
+        var theories = games.GetMethods().Where(m => m.IsDefined(typeof(TheoryAttribute))).ToList();
+        // The class's data-driven theories are its game of every card; a card they have no row for is played by the
+        // rows written for it, and in a class whose rows are readings by the per-card game.
+        var generated = Rows<MemberDataAttribute>(theories);
+        var written = Rows<InlineDataAttribute>(theories);
+        var perCard = games.GetMethod("Plays", BindingFlags.Static | BindingFlags.Public | BindingFlags.NonPublic,
+            [typeof(string), typeof(Variant)]);
+
+        var failed = new List<string>();
+        using var table = TestGame.AtLeastSeats(seats);
+        foreach (var card in Cards.Value.Where(card => FamilyRegistry.LineFamily(family).LinesOf(card).Count > 0))
+        {
+            var rows = generated[card].ToList();
+            if (rows.Count == 0 && perCard is not null) rows.Add((perCard, [card, Variant.Plain]));
+            if (rows.Count == 0) rows = written[card].ToList();
+            if (rows.Count == 0) failed.Add($"{card}: {games.Name} has no game of it");
+            foreach (var (method, row) in rows)
+            {
+                var built = 0;
+                try
+                {
+                    using (ConstructionAudit.Begin(made => built += IsThe(card, made) ? 1 : 0))
+                        await Run(games, method, row);
+                    if (built == 0) failed.Add($"{card}: {method.Name} built no such card");
+                }
+                catch (Exception e) when (e is not OperationCanceledException)
+                {
+                    failed.Add($"{card}: {method.Name}: {e.Message}");
+                }
+            }
+        }
+
+        failed.Should().BeEmpty($"each line of family {family} works at {seats} seats");
+    }
+
+    // Each theory row that names a card first, under that card.
+    private static ILookup<string, (MethodInfo Method, object[] Row)> Rows<TData>(IEnumerable<MethodInfo> theories)
+        where TData : DataAttribute =>
+        theories.SelectMany(method => method.GetCustomAttributes<TData>().SelectMany(data => data.GetData(method))
+                .Select(row => (Method: method, Row: row)))
+            .Where(theory => theory.Row is [string, ..])
+            .ToLookup(theory => (string)theory.Row[0], StringComparer.Ordinal);
+
+    /// <summary>A row the command wrote names a card built from a definition, and a card no family reads a line of has
+    /// no rules text to play (its characteristics are line 0 of its record).</summary>
+    [Fact]
+    public void EveryListedCard_IsBuiltFromADefinition_AndEveryPrintedLineOfItIsPlayed()
+    {
+        Cards.Value.Should().OnlyHaveUniqueItems().And.NotBeEmpty();
+        Cards.Value.Where(card => NamedCardFactory.DeclaredDefinitionOf(card) is null)
+            .Should().BeEmpty("a replaced card is built from its definition");
+        Cards.Value.SelectMany(card => DeckValidation.DeckValidation.Lines(card)
+                .Where(line => line.Line > 0 && !FamilyRegistry.LineFamilies.Any(f => f.LinesOf(card).Any(found => found.Line == line.Line)))
+                .Select(line => $"{card}, line {line.Line}"))
+            .Should().BeEmpty("each printed line is played by the family that reads it");
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public void TheTableTheseGamesAreSeatedAtHasThatManySeats(int seats)
+    {
+        using var table = TestGame.AtLeastSeats(seats);
+        using var game = new TestGame();
+
+        game.Players.Should().HaveCount(seats);
+    }
+
+    private static bool IsThe(string card, ICard made) =>
+        made.Name == card || card.StartsWith(made.Name + " //", StringComparison.Ordinal);
+
+    private static async Task Run(Type games, MethodInfo method, object[] row)
+    {
+        var constructor = games.GetConstructors().Single();
+        var instance = method.IsStatic ? null
+            : constructor.Invoke(constructor.GetParameters().Length == 0 ? null : [new Quiet()]);
+        // The game is judged by its own rules on contained faults, as when xUnit runs it.
+        var faults = new FailOnUnexpectedContainedFaultAttribute();
+        faults.Before(method);
+        try
+        {
+            if (method.Invoke(instance, row) is Task task) await task;
+        }
+        catch (TargetInvocationException e) when (e.InnerException is { } inner)
+        {
+            throw inner;
+        }
+        finally
+        {
+            (instance as IDisposable)?.Dispose();
+        }
+        faults.After(method);
+    }
+
+    private sealed class Quiet : ITestOutputHelper
+    {
+        public void WriteLine(string message) { }
+        public void WriteLine(string format, params object[] args) { }
+    }
+}

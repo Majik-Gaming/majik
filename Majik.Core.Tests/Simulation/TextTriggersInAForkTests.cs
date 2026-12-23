@@ -362,7 +362,7 @@ public sealed class TextTriggersInAForkTests
     public async Task ATokenCopyOfTheBearer_HasItsOwnFiring(bool supplied)
     {
         using var live = Game();
-        var land = (Permanent)live.Place(live.Alice, "Radiant Fountain");
+        var land = (Permanent)live.Place(live.Alice, "Arashin Cleric");
         live.Services.Triggers.EvaluateTriggers(new CardMovedEvent(land, ZoneType.Hand, ZoneType.Battlefield));
         using (live.Game.EnterScope()) TokenFactory.CreateCopies(land, live.Bob, 1, live.Services.Zones);
         var waiting = live.Services.Triggers.WaitingOrDelayed.Select(t => t.Id).ToArray();

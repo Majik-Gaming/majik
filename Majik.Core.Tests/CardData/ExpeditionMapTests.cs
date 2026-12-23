@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -13,7 +12,7 @@ using Majik.TestSupport;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="ExpeditionMapFactory"/>.
+/// Unit tests for Expedition Map.
 ///
 /// Expedition Map — Artifact {1}.
 ///   "{2}, {T}, Sacrifice this artifact: Search your library for a land
@@ -35,12 +34,9 @@ public class ExpeditionMapTests
     private Player _alice => _game.Alice;
 
     [Fact]
-    public void SacSelf_OnProdPath_PublishesPermanentSacrificedEvent()
+    public async Task SacSelf_OnProdPath_PublishesPermanentSacrificedEvent()
     {
-        // class-(b) sac-bus pay-down: the effects-aware
-        // Create(Player, ContinuousEffectsService) overload the source-gen
-        // routes on the prod GameFacade build threads effects.EventBus so the
-        // self-sacrifice ability publishes PermanentSacrificedEvent (CR 701.16a).
+        // Paying the sacrifice cost publishes PermanentSacrificedEvent (CR 701.16a, 602.2b).
         var bus = _game.Services.EventBus;
         var effects = _game.Services.Effects;
 
@@ -55,11 +51,19 @@ public class ExpeditionMapTests
         var sac = map.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<AdditionalCost>()
                 .Any(c => c.CostType == AdditionalCostType.Sacrifice));
-        sac.Resolve();
+        await Activate(sac);
 
         captured.Should().ContainSingle()
             .Which.SacrificingPlayer.Should().BeSameAs(_alice);
         _alice.Zones.Graveyard.GetCards().Should().Contain(map);
+    }
+
+    /// <summary>Pays {2}, {T} and the sacrifice as a player does, then lets the ability resolve.</summary>
+    private async Task Activate(ActivatedAbility ability)
+    {
+        _game.AddMana(_alice, "CC");
+        (await _game.ActivateAsync(_alice, ability)).Should().BeTrue();
+        await _game.ResolveAsync();
     }
 
     // --------------------------------------------------------------
@@ -126,7 +130,7 @@ public class ExpeditionMapTests
     // --------------------------------------------------------------
 
     [Fact]
-    public void Activate_Tutor_MovesLandToHand_AndSacrificesMap()
+    public async Task Activate_Tutor_MovesLandToHand_AndSacrificesMap()
     {
         var forest = new Land("Forest",
             subtypes: new[] { CardSubtype.Forest });
@@ -142,7 +146,7 @@ public class ExpeditionMapTests
         _game.Place(_alice, map);
 
         var tutor = map.Abilities.OfType<ActivatedAbility>().Single();
-        tutor.Resolve();
+        await Activate(tutor);
 
         _alice.Zones.Hand.GetCards().Should().Contain(forest, "the land was tutored to hand");
         _alice.Zones.Hand.GetCards().Should().NotContain(bolt, "non-land stays in library");
@@ -155,7 +159,7 @@ public class ExpeditionMapTests
     }
 
     [Fact]
-    public void Activate_Tutor_NoLandsInLibrary_StillSacrifices_NoCardMoved()
+    public async Task Activate_Tutor_NoLandsInLibrary_StillSacrifices_NoCardMoved()
     {
         var bolt = new Card("Lightning Bolt", "{R}");
         bolt.AddCardType(CardType.Instant);
@@ -166,7 +170,7 @@ public class ExpeditionMapTests
         _game.Place(_alice, map);
 
         var tutor = map.Abilities.OfType<ActivatedAbility>().Single();
-        tutor.Resolve();
+        await Activate(tutor);
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty(
             "no land candidate; CR 701.19a allows declining to find");
@@ -179,7 +183,7 @@ public class ExpeditionMapTests
     }
 
     [Fact]
-    public void Activate_Tutor_FindsAnyLand_BasicOrNonbasic()
+    public async Task Activate_Tutor_FindsAnyLand_BasicOrNonbasic()
     {
         // Tron tutor target — confirms HasType(Land) matches nonbasic
         // Urza-style lands, not just basics.
@@ -191,7 +195,7 @@ public class ExpeditionMapTests
         _game.Place(_alice, map);
 
         var tutor = map.Abilities.OfType<ActivatedAbility>().Single();
-        tutor.Resolve();
+        await Activate(tutor);
 
         _alice.Zones.Hand.GetCards().Should().Contain(urzaTower);
         urzaTower.Zone.Should().Be(ZoneType.Hand);

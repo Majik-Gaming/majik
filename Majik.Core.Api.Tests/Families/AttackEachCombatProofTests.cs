@@ -156,7 +156,6 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
     [InlineData("Monstrous Carabid")]
     [InlineData("Phyrexian Juggernaut")]
     [InlineData("Insatiable Gorgers")]
-    [InlineData("Juggernaut")]
     [InlineData("Ulamog's Crusher")]
     public void RebindingEitherBuildRouteLeavesOneIntrinsicMarker(string name)
     {
