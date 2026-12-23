@@ -66,24 +66,35 @@ public sealed class FrameBuildContext
     /// <summary>Put an ability on the card, or on the copy for as long as it lasts.</summary>
     internal IAbility Add(IAbility ability, bool atMaxSpeed = false)
     {
-        if (_maxSpeed || atMaxSpeed) ability = Keywords.SpeedRules.Grant(ability, SourceParagraph?.Text);
+        if (atMaxSpeed && _condition is not null)
+            throw new NotSupportedException($"{_card.Name}: an ability cannot be under two conditions yet.");
+        var condition = atMaxSpeed ? Keywords.SpeedRules.Condition : _condition;
+        if (condition is not null) ability = condition.Grant(ability, SourceParagraph?.Text);
         if (_gate is { } gate) _card.GateAbility(ability, gate);
         if (_host is not null) _host.Add(ability);
-        else _card.AddFaceAbility(FaceOrdinal, ability, SourceParagraph);
+        else _card.AddFaceAbility(FaceOrdinal, ability, SourceParagraph ?? _conditionParagraph);
         return ability is ConditionalSelfGrant grant ? grant.Ability : ability;
     }
 
     // Set while the abilities of a section are materialized.
     private SectionGate? _gate;
-    private bool _maxSpeed;
+    private Effects.AbilityCondition? _condition;
+    private FaceParagraph? _conditionParagraph;
 
-    internal void AtMaxSpeed(FrameDef frame)
+    /// <summary>What <paramref name="materialize"/> adds is the permanent's only while <paramref name="condition"/>
+    /// holds (CR 611.3a): max speed or a station symbol.</summary>
+    internal void Under(Effects.AbilityCondition condition, Action materialize)
     {
-        var previous = _maxSpeed;
-        _maxSpeed = true;
-        try { frame.Materialize(this); }
-        finally { _maxSpeed = previous; }
+        if (_condition is not null)
+            throw new NotSupportedException($"{_card.Name}: an ability cannot be under two conditions yet.");
+        _condition = condition;
+        _conditionParagraph = SourceParagraph;
+        try { materialize(); }
+        finally { (SourceParagraph, _condition, _conditionParagraph) = (_conditionParagraph, null, null); }
     }
+
+    /// <summary>The face being materialized, for a frame that carries abilities of its own.</summary>
+    internal (CardDefinition Definition, PrintedFace Printed)? Face { get; set; }
 
     /// <summary>The abilities printed in a section of a Class or a Case: the permanent has them only while
     /// <paramref name="gate"/> holds (CR 716.2a, 719.3c).</summary>
@@ -124,7 +135,7 @@ public sealed class FrameBuildContext
     // CR 707.2. A copy effect gets its keyword markers from the copiable values.
     internal void AddMarker(KeywordAbility marker)
     {
-        if (_host is null || _maxSpeed) Add(marker);
+        if (_host is null || _condition is not null) Add(marker);
     }
 
     // A copy effect on a permanent does not change the physical card's cast costs.
@@ -145,7 +156,7 @@ public sealed class FrameBuildContext
     internal void PrintedOffspring(OffspringPayment payment)
     {
         RefuseInASection();
-        if (_maxSpeed || FaceOrdinal != 0)
+        if (_condition is not null || FaceOrdinal != 0)
             throw new NotSupportedException("Printed Offspring requires an unconditional front-face ability.");
         if (_host is null) _card.AddPrintedOffspring(payment);
     }
@@ -154,7 +165,7 @@ public sealed class FrameBuildContext
     internal void Replace<TIntent>(IReplacementEffect<TIntent> replacement) where TIntent : class
     {
         RefuseInASection();
-        IAbility? requirement = _maxSpeed ? new ReplacementAbility() : null;
+        IAbility? requirement = _condition is not null ? new ReplacementAbility() : null;
         if (requirement is not null) Add(requirement);
         if (_host is null)
             Build.Services.Replacements.Register(new FaceReplacement<TIntent>(_card, FaceOrdinal, replacement, requirement: requirement));
@@ -167,7 +178,7 @@ public sealed class FrameBuildContext
     internal void DefinePowerToughness(Func<CharacteristicPowerToughness> bind)
     {
         RefuseInASection();
-        if (_maxSpeed || FaceOrdinal != 0)
+        if (_condition is not null || FaceOrdinal != 0)
             throw new NotSupportedException($"{_card.Name}: a characteristic-defining ability must work on its printed face in every zone.");
 
         // Layer 1 carries the bound characteristic onto copies without replacing the receiver's printed ability.
@@ -187,10 +198,10 @@ public sealed class FrameBuildContext
         // required marker, so only a caller whose every effect depends on it may say it can stand in a section.
         if (inASection && !requireAbility)
             throw new ArgumentException("A static ability in a section needs its marker.", nameof(inASection));
-        var maxSpeed = _maxSpeed;
-        var requirement = maxSpeed || requireAbility ? Add(new StaticAbility()) : null;
+        var condition = _condition;
+        var requirement = condition is not null || requireAbility ? Add(new StaticAbility()) : null;
         WhileOnBattlefield(Effects(build, requirement),
-            maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame, inASection);
+            condition is null ? frame : condition.Printed(frame) with { SourceParagraph = SourceParagraph }, inASection);
     }
 
     /// <summary>A standing registration that is not a continuous effect, held while this face is on the battlefield.

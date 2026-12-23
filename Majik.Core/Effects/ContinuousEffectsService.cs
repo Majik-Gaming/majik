@@ -2715,7 +2715,9 @@ public sealed partial class ContinuousEffectsService
         TypeLayerAt(permanent)?.Includes(effect, permanent.Ref) is true;
 
     private static bool Applies(ContinuousEffect effect, Permanent permanent, Majik.Core.Layers.Legacy.LiveTypeLayer? typeLayer) =>
-        typeLayer is not null && effect.Layer == Layer.Type
+        // A grant that starts in layer 4 (a creature symbol's abilities, CR 613.6) changes no type: the type layer
+        // records no recipient for it, so its own selector answers.
+        typeLayer is not null && effect.Layer == Layer.Type && effect is not DefinedStaticEffect { SelfGrant: not null }
             ? typeLayer.Includes(effect, permanent.Ref)
             : effect.IsLive() && effect.AppliesTo(permanent);
 

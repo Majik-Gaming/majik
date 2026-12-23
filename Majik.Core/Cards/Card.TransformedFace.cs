@@ -270,7 +270,8 @@ public partial class Card
             && this is Permanent { ActiveEffects: { } effects } permanent
             && Effects.CopyGifts.Latest(effects, permanent)?.Copy is { } copy)
         {
-            if (!copy.Abilities.Contains(ability)) return false;
+            // A marker a condition on the object grants it (max speed, a station symbol) is supplied with that grant.
+            if (!copy.Abilities.Contains(SelfGrantOf(ability) ?? ability)) return false;
         }
         else if (requireCopiablePresence && !_abilities.Contains(ability)) return false;
         // A delayed or separately registered trigger is not part of the card's rules text (CR 603.7).

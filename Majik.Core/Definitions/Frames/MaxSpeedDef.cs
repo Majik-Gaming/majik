@@ -4,5 +4,6 @@ namespace Majik.Core.Definitions;
 public sealed record MaxSpeedDef(FrameDef Ability) : FrameDef
 {
     internal override IEnumerable<LinkDef> Reads => Ability.Reads;
-    internal override void Materialize(FrameBuildContext context) => context.AtMaxSpeed(Ability);
+    internal override void Materialize(FrameBuildContext context) =>
+        context.Under(Keywords.SpeedRules.Condition, () => Ability.Materialize(context));
 }

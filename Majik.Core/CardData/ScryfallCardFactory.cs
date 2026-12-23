@@ -104,7 +104,7 @@ public sealed class ScryfallCardFactory
         card.SetOwner(owner);
 
         // CR 208.1 / 301.7a — a Vehicle's printed power and toughness.
-        if (card is Permanent permanent && primary != CardType.Creature
+        if (card is Permanent permanent && primary != CardType.Creature && !CardText.PrintedLines.IsStation(entity.OracleText)
             && (int.TryParse(entity.Power, out _) || int.TryParse(entity.Toughness, out _)))
         {
             permanent.SetPrintedPowerToughness(ParseStat(entity.Power), ParseStat(entity.Toughness));

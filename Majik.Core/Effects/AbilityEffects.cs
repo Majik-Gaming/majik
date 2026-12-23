@@ -182,9 +182,10 @@ public static class AbilityEffects
         HasWhile(source, condition, new AbilityGrant(ability));
 
     internal static DefinedStaticEffect HasWhile(
-        Permanent source, ObjectFilter condition, AbilityGrant grant, ConditionalSelfGrant? ability = null) =>
+        Permanent source, ObjectFilter condition, AbilityGrant grant, ConditionalSelfGrant? ability = null,
+        Layer startsAt = Layer.Abilities) =>
         new(ContinuousEffectDef.Of(Selector.SourceMatching(condition), Added(grant)),
-            Layer.Abilities, Required(source), grant: grant) { SelfGrant = ability };
+            startsAt, Required(source), grant: grant) { SelfGrant = ability };
 
     /// <summary>"[Permanents] have [ability]" (CR 611.3a: the set is not locked).</summary>
     public static DefinedStaticEffect PermanentsHave(
