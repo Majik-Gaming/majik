@@ -120,6 +120,7 @@ public sealed class TapCostClassGuardTests
 
     private static readonly TapCard[] Activated =
     [
+        new("Adaptive Gemguard", ["Memnite"], []),
         new("Black Oak of Odunos", ["Memnite", "Swamp"], ["Swamp"]),
         new("Bramblesnap", [], null),
         new("Dwarven Bloodboiler", [], null),

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Mirkwood	hash	120d77f29cad2bd1	
+Mirkwood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Mirkwood	1	family:enters-tapped(this)	This land enters tapped.
+Mirkwood	2	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Mirkwood	3	family:put-counters-activation({2}{B}{G}%2C {T}%2C Sacrifice this land;2;target Bear%2C Spider%2C or Wolf you control;Activate only as a sorcery.)	{2}{B}{G}, {T}, Sacrifice this land: Put two +1/+1 counters on target Bear, Spider, or Wolf you control. Activate only as a sorcery.

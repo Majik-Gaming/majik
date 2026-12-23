@@ -1,0 +1,4 @@
+card	line	proved by	text
+General Chang, Cold Warrior	hash	a32b5fafacc16dfb	
+General Chang, Cold Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Legendary Creature — Klingon Warrior Officer 1/2
+General Chang, Cold Warrior	1	family:put-counters-activation({1}%2C Sacrifice a creature;1;each Klingon you control)	{1}, Sacrifice a creature: Put a +1/+1 counter on each Klingon you control.

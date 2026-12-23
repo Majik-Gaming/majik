@@ -111,6 +111,24 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
         Assert.Empty(UnexpectedText("new EffectDef.CreateCreatureTokens(count, 5, 5, color, subtypes, keywords) "
             + "{ Abilities = Seq.Of(new Affected.ThisObject(\"This token\")) };"));
 
+    // CR 201.5a: "this creature" inside the ability an attached permanent gives names the object it is attached to.
+    private const string Granted = "ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.Abilities("
+        + "AbilityChange.Add(new TriggeredAbilityDef(new TriggerDef.AttacksSelf(\"this creature\"), effect))));";
+
+    [Fact]
+    public void ABearerReferenceInsideAnAttachedGrantIsBuilderData() =>
+        Assert.Empty(UnexpectedText(Granted, WriterTestKit.Row("Zz Fixture", "Enchantment — Aura")));
+
+    [Theory]
+    [InlineData("Selector.AttachedTo", "Selector.Self")]
+    [InlineData("AbilityChange.Add", "AbilityChange.Other")]
+    [InlineData("this creature", "this land")]
+    [InlineData("ContinuousEffectDef.Of", "Other.Of")]
+    public void ABearerReferenceOutsideAnAttachedGrantIsRejected(string written, string invalid) =>
+        Assert.Contains(UnexpectedText(Granted.Replace(written, invalid, StringComparison.Ordinal),
+                WriterTestKit.Row("Zz Fixture", "Enchantment — Aura")),
+            issue => issue.Contains("unexpected string", StringComparison.Ordinal));
+
     [Theory]
     [InlineData(CombatAbilities.Unblockable)]
     [InlineData(CombatAbilities.CantBlock)]
@@ -120,7 +138,8 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
 
     [Fact]
     public void TheNounOfASacrificeCostIsBuilderData() =>
-        Assert.Empty(UnexpectedText("new CostDef.Sacrifice(filter, 1, \"an artifact\");"));
+        Assert.All(["an artifact", "another creature", "another creature or planeswalker", "an artifact or creature"],
+            noun => Assert.Empty(UnexpectedText($"new CostDef.Sacrifice(filter, 1, \"{noun}\");")));
 
     [Fact]
     public void TheNounOfATapCostIsBuilderData() =>

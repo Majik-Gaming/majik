@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daily Regimen	hash	950d5534698a9c26	
+Daily Regimen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Enchantment — Aura
+Daily Regimen	1	family:enchant-creature(creature)	Enchant creature
+Daily Regimen	2	family:put-counters-activation({1}{W};1;enchanted creature)	{1}{W}: Put a +1/+1 counter on enchanted creature.

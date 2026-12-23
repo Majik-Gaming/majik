@@ -186,7 +186,6 @@ DetentionSphereFactory
 DevotedDruidFactory
 DevourerOfDestinyFactory
 DiamondMareFactory
-DiamondPickAxeFactory
 DimensionXFactory
 DimirGuildgateFactory
 DiscipleOfTheVaultFactory
