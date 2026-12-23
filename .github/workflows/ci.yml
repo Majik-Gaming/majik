@@ -279,18 +279,22 @@ jobs:
           dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release \
             --filter "Category=Scanner" --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 210s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Summarize unfinished tests
         if: failure()
-        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          FILTER="(Category!=Scanner)&($(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}'))"
+          python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload blame sequences
+      - name: Upload blame sequences and results files
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-blame-core-${{ matrix.shard }}
-          path: ${{ runner.temp }}/trx/**/Sequence_*.xml
+          path: |
+            ${{ runner.temp }}/trx/**/Sequence_*.xml
+            ${{ runner.temp }}/trx/**/*.trx
           if-no-files-found: ignore
           retention-days: 7
 
@@ -401,18 +405,22 @@ jobs:
           dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release \
             --filter "Category=DeckCoverage" --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Summarize unfinished tests
         if: failure()
-        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          FILTER="(Category!=DeckCoverage)&($(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}'))"
+          python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload blame sequences
+      - name: Upload blame sequences and results files
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-blame-api-${{ matrix.shard }}
-          path: ${{ runner.temp }}/trx/**/Sequence_*.xml
+          path: |
+            ${{ runner.temp }}/trx/**/Sequence_*.xml
+            ${{ runner.temp }}/trx/**/*.trx
           if-no-files-found: ignore
           retention-days: 7
 
@@ -556,7 +564,7 @@ jobs:
         run: |
           dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Test Majik.Bot.Tests
         if: matrix.leg == 'bot'
@@ -564,7 +572,7 @@ jobs:
           dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "Category!=FullGameGate" \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Full-game gate
         if: matrix.leg == 'gate'
@@ -596,7 +604,7 @@ jobs:
           dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
             --filter "Category=FullGameGate" --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Build and run guards
         id: guards
@@ -634,14 +642,25 @@ jobs:
 
       - name: Summarize unfinished tests
         if: failure()
-        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          FILTER='Category!=FullGameGate'
+          case ${{ matrix.leg }} in
+            gate) FILTER='Category=FullGameGate' ;;
+            guards*)
+              FILTER='Category=Guard'
+              set -- ${{ matrix.guards }}
+              if [[ ${3:-} == --shard ]]; then FILTER="$FILTER&($(python3 scripts/ci-shard.py filter "$2" "$4"))"; fi ;;
+          esac
+          python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
-      - name: Upload blame sequences
+      - name: Upload blame sequences and results files
         if: failure()
         uses: actions/upload-artifact@v7
         with:
           name: test-blame-bot-server-${{ matrix.leg }}
-          path: ${{ runner.temp }}/trx/**/Sequence_*.xml
+          path: |
+            ${{ runner.temp }}/trx/**/Sequence_*.xml
+            ${{ runner.temp }}/trx/**/*.trx
           if-no-files-found: ignore
           retention-days: 7
 
