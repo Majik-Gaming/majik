@@ -20,6 +20,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// of it is seen to do what it says, in a real combat (CR 508, 509, 510), a real targeting check (CR 702.11, 702.18) or
 /// on the board, on a creature the line reaches and on one it leaves out.
 /// </summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class StaticBonusWholeCardInAGameTests
 {
     /// <summary>A printed card and the games that play its printed lines. The lines are written here as printed, without
