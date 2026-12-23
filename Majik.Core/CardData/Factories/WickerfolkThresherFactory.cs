@@ -137,18 +137,15 @@ public static class WickerfolkThresherFactory
                 await LookTopThenLandToPlayOrHandAsync(controller, ctx).ConfigureAwait(false);
             });
 
-        bool DeliriumSatisfied()
-        {
-            var controller = abilitySource.Controller ?? owner;
-            return GrimFlayerFactory.IsDeliriumActive(controller);
-        }
+        static bool DeliriumSatisfied(TriggeredAbility fired) =>
+            GrimFlayerFactory.IsDeliriumActive(fired.Controller); // CR 603.4
 
         var attackTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
             condition: Triggers.OnAttackSelf(card),
             effects: new IEffect[] { lookEffect },
-            interveningIf: DeliriumSatisfied,
+            interveningIfFor: DeliriumSatisfied,
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(attackTrigger);

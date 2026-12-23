@@ -1,0 +1,2 @@
+an intervening "if" reads it through a call
+in a method with no resolution context

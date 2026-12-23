@@ -104,19 +104,20 @@ public static class StoneforgeMysticFactory
         // EventBus is registered). Reveal-event emission is the only
         // outstanding gap (see class xmldoc).
         // ----------------------------------------------------------------
-        var etbEffect = new Effect(
+        var etbEffect = Effect.WithContext(
             "Stoneforge Mystic: tutor an Equipment to hand",
-            () =>
+            rc =>
             {
-                var pick = owner.Zones.Library.GetCards()
+                var you = rc.You(abilitySource); // CR 109.5, 113.8
+                var pick = you.Zones.Library.GetCards()
                     .FirstOrDefault(c => c.HasSubtype(CardSubtype.Equipment));
                 if (pick == null) return; // CR 701.19a — declined / no candidate is legal.
 
-                owner.Zones.Library.RemoveCard(pick);
-                owner.Zones.Hand.AddCard(pick);
+                you.Zones.Library.RemoveCard(pick);
+                you.Zones.Hand.AddCard(pick);
                 pick.SetZone(ZoneType.Hand);
                 // CR 701.20a — shuffle after the search resolves.
-                Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(owner, "stoneforge-mystic");
+                Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(you, "stoneforge-mystic");
             });
 
         var etbTrigger = new TriggeredAbility(

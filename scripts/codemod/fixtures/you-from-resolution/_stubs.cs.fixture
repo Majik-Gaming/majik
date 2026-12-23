@@ -46,6 +46,11 @@ namespace Majik.Core.Abilities
         public static Effect WithContext(string description, Action<ResolutionContext> execute) => new(description, () => { });
     }
 
+    public sealed class FallbackEffect : IEffect
+    {
+        public FallbackEffect(string description, Func<Player?> fallbackController) { }
+    }
+
     public static class Fx
     {
         public static Effect Inline(string description, Action body) => new(description, body);
@@ -54,7 +59,9 @@ namespace Majik.Core.Abilities
     public class TriggeredAbility
     {
         public TriggeredAbility(ICard source, Player controller, object? condition = null,
-            IEffect[]? effects = null, Func<bool>? interveningIf = null) { }
+            IEffect[]? effects = null, Func<bool>? interveningIf = null,
+            Func<TriggeredAbility, bool>? interveningIfFor = null) { }
+        public Player Controller { get; init; } = null!;
     }
 
     public class ActivatedAbility

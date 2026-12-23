@@ -23,6 +23,9 @@ namespace Majik.Codemod.Rewrites;
 /// with a target reads "its controller", not "you"). Another card's controller
 /// is never a site.</para>
 ///
+/// <para>A method of the file that is not private is followed too.
+/// A <c>TriggeredAbility</c>'s <c>interveningIf:</c> is read as well (CR 603.4).</para>
+///
 /// <para><b>Rewrites</b> it to <c>rc.You(S)</c>, reading <c>rc</c> from the
 /// nearest enclosing lambda, local function or method that takes a
 /// <c>ResolutionContext</c>. When the effect body is a plain
@@ -42,6 +45,9 @@ public sealed class YouFromResolution : Rewrite
 
     public override string Description =>
         "in a TriggeredAbility's effects, `source.Controller ?? player` becomes `rc.You(source)` (#5274; CR 109.5, 603.3a)";
+
+    /// <summary>A site it cannot rewrite is still a wrong read: <c>--check</c> fails on it (#6956).</summary>
+    public override bool SkipsFailCheck => true;
 
     public override bool MayApplyTo(string text) =>
         AbilityTypes.Any(t => text.Contains(t, StringComparison.Ordinal)) && text.Contains(".Controller", StringComparison.Ordinal);
@@ -75,10 +81,13 @@ public sealed class YouFromResolution : Rewrite
                 continue;
             }
 
-            // Phase 1: what the ability's effects run.
+            // Phase 1: what the ability's effects run, and what its intervening "if" reads.
             var reaches = new List<Reach>();
             var work = new Stack<Reach>();
-            work.Push(new Reach(effects, effects.Parent!, SameObject(file, creation, sourceSymbol), null));
+            var same = SameObject(file, creation, sourceSymbol);
+            work.Push(new Reach(effects, effects.Parent!, same, null));
+            var condition = made == "TriggeredAbility" ? Roslyn.NamedArgument(args, "interveningIf") : null;
+            if (condition is not null) work.Push(new Reach(condition.Expression, condition, same, null));
             while (work.Count > 0)
             {
                 var reach = work.Pop();
@@ -88,9 +97,15 @@ public sealed class YouFromResolution : Rewrite
                 {
                     switch (model.GetSymbolInfo(name).Symbol)
                     {
-                        case ILocalSymbol { DeclaringSyntaxReferences: [var declaration] }
-                            when declaration.GetSyntax() is VariableDeclaratorSyntax { Initializer: { } init } && init.SyntaxTree == file.Tree:
-                            work.Push(new Reach(init.Value, init, reach.Sources, reach.Method));
+                        case ILocalSymbol { DeclaringSyntaxReferences: [var declaration] } named
+                            when declaration.GetSyntax() is VariableDeclaratorSyntax declarator && declarator.SyntaxTree == file.Tree:
+                            if (declarator.Initializer is { } init) work.Push(new Reach(init.Value, init, reach.Sources, reach.Method));
+                            // `Effect effect; if (..) effect = new Effect(..);` - each value it is given.
+                            if (!IsEffect(((ILocalSymbol)named).Type)) break;
+                            foreach (var given in declarator.Ancestors().OfType<MemberDeclarationSyntax>().First()
+                                         .DescendantNodes().OfType<AssignmentExpressionSyntax>()
+                                         .Where(a => SymbolEqualityComparer.Default.Equals(model.GetSymbolInfo(a.Left).Symbol, named)))
+                                work.Push(new Reach(given.Right, given, reach.Sources, reach.Method));
                             break;
                         case IMethodSymbol { MethodKind: MethodKind.LocalFunction, DeclaringSyntaxReferences: [var local] }
                             when local.GetSyntax() is LocalFunctionStatementSyntax fn && fn.SyntaxTree == file.Tree:
@@ -100,7 +115,7 @@ public sealed class YouFromResolution : Rewrite
                 }
                 foreach (var call in reach.Node.DescendantNodesAndSelf().OfType<InvocationExpressionSyntax>())
                 {
-                    if (model.GetSymbolInfo(call).Symbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary, DeclaredAccessibility: Accessibility.Private } callee
+                    if (model.GetSymbolInfo(call).Symbol is not IMethodSymbol { MethodKind: MethodKind.Ordinary } callee
                         || callee.DeclaringSyntaxReferences is not [var reference]
                         || reference.GetSyntax() is not MethodDeclarationSyntax declared || declared.SyntaxTree != file.Tree) continue;
                     var given = new HashSet<ISymbol>(SymbolEqualityComparer.Default);
@@ -135,6 +150,7 @@ public sealed class YouFromResolution : Rewrite
                     if (!handled.Add(read.Span)) continue;
                     if (reach.Method is { } method && model.GetDeclaredSymbol(method) is { } declared)
                         methodReads.Add((declared, (IParameterSymbol)symbol, method));
+                    if (condition is not null && ReadByTheCondition(file, condition, reach.Node, read)) continue;
                     Handle(file, reach.Boundary, read, receiver);
                 }
             }
@@ -151,6 +167,45 @@ public sealed class YouFromResolution : Rewrite
             if (all.Count != invoked) file.Retract(syntax, $"{method.Name} is also called with something other than an ability's source");
         }
     }
+
+    /// <summary>
+    /// CR 603.4 — an intervening "if" is about the ability's controller each time it is checked, and it
+    /// has no resolution: <c>interveningIf: () =&gt; ..</c> becomes <c>interveningIfFor: fired =&gt; ..</c>,
+    /// which reads <c>fired.Controller</c>. True when the read belongs to the condition.
+    /// </summary>
+    private static bool ReadByTheCondition(FileContext file, ArgumentSyntax condition, SyntaxNode reached, BinaryExpressionSyntax read)
+    {
+        var written = condition.Expression is ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0 } l ? l : null;
+        if (written is null || !written.Span.Contains(read.Span))
+        {
+            if (!condition.Expression.Span.Contains(reached.Span) && !ReachedOnlyByTheCondition(file, condition, reached)) return false;
+            file.Skipped(read, "an intervening \"if\" reads it through a call: give it the ability's controller (interveningIfFor)");
+            return true;
+        }
+        if (FreshName(condition, "fired", "firing") is not { } fired)
+        {
+            file.Skipped(read, "fired and firing are both taken in this member");
+            return true;
+        }
+        file.Rewritten(read, $"{fired}.Controller, and the condition asks the ability (interveningIfFor)",
+            FileContext.Replace(read, $"{fired}.Controller"),
+            FileContext.Replace(condition.NameColon!.Name, "interveningIfFor"),
+            FileContext.Replace(written.ParameterList, fired));
+        return true;
+    }
+
+    /// <summary>A local function or method the condition names: not part of any effect.</summary>
+    private static bool ReachedOnlyByTheCondition(FileContext file, ArgumentSyntax condition, SyntaxNode reached) =>
+        reached is LocalFunctionStatementSyntax or MethodDeclarationSyntax
+        && condition.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
+            .Any(n => file.Model.GetSymbolInfo(n).Symbol is IMethodSymbol { DeclaringSyntaxReferences: [var at] } && at.GetSyntax() == reached);
+
+    /// <summary>An effect, or a list of them: not the ability that holds them, whose condition reads at another time.</summary>
+    private static bool IsEffect(ITypeSymbol type) => type switch
+    {
+        IArrayTypeSymbol array => IsEffect(array.ElementType),
+        _ => type.AllInterfaces.Append(type).Any(t => t.Name == "IEffect"),
+    };
 
     private static readonly string[] AbilityTypes = ["TriggeredAbility", "ActivatedAbility", "LoyaltyAbility"];
 
@@ -186,8 +241,23 @@ public sealed class YouFromResolution : Rewrite
         return index >= 0 && index < method.Parameters.Length ? method.Parameters[index] : null;
     }
 
+    /// <summary>The argument of a parameter named <c>fallback..</c> (<c>ProliferateEffect</c>'s
+    /// <c>fallbackController</c>): the callee reads it only when there is no resolution.</summary>
+    private static bool OnlyAFallback(FileContext file, BinaryExpressionSyntax read) =>
+        read.Parent is ParenthesizedLambdaExpressionSyntax { Parent: ArgumentSyntax { Parent: ArgumentListSyntax list } argument } lambda
+        && lambda.Body == read && list.Parent is BaseObjectCreationExpressionSyntax creation
+        && file.Model.GetSymbolInfo(creation).Symbol is IMethodSymbol constructor
+        && list.Arguments.IndexOf(argument) is var index && index >= 0 && index < constructor.Parameters.Length
+        && constructor.Parameters[index].Name.StartsWith("fallback", StringComparison.Ordinal);
+
+    /// <summary><c>var builtFor = source.Controller ?? ..;</c>: who an ability is built for (its
+    /// <c>controller:</c>), which the ability replaces with the live controller. No "you" is read.</summary>
+    private static bool BuiltFor(BinaryExpressionSyntax read) =>
+        read.Parent is EqualsValueClauseSyntax { Parent: VariableDeclaratorSyntax { Identifier.Text: "builtFor" } };
+
     private static void Handle(FileContext file, SyntaxNode boundary, BinaryExpressionSyntax read, IdentifierNameSyntax source)
     {
+        if (OnlyAFallback(file, read) || BuiltFor(read)) return;
         // The functions between the read and what the ability runs, innermost first.
         var scopes = read.Ancestors().TakeWhile(a => a != boundary)
             .Where(a => a is AnonymousFunctionExpressionSyntax or LocalFunctionStatementSyntax or MethodDeclarationSyntax).ToList();
@@ -293,11 +363,11 @@ public sealed class YouFromResolution : Rewrite
     }
 
     /// <summary>rc, else ctx, else resolution: the first no identifier of the member uses; null when all are taken.</summary>
-    private static string? FreshName(SyntaxNode at)
+    private static string? FreshName(SyntaxNode at, params string[] names)
     {
         var member = at.Ancestors().OfType<MemberDeclarationSyntax>().First();
         var used = member.DescendantTokens().Where(t => t.IsKind(SyntaxKind.IdentifierToken)).Select(t => t.ValueText).ToHashSet();
-        return new[] { "rc", "ctx", "resolution" }.FirstOrDefault(n => !used.Contains(n));
+        return (names.Length > 0 ? names : ["rc", "ctx", "resolution"]).FirstOrDefault(n => !used.Contains(n));
     }
 
     private static ParameterSyntax? ResolutionContextParameter(FileContext file, SyntaxNode function)

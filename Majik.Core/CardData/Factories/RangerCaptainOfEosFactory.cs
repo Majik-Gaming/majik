@@ -140,11 +140,12 @@ public static class RangerCaptainOfEosFactory
         // CR 202.3 mv gate reads ManaCostValue.TotalValue.
         // CR 701.20a shuffle via LibraryShuffle.ShuffleLibrary.
         // ----------------------------------------------------------------
-        var etbEffect = new Effect(
+        var etbEffect = Effect.WithContext(
             $"{CardName}: tutor a creature card with mana value 1 or less to hand",
-            () =>
+            rc =>
             {
-                var pick = owner.Zones.Library.GetCards()
+                var you = rc.You(abilitySource); // CR 109.5, 113.8
+                var pick = you.Zones.Library.GetCards()
                     .OfType<Card>()
                     .FirstOrDefault(c => c.HasType(CardType.Creature)
                                          && c.ManaCostValue.TotalValue <= TutorMaxManaValue);
@@ -153,14 +154,14 @@ public static class RangerCaptainOfEosFactory
                     // CR 701.19a — declined / no candidate is legal;
                     // shuffle still happens per printed oracle ("then
                     // shuffle" runs even on a "may" decline).
-                    LibraryShuffle.ShuffleLibrary(owner, "ranger-captain-of-eos");
+                    LibraryShuffle.ShuffleLibrary(you, "ranger-captain-of-eos");
                     return;
                 }
 
-                owner.Zones.Library.RemoveCard(pick);
-                owner.Zones.Hand.AddCard(pick);
+                you.Zones.Library.RemoveCard(pick);
+                you.Zones.Hand.AddCard(pick);
                 pick.SetZone(ZoneType.Hand);
-                LibraryShuffle.ShuffleLibrary(owner, "ranger-captain-of-eos");
+                LibraryShuffle.ShuffleLibrary(you, "ranger-captain-of-eos");
             });
 
         var etbTrigger = new TriggeredAbility(

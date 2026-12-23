@@ -217,7 +217,7 @@ public static class TersaLightshatterFactory
             // CR 603.4 — "if there are seven or more cards in your graveyard" is
             // an intervening-if condition: gates triggering AND is re-checked on
             // resolution.
-            interveningIf: () => GraveyardCount(card, owner) >= GraveyardThreshold,
+            interveningIfFor: static fired => GraveyardCount(fired.Controller) >= GraveyardThreshold,
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(attackTrigger);
@@ -233,11 +233,7 @@ public static class TersaLightshatterFactory
         return false;
     }
 
-    private static int GraveyardCount(Permanent card, Player owner)
-    {
-        var controller = card.Controller ?? owner;
-        return controller.Zones.Graveyard.GetCards().Count();
-    }
+    private static int GraveyardCount(Player controller) => controller.Zones.Graveyard.GetCards().Count();
 
     private static void ResolveAttackTrigger(Player controller, IEventBus? eventBus)
     {

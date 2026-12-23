@@ -124,20 +124,15 @@ public static class BloodhallPriestFactory
     {
         TriggeredAbility? ability = null;
 
-        // CR 603.4 — "if you have no cards in hand". Read the live controller
-        // so a control change carries the gate. Re-checked at queue time
-        // (CanBePutOnStack) and again on resolution.
-        bool Hellbent()
-        {
-            var controller = ability?.Controller ?? owner;
-            return !controller.Zones.Hand.GetCards().Any();
-        }
+        // CR 603.4 — "if you have no cards in hand", about the ability's
+        // controller each time it is checked.
+        static bool Hellbent(Player you) => !you.Zones.Hand.GetCards().Any();
 
-        var effect = new Effect(label, () =>
+        var effect = Effect.WithContext(label, rc =>
         {
             if (ability == null) return;
             // CR 603.4 — re-check the intervening-if on resolution.
-            if (!Hellbent()) return;
+            if (!Hellbent(rc.You(card))) return;
             if (ability.ChosenTargets.Count == 0) return;
             if (ability.ChosenTargets[0].Count == 0) return;
 
@@ -150,7 +145,7 @@ public static class BloodhallPriestFactory
             controller: owner,
             condition: condition,
             effects: new IEffect[] { effect },
-            interveningIf: Hellbent,
+            interveningIfFor: fired => Hellbent(fired.Controller),
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {

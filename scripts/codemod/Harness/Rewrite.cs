@@ -31,6 +31,10 @@ public abstract class Rewrite
     /// reported again: once rewritten it no longer matches.
     /// </summary>
     public abstract void Visit(FileContext file);
+
+    /// <summary>True for a rewrite whose skipped sites are as wrong as the rewritten ones:
+    /// <c>--check</c> then fails on either.</summary>
+    public virtual bool SkipsFailCheck => false;
 }
 
 /// <summary>A change of text: <see cref="Span"/> becomes <see cref="Text"/>.</summary>

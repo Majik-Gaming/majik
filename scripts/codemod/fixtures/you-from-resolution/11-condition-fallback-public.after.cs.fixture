@@ -1,0 +1,36 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+
+namespace Fixture;
+
+public static class Factory
+{
+    // CR 603.4 — a condition is about the ability's controller, and has no resolution.
+    public static TriggeredAbility Condition(Creature card, Player owner) =>
+        new TriggeredAbility(card, controller: owner, effects: new IEffect[] { },
+            interveningIfFor: fired => (fired.Controller) != null);
+
+    // A parameter named fallback is read only when there is no resolution.
+    public static ActivatedAbility Fallback(Creature card, Player owner) =>
+        new ActivatedAbility(source: card, controller: owner,
+            effects: new IEffect[] { new FallbackEffect("proliferate", () => card.Controller ?? owner) });
+
+    // A condition that reads it through a call is left for a person.
+    public static TriggeredAbility ThroughACall(Creature card, Player owner)
+    {
+        bool Holds() => (card.Controller ?? owner) != null;
+        return new TriggeredAbility(card, controller: owner, effects: new IEffect[] { }, interveningIf: Holds);
+    }
+
+    // A method that is not private is followed too.
+    public static ActivatedAbility Public(Creature card, Player owner) =>
+        new ActivatedAbility(source: card, controller: owner,
+            effects: new IEffect[] { new Effect("public", rc => Drain(card, owner)) });
+
+    public static ValueTask Drain(Creature source, Player owner)
+    {
+        (source.Controller ?? owner).LoseLife(1);
+        return ValueTask.CompletedTask;
+    }
+}

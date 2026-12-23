@@ -162,7 +162,7 @@ public static class ReckonerBankbusterFactory
             ctx =>
             {
                 var source = (ctx.Source as Permanent) ?? abilitySource;
-                var controller = source.Controller ?? ctx.Controller ?? owner;
+                var controller = ctx.You(source); // CR 113.8
                 Fx.DrawCards(controller, 1);
 
                 // "Then if there are no charge counters on ~, create a
