@@ -1,0 +1,5 @@
+card	line	proved by	text
+Shake the Foundations	hash	992d2f48d7ff2144	
+Shake the Foundations	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Shake the Foundations	1	family:group-damage(fixed;1;each creature without flying)	Shake the Foundations deals 1 damage to each creature without flying.
+Shake the Foundations	2	family:draw-cards(1)	Draw a card.

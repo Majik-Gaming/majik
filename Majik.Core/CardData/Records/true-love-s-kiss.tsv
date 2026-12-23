@@ -1,0 +1,5 @@
+card	line	proved by	text
+True Love's Kiss	hash	a83d5a61cdee0f63	
+True Love's Kiss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+True Love's Kiss	1	family:targeted-removal-spell(exile;target artifact or enchantment)	Exile target artifact or enchantment.
+True Love's Kiss	2	family:draw-cards(1)	Draw a card.

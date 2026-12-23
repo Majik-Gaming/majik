@@ -105,6 +105,13 @@ internal static class DrawSpellGame
     /// it had but for what the card's other paragraphs name (a milled library, a pumped creature).</summary>
     internal static async Task Plays(string name, Variant variant)
     {
+        // A card whose paragraphs make one spell is played whole: each line in its printed order (CR 608.2c).
+        if (SpellParagraphsInAGameTests.Composes(name))
+        {
+            await SpellParagraphsInAGameTests.Plays(name, variant);
+            return;
+        }
+
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var line = ((WholeLineFamily)Family).LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which;
         var n = int.Parse(line.Parameters, CultureInfo.InvariantCulture);
@@ -211,6 +218,12 @@ internal static class DrawSpellGame
     internal static async Task CounteredThenCastAgain(string name, Variant variant)
     {
         _ = variant;
+        if (SpellParagraphsInAGameTests.Composes(name))
+        {
+            await SpellParagraphsInAGameTests.CounteredThenCastAgain(name);
+            return;
+        }
+
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var n = int.Parse(((WholeLineFamily)Family).LinesOf(name).Single().Parameters, CultureInfo.InvariantCulture);
         var needs = NeedsOf(row);
@@ -251,6 +264,12 @@ internal static class DrawSpellGame
     /// and the controller loses as state-based actions are next checked; nobody else does.</summary>
     internal static async Task OneCardShort(string name)
     {
+        if (SpellParagraphsInAGameTests.Composes(name))
+        {
+            await SpellParagraphsInAGameTests.WithNoCardToDraw(name);
+            return;
+        }
+
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var n = int.Parse(((WholeLineFamily)Family).LinesOf(name).Single().Parameters, CultureInfo.InvariantCulture);
         var needs = NeedsOf(row);

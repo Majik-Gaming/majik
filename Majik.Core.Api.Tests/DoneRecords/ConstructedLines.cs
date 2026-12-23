@@ -48,6 +48,9 @@ internal static class ConstructedLines
         Dictionary<ActivationSlot, Queue<ActivatedAbility>>? installed = null;
         Dictionary<(WholeLineFamily Family, string Text, LineSection Section, PrintedParagraphContext Context, string Citation), ClaimProjection>? projections = null;
         var checkedSpell = false;
+        // CR 608.2c: several paragraphs make one spell, so the installed instruction is all of them.
+        var composed = card.Definition is { Faces.Count: 1 }
+            ? ConstructedDefinitionComparison.ReadComposedSpell(row, lines, record) : null;
         var paragraphs = new int[row.Faces.Count + 1];
         for (var position = 0; position < lines.Count; position++)
         {
@@ -84,11 +87,11 @@ internal static class ConstructedLines
                     matched = true;
                     if (resolveSpell is not null && ComparesSpell(family))
                     {
-                        if (checkedSpell)
+                        if (checkedSpell && composed is null)
                             Report(line, citation, "another occurrence already uses the single installed spell instruction");
                         else if (projection.Spell is not { } spell)
                             Report(line, citation, "the spell reading does not round trip to a spell");
-                        else if (SpellDifference(spell, resolveSpell()) is { } difference)
+                        else if (SpellDifference(composed ?? spell, resolveSpell()) is { } difference)
                             Report(line, citation, difference);
                         checkedSpell = true;
                     }

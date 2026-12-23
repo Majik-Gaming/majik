@@ -1,0 +1,5 @@
+card	line	proved by	text
+Second Thoughts	hash	efc40ecac6485ee5	
+Second Thoughts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Second Thoughts	1	family:targeted-removal-spell(exile;target attacking creature)	Exile target attacking creature.
+Second Thoughts	2	family:draw-cards(1)	Draw a card.
