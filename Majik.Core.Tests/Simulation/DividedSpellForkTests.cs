@@ -312,7 +312,7 @@ public class DividedSpellForkTests
     public async Task Template_RedirectUsesOnlyTheForkAndMissingPrintingRefusesPlay()
     {
         using var live = new TestGame(carol: new());
-        var shock = live.Place(live.Alice, "Shock", ZoneType.Hand);
+        var shock = live.Place(live.Alice, "Tarfire", ZoneType.Hand);
         live.AddMana(live.Alice, "R");
         Assert.True(await live.CastAsync(live.Alice, shock, live.Bob));
         var original = Assert.IsType<Spell>(live.Services.Stack.Top);

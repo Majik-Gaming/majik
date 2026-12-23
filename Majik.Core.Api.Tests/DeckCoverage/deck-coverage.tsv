@@ -684,7 +684,6 @@ SultaiMidrange	sideboard	Nature's Claim	2	works
 SultaiMidrange	sideboard	Plague Engineer	1	cannot tell	line 3 Creatures of the chosen type your opponents control get -...
 SultaiMidrange	sideboard	Toxic Deluge	2	works	
 SultaiMidrange	sideboard	Veil of Summer	2	cannot be cast	not playable: Veil of Summer is not implemented in full: bound by a template that drops "if an opponent has cast a blue or black spell this turn. Spells you control can't be countered this turn. You and permanents you control gain hexproof from blue and from black until end of turn." (#3947).
-Yawg	main	Agatha's Soul Cauldron	4	works	
 Yawg	main	Assaultron Invader	3	cannot tell	line 1 This creature enters with X +1/+1 counters on it.
 Yawg	main	Badgermole Cub	4	works	
 Yawg	main	Boseiju, Who Endures	2	works	
@@ -700,6 +699,7 @@ Yawg	main	Orcish Bowmasters	1	works
 Yawg	main	Overgrown Tomb	2	works	
 Yawg	main	Satyr Wayfinder	4	works	
 Yawg	main	Spymaster's Vault	3	missing ability	line 3 {B}, {T}: Target creature you control connives X, where X...
+Yawg	main	Strangleroot Geist	4	works	
 Yawg	main	Swamp	1	works	
 Yawg	main	Underground Mortuary	1	works	
 Yawg	main	Verdant Catacombs	4	works	
