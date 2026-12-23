@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eternal Thirst	hash	6afd8114dade970c	
+Eternal Thirst	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Eternal Thirst	1	family:enchant-creature(creature)	Enchant creature
+Eternal Thirst	2	family:static-grant(Enchanted creature;;lifelink;Whenever a creature an opponent controls dies%2C put a +1/+1 counter on this creature.)	Enchanted creature has lifelink and "Whenever a creature an opponent controls dies, put a +1/+1 counter on this creature."

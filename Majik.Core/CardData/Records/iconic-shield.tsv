@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iconic Shield	hash	88b51a15686b924f	
+Iconic Shield	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact — Equipment
+Iconic Shield	1	family:static-grant(Equipped creature;+1/+2;;Whenever this creature attacks%2C another target attacking creature gains indestructible until end of turn.)	Equipped creature gets +1/+2 and has "Whenever this creature attacks, another target attacking creature gains indestructible until end of turn."
+Iconic Shield	2	family:equip({3})	Equip {3}

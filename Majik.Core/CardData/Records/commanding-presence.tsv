@@ -1,0 +1,5 @@
+card	line	proved by	text
+Commanding Presence	hash	c5d7a2a502de04b7	
+Commanding Presence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment — Aura
+Commanding Presence	1	family:enchant-creature(creature)	Enchant creature
+Commanding Presence	2	family:static-grant(Enchanted creature;+2/+2;first strike;Whenever this creature deals combat damage to a player%2C create a 1/1 white Human Soldier creature token.)	Enchanted creature gets +2/+2 and has first strike and "Whenever this creature deals combat damage to a player, create a 1/1 white Human Soldier creature token."
