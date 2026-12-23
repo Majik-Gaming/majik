@@ -6,31 +6,24 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
-using Majik.Core.Definitions;
+using Majik.Core.Game;
 
 namespace Majik.Core.Players.Agents;
 
 /// <summary>
-/// #4145: the bots' one rule for an activated ability whose cost sacrifices
-/// a creature the player chooses (CR 701.21a). Examples: Yawgmoth, Thran
-/// Physician's "Pay 1 life, Sacrifice another creature: ...", Vampiric
-/// Rites, Viscera Seer, Goblin Bombardment, Carrion Feeder. It weighs, in
-/// <see cref="SacrificeTradePolicy.Value"/> points:
+/// The bots' one rule for a cost that sacrifices permanents the player chooses (CR 701.21a): an activated
+/// ability's ("Sacrifice an artifact: ..."), a spell's additional cost (Village Rites) or its alternative cost
+/// (Fireblast). Whatever the kinds it takes, it weighs, in <see cref="SacrificeTradePolicy.Value"/> points:
 /// <list type="bullet">
-///   <item>what is given up: the creature the bot would sacrifice
-///   (<see cref="SacrificeTradePolicy.LeastValuableFirst{T}"/>), at its
-///   <see cref="SacrificeTradePolicy.GiveUpValue"/>. A creature that returns
-///   (undying without a +1/+1 counter, persist without a -1/-1 counter;
-///   CR 702.93a, 702.79a) gives up nothing and comes back with a counter;</item>
-///   <item>the life paid (1 point a life), never paid below
-///   <see cref="LifeFloor"/>;</item>
-///   <item>what the effect gains, read from its definition or description: a card drawn
-///   (<see cref="PointsPerCard"/>), a -1/-1 counter or damage that kills an
-///   opposing creature (that creature's <see cref="SacrificeTradePolicy.Value"/>),
-///   scry, life gained or an opponent's life lost, a +1/+1 counter.</item>
+///   <item>what is given up: the permanents the bot's sacrifice choice puts first
+///   (<see cref="SacrificeTradePolicy.LeastValuableFirst{T}"/>), at
+///   <see cref="SacrificeTradePolicy.CostOfGivingUp"/>;</item>
+///   <item>the life paid (1 point a life), never paid below <see cref="LifeFloor"/>;</item>
+///   <item>what it buys (<see cref="SacrificeGain"/>), <see cref="SacrificeGain.Win"/> when it wins.</item>
 /// </list>
-/// An ability whose effect it cannot read is not judged here (null), and the
-/// bot's generic projection scores it.
+/// Nothing but a win is bought with the blocker that keeps the bot alive
+/// (<see cref="SacrificeSituation.OpensALethalAttack"/>).
+/// An effect that cannot be read is worth <see cref="UnreadGain"/>, so only what is nearly free pays for it.
 /// </summary>
 public static class CreatureSacrificeActivationPolicy
 {
@@ -40,46 +33,29 @@ public static class CreatureSacrificeActivationPolicy
     /// <summary>The bot pays no life that would take it below this.</summary>
     public const int LifeFloor = 5;
 
+    /// <summary>What an effect the bot cannot read is taken to be worth: no more than a plain token.</summary>
+    public const int UnreadGain = 2;
+
     /// <summary>What a counter adds: one power and one toughness.</summary>
-    private const int CounterBonus = 2;
+    internal const int CounterBonus = 2;
 
-    private static readonly Regex Draw = Rx(@"\bdraws?\s+(a|one|two|three|\d+)\s+cards?\b");
-    private static readonly Regex MinusCounterOnTarget = Rx(@"-1/-1\s+counter\s+on\s+(up\s+to\s+one\s+)?target\s+creature");
-    private static readonly Regex DamageAnyTarget = Rx(@"(\d+)\s+damage\s+to\s+any\s+target");
-    private static readonly Regex Scry = Rx(@"\bscry\s+(\d+)\b");
-    private static readonly Regex GainLife = Rx(@"\bgains?\s+(\d+)\s+life\b");
-    private static readonly Regex OpponentLosesLife = Rx(@"\b(target player|each opponent|target opponent)\s+loses\s+(\d+)\s+life\b");
-    private static readonly Regex PlusCounterOnSelf = Rx(@"\+1/\+1\s+counter\s+on\s+(it|itself|self|this creature)\b");
+    /// <summary>The cost of <paramref name="ability"/> that sacrifices permanents <paramref name="self"/>
+    /// chooses, or null. (The name is from when only creatures were judged.)</summary>
+    public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self)
+    {
+        // A loop, not a query: every activation a bot is offered comes through here.
+        foreach (var cost in ability.Costs)
+        {
+            // With fewer than the cost asks for, nothing can be given up.
+            if (cost is ISacrificeChoiceCost sacrifice
+                && sacrifice.EligiblePermanents(self) is { Count: > 0 } eligible
+                && eligible.Count >= sacrifice.SacrificeCount)
+                return sacrifice;
+        }
+        return null;
+    }
 
-    private static Regex Rx(string pattern) =>
-        new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
-
-    /// <summary>The cost of <paramref name="ability"/> that sacrifices a
-    /// creature <paramref name="self"/> chooses, or null. For a fixed number of cards or life and for +1/+1 counters it is
-    /// any permanent the player chooses: a creature beside an artifact that also pays ("another creature or artifact"), a
-    /// planeswalker or a land is weighed by the same measure.</summary>
-    public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self) =>
-        ability.Costs.OfType<ISacrificeChoiceCost>()
-            .FirstOrDefault(c => c.EligiblePermanents(self) is { Count: > 0 } eligible
-                // With fewer than the cost asks for, nothing can be given up.
-                && eligible.Count >= c.SacrificeCount
-                && (FixedGain(ability) is not null || CounterPlacement(ability) is not null
-                    || eligible.All(p => p.IsEffectivelyCreature())));
-
-    /// <summary>The cards and life of an ability whose definition is one fixed draw or life gain, or null.</summary>
-    private static (int Cards, int Life)? FixedGain(IActivatedAbility ability) =>
-        (ability as ActivatedAbility)?.Definition is not ActivatedAbilityDef frame ? null
-        : frame.Effect is EffectDef.Draw { Count: QuantityDef.Fixed cards } ? (cards.Value, 0)
-        : frame.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed life } ? (0, life.Value)
-        : null;
-
-    /// <summary>The +1/+1 counters the ability's definition puts, or null.</summary>
-    private static EffectDef.PutCounters? CounterPlacement(IActivatedAbility ability) =>
-        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PutCounters put } }
-            && put.Counter == CounterType.PlusOnePlusOne ? put : null;
-
-    /// <summary>The creature the bot would sacrifice: the one its sacrifice
-    /// choice puts first.</summary>
+    /// <summary>The permanent the bot would sacrifice first: the one its sacrifice choice puts first.</summary>
     public static Permanent? Fodder(IActivatedAbility ability, Player self) =>
         CreatureCost(ability, self) is { } cost
             ? SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source).FirstOrDefault()
@@ -94,115 +70,162 @@ public static class CreatureSacrificeActivationPolicy
         || (CombatAbilities.HasKeyword(p, "Persist") && p.Counters.Count(CounterType.MinusOneMinusOne) == 0));
 
     /// <summary>
-    /// Whether <paramref name="self"/> should activate <paramref name="ability"/>
-    /// now. Null when its cost sacrifices no creature or its effect cannot be
-    /// read (not judged here).
+    /// Whether <paramref name="self"/> should activate <paramref name="ability"/> for what its costs make it
+    /// sacrifice. Null when no cost sacrifices a chosen permanent: the bot's own scoring decides.
     /// </summary>
     public static bool? WorthActivating(IActivatedAbility ability, Player self, IReadOnlyList<Player> players) =>
-        Net(ability, self, players) is { } net ? net > 0 : null;
+        Worth(ability, self, players) is { } worth ? worth > 0 : null;
 
-    /// <summary>The trade's net worth in <see cref="SacrificeTradePolicy.Value"/>
-    /// points (see the class summary), or null when it is not judged here.
-    /// A payment below the life floor or a draw beyond the library is valued at <see cref="int.MinValue"/>.</summary>
-    public static int? Net(IActivatedAbility ability, Player self, IReadOnlyList<Player> players)
+    /// <summary>The trade's net worth, an effect that cannot be read counting <see cref="UnreadGain"/>; null
+    /// when no cost sacrifices a chosen permanent.</summary>
+    public static int? Worth(IActivatedAbility ability, Player self, IReadOnlyList<Player> players) =>
+        Trade(ability, self, players) is var (read, net) ? net ?? read : null;
+
+    /// <summary>The trade's net worth in <see cref="SacrificeTradePolicy.Value"/> points (see the class
+    /// summary), or null when the effect cannot be read or nothing is chosen. A payment below the life floor or a
+    /// draw beyond the library is valued at <see cref="int.MinValue"/>.</summary>
+    public static int? Net(IActivatedAbility ability, Player self, IReadOnlyList<Player> players) =>
+        Trade(ability, self, players) is var (_, net) ? net : null;
+
+    /// <summary>Whether activating <paramref name="ability"/>, again and again if need be, wins: the one case a
+    /// bot repeats a sacrifice in the same turn.</summary>
+    public static bool Wins(IActivatedAbility ability, Player self, IReadOnlyList<Player> players) =>
+        Net(ability, self, players) is { } net && net >= SacrificeGain.Win / 2;
+
+    /// <summary>
+    /// Whether a bot leaves <paramref name="action"/> alone: an activation or a cast that sacrifices permanents
+    /// it chooses, for less than they are worth to it. Both bot agents ask this.
+    /// </summary>
+    public static bool Refuses(PriorityAction action, GameContext ctx)
     {
+        ArgumentNullException.ThrowIfNull(ctx);
+        return action switch
+        {
+            PriorityAction.ActivateAbility a => WorthActivating(a.Ability, ctx.Self, ctx.AllPlayers) == false,
+            PriorityAction.CastSpell c => NetCast(c.Card, c.AlternativeCost, c.AdditionalCosts, ctx) <= 0,
+            _ => false,
+        };
+    }
+
+    /// <summary>What the bot must target for <paramref name="action"/> to buy what it was judged by (the creature it
+    /// kills or pumps, the opponent it finishes); null when nothing is sacrificed for it or the target does not matter.
+    /// </summary>
+    public static object? AimOf(PriorityAction? action, GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ctx);
+        object? aim = null;
+        if (action is PriorityAction.ActivateAbility a) Trade(a.Ability, ctx.Self, ctx.AllPlayers, out aim);
+        if (action is PriorityAction.CastSpell c) NetCast(c.Card, c.AlternativeCost, c.AdditionalCosts, ctx, out aim);
+        return aim;
+    }
+
+    /// <summary>The opponents' permanents that are leaving already, when <paramref name="ability"/> sacrifices a
+    /// chosen permanent: no target for it, when there is another or none is needed.</summary>
+    public static IEnumerable<Permanent> NoTargetFor(IActivatedAbility ability, GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        ArgumentNullException.ThrowIfNull(ctx);
+        return ability.Costs.OfType<ISacrificeChoiceCost>().Any()
+            ? ctx.AllPlayers.Where(p => !ReferenceEquals(p, ctx.Self))
+                .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().Where(SacrificeSituation.IsDoomed)
+            : [];
+    }
+
+    /// <summary>Takes <paramref name="aim"/> for <paramref name="request"/> when it asks for one target and
+    /// <paramref name="aim"/> is a legal one (or holds one, when several are equally right).</summary>
+    public static bool TryAim(TargetRequest request, object? aim, out IReadOnlyList<object> targets)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        targets = [];
+        if (aim is null || request.MinTargets > 1 || request.MaxTargets < 1) return false;
+        targets = (aim as IEnumerable<object> ?? [aim]).Where(request.LegalCandidates.Contains).Take(1).ToList();
+        return targets.Count == 1;
+    }
+
+    /// <summary>The net worth of casting <paramref name="card"/> for a cost that sacrifices chosen permanents,
+    /// or null when it has none (or may be paid another way instead: discard, mana).</summary>
+    public static int? NetCast(ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered,
+        GameContext ctx) => NetCast(card, alternative, offered, ctx, out _);
+
+    private static int? NetCast(ICard card, IAlternativeCost? alternative, IReadOnlyList<IAdditionalCost>? offered,
+        GameContext ctx, out object? aim)
+    {
+        aim = null;
+        ArgumentNullException.ThrowIfNull(card);
+        ArgumentNullException.ThrowIfNull(ctx);
+        var self = ctx.Self;
+        // Every cast a bot is offered comes through here: a card that prints no sacrifice is left before its
+        // definition is looked up.
+        if (alternative is not ISacrificeChoiceCost && offered is not { Count: > 0 }
+            && PrintedOracle(card)?.Contains("acrifice", StringComparison.Ordinal) != true)
+            return null;
+        List<Permanent>? given = null;
+        var cost = 0;
+        void Give(IEnumerable<Permanent> eligible, int count)
+        {
+            given ??= new List<Permanent>();
+            foreach (var p in SacrificeTradePolicy.LeastValuableFirst(eligible.Where(e => !given.Contains(e)))
+                         .Take(count))
+            {
+                given.Add(p);
+                cost += SacrificeTradePolicy.CostOfGivingUp(p);
+            }
+        }
+
+        var definition = ctx.SpellDefinitions?.Invoke(card, self);
+        foreach (var additional in (definition?.AdditionalCostsOrEmpty ?? Array.Empty<IAdditionalCost>())
+                     .Concat(offered ?? Array.Empty<IAdditionalCost>()))
+            if (additional is ISacrificeChoiceCost sacrifice and not IChooseCostOption)
+                Give(sacrifice.EligiblePermanents(self), sacrifice.SacrificeCount);
+
+        if (alternative is ISacrificeChoiceCost instead)
+            Give(instead.EligiblePermanents(self), instead.SacrificeCount);
+        if (alternative is PrintedAlternativeCost printed)
+            for (var i = 0; i < printed.Spec.Parts.Count; i++)
+                if (printed.Spec.Parts[i].Action == AlternativeCostAction.Sacrifice)
+                    Give(printed.Eligible(i, card, self).OfType<Permanent>(), printed.Spec.Parts[i].Count);
+
+        if (given is not { Count: > 0 }) return null;
+        var gain = SacrificeGain.OfSpell(card, self, ctx.AllPlayers, given[0], out aim) ?? UnreadGain;
+        return gain == int.MinValue
+            || gain < SacrificeGain.Win && SacrificeSituation.OpensALethalAttack(self, ctx.AllPlayers, given)
+            ? int.MinValue
+            : gain - cost;
+    }
+
+    private static string? PrintedOracle(ICard card) => string.IsNullOrEmpty(card.Name)
+        ? null
+        : CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText;
+
+    // (the gain of the sacrifice when the effect cannot be read, the net when it can)
+    private static (int Unread, int? Net)? Trade(IActivatedAbility ability, Player self, IReadOnlyList<Player> players) =>
+        Trade(ability, self, players, out _);
+
+    private static (int Unread, int? Net)? Trade(IActivatedAbility ability, Player self, IReadOnlyList<Player> players,
+        out object? aim)
+    {
+        aim = null;
         ArgumentNullException.ThrowIfNull(ability);
         ArgumentNullException.ThrowIfNull(self);
         ArgumentNullException.ThrowIfNull(players);
-        if (Fodder(ability, self) is not { } fodder) return null;
-        if (Gain(ability, self, players, fodder) is not { } gain) return null;
-        if (gain == int.MinValue) return gain;
+        if (CreatureCost(ability, self) is not { } cost) return null;
+        var eligible = SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), ability.Source);
+        // Every cost of the kind is paid ("Sacrifice three Foods" is three of them), each with something else.
+        var gives = eligible.Take(cost.SacrificeCount).ToList();
+        foreach (var other in ability.Costs.OfType<ISacrificeChoiceCost>().Where(c => !ReferenceEquals(c, cost)))
+            gives.AddRange(SacrificeTradePolicy.LeastValuableFirst(other.EligiblePermanents(self).Except(gives), ability.Source)
+                .Take(other.SacrificeCount));
+        var given = gives.Sum(SacrificeTradePolicy.CostOfGivingUp);
         var life = ability.Costs.OfType<AdditionalCost>()
             .Where(c => c.CostType == AdditionalCostType.PayLife)
             .Sum(c => LifeOf(c.Description));
-        if (life > 0 && self.LifeTotal - life < LifeFloor) return int.MinValue;
-        var givenUp = ReturnsWhenItDies(fodder) ? -CounterBonus : SacrificeTradePolicy.GiveUpValue(fodder);
-        return gain - life - givenUp;
+        var floored = life > 0 && self.LifeTotal - life < LifeFloor;
+        var gain = SacrificeGain.OfAbility(ability, cost, self, players, eligible, out aim);
+        if (gain == int.MinValue || (gain is not >= SacrificeGain.Win
+                && (floored || SacrificeSituation.OpensALethalAttack(self, players, gives))))
+            return (int.MinValue, int.MinValue);
+        return (UnreadGain - life - given, gain - life - given);
     }
-
-    /// <summary>What the ability's effects gain, in points; null when one of
-    /// them is not read.</summary>
-    private static int? Gain(IActivatedAbility ability, Player self, IReadOnlyList<Player> players, Permanent fodder)
-    {
-        if (ability is not ActivatedAbility concrete || concrete.Effects.Count == 0) return null;
-        if (concrete.Definition is ActivatedAbilityDef
-            {
-                Effect: EffectDef.Sequence
-                {
-                    Steps: [EffectDef.Draw { Count: QuantityDef.SacrificedPower }, EffectDef.Discard discard]
-                }
-            })
-        {
-            var draws = Math.Max(0, fodder.GetEffectivePower());
-            if (draws > self.Zones.Library.Count) return int.MinValue;
-            var discards = Math.Min(discard.Count, self.Zones.Hand.Count + draws);
-            return PointsPerCard * (draws - discards);
-        }
-
-        if (FixedGain(ability) is { } gain)
-            // A draw from an empty library loses the game (CR 704.5b).
-            return gain.Cards > self.Zones.Library.Count ? int.MinValue : PointsPerCard * gain.Cards + gain.Life;
-
-        if (CounterPlacement(ability) is { } put
-            && Recipients(put.Who, ability.Source, self, fodder) is { } recipients)
-            return CounterBonus * put.Count * recipients;
-
-        var opposing = players.Where(p => !ReferenceEquals(p, self))
-            .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            // CR 613.1d: what is a creature now (an animated land too), at its current toughness.
-            .Where(p => p.IsEffectivelyCreature()).ToList();
-        int BestKill(int amount) => opposing
-            .Where(c => c.GetEffectiveToughness() - c.MarkedDamage <= amount)
-            .Select(c => SacrificeTradePolicy.Value(c))
-            .DefaultIfEmpty(0)
-            .Max();
-
-        var total = 0;
-        foreach (var effect in concrete.Effects)
-        {
-            var text = effect.Description ?? "";
-            var read = false;
-            if (Draw.Match(text) is { Success: true } d) { total += PointsPerCard * Count(d.Groups[1].Value); read = true; }
-            if (MinusCounterOnTarget.IsMatch(text)) { total += BestKill(1); read = true; }
-            if (DamageAnyTarget.Match(text) is { Success: true } dmg)
-            {
-                var n = Count(dmg.Groups[1].Value);
-                total += Math.Max(BestKill(n), n);
-                read = true;
-            }
-            if (Scry.Match(text) is { Success: true } s) { total += Count(s.Groups[1].Value); read = true; }
-            if (GainLife.Match(text) is { Success: true } g) { total += Count(g.Groups[1].Value); read = true; }
-            if (OpponentLosesLife.Match(text) is { Success: true } l) { total += Count(l.Groups[2].Value); read = true; }
-            if (PlusCounterOnSelf.IsMatch(text)
-                || (ability.Source is ICard source
-                    && text.Contains("+1/+1 counter on " + source.Name, StringComparison.OrdinalIgnoreCase)))
-            {
-                total += CounterBonus;
-                read = true;
-            }
-            if (!read) return null;
-        }
-        return total;
-    }
-
-    /// <summary>How many of <paramref name="self"/>'s permanents would get the counters once
-    /// <paramref name="fodder"/> is gone; null for a recipient the policy does not read.</summary>
-    private static int? Recipients(Affected who, object? source, Player self, Permanent fodder)
-    {
-        var left = self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => !ReferenceEquals(p, fodder));
-        if (who is Affected.ThisObject) return ReferenceEquals(source, fodder) ? 0 : 1;
-        if (who is Affected.Each each) return left.Count(p => each.Includes(p, self));
-        if (who is Affected.Target) return left.Any(p => p.IsEffectivelyCreature()) ? 1 : 0;
-        return null;
-    }
-
-    private static int Count(string word) => word.ToLowerInvariant() switch
-    {
-        "a" or "one" => 1,
-        "two" => 2,
-        "three" => 3,
-        var n => int.Parse(n, CultureInfo.InvariantCulture),
-    };
 
     private static int LifeOf(string? description) =>
         Regex.Match(description ?? "", @"\d+") is { Success: true } m

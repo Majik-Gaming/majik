@@ -293,7 +293,9 @@ public class PriorityPolicy
             if (action is PriorityAction.PlayLand && _landProposedThisTurn)
                 continue;
             if (action is PriorityAction.ActivateAbility aa
-                && _abilityFiredThisTurn.Contains(aa.Ability.Id))
+                && _abilityFiredThisTurn.Contains(aa.Ability.Id)
+                // A sacrifice that wins is repeated until it has.
+                && !Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Wins(aa.Ability, self, ctx.AllPlayers))
                 continue;
             // Fix 1 — suppress re-proposing a CastSpell that failed this turn:
             // its card is still in hand, or (a cast from a graveyard, library
