@@ -180,6 +180,11 @@ public sealed partial class CreatureTokenEffectFamily : INodeFamily<EffectDef.Cr
         or { Count: QuantityDef.CreaturesAttackingYou, Keywords: ["Reach"], Abilities.Count: 0 })
         && (node.Abilities.Count == 0 || IsTokenAbility(node.Abilities[0]));
 
+    /// <summary>The token any trigger may create: <see cref="IsOneColorToken"/>, at most two of them. A wider one needs a
+    /// partition whose games play it.</summary>
+    internal static bool IsTriggeredToken(EffectDef.CreateCreatureTokens node) =>
+        node.Count is not QuantityDef.Fixed { Value: > 2 } && IsOneColorToken(node);
+
     private static bool HasWritableCharacteristics(EffectDef.CreateCreatureTokens node) =>
         node is { Power: >= 0, Toughness: > 0, Subtypes.Count: >= 1 and <= 3 }
         && node.Colors.All(color => color is ManaColor.White or ManaColor.Blue or ManaColor.Black or ManaColor.Red or ManaColor.Green)

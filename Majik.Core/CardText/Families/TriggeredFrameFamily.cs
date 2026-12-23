@@ -247,7 +247,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // The larger cohorts and the wider token shapes are proved for spells and for a trigger about the source itself.
         // Another triggered token keeps one colour, at most two subtypes and at most two tokens until its own games play more.
         if (read is EffectDef.CreateCreatureTokens made
-            && (made.Count is QuantityDef.Fixed { Value: > 2 } || !CreatureTokenEffectFamily.IsOneColorToken(made))
+            && !CreatureTokenEffectFamily.IsTriggeredToken(made)
             && !SelfTriggerCreatureTokenPartition.Matches(mandatory)) return null;
         if (read is EffectDef.BecomeMonarch && !EntryBecomeMonarchPartition.Matches(mandatory)) return null;
         if (read is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower }
