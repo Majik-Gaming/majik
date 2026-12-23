@@ -1,4 +1,5 @@
 Abbey Griffin
+Acrobatic Maneuver
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
@@ -44,6 +45,7 @@ Centaur Courser
 Charging Monstrosaur
 Charity Extractor
 Child of Night
+Cloudshift
 Copper Myr
 Coral Merfolk
 Craw Wurm
@@ -59,6 +61,7 @@ Dragonlord's Servant
 Druid of the Cowl
 Dusk Imp
 Earth Elemental
+Eerie Interlude
 Elfhame Palace
 Elite Vanguard
 Elvish Warrior
@@ -122,6 +125,7 @@ Leonin Skyhunter
 Lightning Blast
 Lightning Elemental
 Lightning Strike
+Long Road Home
 Mahamoti Djinn
 Mana Cylix
 Manalith
@@ -141,6 +145,7 @@ Open Fire
 Ornithopter
 Ornithopter of Paradise
 Orzhov Guildgate
+Otherworldly Journey
 Palladium Myr
 Phantom Warrior
 Pharika's Chosen

@@ -227,7 +227,14 @@ public partial class ZoneService
     private bool CanProposeMove(ICard card, ZoneType from, ZoneType to, Player? controller, bool completingLibraryCast = false) =>
         (completingLibraryCast || !IsLiftedLibraryCast(card))
         && (!AlreadyMovingTogether(card) || CanEnlistMove(card))
-        && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller);
+        && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller)
+        && (to != ZoneType.Battlefield || !CannotBeOnTheBattlefield(card));
+
+    // CR 304.4, 307.4, 712.14b. An instant or sorcery card, a modal double-faced card with such a front face included,
+    // stays where it is. A face-down entry is a creature whatever the card is (CR 708.2a).
+    private static bool CannotBeOnTheBattlefield(ICard card) =>
+        card is not ManifestedCreature
+        && (CurrentTypes.HasType(card, CardType.Instant) || CurrentTypes.HasType(card, CardType.Sorcery));
 
     private bool TryStageSynchronousMove(ZoneMoveIntent intent, IReadOnlyCollection<Player>? faceDownLookers = null,
         (Zone Zone, int? Index)? direct = null)

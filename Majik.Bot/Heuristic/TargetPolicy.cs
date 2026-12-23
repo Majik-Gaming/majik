@@ -58,6 +58,9 @@ public static class TargetPolicy
         var threat = Threat(ctx, self);
         var scored = request.LegalCandidates
             .Select(c => (candidate: c, score: Score(c, self, effect, threat)))
+            // Of its own, a spell that exiles and returns takes the one that gains by it before the biggest one.
+            .Select(s => (s.candidate, score: effect.Reenters && s.score > 0
+                && Search.EmptySpellRule.WorthExiling(ctx, self, s.candidate) ? s.score + 1000 : s.score))
             .OrderByDescending(s => s.score)
             .ToList();
 
