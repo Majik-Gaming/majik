@@ -43,7 +43,6 @@ create-tokens-that-fight
 creature-power-damage
 crew
 destroy-several-targets
-destroy-target
 dethrone
 dies-optional-mana-reflexive-damage
 discard-then-draw-spell
@@ -82,11 +81,8 @@ flash-permission
 forest-count-characteristic
 graveyard-creature-keyword-grant
 graveyard-return-activation
-graveyard-return-spell
 greatest-power-end-step-draw
 greatest-power-group-pump
-group-damage
-group-removal
 group-tap-mana
 hideaway
 infect
@@ -134,7 +130,6 @@ printed-self-blocking
 proliferate
 prowess
 put-counters-activation
-put-counters-spell
 qualified-creature-entry-copy
 read-ahead
 renown

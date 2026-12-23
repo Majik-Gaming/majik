@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -27,6 +28,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(FamilyName)]
 public sealed class PutCountersSpellInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new PutCountersSpellInAGameTests().EveryCard_PutsItsCountersOnTheChosenPermanents(name));
+
     private const string FamilyName = "put-counters-spell";
     private const string Soar = "Whirlwing Stormbrood // Dynamic Soar";
 
