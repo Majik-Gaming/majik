@@ -1,0 +1,6 @@
+card	line	proved by	text
+Llanowar Elite	hash	b3ccc8e02b864b72	
+Llanowar Elite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf 1/1
+Llanowar Elite	1	family:kicker-keyword({8})	Kicker {8}
+Llanowar Elite	2	family:combat-keyword(trample)	Trample
+Llanowar Elite	3	family:kicked-entry-counters(5)	If this creature was kicked, it enters with five +1/+1 counters on it.

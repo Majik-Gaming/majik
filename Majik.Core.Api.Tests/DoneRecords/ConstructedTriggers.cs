@@ -397,7 +397,7 @@ internal static class ConstructedTriggers
             // CR 702.33a: the cast option must carry the same cost as its own printed marker.
             void KickerMana()
             {
-                if (keywords.Count != 1 || definitions.OfType<FixedGenericKickerDef>().SingleOrDefault() is not { } printed)
+                if (keywords.Count != 1 || definitions.OfType<KickerDef>().SingleOrDefault() is not { } printed)
                 {
                     Report("Kicker has no supported typed cost to compare");
                     return;

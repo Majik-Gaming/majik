@@ -13,7 +13,7 @@ public static partial class VerixBladewing
     public static CardDefinition Definition { get; } = CardDefinition.Creature(CardName, "{2}{R}{R}", 4, 4)
         .WithSupertype(CardSupertype.Legendary)
         .WithSubtypes(CardSubtype.Dragon)
-        .WithAbility(new FixedGenericKickerDef(3))
+        .WithAbility(new KickerDef("{3}"))
         .WithKeyword("Flying")
         .WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(CardName),
             new EffectDef.CreateNamedLegendaryFlyingToken("Karox Bladewing", 4, 4, ManaColor.Red, CardSubtype.Dragon))
