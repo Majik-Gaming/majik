@@ -75,11 +75,11 @@ public static class TapCostPolicy
 
     /// <summary>As <see cref="TryChoose(ChoiceRequest, out IReadOnlyList{object})"/>, but a tap whose creature's
     /// power counts (station) is judged against the game (<see cref="StationPolicy"/>).</summary>
-    public static bool TryChoose(GameContext game, ChoiceRequest request, out IReadOnlyList<object> answer)
+    public static bool TryChoose(GameContext? game, ChoiceRequest request, out IReadOnlyList<object> answer)
     {
-        ArgumentNullException.ThrowIfNull(game);
         ArgumentNullException.ThrowIfNull(request);
-        if (request.Tap?.PowerCountsFor is { } ship
+        // Some prompts are asked with no context; none of those is a station cost.
+        if (game is not null && request.Tap?.PowerCountsFor is { } ship
             && StationPolicy.Pick(ship, game, (request.Candidates ?? Array.Empty<object>()).OfType<Permanent>()) is { } pays)
         {
             answer = [pays];
