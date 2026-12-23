@@ -165,7 +165,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         => WrapAsync(() =>
         {
             var asked = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
-            if (!CreatureSacrificeActivationPolicy.TryAim(asked, ctx, _aim, out var aimed))
+            if (!CreatureSacrificeActivationPolicy.TryAim(asked, _aim, out var aimed))
                 return _strategy.PickTargets(ctx, _self, asked);
             _aim = null;
             return aimed;

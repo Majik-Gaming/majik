@@ -11,6 +11,7 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Rules;
 using Majik.Core.Spells;
+using Majik.Core.Targeting;
 
 namespace Majik.Core.Players.Agents;
 
@@ -183,7 +184,7 @@ public static class SacrificeGain
         }
 
         int Best(IEnumerable<Permanent> targets) =>
-            (target = targets.Where(p => Targetability.CanTarget(p, self, source)).MaxBy(p => SacrificeTradePolicy.Value(p))) is { } best
+            (target = targets.Where(p => CanTarget(p, self, source)).MaxBy(p => SacrificeTradePolicy.Value(p))) is { } best
                 ? SacrificeTradePolicy.Value(best)
                 : 0;
         int BestShrink(int amount) => Best(board.Where(c => ShrinksToDeath(c, amount)));
@@ -193,7 +194,7 @@ public static class SacrificeGain
         // The uses it takes to bring the opponent down, against those it has; public information only.
         bool Falls(Player o, int n, bool damage, bool targets) =>
             n > 0 && o.LifeTotal <= (long)n * payment.Times
-            && !(targets && !Targetability.CanTarget(o, self, source))
+            && !(targets && !CanTarget(o, self, source))
             && !(damage && (Lessened(source, n, o, combat: false) || Lessened(source, o.LifeTotal, o, combat: false)));
 
         if (Draw.Match(text) is { Success: true } d)
@@ -217,7 +218,7 @@ public static class SacrificeGain
                 ? opponents.Where(o => Falls(o, n, damage: true, targets: true) && EndsWell(o, opponents, self)).ToList()
                 : [];
             var kill = finished.Count == 0 && toCreature ? BestDamage(n) : 0;
-            var face = toPlayer && opponents.Any(o => Targetability.CanTarget(o, self, source)) ? n : 0;
+            var face = toPlayer && opponents.Any(o => CanTarget(o, self, source)) ? n : 0;
             Add(finished.Count > 0 ? Win : Math.Max(kill, face));
             // Damage to a player goes to the one the bot would choose.
             target = finished.Count > 0 ? finished : kill > face ? target : null;
@@ -327,11 +328,15 @@ public static class SacrificeGain
             ? SacrificeTradePolicy.GiveUpValue(saved)
             : 0;
 
+    // CR 115.4: hexproof, shroud and protection, as the engine asks it.
+    private static bool CanTarget(object target, Player self, ICard source) =>
+        TargetEvaluator.CanTarget(target, new TargetChooser(self, source));
+
     private static List<Permanent> Helped(ICard source, Player self, bool anyOfThem) =>
         !anyOfThem && source is Permanent itself && itself.IsEffectivelyCreature()
             ? [itself]
             : self.Zones.Battlefield.GetCards().OfType<Permanent>()
-                .Where(p => self.Game?.Combat?.IsAttackingOrBlocking(p) == true && Targetability.CanTarget(p, self, source))
+                .Where(p => self.Game?.Combat?.IsAttackingOrBlocking(p) == true && CanTarget(p, self, source))
                 .ToList();
 
     /// <summary>A power, toughness or keyword change until end of turn, from its definition: a shrink buys the
@@ -344,7 +349,7 @@ public static class SacrificeGain
         {
             var dead = players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
                 .Where(p => !payment.Takes(p, 1) && ShrinksToDeath(p, -change.Toughness)
-                    && (change.Who is Affected.Each each ? each.Includes(p, self) : Targetability.CanTarget(p, self, source)))
+                    && (change.Who is Affected.Each each ? each.Includes(p, self) : CanTarget(p, self, source)))
                 .ToLookup(p => ReferenceEquals(p.Controller, self));
             if (change.Who is not Affected.Target)
                 return dead[false].Sum(p => SacrificeTradePolicy.Value(p)) - dead[true].Sum(p => SacrificeTradePolicy.Value(p));

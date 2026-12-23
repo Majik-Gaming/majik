@@ -121,13 +121,12 @@ public static class CreatureSacrificeActivationPolicy
 
     /// <summary>Takes <paramref name="aim"/> for <paramref name="request"/> when it asks for one target and
     /// <paramref name="aim"/> is a legal one (or holds one, when several are equally right).</summary>
-    public static bool TryAim(TargetRequest request, GameContext ctx, object? aim, out IReadOnlyList<object> targets)
+    public static bool TryAim(TargetRequest request, object? aim, out IReadOnlyList<object> targets)
     {
         ArgumentNullException.ThrowIfNull(request);
         targets = [];
         if (aim is null || request.MinTargets > 1 || request.MaxTargets < 1) return false;
-        var pool = Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true);
-        targets = (aim as IEnumerable<object> ?? [aim]).Where(pool.Contains).Take(1).ToList();
+        targets = (aim as IEnumerable<object> ?? [aim]).Where(request.LegalCandidates.Contains).Take(1).ToList();
         return targets.Count == 1;
     }
 

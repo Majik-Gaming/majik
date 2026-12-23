@@ -706,7 +706,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
     {
         request = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
-        if (CreatureSacrificeActivationPolicy.TryAim(request, ctx, _aim, out var aimed))
+        if (CreatureSacrificeActivationPolicy.TryAim(request, _aim, out var aimed))
         {
             _aim = null;
             return Task.FromResult(aimed);
