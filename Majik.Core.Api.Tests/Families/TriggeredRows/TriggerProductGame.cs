@@ -21,9 +21,15 @@ internal abstract class TriggerEventGame : ITriggeredPartition
     /// <summary>The words before the comma, each a shape the row holds.</summary>
     internal abstract IReadOnlyList<string> Heads { get; }
 
-    /// <summary>Makes the events happen, resolving after each, for the ability of <paramref name="you"/>; returns how often
-    /// it triggers.</summary>
-    internal abstract Task<int> Cause(TestGame game, Player you, string head);
+    /// <summary>Where the source is before the event: on the battlefield, or in its owner's hand for its own entry, which
+    /// <see cref="Cause"/> then makes under "you".</summary>
+    internal virtual ZoneType SourceStartsIn => ZoneType.Battlefield;
+
+    /// <summary>Makes the events happen for the ability of <paramref name="you"/> on <paramref name="source"/> and resolves
+    /// it. It calls <paramref name="watch"/> before the first instruction resolves, and what that returns once the last has,
+    /// with how often the ability triggered: an event inside a turn looks before the turn's own changes and before
+    /// "until end of turn" ends.</summary>
+    internal abstract Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch);
 
     /// <summary>The player whose objects the head speaks of: "you", or the last of your opponents.</summary>
     protected static Player Actor(TestGame game, Player you, string head) =>
@@ -68,7 +74,8 @@ internal abstract class TriggerInstructionGame : ITriggeredPartition
 /// <summary>One event head and one instruction of the product, played in a real game (CR 603.2, 603.3).</summary>
 internal static class TriggerProductGame
 {
-    internal const string SourceName = "Fixture Source";
+    internal const string May = "you may ";
+    private const string SourceName = "Fixture Source";
 
     internal static TriggeredAbilityDef Frame(string head, string words)
     {
@@ -78,22 +85,35 @@ internal static class TriggerProductGame
         return frame!;
     }
 
-    /// <summary>Plays the pair. <paramref name="owner"/> puts the source out and <paramref name="you"/> control it: the two
+    /// <summary>Whether the product allows the pair: a head may lack what some of the words need.</summary>
+    internal static bool Allowed(TriggeredAbilityDef frame) =>
+        TriggerProduct.EventOf(frame.When) is { } on && TriggerProduct.InstructionOf(frame.Effect) is { } then
+        && TriggerProduct.Allows(on, frame.When, then, frame.Effect);
+
+    /// <summary>Plays the pair on a source of its own, so it proves the pair and no card: a card's printed line is played by
+    /// <see cref="TriggeredPartitionGame.PlayCard"/>. <paramref name="owner"/> puts the source out and <paramref name="you"/> control it: the two
     /// differ for a control change (CR 108.3, 109.5).</summary>
     internal static async Task Play(TestGame game, Player owner, Player you, TriggerEventGame on, string head,
-        TriggerInstructionGame then, string words)
+        TriggerInstructionGame then, string words, bool accepts = true)
     {
         var card = CardDefinition.Creature(SourceName, "", 2, 8).WithAbility(Frame(head, words));
-        var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner));
-        if (owner != you) source.ChangeController(you);
-        var optional = words.StartsWith("you may ", StringComparison.Ordinal);
-        if (optional)
-            for (var i = 0; i < 4; i++) game.Script(you).QueueYesNo(true);
-        var check = then.Watch(game, you, source, words);
+        var source = (Permanent)game.Place(owner, (Card)DefinitionBuild.Build(card.Build(), owner), on.SourceStartsIn);
+        if (owner != you && source.Zone == ZoneType.Battlefield) source.ChangeController(you);
+        if (words.StartsWith(May, StringComparison.Ordinal))
+            for (var i = 0; i < 4; i++) game.Script(you).QueueYesNo(accepts);
+        var looked = 0;
 
-        var times = await on.Cause(game, you, head);
+        await on.Cause(game, you, source, head, () =>
+        {
+            var check = then.Watch(game, you, source, words);
+            return times =>
+            {
+                Assert.True(times > 0);
+                check(accepts ? times : 0);
+                looked++;
+            };
+        });
 
-        Assert.True(times > 0);
-        check(times);
+        Assert.Equal(1, looked);
     }
 }

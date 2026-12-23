@@ -7,7 +7,7 @@ internal sealed class WatchedDepartureRow : TriggerEventRow
 {
     internal override string Id => "departure";
 
-    internal override TriggerOffer Offers => TriggerOffer.Source | TriggerOffer.Object;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
 
     internal override bool ReservesRecords => true;
 

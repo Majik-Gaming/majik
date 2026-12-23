@@ -6,7 +6,7 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// "Whenever [an object does something], [effect]" (CR 603.2): the product of the event rows and instruction rows
 /// (<see cref="TriggerProduct"/>, the files of <c>TriggeredRows</c>). A new event or instruction is one row with its game.
-/// No row says "it": the object of the event is no referent of any of them yet. A pair the older frame proof
+/// No event row offers the object the event happened to yet. A pair the older frame proof
 /// (<see cref="TriggeredLineFamily.ProvedBefore"/>) or another partition proves stays there. Joined and targeted
 /// instructions are other items'.
 /// </summary>
@@ -26,7 +26,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
         if (TriggerProduct.EventOf(frame.When) is not { } on) return false;
         var mine = on.ReservesRecords
             ? TriggerProduct.IsRecord(frame.Effect)
-            : TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, then);
+            : TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect);
         return mine && !TriggeredLineFamily.ProvedBefore(frame)
             && !All.Any(partition => partition != this && partition.Owns(frame));
     }
@@ -36,7 +36,7 @@ internal sealed class WatchedEventPartition : TriggeredLinePartition
     private static bool Matches(TriggeredAbilityDef frame) =>
         frame is { Targets.Count: 0, If: null, RequiredAnchor: null }
         && TriggerProduct.EventOf(frame.When) is { } on && frame.FunctionsIn == on.FunctionsIn
-        && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, then)
+        && TriggerProduct.InstructionOf(frame.Effect) is { } then && TriggerProduct.Allows(on, frame.When, then, frame.Effect)
         && (!frame.Optional || then.MayBeOptional(frame.Effect));
 
     internal static (TriggeredAbilityDef Node, IReadOnlyList<TargetSpec> Targets)? Read(

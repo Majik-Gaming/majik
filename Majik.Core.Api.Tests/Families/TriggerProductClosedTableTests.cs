@@ -1,7 +1,9 @@
+using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -10,7 +12,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// the product or in the closed table of the older rule. Nothing is claimed by default.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-public sealed class TriggerProductClosedTableTests
+public sealed partial class TriggerProductClosedTableTests
 {
     // Each pair is read by the grammar, and no game of the older rule played it: a type alone is not a proof.
     [Theory]
@@ -27,6 +29,26 @@ public sealed class TriggerProductClosedTableTests
         Assert.NotNull(frame);
         Assert.Null(TriggeredLineFamily.ProofOf(frame));
     }
+
+    private const string TableFile = "Majik.Core/CardText/Families/TriggeredLineFamily.cs";
+
+    // A new pair is a row of the product, so the table is compared with main's and only falls.
+    [Fact]
+    public void TheClosedTableOnlyFalls()
+    {
+        var pairs = Listed(Ratchet.Working);
+
+        Assert.Equal(TriggeredLineFamily.FrozenPairs.Sum(row => row.Value.Length), pairs.Count);
+        Assert.Empty(Ratchet.Rises(TableFile, tree => Listed(tree) is { Count: > 0 } listed ? listed : pairs));
+    }
+
+    // "[Event] = [EffectType, ...]," in the source of the tree. A tree from before the table has none.
+    private static Dictionary<string, int> Listed(Ratchet.ITree tree) =>
+        Row().Matches(tree.Read(TableFile) ?? "").SelectMany(row => row.Groups["effects"].Value.Split(", ")
+            .Select(effect => $"{row.Groups["event"].Value} {effect}")).ToDictionary(pair => pair, _ => 1, StringComparer.Ordinal);
+
+    [GeneratedRegex(@"^ +\[(?<event>\w+)\] = \[(?<effects>\w+Type(?:, \w+Type)*)\],\r?$", RegexOptions.Multiline)]
+    private static partial Regex Row();
 
     private sealed record UnknownEffect : EffectDef
     {

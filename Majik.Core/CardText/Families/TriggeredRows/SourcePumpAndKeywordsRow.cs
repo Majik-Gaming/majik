@@ -6,7 +6,8 @@ namespace Majik.Core.CardText.Families;
 internal sealed class SourcePumpAndKeywordsRow : TriggerInstructionRow
 {
     internal override string Id => "source-pump-and-keywords";
-    internal override TriggerOffer Needs => TriggerOffer.Source;
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        Changes((effect is EffectDef.Sequence { Steps: [EffectDef.ModifyPt pump, ..] } ? pump : null)?.Who);
     internal override bool Records(EffectDef effect) =>
         effect is EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] };
     internal override bool Matches(EffectDef effect) =>

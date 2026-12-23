@@ -8,8 +8,8 @@ internal sealed class WatchedEntryRow : TriggerEventRow
 {
     internal override string Id => "entry";
 
-    internal override TriggerOffer Offers => TriggerOffer.Source | TriggerOffer.Object;
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
 
-    internal override bool Matches(TriggerDef trigger) => 
+    internal override bool Matches(TriggerDef trigger) =>
         trigger is TriggerDef.ObjectEnters { SaysWhen: false, NotPutWithThisAbility: false };
 }

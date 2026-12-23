@@ -5,23 +5,32 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>What the event of a trigger hands the instruction, beside the controller ("you", CR 603.3a), which every
-/// event hands.</summary>
+/// event hands. It is asked of the printed shape, not of the row: one row may hold shapes that hand over different
+/// things.</summary>
 [Flags]
 internal enum TriggerOffer
 {
     None = 0,
 
-    /// <summary>The permanent the ability is on (CR 201.5), known as it last was if it has left (CR 113.7a).</summary>
+    /// <summary>The object the ability is on (CR 201.5), known as it last was if it has left (CR 113.7a).</summary>
     Source = 1,
 
-    /// <summary>The object the event happened to.</summary>
-    Object = 2,
+    /// <summary>The source is still a permanent after the event, so it can be changed. Its own death or departure does not
+    /// hand this: the card is a new object (CR 400.7).</summary>
+    SourcePermanent = 2,
+
+    /// <summary>"It" is the source. Never declared by a row: it is the trigger's own <see cref="TriggerDef.Referent"/>, which
+    /// the grammar reads "it" by.</summary>
+    It = 4,
+
+    /// <summary>The one object the event happened to. "One or more" has no such object (CR 603.2c).</summary>
+    Object = 8,
 
     /// <summary>The player the event names ("that player").</summary>
-    Player = 4,
+    Player = 16,
 
     /// <summary>A number the event gives ("that much").</summary>
-    Amount = 8,
+    Amount = 32,
 }
 
 /// <summary>
@@ -33,7 +42,8 @@ internal abstract class TriggerEventRow : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
 
-    internal abstract TriggerOffer Offers { get; }
+    /// <summary>What this shape of the row's events hands over. Declare only what an instruction's games read on it.</summary>
+    internal abstract TriggerOffer Offers(TriggerDef trigger);
 
     internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
 
@@ -54,7 +64,8 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     internal abstract string Id { get; }
     string ITriggeredPartition.Id => Id;
 
-    internal virtual TriggerOffer Needs => TriggerOffer.None;
+    /// <summary>What this effect reads from the event, by its own words (<see cref="Named"/>).</summary>
+    internal virtual TriggerOffer Needs(EffectDef effect) => TriggerOffer.None;
 
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
@@ -67,9 +78,13 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 
     internal virtual EffectDef? Read(Phrase phrase, Grammar.Session session) => null;
 
-    // "It" would be the object of the event: the permanent that entered, or a card in the graveyard that no row acts on
-    // (CR 400.7).
-    protected static bool IsSource(string? words) => !string.Equals(words, "it", StringComparison.OrdinalIgnoreCase);
+    /// <summary>What an effect on the source needs, by the words that name it: "it" is the source only where the event says
+    /// so. After another permanent's event "it" is that permanent, or a card in the graveyard (CR 400.7).</summary>
+    protected static TriggerOffer Named(string? words, TriggerOffer needed) =>
+        string.Equals(words, "it", StringComparison.OrdinalIgnoreCase) ? needed | TriggerOffer.It : needed;
+
+    protected static TriggerOffer Changes(Affected? who) =>
+        Named((who as Affected.ThisObject)?.PrintedReference, TriggerOffer.SourcePermanent);
 }
 
 /// <summary>
@@ -83,7 +98,11 @@ internal static class TriggerProduct
     internal static ImmutableArray<TriggerInstructionRow> Instructions { get; } =
         TriggeredLinePartition.Discover<TriggerInstructionRow>();
 
-    internal static bool Allows(TriggerEventRow on, TriggerInstructionRow then) => (then.Needs & ~on.Offers) == 0;
+    internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect)
+    {
+        var offers = on.Offers(trigger) | (trigger.Referent == Referent.Source ? TriggerOffer.It : TriggerOffer.None);
+        return (then.Needs(effect) & ~offers) == 0;
+    }
 
     internal static TriggerEventRow? EventOf(TriggerDef trigger)
     {

@@ -6,9 +6,9 @@ namespace Majik.Core.CardText.Families;
 internal sealed class OpponentDamageRow : TriggerInstructionRow
 {
     internal override string Id => "opponent-damage";
-    internal override TriggerOffer Needs => TriggerOffer.Source;
+    internal override TriggerOffer Needs(EffectDef effect) =>
+        Named((effect as EffectDef.DealDamage)?.PrintedSource, TriggerOffer.Source);
     internal override bool Records(EffectDef effect) => effect is EffectDef.DealDamage;
-    internal override bool Matches(EffectDef effect) =>
-        FixedOpponentDamage.HasShape(effect) && effect is EffectDef.DealDamage damage && IsSource(damage.PrintedSource);
+    internal override bool Matches(EffectDef effect) => FixedOpponentDamage.HasShape(effect);
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => FixedOpponentDamage.Read(phrase);
 }
