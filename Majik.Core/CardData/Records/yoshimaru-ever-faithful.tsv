@@ -1,0 +1,5 @@
+card	line	proved by	text
+Yoshimaru, Ever Faithful	hash	136f7f4c46368ac6	
+Yoshimaru, Ever Faithful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Legendary Creature — Dog 1/1
+Yoshimaru, Ever Faithful	1	family:triggered(watched-event;Whenever another legendary permanent you control enters^ put a +1/+1 counter on ~.)	Whenever another legendary permanent you control enters, put a +1/+1 counter on Yoshimaru.
+Yoshimaru, Ever Faithful	2	family:partner(this)	Partner

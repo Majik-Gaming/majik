@@ -72,25 +72,24 @@ public static class RoilingVortexFactory
         card.SetController(owner);
 
         // "At the beginning of each player's upkeep, this enchantment deals 1 damage to them."
-        Player? upkeepPlayer = null;
         var upkeepTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: new EventTriggerCondition<StepStartedEvent>((e, _) =>
+            condition: new EventTriggerCondition<StepStartedEvent>((e, ability) =>
             {
                 if (e.StepType != StepStateType.Upkeep || e.Player is null) return false;
-                upkeepPlayer = e.Player;
+                (ability as TriggeredAbility)?.SetTriggeringPlayer(e.Player);
                 return true;
             }),
             effects: new IEffect[]
             {
-                new Effect($"{CardName}: 1 damage to the player whose upkeep it is", () =>
+                new Effect($"{CardName}: 1 damage to the player whose upkeep it is", rc =>
                 {
-                    var target = upkeepPlayer;
-                    upkeepPlayer = null;
-                    if (target is null || target.HasLost) return; // CR 113.7a: resolves even if this has left
+                    var target = rc.TriggeringPlayer;
+                    if (target is null || target.HasLost) return ValueTask.CompletedTask; // CR 113.7a: resolves even if this has left
                     // #3991 — damage from the Vortex, through the one funnel (CR 120.3); by last known information once it has left.
                     Majik.Core.Primitives.Fx.DealDamageFrom(abilitySource, target, 1);
+                    return ValueTask.CompletedTask;
                 }),
             },
             activeZones: new[] { ZoneType.Battlefield });
@@ -99,24 +98,23 @@ public static class RoilingVortexFactory
 
         // "Whenever a player casts a spell, if no mana was spent to cast that
         //  spell, this enchantment deals 5 damage to that player."
-        Player? freeCastPlayer = null;
         var freeCastTrigger = new TriggeredAbility(
             source: card,
             controller: owner,
-            condition: new EventTriggerCondition<SpellCastEvent>((e, _) =>
+            condition: new EventTriggerCondition<SpellCastEvent>((e, ability) =>
             {
                 if (e.Spell is not Majik.Core.Spells.Spell s || !s.WasFreeCast) return false;
-                freeCastPlayer = s.Controller;
+                (ability as TriggeredAbility)?.SetTriggeringPlayer(s.Controller);
                 return true;
             }),
             effects: new IEffect[]
             {
-                new Effect($"{CardName}: deal {FreeCastDamage} damage to the player who cast a free spell", () =>
+                new Effect($"{CardName}: deal {FreeCastDamage} damage to the player who cast a free spell", rc =>
                 {
-                    var target = freeCastPlayer;
-                    freeCastPlayer = null;
-                    if (target is null || target.HasLost) return; // CR 113.7a: resolves even if this has left
+                    var target = rc.TriggeringPlayer;
+                    if (target is null || target.HasLost) return ValueTask.CompletedTask; // CR 113.7a: resolves even if this has left
                     Majik.Core.Primitives.Fx.DealDamageFrom(abilitySource, target, FreeCastDamage);
+                    return ValueTask.CompletedTask;
                 }),
             },
             activeZones: new[] { ZoneType.Battlefield });

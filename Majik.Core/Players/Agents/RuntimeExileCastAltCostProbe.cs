@@ -11,8 +11,7 @@ namespace Majik.Core.Players.Agents;
 /// CR 118.9 — surfaces cast-from-exile alt-cost candidates that come from a
 /// RUNTIME grant: a card sitting in the Exile zone with a
 /// <see cref="Card.RuntimeExileCastAllowedCaster"/> stamp that nominates a
-/// specific player as a legal caster (e.g. Madness exiles the discarded card
-/// and grants its controller a cast at the madness cost; Ragavan, Nimble
+/// specific player as a legal caster (e.g. Ragavan, Nimble
 /// Pilferer / foretell / impulse-draw effects exile a card and grant a
 /// temporary "you may cast that card" window).
 ///
@@ -36,7 +35,7 @@ public sealed class RuntimeExileCastAltCostProbe : IAlternativeCostProbe
     {
         // Only Card carries the runtime flag (the interface ICard doesn't
         // expose it — the grant is a concrete-card mutable surface set by the
-        // granting effect, e.g. the Madness replacement or Ragavan's combat
+        // granting effect, e.g. Ragavan's combat
         // trigger). Probes backed by an ICard other than Card yield nothing.
         if (card is not Card concrete) yield break;
 

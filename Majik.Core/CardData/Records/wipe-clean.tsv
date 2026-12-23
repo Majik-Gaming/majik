@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wipe Clean	hash	59feda7bece2bd59	
+Wipe Clean	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Wipe Clean	1	family:targeted-removal-spell(exile;target enchantment)	Exile target enchantment.
+Wipe Clean	2	family:cycling({3})	Cycling {3}

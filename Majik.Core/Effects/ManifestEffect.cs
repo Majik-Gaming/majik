@@ -49,10 +49,10 @@ public static class ManifestEffect
     /// of their library. Routes zone moves through
     /// <paramref name="zones"/> when supplied so ETB triggers and
     /// replacement effects fire; otherwise falls back to raw-zone moves.
-    /// Returns the wrapper put onto the battlefield, or null when the
+    /// Returns the face-down permanent, or null when the
     /// controller's library was empty.
     /// </summary>
-    public static ManifestedCreature? Resolve(Player controller, ZoneService? zones = null)
+    public static Permanent? Resolve(Player controller, ZoneService? zones = null)
     {
         if (controller is null) throw new ArgumentNullException(nameof(controller));
 
@@ -77,14 +77,14 @@ public static class ManifestEffect
 
     /// <summary>
     /// Shared synchronous entry for manifest (CR 701.40) and manifest
-    /// dread (CR 701.59): wrap <paramref name="card"/> in a face-down 2/2
-    /// <see cref="ManifestedCreature"/> under
-    /// <paramref name="controller"/>, which may turn it face up for its mana
-    /// cost as a special action (CR 116.2b, 701.40b) iff the underlying card is
-    /// a creature card, and put the wrapper onto
-    /// <paramref name="controller"/>'s battlefield.
+    /// dread (CR 701.59) and cloak (CR 701.58): put <paramref name="card"/> onto
+    /// <paramref name="controller"/>'s battlefield as a face-down 2/2 creature.
+    /// A creature card is that permanent itself, which its controller may turn
+    /// face up for its mana cost as a special action (CR 116.2b, 701.40b); any
+    /// other card is stood for by a <see cref="ManifestedCreature"/>. Returns
+    /// that permanent.
     /// </summary>
-    internal static ManifestedCreature ManifestCard(
+    internal static Permanent ManifestCard(
         Player controller,
         ICard card,
         ZoneService? zones)
@@ -94,7 +94,7 @@ public static class ManifestEffect
         var wrapper = Wrap(controller, card);
         var from = card.Zone;
         ZoneService.PutNewObjectOntoBattlefield(wrapper, controller, zones, from);
-        return wrapper;
+        return card is Permanent { IsFaceDown: true, Zone: ZoneType.Battlefield } itself ? itself : wrapper;
     }
 
     private static ManifestedCreature Wrap(Player controller, ICard card)

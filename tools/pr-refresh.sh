@@ -46,6 +46,14 @@
 #                     --prepare asks for no CI result: a red
 #                     run on the head does not veto a merge that only brings main in.
 #
+# A merge can prove the last open line of a card: each side proved another line, so
+# only the merged tree admits it. Such a card with no definition and no factory
+# gets its definition from generate-definitions after the records are written, and
+# the records and tables that list cards are written again. A card left without a
+# definition (the generator refuses it) is kept only when UnbuiltLineGuardTests
+# shows the game builds every line from its text; else NEEDS-AGENT with the
+# reason, and nothing is pushed.
+#
 # The tables and their generators are listed in scripts/generated-tables.tsv. A
 # conflicted table is first merged by row, so a ban the branch adds keeps its
 # baseline rows (#5184), and two branches that drop different entries of a test's
@@ -403,6 +411,99 @@ inputs_from_one_side() {
     return 1
 }
 
+# ---- cards a merge completes ------------------------------------------------
+
+RECORDS=Majik.Core/CardData/Records
+
+# complete_record <tree-ish> <path> — prints the card's name when its record there
+# proves every line; nothing for a partial or a missing one.
+complete_record() {
+    git -C "$REPOSITORY" cat-file blob "$1:$2" 2>/dev/null | awk -F'\t' '
+        { sub(/\r$/, "") }
+        NR == 1 || $2 == "hash" { next }
+        NF > 1 { card = $1; lines++; if ($3 == "") open = 1 }
+        END { if (lines && !open) print card }'
+}
+
+# has_definition <tree> <card> — whether a factory or a definition there declares
+# the card's name (the front face's, for a card of two faces): in [CardName("..")]
+# or as a constant that a [CardName(..)] of the same file names. Most definitions
+# call theirs CardName, so another file's attribute says nothing.
+has_definition() {
+    local name id file
+    for name in "$2" "${2%% // *}"; do
+        name=${name//\\/\\\\}
+        name=${name//\"/\\\"}
+        ! git -C "$REPOSITORY" grep -qF -e "[CardName(\"$name\"" "$1" -- 'Majik.Core/*.cs' || return 0
+        while IFS= read -r file; do
+            [[ -n $file ]] || continue
+            file=${file#*:}
+            while IFS= read -r id; do
+                [[ -z $id ]] || ! git -C "$REPOSITORY" grep -qF -e "[CardName($id)" -e "[CardName($id," "$1" -- "$file" || return 0
+            done < <(git -C "$REPOSITORY" grep -h -F -e "= \"$name\";" "$1" -- "$file" |
+                sed -nE 's/.*const string ([A-Za-z0-9_]+) = .*/\1/p')
+        done < <(git -C "$REPOSITORY" grep -lF -e "= \"$name\";" "$1" -- 'Majik.Core/*.cs')
+    done
+    return 1
+}
+
+# completed_cards <repository> <tree> <head> <main> — the cards, one a line, whose
+# record is complete in the tree and in neither parent, and that have no definition
+# or factory there: admitted by the merge, with nothing that builds them.
+completed_cards() {
+    local REPOSITORY=$1 tree=$2 head=$3 main=$4 path card changed
+    changed=$(comm -12 \
+        <(git -C "$REPOSITORY" -c core.quotePath=false diff --name-only --no-renames "$head" "$tree" -- "$RECORDS" | sort) \
+        <(git -C "$REPOSITORY" -c core.quotePath=false diff --name-only --no-renames "$main" "$tree" -- "$RECORDS" | sort)) || return 1
+    while IFS= read -r path; do
+        [[ -n $path ]] || continue
+        card=$(complete_record "$tree" "$path")
+        [[ -n $card ]] || continue
+        [[ -z $(complete_record "$head" "$path") && -z $(complete_record "$main" "$path") ]] || continue
+        has_definition "$tree" "$card" || printf '%s\n' "$card"
+    done <<<"$changed"
+}
+
+# merged_completions <worktree> <main commit> — completed_cards of the merge as the
+# worktree holds it now. Stages the records.
+merged_completions() {
+    local tree
+    git -C "$1" add -A -- "$RECORDS" >>"$LOG" 2>&1 || return 1
+    tree=$(git -C "$1" write-tree 2>>"$LOG") || return 1
+    completed_cards "$1" "$tree" HEAD "$2"
+}
+
+# define_cards <worktree> <cards, one a line> — writes their definitions with
+# generate-definitions. Sets REFUSED to the cards it refuses, with the reasons;
+# non-zero with REGEN_PROBLEM when it did not run through.
+define_cards() {
+    local wt=$1 cards card out=$LOG.define status=0 args=()
+    cards=$(paste -sd';' - <<<"$2")
+    while IFS= read -r card; do args+=(--card "$card"); done <<<"$2"
+    say "the merge completes $cards: generating"
+    (cd "$wt" && dotnet run --project Majik.Console -- generate-definitions "${args[@]}") </dev/null >"$out" 2>&1 || status=1
+    cat "$out" >>"$LOG"
+    REFUSED=$(sed -nE 's/^refused\t([^\t]*)\t([^\r]*)\r?$/\1: \2/p' "$out" | head -4 | paste -sd'|' -)
+    REFUSED=${REFUSED//|/ | }
+    rm -f "$out"
+    [[ $status == 0 ]] || REGEN_PROBLEM="the merge completes $cards, and generate-definitions failed${REFUSED:+: $REFUSED}"
+    return $status
+}
+
+# built_from_text <worktree> <main commit> <cards, one a line> — a card with no
+# definition can still be whole: many are built from their printed text by the
+# binders. UnbuiltLineGuardTests judges that, over every playable card, as CI
+# does. Non-zero with REGEN_PROBLEM when it does not pass.
+built_from_text() {
+    local cards
+    cards=$(paste -sd';' - <<<"$3")
+    say "no definition for $cards: checking that the game builds every line"
+    test_run "$1" Majik.Core.Api.Tests 'FullyQualifiedName~.UnbuiltLineGuardTests.EveryLineOfAPlayableCard_IsBuilt' \
+        "MAJIK_RATCHET_BASE=$2" && return 0
+    REGEN_PROBLEM="the merge completes $cards, which has no definition (${REFUSED:-generate-definitions wrote none}), and UnbuiltLineGuardTests does not pass, so the game may not build every printed line ($REGEN_PROBLEM)"
+    return 1
+}
+
 # regenerate <worktree> <main commit> <name>... — rewrites those tables from the
 # tree, stages them and proves the result. Sets REGEN_FILES to what changed;
 # non-zero with REGEN_PROBLEM when a generator or guard fails or a row got worse.
@@ -410,7 +511,7 @@ regenerate() {
     local wt=$1 main=$2 before rsp='' status=0 path worse judged
     shift 2
     local wanted=" $* "
-    REGEN_FILES='' REGEN_PROBLEM=''
+    REGEN_FILES='' REGEN_PROBLEM='' REFUSED=''
     before=$(git -C "$wt" write-tree 2>>"$LOG") || { REGEN_PROBLEM="regeneration failed: the merge is not resolved"; return 1; }
 
     # One MSBuild node and no build server left behind holding the worktree.
@@ -421,8 +522,11 @@ regenerate() {
 
     # The guards compare each table with what the tree gives, so when they pass
     # there is nothing to write: half the test runs of a refresh without drift.
-    local current=0
-    if [[ $status == 0 && ${CHECK_FIRST:-0} == 1 ]]; then
+    # A card the merge completes needs a definition no guard here asks for, so the
+    # writers run although every table may be current.
+    local current=0 completed=''
+    completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; }
+    if [[ $status == 0 && ${CHECK_FIRST:-0} == 1 && -z $completed ]]; then
         if check_tables "$wt" "$main" "$wanted"; then
             current=1
         else
@@ -440,6 +544,19 @@ regenerate() {
             [[ $status == 0 ]] || break
             names=$(writers_at "$stage" "$wanted")
             [[ -z $names ]] || write_tables "$wt" "$main" "$stage" " $names " || status=1
+            [[ $status == 0 && $stage == 1 ]] || continue
+            # Asked again: the records written just now can complete a card too.
+            completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; break; }
+            [[ -n $completed ]] || continue
+            define_cards "$wt" "$completed" || { status=1; break; }
+            git -C "$wt" add -A -- Majik.Core/CardData/Defined/Generated >>"$LOG" 2>&1
+            # The records and the tables that list cards, now that they are built this way.
+            [[ $wanted == *" records "* ]] || wanted+="records "
+            [[ $wanted == *" enters "* ]] || wanted+="enters "
+            [[ $wanted == *" definitions "* ]] || wanted+="definitions "
+            write_tables "$wt" "$main" 1 " records " || { status=1; break; }
+            completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; break; }
+            [[ -z $completed ]] || built_from_text "$wt" "$main" "$completed" || { status=1; break; }
         done
     fi
     [[ -z $rsp ]] || rm -f "$rsp"
@@ -933,6 +1050,16 @@ prepare_merge() {
         say "one side changed no input of a table: nothing to regenerate"
     elif [[ $mode != off ]]; then
         generators=($(all_generators))
+    fi
+    # --no-regenerate runs no generator: it must not push a card admitted without one.
+    if [[ $mode == off && $behind == 1 && ${#generators[@]} == 0 ]]; then
+        local completed
+        completed=$(merged_completions "$wt" "$main") || { MERGE_WHAT="could not read the merged records, see $LOG"; return; }
+        if [[ -n $completed ]]; then
+            MERGE=conflict MERGE_WHAT="the merge completes $(paste -sd';' - <<<"$completed"): refresh without --no-regenerate"
+            MERGE_REASON=regeneration
+            return
+        fi
     fi
     if ((${#generators[@]})); then
         if ! regenerate "$wt" "$main" "${generators[@]}"; then

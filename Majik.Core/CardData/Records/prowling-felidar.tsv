@@ -1,0 +1,5 @@
+card	line	proved by	text
+Prowling Felidar	hash	1004c51a45bf5735	
+Prowling Felidar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Cat Beast 2/3
+Prowling Felidar	1	family:combat-keyword(vigilance)	Vigilance
+Prowling Felidar	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ put a +1/+1 counter on ~.)	Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.

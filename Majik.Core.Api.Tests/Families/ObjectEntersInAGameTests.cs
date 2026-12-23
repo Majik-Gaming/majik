@@ -382,7 +382,7 @@ public sealed class ObjectEntersInAGameTests
         (await game.CastAsync(game.Alice, shift, memnite)).Should().BeTrue();
         await game.ResolveAsync();
 
-        game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().ContainSingle();
+        game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown).Should().ContainSingle();
         Power(source).Should().Be(2 + 2 * expected);
     }
 

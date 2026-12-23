@@ -680,6 +680,24 @@ public class OracleLandActivatedAbilityBinderTests
                      "put it onto the battlefield, then shuffle.",
     };
 
+    [Theory]
+    [InlineData("an Island or Mountain card, put it into your hand")]
+    [InlineData("an Island or Mountain card, put it onto the battlefield tapped")]
+    [InlineData("a basic land card, put it into your hand")]
+    public void Bind_AFetchToADestinationItDoesNotImplement_IsNotBound(string found)
+    {
+        var fetch = new Land("Fetcher") { Owner = _alice, Controller = _alice };
+        var entity = new CardEntity
+        {
+            Name = "Fetcher",
+            TypeLine = "Land",
+            OracleText = $"{{T}}, Pay 1 life, Sacrifice this land: Search your library for {found}, then shuffle.",
+        };
+
+        OracleLandActivatedAbilityBinder.Bind(fetch, entity, _alice).Should().BeFalse();
+        fetch.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
+    }
+
     private static CardEntity PrismaticVistaEntity() => new()
     {
         Name = "Prismatic Vista",

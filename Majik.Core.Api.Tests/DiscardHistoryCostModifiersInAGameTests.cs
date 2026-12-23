@@ -176,7 +176,7 @@ public sealed class DiscardHistoryCostModifiersInAGameTests(ITestOutputHelper ou
         var discards = game.Record<DiscardedEvent>();
         await Cast(game, game.Alice, Hand(game, game.Alice, "Thoughtseize"), "B", game.Alice);
 
-        temper.Zone.Should().Be(ZoneType.Exile);
+        temper.ReachedByMadnessFrom.Should().NotBeNull();
         discards.Should().ContainSingle();
         Quote(game, game.Alice, Hand(game, game.Alice, Hollow)).Should().Be("{3}");
     }

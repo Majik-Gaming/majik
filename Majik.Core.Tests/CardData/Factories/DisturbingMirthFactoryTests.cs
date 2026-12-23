@@ -184,9 +184,9 @@ public class DisturbingMirthFactoryTests
             "manifested wrapper joins the battlefield as a face-down 2/2.");
 
         var wrapper = _alice.Zones.Battlefield.GetCards()
-            .OfType<ManifestedCreature>().Single();
+            .OfType<Permanent>().Single(p => p.IsFaceDown);
         wrapper.IsFaceDown.Should().BeTrue();
-        wrapper.UnderlyingCard.Should().BeSameAs(topCard);
+        SeatCardView.RepresentedCard(wrapper).Should().BeSameAs(topCard);
     }
 
     private static TriggeredAbility EtbTrigger(Enchantment mirth) =>

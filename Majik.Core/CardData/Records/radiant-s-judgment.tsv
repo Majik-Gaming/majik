@@ -1,0 +1,5 @@
+card	line	proved by	text
+Radiant's Judgment	hash	39c9d1ce898b91d7	
+Radiant's Judgment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Radiant's Judgment	1	family:targeted-removal-spell(destroy;target creature with power 4 or greater)	Destroy target creature with power 4 or greater.
+Radiant's Judgment	2	family:cycling({2})	Cycling {2}

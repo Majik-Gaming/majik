@@ -1,0 +1,5 @@
+card	line	proved by	text
+Machinesmith Automaton	hash	fb84be112518e59d	
+Machinesmith Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact Creature — Robot Villain 2/2
+Machinesmith Automaton	1	family:combat-keyword(trample)	Trample
+Machinesmith Automaton	2	family:triggered(watched-event;Whenever another artifact you control enters^ put a +1/+1 counter on ~.)	Whenever another artifact you control enters, put a +1/+1 counter on this creature.

@@ -52,10 +52,14 @@ internal sealed class ObjectState
     /// attacker.</summary>
     public int? AttackedOnTurn;
 
+    /// <summary>CR 400.7k — the exiled object a madness ability put here as this one.</summary>
+    public ObjectRef? ReachedByMadnessFrom;
+
     /// <summary>CR 400.7 — it was not cast, and nothing was chosen, revealed,
     /// permitted, used or done with it (<see cref="PermanentState.IsUnmarked"/>).</summary>
     public bool IsUnmarked => Cast is null && Spell is null && Reveals is null && Permissions is null && Exile is null
-        && Choices is null && TurnUses is null && AttackedOnTurn is null && Permanent?.IsUnmarked != false;
+        && Choices is null && TurnUses is null && AttackedOnTurn is null
+        && ReachedByMadnessFrom is null && Permanent?.IsUnmarked != false;
 
     /// <summary>How often <paramref name="key"/> was done on turn
     /// <paramref name="turn"/> (<see cref="TurnUses"/>).</summary>
@@ -126,7 +130,7 @@ internal sealed class ObjectState
         if (to == ZoneType.Stack)
         {
             return was.IsFaceDown
-                ? new PermanentState(owner) { IsFaceDown = true, FaceDownId = was.FaceDownId }
+                ? new PermanentState(owner) { IsFaceDown = true, FaceDownId = was.FaceDownId, IsManifested = was.IsManifested }
                 : null;
         }
 
@@ -139,6 +143,7 @@ internal sealed class ObjectState
             // CR 708.4 — the permanent a face-down spell becomes is known by
             // the id the spell had.
             FaceDownId = was.FaceDownId,
+            IsManifested = was.IsManifested,
             IsTapped = was.IsTapped,
             LoyaltyBody = was.LoyaltyBody,
             Host = resolved ? was.Host : null,
@@ -170,6 +175,7 @@ internal sealed class ObjectState
         Choices = Choices?.Copy(),
         TurnUses = TurnUses is null ? null : new(TurnUses),
         AttackedOnTurn = AttackedOnTurn,
+        ReachedByMadnessFrom = ReachedByMadnessFrom,
     };
 }
 
@@ -234,7 +240,6 @@ internal sealed class CastPermissions
     public Player? RuntimeExileCastAllowedCaster;
     public ManaCost? RuntimeExileCastCost;
     public bool RuntimeExileCastSpendAsAnyColor;
-    public bool RuntimeExileCastIsMadness;
     public bool RuntimeExileCastChargesItsManaCost;
     public bool RuntimeExileCastNotAsInset;
     public Player? RuntimeExileLandPlayAllowedPlayer;

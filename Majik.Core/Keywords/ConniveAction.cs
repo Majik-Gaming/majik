@@ -56,10 +56,11 @@ public static class ConniveAction
 
         // ---- Discard X cards (CR 701.50a — the controller's choice). ----
         var decisions = PlayerDecisions.Of(controller);
-        var nonlandDiscarded = 0;
+        // All chosen before any leaves, then discarded together.
+        var chosen = new List<ICard>();
         for (var i = 0; i < n; i++)
         {
-            var hand = controller.Zones.Hand.GetCards().ToList();
+            var hand = controller.Zones.Hand.GetCards().Where(c => !chosen.Contains(c)).ToList();
             if (hand.Count == 0) break; // nothing left to discard.
 
             // The controller picks which card to discard; the last card in
@@ -73,13 +74,13 @@ public static class ConniveAction
                     Suggested = hand[^1],
                 }).ConfigureAwait(false))!;
             }
-
-            // CR 701.9a — a discard like any other: replaceable (madness,
-            // Leyline of the Void) and seen by "whenever you discard".
-            Fx.DiscardCard(controller, pick, wasCost: false);
-
-            if (!CurrentTypes.HasType(pick, CardType.Land)) nonlandDiscarded++;
+            chosen.Add(pick);
         }
+
+        // CR 701.9a — a discard like any other: replaceable (madness,
+        // Leyline of the Void) and seen by "whenever you discard".
+        var nonlandDiscarded = chosen.Count(pick => !CurrentTypes.HasType(pick, CardType.Land));
+        DiscardChoice.Together(chosen);
 
         // ---- +1/+1 counter per nonland card discarded (CR 701.50a/b). ----
         if (nonlandDiscarded > 0 && onBattlefield && target.Zone == ZoneType.Battlefield)

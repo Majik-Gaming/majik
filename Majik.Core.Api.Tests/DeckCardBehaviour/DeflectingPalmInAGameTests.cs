@@ -148,17 +148,17 @@ public sealed class DeflectingPalmInAGameTests
         using var play = new Play(original);
         await play.Start();
         var main = await play.Until(p => AtMain(original, p));
-        await play.Answer(main, LiveTable.Cast(Card(original, "Deflecting Palm")));
-        var shielded = await play.Until(p => AtMain(original, p) && Card(original, "Deflecting Palm").Zone == ZoneType.Graveyard);
+        await play.Answer(main, LiveTable.Cast(Card(original, "Lightning Bolt")));
+        var boltOnStack = await play.Until(p => original.LiveStack.Count == 1 && p.PlayerId == original.Alice.Id
+            && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
+        // Palm in response, choosing the Bolt: the source exists as Palm resolves (CR 609.7).
+        await play.Answer(boltOnStack, LiveTable.Cast(Card(original, "Deflecting Palm")));
+        var shielded = await play.Until(p => Card(original, "Deflecting Palm").Zone == ZoneType.Graveyard
+            && original.LiveStack.Count == 1 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
         original.Game.Services.Replacements.Count.Should().Be(1, "the shield is live");
 
-        using var shieldedCopy = await GameFacade.FromSnapshot(Save(original), Table).WaitAsync(HangGuard.Bound);
-        shieldedCopy.Game.Services.Replacements.Count.Should().Be(1, "restored with the shield live");
-        using var shieldedPlay = new Play(shieldedCopy);
-
-        await play.Answer(shielded, LiveTable.Cast(Card(original, "Lightning Bolt")));
-        var onStack = await play.Until(p => original.LiveStack.Count == 1 && p.ExpectedKinds.Contains(nameof(PassPriorityCommand)));
         using var atPrevention = await GameFacade.FromSnapshot(Save(original), Table).WaitAsync(HangGuard.Bound);
+        atPrevention.Game.Services.Replacements.Count.Should().Be(1, "restored with the shield live");
         atPrevention.LiveStack.Count.Should().Be(1, "restored with the Bolt on the stack");
         using var preventionPlay = new Play(atPrevention);
 
@@ -166,7 +166,7 @@ public sealed class DeflectingPalmInAGameTests
         // prompt must consume the shield exactly once, even though it has already gone in memory.
         GameSnapshot? duringRider = null;
         original.EventBus.Subscribe<DamageDealtEvent>(_ => duringRider = Save(original));
-        await play.Answer(onStack, new PassPriorityCommand());
+        await play.Answer(shielded, new PassPriorityCommand());
         await play.Until(p => AtMain(original, p) && Card(original, "Lightning Bolt").Zone == ZoneType.Graveyard);
         duringRider.Should().NotBeNull();
         using var replay = await GameFacade.FromSnapshot(duringRider!, Table).WaitAsync(HangGuard.Bound);
@@ -178,16 +178,13 @@ public sealed class DeflectingPalmInAGameTests
         Position(replay).Should().Be(Position(original));
         await preventionPlay.Answer(atPrevention.Alice.Id, new PassPriorityCommand());
         await preventionPlay.Until(p => AtMain(atPrevention, p) && Card(atPrevention, "Lightning Bolt").Zone == ZoneType.Graveyard);
-        await shieldedPlay.Answer(shieldedCopy.Alice.Id, LiveTable.Cast(Card(shieldedCopy, "Lightning Bolt")));
-        await shieldedPlay.Until(p => AtMain(shieldedCopy, p) && Card(shieldedCopy, "Lightning Bolt").Zone == ZoneType.Graveyard);
 
-        foreach (var game in new[] { original, atPrevention, shieldedCopy, replay })
+        foreach (var game in new[] { original, atPrevention, replay })
         {
             game.Alice.LifeTotal.Should().Be(17, "prevented once, and the rider's 3 is a new event");
             game.Game.Services.Replacements.Count.Should().Be(0);
         }
         Position(atPrevention).Should().Be(Position(original));
-        Position(shieldedCopy).Should().Be(Position(original));
         using var spent = await GameFacade.FromSnapshot(Save(original), Table).WaitAsync(HangGuard.Bound);
         spent.Game.Services.Replacements.Count.Should().Be(0);
         Position(spent).Should().Be(Position(original));
@@ -253,6 +250,7 @@ public sealed class DeflectingPalmInAGameTests
                     nameof(DeclareBlockersCommand) => new DeclareBlockersCommand([]),
                     nameof(ChooseTargetsCommand) => new ChooseTargetsCommand([_game.Alice.Id]),
                     nameof(ChooseManaCommand) => new ChooseManaCommand([]),
+                    nameof(ChoiceCommand) => new ChoiceCommand(prompt.ChoiceView!.Kind, [Card(_game, "Lightning Bolt").InstanceId]),
                     _ when prompt.ExpectedKinds.Contains(nameof(PassPriorityCommand)) => new PassPriorityCommand(),
                     _ => throw new InvalidOperationException(string.Join(", ", prompt.ExpectedKinds)),
                 };

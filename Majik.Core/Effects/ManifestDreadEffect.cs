@@ -54,7 +54,7 @@ public static class ManifestDreadEffect
     /// Returns the wrapper that was put onto the battlefield, or null
     /// when the controller's library was empty.
     /// </summary>
-    public static ManifestedCreature? Resolve(Player controller, ZoneService? zones = null)
+    public static Permanent? Resolve(Player controller, ZoneService? zones = null)
     {
         if (controller is null) throw new ArgumentNullException(nameof(controller));
 
@@ -68,7 +68,7 @@ public static class ManifestDreadEffect
         // Wrap in a face-down 2/2 creature permanent and put it onto the
         // battlefield. Shared with plain manifest (CR 701.31) via
         // ManifestEffect.ManifestCard — same wrapper + turn-face-up shape.
-        var wrapper = ManifestEffect.ManifestCard(controller, toManifest, zones);
+        var entered = ManifestEffect.ManifestCard(controller, toManifest, zones);
 
         // Put the other looked-at card into the graveyard.
         if (toGraveyard is not null)
@@ -78,6 +78,6 @@ public static class ManifestDreadEffect
             toGraveyard.SetZone(ZoneType.Graveyard);
         }
 
-        return wrapper;
+        return entered;
     }
 }

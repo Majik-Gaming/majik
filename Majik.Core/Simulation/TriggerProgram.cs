@@ -148,7 +148,13 @@ internal abstract record TriggerProgram
     {
         internal sealed override bool CanBuild => true;
         internal sealed override int Targets => 0;
-        protected abstract StepStateType Step { get; }
+        protected virtual StepStateType Step =>
+            throw new InvalidOperationException("This ability does not wait for a step.");
+
+        /// <summary>What the ability waits for: the next such step after it was made.</summary>
+        protected virtual ITriggerCondition Waits(Player controller) =>
+            new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == Step && e.Timestamp > Created
+                && (!ControllersStepOnly || ReferenceEquals(e.Player, controller)));
 
         /// <summary>Whether "your next [step]": only a step of the ability's controller counts (CR 603.7e).</summary>
         protected virtual bool ControllersStepOnly => false;
@@ -161,10 +167,7 @@ internal abstract record TriggerProgram
         internal DelayedTriggeredAbility Build(DelayedObjectOperands operands, Player controller, TriggerIdentity? identity)
         {
             var about = operands.About;
-            return new(identity, operands.Source, controller,
-                new EventTriggerCondition<StepStartedEvent>((e, _) => e.StepType == Step && e.Timestamp > Created
-                    && (!ControllersStepOnly || ReferenceEquals(e.Player, controller))),
-                about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
+            return new(identity, operands.Source, controller, Waits(controller), about, [new Effect(Text, ctx => Resolve(about, ctx))], operands.CreationSource)
             {
                 Program = this,
                 ExpiresAtCleanup = operands.ExpiresAtCleanup,
@@ -176,6 +179,15 @@ internal abstract record TriggerProgram
     {
         protected override StepStateType Step => StepStateType.EndOfCombat;
         protected override ValueTask Resolve(About about, ResolutionContext ctx) => Primitives.EndOfCombat.ExileTracked(about, ctx);
+    }
+
+    /// <summary>CR 702.35a. It is put on the pending queue as the card is exiled (<see cref="Keywords.Madness"/>),
+    /// so it waits for no event.</summary>
+    internal sealed record MadnessProgram(string Text, ValueObjects.ManaCost Cost)
+        : DelayedObjectProgram(default, Text)
+    {
+        protected override ITriggerCondition Waits(Player controller) => Triggers.Never();
+        protected override ValueTask Resolve(About about, ResolutionContext ctx) => Keywords.Madness.Resolve(about, ctx, Cost);
     }
 
     internal sealed record NextEndStepCommandReturnProgram(DateTime Created, string Text) : DelayedObjectProgram(Created, Text)

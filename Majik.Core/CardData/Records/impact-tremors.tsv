@@ -1,4 +1,4 @@
 card	line	proved by	text
 Impact Tremors	hash	da6de57568a78ca2	
-Impact Tremors	0	-	{1}{R} Enchantment
-Impact Tremors	1	-	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
+Impact Tremors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Enchantment
+Impact Tremors	1	family:triggered(watched-event;Whenever a creature you control enters^ ~ deals 1 damage to each opponent.)	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.

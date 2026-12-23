@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elas il-Kor, Sadistic Pilgrim	hash	af2adfaff924513e	
+Elas il-Kor, Sadistic Pilgrim	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Legendary Creature — Phyrexian Kor Cleric 2/2
+Elas il-Kor, Sadistic Pilgrim	1	family:combat-keyword(deathtouch)	Deathtouch
+Elas il-Kor, Sadistic Pilgrim	2	family:triggered(object-enters-yours;Whenever another creature you control enters^ you gain 1 life.)	Whenever another creature you control enters, you gain 1 life.
+Elas il-Kor, Sadistic Pilgrim	3	family:triggered(watched-event;Whenever another creature you control dies^ each opponent loses 1 life.)	Whenever another creature you control dies, each opponent loses 1 life.

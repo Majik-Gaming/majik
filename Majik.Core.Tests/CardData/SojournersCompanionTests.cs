@@ -21,8 +21,7 @@ namespace Majik.Core.Tests.CardData;
 /// (Modern Horizons 2).
 ///   "Affinity for artifacts (This spell costs {1} less to cast for each
 ///    artifact you control.)
-///    {2}, {T}, Sacrifice Sojourner's Companion: Search your library for a
-///    basic land card, put it onto the battlefield tapped, then shuffle."
+///    Artifact landcycling {2}"
 ///
 /// Covers:
 ///   - Identity (name, dual types Artifact + Creature, subtype Salamander,
@@ -31,12 +30,6 @@ namespace Majik.Core.Tests.CardData;
 ///     cost reducer + Affinity keyword marker.
 ///   - Affinity for artifacts (CR 702.40) — generic reduction; floor-at-
 ///     zero (CR 117.7c).
-///   - Activated ability shape: ManaCostCost {2} + AdditionalCost.Tap
-///     (self) + AdditionalCost.Sacrifice (self).
-///   - Resolve: sacrifices self, fetches a basic land onto battlefield
-///     TAPPED, shuffles.
-///   - Resolve refuses nonbasic lands (Urza's Mine stays in library).
-///   - Resolve no-ops past sac+shuffle when no basic land is in the library.
 /// </summary>
 public class SojournersCompanionTests
 {
@@ -112,8 +105,7 @@ public class SojournersCompanionTests
         c.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Affinity",
                 "the Affinity keyword marker is attached");
-        c.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
-            "the {2}, {T}, Sac tutor activated ability is attached");
+        c.Abilities.OfType<ActivatedAbility>().Should().BeEmpty("the card prints no activated ability on the battlefield");
     }
 
     // -------------------------------------------------------------------------
@@ -185,90 +177,4 @@ public class SojournersCompanionTests
     // -------------------------------------------------------------------------
     // {2}, {T}, Sacrifice ~: Tutor a basic land -> battlefield tapped
     // -------------------------------------------------------------------------
-
-    [Fact]
-    public void TutorAbility_HasMana2_Tap_AndSacrificeCosts()
-    {
-        var companion = SojournersCompanionFactory.Create(_alice);
-
-        var tutor = GetTutorAbility(companion);
-
-        var mana = tutor.Costs.OfType<ManaCostCost>().Single();
-        mana.Cost.Generic.Should().Be(2, "printed {2}");
-        mana.Cost.TotalValue.Should().Be(2, "no coloured pips in the activation cost");
-
-        // Tap (self) + Sacrifice (self) additional costs are present (one each).
-        tutor.Costs.OfType<AdditionalCost>().Should().HaveCount(2,
-            "the activation pays Tap (self) + Sacrifice (self) as additional costs");
-    }
-
-    [Fact]
-    public void Resolve_BasicLand_EntersBattlefieldTapped_AndCompanionGoesToGraveyard()
-    {
-        var companion = SojournersCompanionFactory.Create(_alice);
-        PutOnBattlefield(_alice, companion);
-
-        var forest = MakeBasicLand("Forest", _alice, CardSubtype.Forest);
-
-        AgentRegistry.Set(_alice, new DeterministicBotAgent());
-
-        var tutor = GetTutorAbility(companion);
-        foreach (var fx in tutor.Effects) fx.Execute();
-
-        // Companion sacrificed → graveyard.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(companion);
-        companion.Zone.Should().Be(ZoneType.Graveyard);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(companion);
-
-        // Basic land moved Library → Battlefield, tapped.
-        _alice.Zones.Battlefield.GetCards().Should().Contain(forest);
-        _alice.Zones.Library.GetCards().Should().NotContain(forest);
-        forest.IsTapped.Should().BeTrue(
-            "Sojourner's Companion puts the tutored land onto the battlefield tapped");
-    }
-
-    [Fact]
-    public void Resolve_DoesNotPickNonbasicLand()
-    {
-        var companion = SojournersCompanionFactory.Create(_alice);
-        PutOnBattlefield(_alice, companion);
-
-        // Nonbasic added first so a buggy "any land" predicate would pick it.
-        var mine = MakeNonbasicLand("Urza's Mine", _alice);
-        var forest = MakeBasicLand("Forest", _alice, CardSubtype.Forest);
-
-        AgentRegistry.Set(_alice, new DeterministicBotAgent());
-
-        var tutor = GetTutorAbility(companion);
-        foreach (var fx in tutor.Effects) fx.Execute();
-
-        _alice.Zones.Battlefield.GetCards().Should().Contain(forest);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(mine);
-        _alice.Zones.Library.GetCards().Should().Contain(mine);
-        forest.IsTapped.Should().BeTrue();
-    }
-
-    [Fact]
-    public void Resolve_NoBasicLandInLibrary_SacsCompanionAndIsOtherwiseNoOp()
-    {
-        var companion = SojournersCompanionFactory.Create(_alice);
-        PutOnBattlefield(_alice, companion);
-
-        var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bears.SetOwner(_alice);
-        bears.SetController(_alice);
-        _alice.Zones.Library.AddCard(bears);
-        bears.SetZone(ZoneType.Library);
-
-        AgentRegistry.Set(_alice, new DeterministicBotAgent());
-
-        var tutor = GetTutorAbility(companion);
-        foreach (var fx in tutor.Effects) fx.Execute();
-
-        // Sac still happens; library unchanged.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(companion);
-        _alice.Zones.Library.GetCards().Should().HaveCount(1)
-            .And.Contain(bears);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(bears);
-    }
 }

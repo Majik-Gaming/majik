@@ -1,6 +1,5 @@
 {
-  "Id": 0,
-  "ScryfallId": "33c92d05-37a0-4fac-9d02-c6c23cd8675d",
+  "ScryfallId": "5f2296b1-4fc7-4adf-b531-7471d223bf06",
   "Name": "Champion of the Parish",
   "ManaCost": "{W}",
   "Cmc": 1,
@@ -12,13 +11,27 @@
   "Colors": "[\u0022W\u0022]",
   "ColorIdentity": "[\u0022W\u0022]",
   "Keywords": "[]",
-  "Set": "isd",
-  "CollectorNumber": "6",
-  "Rarity": "rare",
-  "ImageUri": null,
-  "Legalities": "{\u0022standard\u0022:\u0022not_legal\u0022,\u0022future\u0022:\u0022not_legal\u0022,\u0022historic\u0022:\u0022not_legal\u0022,\u0022timeless\u0022:\u0022not_legal\u0022,\u0022gladiator\u0022:\u0022not_legal\u0022,\u0022pioneer\u0022:\u0022not_legal\u0022,\u0022modern\u0022:\u0022legal\u0022,\u0022legacy\u0022:\u0022legal\u0022,\u0022pauper\u0022:\u0022not_legal\u0022,\u0022vintage\u0022:\u0022legal\u0022,\u0022penny\u0022:\u0022legal\u0022,\u0022commander\u0022:\u0022legal\u0022,\u0022oathbreaker\u0022:\u0022legal\u0022,\u0022standardbrawl\u0022:\u0022not_legal\u0022,\u0022brawl\u0022:\u0022not_legal\u0022,\u0022alchemy\u0022:\u0022not_legal\u0022,\u0022paupercommander\u0022:\u0022not_legal\u0022,\u0022duel\u0022:\u0022legal\u0022,\u0022oldschool\u0022:\u0022not_legal\u0022,\u0022premodern\u0022:\u0022not_legal\u0022,\u0022predh\u0022:\u0022not_legal\u0022}",
-  "ImportedAt": "0001-01-01T00:00:00",
-  "UpdatedAt": null,
+  "Legalities": {
+    "commander": "legal",
+    "duel": "legal",
+    "legacy": "legal",
+    "modern": "legal",
+    "oathbreaker": "legal",
+    "penny": "legal",
+    "tlr": "legal",
+    "vintage": "legal"
+  },
   "IsImplemented": true,
-  "FormatLegalities": []
+  "Set": null,
+  "CollectorNumber": null,
+  "OracleId": "faeaa3eb-6eb8-4621-98c7-0c6f58bbff85",
+  "FirstSet": "isd",
+  "FirstReleased": "2011-09-30",
+  "LatestSet": "plst",
+  "Layout": "normal",
+  "ScryfallKeywords": [],
+  "JoinedPool": null,
+  "ColorIndicator": null,
+  "Defense": null,
+  "Faces": []
 }

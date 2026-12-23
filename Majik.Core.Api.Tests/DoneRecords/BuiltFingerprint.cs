@@ -15,6 +15,9 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 /// it is a line the game does nothing with.
 /// <para>Text is not part of it: a card keeps its printed text whether the engine reads it or not. An effect that reads
 /// its line only as it resolves is read while the fingerprint is taken.</para>
+/// <para>Two builds of one row share some objects with each other and with every other game of the process. None of
+/// those may change once it is made, or the fingerprint depends on what another game did between the two builds
+/// (<see cref="BuiltFingerprintTests"/>).</para>
 /// </summary>
 internal static class BuiltFingerprint
 {
@@ -50,7 +53,10 @@ internal static class BuiltFingerprint
         internal Dictionary<Type, List<(FieldInfo Field, string Label)>> Fields { get; } = [];
     }
 
-    internal static Dictionary<string, int> Of(CardEntity row, Types? types = null)
+    internal static Dictionary<string, int> Of(CardEntity row, Types? types = null) => Take(row, types).Print;
+
+    /// <summary>The fingerprint, and the objects it was taken from.</summary>
+    internal static (Dictionary<string, int> Print, IReadOnlySet<object> Objects) Take(CardEntity row, Types? types = null)
     {
         var repo = new OneRow(row);
         var table = new List<SeatSetup> { new("a", [DeckCardShellBuilder.Build(row)]), new("b", Array.Empty<ICard>()) };
@@ -69,8 +75,7 @@ internal static class BuiltFingerprint
             if (definition is null) print["no spell definition"] = 1;
             else roots.Push(definition);
         }
-        Walk(row, roots, print, types ?? new Types());
-        return print;
+        return (print, Walk(roots, print, types ?? new Types()));
     }
 
     internal static bool Same(Dictionary<string, int> left, Dictionary<string, int> right) =>
@@ -115,7 +120,7 @@ internal static class BuiltFingerprint
     private static bool TemplateWords(string typeName, string words) =>
         typeName.StartsWith("Majik.Core.CardData.SpellTemplates.", StringComparison.Ordinal) && !words.EndsWith('.');
 
-    private static void Walk(CardEntity row, Stack<object> queue, Dictionary<string, int> print, Types types)
+    private static HashSet<object> Walk(Stack<object> queue, Dictionary<string, int> print, Types types)
     {
         var (names, fieldsOf) = (types.Names, types.Fields);
         var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
@@ -125,8 +130,14 @@ internal static class BuiltFingerprint
             var current = queue.Pop();
             if (current is CardEntity) continue;
             var type = current.GetType();
-            // Equal costs can be one object: each use of it counts, or "{T}: Add {G}" is hidden by another green ability.
-            if (current is ManaCost amount) Note($"{type.Name} {amount}");
+            // A cost is its symbols, however many objects hold it: ManaCost.Parse gives every game of the process the same
+            // object, which keeps the plain costs it can be paid as once a payment asks for them. So each use of it counts
+            // ("{T}: Add {G}" is not hidden by another green ability), and nothing in it is walked.
+            if (current is ManaCost amount)
+            {
+                Note($"{type.Name} {amount.ToBraceString()}, at least {amount.MinimumTotal}");
+                continue;
+            }
             if (current is ICardRepository or MemberInfo or Assembly or System.Random or string
                 or Majik.Core.Definitions.CardDefinition or Majik.Core.Definitions.PrintedFace
                 || !seen.Add(current)) continue;
@@ -187,5 +198,6 @@ internal static class BuiltFingerprint
                 else if (!valueType.IsPrimitive && value is not Guid) queue.Push(value);
             }
         }
+        return seen;
     }
 }

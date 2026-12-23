@@ -52,6 +52,16 @@ public class JsonSearchLibraryEffectTests : IDisposable
         return land;
     }
 
+    [Fact]
+    public void ASearchToADestinationTheVerbDoesNotImplement_IsRejected()
+    {
+        var def = new SearchLibraryEffectDef { Destination = "graveyard" };
+
+        var build = () => CardDefRuntime.BuildJsonEffect(def, card: FetchSource(), controller: _alice, replacements: null);
+
+        build.Should().Throw<NotSupportedException>().WithMessage("*graveyard*");
+    }
+
     private Land FetchSource()
     {
         var l = new Land("Fetcher") { Owner = _alice, Controller = _alice };

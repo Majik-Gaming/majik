@@ -36,7 +36,7 @@ public sealed class DiscardCardsCost : CostWithSource, ICost, IChooseCardsCost
         ArgumentNullException.ThrowIfNull(player);
         var picks = Majik.Core.Costs.ChosenCards.Resolve(this, player).ToList();
         ChosenCards = null;
-        foreach (var card in picks)
-            Fx.DiscardCard(player, card, wasCost: true, source: CostSource);
+        // CR 601.2h — the cards of one cost are discarded together.
+        DiscardChoice.Together(picks, asCost: true, source: CostSource);
     }
 }

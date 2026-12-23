@@ -48,7 +48,7 @@ public class ManifestDreadTests
         var wrapper = ManifestDreadEffect.Resolve(_alice);
 
         wrapper.Should().NotBeNull();
-        wrapper!.UnderlyingCard.Should().BeSameAs(top);
+        SeatCardView.RepresentedCard(wrapper!).Should().BeSameAs(top);
         _alice.Zones.Battlefield.GetCards().Should().Contain(wrapper);
         _alice.Zones.Graveyard.GetCards().Should().Contain(second);
         _alice.Zones.Library.GetCards().Should().BeEmpty();
@@ -66,8 +66,8 @@ public class ManifestDreadTests
         var wrapper = ManifestDreadEffect.Resolve(_alice)!;
 
         wrapper.IsFaceDown.Should().BeTrue();
-        wrapper.Power.Should().Be(2, "CR 708.2 — face-down creatures are 2/2");
-        wrapper.Toughness.Should().Be(2);
+        ((Creature)wrapper).Power.Should().Be(2, "CR 708.2 — face-down creatures are 2/2");
+        ((Creature)wrapper).Toughness.Should().Be(2);
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public class ManifestDreadTests
 
         var wrapper = ManifestDreadEffect.Resolve(_alice)!;
 
-        wrapper.UnderlyingCard.Should().BeSameAs(sorcery);
+        SeatCardView.RepresentedCard(wrapper).Should().BeSameAs(sorcery);
         wrapper.TurnUpManaCost.Should().BeNull(
             "CR 701.59c — it is turned face up for its mana cost only if the card is a creature card");
     }
@@ -129,7 +129,6 @@ public class ManifestDreadTests
         flipped.Should().BeSameAs(underlying);
         wrapper.IsFaceDown.Should().BeFalse();
         _alice.Zones.Battlefield.GetCards().Should().Contain(underlying);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(wrapper);
         underlying.Zone.Should().Be(ZoneType.Battlefield);
         // Native characteristics restored — the underlying creature has
         // its printed P/T accessible via its own GetPower / GetToughness.
@@ -174,7 +173,7 @@ public class ManifestDreadTests
         var wrapper = ManifestDreadEffect.Resolve(_alice);
 
         wrapper.Should().NotBeNull();
-        wrapper!.UnderlyingCard.Should().BeSameAs(only);
+        SeatCardView.RepresentedCard(wrapper!).Should().BeSameAs(only);
         _alice.Zones.Graveyard.GetCards().Should().BeEmpty(
             "one-card library: nothing left to send to the graveyard");
         _alice.Zones.Battlefield.GetCards().Should().Contain(wrapper);

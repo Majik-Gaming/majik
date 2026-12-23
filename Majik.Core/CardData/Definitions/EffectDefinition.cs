@@ -493,24 +493,24 @@ public sealed class ExileUntilLeavesEffectDef : EffectDefinition
 {
     /// <summary>Base battlefield target filter (e.g. <c>"nonland_permanent"</c>,
     /// <c>"creature"</c>, <c>"artifact_or_enchantment"</c>).</summary>
-    public string TargetFilter { get; set; } = "nonland_permanent";
+    public string TargetFilter { get; init; } = "nonland_permanent";
 
     /// <summary>"an opponent controls" (CR 109.5). Default <c>true</c>.</summary>
-    public bool OpponentControlsOnly { get; set; } = true;
+    public bool OpponentControlsOnly { get; init; } = true;
 
     /// <summary>"another" — exclude the source permanent itself (CR 109.5).
     /// Default <c>false</c>.</summary>
-    public bool ExcludeSelf { get; set; }
+    public bool ExcludeSelf { get; init; }
 
     /// <summary>"with mana value N or less" (CR 202.3). Null = no cap.</summary>
-    public int? MaxManaValue { get; set; }
+    public int? MaxManaValue { get; init; }
 
     /// <summary>#4089 — printed as one ability, "exile … until this leaves the
     /// battlefield" (Banishing Light), not as two triggers (Oblivion Ring). If
     /// the source has already left when the exile resolves, nothing is exiled
     /// (CR 610.3c). Default <c>false</c> (the two-trigger form: the target is
     /// exiled, and the return trigger has already passed).</summary>
-    public bool UntilThisLeaves { get; set; }
+    public bool UntilThisLeaves { get; init; }
 
     /// <summary>
     /// Detention Sphere variant — "and all other permanents with the same name
@@ -520,10 +520,10 @@ public sealed class ExileUntilLeavesEffectDef : EffectDefinition
     /// group, each card under its own owner's control. Default <c>false</c>
     /// (single-permanent Banishing Light / Oblivion Ring shape).
     /// </summary>
-    public bool SameNameGroup { get; set; }
+    public bool SameNameGroup { get; init; }
 
     /// <summary>"Not named [name]" excludes a printed literal under CR 201.2.</summary>
-    public string? ExcludedName { get; set; }
+    public string? ExcludedName { get; init; }
 
     /// <summary>
     /// "you may exile …" — CR 603.5. When <c>true</c>, declining (no legal
@@ -532,7 +532,7 @@ public sealed class ExileUntilLeavesEffectDef : EffectDefinition
     /// <c>false</c>. The optionality is enforced at the targeting layer (the
     /// chosen slot may be empty); this flag is descriptive for the wording.
     /// </summary>
-    public bool Optional { get; set; }
+    public bool Optional { get; init; }
 
     /// <inheritdoc />
     public override Majik.Core.Players.Agents.TargetRequest? ToTargetRequest() =>

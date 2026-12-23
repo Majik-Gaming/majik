@@ -1,7 +1,6 @@
 using FluentAssertions;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
-using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
@@ -23,7 +22,7 @@ namespace Majik.Core.Tests.Keywords;
 /// discard routes through) with a bus-wired <see cref="ZoneService"/> in the
 /// <see cref="ZoneServiceRegistry"/> — exactly the wiring the live engine
 /// installs at game start — and assert a discarded Madness card lands in EXILE
-/// (CR 702.35b) and is offered for its madness cost (CR 702.35c), while a
+/// (CR 702.35b) with its madness ability waiting (CR 702.35a), while a
 /// non-Madness card still funnels to the graveyard.
 /// </summary>
 public sealed class MadnessDiscardFunnelTests
@@ -65,7 +64,7 @@ public sealed class MadnessDiscardFunnelTests
     }
 
     [Fact]
-    public void EffectDiscard_OfMadnessCard_OffersCastForMadnessCost()
+    public void EffectDiscard_OfMadnessCard_QueuesTheMadnessAbility()
     {
         WireGame();
         var temper = FieryTemperFactory.Create(_alice);
@@ -73,18 +72,8 @@ public sealed class MadnessDiscardFunnelTests
 
         Fx.DiscardCard(_alice, temper, wasCost: false);
 
-        // CR 702.35c — the controller may cast it for its madness cost. The
-        // engine models that as a runtime cast-from-exile grant that the
-        // ExileCastAlternativeCost reads; the agent proposes the cast on the
-        // priority loop (same seam as Ragavan / impulse-draw).
-        temper.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice,
-            "the discarding player is offered the madness cast");
-        temper.RuntimeExileCastCost.Should().Be(ManaCost.Parse("{R}"),
-            "Fiery Temper's madness cost is {R}");
-
-        var altCost = new ExileCastAlternativeCost("madness", ManaCost.Parse("{R}"));
-        altCost.CanCastFor(temper, _alice).Should().BeTrue(
-            "the exiled Madness card is a legal cast-from-exile source for its controller");
+        _game.Services.Triggers.PendingCount.Should().Be(1, "CR 702.35a: madness is a triggered ability");
+        temper.RuntimeExileCastAllowedCaster.Should().BeNull("nothing lets the card be cast from priority");
     }
 
     [Fact]
@@ -101,7 +90,7 @@ public sealed class MadnessDiscardFunnelTests
 
         discarded.Should().ContainSingle().Which.Should().BeSameAs(temper);
         temper.Zone.Should().Be(ZoneType.Exile, "an effect discard of a madness card exiles it");
-        temper.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
+        _game.Services.Triggers.PendingCount.Should().Be(1);
     }
 
     [Fact]
@@ -149,29 +138,23 @@ public sealed class MadnessDiscardFunnelTests
         Fx.DiscardCard(_alice, temper, wasCost: true);
 
         temper.Zone.Should().Be(ZoneType.Exile);
-        temper.RuntimeExileCastAllowedCaster.Should().BeSameAs(_alice);
+        _game.Services.Triggers.PendingCount.Should().Be(1);
         captured.Should().ContainSingle();
         captured[0].WasCost.Should().BeTrue("a discard cost is paid as a cost");
     }
 
     [Fact]
-    public void MadnessWindow_ClosesAtEndOfTurn_UncastCardFallsToGraveyard()
+    public async Task MadnessAbility_WithoutACast_PutsTheCardIntoTheGraveyard()
     {
-        var (bus, _) = WireGame();
+        WireGame();
         var temper = FieryTemperFactory.Create(_alice);
         _game.Place(_alice, temper, ZoneType.Hand);
-
         Fx.DiscardCard(_alice, temper, wasCost: false);
-        temper.Zone.Should().Be(ZoneType.Exile, "discarded into exile, awaiting the madness cast");
 
-        // CR 514.2 — the controller's Cleanup step closes the window. The card
-        // was never cast, so CR 702.35c puts it into the graveyard.
-        bus.Publish(new StepStartedEvent(
-            Majik.Core.StateMachine.StepStateType.Cleanup, _alice));
+        // No {R} to pay with, so there is no cast to make (CR 702.35a).
+        await _game.ResolveAsync();
 
-        temper.Zone.Should().Be(ZoneType.Graveyard,
-            "an uncast madness card falls to the graveyard when the window closes (CR 702.35c)");
-        temper.RuntimeExileCastAllowedCaster.Should().BeNull("the cast grant is revoked at end of turn");
+        temper.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]

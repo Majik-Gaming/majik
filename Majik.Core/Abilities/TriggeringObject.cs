@@ -8,7 +8,10 @@ namespace Majik.Core.Abilities;
 public sealed record TriggeringObject(Cards.Card Card, Cards.ObjectRef Object)
 {
     /// <summary>Whether the card is still the named object in this zone (CR 400.7).</summary>
-    public bool HasStayedIn(Zones.ZoneType zone) => Card.Zone == zone && Card.Ref == Object;
+    /// <remarks>A discarded card with madness that was not cast counts in the graveyard as the card
+    /// discarded (CR 400.7k).</remarks>
+    public bool HasStayedIn(Zones.ZoneType zone) =>
+        Card.Zone == zone && (Card.Ref == Object || Card.ReachedByMadnessFrom == Object);
 
     /// <summary>The named permanent while it is on the battlefield, else null. A face-down permanent turned face up since
     /// is still that object, under the card it represented (CR 708.8).</summary>

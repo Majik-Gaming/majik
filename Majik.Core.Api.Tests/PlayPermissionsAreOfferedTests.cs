@@ -53,7 +53,6 @@ public class PlayPermissionsAreOfferedTests
         ["RuntimeExileCastCost"] = "the cost of RuntimeExileCastAllowedCaster",
         ["RuntimeExileCastChargesItsManaCost"] = "whether that cost is the card's mana cost (CR 118.6)",
         ["RuntimeExileCastSpendAsAnyColor"] = "how that cost may be paid",
-        ["RuntimeExileCastIsMadness"] = "what kind of exile cast it is",
         ["RuntimeExileCastNotAsInset"] = "a limit on that exile cast: an Adventure's own exile (CR 715.3d)",
         ["RuntimeGraveyardNonOwnerCastCost"] = "the cost of RuntimeGraveyardNonOwnerCastAllowedCaster",
         ["RuntimeGraveyardNonOwnerCastAnyTypeMana"] = "how that cost may be paid",

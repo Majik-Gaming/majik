@@ -10,6 +10,7 @@ NoChange|Activation|Engineered Explosives	Defect	4036	the bot activates it at 0 
 NoChange|Activation|Ghost Quarter	LegitimateNoOp	-	the targeted land is sacrificed in response (an earthbent land fed to Yawgmoth), so the ability has no legal target on resolution and does nothing (CR 608.2b)
 NoChange|Activation|Mistrise Village	Defect	3897	a permission or 'this turn' trigger the gate does not see, or the engine does not register
 NoChange|Activation|Psychic Frog	Undiagnosed	3661	not yet diagnosed; no gate game reached it on 2026-12-08
+NoChange|Activation|Spymaster's Vault	Defect	3899	animated by earthbend and with Walking Ballista's abilities from Agatha's Soul Cauldron, the bot removes its only +1/+1 counter in response to its own {4}, so the land is gone when the {4} resolves
 NoChange|Activation|Yawgmoth, Thran Physician	LegitimateNoOp	-	the targeted creature is sacrificed in response, so the ability has no legal target on resolution and draws nothing (CR 608.2b)
 NoChange|Cast|Fatal Push	Defect	3899	the bot aims it at a creature with mana value above the limit (its own Archon of Cruelty), so it does nothing on resolution (CR 608.2b)
 NoChange|Cast|Flashback	Defect	3899	cast with X = 0 or no target, so it does nothing; to diagnose

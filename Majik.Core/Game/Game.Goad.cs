@@ -366,10 +366,6 @@ public sealed partial class Game
         EndFailedGoadDurations();
     }
 
-    /// <summary>CR 708.8 â€” the object is the same after the face-down stand-in
-    /// is replaced. Point the expiry index at its current representation.</summary>
-    internal void RebindGoadedObject(Permanent creature) => RestoreGoadIndex(creature);
-
     internal void RestoreGoadsFrom(Game source, ClonedGame state)
     {
         if (source.GoadSeats is not { } seats || !Array.Exists(seats, static seat => seat is not null)) return;

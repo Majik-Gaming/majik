@@ -87,7 +87,10 @@ public sealed class PredefinedTokensEffectPoolGuardTests(ITestOutputHelper outpu
             }
             else
             {
-                triggered.Should().BeEmpty("{0} is outside the proved combat-damage Treasure partition", paragraph);
+                // The watched events make tokens too ("dies, investigate"): their own games play those lines.
+                triggered.Select(result => proof.PartitionOf(result.Reading!)).Should().OnlyContain(
+                    partition => partition == WatchedEventPartition.Name,
+                    "{0} is outside the proved combat-damage Treasure partition", paragraph);
             }
 
             wholeBy.AddRange(families.Select(result => result.Family.Id));

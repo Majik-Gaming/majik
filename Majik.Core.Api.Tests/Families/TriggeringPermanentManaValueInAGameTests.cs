@@ -114,9 +114,9 @@ public sealed class TriggeringPermanentManaValueInAGameTests
         foreach (var other in game.Alice.Zones.Library.GetCards().ToArray())
             game.Services.Zones.MoveCard(other, ZoneType.Library, ZoneType.Exile);
         var wurm = game.Place(game.Alice, "Craw Wurm", ZoneType.Library);
-        ManifestedCreature arrived;
+        Permanent arrived;
         using (game.Game.EnterScope()) arrived = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
-        arrived.UnderlyingCard.Should().BeSameAs(wurm);
+        SeatCardView.RepresentedCard(arrived).Should().BeSameAs(wurm);
         game.Services.Triggers.PutPendingTriggersOnStack(game.Alice);
         using (game.Game.EnterScope()) arrived.TryTurnFaceUp(game.Services.Zones).Should().BeSameAs(wurm);
         if (dies) ScenarioKit.Leave(game, wurm);
