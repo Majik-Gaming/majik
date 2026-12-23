@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flora Colossus	hash	0934dc021475d359	
+Flora Colossus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Treefolk */*
+Flora Colossus	1	family:static-keyword(hexproof)	Hexproof
+Flora Colossus	2	family:counted-size(each the number of lands you control)	Flora Colossus's power and toughness are each equal to the number of lands you control.

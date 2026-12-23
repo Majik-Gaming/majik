@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nightmare	hash	05008a7e93dd244d	
+Nightmare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Nightmare Horse */*
+Nightmare	1	family:combat-keyword(flying)	Flying
+Nightmare	2	family:counted-size(each the number of Swamps you control)	Nightmare's power and toughness are each equal to the number of Swamps you control.

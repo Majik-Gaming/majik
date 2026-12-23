@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magnivore	hash	ae48521f78dc320b	
+Magnivore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Lhurgoyf */*
+Magnivore	1	family:combat-keyword(haste)	Haste
+Magnivore	2	family:counted-size(each the number of sorcery cards in all graveyards)	Magnivore's power and toughness are each equal to the number of sorcery cards in all graveyards.

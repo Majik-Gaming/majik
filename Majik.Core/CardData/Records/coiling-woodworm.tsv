@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coiling Woodworm	hash	53fb23771a745b55	
+Coiling Woodworm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Insect Worm */1
+Coiling Woodworm	1	family:counted-size(power the number of Forests on the battlefield)	Coiling Woodworm's power is equal to the number of Forests on the battlefield.

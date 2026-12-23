@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mirkwood Pathmaker	hash	b75aa9ba535d685d	
+Mirkwood Pathmaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Ranger */*
+Mirkwood Pathmaker	1	family:counted-size(each the number of lands you control)	Mirkwood Pathmaker's power and toughness are each equal to the number of lands you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Horde of Boggarts	hash	2fab39e114a0dd1a	
+Horde of Boggarts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin */*
+Horde of Boggarts	1	family:combat-keyword(menace)	Menace
+Horde of Boggarts	2	family:counted-size(each the number of red permanents you control)	Horde of Boggarts's power and toughness are each equal to the number of red permanents you control.

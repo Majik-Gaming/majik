@@ -50,6 +50,7 @@ internal sealed class DefinitionSourceWriter(string cardName)
             ObjectFilter.ControlledByYou => "ObjectFilter.YouControl",
             ObjectFilter.ControlledByAnOpponent => "ObjectFilter.AnOpponentControls",
             ObjectFilter.OwnedByTheController => "ObjectFilter.OwnedByYou",
+            ObjectFilter.IsAttachedToTheSource => "ObjectFilter.AttachedToSource",
             ObjectFilter.InYourTurn => "ObjectFilter.DuringYourTurn",
             ObjectFilter.PermanentManaValue m => $"ObjectFilter.PermanentManaValue{(m.AtLeast switch { true => "AtLeast", false => "AtMost", null => "Exactly" })}"
                 + $"({DefinitionLiterals.Number(m.Value)})",

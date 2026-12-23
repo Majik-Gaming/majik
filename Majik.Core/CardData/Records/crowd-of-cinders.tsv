@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crowd of Cinders	hash	dbb2a6b5451fb37a	
+Crowd of Cinders	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Elemental */*
+Crowd of Cinders	1	family:color-evasion(fear)	Fear
+Crowd of Cinders	2	family:counted-size(each the number of black permanents you control)	Crowd of Cinders's power and toughness are each equal to the number of black permanents you control.

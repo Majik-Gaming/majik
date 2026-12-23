@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drift of the Dead	hash	f71b8f89e0c301e6	
+Drift of the Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Wall */*
+Drift of the Dead	1	family:combat-keyword(defender)	Defender
+Drift of the Dead	2	family:counted-size(each the number of snow lands you control)	Drift of the Dead's power and toughness are each equal to the number of snow lands you control.
