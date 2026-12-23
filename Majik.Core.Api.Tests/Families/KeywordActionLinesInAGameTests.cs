@@ -138,7 +138,8 @@ public sealed class KeywordActionLinesInAGameTests
         }
 
         // Another line's target (Jace's Scrutiny); what that line does is its own family's proof.
-        if ((row.OracleText ?? "").Contains("Target creature gets", StringComparison.Ordinal))
+        if ((row.OracleText ?? "").Contains("Target creature gets", StringComparison.Ordinal)
+            || (row.OracleText ?? "").Contains("Return target creature to its owner's hand", StringComparison.Ordinal))
             targets.Add(game.Place(game.Bob, "Grizzly Bears"));
 
         var land = row.TypeLine.Contains("Land", StringComparison.Ordinal);

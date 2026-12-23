@@ -220,6 +220,7 @@ public class ThreeSeatAnOpponentControlsTests
     [ThreeSeatCase("Assassin's Trophy", 1, An, "BG", "Grizzly Bears", Hit.Destroyed)]
     [ThreeSeatCase("Feed the Swarm", 1, An, "1B", "Grizzly Bears", Hit.Destroyed)]
     [ThreeSeatCase("Into the Flood Maw", 2, An, "U", "Grizzly Bears", Hit.Returned)]
+    [ThreeSeatCase("Stern Dismissal", 1, An, "U", "Grizzly Bears", Hit.Returned)]
     [ThreeSeatCase("Sink into Stupor // Soporific Springs", 1, An, "1UU", "Grizzly Bears", Hit.Returned)]
     public async Task ASpell_TargetsAPermanentOfEitherOpponent(string card, string mana, string permanent, Hit how)
     {

@@ -46,6 +46,8 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
+        public override bool DrawsAnnouncedX() => ReadsAnnouncedX;
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);

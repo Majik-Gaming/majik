@@ -26,6 +26,15 @@ public sealed class InstructionSpellInAGameTests
     [MemberData(nameof(Cards))]
     public Task EveryLine_DoesWhatItsRowSays(string name) => Plays(name);
 
+    // Each card again with four players at the table.
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task EveryLine_DoesWhatItsRowSaysAtFourSeats(string name)
+    {
+        foreach (var line in Family.LinesOf(name))
+            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain, seats: 4);
+    }
+
     private static async Task Plays(string name)
     {
         foreach (var line in Family.LinesOf(name))

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pressure Point	hash	f2468b3bdc93c748	
+Pressure Point	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Pressure Point	1	family:spell-instruction(tap;tap target creature)	Tap target creature.
+Pressure Point	2	family:draw-cards(1)	Draw a card.

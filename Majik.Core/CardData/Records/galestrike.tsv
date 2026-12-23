@@ -1,0 +1,5 @@
+card	line	proved by	text
+Galestrike	hash	71f3b723129ec4b4	
+Galestrike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Galestrike	1	family:spell-instruction(return-to-hand;return target tapped creature to its owner's hand)	Return target tapped creature to its owner's hand.
+Galestrike	2	family:draw-cards(1)	Draw a card.

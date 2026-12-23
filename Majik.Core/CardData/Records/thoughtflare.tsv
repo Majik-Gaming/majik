@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thoughtflare	hash	408ce441a8f6221f	
+Thoughtflare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Instant
+Thoughtflare	1	family:spell-instruction(draw-discard;draw four cards%2C then discard two cards)	Draw four cards, then discard two cards.
