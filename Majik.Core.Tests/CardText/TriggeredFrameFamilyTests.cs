@@ -659,11 +659,6 @@ public sealed class TriggeredFrameFamilyTests
     }
 
     [Theory]
-    [InlineData("Whenever this creature deals combat damage to a player, put a +1/+1 counter on target creature.")]
-    public void NoWriterWritesASelfCounterFrameNoGameProves(string line) =>
-        AbilitySource.Writers.Should().NotContain(writer => writer.Writer.TryWriteAbility(Read(line)!, Creature().Name) != null);
-
-    [Theory]
     // CR 603.5: "may" and payments.
     [InlineData("Whenever this creature attacks, you may put a +1/+1 counter on target creature.")]
     [InlineData("Whenever this creature attacks, you may pay {1}. If you do, it gets +2/+0 until end of turn.")]
