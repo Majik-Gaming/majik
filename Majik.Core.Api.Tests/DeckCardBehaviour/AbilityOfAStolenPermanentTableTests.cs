@@ -16,9 +16,10 @@ using Xunit.Abstractions;
 namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 
 /// <summary>
-/// CR 109.5, 113.7a, 113.8 - the class behind #6956, one game per playable card whose factory read "you" from the
-/// source. Bob controls the permanent and it has left before the ability resolves. The game is played twice, once
-/// with Bob owning the card and once with Alice owning it: what the ability does is the same, whoever owns the source.
+/// CR 109.5, 113.7a, 113.8 - the class behind #6956, one game per card whose factory read "you" from the
+/// source. Bob controls the permanent, and it has left (or Alice has taken it) before the ability resolves. The game is
+/// played twice, once with Bob owning the card and once with Alice owning it: what the ability does is the same, whoever
+/// owns the source. <c>MAJIK_STOLEN_SOURCES</c> names a file of other cards, one a line, to play instead of these.
 /// </summary>
 public sealed class AbilityOfAStolenPermanentTableTests(ITestOutputHelper output)
 {
@@ -61,11 +62,12 @@ public sealed class AbilityOfAStolenPermanentTableTests(ITestOutputHelper output
         foreach (var (name, why) in uncovered) output.WriteLine($"not covered: {name} - {why}");
         foreach (var d in differ) output.WriteLine(d);
         differ.Should().BeEmpty("\"you\" is the ability's controller, not the owner of its source");
+        if (everyTurn) return;
         covered.Count.Should().BeGreaterThanOrEqualTo(Covered, "the kit reaches these cards");
     }
 
     /// <summary>How many of the cards the kit drives.</summary>
-    private const int Covered = 106;
+    private const int Covered = 135;
 
     private static string Changed(string of, string against) =>
         string.Join(" | ", of.Split('\n').Except(against.Split('\n')));
