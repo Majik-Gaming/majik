@@ -48,16 +48,20 @@ public sealed class PumpActivationFamily : WholeLineFamily, IAbilitySourceWriter
         && !Unproved.Any(word => line.Contains(word, StringComparison.OrdinalIgnoreCase));
 
     // Objects picked by combat status, attachment, name or a shared characteristic: the games do not arrange them yet.
+    // The last row only keeps lines TurnChangeRows refuses anyway out of the grammar.
     private static readonly string[] Unproved =
-        ["attacking", "blocking", "blocked", "attacked", "enchanted", "equipped", "named ", "same name", "share"];
+        ["attacking", "blocking", "blocked", "attacked", "enchanted", "equipped", "named ", "same name", "share",
+         "{X}", "+X/", "-X/", "/+X", "/-X", "for each", "protection from", "becomes"];
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         if (printed.Face is not null || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || ReadFrame(card, printed.Text) is not { } frame) return null;
-        var reading = new LineReading(Name, $"{PartitionOfFrame(frame)};{printed.Text}", NameIn(frame));
-        // A line that cannot be rebuilt from its reading, or has no definition form, is not claimed.
-        return Define(reading) is not null ? reading : null;
+        var self = NameIn(frame);
+        // A line with no definition form is not claimed. The frame is not read again from the reading here, which would
+        // double the cost of every claimed line: EveryClaimedLinePrintsBackExactly rebuilds each line of the pool.
+        return Write(frame, self ?? "") is not null
+            ? new LineReading(Name, $"{PartitionOfFrame(frame)};{printed.Text}", self) : null;
     }
 
     /// <summary>The frame of an unconditional printed line, for a card built from its text. A land listed in
