@@ -46,15 +46,7 @@ public static class TurnChangePolicy
         if (!shrinks && givenUp > 0) return false;
 
         var effects = game.Self.Game?.Services.Effects;
-        var affected = change.Who switch
-        {
-            Affected.ThisObject => [source],
-            Affected.Each each when effects is not null => game.AllPlayers
-                .SelectMany(p => p.Zones.Battlefield.CardsView.OfType<Permanent>())
-                .Where(p => LiveDefinition.Picks(each.Filter, new LiveScope(source, game.Self, effects), p)),
-            Affected.Target => ActivationTargetPreview.Single(activation, game, effects)?.LegalCandidates.OfType<Permanent>() ?? [],
-            _ => [],
-        };
+        var affected = change.Who.Foreseen(activation, game);
 
         if (shrinks)
         {
@@ -94,15 +86,7 @@ public static class TurnChangePolicy
     /// <summary>What the costs take from <paramref name="self"/> for good, in <see cref="SacrificeTradePolicy.Value"/> points.</summary>
     private static int GivenUp(ActivatedAbility activation, ActivatedAbilityDef frame, Permanent source, Player self)
     {
-        var total = 0;
-        foreach (var cost in frame.Costs)
-            total += cost switch
-            {
-                CostDef.SacrificeSelf => SacrificeTradePolicy.GiveUpValue(source),
-                CostDef.Discard discard => CreatureSacrificeActivationPolicy.PointsPerCard * discard.Count,
-                CostDef.Life or CostDef.RemoveCounters => 1,
-                _ => 0,
-            };
+        var total = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
         foreach (var cost in activation.Costs.OfType<ISacrificeChoiceCost>())
             total += SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), source)
                 .Take(cost.SacrificeCount)

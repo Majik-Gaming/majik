@@ -19,6 +19,8 @@ public abstract partial record CostDef
         /// <summary>"Sacrifice this land", named for the same reason (#6234).</summary>
         internal static SacrificeSelf ThisLand { get; } = new("this land");
 
+        internal override int PointsGivenUp(Cards.Permanent source) => Players.Agents.SacrificeTradePolicy.GiveUpValue(source);
+
         internal override ICost Bind(CostContext context) => Primitives.Costs.SacrificeSelf(context.Permanent);
     }
 }
