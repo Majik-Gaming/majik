@@ -27,7 +27,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// yes/no, a pick, a payment that can be declined) reached Alice's seat while
 /// that card's triggered ability was resolving.
 /// <para>
-/// The measured inventory is checked in as <c>triggered-may-inventory.tsv</c>
+/// The verdicts that are not "asks" are checked in as <c>triggered-may-inventory.tsv</c>
 /// (regenerate with <c>MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1</c>). Verdicts:
 /// "asks"; "not-asked" (it resolved and nothing was asked: fails unless the
 /// card is in <see cref="NotAskedKnown"/>, shrink-only, each with its item or
@@ -364,16 +364,13 @@ public sealed class TriggeredMayInventoryTests
         }
 
         var path = Path.Combine(TestsRoot(), "DeckCardBehaviour", "triggered-may-inventory.tsv");
-        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY") == "1")
-            File.WriteAllLines(path, new[] { "# card\tverdict (#4370; MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1)" }.Concat(rows));
-
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
-        rows.Should().NotBeEmpty();
         notAsked.Except(NotAskedKnown.Keys).Should().BeEmpty(
             "a triggered \"you may\" is the controller's choice as the ability resolves (CR 603.5, 608.2d); list a card in NotAskedKnown with its item only if it cannot ask yet");
         NotAskedKnown.Keys.Except(notAsked).Should().BeEmpty("a listed card now asks: remove its entry (shrink-only)");
-        File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')).Should().Equal(rows,
-            $"the checked-in inventory is what the cards do; {GeneratedTables.HowToRegenerate("maytriggers")}");
+        ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not asks (#4370; MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY=1)", "asks", rows, 160,
+            update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY") == "1",
+            $"the checked-in inventory lists every card whose verdict is not \"asks\"; {GeneratedTables.HowToRegenerate("maytriggers")}");
     }
 
     [Theory]

@@ -113,16 +113,13 @@ public sealed class HandChoiceInventoryTests
         }
 
         var path = Path.Combine(TestsRoot(), "DeckCardBehaviour", "hand-choice-inventory.tsv");
-        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_HAND_CHOICE_INVENTORY") == "1")
-            File.WriteAllLines(path, new[] { "# card\tverdict (#3795; MAJIK_UPDATE_HAND_CHOICE_INVENTORY=1)" }.Concat(rows));
-
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
-        rows.Should().NotBeEmpty();
         failing.Except(Known.Keys).Should().BeEmpty(
             "the caster is shown the revealed hand and chooses (CR 701.20, 608.2d); list a card in Known with its item only if it cannot yet");
         Known.Keys.Except(failing).Should().BeEmpty("a listed card now asks: remove its entry (shrink-only)");
-        File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')).Should().Equal(rows,
-            $"the checked-in inventory is what the cards do; {GeneratedTables.HowToRegenerate("handchoice")}");
+        ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not chooses (#3795; MAJIK_UPDATE_HAND_CHOICE_INVENTORY=1)", "chooses", rows, 10,
+            update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_HAND_CHOICE_INVENTORY") == "1",
+            $"the checked-in inventory lists every card whose verdict is not \"chooses\"; {GeneratedTables.HowToRegenerate("handchoice")}");
     }
 
     private static string TestsRoot()

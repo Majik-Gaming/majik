@@ -18,7 +18,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// controls each permanent (CR 109.2, 110.1), so what it does to the
 /// caster's permanents it does to the opponent's.
 /// <para>
-/// The measured inventory is checked in as <c>sweeper-inventory.tsv</c>
+/// The verdicts that are not "both" are checked in as <c>sweeper-inventory.tsv</c>
 /// (regenerate with <c>MAJIK_UPDATE_SWEEPER_INVENTORY=1</c>): one row per
 /// card with what it changed on each side. A card that changes the caster's
 /// side and not the opponent's fails unless it is on the shrink-only
@@ -141,17 +141,12 @@ public sealed class SweeperInventoryInAGameTests
         }
 
         var path = Path.Combine(TestsRoot(), "DeckCardBehaviour", "sweeper-inventory.tsv");
-        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_SWEEPER_INVENTORY") == "1")
-        {
-            File.WriteAllLines(path, new[] { "# card\tverdict\tcaster's side changed\topponent's side changed (#4005; MAJIK_UPDATE_SWEEPER_INVENTORY=1)" }.Concat(rows));
-        }
-
-        rows.Should().NotBeEmpty();
         casterOnly.Except(CasterOnlyAllowed.Keys).Should().BeEmpty(
             "an unqualified all/each effect selects from every player's battlefield (#4005)");
         CasterOnlyAllowed.Keys.Except(casterOnly).Should().BeEmpty("a listed sweeper is fixed: remove its entry");
-        File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')).Should().Equal(rows,
-            $"the checked-in inventory is what the cards do; {GeneratedTables.HowToRegenerate("sweepers")}");
+        ExceptionInventory.ShouldList(path, "# card\tverdict\tcaster's side changed\topponent's side changed, only where the verdict is not both (#4005; MAJIK_UPDATE_SWEEPER_INVENTORY=1)", "both", rows, 80,
+            update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_SWEEPER_INVENTORY") == "1",
+            $"the checked-in inventory lists every card whose verdict is not \"both\"; {GeneratedTables.HowToRegenerate("sweepers")}");
     }
 
     /// <summary>
