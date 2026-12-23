@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Xunit;
@@ -43,6 +44,9 @@ public sealed class DrawCardsLinesInAGameTests(ITestOutputHelper output)
         PrintedLines.Of(card).Where(l => l.Number > 0 && l.Number != line.Number).All(other => DrawSpellGame.Drives(card, other));
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new DrawCardsLinesInAGameTests(new NoOutput())
+        .EveryDrawCardsLine_DrawsExactlyThatManyFromTheTopOfItsControllersLibrary(name));
 
     [Theory]
     [MemberData(nameof(Cards))]

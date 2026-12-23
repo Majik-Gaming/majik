@@ -16,6 +16,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
@@ -26,6 +27,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// one is played without a new test, and a line this class cannot play fails.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
+[OwnCardRows("the effects of several paragraphs happen in printed order")]
 public sealed class SpellParagraphsInAGameTests
 {
     private const string DrawOne = "Draw a card.";
