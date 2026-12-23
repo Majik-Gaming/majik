@@ -176,7 +176,7 @@ public static class GristFactory
         // milled or the library is empty (the mill returns nothing).
         grist.AddAbility(new LoyaltyAbility(grist, Plus1Loyalty, ctx =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
 
             while (true)
             {
@@ -223,7 +223,7 @@ public static class GristFactory
             {
                 Fx.Inline("You may sacrifice a creature. When you do, destroy target creature or planeswalker.", async rc =>
                 {
-                    var controller = source.Controller ?? owner;
+                    var controller = rc.You(source);
                     if (SacrificeChoice.Eligible(controller, SacrificeChoice.IsCreature).Count == 0) return;
                     await ReflexiveTrigger.WhenYouDoAsync(rc, controller, may: true,
                         question: "Sacrifice a creature? When you do, destroy target creature or planeswalker (Grist, the Hunger Tide)",
@@ -291,7 +291,7 @@ public static class GristFactory
         {
             Fx.Inline("Grist: each opponent loses life equal to the creature cards in your graveyard", rc =>
             {
-                var controller = source.Controller ?? owner;
+                var controller = rc.You(source);
                 var creatureCards = controller.Zones.Graveyard.GetCards()
                     .Count(c => c.HasType(CardType.Creature));
                 if (creatureCards <= 0) return default; // CR 119.3 — losing 0 life is a no-op.

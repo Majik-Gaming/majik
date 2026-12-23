@@ -27,9 +27,45 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
     private const string Epiphany = "Arcane Epiphany";
     private const string Dragon = "Shivan Dragon";
     private const string Wizard = "Prodigal Sorcerer";
+    private const string Lightning = "Wizard's Lightning";
+    private const string Toss = "Truck Toss";
+    private const string Vehicle = "Smuggler's Copter";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
-    public static bool Plays(CardEntity card, PrintedLine line) => line.Number == 1 && card.Name is Lore or Epiphany;
+    public static bool Plays(CardEntity card, PrintedLine line) => line.Number == 1 && card.Name is Lore or Epiphany or Lightning or Toss;
+
+    // The same reduction on a damage spell: only its controller's permanent counts, once, and the spell then deals its damage.
+    [Theory]
+    [InlineData(Lightning, Wizard, "{2}{R}", "{R}", "2", 3)]
+    [InlineData(Toss, Vehicle, "{2}{R}{R}", "{R}{R}", "2", 4)]
+    public async Task ADamageSpellCostsTwoLessWithItsSubtype_AndDealsItsDamage(
+        string name, string witness, string full, string discounted, string savings, int damage)
+    {
+        foreach (var (own, opposing) in new[] { (0, 0), (0, 1), (1, 0), (2, 1) })
+        {
+            using var game = new TestGame(carol: new TestSeat(Deck: ["Forest"]));
+            for (var i = 0; i < own; i++) game.Place(game.Carol, witness);
+            for (var i = 0; i < opposing; i++) game.Place(game.Bob, witness);
+            var spell = game.Place(game.Carol, name, ZoneType.Hand);
+
+            var offer = CastOptions.Candidates(game.Carol, game.Context(game.Carol)).Single(option =>
+                ReferenceEquals(option.Card, spell) && option.Kind == "Normal");
+            Assert.Equal(own == 0 ? full : discounted, offer.ManaCost.ToBraceString());
+            game.AddMana(game.Carol, SpellLines.Mana(discounted));
+            if (own == 0)
+            {
+                Assert.False(await game.CastAsync(game.Carol, spell, game.Alice));
+                Assert.Equal(ZoneType.Hand, spell.Zone);
+                game.AddMana(game.Carol, savings);
+            }
+            Assert.True(await game.CastAsync(game.Carol, spell, game.Alice));
+            Assert.True(game.Carol.ManaPool.IsEmpty);
+            await game.ResolveAsync();
+            Assert.Equal(20 - damage, game.Alice.LifeTotal);
+            Assert.Equal(20, game.Bob.LifeTotal);
+            Assert.Equal(ZoneType.Graveyard, spell.Zone);
+        }
+    }
 
     [Fact]
     public async Task OneControlledDragonLetsDraconicLoreCastForThreeAndBlue()

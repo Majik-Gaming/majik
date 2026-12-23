@@ -204,7 +204,7 @@ public static class TheOneRingFactory
                 // None goes on a Ring that has left (CR 400.7).
                 if (!rc.SourceHasLeft(abilitySource)) CountersService.Add(abilitySource, CounterType.Burden);
 
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 var burdens = rc.SourceView(abilitySource).Status.Counters.Count(CounterType.Burden);
                 await Fx.DrawCardsAsync(controller, burdens, rc).ConfigureAwait(false);
             });

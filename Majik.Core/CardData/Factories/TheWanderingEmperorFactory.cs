@@ -157,7 +157,7 @@ public static class TheWanderingEmperorFactory
         // CR 606 + CR 111 (token creation) + CR 702.20 (vigilance).
         emperor.AddAbility(new LoyaltyAbility(emperor, Minus1Loyalty, rc =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = rc.You(source);
             var spec = new TokenFactory.TokenSpec(
                 Name: "Samurai",
                 Power: 2,
@@ -176,7 +176,7 @@ public static class TheWanderingEmperorFactory
             LoyaltyTarget.TappedCreature("Exile target tapped creature. You gain 2 life", BotIntent.Removal),
             async (rc, targets) =>
             {
-                var controller = source.Controller ?? owner;
+                var controller = rc.You(source);
                 if (targets[0] is Permanent p)
                 {
                     await Fx.MoveToExileAsync(p, rc).ConfigureAwait(false);

@@ -171,9 +171,9 @@ public static class TezzeretAgentOfBolasFactory
         // v1: dig 5, send the first artifact card to hand (auto-accept the
         // optional reveal when an artifact is present), then bottom the rest in
         // looked-at order ("in any order" — stable v1 order).
-        tezzeret.AddAbility(new LoyaltyAbility(tezzeret, Plus1Loyalty, () =>
+        tezzeret.AddAbility(new LoyaltyAbility(tezzeret, Plus1Loyalty, ctx =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
             var looked = controller.Zones.Library.GetCards()
                 .Take(Plus1LookCount)
                 .ToList();
@@ -289,7 +289,7 @@ public static class TezzeretAgentOfBolasFactory
             {
                 Fx.Inline("Target player loses X; you gain X (X = twice your artifacts)", rc =>
                 {
-                    var controller = rc.Controller ?? source.Controller ?? owner;
+                    var controller = rc.You(source);
                     var target = (rc.ChosenTargets.Count > 0 && rc.ChosenTargets[0].Count > 0
                         ? rc.ChosenTargets[0][0] as Player
                         : null)

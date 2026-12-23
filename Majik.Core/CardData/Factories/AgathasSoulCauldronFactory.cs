@@ -338,7 +338,7 @@ public static class AgathasSoulCauldronFactory
                     // CR 603.12 — a creature card was exiled this way: fire the
                     // reflexive "put a +1/+1 counter on target creature you
                     // control".
-                    var controller = abilitySource.Controller ?? owner;
+                    var controller = rc.You(abilitySource);
                     // No-game direct-resolution path only: a recipient the
                     // caller pre-set in the {T} ability's second slot stands
                     // in for the reflexive trigger's target (no targets are

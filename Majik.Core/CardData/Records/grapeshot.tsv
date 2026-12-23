@@ -1,5 +1,5 @@
 card	line	proved by	text
 Grapeshot	hash	4c83de1c34e249ec	
 Grapeshot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
-Grapeshot	1	StormInAGameTests.Grapeshot_AfterTwoSpells_DealsDamageThreeTimes	Grapeshot deals 1 damage to any target.
+Grapeshot	1	StormInAGameTests.Grapeshot_AfterTwoSpells_DealsDamageThreeTimes, family:damage-to-any-target(1)	Grapeshot deals 1 damage to any target.
 Grapeshot	2	StormInAGameTests.Grapeshot_AfterTwoSpells_DealsDamageThreeTimes	Storm

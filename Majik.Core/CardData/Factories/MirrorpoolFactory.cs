@@ -229,7 +229,7 @@ public static class MirrorpoolFactory
 
                 if (targets[0][0] is not Majik.Core.Stack.IStackObject spell) return;
 
-                var controller = land.Controller ?? owner;
+                var controller = ctx.You(land);
 
                 // CR 707.10 — the copy is controlled by the player who controls
                 // the copy effect (Mirrorpool's controller). CR 707.10a — the
@@ -258,7 +258,7 @@ public static class MirrorpoolFactory
 
         // CR 608.2b — resolve-time legality recheck.
         if (original.Zone != ZoneType.Battlefield) return;
-        var controller = source.Controller ?? owner;
+        var controller = ctx.You(source);
         if (!ReferenceEquals(original.Controller, controller)) return; // "you control"
 
         // CR 707.2 — a token with every copiable value of the creature.

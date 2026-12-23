@@ -213,7 +213,7 @@ public static class WeddingInvitationFactory
             return;
         }
 
-        var controller = card.Controller ?? owner;
+        var controller = rc.You(card);
         await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }
 }

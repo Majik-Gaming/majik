@@ -153,7 +153,7 @@ public static class TeferiTimeRavelerFactory
         teferi.AddAbility(new LoyaltyAbility(teferi, +1, (ResolutionContext rc) =>
         {
             if (ResolvingGame.Effects(rc, effects) is not { } game) return;
-            var me = abilitySource.Controller ?? owner;
+            var me = rc.You(abilitySource);
             var token = new object();
             Majik.Core.Rules.FlashGrantRegistry.AddGrant(token, c => ReferenceEquals(c.Owner, me) && c.HasType(CardType.Sorcery));
             game.Register(RuleEffects.WhenItEnds(() => Majik.Core.Rules.FlashGrantRegistry.RemoveGrant(token)).UntilNextTurnOf(me));
@@ -173,7 +173,7 @@ public static class TeferiTimeRavelerFactory
 
                 // Draw a card (no shuffle/loss-by-empty-library handling here;
                 // the engine's draw pipeline picks that up elsewhere).
-                var drawer = abilitySource.Controller ?? owner;
+                var drawer = rc.You(abilitySource);
                 Fx.DrawCards(drawer, 1);
             },
             legacyTargets: () => targetResolver?.Invoke()));

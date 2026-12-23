@@ -186,9 +186,9 @@ public static class KothOfTheHammerFactory
         // CR 606 (loyalty) + CR 106.4 (mana into the controller's pool) +
         // CR 205.3 (Mountain basic land type). Counts every land the
         // controller controls that has the Mountain subtype.
-        koth.AddAbility(new LoyaltyAbility(koth, Minus2Loyalty, () =>
+        koth.AddAbility(new LoyaltyAbility(koth, Minus2Loyalty, ctx =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
             var mountains = controller.Zones.Battlefield.GetCards()
                 .Count(c => c.HasType(CardType.Land) && c.HasSubtype(CardSubtype.Mountain));
             if (mountains <= 0) return; // no Mountains — no mana produced.
@@ -203,9 +203,9 @@ public static class KothOfTheHammerFactory
         // CR 606 (loyalty) + CR 114 (emblem). Structural emblem — the
         // ability-granting static layer is the deferred surface (see class
         // xmldoc; matches the Vivien / Liliana / Kaito emblem posture).
-        koth.AddAbility(new LoyaltyAbility(koth, UltimateLoyaltyCost, () =>
+        koth.AddAbility(new LoyaltyAbility(koth, UltimateLoyaltyCost, ctx =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
             var emblem = new Emblem(
                 controller: controller,
                 sourceName:

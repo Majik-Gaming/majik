@@ -176,7 +176,7 @@ public static class InsidiousFungusFactory
             $"{CardName} — draw a card, may put a land from hand tapped + sac self",
             async ctx =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = ctx.You(card);
 
                 // CR 121.1 — draw one. Per-draw replacement bus; empty library
                 // stamps the SBA loss flag (CR 704.5b).

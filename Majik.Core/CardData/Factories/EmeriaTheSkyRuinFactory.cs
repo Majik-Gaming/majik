@@ -195,7 +195,7 @@ public static class EmeriaTheSkyRuinFactory
             condition: Triggers.OnStepBegin(owner, StepStateType.Upkeep),
             effects: new IEffect[] { reanimateEffect },
             // CR 603.4 / 603.3a (#4225): "you control" is the current controller.
-            interveningIf: () => CountPlains(abilitySource.Controller ?? abilitySource.Owner!) >= PlainsThreshold,
+            interveningIfFor: fired => CountPlains(fired.Controller) >= PlainsThreshold,
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {

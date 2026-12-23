@@ -116,7 +116,7 @@ public static class TasigurTheGoldenFangFactory
             "Tasigur: mill two, then return a nonland card of an opponent's choice from your graveyard to your hand",
             async ctx =>
             {
-                var you = ctx.Source?.Controller ?? abilitySource.Controller ?? owner;
+                var you = ctx.You(abilitySource);
                 Majik.Core.Primitives.Fx.Mill(you, 2);
 
                 var candidates = you.Zones.Graveyard.GetCards()

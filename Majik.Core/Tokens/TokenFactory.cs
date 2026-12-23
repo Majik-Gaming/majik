@@ -707,12 +707,12 @@ public static class TokenFactory
     /// <summary>"Whenever this creature attacks, scry 1."</summary>
     private static IAbility SorcererScry(Permanent bearer)
     {
-        var controller = bearer.Controller ?? bearer.Owner!;
+        var builtFor = bearer.Controller ?? bearer.Owner!;
         return new TriggeredAbility(
             source: bearer,
-            controller: controller,
+            controller: builtFor,
             condition: Triggers.OnAttackSelf(bearer),
-            effects: new[] { ScryOne.ToResolveEffect()(bearer, controller, null, -1) },
+            effects: new[] { ScryOne.ToResolveEffect()(bearer, builtFor, null, -1) },
             activeZones: new[] { ZoneType.Battlefield });
     }
 

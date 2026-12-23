@@ -1,10 +1,11 @@
-using Majik.Core.CardData;
 using Majik.Core.Definitions;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>A spell whose entire instruction creates one to ten identical creature tokens.</summary>
-public sealed class FixedCreatureTokenSpellFamily : WholeLineFamily, IAbilitySourceWriter
+/// <summary>"Create two 1/1 white Soldier creature tokens.": one to ten identical creature tokens as a spell paragraph of an
+/// instant or sorcery, an adventurer card's inset read alone (CR 111.2, 111.4, 608.2c, 715.3b, 720.3b), read by
+/// <see cref="SpellLineFamily"/>. The parameters are the paragraph.</summary>
+public sealed class FixedCreatureTokenSpellFamily : SpellLineFamily
 {
     public const string FamilyName = "fixed-creature-token-spell";
 
@@ -13,42 +14,22 @@ public sealed class FixedCreatureTokenSpellFamily : WholeLineFamily, IAbilitySou
 
     protected override bool ReadsInsetFaces => true;
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
-    {
-        if (!text.StartsWith("Create ", StringComparison.Ordinal) || card is not { Faces.Count: 0, Layout: null or "normal" }
-            || !LineText.IsInstantOrSorcery(card) || ReadEffect(text) is null) return null;
-        return new(Name, text);
-    }
+    private protected override bool Candidate(string paragraph) => paragraph.StartsWith("Create ", StringComparison.Ordinal);
 
-    protected override string? PrintLine(LineReading reading) =>
-        ReadEffect(reading) is { } tokens ? Print(tokens) : null;
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+        grammar.Read<EffectDef>(NodeKind.Effect, words);
 
-    public override SpellDef? DefineSpell(LineReading reading) =>
-        ReadEffect(reading) is { } tokens ? new(default, tokens) : null;
-
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
-    {
-        if (spell is not { Targets.Count: 0, Effect: EffectDef.CreateCreatureTokens tokens } || !Supported(tokens)) return null;
-        var writer = new DefinitionSourceWriter(cardName);
-        return tokens.SourceIn(writer) is { } source
-            ? AbilitySourceCall.Needing($"Spell(static _ => {{ }}, {source})", [.. writer.Namespaces])
-            : null;
-    }
-
-    private static EffectDef.CreateCreatureTokens? ReadEffect(LineReading reading) =>
-        reading is { Family: FamilyName, Self: null, Rest: null } ? ReadEffect(reading.Parameters) : null;
-
-    private static EffectDef.CreateCreatureTokens? ReadEffect(string text) =>
-        text.EndsWith('.') && Grammar.Engine.Start().Read<EffectDef>(NodeKind.Effect, new Phrase(text[..^1]))
-            is EffectDef.CreateCreatureTokens tokens && Supported(tokens) && Print(tokens) == text ? tokens : null;
-
-    private static bool Supported(EffectDef.CreateCreatureTokens tokens) =>
-        tokens is { Count: QuantityDef.Fixed, Abilities.Count: 0 }
+    private protected override bool Accepts(SpellDef spell) =>
+        spell is { Targets.Count: 0, Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed, Abilities.Count: 0 } tokens }
         && CreatureTokenEffectFamily.CanWrite(tokens);
 
-    private static string Print(EffectDef.CreateCreatureTokens tokens)
-    {
-        var body = Grammar.Engine.Start().Render<EffectDef>(NodeKind.Effect, tokens);
-        return $"{char.ToUpperInvariant(body[0])}{body[1..]}.";
-    }
+    private protected override string PartitionOfFrame(SpellDef spell) => "";
+
+    private protected override string Parameters(string partition, SpellDef spell, string words) => SliceInfo.Sentence(words) + ".";
+
+    private protected override string? Instruction(LineReading reading) =>
+        reading.Parameters.EndsWith('.') ? SliceInfo.Lower(reading.Parameters[..^1]) : null;
+
+    // Its files on main hold the call on one line.
+    private protected override string Call(string declare, string effect) => $"Spell({declare}, {effect})";
 }

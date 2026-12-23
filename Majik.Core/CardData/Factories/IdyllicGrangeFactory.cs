@@ -154,9 +154,9 @@ public static class IdyllicGrangeFactory
         // CardMovedEvent, so !IsTapped here means it entered untapped.
         // ----------------------------------------------------------------
         TriggeredAbility? etb = null;
-        var etbEffect = new Effect(
+        var etbEffect = Effect.WithContext(
             "Idyllic Grange: put a +1/+1 counter on target creature you control",
-            () =>
+            rc =>
             {
                 if (etb is null) return;
                 if (etb.ChosenTargets.Count == 0) return;
@@ -165,7 +165,7 @@ public static class IdyllicGrangeFactory
 
                 // CR 608.2b — illegal-on-resolution rechecks.
                 if (target.Zone != ZoneType.Battlefield) return;
-                if (!ReferenceEquals(target.Controller, abilitySource.Controller)) return;
+                if (!ReferenceEquals(target.Controller, rc.You(abilitySource))) return;
                 if (!target.HasType(CardType.Creature)) return;
 
                 CountersService.Add(target, CounterType.PlusOnePlusOne, 1);

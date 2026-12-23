@@ -148,8 +148,7 @@ public static class SolitaryConfinementFactory
     {
         ArgumentNullException.ThrowIfNull(ctx);
         if (!ctx.SourceIsStillThatPermanent(card)) return;
-        var controller = card.Controller;
-        if (controller == null) return;
+        var controller = ctx.You(card);
         var offer = PaymentOffer.SacrificeUnless(controller, Majik.Core.ValueObjects.ManaCost.Zero, card, card,
             otherCosts: new Majik.Core.Costs.ICost[] { new Majik.Core.Costs.DiscardACardCost() });
         if (await ResolutionPayment.TryPayAsync(offer, ctx).ConfigureAwait(false)) return;

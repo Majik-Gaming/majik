@@ -87,16 +87,16 @@ public static class BloodthirstyConquerorFactory
         // ----------------------------------------------------------------
         TriggeredAbility? trigger = null;
 
-        var gainEffect = new Effect(
+        var gainEffect = Effect.WithContext(
             $"{CardName}: you gain N life (N = life an opponent just lost)",
-            () =>
+            rc =>
             {
                 var amount = trigger?.TriggeringAmount ?? 0;
                 if (amount <= 0) return;
-                if (abilitySource.Controller == null) return;
-                if (abilitySource.Controller.HasLost) return; // CR 614 — can't gain after loss
+                var you = rc.You(abilitySource);
+                if (you.HasLost) return; // CR 614 — can't gain after loss
 
-                Fx.GainLife(abilitySource.Controller, amount);
+                Fx.GainLife(you, amount);
             });
 
         // "an opponent loses life" (CR 102.2).

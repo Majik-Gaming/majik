@@ -30,8 +30,6 @@ public class UnprovenKeywordsGuardTests(ITestOutputHelper output)
     /// it work. Shrink-only.</summary>
     private static readonly Dictionary<string, string> KnownOnValidatedDecks = new(StringComparer.Ordinal)
     {
-        // Its printed counter-unless-discard line is proved (Reality Smasher line 2); the keyword has no enforcement row yet.
-        ["Reality Smasher|Ward"] = "#3870",
         // The Commander bot decks (majik.project#124): each line is proved by its card's real-game tests;
         // Enchant, Delve and typecycling have no enforcement row yet.
         ["All That Glitters|Enchant"] = "#4990",

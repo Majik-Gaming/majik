@@ -56,7 +56,6 @@ public sealed class Fix4350CauldronGrantedSetInAGameTests
             .First(c => c.InstanceId == p.InstanceId).Abilities;
 
     [Fact]
-    [Validates("Agatha's Soul Cauldron", 2)]
     public async Task TwoCreatureCardsExiled_ACreatureWithACounterIsOfferedAllFourAbilities_LabelledInTheSnapshot_AndEachDoesWhatItsCardSays()
     {
         var t = LiveTable.Create(
@@ -167,7 +166,6 @@ public sealed class Fix4350CauldronGrantedSetInAGameTests
     }
 
     [Fact]
-    [Validates("Agatha's Soul Cauldron", 2)]
     public async Task YawgmothYoungWolfAndWalkingBallistaUnderTheCauldron_LoopToAKill()
     {
         // The Yawgmoth deck's loop: Yawgmoth sacrifices Young Wolf (no counter:

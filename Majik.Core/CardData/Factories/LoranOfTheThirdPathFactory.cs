@@ -158,9 +158,9 @@ public static class LoranOfTheThirdPathFactory
         // ----------------------------------------------------------------
         ActivatedAbility? draw = null;
 
-        var drawEffect = new Effect(
+        var drawEffect = Effect.WithContext(
             $"{CardName}: you and target opponent each draw a card",
-            () => ResolveDraw(abilitySource, owner, draw));
+            rc => ResolveDraw(rc.You(abilitySource), draw));
 
         draw = new ActivatedAbility(
             source: card,
@@ -216,10 +216,8 @@ public static class LoranOfTheThirdPathFactory
     /// through <see cref="Fx.DrawCards"/> so replacement effects participate
     /// (CR 614).
     /// </summary>
-    private static void ResolveDraw(Permanent loran, Player owner, ActivatedAbility? draw)
+    private static void ResolveDraw(Player controller, ActivatedAbility? draw)
     {
-        var controller = loran.Controller ?? owner;
-
         // CR 102.3 / sequencing: APNAP — the controller draws first, then the
         // targeted opponent. Single-player resolution order is otherwise
         // immaterial here.
