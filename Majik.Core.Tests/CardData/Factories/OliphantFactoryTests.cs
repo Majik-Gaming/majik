@@ -50,7 +50,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_Identity_Elephant_6_4_At5R()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
 
         card.Name.Should().Be("Oliphaunt");
         card.ManaCost.ToString().Should().Be("{5}{R}");
@@ -65,7 +65,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_ManaValue_IsSix()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
 
         // {5}{R} = 5 + 1 = 6 (CR 202.3)
         card.ManaCostValue.TotalValue.Should().Be(6);
@@ -74,7 +74,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_Color_IsRed()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
 
         CardColors.GetColors(card).Should().Contain(ManaColor.Red,
             "Oliphaunt has {R} in its mana cost (CR 105.2)");
@@ -86,7 +86,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_HasTrampleKeywordAbility()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Trample",
@@ -96,7 +96,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_CombatAbilitiesHasTrample_ReturnsTrue()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
 
         CombatAbilities.HasTrample(card).Should().BeTrue(
             "CombatAbilities.HasTrample must recognise the Trample marker");
@@ -109,7 +109,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_HasOneTriggeredAbility()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
 
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "Oliphaunt has exactly one triggered ability (the attack trigger)");
@@ -118,7 +118,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_AttackTrigger_HasOneTargetRequest()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
         var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
 
         trigger.TargetRequests.Should().HaveCount(1,
@@ -172,7 +172,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_HasMountaincyclingAndCyclingKeywordMarkers()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
 
         var keywords = card.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Mountaincycling",
@@ -184,7 +184,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_MountaincyclingActivatedAbility_CostsOneGenericPlusSelf()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
         var cycling = card.Abilities.OfType<ActivatedAbility>().Single();
 
         cycling.Costs.Should().HaveCount(2, "mountaincycling = {1} + DiscardSelfCost");
@@ -224,7 +224,7 @@ public class OliphantFactoryTests
         bus.Subscribe<CardCycledEvent>(e => captured = e);
         EventBusRegistry.Set(_alice, bus); // as a game does: cycling finds the player's bus
 
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("1"));
@@ -256,7 +256,7 @@ public class OliphantFactoryTests
     [Fact]
     public void Oliphaunt_Mountaincycling_DiscardSelfCost_CannotPayFromLibrary()
     {
-        var card = OliphantFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Oliphaunt", _alice);
         card.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(card);
 

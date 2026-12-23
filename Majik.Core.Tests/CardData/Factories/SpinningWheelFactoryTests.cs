@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData.Factories;
@@ -7,6 +8,7 @@ using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -37,7 +39,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_Identity()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
 
         wheel.Name.Should().Be("Spinning Wheel");
         wheel.ManaCost.Should().Be("{3}");
@@ -53,7 +55,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_HasFiveManaAbilities_OnePerColor()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
 
         var manaAbilities = wheel.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(5);
@@ -76,7 +78,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_HasTapActivatedAbility_WithFiveManaAndSelfTapCost()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
         var activated = wheel.Abilities.OfType<ActivatedAbility>().ToList();
 
         activated.Should().ContainSingle("{5}, {T}: Tap target creature");
@@ -92,13 +94,13 @@ public class SpinningWheelFactoryTests
             c => c.CostType == AdditionalCostType.Tap);
 
         tap.TargetRequests.Should().ContainSingle()
-            .Which.Description.Should().Be("tap target creature");
+            .Which.Description.Should().Be("target creature");
     }
 
     [Fact]
     public void SpinningWheel_TapAbility_TapsChosenCreature()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
         _alice.Zones.Battlefield.AddCard(wheel);
         wheel.SetZone(ZoneType.Battlefield);
 
@@ -121,19 +123,19 @@ public class SpinningWheelFactoryTests
     }
 
     [Fact]
-    public void SpinningWheel_TapAbility_NoOpOnNonBattlefieldTarget()
+    public async Task SpinningWheel_TapAbility_NoOpOnNonBattlefieldTarget()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, "Spinning Wheel");
+        (source as Creature)?.ClearSummoningSickness();
+        var grizzly = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.AddMana(game.Alice, "{C}{C}{C}{C}{C}");
 
-        var grizzly = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        grizzly.SetOwner(_bob);
-        grizzly.SetController(_bob);
-        // Deliberately NOT on the battlefield — CR 608.2b recheck rejects it.
+        var tap = source.Abilities.OfType<ActivatedAbility>().Single();
+        (await game.ActivateAsync(game.Alice, tap, grizzly)).Should().BeTrue();
+        game.Leave(grizzly, ZoneType.Exile);
+        await game.ResolveAsync();
 
-        var tap = wheel.Abilities.OfType<ActivatedAbility>().Single();
-        tap.SetChosenTargets(new[] { new object[] { grizzly } });
-
-        tap.Resolve();
         grizzly.IsTapped.Should().BeFalse(
             "CR 608.2b — target no longer on battlefield: effect fails silently");
     }

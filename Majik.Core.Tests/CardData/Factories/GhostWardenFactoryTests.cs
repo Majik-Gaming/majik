@@ -10,6 +10,7 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -33,7 +34,7 @@ public class GhostWardenFactoryTests
     [Fact]
     public void GhostWarden_IdentityIsCorrect()
     {
-        var c = GhostWardenFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Ghost Warden", _alice);
 
         c.Name.Should().Be("Ghost Warden");
         c.HasType(CardType.Creature).Should().BeTrue();
@@ -45,7 +46,7 @@ public class GhostWardenFactoryTests
     [Fact]
     public void GhostWarden_HasSingleTapPumpAbility_WithTargetCreatureRequest()
     {
-        var c = GhostWardenFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Ghost Warden", _alice);
         var ability = PumpAbility(c);
 
         ability.Costs.OfType<AdditionalCost>()
@@ -62,7 +63,7 @@ public class GhostWardenFactoryTests
         var alice = new Player("Alice", 20);
         var effects = new ContinuousEffectsService();
 
-        var warden = GhostWardenFactory.Create(alice);
+        var warden = (Creature)NamedCardFactory.Create("Ghost Warden", alice);
         warden.SetController(alice);
         warden.SetZone(ZoneType.Battlefield);
         alice.Zones.Battlefield.AddCard(warden);

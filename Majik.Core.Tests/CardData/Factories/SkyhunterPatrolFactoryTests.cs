@@ -27,7 +27,7 @@ public class SkyhunterPatrolFactoryTests
     [Fact]
     public void SkyhunterPatrol_Identity_CatKnight23()
     {
-        var c = SkyhunterPatrolFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Skyhunter Patrol", _alice);
 
         c.Name.Should().Be("Skyhunter Patrol");
         c.ManaCost.Should().Be("{2}{W}{W}");
@@ -43,18 +43,18 @@ public class SkyhunterPatrolFactoryTests
     [Fact]
     public void SkyhunterPatrol_HasFlyingAndFirstStrike()
     {
-        var c = SkyhunterPatrolFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Skyhunter Patrol", _alice);
 
         var keywords = c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Flying");
-        keywords.Should().Contain("First Strike");
+        keywords.Should().Contain("First strike");
     }
 
     [Fact]
     public void SkyhunterPatrol_CombatAbilities_FlyingAndFirstStrikeTrue()
     {
-        var c = SkyhunterPatrolFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Skyhunter Patrol", _alice);
 
         CombatAbilities.HasFlying(c).Should().BeTrue();
         CombatAbilities.HasFirstStrike(c).Should().BeTrue();
@@ -62,7 +62,7 @@ public class SkyhunterPatrolFactoryTests
     [Fact]
     public void SkyhunterPatrol_NullOwner_Throws()
     {
-        var act = () => SkyhunterPatrolFactory.Create(null!);
+        var act = () => (Creature)NamedCardFactory.Create("Skyhunter Patrol", null!);
         act.Should().Throw<ArgumentNullException>();
     }
 }

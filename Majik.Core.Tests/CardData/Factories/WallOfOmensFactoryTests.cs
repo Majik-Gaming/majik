@@ -40,7 +40,7 @@ public class WallOfOmensFactoryTests
     [Fact]
     public void WallOfOmens_Identity()
     {
-        var c = WallOfOmensFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Omens", _alice);
 
         c.Name.Should().Be("Wall of Omens");
         c.ManaCost.Should().Be("{1}{W}");
@@ -59,7 +59,7 @@ public class WallOfOmensFactoryTests
     [Fact]
     public void WallOfOmens_HasDefenderKeyword()
     {
-        var c = WallOfOmensFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Omens", _alice);
 
         var keywords = c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword)
@@ -79,7 +79,7 @@ public class WallOfOmensFactoryTests
     [Fact]
     public void WallOfOmens_ExactlyOneBattlefieldActiveEtbTrigger()
     {
-        var c = WallOfOmensFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Omens", _alice);
 
         var triggers = c.Abilities.OfType<TriggeredAbility>().ToList();
 
@@ -109,7 +109,7 @@ public class WallOfOmensFactoryTests
             card.SetZone(ZoneType.Library);
         }
 
-        var wall = WallOfOmensFactory.Create(alice);
+        var wall = (Creature)NamedCardFactory.Create("Wall of Omens", alice);
         var etb = wall.Abilities.OfType<TriggeredAbility>().Single();
 
         foreach (var effect in etb.Effects) effect.Execute();
@@ -128,7 +128,7 @@ public class WallOfOmensFactoryTests
         var alice = new Player("Alice", 20);
         // Library is intentionally empty.
 
-        var wall = WallOfOmensFactory.Create(alice);
+        var wall = (Creature)NamedCardFactory.Create("Wall of Omens", alice);
         var etb = wall.Abilities.OfType<TriggeredAbility>().Single();
 
         var act = () =>

@@ -8,6 +8,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -36,7 +37,7 @@ public class HonoredCropCaptainFactoryTests
     public void HonoredCropCaptain_IsRedWhiteHumanWarrior_3_2_ManaValue2()
     {
         var alice = new Player("Alice", 20);
-        var card = HonoredCropCaptainFactory.Create(alice);
+        var card = (Creature)NamedCardFactory.Create("Honored Crop-Captain", alice);
 
         card.Should().BeOfType<Creature>();
         card.HasType(CardType.Creature).Should().BeTrue();
@@ -57,7 +58,7 @@ public class HonoredCropCaptainFactoryTests
     public void HonoredCropCaptain_HasNoBattleCryKeywordMarker()
     {
         var alice = new Player("Alice", 20);
-        var card = HonoredCropCaptainFactory.Create(alice);
+        var card = (Creature)NamedCardFactory.Create("Honored Crop-Captain", alice);
 
         // The printed text is written out, not the "Battle cry" keyword.
         card.Abilities.OfType<KeywordAbility>()

@@ -13,6 +13,7 @@ using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -76,7 +77,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void Lathliss_Identity()
     {
-        var c = LathlissDragonQueenFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
 
         c.Name.Should().Be("Lathliss, Dragon Queen");
         c.ManaCost.Should().Be("{4}{R}{R}");
@@ -96,7 +97,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void Lathliss_HasFlying()
     {
-        var c = LathlissDragonQueenFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         c.Zone = ZoneType.Battlefield;
 
         c.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword)
@@ -111,7 +112,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void EntersTrigger_Fires_ForAnotherNontokenDragonYouControl()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
 
         Fires(EntersTrigger(lathliss), MakeDragon(_alice))
@@ -121,7 +122,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void EntersTrigger_DoesNotFire_ForTokenDragon()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
 
         Fires(EntersTrigger(lathliss), MakeDragon(_alice, token: true))
@@ -133,7 +134,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void EntersTrigger_DoesNotFire_ForNonDragon()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
 
         var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2,
@@ -147,7 +148,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void EntersTrigger_DoesNotFire_ForOpponentDragon()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
 
         Fires(EntersTrigger(lathliss), MakeDragon(_bob))
@@ -157,7 +158,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void EntersTrigger_DoesNotFire_ForLathlissOwnEntry()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
 
         Fires(EntersTrigger(lathliss), lathliss)
@@ -171,7 +172,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void EntersTrigger_Resolve_CreatesFiveFiveRedFlyingDragonToken()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
         _alice.Zones.Battlefield.AddCard(lathliss);
 
@@ -196,7 +197,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void PumpAbility_HasManaCostOneRed()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         var ability = PumpAbility(lathliss);
 
         var mana = ability.Costs.OfType<ManaCostCost>().Single();
@@ -209,7 +210,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void PumpAbility_Resolve_PumpsControllerDragonsPlusOnePlusZero_IncludingSelf()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
         lathliss.ActiveEffects = new ContinuousEffectsService();
         _alice.Zones.Battlefield.AddCard(lathliss);
@@ -230,7 +231,7 @@ public class LathlissDragonQueenFactoryTests
     [Fact]
     public void PumpAbility_Resolve_DoesNotPumpNonDragonsOrOpponents()
     {
-        var lathliss = LathlissDragonQueenFactory.Create(_alice);
+        var lathliss = (Creature)NamedCardFactory.Create("Lathliss, Dragon Queen", _alice);
         lathliss.Zone = ZoneType.Battlefield;
         lathliss.ActiveEffects = new ContinuousEffectsService();
         _alice.Zones.Battlefield.AddCard(lathliss);

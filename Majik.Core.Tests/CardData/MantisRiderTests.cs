@@ -9,6 +9,7 @@ using Majik.Core.Rules;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -38,21 +39,21 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_NameIsCorrect()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Name.Should().Be("Mantis Rider");
     }
 
     [Fact]
     public void MantisRider_IsCreature()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.HasType(CardType.Creature).Should().BeTrue();
     }
 
     [Fact]
     public void MantisRider_HasHumanMonkSubtypes()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.HasSubtype(CardSubtype.Human).Should().BeTrue();
         rider.HasSubtype(CardSubtype.Monk).Should().BeTrue();
     }
@@ -60,7 +61,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_PowerAndToughnessAreThreeThree()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Power.Should().Be(3);
         rider.Toughness.Should().Be(3);
     }
@@ -68,7 +69,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_OwnerAndControllerAreSet()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Owner.Should().BeSameAs(_alice);
         rider.Controller.Should().BeSameAs(_alice);
     }
@@ -80,7 +81,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_HasFlyingKeyword()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Flying",
                 "Mantis Rider has the printed Flying ability (CR 702.9)");
@@ -89,7 +90,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_HasVigilanceKeyword()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Vigilance",
                 "Mantis Rider has the printed Vigilance ability (CR 702.20)");
@@ -98,7 +99,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_HasHasteKeyword()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Haste",
                 "Mantis Rider has the printed Haste ability (CR 702.10)");
@@ -107,7 +108,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_HasExactlyThreeKeywordAbilities()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Abilities.OfType<KeywordAbility>().Should().HaveCount(3,
             "Flying, Vigilance, Haste — no other keyword markers on Mantis Rider");
     }
@@ -115,7 +116,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_HasNoTriggeredAbilities()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Mantis Rider is vanilla — no triggered abilities");
     }
@@ -123,7 +124,7 @@ public class MantisRiderTests
     [Fact]
     public void MantisRider_HasNoManaAbilities()
     {
-        var rider = MantisRiderFactory.Create(_alice);
+        var rider = (Creature)NamedCardFactory.Create("Mantis Rider", _alice);
         rider.Abilities.OfType<ManaAbility>().Should().BeEmpty(
             "Mantis Rider produces no mana");
     }

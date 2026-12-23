@@ -57,7 +57,7 @@ public class InventorsApprenticeFactoryTests
     [Fact]
     public void InventorsApprentice_Identity()
     {
-        var c = InventorsApprenticeFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Inventor's Apprentice", _alice);
 
         c.Name.Should().Be("Inventor's Apprentice");
         c.ManaCost.Should().Be("{R}");

@@ -41,7 +41,7 @@ public class IndathaTriomeFactoryTests
     [InlineData(CardSubtype.Forest)]
     public void IndathaTriome_CarriesBasicLandSubtype(CardSubtype subtype)
     {
-        var land = IndathaTriomeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
 
         land.HasSubtype(subtype).Should().BeTrue(
             $"the printed type line is 'Land — Plains Swamp Forest', so it must carry {subtype}");
@@ -50,7 +50,7 @@ public class IndathaTriomeFactoryTests
     [Fact]
     public void IndathaTriome_OwnerAndControllerAreSet()
     {
-        var land = IndathaTriomeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -59,7 +59,7 @@ public class IndathaTriomeFactoryTests
     [Fact]
     public void IndathaTriome_IsNotLegendaryOrBasic()
     {
-        var land = IndathaTriomeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse();
@@ -72,7 +72,7 @@ public class IndathaTriomeFactoryTests
     [Fact]
     public void IndathaTriome_HasExactlyThreeManaAbilities()
     {
-        var land = IndathaTriomeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(3,
             "one each for {W}, {B}, {G}");
@@ -84,7 +84,7 @@ public class IndathaTriomeFactoryTests
     [InlineData("G")]
     public void IndathaTriome_HasManaAbilityProducingColor(string color)
     {
-        var land = IndathaTriomeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
 
         var match = land.Abilities.OfType<ManaAbility>().Where(m =>
             ManaForColor(m.ManaGenerated, color) == 1
@@ -102,7 +102,7 @@ public class IndathaTriomeFactoryTests
     [Fact]
     public void IndathaTriome_HasCyclingActivatedAbility_WithGenericThreeAndDiscardSelf()
     {
-        var land = IndathaTriomeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
         var cycling = land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
 
         cycling.Costs.Should().HaveCount(2, "cycling = mana cost + DiscardSelfCost");
@@ -118,7 +118,7 @@ public class IndathaTriomeFactoryTests
     [Fact]
     public void IndathaTriome_HasCyclingKeywordMarker()
     {
-        var land = IndathaTriomeFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
 
         land.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling");
@@ -142,7 +142,7 @@ public class IndathaTriomeFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var triome = IndathaTriomeFactory.Create(_alice);
+        var triome = (Land)NamedCardFactory.Create("Indatha Triome", _alice);
         _alice.Zones.Hand.AddCard(triome);
         triome.SetZone(ZoneType.Hand);
 

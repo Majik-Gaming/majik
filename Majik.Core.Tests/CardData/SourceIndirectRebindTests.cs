@@ -6,6 +6,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
 using Majik.Core.Players;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -24,8 +25,8 @@ public class SourceIndirectRebindTests
     public static TheoryData<string, Func<Player, Creature>> MigratedSelfPumpCards =>
         new()
         {
-            { "Fiery Hellhound", FieryHellhoundFactory.Create },
-            { "Wall of Fire",    WallOfFireFactory.Create },
+            { "Fiery Hellhound", cardOwner => (Creature)NamedCardFactory.Create("Fiery Hellhound", cardOwner) },
+            { "Wall of Fire",    cardOwner => (Creature)NamedCardFactory.Create("Wall of Fire", cardOwner) },
         };
 
     [Theory]

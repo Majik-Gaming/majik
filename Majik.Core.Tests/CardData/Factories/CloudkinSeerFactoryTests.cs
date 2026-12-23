@@ -34,7 +34,7 @@ public class CloudkinSeerFactoryTests
     [Fact]
     public void CloudkinSeer_Identity()
     {
-        var c = CloudkinSeerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Cloudkin Seer", _alice);
 
         c.Name.Should().Be("Cloudkin Seer");
         c.HasType(CardType.Creature).Should().BeTrue();
@@ -50,7 +50,7 @@ public class CloudkinSeerFactoryTests
     [Fact]
     public void CloudkinSeer_IsBlue()
     {
-        var c = CloudkinSeerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Cloudkin Seer", _alice);
         // Color is derived from mana cost — {U} pip makes it blue.
         var colors = Majik.Core.Cards.CardColors.GetColors(c);
         colors.Should().Contain(Majik.Core.ValueObjects.ManaColor.Blue,
@@ -61,7 +61,7 @@ public class CloudkinSeerFactoryTests
     [Fact]
     public void CloudkinSeer_ManaValue_IsThree()
     {
-        var c = CloudkinSeerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Cloudkin Seer", _alice);
         // {2}{U} = mana value 3 (CR 202.3).
         c.ManaCostValue.TotalValue.Should().Be(3, "CR 202.3 — {2}{U} has mana value 3");
     }
@@ -69,7 +69,7 @@ public class CloudkinSeerFactoryTests
     [Fact]
     public void CloudkinSeer_HasFlyingKeyword()
     {
-        var c = CloudkinSeerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Cloudkin Seer", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Flying",
@@ -86,7 +86,7 @@ public class CloudkinSeerFactoryTests
     [Fact]
     public void CloudkinSeer_HasExactlyOneTriggeredAbility_BattlefieldActive()
     {
-        var c = CloudkinSeerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Cloudkin Seer", _alice);
 
         var triggers = c.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1, "exactly one ETB trigger");
@@ -118,7 +118,7 @@ public class CloudkinSeerFactoryTests
             card.SetZone(ZoneType.Library);
         }
 
-        var seer = CloudkinSeerFactory.Create(alice);
+        var seer = (Creature)NamedCardFactory.Create("Cloudkin Seer", alice);
         var etb = seer.Abilities.OfType<TriggeredAbility>().Single();
 
         foreach (var effect in etb.Effects) effect.Execute();
@@ -139,7 +139,7 @@ public class CloudkinSeerFactoryTests
         var alice = new Player("Alice", 20);
         // Library is intentionally empty.
 
-        var seer = CloudkinSeerFactory.Create(alice);
+        var seer = (Creature)NamedCardFactory.Create("Cloudkin Seer", alice);
         var etb = seer.Abilities.OfType<TriggeredAbility>().Single();
 
         var act = () =>
