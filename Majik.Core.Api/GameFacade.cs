@@ -927,7 +927,7 @@ public sealed partial class GameFacade : IDisposable
                 // PriorityLoop the TurnDriver builds. PriorityKinds.Build is
                 // the single source of truth for "is this a dead window?".
                 autoPassPrefsProvider: prefsForLoop,
-                isPassOnlyDeadWindow: ctx => PriorityKinds.IsPassOnly(PriorityKinds.Build(ctx)),
+                isPassOnlyDeadWindow: PriorityKinds.IsDeadWindow,
                 clock: clock,
                 // Determinism (PLAN 08 prerequisite): forward a caller-supplied
                 // logical clock (replay / determinism harness). Null = the driver

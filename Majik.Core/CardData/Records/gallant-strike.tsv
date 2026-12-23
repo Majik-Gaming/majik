@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gallant Strike	hash	70d13d2cd13d1293	
+Gallant Strike	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Gallant Strike	1	family:targeted-removal-spell(destroy;target creature with toughness 4 or greater)	Destroy target creature with toughness 4 or greater.
+Gallant Strike	2	family:cycling({2})	Cycling {2}

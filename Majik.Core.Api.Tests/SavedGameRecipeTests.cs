@@ -56,6 +56,31 @@ public sealed class SavedGameRecipeTests
         await SameFromHereOn(original, restored, commands: 3 * seats);
     }
 
+    /// <summary>CR 511.1 — the end of combat step's priority is a prompt a save can be made at.</summary>
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AGameSavedInTheEndOfCombatStepGoesOnFromThere(int seats)
+    {
+        using var original = new Seated();
+        GameSnapshot saved;
+        using (DeterministicIdScope.Push(new DeterministicIdSource(94)))
+        {
+            original.Take(GameFacade.Create(Table(seats)));
+            await original.Facade.StartFullGameAsync(0, maxTurns: 4, rng: new GameRandom(7));
+            while ((await original.Pending()).LegalActions is null
+                   || original.Facade.CurrentPhase != Majik.Core.StateMachine.StepStateType.EndOfCombat)
+                await original.Play(1);
+            saved = await original.SaveAtThePrompt();
+        }
+
+        using var restored = new Seated();
+        await GameFacade.FromSnapshot(saved, () => GameFacade.Create(Table(seats)), restored.Watch).WaitAsync(HangGuard.Bound);
+
+        restored.Facade.CurrentPhase.Should().Be(Majik.Core.StateMachine.StepStateType.EndOfCombat);
+        await SameFromHereOn(original, restored, commands: 3 * seats);
+    }
+
     [Fact]
     public async Task ASeededBuildResumesAfterIdsAlreadyIssuedByItsScope()
     {
