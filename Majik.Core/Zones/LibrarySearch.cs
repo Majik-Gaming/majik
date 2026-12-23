@@ -50,7 +50,7 @@ public static class LibrarySearch
         while (found.Count < count)
         {
             var label = count == 1 ? kindLabel : $"{kindLabel} ({found.Count + 1} of {count})";
-            var pick = await PromptOnlyAsync(ctx, searcher, candidates, label).ConfigureAwait(false);
+            var pick = await PromptOnlyAsync(ctx, searcher, [.. candidates], label).ConfigureAwait(false);
             if (pick is null) break;
             found.Add(pick);
             candidates.Remove(pick);

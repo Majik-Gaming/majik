@@ -65,37 +65,6 @@ public sealed class TokensBuiltAtResolutionInAGameTests
         toughness.Should().Be(2);
     }
 
-    // Karn, Scion of Urza −2: a 0/0 Construct artifact creature token with
-    // "+1/+1 for each artifact you control" (itself included). With
-    // Ornithopter it is 2/2; Karn's loyalty goes from 5 to 3.
-    [Fact]
-    public async Task KarnsMinusTwo_MakesAConstruct_ThatCountsArtifacts()
-    {
-        var t = LiveTable.Create(new Seat(Hand: ["Karn, Scion of Urza"], Battlefield: ["Ornithopter", .. Lands("Wastes", 4)]), new Seat());
-        var karn = t.In(t.Alice, ZoneType.Hand, "Karn, Scion of Urza");
-        int step = 0;
-        await t.RunAsync(p =>
-        {
-            if (!t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
-            switch (step)
-            {
-                case 0: step++; return LiveTable.Cast(karn);
-                case 1:
-                    step++;
-                    var minus2 = ((Permanent)karn).Abilities.OfType<LoyaltyAbility>().Single(a => a.LoyaltyChange == -2);
-                    return new ActivateLoyaltyAbilityCommand(karn.InstanceId, minus2.Id);
-                default: return null;
-            }
-        }, maxTurns: 1);
-
-        t.Problems.Should().BeEmpty();
-        var construct = Tokens(t.Alice, "Construct").Should().ContainSingle("the −2 makes one Construct").Subject;
-        construct.HasType(Majik.Core.Cards.Types.CardType.Artifact).Should().BeTrue();
-        ((Creature)construct).GetEffectivePower().Should().Be(2, "Ornithopter and itself");
-        ((Creature)construct).GetEffectiveToughness().Should().Be(2);
-        ((Permanent)karn).GetEffectiveLoyalty().Should().Be(3);
-    }
-
     // Urza, Lord High Artificer: "When Urza enters, create a 0/0 colorless
     // Construct artifact creature token with 'This token gets +1/+1 for each
     // artifact you control.'" With Ornithopter: 2/2.

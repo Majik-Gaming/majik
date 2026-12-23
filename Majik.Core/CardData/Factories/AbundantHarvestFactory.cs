@@ -188,11 +188,15 @@ public static class AbundantHarvestFactory
         using var shown = showing;
         var matched = hits.FirstOrDefault();
 
-        if (matched != null)
+        // A card another move has already claimed cannot be taken.
+        if (matched != null && library.RemoveCard(matched))
         {
-            library.RemoveCard(matched);
             caster.Zones.Hand.AddCard(matched);
             matched.SetZone(ZoneType.Hand);
+        }
+        else
+        {
+            matched = null;
         }
 
         LibraryBottom.PutInRandomOrder(caster, revealed.Where(c => !ReferenceEquals(c, matched)), shown);

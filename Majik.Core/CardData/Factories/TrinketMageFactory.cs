@@ -81,12 +81,14 @@ public static class TrinketMageFactory
         // is registered). Reveal-event emission is the only outstanding
         // gap (see class xmldoc).
         // ----------------------------------------------------------------
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var etbEffect = new Effect(
             "Trinket Mage: tutor an artifact with mana value 1 or less to hand",
             async ctx =>
             {
-                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
-                    card => card is Card c && Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Artifact) && c.ManaCostValue.TotalValue <= 1,
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    found => found is Card c && Majik.Core.Cards.CurrentTypes.HasType(found, CardType.Artifact) && c.ManaCostValue.TotalValue <= 1,
                     "artifact card with mana value 1 or less", "Trinket Mage", "trinket-mage").ConfigureAwait(false);
             });
 

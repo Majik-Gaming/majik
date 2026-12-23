@@ -111,11 +111,13 @@ public static class ThaliasLancersFactory
         // is itself a legal outcome; shuffle still runs because a search
         // occurred — CR 701.20a).
         // ----------------------------------------------------------------
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var etbEffect = new Effect(
             $"{CardName}: tutor a legendary card to hand",
             async ctx =>
             {
-                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
                     card => card.HasSupertype(CardSupertype.Legendary),
                     "legendary card", CardName, "thalias-lancers").ConfigureAwait(false);
             });

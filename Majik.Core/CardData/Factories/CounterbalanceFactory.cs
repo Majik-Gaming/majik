@@ -122,9 +122,9 @@ public static class CounterbalanceFactory
             return true;
         });
 
-        var revealAndCounterEffect = new Effect(
+        var revealAndCounterEffect = Effect.WithContext(
             "Counterbalance — reveal top card; counter the spell on MV match (CR 701.5)",
-            async ctx =>
+            ctx =>
             {
                 // A spell that already left the stack cannot be countered.
                 var liveStack = OracleSpellBinder.LiveStack(ResolvingGame.Stack(ctx, stack), ctx, CardName);
@@ -137,10 +137,7 @@ public static class CounterbalanceFactory
                     // Empty library → nothing revealed → nothing countered.
                     return;
                 }
-                // Rule 701.20a: "you may reveal".
-                if (ctx.Decisions.IsSeated(controller)
-                    && !await Majik.Core.Decisions.EffectQuestions.MayAsync(ctx.Decisions, controller, ctx.Game, "Reveal the top card of your library?",
-                        BotIntent.Removal, CardName, ctx.Ct).ConfigureAwait(false)) return;
+                // Rule 701.20a: the trigger already asked "you may" as it began to resolve (Rule 603.5).
                 using var showing = RevealAndChoose.ShowLibraryCards(controller, [revealedCard], CardName, reveals: true);
 
                 // CR 202.3 — mana value comparison.

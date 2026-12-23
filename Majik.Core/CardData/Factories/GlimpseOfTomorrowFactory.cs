@@ -162,18 +162,17 @@ public static class GlimpseOfTomorrowFactory
 
         // "Reveal that many cards": exactly n. The non-Aura permanent cards among them enter, then the Auras; the rest
         // go to the bottom in a random order (Rule 608.2c).
-        var revealed = caster.Zones.Library.GetCards().Take(n).ToList();
+        // A token shuffled in is not a card (Rule 108.2b); it ceases to exist at the next check (Rule 704.5d).
+        var revealed = caster.Zones.Library.GetCards().Where(static card => card is not Permanent { IsToken: true }).Take(n).ToList();
         using var showing = RevealAndChoose.ShowLibraryCards(caster, revealed, CardName, reveals: true);
         var hits = revealed.Where(IndomitableCreativityFactory.IsNonlandPermanentCard).ToList();
         hits.AddRange(revealed.Where(static card => Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Land)));
         var nonHits = revealed.Where(card => !hits.Contains(card)).ToList();
-        foreach (var auras in new[] { false, true })
-        {
-            await Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
-                hits.Where(card => Majik.Core.Cards.CurrentTypes.HasSubtype(card, CardSubtype.Aura) == auras)
-                    .Select(c => new Majik.Core.Services.ZoneMove(c, ZoneType.Battlefield, caster)).ToList(), rc)
-                .ConfigureAwait(false);
-        }
+        var (auras, others) = (
+            hits.Where(static card => Majik.Core.Cards.CurrentTypes.HasSubtype(card, CardSubtype.Aura)).ToList(),
+            hits.Where(static card => !Majik.Core.Cards.CurrentTypes.HasSubtype(card, CardSubtype.Aura)).ToList());
+        await EnterTogetherAsync(others, caster, rc).ConfigureAwait(false);
+        await EnterTogetherAsync(auras, caster, rc).ConfigureAwait(false);
         LibraryBottom.PutInRandomOrder(caster, nonHits, showing);
 
         return new GlimpseOfTomorrowResolution(
@@ -181,6 +180,10 @@ public static class GlimpseOfTomorrowFactory
             RevealedHits: hits,
             RevealedNonHits: nonHits);
     }
+
+    private static ValueTask EnterTogetherAsync(IReadOnlyList<ICard> cards, Player caster, ResolutionContext rc) =>
+        Majik.Core.Services.ZoneService.PutOntoBattlefieldAsync(
+            cards.Select(c => new Majik.Core.Services.ZoneMove(c, ZoneType.Battlefield, caster)).ToList(), rc);
 
     /// <summary>
     /// Observation record describing one Glimpse of Tomorrow

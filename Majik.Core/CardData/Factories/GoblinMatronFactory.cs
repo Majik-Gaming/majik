@@ -109,11 +109,13 @@ public static class GoblinMatronFactory
         // SearchSpellFactory / MysticalTutorFactory; deterministic
         // first-match fallback when no agent is registered.
         // ----------------------------------------------------------------
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var etbEffect = new Effect(
             "Goblin Matron: tutor a Goblin card to hand",
             async ctx =>
             {
-                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
                     card => card.HasSubtype(CardSubtype.Goblin),
                     "Goblin card", CardName, "goblin-matron").ConfigureAwait(false);
             });

@@ -146,20 +146,21 @@ public static class RecruitmentOfficerFactory
             source: card,
             controller: owner,
             costs: new ICost[] { new ManaCostCost(ActivationCost) },
-            effects: BuildResolveEffect(owner));
+            effects: BuildResolveEffect(card));
 
         card.AddAbility(lookAbility);
 
         return card;
     }
 
-    public static IReadOnlyList<IEffect> BuildResolveEffect(Player owner) =>
+    /// <summary>The look, reveal and take of the activated ability, for <paramref name="source"/>'s controller.</summary>
+    public static IReadOnlyList<IEffect> BuildResolveEffect(ICard source) =>
     [
         new Effect(
             $"{CardName}: look at top 4, may reveal a creature with mana value 3 or less to hand",
             async ctx =>
             {
-                await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller ?? owner, PeekCount, IsEligible,
+                await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.You(source), PeekCount, IsEligible,
                     "creature card with mana value 3 or less", CardName).ConfigureAwait(false);
             }),
     ];

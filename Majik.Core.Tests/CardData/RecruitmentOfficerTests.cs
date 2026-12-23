@@ -20,10 +20,10 @@ namespace Majik.Core.Tests.CardData;
 ///   - NamedCardFactory dispatch.
 ///   - "Can block as if it had reach" via KeywordAbility("Reach") so
 ///     CombatAbilities.CanBlockFlying returns true.
-///   - {2}{W} activated ability shape (cost + effects attached).
-///   - Look-6 resolution: picks first eligible creature with mv ≤ 2,
+///   - {3}{W} activated ability shape (cost + effects attached).
+///   - Look-4 resolution: picks first eligible creature with mv ≤ 3,
 ///     puts the rest on the bottom.
-///   - Eligibility predicate: creature + mana value ≤ 2.
+///   - Eligibility predicate: creature + mana value ≤ 3.
 ///   - Empty / short library is a clean no-op.
 /// </summary>
 public class RecruitmentOfficerTests
@@ -78,15 +78,15 @@ public class RecruitmentOfficerTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void RecruitmentOfficer_HasActivatedAbility_AtTwoWhite()
+    public void RecruitmentOfficer_HasActivatedAbility_AtThreeAndWhite()
     {
         var c = RecruitmentOfficerFactory.Create(_alice);
 
         var activated = c.Abilities.OfType<ActivatedAbility>().ToList();
         activated.Should().HaveCount(1);
-        // The cost set should mention {2}{W}.
+        // The cost set should mention {3}{W}.
         var desc = string.Join(",", activated[0].Costs.Select(x => x.Description ?? ""));
-        desc.Should().Contain("2").And.Contain("W");
+        desc.Should().Contain("3").And.Contain("W");
     }
 
     // -----------------------------------------------------------------------
@@ -96,8 +96,9 @@ public class RecruitmentOfficerTests
     [Theory]
     [InlineData("{W}", true)]       // 1-mv creature
     [InlineData("{1}{W}", true)]    // 2-mv creature
-    [InlineData("{2}{W}", false)]   // 3-mv creature (over cap)
-    [InlineData("{W}{W}{W}", false)]
+    [InlineData("{2}{W}", true)]    // 3-mv creature
+    [InlineData("{3}{W}", false)]   // 4-mv creature (over cap)
+    [InlineData("{W}{W}{W}", true)]
     public void IsEligible_Creature_RespectsManaValueCap(string cost, bool expected)
     {
         var card = MakeCreature("Sample", cost);
@@ -132,7 +133,7 @@ public class RecruitmentOfficerTests
         };
         var elves = top[1];
 
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().HaveCount(1);
@@ -159,7 +160,7 @@ public class RecruitmentOfficerTests
             SeedLibrary(_alice, MakeNoncreature("Sol Ring", "{1}", CardType.Artifact)),
         };
 
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
@@ -175,7 +176,7 @@ public class RecruitmentOfficerTests
         var elves = SeedLibrary(_alice, MakeCreature("Llanowar Elves", "{G}"));
         var bolt = SeedLibrary(_alice, MakeNoncreature("Lightning Bolt", "{R}", CardType.Instant));
 
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().Contain(elves);
@@ -189,7 +190,7 @@ public class RecruitmentOfficerTests
     [Fact]
     public void Resolve_EmptyLibrary_NoOp()
     {
-        var effects = RecruitmentOfficerFactory.BuildResolveEffect(_alice);
+        var effects = RecruitmentOfficerFactory.BuildResolveEffect(RecruitmentOfficerFactory.Create(_alice));
         foreach (var e in effects) e.Execute();
 
         _alice.Zones.Hand.GetCards().Should().BeEmpty();

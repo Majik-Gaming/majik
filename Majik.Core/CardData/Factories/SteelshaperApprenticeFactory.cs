@@ -105,11 +105,13 @@ public static class SteelshaperApprenticeFactory
         // creature to its owner's hand }; effect = search library for an
         // Equipment card, put it in hand, then shuffle. NOT a mana ability
         // (CR 605.1 — produces no mana).
+        // A copy of this ability is held by another permanent (Rule 707.2).
+        Permanent abilitySource = card;
         var tutorEffect = new Effect(
             $"{CardName}: search library for an Equipment card -> hand, then shuffle",
             async ctx =>
             {
-                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
                     found => found.HasSubtype(CardSubtype.Equipment),
                     "Equipment card", CardName, Slug).ConfigureAwait(false);
             });

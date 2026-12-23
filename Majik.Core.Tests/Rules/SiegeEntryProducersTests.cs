@@ -135,8 +135,9 @@ public sealed class SiegeEntryProducersTests
         },
         ["Glimpse of Tomorrow"] = async game =>
         {
-            // One land is shuffled away: one nonland permanent card comes back, the Siege.
-            game.Place(game.Alice, "Plains");
+            // One token is shuffled away (and ceases to exist), so one card is revealed: the Siege.
+            Majik.Core.Tokens.TokenFactory.CreateOnBattlefield(new Majik.Core.Tokens.TokenFactory.TokenSpec(
+                "Beast", 3, 3, new[] { CardSubtype.Beast }, null, new[] { Majik.Core.ValueObjects.ManaColor.Green }), game.Alice, game.Services.Zones);
             game.Alice.Zones.Library.GetCards().ToList().ForEach(c => game.Alice.Zones.Library.RemoveCard(c));
             game.Place(game.Alice, Gobakhan, ZoneType.Library);
             var glimpse = new Sorcery("Glimpse of Tomorrow", "");
