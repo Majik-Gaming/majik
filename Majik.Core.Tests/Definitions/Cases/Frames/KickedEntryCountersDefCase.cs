@@ -6,9 +6,8 @@ internal sealed class KickedEntryCountersDefCase : FrameCase<KickedEntryCounters
 {
     protected override KickedEntryCountersDef Make() => new(2, "Trample", "Cast Fixture");
 
-    protected override Shown<BuiltAbility> Built(KickedEntryCountersDef frame) => frame.GrantedKeyword is null
-        ? Shown<BuiltAbility>.Nothing("the entry effect is a replacement")
-        : Shown<BuiltAbility>.Of(BuiltAbility.Of<FrameBuildContext.StaticAbility>());
+    protected override Shown<BuiltAbility> Built(KickedEntryCountersDef frame) =>
+        Shown<BuiltAbility>.Nothing("the entry effect is a replacement");
 
     protected override Shown<CopySighting> OnACopy(KickedEntryCountersDef frame) =>
         Shown<CopySighting>.Nothing("a copy was not kicked, so it shows no counters and no keyword (CR 707.2)");

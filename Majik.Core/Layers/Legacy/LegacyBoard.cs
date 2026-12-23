@@ -144,7 +144,7 @@ internal static class LegacyBoard
         if (move.Card is not Permanent permanent || move.ToZone != ZoneType.Battlefield) return null;
         var game = Services.EntryCounters.EnteringController(move, permanent)?.Game;
         if (game is null) return null;
-        if (move.RiotHasteOnEntry && (reads & CharacteristicSet.Abilities) != 0)
+        if (move.KeywordsOnEntry.Count != 0 && (reads & CharacteristicSet.Abilities) != 0)
             return Capture(game, move, replacements).Compute()[permanent.Ref];
         // Most ordinary entries have no continuous effect writing the requested fields.
         // If one can write them, run the full pass, including every selector dependency.
@@ -457,9 +457,10 @@ internal static class LegacyBoard
                         copy.Timestamp, [source], ExpiresAt.Never), copy);
             }
 
-        if (entry is { RiotHasteOnEntry: true, Card: Permanent entrant } && byRef.ContainsKey(entrant.Ref))
-            created.Add(new ActiveEffect(RiotReplacement.Haste, entrant.Ref, default,
-                TimestampAuthority.ProspectiveEntry, [entrant.Ref], ExpiresAt.Never));
+        if (entry is { KeywordsOnEntry: { Count: > 0 } given, Card: Permanent entrant } && byRef.ContainsKey(entrant.Ref))
+            foreach (var keyword in given)
+                created.Add(new ActiveEffect(EntryKeywords.Grant(keyword), entrant.Ref, default,
+                    TimestampAuthority.ProspectiveEntry, [entrant.Ref], ExpiresAt.Never));
 
         var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
             readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones));
