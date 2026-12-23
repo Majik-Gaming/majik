@@ -65,6 +65,10 @@ public sealed class TestGame : IDisposable
     {
         if ((dave is not null && carol is null) || (erin is not null && dave is null))
             throw new ArgumentException("Seats are filled in order: carol, then dave, then erin.");
+        // The extra players take no turn of their own in a game written for two, so they need no deck.
+        var floor = SeatFloor.Value;
+        if (floor > 2) carol ??= new TestSeat();
+        if (floor > 3) dave ??= new TestSeat();
         var seats = new List<SeatSetup> { Seat("Alice", alice), Seat("Bob", bob) };
         if (carol is not null) seats.Add(Seat("Carol", carol));
         if (dave is not null) seats.Add(Seat("Dave", dave));
@@ -92,6 +96,25 @@ public sealed class TestGame : IDisposable
 
         _driver = Game.Drive(_agents, new GameRandom(seed));
         _scope = _driver.Open();
+    }
+
+    private static readonly AsyncLocal<int> SeatFloor = new();
+
+    /// <summary>Every game this test opens until the result is disposed has at least <paramref name="seats"/>
+    /// players, two to four, so a game written for two is also played at a larger table (CR 800.1, 806). It is
+    /// this async flow's alone.</summary>
+    public static IDisposable AtLeastSeats(int seats)
+    {
+        ArgumentOutOfRangeException.ThrowIfLessThan(seats, 2);
+        ArgumentOutOfRangeException.ThrowIfGreaterThan(seats, 4);
+        var before = SeatFloor.Value;
+        SeatFloor.Value = seats;
+        return new Restored(before);
+    }
+
+    private sealed class Restored(int before) : IDisposable
+    {
+        public void Dispose() => SeatFloor.Value = before;
     }
 
     private static SeatSetup Seat(string name, TestSeat? seat)

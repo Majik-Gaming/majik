@@ -104,6 +104,7 @@ exceptions	Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv	1	manual	MAJIK_U
 covering-tests	tools/covering-tests.tsv	4	manual	-	-	-	-	-	2	permanent
 covering-tests	tools/covering-tests/*.tsv	4	manual	-	-	-	-	-	2	permanent
 mutants	Majik.Core.Api.Tests/Families/mutant-counts.tsv	1	-	MAJIK_UPDATE_MUTANT_COUNTS	Majik.Core.Api.Tests	FamilyMutantCountTests.TheTable_IsAFloor_AndNoFamilyPlaysFewerMutantsThanItDid	FamilyMutantCountTests	-	2	permanent
+replaced-factory-cards	Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt	0	-	-	Majik.Core.Api.Tests	-	ReplacedFactoryCardsAtEverySeatInAGameTests	-	2	permanent
 wholecards	Majik.Core.Api.Tests/WholeCards/whole-card-no-line-game.tsv	1	-	-	-	-	-	-	2	permanent
 wholecards	Majik.Core.Api.Tests/WholeCards/whole-card-per-card-tables.tsv	1	-	-	-	-	-	-	2	permanent
 wholecardlist	Majik.Core.Api.Tests/WholeCards/whole-card-not-played.tsv	1	-	MAJIK_UPDATE_WHOLE_CARD_LIST	Majik.Core.Api.Tests	WholeCardGuardTests.EveryPlayableCardIsPlayedWholeOrListed	WholeCardGuardTests	-	2	permanent
