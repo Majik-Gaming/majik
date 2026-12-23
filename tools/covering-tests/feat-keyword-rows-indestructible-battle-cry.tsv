@@ -1,3 +1,1 @@
-Majik.Core/CardText/Families/CombatKeywordFamily.cs	Majik.Core.Tests	class	CardText.Families.CombatKeywordListReaderTests	-	Battle cry and the indestructible and hexproof lists: reader near misses
-Majik.Core/CardText/Families/CombatKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.BattleCryAndListKeywordInAGameTests	35	The cards the lines made playable, at two and four seats
 Majik.Core/Abilities/BattleCry.cs	Majik.Core.Api.Tests	class	Families.BattleCryAndListKeywordInAGameTests	35	Battle cry adversarial games
