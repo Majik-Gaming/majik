@@ -96,11 +96,10 @@ public class MatchEndpointsBotTests : IClassFixture<TestMongoFixture>
                 .Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (repo.GetByName(card) != null) continue;
-                // Type-line is opaque to RealDeckLoader's lookup path: it
-                // only checks GetByName presence. A placeholder keeps the
-                // fake repo from synthesizing wrong gameplay shape; real
-                // card data lives in cards.db for production.
-                repo.Add(card, "Card");
+                // RealDeckLoader only checks GetByName presence. A stand-in row
+                // gives no type line, so a card with a definition is built
+                // from its definition; real card data lives in cards.db.
+                repo.Add(card, "");
             }
         }
         return repo;
