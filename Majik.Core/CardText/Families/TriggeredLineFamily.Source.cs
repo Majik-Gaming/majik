@@ -33,7 +33,7 @@ public sealed partial class TriggeredLineFamily : IAbilitySourceWriter
                         or EffectDef.DealDamage { Dealer: not null }
                         or EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target }
                         or EffectDef.GainLife { Amount: QuantityDef.TriggeringCreatureToughness }
-                    || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || IsProved(frame);
+                    || frame.If is not null && frame.Effect is EffectDef.CreateCreatureTokens) || ProvedBefore(frame);
             return canWrite && FrameOf(Render(frame), Host(SelfOfFrame(frame))) == frame;
         }
         catch (Exception e) when (e is InvalidOperationException or ArgumentOutOfRangeException)

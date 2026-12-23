@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vinelasher Kudzu	hash	e9830f6bb5213ecb	
+Vinelasher Kudzu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Plant 1/1
+Vinelasher Kudzu	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ put a +1/+1 counter on ~.)	Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.

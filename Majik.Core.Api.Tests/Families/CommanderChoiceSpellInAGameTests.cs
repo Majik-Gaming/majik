@@ -268,7 +268,7 @@ public sealed class CommanderChoiceSpellInAGameTests
     public async Task AFaceDownPermanentGivesItsFaceDownValues()
     {
         using var game = Game();
-        ManifestedCreature? manifested;
+        Permanent? manifested;
         game.Place(game.Bob, "Shivan Dragon", ZoneType.Library);
         using (game.Game.EnterScope()) manifested = ManifestEffect.Resolve(game.Bob, game.Services.Zones);
         var faceDown = (Permanent)manifested!;

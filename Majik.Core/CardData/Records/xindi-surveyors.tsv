@@ -1,0 +1,4 @@
+card	line	proved by	text
+Xindi Surveyors	hash	09e4914ceccae983	
+Xindi Surveyors	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Xindi Scientist 3/2
+Xindi Surveyors	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ put a +1/+1 counter on ~.)	Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.

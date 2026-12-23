@@ -26,7 +26,7 @@ public class FaceDownLeavesBattlefieldTests
 
     public FaceDownLeavesBattlefieldTests() => _zones = _game.Services.Zones;
 
-    private (ManifestedCreature Wrapper, Card Card) Manifest()
+    private (Permanent Wrapper, Card Card) Manifest()
     {
         var land = new Land("Forest");
         land.SetOwner(_alice);

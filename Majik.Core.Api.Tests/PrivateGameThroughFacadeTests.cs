@@ -426,11 +426,11 @@ public sealed class PrivateGameThroughFacadeTests
             () => new ActivateLoyaltyAbilityCommand(grist.InstanceId, grist.Abilities.OfType<LoyaltyAbility>().First().Id)), maxTurns: 2));
         table.Problems.Should().BeEmpty();
         table.Prompts.Should().Contain(p => p.LibraryView != null);
-        var faceDown = table.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        var faceDown = table.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
         var alias = facade.GetStateFor(table.Bob.Id)!.Players.Single(p => p.Id == viewer)
             .Battlefield.Cards.Single(c => c.IsFaceDown);
         alias.InstanceId.Should().Be(faceDown.FaceDownId!.Value);
-        alias.InstanceId.Should().NotBe(faceDown.UnderlyingCard.InstanceId);
+        alias.InstanceId.Should().NotBe(SeatCardView.RepresentedCard(faceDown).InstanceId);
         wire.Add(alias.InstanceId);
         var result = await facade.FullGameTask!;
         play.Add($"{result.TurnsPlayed}/{result.StartingPlayer?.Name}/{result.Winner?.Name}");

@@ -119,9 +119,9 @@ public class HauntwoodsShriekerFactoryTests
             "manifested wrapper joins the battlefield as a face-down 2/2");
 
         var wrapper = _alice.Zones.Battlefield.GetCards()
-            .OfType<ManifestedCreature>().Single();
+            .OfType<Permanent>().Single(p => p.IsFaceDown);
         wrapper.IsFaceDown.Should().BeTrue();
-        wrapper.UnderlyingCard.Should().BeSameAs(topCard);
+        SeatCardView.RepresentedCard(wrapper).Should().BeSameAs(topCard);
     }
 
     [Fact]
@@ -133,21 +133,16 @@ public class HauntwoodsShriekerFactoryTests
 
         var underlying = new Creature("Hidden Bear", "{1}{G}", 2, 2);
         underlying.SetOwner(_alice);
-        var wrapper = new ManifestedCreature(underlying);
-        wrapper.SetOwner(_alice);
-        wrapper.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(wrapper);
-        wrapper.SetZone(ZoneType.Battlefield);
+        _alice.Zones.Library.AddCard(underlying);
+        var faceDown = Majik.Core.Effects.ManifestEffect.ManifestCard(_alice, underlying, zones: null);
+        faceDown.Should().BeSameAs(underlying);
+        underlying.IsFaceDown.Should().BeTrue();
 
         var reveal = shrieker.Abilities.OfType<ActivatedAbility>().Single();
-        reveal.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { wrapper } });
+        reveal.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { faceDown } });
         foreach (var e in reveal.Effects) e.Execute();
 
-        // The wrapper has been swapped out for the underlying creature.
-        _alice.Zones.Battlefield.GetCards().Should().Contain(underlying,
-            "the creature card is turned face up onto the battlefield");
-        _alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>()
-            .Should().BeEmpty("the face-down wrapper is removed when turned face up");
+        _alice.Zones.Battlefield.GetCards().Should().Contain(underlying, "the same permanent, turned face up");
         underlying.IsFaceDown.Should().BeFalse();
     }
 
@@ -170,7 +165,7 @@ public class HauntwoodsShriekerFactoryTests
         reveal.SetChosenTargets(new IReadOnlyList<object>[] { new object[] { wrapper } });
         foreach (var e in reveal.Effects) e.Execute();
 
-        _alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>()
+        _alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown)
             .Should().ContainSingle("a non-creature face-down stays face-down (CR 708.6)");
         wrapper.IsFaceDown.Should().BeTrue();
     }

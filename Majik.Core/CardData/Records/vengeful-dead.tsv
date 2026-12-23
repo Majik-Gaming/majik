@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vengeful Dead	hash	9888703d2799b172	
+Vengeful Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie 3/2
+Vengeful Dead	1	family:triggered(watched-event;Whenever ~ or another Zombie dies^ each opponent loses 1 life.)	Whenever this creature or another Zombie dies, each opponent loses 1 life.

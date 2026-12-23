@@ -405,11 +405,22 @@ public static class StateSnapshotter
         var face = shape?.Printed.FirstOrDefault();
         // Rule 708.6. This authorized inspection reads the underlying print of a legacy card.
         var types = face?.Types.AsEnumerable() ?? card.TypesForPrintInspection;
+        // CR 208.2. A "*" is no number on the print: the card's own size, never the face-down 2/2.
+        var printedSize = card.PowerAndToughnessForPrintInspection ?? card.PrintedPowerToughness;
+        var printed = face?.ToCharacteristics();
+        var colors = (printed?.Colors.AsEnumerable() ?? CardColors.PrintedColors(card)).ToHashSet();
         return new CardSnapshotDto(card.InstanceId, face?.Name ?? card.PrintedName, face?.ManaCost ?? card.ManaCostForPrintInspection,
             types.Select(t => t.ToString()).ToArray(),
-            face?.Power ?? card.PrintedPowerToughness?.Power, face?.Toughness ?? card.PrintedPowerToughness?.Toughness,
+            face?.Power ?? printedSize?.Power, face?.Toughness ?? printedSize?.Toughness,
             false, false, [], PrintedFaces: shape is null ? null : Print(shape.Definition),
-            FaceStatus: shape is null ? null : new FaceStatusDto(shape.Names, shape.Ordinals.ToArray(), new("Physical")));
+            FaceStatus: shape is null ? null : new FaceStatusDto(shape.Names, shape.Ordinals.ToArray(), new("Physical")),
+            Colors: ColorOrder.Where(colors.Contains).Select(c => c.ToString()).ToArray(),
+            Supertypes: (printed?.Supertypes.AsEnumerable() ?? card.SupertypesForPrintInspection).Select(t => t.ToString()).ToArray(),
+            Subtypes: (printed?.Subtypes.AsEnumerable() ?? card.SubtypesForPrintInspection).Select(SubtypeNames.Printed).ToArray(),
+            ManaValue: card.ManaValueForPrintInspection)
+        {
+            OwnerId = card.Owner?.Id,
+        };
     }
 
     private static IReadOnlyList<PrintedFaceDto> Print(CardDefinition definition) =>

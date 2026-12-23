@@ -27,7 +27,7 @@ internal static class CopyFields
         [typeof(Battle)] = (g, z) => g.Place(g.Alice, new Battle("Battle specimen", "{2}{R}", 5), z),
         [typeof(ManifestedCreature)] = (g, _) =>
         {
-            g.Place(g.Alice, "Grizzly Bears", ZoneType.Library);
+            g.Place(g.Alice, "Mountain", ZoneType.Library);
             return CloakEffect.Cloak(g.Alice, g.Services.Zones)!;
         },
     };

@@ -124,13 +124,6 @@ internal sealed class BoundDuration(
         return true;
     }
 
-    // CR 708.8 — the manifested wrapper and the face-up card represent the
-    // same object. Use the game lookup when the wrapper is no longer in play.
-    private static Card? OnBattlefield(TrackedObject? tracked) => tracked?.Current switch
-    {
-        { Zone: ZoneType.Battlefield } card => card,
-        ManifestedCreature wrapper => wrapper.Controller?.Game?.TryGet(tracked.Ref) is { Zone: ZoneType.Battlefield } card
-            ? card : null,
-        _ => null,
-    };
+    private static Card? OnBattlefield(TrackedObject? tracked) =>
+        tracked?.Current is { Zone: ZoneType.Battlefield } card ? card : null;
 }

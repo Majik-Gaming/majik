@@ -3,6 +3,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -90,7 +91,6 @@ public static class TheStoneBrainFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var brain = (Artifact)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = brain;
         brain.SetOwner(owner);
         brain.SetController(owner);
 
@@ -104,13 +104,11 @@ public static class TheStoneBrainFactory
             $"{CardName}: choose a card name; exile up to {ExileCap} with that name from target opponent's graveyard, hand and library",
             async rc =>
             {
-                var controller = rc.You(abilitySource);
-                await ExileSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
                 if (rc.ChosenTargets.Count == 0 || rc.ChosenTargets[0].Count == 0
                     || rc.ChosenTargets[0][0] is not Player targetOpponent) return;
-                var chosenName = await CardNameChoice.AskAsync(rc, controller, nonlandOnly: false, CardName).ConfigureAwait(false);
+                var chosenName = await CardNameChoice.AskAsync(rc, rc.Controller, nonlandOnly: false, CardName).ConfigureAwait(false);
                 if (string.IsNullOrEmpty(chosenName)) return;
-                SearchAndExile(targetOpponent, chosenName);
+                await SearchAndExileAsync(rc, targetOpponent, chosenName).ConfigureAwait(false);
             });
 
         var ability = new ActivatedAbility(
@@ -120,6 +118,7 @@ public static class TheStoneBrainFactory
             {
                 new ManaCostCost(ActivationManaCost),
                 AdditionalCost.Tap(brain),
+                new ExileSelfCost(brain),
             },
             effects: new IEffect[] { effect },
             targetRequests: new[] { TargetRequest.For(TargetSpec.Opponent(), BotIntent.HandHate) },
@@ -129,17 +128,31 @@ public static class TheStoneBrainFactory
         return brain;
     }
 
-    /// <summary>Exile up to <see cref="ExileCap"/> cards named
-    /// <paramref name="chosenName"/> from <paramref name="targetOpponent"/>'s
-    /// graveyard, hand and library; they shuffle, then draw one for each card
-    /// exiled from their hand.</summary>
-    internal static void SearchAndExile(Player targetOpponent, string chosenName)
+    /// <summary>Exile up to <see cref="ExileCap"/> cards named <paramref name="chosenName"/> from
+    /// <paramref name="targetOpponent"/>'s graveyard, hand and library, chosen by the ability's controller;
+    /// that player shuffles, then draws one for each card exiled from their hand.</summary>
+    private static async ValueTask SearchAndExileAsync(ResolutionContext rc, Player targetOpponent, string chosenName)
     {
-        var sweep = new List<ICard>();
-        AddMatches(sweep, targetOpponent.Zones.Graveyard.GetCards(), chosenName);
-        AddMatches(sweep, targetOpponent.Zones.Hand.GetCards(), chosenName);
-        AddMatches(sweep, targetOpponent.Zones.Library.GetCards(), chosenName);
-        var toExile = sweep.Take(ExileCap).ToList();
+        var found = new List<ICard>();
+        AddMatches(found, targetOpponent.Zones.Graveyard.GetCards(), chosenName);
+        AddMatches(found, targetOpponent.Zones.Hand.GetCards(), chosenName);
+        AddMatches(found, targetOpponent.Zones.Library.GetCards(), chosenName);
+
+        var controller = rc.Controller;
+        var toExile = new List<ICard>();
+        while (toExile.Count < ExileCap && found.Count > 0)
+        {
+            // "Up to four": each is a "may", and declining ends the choosing.
+            var pick = rc.Decisions.IsSeated(controller)
+                ? await rc.Decisions.MayFromPileAsync(
+                    controller, found, $"{chosenName} to exile ({toExile.Count + 1} of up to {ExileCap})",
+                    BotIntent.Removal, rc.Ct).ConfigureAwait(false)
+                : found[0];
+            if (pick is null) break;
+            found.Remove(pick);
+            toExile.Add(pick);
+        }
+
         var fromHand = toExile.Where(card => card.Zone == ZoneType.Hand).ToArray();
         Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(toExile, ZoneType.Exile);
         var handExiled = fromHand.Count(card => card.Zone == ZoneType.Exile);
@@ -151,16 +164,5 @@ public static class TheStoneBrainFactory
     {
         sweep.AddRange(source.Where(
             c => CardNames.Has(c, name)));
-    }
-
-    /// <summary>
-    /// Exile The Stone Brain itself (cost portion). Battlefield → owner's
-    /// exile. Idempotent — same posture as Renegade Map's SacrificeSelf.
-    /// </summary>
-    private static async ValueTask ExileSelfAsync(Permanent brain, Player owner, ResolutionContext rc)
-    {
-        if (brain.Zone != ZoneType.Battlefield) return;
-        var holder = rc.You(brain);
-        await Fx.MoveToExileAsync(brain, rc).ConfigureAwait(false);
     }
 }

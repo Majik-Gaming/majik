@@ -32,10 +32,12 @@ public class FaceDownLeavesBattlefieldPayloadTests
         CardMovedEvent? moved = null;
         bus.Subscribe<CardMovedEvent>(e => moved = e);
 
+        var alias = wrapper.FaceDownId!.Value;
+
         zones.MoveCard(wrapper, ZoneType.Battlefield, ZoneType.Graveyard, _alice);
 
         var payload = EventPayloadBuilder.Build(moved!, _bob);
-        payload.GetProperty("cardId").GetGuid().Should().Be(wrapper.InstanceId, "the id clients know on the battlefield");
+        payload.GetProperty("cardId").GetGuid().Should().Be(alias, "the id Bob knows on the battlefield");
         payload.GetProperty("revealedCardId").GetGuid().Should().Be(bear.InstanceId, "the card now in the graveyard");
         payload.GetProperty("cardName").GetString().Should().Be("Grizzly Bears");
         payload.TryGetProperty("isFaceDown", out _).Should().BeFalse();

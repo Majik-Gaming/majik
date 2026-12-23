@@ -208,15 +208,8 @@ public static class Fx
     {
         public Fighter(Permanent card) : this(card, card.Ref) { }
 
-        public Permanent? Current
-        {
-            get
-            {
-                // CR 708.8. Turning a manifested creature face up keeps its identity.
-                var current = Card is ManifestedCreature { IsFaceDown: false, UnderlyingCard: Permanent revealed } ? revealed : Card;
-                return TrackedObject.StillNames(current, Object) && CurrentTypes.IsCreatureOnBattlefield(current) ? current : null;
-            }
-        }
+        public Permanent? Current =>
+            TrackedObject.StillNames(Card, Object) && CurrentTypes.IsCreatureOnBattlefield(Card) ? Card : null;
     }
 
     internal readonly record struct FightPair(Fighter First, Fighter Second);

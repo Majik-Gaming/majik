@@ -61,6 +61,7 @@ Majik.Core.Tests/Targeting/animated-permanent-targeting.tsv merge=majik-rows
 Majik.Core.Tests/CardData/SpellTemplates/one-player-walks.tsv merge=majik-rows
 Majik.Bot.Tests/Invariants/invariant-allow-list.tsv merge=majik-rows
 Majik.Bot.Tests/FullGameGate/nochange-allow-list.tsv merge=majik-rows
+Majik.Core.Api.Tests/DoneRecords/HandBuiltLines.txt         merge=majik-rows
 Majik.Core.Api.Tests/Families/mutant-counts.tsv           merge=majik-rows
 # #5893 — written by generate-definitions; a conflict is regenerated, never merged by hand.
 Majik.Core/CardData/Defined/Generated/*.cs                   linguist-generated=true text eol=lf

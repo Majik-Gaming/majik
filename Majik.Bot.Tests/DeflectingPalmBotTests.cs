@@ -25,12 +25,13 @@ public sealed class DeflectingPalmBotTests : IDisposable
         var alice = _game.Alice;
         _game.Services.Replacements.RegisterSuppressor(new DamageRecursionGuard());
         var dealt = _game.Record<Majik.Core.Domain.DomainEvents.DamageDealtEvent>();
+        // The Forge is there as Palm resolves, so it can be the chosen source (CR 609.7).
+        _game.Place(alice, "Battlefield Forge");
         var palm = _game.Place(alice, "Deflecting Palm", ZoneType.Hand);
         _game.AddMana(alice, "RW");
         (await _game.CastAsync(alice, palm)).Should().BeTrue();
         await _game.ResolveAsync();
         _game.Services.Replacements.Registered<DamageIntent>().Should().ContainSingle();
-        _game.Place(alice, "Battlefield Forge");
         _game.Place(alice, "Lightning Bolt", ZoneType.Hand);
         _game.SetAgent(alice, BotSeat.Create(alice, BotSeat.ConfigFor("Default", seed: 1, "heuristic")));
 

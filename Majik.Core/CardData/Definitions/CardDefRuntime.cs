@@ -1720,6 +1720,12 @@ public static class CardDefRuntime
             token, def.Count, def.Tapped, def.Investigate, def.PlusOneCounters, host, targetRequestIndex);
     }
 
+    // A destination the search verb does not implement would silently be the hand.
+    private static string ImplementedSearchDestination(string destination, ICard card) =>
+        destination is "hand" or "battlefield" or "battlefield_tapped"
+            ? destination
+            : throw new NotSupportedException($"{card.Name}: search_library destination '{destination}' is not implemented.");
+
     private static IEffect BuildSearchLibraryEffect(
         SearchLibraryEffectDef def, ICard card, Player controller)
     {
@@ -1735,7 +1741,7 @@ public static class CardDefRuntime
         var requireBasic = def.BasicLand;
         var includeBasicLands = def.IncludeBasicLands;
         var cardType = ParseOptionalType(def.CardType);
-        var destination = def.Destination;
+        var destination = ImplementedSearchDestination(def.Destination, card);
         var shuffle = def.Shuffle;
 
         // Human-readable label for the agent prompt + a stable shuffle reason.
@@ -2130,7 +2136,7 @@ public static class CardDefRuntime
         var riderSubtypes = rider?.Subtypes.Select(ParseSubtype).ToArray() ?? System.Array.Empty<CardSubtype>();
         var riderBasic = rider?.BasicLand ?? false;
         var riderCardType = ParseOptionalType(rider?.CardType);
-        var riderDestination = rider?.Destination ?? "hand";
+        var riderDestination = rider is null ? "hand" : ImplementedSearchDestination(rider.Destination, card);
         var riderShuffle = rider?.Shuffle ?? true;
         var riderLabel = rider is null
             ? string.Empty

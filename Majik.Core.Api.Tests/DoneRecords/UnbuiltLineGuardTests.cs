@@ -75,6 +75,15 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         ["Lavaclaw Reaches: It's"] = "\"It's still a land\": the animation keeps the land type (CR 613.1d)",
     };
 
+    /// <summary>Shrink-only (HandBuiltLines.txt): the lines built in code whose only proof is the card's own game,
+    /// which nothing compares part by part. No line joins it: <see cref="TheHandBuiltLines_OnlyShrink"/>.</summary>
+    private static readonly Lazy<IReadOnlyList<string>> HandBuiltLines = new(() =>
+    {
+        using var stream = typeof(UnbuiltLineGuardTests).Assembly.GetManifestResourceStream("HandBuiltLines.txt")!;
+        using var reader = new StreamReader(stream);
+        return reader.ReadToEnd().Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+    });
+
     // "Name: line 2: word" is of "Name: line 2".
     private static string LineOf(string entry) => entry.Split(": ") is [var name, var line, _, ..] ? $"{name}: {line}" : entry;
 
@@ -188,8 +197,26 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         if (haveActivated < activated) missing.Add($"{haveActivated} activated abilities, prints {activated}");
         if (haveTriggered < triggered) missing.Add($"{haveTriggered} triggered abilities, prints {triggered}");
         if (mana > 0 && !abilities.OfType<IManaAbility>().Any()) missing.Add("no mana ability");
+        // The other way: an ability no printed line explains is one the card does not have.
+        // Counted generously: one line can print two cycling abilities, and exert is offered as an activation.
+        var explainsActivated = activated + lines.Sum(l => Math.Max(0, Cycling().Count(l) - 1)) + lines.Count(l => l.Contains("exert", StringComparison.OrdinalIgnoreCase));
+        var explainsTriggered = lines.Sum(l => TriggerWords().Count(l))
+            + lines.Sum(l => SagaChapter().Match(l) is { Success: true } chapter ? chapter.Groups[1].Value.Split(", ").Length : 0);
+        if (haveActivated > explainsActivated) missing.Add($"{haveActivated} activated abilities, prints only {explainsActivated}");
+        if (haveTriggered > explainsTriggered) missing.Add($"{haveTriggered} triggered abilities, prints only {explainsTriggered}");
         return missing;
     }
+
+    // A chapter symbol is a triggered ability for each number on it (CR 714.2b).
+    [GeneratedRegex(@"^([IVX]+(?:, [IVX]+)*) —")]
+    private static partial Regex SagaChapter();
+
+    [GeneratedRegex(@"cycling\b")]
+    private static partial Regex Cycling();
+
+    // Every word that can print a triggered ability: the trigger words (CR 603.1) and the keywords that are triggers.
+    [GeneratedRegex(@"\b(?:when|whenever|at the|annihilator|backup|battle cry|bushido|cascade|dethrone|evoke|evolve|exalted|extort|fabricate|flanking|for mirrodin|gift|hideaway|job select|living weapon|melee|mentor|myriad|offspring|persist|prowess|rampage|renown|soulshift|storm|training|undying|ward|afflict|dies or attacks|enters or dies)\b|\b(?:enters|dies) or (?:attacks|dies)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex TriggerWords();
 
     [GeneratedRegex(@"\{[^}]*\}|[+\-−]?\d+|[A-Za-z][A-Za-z'’-]*")]
     private static partial Regex Word();
@@ -227,7 +254,9 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     /// in the game.</summary>
     /// <param name="writtenInCode">The card has a factory or a definition of its own: a line the card
     /// has without its text is built there, and is left to the other checks. Any other line is read, and read whole.</param>
-    internal static List<string> Unread(CardEntity row, BuiltFingerprint.Types types, bool writtenInCode = false)
+    /// <param name="inCode">Gets the numbers of the lines the card has without their text.</param>
+    internal static List<string> Unread(CardEntity row, BuiltFingerprint.Types types, bool writtenInCode = false,
+        ICollection<int>? inCode = null)
     {
         var unread = new List<string>();
         var builtInCode = new List<(int From, int To)>();
@@ -262,7 +291,10 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         {
             to = oracle.IndexOf('\n', from) is >= 0 and var end ? end : oracle.Length;
             var line = (from, to);
-            if (Builds(oracle[..from] + oracle[to..])) builtInCode.Add(line);
+            if (!Builds(oracle[..from] + oracle[to..])) continue;
+            builtInCode.Add(line);
+            var number = rules[..from].Split('\n').Count(text => text.Trim().Length > 0) + 1;
+            if (rules[from..to].Trim().Length > 0) inCode?.Add(number);
         }
         void Change(string what, int index, int length, string other)
         {
@@ -330,6 +362,9 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var fromCode = new List<CardEntity>();
         var toPlay = new List<(CardEntity Row, string Line)>();
         var comparisons = ConstructedLineComparison.Discover();
+        // The lines of a factory's or hand-written definition's card that only the card's own games prove.
+        var ownGame = new Dictionary<string, int[]>(StringComparer.Ordinal);
+        var handDefined = new HashSet<string>(StringComparer.Ordinal);
         var report = new ConstructedLineReport();
         NamedDeckBuild.Visit(playable, (row, canonical, built, seat) =>
         {
@@ -350,6 +385,13 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
                 // A line its record proves by a real-game test of this card is played there. A line another comparison of
                 // the catalog guard matches to what the card installs is compared there, part by part.
                 var record = CardRecords.All.GetValueOrDefault(canonical.Name);
+                if (row.CanonicalRow is null && record is not null)
+                {
+                    ownGame[row.Name] = record.Lines.Where(line => line.Line > 0 && line.ProvedBy.Count > 0
+                        && !line.ProvedBy.Any(p => p.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)))
+                        .Select(line => line.Line).ToArray();
+                    if (route == "hand-authored definition") handDefined.Add(row.Name);
+                }
                 var lines = PrintedLines.Of(canonical).Where(line => line.Number > 0
                     && record?.Lines.FirstOrDefault(r => r.Line == line.Number) is { } proof
                     && proof.ProvedBy.All(p => p.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal))).ToList();
@@ -373,13 +415,15 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var unread = new List<string>();
         // The builds of one card are independent of any other card's, and the order of the findings is fixed after.
         var found = new System.Collections.Concurrent.ConcurrentBag<string>();
+        var builtInCode = new System.Collections.Concurrent.ConcurrentDictionary<string, HashSet<int>>(StringComparer.Ordinal);
         Parallel.ForEach(fromText.Select(row => (Row: row, InCode: false)).Concat(fromCode.Select(row => (Row: row, InCode: true))), new ParallelOptions { MaxDegreeOfParallelism = Math.Min(4, Environment.ProcessorCount) },
             () => new BuiltFingerprint.Types(),
             (card, _, types) =>
             {
                 OutsideAnyTest.Run(() =>
                 {
-                    foreach (var word in Unread(card.Row, types, card.InCode)) found.Add($"{card.Row.Name}: {word}");
+                    var inCode = card.InCode ? builtInCode.GetOrAdd(card.Row.Name, _ => []) : null;
+                    foreach (var word in Unread(card.Row, types, card.InCode, inCode)) found.Add($"{card.Row.Name}: {word}");
                 });
                 return types;
             },
@@ -393,6 +437,15 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var stale = WithoutAnAbility.Keys.Except(uncounted).Concat(ReadAnotherWay.Keys.Except(unread))
             .Concat(PartlyInCode.Keys.Except(unread.Select(LineOf))).ToList();
         problems.AddRange(stale.Select(entry => $"{entry}: listed, and no longer needed"));
+        var notByPart = ownGame.SelectMany(card => card.Value
+                .Where(line => handDefined.Contains(card.Key) || (builtInCode.TryGetValue(card.Key, out var inCode) && inCode.Contains(line)))
+                .Select(line => $"{card.Key}: line {line}"))
+            .Order(StringComparer.Ordinal).ToList();
+        problems.AddRange(notByPart.Except(HandBuiltLines.Value).Select(entry =>
+            $"{entry}: built in code and proved only by the card's own game, which may not assert every part: "
+            + "build the line from its text or a generated definition, or prove it by a family"));
+        problems.AddRange(HandBuiltLines.Value.Except(notByPart).Select(entry => $"{entry}: listed, and no longer needed"));
+        output.WriteLine($"lines built in code with only their own game: {notByPart.Count}");
         output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, from code {fromCode.Count}, lines shown by shape {toPlay.Count}");
         playable.Count.Should().BeGreaterThan(4000, "the check covers every playable card");
         fromText.Count.Should().BeGreaterThan(1000);
@@ -500,6 +553,21 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         return seen;
     }
 
+    /// <summary>The list is compared with main's, so a new card cannot join it by adding its row.</summary>
+    [Fact]
+    public void TheHandBuiltLines_OnlyShrink() =>
+        Ratchet.Rises("hand-built-lines", tree => HandBuiltRows(tree.Read(HandBuiltPath) ?? Ratchet.Working.Read(HandBuiltPath)))
+            .Should().BeEmpty("a line main does not list is a new one: build it from its text or a generated definition, or prove it by a family");
+
+    [Fact]
+    public void TheHandBuiltLines_FailOnANewCard() =>
+        Ratchet.Compare("hand-built-lines", HandBuiltRows("Old Card: line 1\nNew Card: line 2\n"), HandBuiltRows("Old Card: line 1\nGone Card: line 1\n"), [])
+            .Should().ContainSingle().Which.Should().Contain("New Card: line 2");
+
+    private const string HandBuiltPath = "Majik.Core.Api.Tests/DoneRecords/HandBuiltLines.txt";
+
+    private static IReadOnlyDictionary<string, int> HandBuiltRows(string? text) => Ratchet.Rows(text).ToDictionary(row => row[0], _ => 1);
+
     // ---- The guard proves itself on mutants ----
 
     private static readonly CardEntity Wurm = EmbeddedCardRepository.Shared.GetByName("Craw Wurm")!;
@@ -531,6 +599,28 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     {
         var naya = EmbeddedCardRepository.Shared.GetByName("Naya Battlemage")!;
         ProblemsOfText(naya, naya.OracleText!).Should().Contain("1 activated abilities, prints 2");
+    }
+
+    /// <summary>An ability no printed line explains: the same card with one more ability than it prints fails.</summary>
+    [Theory]
+    [InlineData("When this creature enters, draw a card.", false, "1 activated abilities, prints only 0")]
+    [InlineData("When this creature enters, draw a card.", true, "2 triggered abilities, prints only 1")]
+    [InlineData("Trample", true, "1 triggered abilities, prints only 0")]
+    public void TheGuard_FailsOnAnAbilityNoLineExplains(string line, bool triggered, string expected)
+    {
+        var row = BuiltFingerprint.Printing(Wurm, line, name: "Mutant of " + Wurm.Name);
+        List<string> printed = [], withOneMore = [];
+        NamedDeckBuild.Visit([row], (_, _, built, seat) =>
+        {
+            printed.AddRange(Uncounted(row, built));
+            var card = (Card)built;
+            card.AddAbility(triggered
+                ? new TriggeredAbility(card, seat, Triggers.OnEnterBattlefieldSelf(card))
+                : new ActivatedAbility(card, seat));
+            withOneMore.AddRange(Uncounted(row, built));
+        }, repository: new Named(row));
+        printed.Should().BeEmpty();
+        withOneMore.Should().Equal(expected);
     }
 
     [Theory]
