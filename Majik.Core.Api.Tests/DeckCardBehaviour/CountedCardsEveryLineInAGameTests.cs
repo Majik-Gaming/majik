@@ -18,6 +18,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// clause; an evergreen line plays its family's by-name games for each keyword it prints.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class CountedCardsEveryLineInAGameTests
 {
     private const string Lands = "A Forest, A Darksteel Citadel | B Forest, A Darksteel Relic";
