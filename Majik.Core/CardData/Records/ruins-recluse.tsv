@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ruins Recluse	hash	c774ec97d7456f76	
+Ruins Recluse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Spider 1/1
+Ruins Recluse	1	family:combat-keyword(reach;deathtouch)	Reach, deathtouch
+Ruins Recluse	2	family:put-counters-activation({3}{G};1;this)	{3}{G}: Put a +1/+1 counter on this creature.

@@ -542,6 +542,7 @@ public sealed partial class ContinuousEffectsService
         private readonly Dictionary<Permanent, (long gen, IReadOnlySet<CardType> types, IReadOnlySet<CardSubtype> subtypes, IReadOnlySet<CardSupertype> supertypes)> _types;
         private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
         private readonly Dictionary<Permanent, (long gen, bool lost)>? _lost;
+        private readonly (long Generation, Dictionary<(Layers.Quantity Quantity, Player? You), int>? Values) _counts;
 
         internal ReadCaches(ContinuousEffectsService service)
         {
@@ -549,6 +550,7 @@ public sealed partial class ContinuousEffectsService
             (_layered, _powerToughness, _types, _typeLayer) =
                 (service._cache, service._ptCache, service._typesCache, service._typeLayer);
             (_lost, service._lostCache) = (service._lostCache, null);
+            (_counts, service._sharedCounts) = (service._sharedCounts, default);
             service._cache = new(ReferenceEqualityComparer.Instance);
             service._ptCache = new(ReferenceEqualityComparer.Instance);
             service._typesCache = new(ReferenceEqualityComparer.Instance);
@@ -556,8 +558,8 @@ public sealed partial class ContinuousEffectsService
         }
 
         public void Dispose() =>
-            (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer, _service._lostCache) =
-                (_layered, _powerToughness, _types, _typeLayer, _lost);
+            (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer, _service._lostCache, _service._sharedCounts) =
+                (_layered, _powerToughness, _types, _typeLayer, _lost, _counts);
     }
 
     /// <summary>
@@ -572,6 +574,7 @@ public sealed partial class ContinuousEffectsService
         _typesCache.Clear();
         _typeLayer = default;
         _lostCache = null;
+        _sharedCounts = default;
         BumpGeneration();
     }
 
@@ -1522,10 +1525,56 @@ public sealed partial class ContinuousEffectsService
         }
     }
 
+    /// <summary>The counts worked out in the current generation, by what is counted and for whom. A value is only ever
+    /// put into a layer result of the same generation, so it is never older than the power it is part of.</summary>
+    private (long Generation, Dictionary<(Layers.Quantity Quantity, Player? You), int>? Values) _sharedCounts;
+
+    /// <summary>How many counts were worked out for sharing: one for each count, "you" and generation.</summary>
+    internal int SharedCountsTaken { get; private set; }
+
+    /// <summary>CR 613.4. The number of <paramref name="quantity"/>, a count of <paramref name="group"/>, inside a layer
+    /// pass: worked out once for every object that counts the same for the same player.</summary>
+    internal int SharedCount(Layers.Quantity quantity, Targeting.ZoneSelector group, in LiveScope scope)
+    {
+        var sharing = LiveDefinition.SharingOf(group.Filter);
+        // "Other" takes one from a number, not from a set of types.
+        if (sharing == LiveDefinition.Sharing.No || PassBelowTheResultIsRunning()
+            || sharing == LiveDefinition.Sharing.LessTheSource && quantity is not Layers.Quantity.CountOf)
+            return LiveDefinition.Evaluate(quantity, scope);
+
+        // With no source, nothing is "the source": "other" then leaves nobody out.
+        var everyone = scope with { Source = null };
+        var generation = _generation;
+        if (_sharedCounts.Values is not { } values) _sharedCounts = (generation, values = []);
+        else if (_sharedCounts.Generation != generation)
+        {
+            values.Clear();
+            _sharedCounts.Generation = generation;
+        }
+        if (!values.TryGetValue((quantity, scope.You), out var count))
+        {
+            count = LiveDefinition.Evaluate(quantity, everyone);
+            SharedCountsTaken++;
+            if (_generation == generation && ReferenceEquals(_sharedCounts.Values, values)) values[(quantity, scope.You)] = count;
+        }
+        return sharing == LiveDefinition.Sharing.LessTheSource && scope.Source is { } source && source.Zone == group.Zone
+            && LiveDefinition.Matches(group.Filter, everyone, source) ? count - 1 : count;
+    }
+
+    // A pass for a type line or another early layer answers a read of its own object with the printed one, which is no
+    // number to share.
+    private static bool PassBelowTheResultIsRunning()
+    {
+        if (t_passes is null) return false;
+        foreach (var (_, _, kind) in t_passes)
+            if (kind != PassKind.Full) return true;
+        return false;
+    }
+
     private void ApplyCharacteristicDefiningPowerToughness(PermanentCharacteristics chars, Permanent permanent)
     {
         if (chars is not CreatureCharacteristics { CharacteristicPowerToughness: { } ability } cc) return;
-        if (Majik.Core.Cards.CharacteristicContext.For(permanent, this) is not { } ctx) return;
+        if (Majik.Core.Cards.CharacteristicContext.For(permanent, this, inLayerPass: true) is not { } ctx) return;
         if (ability.Power is { } power) cc.Power = power(ctx);
         if (ability.Toughness is { } toughness) cc.Toughness = toughness(ctx);
     }

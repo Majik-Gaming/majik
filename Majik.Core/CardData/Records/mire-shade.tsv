@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mire Shade	hash	714865df9cdd3b2a	
+Mire Shade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Shade 1/1
+Mire Shade	1	family:put-counters-activation({B}%2C Sacrifice a Swamp;1;this;Activate only as a sorcery.)	{B}, Sacrifice a Swamp: Put a +1/+1 counter on this creature. Activate only as a sorcery.

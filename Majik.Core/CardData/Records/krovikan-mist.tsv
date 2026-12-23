@@ -1,0 +1,5 @@
+card	line	proved by	text
+Krovikan Mist	hash	5383ceb8c81a168e	
+Krovikan Mist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion */*
+Krovikan Mist	1	family:combat-keyword(flying)	Flying
+Krovikan Mist	2	family:counted-size(each the number of Illusions on the battlefield)	Krovikan Mist's power and toughness are each equal to the number of Illusions on the battlefield.

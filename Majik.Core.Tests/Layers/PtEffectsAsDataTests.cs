@@ -118,6 +118,8 @@ public sealed class PtEffectsAsDataTests
         Quantity.CountersOnSource(CounterType.Charge),
         Quantity.ByCountersOnSource(CounterType.Charge, [(0, 2, 5), (3, int.MaxValue, 7)]),
         Quantity.Of(10) - Quantity.CountersOnSource(CounterType.Charge),
+        Quantity.BasicLandTypesAmong(Selector.Permanents(ObjectFilter.YouControl)),
+        Quantity.Count(Selector.Permanents(ObjectFilter.YouControl)) * 2,
     ];
 
     [Fact]

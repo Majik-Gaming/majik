@@ -287,10 +287,57 @@ internal static class LiveDefinition
         Quantity.LifeOfYou => LifeOf(scope.You),
         Quantity.GreatestCommanderManaValueOfYou => GreatestCommanderManaValue(scope.You),
         Quantity.Sum q => Evaluate(q.A, scope) + Evaluate(q.B, scope),
+        Quantity.Product q => Evaluate(q.A, scope) * q.Times,
+        Quantity.CardTypesOf { Selector: ZoneSelector { Zone: ZoneType.Graveyard } zone } => CardTypesAmong(zone, scope),
+        Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => BasicLandTypesAmong(zone, scope),
         Quantity.Negated q => -Evaluate(q.A, scope),
         Quantity.SourceCounterCount q => scope.Source?.Counters.Count(q.Kind) ?? 0,
         Quantity.BandedByCounters q => q.At(scope.Source?.Counters.Count(q.Kind) ?? 0),
         _ => throw Refused(quantity),
+    };
+
+    /// <summary><see cref="Evaluate"/> inside a layer pass (CR 613.4), where the objects of one generation share a count.</summary>
+    public static int EvaluateInPass(Quantity quantity, in LiveScope scope) => quantity switch
+    {
+        Quantity.CountOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.CardTypesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.BasicLandTypesOf { Selector: ZoneSelector zone } => scope.Effects?.SharedCount(quantity, zone, scope) ?? Evaluate(quantity, scope),
+        Quantity.Sum q => EvaluateInPass(q.A, scope) + EvaluateInPass(q.B, scope),
+        Quantity.Product q => EvaluateInPass(q.A, scope) * q.Times,
+        Quantity.Negated q => -EvaluateInPass(q.A, scope),
+        _ => Evaluate(quantity, scope),
+    };
+
+    /// <summary>How the group of a count depends on the object that counts.</summary>
+    internal enum Sharing
+    {
+        /// <summary>It reads the source, or a layer that the pass has not settled: each object counts for itself.</summary>
+        No,
+
+        /// <summary>One number for every object with the same "you" (CR 109.5).</summary>
+        Whole,
+
+        /// <summary>The same, less the source itself when it is one of the group ("other").</summary>
+        LessTheSource,
+    }
+
+    /// <summary>Whether the objects of one "you" can share the count of <paramref name="filter"/>. A count that reads
+    /// layer 6 or 7 is not shared: inside a pass it can meet the object the pass is for (CR 613.8).</summary>
+    internal static Sharing SharingOf(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.NotTheSource => Sharing.LessTheSource,
+        ObjectFilter.And f => (SharingOf(f.A), SharingOf(f.B)) switch
+        {
+            (Sharing.No, _) or (_, Sharing.No) => Sharing.No,
+            (Sharing.Whole, Sharing.Whole) => Sharing.Whole,
+            _ => Sharing.LessTheSource,
+        },
+        ObjectFilter.Or f => SharingOf(f.A) == Sharing.Whole && SharingOf(f.B) == Sharing.Whole ? Sharing.Whole : Sharing.No,
+        ObjectFilter.Not f => SharingOf(f.A) == Sharing.Whole ? Sharing.Whole : Sharing.No,
+        ObjectFilter.AnyObject or ObjectFilter.HasCardType or ObjectFilter.HasCardSubtype or ObjectFilter.HasCardSupertype
+            or ObjectFilter.HasColor or ObjectFilter.ControlledByYou or ObjectFilter.ControlledByAnOpponent
+            or ObjectFilter.OwnedByTheController or ObjectFilter.IsAToken or ObjectFilter.IsTappedNow => Sharing.Whole,
+        _ => Sharing.No,
     };
 
     /// <summary><see cref="Evaluate"/> for an effect of <paramref name="source"/>.</summary>
@@ -438,13 +485,51 @@ internal static class LiveDefinition
     private static int Count(ZoneSelector selector, in LiveScope scope)
     {
         var count = 0;
+        // "Attached to it" is asked first: it needs no layer, and few objects pass it.
+        var worn = selector.Filter is ObjectFilter.And { B: ObjectFilter.IsAttachedToTheSource };
         foreach (var player in scope.Players)
         {
             var cards = player.Zones.GetZone(selector.Zone).CardsView;
             for (var i = 0; i < cards.Count; i++)
-                if (cards[i] is Card card && Matches(selector.Filter, scope, card)) count++;
+                if (cards[i] is Card card && (!worn || Matches(ObjectFilter.AttachedToSource, scope, card))
+                    && !ReferenceEquals(card, scope.ProposedSpell) && Matches(selector.Filter, scope, card)) count++;
         }
         return count;
+    }
+
+    // CR 205.2a: the different card types of the objects picked.
+    private static int CardTypesAmong(ZoneSelector selector, in LiveScope scope)
+    {
+        uint types = 0;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.GetZone(selector.Zone).CardsView;
+            for (var i = 0; i < cards.Count; i++)
+                if (cards[i] is Card card && !ReferenceEquals(card, scope.ProposedSpell) && Matches(selector.Filter, scope, card))
+                    types |= CardTypeRules.Mask(CurrentTypes.Types(card));
+        }
+        return System.Numerics.BitOperations.PopCount(types);
+    }
+
+    // CR 305.6: the five basic land types, each counted once.
+    private static int BasicLandTypesAmong(ZoneSelector selector, in LiveScope scope)
+    {
+        var seen = 0;
+        foreach (var player in scope.Players)
+        {
+            var cards = player.Zones.GetZone(selector.Zone).CardsView;
+            for (var i = 0; i < cards.Count; i++)
+            {
+                if (cards[i] is not Card card || !Matches(selector.Filter, scope, card)) continue;
+                var bit = 1;
+                foreach (var type in Rules.Domain.BasicLandTypes)
+                {
+                    if (CurrentTypes.HasSubtype(card, type)) seen |= bit;
+                    bit <<= 1;
+                }
+            }
+        }
+        return System.Numerics.BitOperations.PopCount((uint)seen);
     }
 
     private static readonly ZoneSelector AllPermanents = new(ZoneType.Battlefield, ObjectFilter.Any);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soulreaper of Mogis	hash	cf9b104676667a2d	
+Soulreaper of Mogis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Enchantment Creature — Minotaur Shaman 2/3
+Soulreaper of Mogis	1	family:simple-activation(draw;{2}{B}%2C Sacrifice a creature: Draw a card.)	{2}{B}, Sacrifice a creature: Draw a card.

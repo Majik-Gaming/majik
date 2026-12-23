@@ -1,0 +1,6 @@
+card	line	proved by	text
+Dreadmobile	hash	e7648fca4761fa3e	
+Dreadmobile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact — Vehicle 3/3
+Dreadmobile	1	family:combat-keyword(menace)	Menace
+Dreadmobile	2	family:put-counters-activation({1}%2C Sacrifice another artifact or creature;1;this)	{1}, Sacrifice another artifact or creature: Put a +1/+1 counter on this Vehicle.
+Dreadmobile	3	family:crew(1)	Crew 1

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Haughty Djinn	hash	de75102adfe1e60c	
+Haughty Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Creature — Djinn */4
+Haughty Djinn	1	family:combat-keyword(flying)	Flying
+Haughty Djinn	2	family:counted-size(power the number of instant and sorcery cards in your graveyard)	Haughty Djinn's power is equal to the number of instant and sorcery cards in your graveyard.
+Haughty Djinn	3	family:spell-cost-reduction(1;instant and sorcery)	Instant and sorcery spells you cast cost {1} less to cast.

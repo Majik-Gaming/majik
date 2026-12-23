@@ -267,6 +267,8 @@ internal sealed class ManaCharacteristics
     {
         Quantity.Sum(var first, var second) => QuantityReadsUnknown(first, source, you) || QuantityReadsUnknown(second, source, you),
         Quantity.Negated(var inner) => QuantityReadsUnknown(inner, source, you),
+        Quantity.Product(var each, _) => QuantityReadsUnknown(each, source, you),
+        Quantity.BasicLandTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Subtypes),
         Quantity.CountOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.None),
         Quantity.CardTypesOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types),
         Quantity.GreatestPowerOf(var selector) => SelectedFactsUnknown(selector, source, you, CharacteristicSet.Types | CharacteristicSet.Power),
