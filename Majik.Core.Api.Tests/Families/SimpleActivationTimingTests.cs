@@ -210,6 +210,75 @@ public sealed class SimpleActivationTimingTests
         game.Alice.Zones.Hand.Count.Should().Be(hand + 1);
     }
 
+    /// <summary>CR 601.2g, 601.2h, 118.3: a permanent a mana ability sacrificed is gone, so another pays the sacrifice; with
+    /// none left the ability can't be activated and nothing is paid. A land is tapped for mana and stays to be sacrificed.</summary>
+    [Theory]
+    [InlineData(2, 0, false)]
+    [InlineData(3, 0, true)]
+    [InlineData(1, 1, true)]
+    public async Task ATreasureSpentForManaIsNotAlsoTheSacrifice(int treasures, int mountains, bool legal)
+    {
+        using var game = Game();
+        var akki = Put(game, game.Alice, "Akki Scrapchomper");
+        var sources = new List<ICard>();
+        using (game.Game.EnterScope())
+            for (var i = 0; i < treasures; i++) sources.Add(Majik.Core.Tokens.TokenFactory.CreateTreasure(game.Alice, game.Services.Zones));
+        for (var i = 0; i < mountains; i++) sources.Add(Put(game, game.Alice, "Mountain"));
+        game.Script(game.Alice).QueueManaFrom(sources.Take(2).ToArray());
+        var hand = game.Alice.Zones.Hand.Count;
+
+        (await Activate(game, game.Alice, akki)).Should().Be(legal);
+        akki.IsTapped.Should().Be(legal);
+        game.Alice.Zones.Battlefield.Count.Should().Be(1 + (legal ? 0 : treasures + mountains));
+        game.Alice.ManaPool.Total.Should().Be(0);
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.Count.Should().Be(hand + (legal ? 1 : 0));
+    }
+
+    /// <summary>The same with a mana ability that sacrifices a creature for a cost that sacrifices one (CR 601.2g, 118.3).</summary>
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public async Task ACreatureSacrificedForManaIsNotAlsoTheSacrifice(int creatures, bool legal)
+    {
+        using var game = Game();
+        var vault = Put(game, game.Alice, Vault);
+        var altar = Put(game, game.Alice, "Phyrexian Altar");
+        game.Script(game.Alice).QueueManaFrom(altar, altar);
+        for (var i = 0; i < creatures; i++) Put(game, game.Alice, "Grizzly Bears");
+
+        (await Activate(game, game.Alice, vault)).Should().Be(legal);
+        vault.IsTapped.Should().Be(legal);
+        game.Alice.Zones.Graveyard.Count.Should().Be(legal ? creatures : 0);
+        game.Services.Stack.Count.Should().Be(legal ? 1 : 0);
+    }
+
+    /// <summary>CR 602.5: an effect that forbids activating stops these abilities by the kind of their source, with nothing paid.</summary>
+    [Theory]
+    [InlineData("Cursed Totem", "Thallid Soothsayer", false)]
+    [InlineData("Cursed Totem", Market, true)]
+    [InlineData("Damping Matrix", Vault, false)]
+    [InlineData("Damping Matrix", Orb, false)]
+    [InlineData("Damping Matrix", Market, true)]
+    [InlineData("Damping Matrix", "Archivist", false)]
+    public async Task AnEffectThatForbidsActivatingIsKept(string lockPiece, string name, bool legal)
+    {
+        using var game = Game();
+        var source = Put(game, game.Alice, name);
+        Put(game, game.Bob, lockPiece);
+        Put(game, game.Alice, "Grizzly Bears");
+        Put(game, game.Alice, "Forest");
+        game.AddMana(game.Alice, "{2}");
+        var battlefield = game.Alice.Zones.Battlefield.Count;
+
+        (await Activate(game, game.Alice, source)).Should().Be(legal);
+        if (legal) return;
+        game.Alice.Zones.Battlefield.Count.Should().Be(battlefield);
+        game.Alice.ManaPool.Total.Should().Be(2);
+        source.IsTapped.Should().BeFalse();
+    }
+
     /// <summary>CR 111.7, 704.5d: a sacrificed token is seen dying and then ceases to exist.</summary>
     [Fact]
     public async Task ASacrificedTokenDiesAndCeasesToExist()
@@ -473,6 +542,7 @@ public sealed class SimpleActivationTimingTests
         fork.State.PlayerFor(live.Alice).LifeTotal.Should().Be(21);
         live.Alice.LifeTotal.Should().Be(20);
     }
+
     /// <summary>One life is worth a creature that comes back and not a real one (the bot's trade of #4145).</summary>
     [Fact]
     public void TheBotValuesHighMarketsLifeAgainstTheCreatureItGivesUp()

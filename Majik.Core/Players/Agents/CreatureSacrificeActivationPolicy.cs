@@ -55,13 +55,21 @@ public static class CreatureSacrificeActivationPolicy
         new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The cost of <paramref name="ability"/> that sacrifices a
-    /// creature <paramref name="self"/> chooses, or null.</summary>
+    /// creature <paramref name="self"/> chooses, or null. For a fixed number of cards or life it is any permanent the
+    /// player chooses: a land, an artifact or a planeswalker is weighed by the same measure as a creature.</summary>
     public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self) =>
         ability.Costs.OfType<ISacrificeChoiceCost>()
             .FirstOrDefault(c => c.EligiblePermanents(self) is { Count: > 0 } eligible
                 // With fewer than the cost asks for, nothing can be given up.
                 && eligible.Count >= c.SacrificeCount
-                && eligible.All(p => p.IsEffectivelyCreature()));
+                && (FixedGain(ability) is not null || eligible.All(p => p.IsEffectivelyCreature())));
+
+    /// <summary>The cards and life of an ability whose definition is one fixed draw or life gain, or null.</summary>
+    private static (int Cards, int Life)? FixedGain(IActivatedAbility ability) =>
+        (ability as ActivatedAbility)?.Definition is not ActivatedAbilityDef frame ? null
+        : frame.Effect is EffectDef.Draw { Count: QuantityDef.Fixed cards } ? (cards.Value, 0)
+        : frame.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed life } ? (0, life.Value)
+        : null;
 
     /// <summary>The creature the bot would sacrifice: the one its sacrifice
     /// choice puts first.</summary>
@@ -123,6 +131,10 @@ public static class CreatureSacrificeActivationPolicy
             var discards = Math.Min(discard.Count, self.Zones.Hand.Count + draws);
             return PointsPerCard * (draws - discards);
         }
+
+        if (FixedGain(ability) is { } gain)
+            // A draw from an empty library loses the game (CR 704.5b).
+            return gain.Cards > self.Zones.Library.Count ? int.MinValue : PointsPerCard * gain.Cards + gain.Life;
 
         var opposing = players.Where(p => !ReferenceEquals(p, self))
             .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
