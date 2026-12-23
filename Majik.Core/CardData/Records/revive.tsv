@@ -1,0 +1,4 @@
+card	line	proved by	text
+Revive	hash	460040a26a8f1323	
+Revive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Revive	1	family:graveyard-return-spell(hand;target green card)	Return target green card from your graveyard to your hand.

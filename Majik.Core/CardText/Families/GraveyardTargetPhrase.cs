@@ -2,12 +2,15 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>Typed targets in your graveyard: a named creature subtype or Ugin planeswalker,
-/// or up to one permanent card (CR 109.5, 110.4a, 115.1c, 115.6).</summary>
+/// <summary>Typed targets in your graveyard (CR 109.5, 110.4a, 115.1c, 115.6, 202.3): a count ("target", "up to two
+/// target", "any number of target"), a card description (card types, a permanent or nonland permanent, a subtype, a
+/// colour, multicolored, a mana value bound) and "from your graveyard". The named creature subtype or Ugin planeswalker
+/// card of the activation family keeps its own spelling.</summary>
 internal static class GraveyardTargetPhrase
 {
     private const string Prefix = "target ";
@@ -30,7 +33,131 @@ internal static class GraveyardTargetPhrase
     internal static TargetSpec? Read(string phrase) => phrase == UpToOnePermanentText ? UpToOnePermanent :
         phrase.Length > Prefix.Length + Suffix.Length && phrase.StartsWith(Prefix, StringComparison.Ordinal)
             && phrase.EndsWith(Suffix, StringComparison.Ordinal)
-            && ReadCreatureSubtype(phrase[Prefix.Length..^Suffix.Length]) is { } subtype ? Of(subtype) : null;
+            && ReadCreatureSubtype(phrase[Prefix.Length..^Suffix.Length]) is { } subtype ? Of(subtype) : ReadCards(phrase);
+
+    private const string FromYourGraveyard = " from your graveyard";
+    private const string Target = "target ";
+    private const string ManaValue = " with mana value ";
+    private const string OrLess = " or less";
+
+    // "[up to two |any number of ]target <description> card[s][ [each ]with mana value N or less] from your graveyard".
+    private static TargetSpec? ReadCards(string phrase)
+    {
+        if (!phrase.EndsWith(FromYourGraveyard, StringComparison.Ordinal)) return null;
+        var text = phrase[..^FromYourGraveyard.Length];
+        var at = text.IndexOf(Target, StringComparison.Ordinal);
+        if (at < 0 || CountOf(text[..at]) is not var (min, max)) return null;
+        text = text[(at + Target.Length)..];
+        int? bound = null;
+        var rider = text.IndexOf(ManaValue, StringComparison.Ordinal);
+        if (rider >= 0)
+        {
+            var value = text[(rider + ManaValue.Length)..];
+            if (!value.EndsWith(OrLess, StringComparison.Ordinal)
+                || !int.TryParse(value[..^OrLess.Length], out var n) || n < 0) return null;
+            bound = n;
+            text = text[..rider];
+            if (max > 1 && text.EndsWith(" each", StringComparison.Ordinal)) text = text[..^" each".Length];
+        }
+
+        var noun = max > 1 ? "cards" : "card";
+        if (text != noun && !text.EndsWith(" " + noun, StringComparison.Ordinal)) return null;
+        if (ReadNoun(text == noun ? "" : text[..^(noun.Length + 1)]) is not { } filter) return null;
+        var cards = bound is { } most ? filter & ObjectFilter.CardManaValueAtMost(most) : filter;
+        var spec = new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, ObjectFilter.OwnedByYou & cards), min, max, NoRules);
+        return PrintCards(spec) == phrase ? spec with { Description = phrase } : null;
+    }
+
+    private static (int Min, int Max)? CountOf(string prefix)
+    {
+        if (prefix == "") return (1, 1);
+        if (prefix == "any number of ") return (0, int.MaxValue);
+        return prefix.StartsWith("up to ", StringComparison.Ordinal) && prefix.EndsWith(' ')
+            && LineText.NumberOf(prefix["up to ".Length..^1]) is var n and > 0 ? (0, n) : null;
+    }
+
+    private static readonly CardType[] NounTypes =
+        [CardType.Artifact, CardType.Creature, CardType.Enchantment, CardType.Instant, CardType.Land,
+            CardType.Planeswalker, CardType.Sorcery];
+
+    private static ObjectFilter? ReadNoun(string noun)
+    {
+        if (noun == "") return ObjectFilter.Any;
+        if (noun == "permanent") return PermanentTypes();
+        if (noun == "nonland permanent") return PermanentTypes() & !ObjectFilter.Is(CardType.Land);
+        if (noun == "multicolored") return ObjectFilter.Multicolored;
+        var words = noun.Split(' ', 2);
+        if (words[0] is "white" or "blue" or "black" or "red" or "green")
+        {
+            var color = ObjectFilter.Is(Enum.Parse<ManaColor>(words[0], true));
+            return words.Length == 1 ? color
+                : ReadNoun(words[1]) is { } rest and not ObjectFilter.HasColor ? color & rest : null;
+        }
+
+        var parts = noun.Split(" or ");
+        if (parts is [var a, var b]) return ReadType(a) is { } first && ReadType(b) is { } second && a != b ? first | second : null;
+        if (ReadType(noun) is { } type) return type;
+        if (noun.EndsWith(" creature", StringComparison.Ordinal) && ReadSubtype(noun[..^" creature".Length]) is { } kind)
+            return kind & ObjectFilter.Is(CardType.Creature);
+        return ReadSubtype(noun);
+    }
+
+    private static ObjectFilter? ReadType(string word)
+    {
+        foreach (var type in NounTypes)
+            if (type.ToString().ToLowerInvariant() == word) return ObjectFilter.Is(type);
+        return null;
+    }
+
+    private static ObjectFilter? ReadSubtype(string word) =>
+        word.Length > 0 && char.IsUpper(word[0]) && Enum.TryParse<CardSubtype>(word, out var subtype)
+        && subtype.ToString() == word ? ObjectFilter.Is(subtype) : null;
+
+    private static string? PrintNoun(ObjectFilter filter)
+    {
+        if (filter.Equals(ObjectFilter.Any)) return "";
+        if (filter.Equals(PermanentTypes())) return "permanent";
+        if (filter.Equals(PermanentTypes() & !ObjectFilter.Is(CardType.Land))) return "nonland permanent";
+        if (filter.Equals(ObjectFilter.Multicolored)) return "multicolored";
+        switch (filter)
+        {
+            case ObjectFilter.HasColor { Color: var color }: return color.ToString().ToLowerInvariant();
+            case ObjectFilter.And { A: ObjectFilter.HasColor color, B: var rest }:
+                return PrintNoun(rest) is { Length: > 0 } tail ? $"{PrintNoun(color)} {tail}" : null;
+            case ObjectFilter.And { A: ObjectFilter.HasCardSubtype(var subtype), B: ObjectFilter.HasCardType(CardType.Creature) }:
+                return $"{subtype} creature";
+            case ObjectFilter.HasCardType { Type: var type }: return type.ToString().ToLowerInvariant();
+            case ObjectFilter.HasCardSubtype { Subtype: var subtype }: return subtype.ToString();
+            case ObjectFilter.Or { A: ObjectFilter.HasCardType a, B: ObjectFilter.HasCardType b }:
+                return $"{PrintNoun(a)} or {PrintNoun(b)}";
+            default: return null;
+        }
+    }
+
+    private static string? PrintCards(TargetSpec spec)
+    {
+        if (spec.Rules != NoRules || spec.Filter is not ZoneSelector
+            {
+                Zone: ZoneType.Graveyard,
+                Filter: ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var described },
+            }) return null;
+        var count = spec switch
+        {
+            { Min: 1, Max: 1 } => "",
+            { Min: 0, Max: int.MaxValue } => "any number of ",
+            { Min: 0 } when LineText.NumberWord(spec.Max) is { } n => $"up to {n} ",
+            _ => null,
+        };
+        var bound = "";
+        if (described is ObjectFilter.And { B: ObjectFilter.CardManaValue value } bounded)
+        {
+            described = bounded.A;
+            bound = (spec.Max > 1 ? " each" : "") + ManaValue + value.Value.ToString(System.Globalization.CultureInfo.InvariantCulture) + OrLess;
+        }
+
+        if (count is null || PrintNoun(described) is not { } noun) return null;
+        return count + Target + (noun.Length == 0 ? "" : noun + " ") + (spec.Max > 1 ? "cards" : "card") + bound + FromYourGraveyard;
+    }
 
     internal static CardSubtype? ReadCreatureSubtype(string word) =>
         Enum.TryParse<CardSubtype>(word, out var subtype) && subtype.ToString() == word && CreatureTypes.IsCreatureType(subtype)
@@ -61,7 +188,19 @@ internal static class GraveyardTargetPhrase
     internal static string? Print(TargetSpec spec) =>
         spec is { Min: 0, Max: 1 } && spec.Rules == NoRules && spec.Filter == PermanentCards
             ? UpToOnePermanentText
-            : SubtypeOf(spec) is { } subtype ? $"{Prefix}{subtype}{Suffix}" : null;
+            : SubtypeOf(spec) is { } subtype ? $"{Prefix}{subtype}{Suffix}" : PrintCards(spec);
+
+    /// <summary>Whether every card the words name is a permanent card (CR 110.4).</summary>
+    internal static bool NamesPermanentCards(TargetSpec spec) =>
+        spec.Filter is ZoneSelector { Filter: ObjectFilter.And { B: var described } } && IsPermanentCard(described);
+
+    private static bool IsPermanentCard(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.HasCardType { Type: var type } => CurrentTypes.PermanentCardTypes.Contains(type),
+        ObjectFilter.And(var a, var b) => IsPermanentCard(a) || IsPermanentCard(b),
+        ObjectFilter.Or(var a, var b) => IsPermanentCard(a) && IsPermanentCard(b),
+        _ => false,
+    };
 
     internal static TargetSpec Describe(TargetSpec spec) => spec with
     {

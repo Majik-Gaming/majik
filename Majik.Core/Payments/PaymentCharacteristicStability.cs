@@ -297,8 +297,9 @@ internal static class PaymentCharacteristicStability
         && (card.Controller ?? card.Owner) is { } controller && controller.Ref != you.Ref;
 
     private static bool CountsGraveyardCards(ZoneSelector zone) => zone.Zone == ZoneType.Graveyard
-        && (zone.IsOwnedGraveyard
-            || zone.Filter is ObjectFilter.Not(ObjectFilter.IsAToken)
+        && (zone.Filter is ObjectFilter.Not(ObjectFilter.IsAToken)
+            || zone.Filter is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var named }
+                && ZoneSelector.IsCardNoun(named)
             || zone.Filter is ObjectFilter.And { B: ObjectFilter.OwnedByTheController, A: var noun }
                 && ZoneSelector.IsCardNoun(noun));
 
