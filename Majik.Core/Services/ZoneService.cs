@@ -227,7 +227,8 @@ public partial class ZoneService
     private bool CanProposeMove(ICard card, ZoneType from, ZoneType to, Player? controller, bool completingLibraryCast = false) =>
         (completingLibraryCast || !IsLiftedLibraryCast(card))
         && (!AlreadyMovingTogether(card) || CanEnlistMove(card))
-        && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller);
+        && !IsTokenThatLeft(card, from) && !RefusedForALeaver(card, to, controller)
+        && (to != ZoneType.Battlefield || !CannotBeOnTheBattlefield(card));
 
     // CR 304.4, 307.4, 712.14b. An instant or sorcery card, a modal double-faced card with such a front face included,
     // stays where it is. A face-down entry is a creature whatever the card is (CR 708.2a).
@@ -905,6 +906,7 @@ public partial class ZoneService
             return;
         }
 
+        if (CannotBeOnTheBattlefield(card)) return;
         // A detached card need not be listed in a source zone. Use the same
         // prepared direct placement as a new object, preserving its actual origin.
         var detached = Game.GameBuilder.BuildDetached().Services.Zones;
@@ -931,7 +933,6 @@ public partial class ZoneService
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(controller);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (CannotBeOnTheBattlefield(card)) return;
         zones ??= ZoneServiceRegistry.Get(controller);
         if (zones == null)
         {
@@ -964,12 +965,6 @@ public partial class ZoneService
         IReadOnlyList<ZoneMove> entries, ResolutionContext ctx, ZoneService? zones = null)
     {
         ArgumentNullException.ThrowIfNull(entries);
-        foreach (var entry in entries)
-        {
-            if (!CannotBeOnTheBattlefield(entry.Card)) continue;
-            entries = [.. entries.Where(kept => !CannotBeOnTheBattlefield(kept.Card))];
-            break;
-        }
         if (entries.Count == 0) return ValueTask.CompletedTask;
         zones ??= ZoneServiceRegistry.Get(entries[0].Controller) ?? Game.GameBuilder.BuildDetached().Services.Zones;
         return zones.MoveCardsToAsync(entries, ctx);
