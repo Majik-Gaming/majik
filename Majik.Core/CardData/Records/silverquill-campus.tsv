@@ -1,0 +1,6 @@
+card	line	proved by	text
+Silverquill Campus	hash	fc25f08b4bb7a134	
+Silverquill Campus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Silverquill Campus	1	family:enters-tapped(this)	This land enters tapped.
+Silverquill Campus	2	family:tap-for-mana(W or B)	{T}: Add {W} or {B}.
+Silverquill Campus	3	family:simple-activation(scry;{4}%2C {T}: Scry 1.)	{4}, {T}: Scry 1.

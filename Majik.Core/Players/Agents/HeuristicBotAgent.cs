@@ -499,6 +499,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility)
+            // No mill, and no look that costs more than it shows.
+            .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id))
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a)

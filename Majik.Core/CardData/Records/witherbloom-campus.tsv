@@ -1,0 +1,6 @@
+card	line	proved by	text
+Witherbloom Campus	hash	a9f8b28aa5a20292	
+Witherbloom Campus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Witherbloom Campus	1	family:enters-tapped(this)	This land enters tapped.
+Witherbloom Campus	2	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Witherbloom Campus	3	family:simple-activation(scry;{4}%2C {T}: Scry 1.)	{4}, {T}: Scry 1.

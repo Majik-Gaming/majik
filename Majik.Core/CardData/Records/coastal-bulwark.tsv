@@ -1,0 +1,6 @@
+card	line	proved by	text
+Coastal Bulwark	hash	9bb75fdbb8784af8	
+Coastal Bulwark	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wall 1/3
+Coastal Bulwark	1	family:combat-keyword(defender)	Defender
+Coastal Bulwark	2	family:conditional-self-static(last;+2/+0;;you control an Island;)	This creature gets +2/+0 as long as you control an Island.
+Coastal Bulwark	3	family:simple-activation(surveil;{2}%2C {T}: Surveil 1.)	{2}, {T}: Surveil 1.

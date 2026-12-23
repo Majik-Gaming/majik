@@ -1,0 +1,6 @@
+card	line	proved by	text
+Prismari Campus	hash	757e87f2ef59d36c	
+Prismari Campus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Prismari Campus	1	family:enters-tapped(this)	This land enters tapped.
+Prismari Campus	2	family:tap-for-mana(U or R)	{T}: Add {U} or {R}.
+Prismari Campus	3	family:simple-activation(scry;{4}%2C {T}: Scry 1.)	{4}, {T}: Scry 1.

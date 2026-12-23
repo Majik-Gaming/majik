@@ -24,6 +24,10 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string FamilyId = "line." + SimpleActivationFamily.FamilyName;
     private const string Draw = SimpleInstructionRows.Draw;
     private const string GainLife = SimpleInstructionRows.GainLife;
+    private const string Scry = SimpleInstructionRows.Scry;
+    private const string Surveil = SimpleInstructionRows.Surveil;
+    private const string Mill = SimpleInstructionRows.Mill;
+    private const string EachMills = SimpleInstructionRows.EachPlayerMills;
     private static readonly SimpleActivationFamily Family = new();
     private static readonly SimpleActivationProof Proof = new();
 
@@ -58,6 +62,10 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Draw)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = GainLife)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Scry)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Surveil)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Mill)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EachMills)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -99,7 +107,72 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = GainLife)]
     public Task GainLifeAsATokenCopy() => Sweep(GainLife, Variant.Copy);
 
-    /// <summary>CR 614.6, 616.1: a draw or a life gain that is replaced is replaced once.</summary>
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Scry)]
+    public Task ScryUnderAnotherControllersControl() => Sweep(Scry, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Surveil)]
+    public Task SurveilUnderAnotherControllersControl() => Sweep(Surveil, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Mill)]
+    public Task MillUnderAnotherControllersControl() => Sweep(Mill, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = EachMills)]
+    public Task EachPlayerMillsUnderAnotherControllersControl() => Sweep(EachMills, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Scry)]
+    public Task ScryAtThreeSeats() => Sweep(Scry, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Surveil)]
+    public Task SurveilAtThreeSeats() => Sweep(Surveil, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Mill)]
+    public Task MillAtThreeSeats() => Sweep(Mill, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = EachMills)]
+    public Task EachPlayerMillsAtThreeSeats() => Sweep(EachMills, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Scry)]
+    public Task ScryAsATokenCopy() => Sweep(Scry, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Surveil)]
+    public Task SurveilAsATokenCopy() => Sweep(Surveil, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Mill)]
+    public Task MillAsATokenCopy() => Sweep(Mill, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = EachMills)]
+    public Task EachPlayerMillsAsATokenCopy() => Sweep(EachMills, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Scry)]
+    public Task EveryScryCardWithTheInstructionReplaced() => Proof.Sweep(Scry, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Surveil)]
+    public Task EverySurveilCardWithTheInstructionReplaced() => Proof.Sweep(Surveil, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Mill)]
+    public Task EveryMillCardWithTheInstructionReplaced() => Proof.Sweep(Mill, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = EachMills)]
+    public Task EveryEachPlayerMillsCardWithTheInstructionReplaced() => Proof.Sweep(EachMills, Variant.Plain, Replaced, output);
+
+    /// <summary>CR 614.6, 616.1: a draw, a life gain, a scry or a surveil that is replaced is replaced once, and a milled card
+    /// that goes to exile instead is exiled.</summary>
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Draw)]
     public Task EveryDrawCardWithTheDrawReplaced() => Proof.Sweep(Draw, Variant.Plain, Replaced, output);
@@ -116,6 +189,10 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [InlineData("control")]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Draw)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = GainLife)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Scry)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Surveil)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Mill)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = EachMills)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -160,19 +237,28 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             var (game, table, source) = Open(name, variant);
             using var opened = game;
             var printed = PrintedActivation.Of(line);
-            // Each draw is replaced by nothing, once; the life gain is doubled, once (CR 614.5).
+            var mills = printed.Mill > 0;
+            // Each draw is replaced by nothing, once; the life gain is doubled and a look sees one more card, once
+            // (CR 614.5); a milled card is exiled instead (CR 614.6).
             var replaced = 0;
             if (printed.Draws > 0)
                 game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
                     (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
-            else
+            else if (printed.Life > 0)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
+            else if (!mills)
+                game.Services.Replacements.Register(new LambdaReplacement<LibraryActionIntent>(
+                    (intent, _) => intent.AffectedPlayer == table.You,
+                    (intent, _) => { replaced++; return intent with { Count = intent.Count + 1 }; }));
             var run = new SimpleActivationGame(game, table.You, source, line);
             run.Arrange();
-            (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
+            var looked = printed.Scry + printed.Surveil;
+            (await run.ActivateAsync(run.Ability()!, seen: looked > 0 ? looked + 1 : null)).Should().BeTrue(line);
+            // Placed after the costs, so that only the instruction meets it.
+            if (mills) game.Place(table.You, "Rest in Peace");
             await game.ResolveAsync();
-            replaced.Should().Be(printed.Draws);
-            run.Check(draws: 0, life: 2 * printed.Life);
+            replaced.Should().Be(printed.Draws > 0 ? printed.Draws : looked > 0 ? 1 : 0);
+            run.Check(draws: 0, life: 2 * printed.Life, seen: looked > 0 ? looked + 1 : null, exiled: mills);
         }
     }
 

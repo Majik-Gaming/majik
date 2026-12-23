@@ -1,0 +1,4 @@
+card	line	proved by	text
+Morgue Thrull	hash	67cdaee552a0a164	
+Morgue Thrull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Thrull 2/2
+Morgue Thrull	1	family:simple-activation(mill;Sacrifice this creature: Mill three cards.)	Sacrifice this creature: Mill three cards.
