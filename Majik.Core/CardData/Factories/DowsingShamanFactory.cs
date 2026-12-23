@@ -160,7 +160,7 @@ public static class DowsingShamanFactory
     /// graveyard, never the exiled imprinted card's.
     /// </summary>
     private static Player ResolveController(ResolutionContext ctx, Permanent card, Player owner) =>
-        (ctx.Source as Permanent)?.Controller ?? card.Controller ?? owner;
+        ctx.You(card);
 
     /// <summary>
     /// Candidate pool for the recursion target — enchantment CARDS in the

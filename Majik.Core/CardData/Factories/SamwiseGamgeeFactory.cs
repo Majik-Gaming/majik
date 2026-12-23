@@ -175,7 +175,7 @@ public static class SamwiseGamgeeFactory
 
         var returnEffect = Effect.WithContext(
             $"{CardName}: return target historic card from your graveyard to your hand",
-            ctx => ResolveHistoricReturn(abilitySource, owner, returnAbility, ResolvingGame.Zones(ctx, zoneService)));
+            ctx => ResolveHistoricReturn(ctx.You(abilitySource), returnAbility, ResolvingGame.Zones(ctx, zoneService)));
 
         var costs = new ICost[FoodSacrificeCount];
         for (var i = 0; i < FoodSacrificeCount; i++)
@@ -237,14 +237,11 @@ public static class SamwiseGamgeeFactory
     /// then moves it Graveyard → Hand.
     /// </summary>
     private static void ResolveHistoricReturn(
-        Permanent card,
-        Player owner,
+        Player controller,
         ActivatedAbility? ability,
         ZoneService? zoneService)
     {
         // CR 110.2 — "your graveyard" resolves to the source's controller.
-        var controller = card.Controller ?? owner;
-
         ICard? picked = null;
 
         // 1) Honour an agent-set target if present (production path).

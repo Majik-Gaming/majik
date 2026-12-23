@@ -152,7 +152,7 @@ public static class SpymastersVaultFactory
                 // must still be a creature on the battlefield controlled by
                 // the activating player.
                 if (target.Zone != ZoneType.Battlefield) return;
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 if (!ReferenceEquals(target.Controller, controller)) return;
 
                 // X = creatures that died this turn (CR 702.104b), read LIVE off

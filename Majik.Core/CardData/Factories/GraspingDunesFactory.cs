@@ -173,7 +173,7 @@ public static class GraspingDunesFactory
         if (ownerOfSelf == null) return;
         if (land.Zone != ZoneType.Battlefield) return;
 
-        var holder = land.Controller ?? ownerOfSelf;
+        var holder = rc.You(land);
         await Fx.SacrificeAsync(land, rc).ConfigureAwait(false);
     }
 }

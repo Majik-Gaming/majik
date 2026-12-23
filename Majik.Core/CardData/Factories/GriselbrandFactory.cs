@@ -147,7 +147,7 @@ public static class GriselbrandFactory
                         if (subject.Zone != ZoneType.Battlefield)
                             return ValueTask.CompletedTask;
 
-                        var controller = subject.Controller ?? abilitySource.Controller ?? owner;
+                        var controller = ctx.You(abilitySource);
                         Fx.DrawCards(controller, 7);
                         return ValueTask.CompletedTask;
                     }),

@@ -119,7 +119,7 @@ public static class UrzasBaubleFactory
                 // CR 401.7 — the controller alone is told the card (#4391).
                 var looked = owner.Zones.Hand.GetCards().FirstOrDefault();
                 if (looked != null)
-                    LookAt.Publish(ResolvingGame.EventBus(rc, null), abilitySource.Controller ?? owner,
+                    LookAt.Publish(ResolvingGame.EventBus(rc, null), rc.You(abilitySource),
                         owner, ZoneType.Hand, new[] { looked }, CardName);
 
                 // ----------------------------------------------------------

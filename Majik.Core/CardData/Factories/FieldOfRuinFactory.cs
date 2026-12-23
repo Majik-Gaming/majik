@@ -131,7 +131,7 @@ public static class FieldOfRuinFactory
                     && !target.HasSupertype(CardSupertype.Basic)
                     && target.Zone == ZoneType.Battlefield
                     && target.Controller != null
-                    && !ReferenceEquals(target.Controller, abilitySource.Controller ?? owner))
+                    && !ReferenceEquals(target.Controller, ctx.You(abilitySource)))
                 {
                     await DestroyToOwnersGraveyardAsync(target, ctx).ConfigureAwait(false);
                 }

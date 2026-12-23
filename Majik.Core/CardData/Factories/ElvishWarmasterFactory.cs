@@ -175,9 +175,9 @@ public static class ElvishWarmasterFactory
         // gets a +2/+2 pump (Layer 7c) + a Deathtouch grant (Layer 6), both
         // until end of turn (CR 514.2). Same temporary-team-pump shape as
         // Craterhoof's ETB rider, scoped to Elves + granting Deathtouch.
-        var overrunEffect = new Effect(
+        var overrunEffect = Effect.WithContext(
             $"{CardName}: Elves you control get +{PumpPower}/+{PumpToughness} and gain deathtouch until end of turn",
-            () => ApplyOverrun(card.Controller ?? owner));
+            rc => ApplyOverrun(rc.You(card)));
 
         var overrunAbility = new ActivatedAbility(
             source: card,

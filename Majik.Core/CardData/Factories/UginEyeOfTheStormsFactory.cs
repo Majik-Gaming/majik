@@ -191,9 +191,9 @@ public static class UginEyeOfTheStormsFactory
         // -- +2: You gain 3 life and draw a card. --------------------------
         // CR 606 (loyalty) + CR 119.3 (life) + CR 121 (draw). Ordered
         // (CR 608.2c).
-        ugin.AddAbility(new LoyaltyAbility(ugin, +2, () =>
+        ugin.AddAbility(new LoyaltyAbility(ugin, +2, ctx =>
         {
-            var controller = abilitySource.Controller ?? owner;
+            var controller = ctx.You(abilitySource);
             Fx.GainLife(controller, Plus2LifeGain);
             Fx.DrawCards(controller, Plus2DrawCount);
         }));
@@ -201,9 +201,9 @@ public static class UginEyeOfTheStormsFactory
         // -- 0: Add {C}{C}{C}. ---------------------------------------------
         // CR 606 + CR 605.1a — a loyalty ability that produces mana. Three
         // colourless mana to the controller's pool.
-        ugin.AddAbility(new LoyaltyAbility(ugin, 0, () =>
+        ugin.AddAbility(new LoyaltyAbility(ugin, 0, ctx =>
         {
-            var controller = abilitySource.Controller ?? owner;
+            var controller = ctx.You(abilitySource);
             for (var i = 0; i < ZeroColorlessManaProduced; i++)
             {
                 controller.AddManaToPool(ManaCost.Parse("{C}"), abilitySource.Ref, Majik.Core.Mana.ManaDuration.Step);
@@ -217,7 +217,7 @@ public static class UginEyeOfTheStormsFactory
         // ("without paying its mana cost" = a {0} alternative cost).
         ugin.AddAbility(new LoyaltyAbility(ugin, UltimateLoyaltyCost, rc =>
         {
-            var controller = abilitySource.Controller ?? owner;
+            var controller = rc.You(abilitySource);
 
             // "any number of colorless nonland cards" — v1 takes ALL of
             // them (maximal choice; the opt-down awaits agent prompts).

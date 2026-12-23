@@ -135,7 +135,7 @@ public static class SterlingGroveFactory
             "Sterling Grove: sacrifice self, tutor enchantment -> top of library",
             async ctx =>
             {
-                var controller = abilitySource.Controller ?? abilitySource.Owner ?? owner;
+                var controller = ctx.You(abilitySource);
 
                 // Self-sacrifice (CR 701.16) — controller's battlefield -> owner's graveyard.
                 await SacrificeToOwnersGraveyardAsync(abilitySource, continuousEffects?.EventBus, ctx).ConfigureAwait(false);
@@ -184,7 +184,7 @@ public static class SterlingGroveFactory
             return;
         }
 
-        var holder = self.Controller ?? ownerOfSelf;
+        var holder = rc.You(self);
         await Fx.SacrificeAsync(self, rc).ConfigureAwait(false);
     }
 

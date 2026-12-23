@@ -165,7 +165,7 @@ public static class SorinImperiousBloodlordFactory
         {
             Fx.Inline("You may sacrifice a Vampire. When you do, Sorin deals 3 damage to any target and you gain 3 life.", async rc =>
             {
-                var controller = source.Controller ?? owner;
+                var controller = rc.You(source);
                 static bool IsVampire(Permanent p) => p.IsEffectivelyCreature() && p.HasSubtype(CardSubtype.Vampire);
                 if (SacrificeChoice.Eligible(controller, IsVampire).Count == 0) return;
                 await ReflexiveTrigger.WhenYouDoAsync(rc, controller, may: true,
@@ -204,9 +204,9 @@ public static class SorinImperiousBloodlordFactory
         // Vampire creature card supplied by the resolver and moves it
         // hand→battlefield under the controller's control. Optional ("you may")
         // — a null resolver / no Vampire declines; loyalty change still applies.
-        sorin.AddAbility(new LoyaltyAbility(sorin, -3, () =>
+        sorin.AddAbility(new LoyaltyAbility(sorin, -3, ctx =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
 
             var card = handVampireResolver?.Invoke();
             if (card == null) return;                    // declined

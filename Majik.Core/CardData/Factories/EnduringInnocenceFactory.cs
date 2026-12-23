@@ -141,9 +141,9 @@ public static class EnduringInnocenceFactory
             condition: drawCondition,
             effects: new IEffect[]
             {
-                Fx.Inline(
+                Effect.WithContext(
                     $"{CardName}: a small creature you control entered — draw {DrawCount}",
-                    () => Fx.DrawCards(abilitySource.Controller ?? owner, DrawCount)),
+                    rc => Fx.DrawCards(rc.You(abilitySource), DrawCount)),
             },
             activeZones: new[] { ZoneType.Battlefield })
         {

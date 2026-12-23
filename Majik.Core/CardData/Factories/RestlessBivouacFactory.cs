@@ -188,9 +188,9 @@ public static class RestlessBivouacFactory
         // battlefield), and adds one +1/+1 counter.
         // ----------------------------------------------------------------
         TriggeredAbility? attackTrigger = null;
-        var counterEffect = new Effect(
+        var counterEffect = Effect.WithContext(
             $"{CardName}: put a +1/+1 counter on target creature you control",
-            () =>
+            rc =>
             {
                 if (attackTrigger == null) return;
                 if (attackTrigger.ChosenTargets.Count == 0) return;
@@ -204,7 +204,7 @@ public static class RestlessBivouacFactory
                 // this trigger's controller controls ("you control").
                 if (target.Zone != ZoneType.Battlefield) return;
                 if (!target.HasType(CardType.Creature)) return;
-                if (!ReferenceEquals(target.Controller, abilitySource.Controller)) return;
+                if (!ReferenceEquals(target.Controller, rc.You(abilitySource))) return;
 
                 CountersService.Add(target, CounterType.PlusOnePlusOne, 1);
             });

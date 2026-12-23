@@ -136,7 +136,7 @@ public static class MysticSanctuaryFactory
             controller: owner,
             condition: Triggers.OnEnterBattlefieldSelf(land),
             effects: new IEffect[] { etbEffect },
-            interveningIf: () => CountOtherIslands(abilitySource.Controller ?? owner, abilitySource) >= 3,
+            interveningIfFor: fired => CountOtherIslands(fired.Controller, abilitySource) >= 3,
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {

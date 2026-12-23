@@ -286,7 +286,7 @@ public static class IntiSeneschalOfTheSunFactory
     {
         var exileEffect = Effect.WithContext(
             $"{CardName}: on discard, exile the top card of your library; you may play it until your next end step",
-            rc => ResolveDiscardTrigger(card, owner, ResolvingGame.EventBus(rc, null)));
+            rc => ResolveDiscardTrigger(rc.You(card), ResolvingGame.EventBus(rc, null)));
 
         var discardTrigger = new TriggeredAbility(
             source: card,
@@ -299,10 +299,8 @@ public static class IntiSeneschalOfTheSunFactory
         triggers?.RegisterTriggeredAbility(discardTrigger);
     }
 
-    private static void ResolveDiscardTrigger(Permanent card, Player owner, IEventBus? eventBus)
+    private static void ResolveDiscardTrigger(Player controller, IEventBus? eventBus)
     {
-        var controller = card.Controller ?? owner;
-
         var top = controller.Zones.Library.GetCards().FirstOrDefault();
         if (top == null) return; // empty library — exile finds nothing (CR 701.20).
 

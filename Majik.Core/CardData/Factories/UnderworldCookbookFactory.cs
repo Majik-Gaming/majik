@@ -133,7 +133,7 @@ public static class UnderworldCookbookFactory
             $"{CardName}: create a Food token, then draw a card",
             rc =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = rc.You(card);
                 // CR 111.10 — Food token shape stamped by TokenFactory.
                 TokenFactory.CreateFood(controller, ResolvingGame.Zones(rc, zoneService));
                 // CR 121.1 — "then draw a card" is sequenced after the
@@ -173,7 +173,7 @@ public static class UnderworldCookbookFactory
 
         var returnEffect = Effect.WithContext(
             $"{CardName}: return target creature card from your graveyard to your hand",
-            rc => ResolveGraveyardReturn(card, owner, ability, ResolvingGame.Zones(rc, zoneService)));
+            rc => ResolveGraveyardReturn(rc.You(card), ability, ResolvingGame.Zones(rc, zoneService)));
 
         ability = new ActivatedAbility(
             source: card,
@@ -203,14 +203,11 @@ public static class UnderworldCookbookFactory
     /// no-op on fizzle).
     /// </summary>
     private static void ResolveGraveyardReturn(
-        Permanent source,
-        Player owner,
+        Player controller,
         ActivatedAbility? ability,
         ZoneService? zoneService)
     {
         // CR 110.2 — "your graveyard" resolves to the source's controller.
-        var controller = source.Controller ?? owner;
-
         ICard? picked = null;
 
         // 1) Honour the agent-set target (production path).

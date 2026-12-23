@@ -211,7 +211,7 @@ public static class SaiMasterThopteristFactory
             $"{CardName}: draw a card",
             ctx =>
             {
-                var controller = ctx.Source?.Controller ?? abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 Majik.Core.Primitives.Fx.DrawCards(controller, 1);
                 return ValueTask.CompletedTask;
             });

@@ -129,9 +129,9 @@ public static class VitoThornOfTheDuskRoseFactory
             costs: new ICost[] { new ManaCostCost("{3}{B}{B}") },
             effects: new IEffect[]
             {
-                new Effect(
+                Effect.WithContext(
                     $"{CardName}: creatures you control gain lifelink until end of turn",
-                    () => GrantLifelinkToTeam(abilitySource.Controller ?? owner)),
+                    ctx => GrantLifelinkToTeam(ctx.You(abilitySource))),
             }));
 
         return card;

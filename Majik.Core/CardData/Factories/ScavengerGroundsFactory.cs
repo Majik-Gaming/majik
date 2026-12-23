@@ -91,7 +91,7 @@ public static class ScavengerGroundsFactory
                 // correct on the routed prod build (#2551 land cleanup). When no
                 // live game is wired only the controller's graveyard is swept.
                 var players = ctx.Game?.AllPlayers
-                    ?? (IReadOnlyList<Player>)new[] { abilitySource.Controller ?? owner };
+                    ?? (IReadOnlyList<Player>)new[] { ctx.You(abilitySource) };
 
                 var cards = ApnapOrdering.PlayersThisTurn(players)
                     .SelectMany(player => player.Zones.Graveyard.GetCards());

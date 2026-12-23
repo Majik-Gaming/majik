@@ -100,7 +100,7 @@ public static class GreatHallOfTheBiblioplexFactory
                         PtEffects.AnimatedPump(abilitySource, PumpAmount, 0)));
                 var condition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
                 {
-                    var caster = abilitySource.Controller ?? owner;
+                    var caster = rc.You(abilitySource);
                     return ReferenceEquals(e.Spell.Controller, caster)
                         && (e.Spell.Card.HasType(CardType.Instant)
                             || e.Spell.Card.HasType(CardType.Sorcery));

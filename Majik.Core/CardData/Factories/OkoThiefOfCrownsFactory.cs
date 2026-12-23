@@ -120,13 +120,13 @@ public static class OkoThiefOfCrownsFactory
         oko.SetController(owner);
 
         // -- +2: Create a Food token. ---------------------------------------
-        oko.AddAbility(new LoyaltyAbility(oko, +2, () =>
+        oko.AddAbility(new LoyaltyAbility(oko, +2, resolution =>
         {
             // CR 111.10 — Food token (colourless artifact with the printed
             // gain-3-life activated ability). TokenFactory.CreateFood
             // handles ETB zone routing. Use the current controller (falling
             // back to owner if controller has been cleared post-LTB).
-            var controller = abilitySource.Controller ?? owner;
+            var controller = resolution.You(abilitySource);
             TokenFactory.CreateFood(controller);
         }));
 

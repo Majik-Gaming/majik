@@ -184,9 +184,9 @@ public static class GlintHornBuccaneerFactory
         Permanent card,
         Player owner)
     {
-        var drawEffect = new Effect(
+        var drawEffect = Effect.WithContext(
             $"{CardName}: draw a card (CR 121.3)",
-            () => Fx.DrawCards(card.Controller ?? owner, 1));
+            rc => Fx.DrawCards(rc.You(card), 1));
 
         var loot = new ActivatedAbility(
             source: card,

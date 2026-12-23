@@ -122,7 +122,7 @@ public static class LilianaTheLastHopeFactory
         // when the factory was built without one.
         liliana.AddAbility(TargetedLoyalty.Create(liliana, +1,
             LoyaltyTarget.Creature("Up to one target creature gets -2/-1 until your next turn", BotIntent.Removal, upToOne: true),
-            (_, targets) =>
+            (rc, targets) =>
         {
             if (targets.Count == 0 || targets[0] is not Creature target) return;
             var layers = effects ?? target.ActiveEffects;
@@ -139,7 +139,7 @@ public static class LilianaTheLastHopeFactory
             // CR 514.2 — printed duration is "until your next turn": the
             // controller-keyed expiry primitive (drops as Liliana's controller's
             // next turn begins, NOT in this turn's cleanup).
-            var controller = abilitySource.Controller ?? owner;
+            var controller = rc.You(abilitySource);
             layers.Register(PtEffects.PumpUntilNextTurnOf(
                 target, Plus1PowerDelta, Plus1ToughnessDelta, controller));
         },
@@ -149,9 +149,9 @@ public static class LilianaTheLastHopeFactory
         //    graveyard to your hand. ---------------------------------------
         // CR 606 (loyalty) + CR 701.20 (graveyard → hand). v1 deterministic
         // first-N-creatures-in-graveyard pick. "Up to two" auto-accepted.
-        liliana.AddAbility(new LoyaltyAbility(liliana, -2, () =>
+        liliana.AddAbility(new LoyaltyAbility(liliana, -2, ctx =>
         {
-            var controller = abilitySource.Controller ?? owner;
+            var controller = ctx.You(abilitySource);
             var picks = controller.Zones.Graveyard.GetCards()
                 .Where(c => c.HasType(CardType.Creature))
                 .Take(Minus2ReturnLimit)
@@ -169,7 +169,7 @@ public static class LilianaTheLastHopeFactory
         liliana.AddAbility(new LoyaltyAbility(liliana, -7, rc =>
         {
             var endStepTriggerInPlay = ResolvingGame.Triggers(rc, endStepTrigger);
-            var controller = abilitySource.Controller ?? owner;
+            var controller = rc.You(abilitySource);
 
             // Mint the emblem first so we can use it as the trigger's
             // source — emblems live in the command zone (CR 114) and

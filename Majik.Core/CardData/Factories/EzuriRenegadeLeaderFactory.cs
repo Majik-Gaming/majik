@@ -142,9 +142,9 @@ public static class EzuriRenegadeLeaderFactory
         // trample until end of turn." On resolution each Elf the controller
         // controls gets a +3/+3 pump (Layer 7c) + a Trample grant (Layer 6),
         // both until end of turn (CR 514.2).
-        var overrunEffect = new Effect(
+        var overrunEffect = Effect.WithContext(
             $"{CardName}: Elves you control get +{PumpPower}/+{PumpToughness} and gain trample until end of turn",
-            () => ApplyOverrun(card.Controller ?? owner));
+            rc => ApplyOverrun(rc.You(card)));
 
         var overrunAbility = new ActivatedAbility(
             source: card,

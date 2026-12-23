@@ -152,6 +152,15 @@ jobs:
         # the runner's own tests. Builds its own small project; no engine build.
         run: dotnet run --project scripts/codemod --configuration Release -- --self-test
 
+      - name: Abilities read "you" off the resolution
+        if: matrix.leg == 'other'
+        # #6956 — an ability's effects and intervening "if" read "you" as
+        # the ability's controller, never its source's (CR 109.5, 113.8, 603.4).
+        # Fails on a site the rewrite would change and on one it cannot.
+        run: >-
+          dotnet run --project scripts/codemod --configuration Release --
+          --rewrite you-from-resolution --path Majik.Core --check
+
       - name: Local build without analyzers, full check with them
         if: matrix.leg == 'other'
         # tools/full-check.sh and the condition in Directory.Build.props: CI

@@ -95,9 +95,9 @@ public static class HallOfHeliodsGenerosityFactory
         // pips + tap). CR 608.2b illegal-on-resolution rechecks below.
         // ----------------------------------------------------------------
         ActivatedAbility? recur = null;
-        var recurEffect = new Effect(
+        var recurEffect = Effect.WithContext(
             $"{CardName}: put target enchantment card from graveyard on top of library",
-            () =>
+            rc =>
             {
                 if (recur is null) return;
                 if (recur.ChosenTargets.Count == 0) return;
@@ -106,7 +106,7 @@ public static class HallOfHeliodsGenerosityFactory
 
                 // "your" graveyard / library = the ability's controller's
                 // zones (CR 109.5).
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // CR 608.2b — illegal-on-resolution rechecks.
                 if (target.Zone != ZoneType.Graveyard) return;

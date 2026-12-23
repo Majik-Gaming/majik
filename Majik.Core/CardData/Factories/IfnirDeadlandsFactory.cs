@@ -153,7 +153,7 @@ public static class IfnirDeadlandsFactory
 
                 // "an opponent controls" — the controller of the target must
                 // not be this land's controller (CR 608.2b).
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 if (ReferenceEquals(target.Controller, controller)) return;
 
                 // CR 122 — put two -1/-1 counters on the target creature.
@@ -192,7 +192,7 @@ public static class IfnirDeadlandsFactory
         if (ownerOfSelf == null) return;
         if (land.Zone != ZoneType.Battlefield) return;
 
-        var holder = land.Controller ?? ownerOfSelf;
+        var holder = rc.You(land);
         await Fx.SacrificeAsync(land, rc).ConfigureAwait(false);
     }
 }

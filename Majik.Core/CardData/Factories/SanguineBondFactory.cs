@@ -91,9 +91,9 @@ public static class SanguineBondFactory
         // ----------------------------------------------------------------
         TriggeredAbility? trigger = null;
 
-        var drainEffect = new Effect(
+        var drainEffect = Effect.WithContext(
             $"{CardName}: target opponent loses N life (N = life just gained)",
-            () =>
+            rc =>
             {
                 if (trigger == null) return;
                 var amount = trigger.TriggeringAmount ?? 0;
@@ -104,7 +104,7 @@ public static class SanguineBondFactory
 
                 var raw = chosen[0][0];
                 if (raw is not Player target) return;
-                if (ReferenceEquals(target, abilitySource.Controller)) return; // opponent only
+                if (ReferenceEquals(target, rc.You(abilitySource))) return; // opponent only
                 if (target.HasLost) return; // CR 608.2b — already lost
 
                 Fx.LoseLife(target, amount);
