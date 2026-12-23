@@ -146,6 +146,29 @@ cat >"$T/bin/dotnet" <<'EOF'
 # FAKE_DOTNET: fail | nomatch | checkfail (the run with no switch fails) | (a
 # generator writes what $FAKE_GH/drift/<switch>/ holds, as the real test would,
 # and a run with no switch fails until the tree holds it, as the guard would)
+# A "run" is generate-definitions (#2 below): it writes a file for each --card, or
+# refuses every card with the reason in $FAKE_GH/refuse.
+if [[ $1 == run ]]; then
+    shift
+    while (($#)) && [[ $1 != generate-definitions ]]; do shift; done
+    (($#)) || exit 0
+    shift
+    while (($#)); do
+        if [[ $1 == --card ]]; then
+            shift
+            echo "generate $1" >>"$FAKE_GH/dotnet-calls"
+            if [[ -f $FAKE_GH/refuse ]]; then
+                printf 'refused\t%s\t%s\n' "$1" "$(cat "$FAKE_GH/refuse")"
+            elif [[ ! -f $FAKE_GH/generates-nothing ]]; then
+                mkdir -p Majik.Core/CardData/Defined/Generated
+                printf '[CardName(CardName)]\npublic const string CardName = "%s";\n' "$1" >"Majik.Core/CardData/Defined/Generated/${1// /}.cs"
+                printf 'written\t%s\n' "$1"
+            fi
+        fi
+        shift
+    done
+    exit 0
+fi
 [[ $1 == test ]] || exit 0
 # FAKE_DURING: a script to run while the tests run, as the world moves on in a real refresh.
 [[ -z ${FAKE_DURING:-} ]] || bash "$FAKE_DURING"
@@ -2014,6 +2037,105 @@ check "a main older than the candidate's is refused" line "SKIPPED 103 (main mov
 tools/pr-refresh.sh --jobs-dir "$JOBS" --publish job-pm-fork 103 j-pm-fork "$(tip_now j-pm-fork)" "$Bq" extra >/dev/null 2>&1; code=$?
 check "a sixth argument is a usage error" test "$code" == 2
 for job in job-pm-clean job-pm-conf job-pm-same job-pm-fork; do disc "$job"; done
+check "no worktree, ref or temporary folder is left" no_leftovers
+
+# ---- a merge that completes a card gets the card's generated definition ----------
+# Each branch of the pair proves one line: only the merge has both, and only then
+# is the card admitted, so only then does it need its definition.
+GENERATED=Majik.Core/CardData/Defined/Generated
+card_record() { # card_record <name> <file> <proof of line 1> <proof of line 2>
+    printf 'card\tline\tproved by\ttext\n%s\thash\th\t\n%s\t1\t%s\tFlying\n%s\t2\t%s\tVigilance\n' \
+        "$1" "$1" "$3" "$1" "$4" >"Majik.Core/CardData/Records/$2.tsv"
+}
+# A third, proved line between the two keeps their changes apart: git merges it.
+apart_record() { # apart_record <proof of line 1> <proof of line 3>
+    printf 'card\tline\tproved by\ttext\nApart Card\thash\th\t\nApart Card\t1\t%s\tFlying\nApart Card\t2\tfamily:c\tReach\nApart Card\t3\t%s\tVigilance\n' \
+        "$1" "$2" >Majik.Core/CardData/Records/apart-card.tsv
+}
+git switch -q main
+git pull -q --ff-only origin main
+apart_record '' ''
+card_record 'Merge Card' merge-card '' ''
+card_record 'Refused Card' refused-card '' ''
+card_record 'Factory Card' factory-card '' ''
+card_record 'Half Card' half-card '' ''
+card_record 'Silent Card' silent-card '' ''
+mkdir -p Majik.Core/CardData/Factories
+# The name through a constant, as PayXLifeSpellsFactory declares it.
+printf 'public const string Factory = "Factory Card";\n[CardName(Factory)]\n' >Majik.Core/CardData/Factories/FactoryCardFactory.cs
+git add -A && git commit -qm 'partial records' && git push -q origin main
+branch pr-completes "card_record 'Merge Card' merge-card family:a ''"
+branch pr-completes-dry "card_record 'Merge Card' merge-card family:a ''"
+branch pr-completes-off "card_record 'Merge Card' merge-card family:a ''"
+branch pr-apart "apart_record family:a ''"
+branch pr-apart-off "apart_record family:a ''"
+branch pr-silent "card_record 'Silent Card' silent-card family:a ''"
+branch pr-refused "card_record 'Refused Card' refused-card family:a ''"
+branch pr-factory "card_record 'Factory Card' factory-card family:a ''"
+branch pr-half "card_record 'Half Card' half-card family:a ''"
+apart_record '' family:b
+card_record 'Merge Card' merge-card '' family:b
+card_record 'Refused Card' refused-card '' family:b
+card_record 'Factory Card' factory-card '' family:b
+card_record 'Silent Card' silent-card '' family:b
+git add -A && git commit -qm 'main proves the other lines' && git push -q origin main
+generated() { git -C "$T/origin.git" ls-tree --name-only "$1" "$GENERATED/"; }
+asked() { grep '^generate ' "$FAKE_GH/dotnet-calls" 2>/dev/null | cut -c10- | paste -sd, -; }
+records_after_generate() { sed -n '/^generate /,$p' "$FAKE_GH/dotnet-calls" | grep -q '^MAJIK_UPDATE_CARD_RECORDS '; }
+# One run of a test project has the switches of all its writers on its line.
+enters_after_generate() { sed -n '/^generate /,$p' "$FAKE_GH/dotnet-calls" | grep -q '^MAJIK_.*MAJIK_UPDATE_ENTERS_INVENTORY '; }
+
+no_drift
+run --branch pr-completes
+check "a merge that completes a card generates its definition" line "REGENERATED pr-completes*MergeCard.cs*"
+check "for that card only" test "$(asked)" == 'Merge Card'
+check "and pushes it" test "$(generated pr-completes)" == "$GENERATED/MergeCard.cs"
+check "the records are written again after it" records_after_generate
+check "and the enters inventory" enters_after_generate
+
+no_drift
+echo 'line 2: not read whole' >"$FAKE_GH/refuse"
+run --branch pr-refused
+rm -f "$FAKE_GH/refuse"
+check "a refused card needs an agent, with the reason" line "NEEDS-AGENT pr-refused *Refused Card: line 2: not read whole*"
+check "and nothing is pushed" untouched pr-refused
+
+no_drift
+: >"$FAKE_GH/generates-nothing"
+run --branch pr-silent
+rm -f "$FAKE_GH/generates-nothing"
+check "a card left without a definition needs an agent" line "NEEDS-AGENT pr-silent *Silent Card*"
+check "and nothing is pushed" untouched pr-silent
+
+# No conflict and every guard green: only the completion check can see it.
+no_drift
+run --branch pr-apart
+check "a clean text merge that completes a card generates its definition" line "REGENERATED pr-apart*ApartCard.cs*"
+check "and pushes it" test "$(generated pr-apart)" == "$GENERATED/ApartCard.cs"
+
+no_drift
+run --no-regenerate --branch pr-completes-off
+check "--no-regenerate with a conflicted record still pushes the definition" line "REGENERATED pr-completes-off*MergeCard.cs*"
+
+no_drift
+run --no-regenerate --branch pr-apart-off
+check "--no-regenerate never pushes a clean merge that lacks a definition" line "NEEDS-AGENT pr-apart-off *Apart Card*without --no-regenerate*"
+check "the branch is untouched" untouched pr-apart-off
+
+no_drift
+run --branch pr-factory
+check "a card with a factory needs no definition" line "RE*ED pr-factory*"
+check "and none is asked for" test -z "$(asked)"
+
+no_drift
+run --branch pr-half
+check "a card that stays partial needs no definition" line "RE*ED pr-half*"
+check "and none is asked for" test -z "$(asked)"
+
+no_drift
+run --dry-run --branch pr-completes-dry
+check "a dry run generates and pushes nothing to the branch" line "REGENERATED pr-completes-dry (dry run*MergeCard.cs*"
+check "the branch is untouched" untouched pr-completes-dry
 check "no worktree, ref or temporary folder is left" no_leftovers
 
 # -- the branches merge-rows.yml refreshes after a push to main: no draft, no hold, no fork
