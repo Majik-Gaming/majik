@@ -1,0 +1,4 @@
+card	line	proved by	text
+Granulate	hash	5a324290397a478e	
+Granulate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Sorcery
+Granulate	1	family:group-removal(destroy;each nonland artifact with mana value 4 or less)	Destroy each nonland artifact with mana value 4 or less.

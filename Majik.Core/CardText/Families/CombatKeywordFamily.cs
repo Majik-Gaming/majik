@@ -8,7 +8,8 @@ namespace Majik.Core.CardText;
 
 /// <summary>
 /// A line that is wholly a list of the evergreen combat keywords (flying, reach, vigilance, haste, lifelink, trample,
-/// deathtouch, first strike, double strike, menace, defender; CR 702) on a creature card, or on a Vehicle the crew
+/// deathtouch, first strike, double strike, menace, defender; CR 702) on a creature card, a list with indestructible,
+/// hexproof or battle cry in it, or "Battle cry" alone (CR 702.91a), or on a Vehicle the crew
 /// family reads (it attacks and blocks once crewed, CR 301.7a, 702.122a). Reminder text is not rules text (CR 207.2). The parameters are the keywords in printed order, joined by ';'.
 /// </summary>
 public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
@@ -28,6 +29,9 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
                 new(Scenario.Replacement, "CR 702.3b, 508.1c, 614.1: defender restricts which attacks are legal and produces no event", "defender"),
                 new(Scenario.Replacement, "CR 702.20b, 508.1f, 614.1: there is no tap event from attacking with vigilance", "vigilance"),
                 new(Scenario.Replacement, "CR 702.10b–c, 508.1a, 614.1: haste permits declarations and activations and produces no event", "haste"),
+                new(Scenario.Replacement, "CR 702.12b, 614.1: a permanent with indestructible is not destroyed, so there is no event to replace", "indestructible"),
+                new(Scenario.Replacement, "CR 702.11b, 115, 614.1: target legality creates no event to replace", "hexproof"),
+                new(Scenario.Replacement, "CR 702.91a, 611.2, 614.1: the trigger creates a continuous power and toughness effect and no event to replace", "battle cry"),
             ],
         };
     }
@@ -39,7 +43,12 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     [
         "flying", "reach", "vigilance", "haste", "lifelink", "trample",
         "deathtouch", "first strike", "double strike", "menace", "defender",
+        "indestructible", "hexproof", "battle cry",
     ];
+
+    // The one-keyword lines and the pair that "indestructible" and "static-keyword" read: no line has two owners.
+    private static bool OwnedElsewhere(IReadOnlyList<string> keywords) => keywords is
+        ["indestructible"] or ["hexproof"] or ["deathtouch", "indestructible"];
 
     private static readonly Regex Reminder = new(@"\s*\([^()]*\)", RegexOptions.CultureInvariant);
 
@@ -52,7 +61,7 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
         var read = parts.Select((p, i) => Keywords.FirstOrDefault(k =>
             // A printed list capitalises its first keyword only (CR 702 templating).
             p == (i == 0 ? Capitalised(k) : k))).ToList();
-        if (read.Any(k => k is null) || read.Distinct().Count() != read.Count) return null;
+        if (read.Any(k => k is null) || read.Distinct().Count() != read.Count || OwnedElsewhere(read!)) return null;
         // Asked last: only a line that is a keyword list has the card's other lines read.
         if (!LineText.BeforeDash(card.TypeLine).Contains("Creature", StringComparison.Ordinal) && !CrewFamily.Crews(card)) return null;
         return new LineReading(Name, string.Join(";", read));
@@ -61,7 +70,8 @@ public sealed class CombatKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string? PrintLine(LineReading reading)
     {
         var keywords = reading.Parameters.Split(';');
-        if (keywords.Any(k => !Keywords.Contains(k)) || keywords.Distinct().Count() != keywords.Length) return null;
+        if (keywords.Any(k => !Keywords.Contains(k)) || keywords.Distinct().Count() != keywords.Length
+            || OwnedElsewhere(keywords)) return null;
         return string.Join(", ", keywords.Select((k, i) => i == 0 ? Capitalised(k) : k));
     }
 

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Avacyn, Angel of Hope	hash	4a7d091d02d0576e	
-Avacyn, Angel of Hope	0	-	{5}{W}{W}{W} Legendary Creature — Angel 8/8
-Avacyn, Angel of Hope	1	-	Flying, vigilance, indestructible
-Avacyn, Angel of Hope	2	-	Other permanents you control have indestructible.
+Avacyn, Angel of Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W}{W} Legendary Creature — Angel 8/8
+Avacyn, Angel of Hope	1	family:combat-keyword(flying;vigilance;indestructible)	Flying, vigilance, indestructible
+Avacyn, Angel of Hope	2	family:static-bonus(of other_permanents_you_control indestructible)	Other permanents you control have indestructible.
