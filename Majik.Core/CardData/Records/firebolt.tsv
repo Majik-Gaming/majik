@@ -1,5 +1,5 @@
 card	line	proved by	text
 Firebolt	hash	4211766d845e34be	
-Firebolt	0	-	{R} Sorcery
+Firebolt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
 Firebolt	1	family:damage-to-any-target(2)	Firebolt deals 2 damage to any target.
-Firebolt	2	-	Flashback {4}{R}
+Firebolt	2	family:flashback-keyword({4}{R})	Flashback {4}{R}

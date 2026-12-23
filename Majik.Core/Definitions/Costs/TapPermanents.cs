@@ -48,5 +48,9 @@ public abstract partial record CostDef
         internal override ICost Bind(CostContext context) =>
             new TapUntappedPermanentsCost(Count, PermanentNoun.Parse(Noun)!,
                 ExcludeSource || context.TapsSource ? context.Card as Permanent : null, "tap " + Object);
+
+        internal override IAdditionalCost AsAdditionalCost() => ExcludeSource
+            ? base.AsAdditionalCost()
+            : new TapUntappedPermanentsAdditionalCost(Count, Object[..^" you control".Length], PermanentNoun.Parse(Noun)!.Matches);
     }
 }

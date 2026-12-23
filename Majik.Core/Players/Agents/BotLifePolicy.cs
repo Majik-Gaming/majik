@@ -114,6 +114,8 @@ public static class BotLifePolicy
         PrintedAlternativeCost printed => printed.Spec.Life,
         PayLifeEqualToManaValueAlternativeCost => LifeForManaValue(c),
         GraveyardCastAlternativeCost g => g.LifeCost,
+        FlashbackAlternativeCost => Game.Casting.CastCosts.FlashbackParts(c.AlternativeCost, c.Card)
+            .OfType<PayLifeAdditionalCost>().Sum(part => part.Amount),
         _ => 0,
     };
 

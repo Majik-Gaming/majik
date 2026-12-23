@@ -1,0 +1,5 @@
+card	line	proved by	text
+Volcanic Spray	hash	5df41760eab45f23	
+Volcanic Spray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Volcanic Spray	1	family:group-damage(fixed;1;each creature without flying and each player)	Volcanic Spray deals 1 damage to each creature without flying and each player.
+Volcanic Spray	2	family:flashback-keyword({1}{R})	Flashback {1}{R}

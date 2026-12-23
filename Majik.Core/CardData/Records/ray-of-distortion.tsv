@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ray of Distortion	hash	2fac11caa1ab7e54	
+Ray of Distortion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Instant
+Ray of Distortion	1	family:destroy-target(artifact or enchantment)	Destroy target artifact or enchantment.
+Ray of Distortion	2	family:flashback-keyword({4}{W}{W})	Flashback {4}{W}{W}

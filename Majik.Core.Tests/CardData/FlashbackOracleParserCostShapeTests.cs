@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
@@ -19,7 +20,7 @@ public class FlashbackOracleParserCostShapeTests
 
         fb.Should().NotBeNull();
         fb!.ManaCost.Should().Be(Majik.Core.ValueObjects.ManaCost.Parse("{2}{R}"));
-        fb.TapUntappedWhiteCreatures.Should().Be(0);
+        fb.Parts.Should().BeEmpty();
         fb.UnsupportedCost.Should().BeNull();
     }
 
@@ -32,7 +33,7 @@ public class FlashbackOracleParserCostShapeTests
 
         fb.Should().NotBeNull();
         fb!.ManaCost.IsZero.Should().BeTrue();
-        fb.TapUntappedWhiteCreatures.Should().Be(3);
+        fb.Parts.Should().Equal([new CostDef.TapPermanents(3, "white creatures")]);
         fb.UnsupportedCost.Should().BeNull();
     }
 
@@ -43,27 +44,28 @@ public class FlashbackOracleParserCostShapeTests
 
         fb.Should().NotBeNull();
         fb!.ManaCost.IsZero.Should().BeTrue();
-        fb.SacrificeACreature.Should().BeTrue();
+        fb.Parts.Should().ContainSingle().Which.Should().BeOfType<CostDef.Sacrifice>().Which.Noun.Should().Be("a creature");
         fb.UnsupportedCost.Should().BeNull();
     }
 
     [Fact]
-    public void DeepAnalysis_ManaAndPayLife_ReportsTheLifePartAsUnsupported()
+    public void DeepAnalysis_ManaAndPayLife_IsParsed()
     {
         var fb = FlashbackOracleParser.TryParse(
             "Target player draws two cards.\nFlashback—{1}{U}, Pay 3 life. (You may cast this card from your graveyard for its flashback cost. Then exile it.)");
 
         fb.Should().NotBeNull();
         fb!.ManaCost.Should().Be(Majik.Core.ValueObjects.ManaCost.Parse("{1}{U}"));
-        fb.UnsupportedCost.Should().Be("Pay 3 life");
+        fb.Parts.Should().Equal([new CostDef.Life(3)]);
+        fb.UnsupportedCost.Should().BeNull();
     }
 
     [Fact]
-    public void ADiscardCost_IsReportedAsUnsupported()
+    public void ACostWithNoRow_IsReportedAsUnsupported()
     {
-        var fb = FlashbackOracleParser.TryParse("Draw a card.\nFlashback—{R}, Discard a card.");
+        var fb = FlashbackOracleParser.TryParse("Draw a card.\nFlashback—{R}, Discard X cards.");
 
         fb.Should().NotBeNull();
-        fb!.UnsupportedCost.Should().Be("Discard a card");
+        fb!.UnsupportedCost.Should().Be("{R}, Discard X cards");
     }
 }

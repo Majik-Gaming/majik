@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bash to Bits	hash	7f794f260321e7a3	
+Bash to Bits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Instant
+Bash to Bits	1	family:destroy-target(artifact)	Destroy target artifact.
+Bash to Bits	2	family:flashback-keyword({4}{R}{R})	Flashback {4}{R}{R}

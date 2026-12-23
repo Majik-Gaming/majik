@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///   third "Gift a card" (draw-a-card) implementor and reuses the shared
 ///   <see cref="Majik.Core.Spells.IGiftClause"/> cast-time delivery contract.
 /// - The unconditional half — "Return target creature card from your
-///   graveyard to the battlefield" — is the <see cref="UnburialRitesFactory"/>
+///   graveyard to the battlefield" — is the Unburial Rites
 ///   reanimation body: a single 1..1 target request scoped to the caster's
 ///   graveyard, returned via
 ///   <see cref="Fx.ReturnFromGraveyardToBattlefield"/> (CR 701.20 / CR 110.2;

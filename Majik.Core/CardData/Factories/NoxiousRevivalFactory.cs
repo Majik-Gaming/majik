@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 /// Card shape comes from the embedded JSON (<c>noxious-revival.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 /// <see cref="CardDefinitionFactory"/> (same data-only shape as
-/// <see cref="AncientGrudgeFactory"/>). The printed {G/P} cost is a
+/// Ancient Grudge). The printed {G/P} cost is a
 /// Phyrexian green pip (CR 107.4f); <see cref="ManaCost.Parse"/> already
 /// models it as a single <see cref="ManaCost.PhyrexianPips"/> entry —
 /// payable with {G} or 2 life — so no bespoke cost wiring is needed.
@@ -36,7 +36,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Put target card from a graveyard on top of its owner's library</b> —
 ///   a single 1..1 "target card in a graveyard" <see cref="TargetRequest"/>.
 ///   The target filter walks EVERY player's graveyard (CR 109.5 —
-///   "a graveyard", any player's), mirroring <see cref="AncientGrudgeFactory"/>'s
+///   "a graveyard", any player's), mirroring Ancient Grudge's
 ///   all-battlefield gather but over the graveyard zone. On resolution it
 ///   re-checks the target is still in a graveyard (CR 608.2b illegal-target
 ///   gate), then removes it from that graveyard and inserts it at index 0

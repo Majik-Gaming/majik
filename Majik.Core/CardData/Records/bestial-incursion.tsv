@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bestial Incursion	hash	f33d9e00219b783c	
+Bestial Incursion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Sorcery
+Bestial Incursion	1	family:fixed-creature-token-spell(Create a 4/4 green Beast creature token with trample.)	Create a 4/4 green Beast creature token with trample.
+Bestial Incursion	2	family:flashback-keyword({5}{G})	Flashback {5}{G}

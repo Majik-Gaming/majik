@@ -119,7 +119,7 @@ line per pull request, `<number> <STATE> <detail>`, and acts on these cases:
 | `OK` | All green, nothing wanted | nothing |
 | `RED` | A required check failed (a CI job or `dco`). A watched pull request with a failed check keeps auto-merge on and never queues. See also the [read-only RED event](#red-drafts) | runs `pr-refresh.sh --rerun-flaky` (known flaky failures, table drift); what it cannot fix gets the label `needs-agent` and one comment naming the failed checks |
 | `CONFLICT` | Conflicts with `main`, so GitHub starts no CI run | runs `pr-refresh.sh`; `NEEDS-AGENT` from it gets the label |
-| `DROPPED` | The merge queue removed it (failed check, conflict, timeout) in the last 6 hours | runs `pr-refresh.sh` for ordinary drops. [Recorded approvals](#approved-heads) have separate recovery rules |
+| `DROPPED` | The merge queue removed it (failed check, conflict, timeout) in the last 6 hours | runs `pr-refresh.sh` for ordinary drops. [Recorded approvals](#approved-heads) have separate recovery rules, with [one enqueue after a slow-runner drop](#approved-heads) |
 | `NO-CI` | 10 minutes after the head commit (or the last update of the pull request) CI or `dco` never started, or the CI jobs finished and `build-test` never reported | label `needs-agent` and a comment "CI never started for <sha>" |
 | `STUCK` | Green with auto-merge on, and no queue entry 20 minutes after the push | runs `pr-refresh.sh` (up to date, auto-merge set again); not queued after 3 tries: label and comment |
 | `IDLE` | Green, label `shepherd`, auto-merge off 30 minutes after the push | label `needs-agent` and one comment unless an approved head is being handled |
@@ -200,6 +200,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `RED <number> <failed jobs> (<sha7>); built by <provider>` | A [required check failed](#red-drafts). Tell the builder or, for a held pull request out of draft, its reviewer. Start a fix agent if needed. Once per head |
 | `REFRESH <number> <what>` | Information only, nothing to do: a conflicted draft is `pending` (once per head and main, until that head is woken for or refreshed), `draft refreshed <old> -> <new>, waiting for CI`, `draft refresh refused: <why>` or `draft refresh discarded: <why>`. The first refresh the watcher publishes says so, and is to be watched and recorded on Majik-Gaming/majik#6178 |
 | `ENQUEUED <number> approved head <sha> is green: enqueued[, hold removed]` | The queue command succeeded. Check the line for a failed label removal. Tracked PRs get a separate merge or closure event |
+| `ENQUEUED <number> approved head <sha> left the queue on a time limit alone (...)` | The one [enqueue after a slow-runner drop](#approved-heads). Nothing to do |
 | `NOT-ENQUEUED <number> <reason>` | Check the reason. Send changed heads or incomplete records to a reviewer, failed checks to the builder and conflicts to the holder. Investigate drops and exhausted retries. Once per head and reason |
 | `READY <number> <why>; route <who>; built by <provider>` | Start the reviewer the route names, on the other provider. When `<why>` is `draft is green`, `gh pr ready <number>` first |
 | `MERGED <number>`, `CLOSED <number>` | A tracked pull request is over; said once, also across restarts |
@@ -353,9 +354,27 @@ auto-merge after 5 minutes, when a head enqueued before is approved again (enque
 by hand), and when an approved head without `hold` still waits after an hour. If older comments are
 unavailable, check the review and post fresh records if needed. A refusal from GitHub
 pauses the watcher. It rechecks any outstanding `hold` removal after the pause without a second merge call. Other failures get at most three attempts per head, five minutes apart. This
-budget and successful enqueues survive normal state pruning and restarts. A drop after
-enqueue needs investigation. The watcher reports it and skips automatic drop refreshes
-even after removing `hold`. Check the removal and failed run before retrying.
+budget and successful enqueues survive normal state pruning and restarts. The watcher
+skips automatic drop refreshes even after removing `hold`, and answers one kind of drop itself.
+
+**A drop on a slow runner alone.** When the queue removed an approved head for failed checks
+or a timeout, the watcher reads that queue run. It enqueues the same head once more, with an
+`ENQUEUED` event naming the run and the legs, only if all of this holds:
+
+- every job that failed or was cancelled (`build-test` aside) has the time-limit annotation
+  (GitHub's, or a guards leg's own deadline), and no other step of a cancelled job failed;
+- each such job's log was read as far as the line that ended the job (the runner's cancellation,
+  or a guards leg's deadline) and names no failed or unfinished test (an xunit failure,
+  `Test Run Aborted`, `UNFINISHED-RUN`, or a `FAIL` / `not ok` line of a script suite);
+- no other workflow of that queue entry failed;
+- the head, the approval and the labels are as an enqueue needs them, the removal is less than 6
+  hours old, and it is the first drop of that head: by the state file and by GitHub's list of
+  removals since the head commit, so a lost state file does not allow another try.
+
+Anything else is `NOT-ENQUEUED` with what was found (`not enqueued again: ...`), judged once
+for the removal. A head is enqueued again once only: the next drop is reported. Check the
+removal and the failed run before retrying by hand. The reads (the list of queue runs, the
+jobs of one run, and annotations and log for each cut job) happen only for such a drop.
 `--dry-run` makes no GitHub writes and records no decisions.
 
 **Disk space.** Each pass first checks the free space of the umbrella's volume. Below 30 GiB it runs
