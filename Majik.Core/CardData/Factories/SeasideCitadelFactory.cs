@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>; the ETB-tapped rider is layered
 /// on here because the JSON <c>AbilityDefinition</c> schema does not express
-/// it yet (same posture as <see cref="RestlessBivouacFactory"/> /
+/// it yet (same posture as <c>RestlessBivouacFactory</c> /
 /// <see cref="RestlessSpireFactory"/>). On the production load path the
 /// unconditional "This land enters tapped." clause is also matched by
 /// <see cref="EntersTappedBinder"/> off the oracle text.

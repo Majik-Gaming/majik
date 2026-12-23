@@ -160,7 +160,7 @@ public sealed class HiveOfTheEyeTyrantAnimateEffect : ContinuousEffect
 /// Hive of the Eye Tyrant — activated-ability resolution: Layer 7b
 /// set-base P/T effect recording the 3/3 the manland turns into. Same
 /// "Land runtime instance" shim posture as
-/// <see cref="MutavaultBecomesPTEffect"/> and
+/// <c>MutavaultBecomesPTEffect</c> and
 /// <see cref="PtEffects.AnimatedBasePt"/>:
 /// <see cref="ContinuousEffectsService.Compute(Permanent)"/> seeds a
 /// plain <see cref="PermanentCharacteristics"/> with no P/T fields, so

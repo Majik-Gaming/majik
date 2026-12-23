@@ -17,7 +17,7 @@ namespace Majik.Core.CardData.Factories;
 ///    {R}{W}, {T}: Target creature gets +2/+0 and gains vigilance and haste
 ///    until end of turn."
 ///
-/// Structural near-twin of <see cref="BlinkmothNexusFactory"/>'s third
+/// Structural near-twin of <c>BlinkmothNexusFactory</c>'s third
 /// ability — a colourless-mana land carrying a single targeted activated
 /// pump ability (mana cost + {T} + one "target creature" request, resolved
 /// against the chosen creature's continuous-effects service). Where Blinkmoth
@@ -33,12 +33,12 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>{T}: Add {C}</b> — vanilla colourless <see cref="ManaAbility"/>
 ///   (CR 605.1), declared in the JSON. {C} folds to one colourless mana via
 ///   <see cref="Majik.Core.ValueObjects.ManaCost.Parse"/> (same bucketing as
-///   <see cref="BlinkmothNexusFactory"/>).
+///   <c>BlinkmothNexusFactory</c>).
 /// - <b>{R}{W}, {T}: Target creature gets +2/+0 and gains vigilance and haste
 ///   until end of turn</b> — an <see cref="ActivatedAbility"/> (CR 602) with
 ///   cost <see cref="ManaCostCost"/>("{R}{W}") + <see cref="AdditionalCost.Tap"/>
 ///   and a single 1..1 "target creature" request (same target-creature
-///   activated-ability shape as <see cref="BlinkmothNexusFactory"/>'s pump).
+///   activated-ability shape as <c>BlinkmothNexusFactory</c>'s pump).
 ///   On resolution it registers, against the chosen creature's own
 ///   <see cref="Creature.ActiveEffects"/> service:
 ///   <list type="bullet">

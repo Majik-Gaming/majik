@@ -69,7 +69,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ContinuousEffectsService"/> is wired, two conditional
 ///   continuous effects are registered whose <c>IsActive()</c> gates on
 ///   (controller's-turn AND loyalty &gt; 0) — mirroring the
-///   <see cref="MutavaultFactory"/> manland animation pattern, but persistent
+///   <c>MutavaultFactory</c> manland animation pattern, but persistent
 ///   (NOT <c>ExpiresAtEndOfTurn</c> — it is a static ability, re-evaluated
 ///   continuously, CR 613.6).
 ///
@@ -404,7 +404,7 @@ public sealed class KaitoAnimateEffect : StaticAbilityEffect
 /// <summary>
 /// Kaito, Bane of Nightmares — Layer 7b set-base P/T effect recording the 3/4
 /// body Kaito takes on while animated. Mirrors
-/// <see cref="MutavaultBecomesPTEffect"/>: Kaito is a <see cref="Planeswalker"/>
+/// <c>MutavaultBecomesPTEffect</c>: Kaito is a <see cref="Planeswalker"/>
 /// runtime instance, so <see cref="ContinuousEffectsService.Compute(Permanent)"/>
 /// seeds a plain <see cref="PermanentCharacteristics"/> with no P/T fields. The
 /// effect still records <see cref="NewPower"/> / <see cref="NewToughness"/> for

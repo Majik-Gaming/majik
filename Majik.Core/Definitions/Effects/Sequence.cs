@@ -54,8 +54,12 @@ public abstract partial record EffectDef
         {
             Affected? who = null;
             IReadOnlyList<object> group = [];
-            foreach (var step in Steps)
+            var joins = (this as Instructions)?.Joins;
+            for (var index = 0; index < Steps.Count; index++)
             {
+                var step = Steps[index];
+                // A new paragraph is another instruction: what its subject names is fixed when it begins (CR 608.2c, 611.2c).
+                if (index > 0 && joins?[index - 1] == StepJoin.Paragraph) who = null;
                 // "Creatures you control with power 2 or less get +1/+1 and gain trample": what one subject names is fixed once for
                 // every change made to it (CR 611.2c), so the 3/3 the first change made of a 2/2 gains trample too.
                 if (step is IChangesAGroup change)
@@ -73,8 +77,9 @@ public abstract partial record EffectDef
     }
 
     /// <summary>A line of two or more instructions read one at a time, "you draw two cards and lose 2 life" (CR 608.2c):
-    /// a <see cref="Sequence"/> that also records the printed words between its steps. No game can show those words, so
-    /// they are not fields of the sequence a family's mutation audit changes.</summary>
+    /// a <see cref="Sequence"/> that also records the printed words between its steps. No game can show those words but
+    /// <see cref="StepJoin.Paragraph"/>, after which a subject is named afresh, so they are not fields of the sequence a
+    /// family's mutation audit changes.</summary>
     public sealed record Instructions : Sequence
     {
         public Instructions(Seq<EffectDef> steps)
@@ -82,7 +87,8 @@ public abstract partial record EffectDef
         {
         }
 
-        /// <summary>The printed words between the steps, one fewer than the steps. Printed words only: resolution never reads them.</summary>
+        /// <summary>The printed words between the steps, one fewer than the steps. Resolution reads only whether one
+        /// ends a paragraph.</summary>
         public required Seq<StepJoin> Joins
         {
             get => _joins;
@@ -115,7 +121,7 @@ public abstract partial record EffectDef
     }
 
     /// <summary>The printed words between two instructions of one line (CR 608.2c): "and", ", then", a new sentence,
-    /// a sentence that opens with "Then", and the commas of a list of three or more.</summary>
+    /// a sentence that opens with "Then", the commas of a list of three or more, and the end of a paragraph.</summary>
     public enum StepJoin
     {
         And,
@@ -124,6 +130,7 @@ public abstract partial record EffectDef
         SentenceThen,
         Comma,
         CommaAnd,
+        Paragraph,
     }
 
     /// <summary>How a step of a line prints its subject: as its family prints it, with "you" where the family

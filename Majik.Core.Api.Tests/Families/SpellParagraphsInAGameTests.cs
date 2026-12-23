@@ -1,0 +1,418 @@
+using System.Reflection;
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Keywords;
+using Majik.Core.Events;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>Every card whose spell several paragraphs make (<see cref="SpellParagraphs"/>), or one of
+/// <see cref="InstructionSpellFamily"/>'s rows reads, plays in a player's game, one that refuses unproved cards, with every
+/// printed line doing what it says, in printed order (CR 608.2c). The cards are found in the generated definitions, so a new
+/// one is played without a new test, and a line this class cannot play fails.</summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[OwnCardRows("the effects of several paragraphs happen in printed order")]
+public sealed class SpellParagraphsInAGameTests
+{
+    private const string DrawOne = "Draw a card.";
+    private const string DrawX = "Draw X cards.";
+    private const string Convoke = "Convoke";
+    private const string CounterOnTarget = "Put a +1/+1 counter on target creature.";
+    private const string DestroyEnchantments = "Destroy all enchantments.";
+    private const string Shakes = "Shake the Foundations deals 1 damage to each creature without flying.";
+
+    private static readonly IReadOnlyDictionary<string, SpellDef> Spells = typeof(DefinitionGenerator).Assembly.GetTypes()
+        .Select(type => (Name: DefinitionGenerator.CardOfGenerated(type),
+            Definition: type.GetProperty("Definition", BindingFlags.Public | BindingFlags.Static)?.GetValue(null) as CardDefinition))
+        .Where(card => card.Name is not null && card.Definition?.Faces[0].Spell is { } spell
+            && (SpellParagraphs.IsComposed(spell) || spell.Effect == new EffectDef.Draw(QuantityDef.AnnouncedX)))
+        .ToDictionary(card => card.Name!, card => card.Definition!.Faces[0].Spell!, StringComparer.Ordinal);
+
+    /// <summary>Whether the card's definition makes one spell of several paragraphs, which this class plays whole.</summary>
+    internal static bool Composes(string card) => Spells.TryGetValue(card, out var spell) && SpellParagraphs.IsComposed(spell);
+
+    public static TheoryData<string, int> Cards()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var name in Spells.Keys.Order(StringComparer.Ordinal))
+        {
+            data.Add(name, 2);
+            data.Add(name, 4);
+        }
+        return data;
+    }
+
+    private static IReadOnlyList<PrintedLine> Lines(string name) =>
+        [.. PrintedLines.Of(EmbeddedCardRepository.Shared.GetByName(name)!).Where(l => l.Number > 0)];
+
+    private static CardEntity Row(string name) => EmbeddedCardRepository.Shared.GetByName(name)!;
+
+    [Fact]
+    public void TheCardsOfThisShapeAreFound() => Spells.Should().NotBeEmpty("a game over no card proves nothing");
+
+    [Theory]
+    [MemberData(nameof(Cards))]
+    public async Task EveryPrintedLineHasItsEffect_InPrintedOrder(string name, int seats)
+    {
+        var lines = Lines(name).Select(line => line.Text).ToList();
+        if (lines is [_, DrawOne]) await ActsThenDraws(name, Game(seats, name), Variant.Plain);
+        else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
+        else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
+        else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
+        else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
+    }
+
+    private static TestGame Game(int seats, string name)
+    {
+        var deck = new[] { name, "Forest", "Forest", "Forest", "Forest", "Forest" };
+        return new(alice: new(Deck: deck), carol: seats > 2 ? new() : null, dave: seats > 3 ? new() : null, playersGame: true);
+    }
+
+    private static Card InHand(TestGame game, string name)
+    {
+        var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == name);
+        game.Place(game.Alice, card, ZoneType.Hand);
+        return card;
+    }
+
+    /// <summary>The cards whose spell several paragraphs make.</summary>
+    internal static IEnumerable<string> Composed => Spells.Keys.Where(Composes).Order(StringComparer.Ordinal);
+
+    /// <summary>The composed card's game in the seating a scenario of another family asks for, so the families whose lines it
+    /// prints play it whole in their own sweeps.</summary>
+    internal static Task Plays(string name, Variant variant) => ActsThenDraws(name, Table.New(variant, ScenarioKit.Library), variant);
+
+    // CR 608.2c: the instruction, then the draw. The state the instruction leaves is read as the card is drawn.
+    private static async Task ActsThenDraws(string name, TestGame opened, Variant variant)
+    {
+        using var game = opened;
+        var table = Table.Of(game);
+        var (you, owner) = (table.You, table.Owner);
+        var copy = variant == Variant.Copy;
+        var caster = copy ? owner : you;
+        var row = Row(name);
+        game.SetTurn(caster);
+        var done = await Arrange(game, row, Lines(name)[0].Text, caster);
+        var drawn = game.Record<CardDrawnEvent>();
+        var doneAtTheDraw = new List<bool>();
+        game.Services.EventBus.Subscribe<CardDrawnEvent>(_ => doneAtTheDraw.Add(done.Check()));
+
+        var spell = game.Place(owner, name, ReferenceEquals(owner, caster) ? ZoneType.Hand : ZoneType.Exile);
+        game.AddMana(caster, SpellLines.Mana(row.ManaCost));
+        game.Script(caster).QueueTargets(done.Targets);
+        if (ReferenceEquals(owner, caster))
+            (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+        else
+        {
+            // CR 108.3, 109.5: another player's card, cast from where it may be, is a spell its caster controls.
+            ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
+            var way = PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
+            (await game.ActAsync(caster, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should()
+                .BeTrue($"{name} is cast from exile ({CardImplementation.RefusalOf(spell)?.Reason})");
+        }
+        if (done.Offered is { } offered)
+            game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should()
+                .BeEquivalentTo(offered, "exactly what the words name may be chosen (CR 115.1)");
+        drawn.Should().BeEmpty("nothing is done until the spell resolves");
+
+        if (copy)
+        {
+            var original = game.Services.Stack.GetAll().Single();
+            var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
+            game.AddMana(you, "RR");
+            game.Script(you).QueueTargets([original]);
+            // The copier keeps what the copy has: it is asked once for each target ("choose none to keep").
+            foreach (var target in done.Targets) game.Script(you).QueueTargets(done.TargetsAreTheCasters ? [] : [target]);
+            (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
+        }
+        await game.ResolveAsync();
+
+        // CR 707.10, 608.2b: the copy keeps the targets and resolves first. With no target both spells act. A permanent it
+        // removes is no legal target of the original; a card in the caster's graveyard is none of the copier's.
+        Player[] drew = !copy ? [you] : done.Targets.Count == 0 || done.TargetsStay ? [you, owner] : done.TargetsAreTheCasters ? [owner] : [you];
+        done.Check().Should().BeTrue($"{Lines(name)[0].Text} is done");
+        done.Finished?.Invoke(drew.Length);
+        drawn.Select(d => d.Player).Should().Equal(drew);
+        doneAtTheDraw.Should().OnlyContain(at => at || done.TargetsAreTheCasters, "the lines are followed in printed order");
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+
+    /// <summary>CR 701.6a, 400.7: countered, the spell does none of its lines; the same card cast again does them all once.</summary>
+    internal static async Task CounteredThenCastAgain(string name)
+    {
+        var row = Row(name);
+        using var game = Table.New(Variant.Plain, ScenarioKit.Library);
+        var you = game.Alice;
+        var done = await Arrange(game, row, Lines(name)[0].Text, you);
+        var drawn = game.Record<CardDrawnEvent>();
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        game.Script(you).QueueTargets(done.Targets);
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        await ScenarioKit.Cast(game, game.Bob, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+        await game.ResolveAsync();
+
+        drawn.Should().BeEmpty();
+        done.Check().Should().BeFalse("a countered spell does none of its instructions");
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, you);
+        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        game.Script(you).QueueTargets(done.Targets);
+        (await game.CastAsync(you, spell)).Should().BeTrue("the new object is cast as a new spell");
+        await game.ResolveAsync();
+
+        done.Check().Should().BeTrue();
+        drawn.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
+    }
+
+    /// <summary>CR 121.4, 704.5b: with no card to draw the instruction is still done, and the caster loses.</summary>
+    internal static async Task WithNoCardToDraw(string name)
+    {
+        var row = Row(name);
+        using var game = new TestGame();
+        var you = game.Alice;
+        var done = await Arrange(game, row, Lines(name)[0].Text, you);
+        var spell = game.Place(you, name, ZoneType.Hand);
+        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        game.Script(you).QueueTargets(done.Targets);
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        done.Check().Should().BeTrue();
+        game.CheckStateBasedActions();
+        you.HasLost.Should().BeTrue();
+        game.Bob.HasLost.Should().BeFalse();
+    }
+
+    private sealed record Arranged(
+        List<object> Targets, IReadOnlyList<object>? Offered, Func<bool> Check, Action<int>? Finished = null,
+        bool TargetsAreTheCasters = false, bool TargetsStay = false);
+
+    private static async Task<Arranged> Arrange(TestGame game, CardEntity row, string instruction, Player you)
+    {
+        if (instruction == DestroyEnchantments)
+        {
+            var enchantments = game.Players.Select(p => (Permanent)game.Place(p, "Glorious Anthem")).ToList();
+            var bears = game.Place(game.Players[^1], "Grizzly Bears");
+            return new([], null, () => enchantments.All(e => e.Zone == ZoneType.Graveyard),
+                _ => bears.Zone.Should().Be(ZoneType.Battlefield, "only enchantments are destroyed"));
+        }
+
+        if (instruction == Shakes)
+        {
+            var ground = game.Players.Select(p => (Permanent)game.Place(p, "Hill Giant")).ToList();
+            var fliers = game.Players.Select(p => (Permanent)game.Place(p, "Serra Angel")).ToList();
+            var life = game.Players.Select(p => p.LifeTotal).ToList();
+            return new([], null, () => ground.All(c => c.MarkedDamage > 0), spells =>
+            {
+                ground.Should().OnlyContain(c => c.MarkedDamage == spells);
+                fliers.Should().OnlyContain(c => c.MarkedDamage == 0);
+                game.Players.Select(p => p.LifeTotal).Should().Equal(life);
+            });
+        }
+
+        if (instruction == CounterOnTarget)
+        {
+            var creatures = game.Players.Select(p => (Permanent)game.Place(p, "Hill Giant")).ToList();
+            foreach (var player in game.Players) game.Place(player, "Mind Stone");
+            return new([creatures[^1]], [.. creatures], () => Counters(creatures[^1]) > 0, spells =>
+                creatures.Select(Counters).Should().Equal(creatures.Select(c => c == creatures[^1] ? spells : 0)), TargetsStay: true);
+        }
+
+        if (new DamageToAnyTargetFamily().Read(row, instruction) is { } damage)
+        {
+            var amount = int.Parse(damage.Parameters, System.Globalization.CultureInfo.InvariantCulture);
+            var walls = game.Players.Select(p => (Permanent)game.Place(p, "Wall of Stone")).ToList();
+            foreach (var player in game.Players) game.Place(player, "Mind Stone");
+            return new([walls[^1]], [.. game.Players, .. walls], () => walls[^1].MarkedDamage > 0, spells =>
+            {
+                walls.Select(w => w.MarkedDamage).Should().Equal(walls.Select(w => w == walls[^1] ? spells * amount : 0));
+                game.Players.Should().OnlyContain(p => p.LifeTotal == 20);
+            }, TargetsStay: true);
+        }
+
+        if (new GraveyardReturnSpellFamily().Read(row, instruction) is { } returned)
+        {
+            GraveyardReturnSpellGame.Stock(game);
+            var (_, words) = GraveyardReturnSpellGame.Parts(returned);
+            var named = GraveyardReturnSpellGame.Named(you, words);
+            var picked = GraveyardReturnSpellGame.Pick(named, words);
+            var others = GraveyardReturnSpellGame.Others(game, picked);
+            return new([.. picked], [.. named], () => picked.All(c => c.Zone == ZoneType.Hand),
+                _ => GraveyardReturnSpellGame.Returned(picked, others, you, returned), TargetsAreTheCasters: true);
+        }
+
+        await TargetedRemovalSpellGame.Board(game, you, LineText.IsA(row, "Instant"));
+        var removal = new TargetedRemovalSpellFamily().Read(row, instruction);
+        var printed = instruction[(instruction.IndexOf(' ') + 1)..].Split('.')[0];
+        var permanents = TargetedRemovalSpellGame.Named(game, you, printed);
+        var target = TargetedRemovalSpellGame.Pick(permanents, you);
+        var exiles = removal is not null && TargetedRemovalSpellFamily.PartitionOf(removal) == TargetedRemovalSpellFamily.Exiles;
+        // "It can't be regenerated": the shield saves it from any other destruction.
+        if (instruction.Contains("can't be regenerated", StringComparison.Ordinal)) target.AddRegenerationShield();
+        var expected = exiles ? ZoneType.Exile : ZoneType.Graveyard;
+        return new([target], [.. permanents], () => ((Card)target).Zone == expected || target.IsToken && target.Zone != ZoneType.Battlefield);
+    }
+
+    private static int Counters(Permanent permanent) => permanent.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne);
+
+    // CR 601.2c, 608.2b: two targeted paragraphs, a creature for each, which may be one creature; one that left is skipped.
+    private static async Task PutsACounterForEach(string name, int seats, int gone, bool same)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var spell = InHand(game, name);
+        var first = (Permanent)game.Place(you, "Grizzly Bears");
+        var second = same ? first : (Permanent)game.Place(game.Players[^1], "Hill Giant");
+        var other = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+
+        (await game.CastAsync(you, spell, first, second)).Should().BeTrue($"{name} is cast");
+        game.Script(you).TargetRequestsSeen.Should().HaveCount(2).And.OnlyContain(r => r.LegalCandidates.Count == (same ? 2 : 3));
+        if ((gone & 1) != 0) game.Leave(first, ZoneType.Hand);
+        if ((gone & 2) != 0) game.Leave(second, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        Counters(first).Should().Be((gone & 1) != 0 ? 0 : same ? 2 : 1);
+        if (!same) Counters(second).Should().Be((gone & 2) != 0 ? 0 : 1);
+        Counters(other).Should().Be(0);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(1, false, 2)]
+    [InlineData(2, false, 4)]
+    [InlineData(3, false, 2)]
+    [InlineData(0, true, 2)]
+    [InlineData(0, true, 4)]
+    public Task CommonBond_GivesACounterForEachTargetThatIsStillLegal(int gone, bool same, int seats) =>
+        PutsACounterForEach("Common Bond", seats, gone, same);
+
+    // CR 107.3a, 121.2: the announced X is drawn, one card at a time; CR 702.51a: convoke pays part of the cost.
+    private static async Task DrawsX(string name, int seats, bool convoke)
+    {
+        var row = Row(name);
+        foreach (var x in new[] { 0, 3 })
+        {
+            using var game = Game(seats, name);
+            var you = game.Alice;
+            game.SetTurn(you);
+            var spell = InHand(game, name);
+            var drawn = game.Record<CardDrawnEvent>();
+            var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal);
+            game.Script(you).QueueX(x);
+            if (convoke)
+            {
+                // A blue creature pays one {U}: mana pays the rest of the cost and X.
+                var helper = (Permanent)game.Place(you, "Merfolk of the Pearl Trident");
+                game.AddMana(you, mana.Remove(mana.IndexOf('U'), 1) + new string('C', x));
+                (await game.ActAsync(you, new PriorityAction.CastSpell(
+                    spell, [], AdditionalCosts: [new ConvokeAdditionalCost(spell, [helper])]))).Should().BeTrue($"{name} is cast");
+                helper.IsTapped.Should().BeTrue("it convoked");
+            }
+            else
+            {
+                game.AddMana(you, mana + new string('C', x));
+                (await game.CastAsync(you, spell)).Should().BeTrue($"{name} is cast");
+            }
+            you.ManaPool.IsEmpty.Should().BeTrue("X was paid");
+            drawn.Should().BeEmpty();
+            await game.ResolveAsync();
+
+            drawn.Should().HaveCount(x).And.OnlyContain(d => d.Player == you);
+            spell.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
+    // CR 608.2b: with its only target illegal the spell does nothing at all, the draw included.
+    [Theory]
+    [InlineData("Slay", 2)]
+    [InlineData("Recover", 4)]
+    [InlineData("Smash", 2)]
+    [InlineData("Honor", 4)]
+    [InlineData("Zap", 2)]
+    [InlineData("Ember Shot", 4)]
+    [InlineData("Playful Shove", 2)]
+    public async Task AnIllegalOnlyTarget_DrawsNothing(string name, int seats)
+    {
+        var row = Row(name);
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var spell = InHand(game, name);
+        var done = await Arrange(game, row, Lines(name)[0].Text, you);
+        var drawn = game.Record<CardDrawnEvent>();
+        game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        game.Script(you).QueueTargets(done.Targets);
+
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        var target = (Card)done.Targets.Should().ContainSingle().Subject;
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(target, target.Zone, ZoneType.Exile, target.Owner!);
+        await game.ResolveAsync();
+
+        drawn.Should().BeEmpty();
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 608.2b: of two targets one that left is skipped, the other returns and the draw happens; with none chosen only the draw.
+    [Theory]
+    [InlineData(1, 2)]
+    [InlineData(1, 4)]
+    [InlineData(2, 2)]
+    public async Task UrborgUprising_DoesWhatItStillCan(int gone, int seats)
+    {
+        const string name = "Urborg Uprising";
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var spell = InHand(game, name);
+        var creatures = new[] { "Grizzly Bears", "Hill Giant" }
+            .Select(creature => (Card)game.Place(you, creature, ZoneType.Graveyard)).ToList();
+        var drawn = game.Record<CardDrawnEvent>();
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+        game.Script(you).QueueTargets([.. creatures]);
+
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        using (game.Game.EnterScope())
+            foreach (var card in creatures.Take(gone)) game.Services.Zones.MoveCard(card, ZoneType.Graveyard, ZoneType.Exile, you);
+        await game.ResolveAsync();
+
+        creatures.Skip(gone).Should().OnlyContain(card => card.Zone == ZoneType.Hand);
+        drawn.Should().HaveCount(gone == 2 ? 0 : 1, "a spell whose every target is illegal does nothing");
+    }
+
+    [Fact]
+    public async Task UrborgUprising_WithNoTargetChosen_StillDraws()
+    {
+        const string name = "Urborg Uprising";
+        using var game = Game(2, name);
+        var you = game.Alice;
+        game.SetTurn(you);
+        var spell = InHand(game, name);
+        var drawn = game.Record<CardDrawnEvent>();
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+        game.Script(you).QueueTargets([]);
+
+        (await game.CastAsync(you, spell)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        drawn.Should().ContainSingle();
+    }
+}

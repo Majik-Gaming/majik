@@ -573,10 +573,8 @@ RenegadeRallierFactory
 ResplendentAngelFactory
 RestInPeaceFactory
 RestlessAnchorageFactory
-RestlessBivouacFactory
 RestlessCottageFactory
 RestlessFortressFactory
-RestlessPrairieFactory
 RestlessReefFactory
 RestlessRidgelineFactory
 RestlessSpireFactory

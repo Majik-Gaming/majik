@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 ///    a land. (This effect lasts indefinitely.)"
 ///
 /// Shares the colorless-manland animate shape used by
-/// <see cref="MishrasFactoryFactory"/>: a single {T}: Add {C} mana ability
+/// <c>MishrasFactoryFactory</c>: a single {T}: Add {C} mana ability
 /// (CR 605.1) and a {6} animate <see cref="ActivatedAbility"/> whose
 /// resolution turns the land into a 3/3 Elemental artifact creature that is
 /// still a land (CR 613.1c — "It's still a land": the added Creature +
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 /// via <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/>; the animate ability is layered
 /// on here because the JSON <c>AbilityDefinition</c> schema does not express
-/// it yet (same posture as <see cref="GhituEncampmentFactory"/>).
+/// it yet (same posture as <c>GhituEncampmentFactory</c>).
 ///
 /// ## v1 posture (shared with the manland cycle)
 /// - <b>Combat math through Compute</b> — same gap as every other manland:

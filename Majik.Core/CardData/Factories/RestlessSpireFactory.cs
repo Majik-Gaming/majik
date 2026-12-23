@@ -15,7 +15,7 @@ namespace Majik.Core.CardData.Factories;
 /// <summary>
 /// Named-card factory for Restless Spire (The Lost Caverns of Ixalan
 /// "Restless" creature-land cycle, blue/red member — sibling of
-/// <see cref="RestlessBivouacFactory"/> / <see cref="RestlessVinestalkFactory"/>).
+/// <c>RestlessBivouacFactory</c> / <see cref="RestlessVinestalkFactory"/>).
 /// Land.
 ///
 /// Oracle text (verified against Scryfall 2026-05-29):
@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///    strike.\" It's still a land.
 ///    Whenever this land attacks, scry 1."
 ///
-/// Shares the manland animate shape used by <see cref="RestlessBivouacFactory"/>:
+/// Shares the manland animate shape used by <c>RestlessBivouacFactory</c>:
 /// unconditional ETB-tapped (CR 614.1c), two mana abilities (one per colour,
 /// CR 605.1), and a {U}{R} animate-until-EOT <see cref="ActivatedAbility"/>
 /// whose resolution registers a <see cref="TypeEffects.Animation"/>
@@ -42,7 +42,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the ETB-tapped rider, the
 /// animate ability, and the attack trigger are layered on here because the
 /// JSON <c>AbilityDefinition</c> schema expresses none of them yet (same
-/// posture as <see cref="RestlessBivouacFactory"/>).
+/// posture as <c>RestlessBivouacFactory</c>).
 ///
 /// ## What is unique to Restless Spire vs the rest of the cycle
 /// The land has an intrinsic triggered ability printed on the land (CR 508.1f):

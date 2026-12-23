@@ -137,9 +137,6 @@ public sealed class SpellFaceGeneratorTests
     }
 
     [Theory]
-    [InlineData("Draw a card.\nYou may play an additional land this turn.")]
-    [InlineData("You may play an additional land this turn.\nDraw two cards.")]
-    [InlineData("You may play an additional land this turn.\nDraw a card.\nDraw a card.")]
     [InlineData("You may play an additional land this turn.\nTarget creature gets +3/+3 until end of turn.")]
     [InlineData("Choose one —\n• You may play an additional land this turn.\n• Draw a card.")]
     public void OtherSpellParagraphCombinationsRemainUnread(string text)
@@ -149,8 +146,22 @@ public sealed class SpellFaceGeneratorTests
         result.Refusals.Should().NotBeEmpty();
     }
 
+    // CR 608.2c: paragraphs that declare no target and lean on none are one spell, in printed order.
+    [Theory]
+    [InlineData("Draw a card.\nYou may play an additional land this turn.", 2)]
+    [InlineData("You may play an additional land this turn.\nDraw two cards.", 2)]
+    [InlineData("You may play an additional land this turn.\nDraw a card.\nDraw a card.", 3)]
+    public void ParagraphsOfOneSpell_AreComposedInPrintedOrder(string text, int count)
+    {
+        var spell = DefinitionGenerator.Generate(Sorcery(text)).Card!.Definition.Faces[0].Spell!;
+
+        var steps = spell.Effect.Should().BeOfType<EffectDef.Instructions>().Subject.Steps;
+        steps.Should().HaveCount(count);
+        (steps[0] is EffectDef.Draw).Should().Be(text.StartsWith("Draw", StringComparison.Ordinal));
+    }
+
     [Fact]
-    public void ASecondSpell_OnTheFace_IsRefused_WithItsLineNumber_AndTheFirstIsNeverOverwritten()
+    public void ASecondSpell_OnTheFace_IsComposedAfterTheFirst_AndTheFirstIsNeverOverwritten()
     {
         var other = new SpellDef(Seq<TargetSpec>.Empty, new EffectDef.Draw(new QuantityDef.Fixed(2)));
         var row = Sorcery("Zz first.\nZz second.\nZz third.");
@@ -158,17 +169,18 @@ public sealed class SpellFaceGeneratorTests
         var result = Generate(row, new Fixture("zz-a", "Zz first.", null, Draws), new Fixture("zz-b", "Zz second.", null, other),
             new Fixture("zz-c", "Zz third.", null, Draws));
 
-        result.Card.Should().BeNull();
-        result.Refusals.Should().ContainSingle().Which.Should().Contain("line 2").And.Contain("second spell ability").And.Contain("line 1");
+        result.Refusals.Should().BeEmpty();
+        result.Card!.Definition.Faces[0].Spell!.Effect.Should().BeOfType<EffectDef.Instructions>()
+            .Which.Steps.Should().Equal(Draws.Effect, other.Effect, Draws.Effect);
     }
 
     [Fact]
-    public void TheSameFamilyReadingTwoLines_GivesTwoSpells_AndIsRefusedTheSame()
+    public void TheSameFamilyReadingTwoLines_GivesTwoSteps()
     {
         var row = Sorcery("Zz line.\nZz line.");
 
-        Generate(row, new Fixture("zz-a", "Zz line.", null, Draws)).Refusals
-            .Should().ContainSingle().Which.Should().Contain("second spell ability");
+        Generate(row, new Fixture("zz-a", "Zz line.", null, Draws)).Card!.Definition.Faces[0].Spell!.Effect
+            .Should().BeOfType<EffectDef.Instructions>().Which.Steps.Should().Equal(Draws.Effect, Draws.Effect);
     }
 
     [Fact]

@@ -1,0 +1,17 @@
+Majik.Core/CardText/SpellParagraphs.cs	Majik.Core.Tests	class	CardText.Families.SpellParagraphCompositionTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/SpellParagraphs.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/InstructionSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.SpellParagraphCompositionTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/InstructionSpellFamily.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellProofTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/InstructionSpellFamily.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellInstructionRow.cs	Majik.Core.Tests	class	CardText.Families.SpellParagraphCompositionTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellInstructionRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellProofTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellInstructionRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellParagraphCompositionTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellProofTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Tests	class	CardText.Families.SpellParagraphCompositionTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Tests	class	CardText.Families.SpellParagraphCompositionTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/CardText/Families/DestroyTargetFamily.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/Definitions/Effects/Sequence.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Project item 352971581 slice 3: spell paragraphs and rows
+Majik.Core/Definitions/Effects/AtNextMainPhase.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellProofTests	-	Project item 352971581 slice 3: spell paragraphs and rows
