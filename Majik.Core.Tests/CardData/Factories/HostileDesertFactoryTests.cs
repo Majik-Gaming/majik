@@ -20,7 +20,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Elemental creature until end of turn. It's still a land."
 ///
 /// A colourless "manland" in the same animate-until-EOT family as
-/// <see cref="RagingRavineFactory"/> / <see cref="RestlessBivouacFactory"/>,
+/// <see cref="RagingRavineFactory"/> / <c>RestlessBivouacFactory</c>,
 /// but with no ETB-tapped rider, no attack trigger, a {C} tap-for-mana
 /// ability, and a hybrid activation cost: {2} plus the non-mana
 /// "Exile a land card from your graveyard" (CR 602.1 / 118.4).

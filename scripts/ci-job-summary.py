@@ -8,8 +8,12 @@
       as a possible timeout (#6058).
   ci-job-summary.py classes <trx-dir> [top-n]
       the slowest test classes of the TRX files in a directory, and the totals.
-  ci-job-summary.py blame <results-dir>
-      unfinished tests from any VSTest blame sequences in the directory.
+  ci-job-summary.py blame <results-dir> [<test filter>]
+      unfinished tests from any VSTest blame sequences in the directory, and what
+      its TRX files say of a run that stopped early or lost the event channel of
+      the blame collector. With the job's filter, the tests that never finished
+      are named: those `dotnet test --list-tests` finds that have no result. It is
+      also an annotation and a log line, "ci-job-summary: UNFINISHED-RUN ...".
   ci-job-summary.py legs <repository> <run id>
       what each job of a finished run did, for the build-test summary (#6111): a
       job that GitHub ended at its time limit is told apart from one that failed
@@ -17,16 +21,18 @@
   ci-job-summary.py allow-list <gate-gone-file>
       full-game gate allow-list entries that the games no longer reach.
   ci-job-summary.py --self-test
-      the `legs` verdicts and the allow-list report on canned inputs.
+      the `legs` verdicts, the unfinished runs and the allow-list report on canned inputs.
 
 Commands print Markdown on stdout; the workflow appends it to $GITHUB_STEP_SUMMARY.
 """
 import collections
+import datetime
 import json
 import pathlib
 import re
 import subprocess
 import sys
+import tempfile
 import time
 import xml.etree.ElementTree as ET
 
@@ -215,7 +221,8 @@ def self_test():
         result = allow_list_lines(report)
         if result[0] != "### Full-game gate allow-list report" or result[-len(expected_end):] != expected_end:
             errors.append(f"incorrect allow-list summary for {report!r}: {result}")
-    print("\n".join(errors) if errors else "ci-job-summary: leg verdicts and allow-list report ok")
+    errors += unfinished_run_errors()
+    print("\n".join(errors) if errors else "ci-job-summary: leg verdicts, unfinished runs and allow-list report ok")
     return 1 if errors else 0
 
 
@@ -240,7 +247,7 @@ def classes(trx_dir, top):
         print(f"| {cls} | {count[cls]} | {sec:.1f} |")
 
 
-def blame(results_dir):
+def blame(results_dir, test_filter=None):
     unfinished = set()
     for sequence in pathlib.Path(results_dir).rglob("Sequence_*.xml"):
         try:
@@ -260,6 +267,135 @@ def blame(results_dir):
             name = " ".join(name.splitlines())
             print(f"- {markdown_code(name)}")
 
+    for path in sorted(pathlib.Path(results_dir).glob("*.trx")):
+        try:
+            run = trx_run(path)
+        except (OSError, ET.ParseError, LookupError, ValueError, AttributeError, TypeError) as error:
+            print(f"Warning: could not read {str(path)!r}: {str(error)!r}", file=sys.stderr)
+            continue
+        found = None
+        if test_filter and run["dll"] and not run["finished"]:
+            try:
+                found = discovered(run["dll"], test_filter)
+            except (OSError, ValueError, subprocess.SubprocessError) as error:
+                print(f"Warning: could not list the tests of {run['dll']}: {str(error)!r}", file=sys.stderr)
+        title, missing = unfinished_run(run, found)
+        if title:
+            print(f"\n### {title}\n")
+            print("\n".join(f"- {markdown_code(name)}" for name in missing[:MISSING_SHOWN]))
+            if len(missing) > MISSING_SHOWN:
+                print(f"- and {len(missing) - MISSING_SHOWN} more, in the job log")
+            # stderr is the job log; the runner turns the first line into an annotation.
+            print(f"::error title=Unfinished test run or lost event channel::{title}", file=sys.stderr)
+            print(f"ci-job-summary: UNFINISHED-RUN {title}", file=sys.stderr)
+            for name in missing:
+                print(f"ci-job-summary: never finished: {name}", file=sys.stderr)
+
+
+CHANNEL = "Test case event channel failed"
+INACTIVITY = "The specified inactivity time of"
+MISSING_SHOWN = 50
+
+
+def method_of(test):
+    return test.split("(", 1)[0].strip()
+
+
+def trx_run(path):
+    """The facts of one TRX file. A run is finished when xunit said so."""
+    root = ET.parse(path).getroot()
+    summary = root.find("t:ResultSummary", NS)
+    results = list(root.iter("{%s}UnitTestResult" % NS["t"]))
+    ends = [datetime.datetime.fromisoformat(r.get("endTime")) for r in results]
+    finish = datetime.datetime.fromisoformat(root.find("t:Times", NS).get("finish"))
+    method = next(root.iter("{%s}TestMethod" % NS["t"]), None)
+    return {
+        "outcome": summary.get("outcome"),
+        "messages": "\n".join(i.findtext("t:Text", "", NS) for i in summary.findall("t:RunInfos/t:RunInfo", NS)),
+        "finished": re.search(r"\]\s+Finished:\s", summary.findtext("t:Output/t:StdOut", "", NS)) is not None,
+        "tests": len(results),
+        "failed": sum(r.get("outcome") == "Failed" for r in results),
+        "methods": {method_of(r.get("testName")) for r in results},
+        "quiet": (finish - max(ends)).total_seconds() if ends else None,
+        "dll": method.get("codeBase") if method is not None else None,
+    }
+
+
+def discovered(dll, test_filter):
+    """The test methods the filter selects in a test assembly."""
+    listed = subprocess.run(["dotnet", "test", dll, "--list-tests", "--filter", test_filter],
+                            check=True, capture_output=True, text=True, encoding="utf-8", timeout=90).stdout
+    _, _, names = listed.partition("The following Tests are available:")
+    return {method_of(line) for line in names.splitlines() if line.startswith("    ")}
+
+
+def unfinished_run(run, found):
+    """(title, tests that never finished) of a run that stopped early, or whose only fault is
+    the blame collector's lost event channel; ("", []) for any other. It only describes: whether
+    the job passes is the exit code of dotnet test."""
+    if run["outcome"] == "Completed":
+        return "", []
+    if run["finished"]:
+        if CHANNEL in run["messages"] and not run["failed"]:
+            return f"All {run['tests']} tests finished and none failed, but Blame lost its event channel to the testhost", []
+        return "", []
+    title = f"The run stopped after {run['tests']} tests"
+    if INACTIVITY in run["messages"]:
+        # Blame hears of each test over its own socket to the testhost. When that breaks it
+        # names no test and kills a run that is still busy; when a test hangs, the kill breaks
+        # the socket. Both log the same lines, in either order. The time since the last result
+        # tells them apart: as long as the inactivity time for a hang.
+        title = f"Blame killed the testhost for inactivity after {run['tests']} tests"
+    if run["quiet"] is not None:
+        title += f", {run['quiet']:.0f} s after the last one finished"
+    # A list that lacks a test that ran is not this run's: another step of the job, another filter.
+    if not found or not run["methods"] <= found:
+        return title + "; the tests that never finished could not be listed", []
+    missing = sorted(found - run["methods"])
+    return title + f"; {len(missing)} test methods have no result", missing
+
+
+def unfinished_run_errors():
+    """The self-test: TRX files as test platform 18.7.1 writes them, cut down."""
+    channel = f"Data collection : {CHANNEL}: Unable to read beyond the end of the stream."
+    inactive = f"Data collector 'Blame' message: {INACTIVITY} 7 minutes has elapsed."
+    killed = "The active test run was aborted. Reason: Test host process crashed : text of its stderr"
+
+    def trx(infos, results=("Passed", "Passed"), finished=False, outcome="Failed"):
+        rows = "".join(f"<RunInfo><Text>{text}</Text></RunInfo>" for text in infos)
+        tests = "".join(f'<UnitTestResult testName="A.T{i}(x: 1)" outcome="{o}" endTime="2026-12-23T10:36:0{i}.1234567+00:00"/>'
+                        for i, o in enumerate(results))
+        end = "[xUnit.net 00:09:00.00]   Finished:    A" if finished else ""
+        return (f'<TestRun xmlns="{NS["t"]}"><Times finish="2026-12-23T10:43:01.1234567+00:00"/><Results>{tests}</Results>'
+                '<TestDefinitions><UnitTest><TestMethod codeBase="/bin/A.dll"/></UnitTest></TestDefinitions>'
+                f'<ResultSummary outcome="{outcome}"><Output><StdOut>{end}</StdOut></Output><RunInfos>{rows}</RunInfos></ResultSummary></TestRun>')
+
+    found = {"A.T0", "A.T1", "A.T2"}
+    kill = "Blame killed the testhost for inactivity after 2 tests, 420 s after the last one finished; "
+    cases = [
+        ("killed, channel first", trx([killed, channel, inactive]), found, kill + "1 test methods have no result", ["A.T2"]),
+        ("killed, inactivity first", trx([killed, inactive, channel]), found, kill + "1 test methods have no result", ["A.T2"]),
+        ("a crash", trx([killed, channel]), found,
+         "The run stopped after 2 tests, 420 s after the last one finished; 1 test methods have no result", ["A.T2"]),
+        ("no test finished", trx([killed, inactive], results=()), None,
+         "Blame killed the testhost for inactivity after 0 tests; the tests that never finished could not be listed", []),
+        ("the list of another filter", trx([killed, inactive]), {"A.T0", "B.T"}, kill + "the tests that never finished could not be listed", []),
+        ("all passed, channel lost", trx([channel], finished=True), None,
+         "All 2 tests finished and none failed, but Blame lost its event channel to the testhost", []),
+        ("a failed test, channel lost", trx([channel], results=("Passed", "Failed"), finished=True), None, "", []),
+        ("a failed test", trx([], results=("Failed",), finished=True), None, "", []),
+        ("a green run", trx([], finished=True, outcome="Completed"), None, "", []),
+    ]
+    errors = []
+    with tempfile.TemporaryDirectory() as folder:
+        for name, text, listed, title, missing in cases:
+            path = pathlib.Path(folder, "a.trx")
+            path.write_text(text, encoding="utf-8")
+            result = unfinished_run(trx_run(path), listed)
+            if result != (title, missing):
+                errors.append(f"unfinished run, {name}: {result}, not {(title, missing)}")
+    return errors
+
 
 if __name__ == "__main__":
     a = sys.argv[1:]
@@ -267,8 +403,8 @@ if __name__ == "__main__":
         duration(a[1], a[2], float(a[3]), a[4] if len(a) == 5 else "")
     elif len(a) >= 2 and a[0] == "classes":
         classes(a[1], int(a[2]) if len(a) > 2 else 15)
-    elif len(a) == 2 and a[0] == "blame":
-        blame(a[1])
+    elif len(a) in (2, 3) and a[0] == "blame":
+        blame(*a[1:])
     elif len(a) == 3 and a[0] == "legs":
         legs(a[1], a[2])
     elif len(a) == 2 and a[0] == "allow-list":

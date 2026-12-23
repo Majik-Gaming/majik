@@ -31,12 +31,13 @@ public sealed partial class FixedLandAnimationInAGameTests
 
     [Theory]
     [InlineData(2)]
-    [InlineData(3)]
+    [InlineData(4)]
     public void OnlyLandsWithAllTheirOtherLinesProvedAreAdmitted(int seats)
     {
         var refused = CardPlayability.RefusedIn(Lands.Select(land => land.Name), EmbeddedCardRepository.Shared, seats);
         refused.Select(r => r.Name).Should().BeEquivalentTo(
-            ["Restless Anchorage", "Restless Reef", "Restless Vents", "Restless Vinestalk"]);
+            ["Restless Anchorage", "Restless Reef", "Restless Vents", "Restless Vinestalk",
+                "Cave of the Frost Dragon", "Mishra's Foundry", "Restless Cottage", "Restless Fortress", "Restless Ridgeline"]);
     }
 
     [Fact]
@@ -93,7 +94,7 @@ public sealed partial class FixedLandAnimationInAGameTests
         new LandAnimationFamily().Read(row, text).Should().BeNull();
         new CombatRestrictionThisTurnFamily().Read(row, text).Should().BeNull();
         using var game = new TestGame();
-        AnimationOf((Permanent)game.Place(game.Alice, name)).Definition.Should().BeNull();
+        game.Place(game.Alice, name).Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which.Definition.Should().BeNull();
     }
 
     [Fact]

@@ -317,7 +317,7 @@ public sealed class BlockingPairProofTests(ITestOutputHelper output)
         new BlockingPairProof().Sweep("", variant, (card, cell) => Plays(card, cell), output,
             (card, cell) => Plays(card, cell, omitLine: true));
 
-    private static Task Plays(string name, Variant variant, bool omitLine = false)
+    internal static Task Plays(string name, Variant variant, bool omitLine = false)
     {
         using var game = Table.New(variant);
         var table = Table.Of(game);

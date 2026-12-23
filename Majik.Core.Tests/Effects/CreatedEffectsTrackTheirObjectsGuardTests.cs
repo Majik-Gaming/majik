@@ -33,26 +33,54 @@ public sealed class CreatedEffectsTrackTheirObjectsGuardTests
     {
         var root = RepoRoot();
         var untracked = new List<string>();
-        var total = 0;
         foreach (var path in Directory.EnumerateFiles(Path.Combine(root, "Majik.Core"), "*.cs", SearchOption.AllDirectories))
         {
             var rel = Path.GetRelativePath(root, path).Replace('\\', '/');
             if (rel.Contains("/obj/") || rel.Contains("/bin/")) continue;
-            var text = File.ReadAllText(path);
-            foreach (Match m in Subclass.Matches(text))
-            {
-                total++;
-                var rest = text[m.Index..];
-                var next = NextClass.Match(rest, m.Length);
-                var body = next.Success ? rest[..next.Index] : rest;
-                if (body.Contains("Tracks(") || body.Contains("TracksNextBattlefieldIncarnation(")) continue;
-                untracked.Add(m.Groups[1].Value);
-            }
+            untracked.AddRange(Untracked(File.ReadAllText(path)));
         }
 
-        total.Should().BeGreaterThan(30,"the scan finds the effect classes (step 6 turns them into data, so they get fewer)");
+        // The listed classes are the engine's own, so this also fails when the scan no longer reaches the code.
         untracked.Should().BeEquivalentTo(TracksNothing.Keys,
             "a created effect declares the objects it applies to (CR 400.7, 611.2c), or is listed with why it tracks none");
+    }
+
+    /// <summary>The scan proves itself, so it needs no count of the classes, which fall as factories become data.</summary>
+    [Fact]
+    public void TheScan_TellsATrackedEffectFromAnUntrackedOne()
+    {
+        const string planted = """
+            public sealed class Forgets(Permanent target) : ContinuousEffect
+            {
+                public override Layer Layer => Layer.Type;
+            }
+
+            internal sealed class Remembers : ContinuousEffect
+            {
+                public Remembers(Permanent target) => Tracks(target);
+            }
+
+            public sealed class FollowsItsSource : StaticAbilityEffect
+            {
+            }
+
+            public class ForgetsToo : ContinuousEffect
+            {
+            }
+            """;
+        Untracked(planted).Should().Equal("Forgets", "ForgetsToo");
+    }
+
+    private static IEnumerable<string> Untracked(string text)
+    {
+        foreach (Match m in Subclass.Matches(text))
+        {
+            var rest = text[m.Index..];
+            var next = NextClass.Match(rest, m.Length);
+            var body = next.Success ? rest[..next.Index] : rest;
+            if (!body.Contains("Tracks(") && !body.Contains("TracksNextBattlefieldIncarnation("))
+                yield return m.Groups[1].Value;
+        }
     }
 
     private static string RepoRoot()

@@ -85,7 +85,9 @@ public class ManlandBinderPipelineTests
             deck.Add(new Land("Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest }));
 
         var facade = GameFacade.Create("Alice", "Bob", deck, new List<ICard>(), cardRepo: repo);
-        return (facade, land);
+        // A card with a definition is a new object, not the shell bound in place.
+        return (facade, facade.Alice.Zones.Hand.GetCards().Concat(facade.Alice.Zones.Library.GetCards())
+            .SingleOrDefault(c => c.Name == land.Name) ?? land);
     }
 
     private const string TarPitOracle =
@@ -337,17 +339,19 @@ public class ManlandBinderPipelineTests
             "two owned" => $"{trigger}\n{trigger}",
             _ => throw new ArgumentOutOfRangeException(nameof(layout)),
         };
-        var row = new CardEntity { Name = name, TypeLine = "Land", OracleText = $"{lines[0]}\n{lines[1]}\n{animation}\n{abilities}" };
+        // Both cards have a definition; a stand-in name keeps their text on the binder route.
+        var standIn = "Stand-in " + name;
+        var row = new CardEntity { Name = standIn, TypeLine = "Land", OracleText = $"{lines[0]}\n{lines[1]}\n{animation}\n{abilities}" };
         var repo = new EmbeddedCardRepository(() => [row]);
         using var game = new TestGame(new(Deck: ScenarioKit.Library), new(Deck: ScenarioKit.Library));
         var you = game.Alice;
         var services = game.Services;
-        var land = (Permanent)game.Place(you, DeckCardBuilder.Build(name, you, repo, services.Replacements,
+        var land = (Permanent)game.Place(you, DeckCardBuilder.Build(standIn, you, repo, services.Replacements,
             services.Effects, services.Triggers, services.Zones, services.EventBus,
             routeThroughNamedFactories: true, services: services));
         var bear = (Permanent)game.Place(you, "Grizzly Bears");
         var activation = land.Abilities.OfType<ActivatedAbility>().Single(a => a is not IManaAbility);
-        (activation.Definition is not null).Should().Be(fixedAnimation);
+        activation.Definition.Should().NotBeNull("both word orders are fixed animations");
         land.Abilities.OfType<TriggeredAbility>().Should().HaveCount(count);
         land.ClearSummoningSickness();
         if (land.IsTapped) land.Untap();
@@ -399,7 +403,7 @@ public class ManlandBinderPipelineTests
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
-        facade.Place(alice, land, ZoneType.Battlefield);
+        facade.Place(alice, live, ZoneType.Battlefield);
 
         // Two of the controller's creatures: the agent must pick the SECOND
         // (proving the agent's choice is honoured, not first-eligible).
@@ -964,13 +968,13 @@ public class ManlandBinderPipelineTests
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
-        facade.Place(alice, land, ZoneType.Battlefield);
+        facade.Place(alice, live, ZoneType.Battlefield);
 
         var animate = live.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<ManaCostCost>().Any());
         foreach (var e in animate.Effects) e.Execute();
 
-        var cc = facade.ContinuousEffects.Compute((Permanent)land)
+        var cc = facade.ContinuousEffects.Compute((Permanent)live)
             .Should().BeOfType<CreatureCharacteristics>().Subject;
         cc.Types.Should().Contain(CardType.Land, "It's still a land");
         cc.Types.Should().Contain(CardType.Creature);
@@ -999,13 +1003,13 @@ public class ManlandBinderPipelineTests
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
-        facade.Place(alice, land, ZoneType.Battlefield);
+        facade.Place(alice, live, ZoneType.Battlefield);
 
         var animate = live.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<ManaCostCost>().Any());
         foreach (var e in animate.Effects) e.Execute();
 
-        var cc = facade.ContinuousEffects.Compute((Permanent)land)
+        var cc = facade.ContinuousEffects.Compute((Permanent)live)
             .Should().BeOfType<CreatureCharacteristics>().Subject;
         cc.Power.Should().Be(4);
         cc.Toughness.Should().Be(3);
@@ -1425,15 +1429,15 @@ public class ManlandBinderPipelineTests
 
         var (facade, live) = BuildThroughProd(land, repo);
         var alice = facade.Alice;
-        facade.Place(alice, land, ZoneType.Battlefield);
-        land.Controller = alice;
-        land.ActiveEffects = facade.ContinuousEffects; // IsEffectivelyCreature reads this
-        land.HasSummoningSickness = false; // a land you've controlled since your last turn
+        facade.Place(alice, live, ZoneType.Battlefield);
+        ((Permanent)live).Controller = alice;
+        ((Permanent)live).ActiveEffects = facade.ContinuousEffects; // IsEffectivelyCreature reads this
+        ((Permanent)live).HasSummoningSickness = false; // a live you've controlled since your last turn
 
         var validator = new Majik.Core.Combat.CombatValidator(facade.ContinuousEffects);
 
         // Not yet animated → not a creature → can't attack (CR 508.1a).
-        validator.CanAttack(land, alice).Should().BeFalse(
+        validator.CanAttack((Permanent)live, alice).Should().BeFalse(
             "a plain (un-animated) Mutavault is not effectively a creature");
 
         // Animate it through the prod-bound ability, then it IS an eligible
@@ -1442,8 +1446,8 @@ public class ManlandBinderPipelineTests
             .Single(a => a.Costs.OfType<ManaCostCost>().Any());
         foreach (var e in animate.Effects) e.Execute();
 
-        land.IsEffectivelyCreature().Should().BeTrue();
-        validator.CanAttack(land, alice).Should().BeTrue(
+        ((Permanent)live).IsEffectivelyCreature().Should().BeTrue();
+        validator.CanAttack((Permanent)live, alice).Should().BeTrue(
             "an animated Mutavault is effectively a 2/2 creature and may now attack");
     }
 }

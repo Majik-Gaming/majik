@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckValidation;
@@ -116,6 +117,12 @@ public sealed class ColorEvasionProof : WholeLineProof<ColorEvasionFamily>
 [PlaysFamily("color-evasion")]
 public sealed class ColorEvasionLinesInAGameTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        await ColorEvasionProof.PlayNamed(name, Variant.Plain);
+        await ColorEvasionProof.PlayNamed(name, Variant.Plain, artifact: true);
+    }, containedFaults: true);
+
     private const string FamilyId = "line.color-evasion";
     private static readonly ColorEvasionFamily Family = new();
 

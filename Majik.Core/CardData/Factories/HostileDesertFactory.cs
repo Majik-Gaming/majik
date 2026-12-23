@@ -18,7 +18,7 @@ namespace Majik.Core.CardData.Factories;
 ///    Elemental creature until end of turn. It's still a land."
 ///
 /// A colourless member of the animate-until-EOT "manland" family used by
-/// <see cref="RagingRavineFactory"/> / <see cref="RestlessBivouacFactory"/>,
+/// <see cref="RagingRavineFactory"/> / <c>RestlessBivouacFactory</c>,
 /// but stripped down: <b>no</b> ETB-tapped rider, <b>no</b> attack trigger, a
 /// single <c>{T}: Add {C}</c> mana ability, and a hybrid activation cost —
 /// the generic {2} (a <see cref="ManaCostCost"/>) plus the non-mana
@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the animate ability is layered on
 /// here because the JSON <c>AbilityDefinition</c> schema expresses neither the
 /// hybrid activation cost nor the layer-effect resolution (same posture as
-/// <see cref="RestlessBivouacFactory"/>).
+/// <c>RestlessBivouacFactory</c>).
 ///
 /// ## v1 posture (shared with the manland cycle)
 /// - <b>Combat math through Compute</b> — same gap as every other manland:
