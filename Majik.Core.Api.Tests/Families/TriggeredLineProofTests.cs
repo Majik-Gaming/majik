@@ -452,7 +452,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
         ["Sandstorm Salvager"] = UnnamedToken,
         ["Siege-Gang Commander"] = UnnamedToken,
-        ["Tinker's Tote"] = UnnamedToken,
         ["Worldspine Wurm"] = UnnamedToken,
     };
 

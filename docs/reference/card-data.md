@@ -148,3 +148,7 @@ Saga can take it. They stay refused while a chapter is unproved. Barbara Wright,
 which grants read ahead to Saga creatures too, stays refused (#4801). Replay requires the original engine build. Snapshots and standalone log
 recovery check the saved module identities of the engine and its API before
 creating a game, including when the log is empty.
+
+## Replacing a hand-written factory
+
+`dotnet run --project Majik.Console -- replace-factories --report` lists every hand-written card as admitted or with every reason it is refused: a line no family reads or defines, a factory or type another file names (a test included), a card data file read elsewhere, an inline fallback name, or another card of the same factory file being refused. `--apply --cards <file>` writes the generated definition and removes the factory, its card JSON, its golden file and its rows in the hand-kept lists, one factory file at a time and whole or not at all. Before applying, compare the cohort on both routes: `MAJIK_COMPARE_CARDS=<file> MAJIK_COMPARE_OUT=<report>` on `RouteComparisonTests` plays scripted games with the card as built and as the definition builds it (`GameOptions.DefinitionOverrides`, which only tests set), and every difference is read against the printed text. Many family proofs play a card only once it has a definition, so claims are judged after the conversion: regenerate the records, then `GeneratedDefinitionGuardTests` names every converted line no family claims. `--claims <file>` (written by `ReplaceFactoriesClaimsTests`) refuses such lines up front.
