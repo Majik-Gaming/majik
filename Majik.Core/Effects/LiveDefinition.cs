@@ -440,6 +440,8 @@ internal static class LiveDefinition
         {
             case TypeChange.AddTypes add:
                 chars.Types.UnionWith(add.Types);
+                // At once, not by doubling: "all creature types" adds about 300 (CR 205.3m).
+                chars.Subtypes.EnsureCapacity(add.Subtypes.Length);
                 chars.Subtypes.UnionWith(add.Subtypes);
                 chars.Supertypes.UnionWith(add.Supertypes);
                 break;

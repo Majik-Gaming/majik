@@ -46,10 +46,12 @@ public sealed partial class FixedLandAnimationInAGameTests
             game.Services.Effects.Register(PtEffects.AnimatedBasePt(source, 1, 1, untilEndOfTurn: false));
             await Animate(game, source);
             AssertAnimated(game, source, expected);
-            CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().Be(expected.Name != "Frostwalk Bastion", expected.Name);
+            CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().Be(
+                !expected.ReplacesTypes || expected.Subtypes.Contains(CardSubtype.Golem), expected.Name);
             await game.RunTurnAsync(game.Alice);
             CurrentTypes.HasSubtype(source, CardSubtype.Golem).Should().BeTrue("the earlier effect has no end");
-            CurrentTypes.HasSubtype(source, expected.Subtype).Should().BeFalse();
+            CurrentTypes.HasSubtype(source, expected.EveryType ? CardSubtype.Elf : expected.Subtype)
+                .Should().Be(expected.Subtype == CardSubtype.Golem && !expected.EveryType);
         }
     }
 
@@ -180,6 +182,8 @@ public sealed partial class FixedLandAnimationInAGameTests
     [Theory]
     [InlineData("Creeping Tar Pit")]
     [InlineData("Frostwalk Bastion")]
+    [InlineData("Mutavault")]
+    [InlineData("Inkmoth Nexus")]
     public async Task AForkOfAPendingActivationIsReportedAndLeavesTheLiveGameAlone(string name)
     {
         using var game = TurnGame();
@@ -206,7 +210,7 @@ public sealed partial class FixedLandAnimationInAGameTests
         // The copy's own ability is whole: it animates the copy's land and no other.
         using var scope = search.Driver.Open();
         var land = copies[1];
-        land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Which.Definition.Should().Be(AnimationOf(source).Definition);
+        AnimationOf(land).Definition.Should().Be(AnimationOf(source).Definition);
     }
 
     private static string[] ColorsMade(TestGame game, Permanent land) =>

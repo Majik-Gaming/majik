@@ -92,7 +92,7 @@ public static class LifesparkSpellbombFactory
     /// Effects-aware overload the <b>production</b> <c>GameFacade</c> routed
     /// build dispatches to (the source generator recognises
     /// <c>Create(Player, ContinuousEffectsService)</c> as the effects-aware
-    /// overload — see <see cref="GhituEncampmentFactory"/>). The service is
+    /// overload — see <c>GhituEncampmentFactory</c>). The service is
     /// threaded into the {G} animate ability so its resolution registers the
     /// Layer 4 + Layer 7b continuous effects, and <c>effects.EventBus</c> is
     /// threaded into the self-sacrifice cost so paying it publishes a

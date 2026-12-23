@@ -13,13 +13,15 @@ public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.
 {
     internal const string Subject = "This artifact becomes ";
     internal const string LandSubject = "Until end of turn, this land becomes ";
+    internal const string LandSubjectLast = "This land becomes ";
     internal const string LandRetention = ". It's still a land";
     private const string Duration = " until end of turn";
+    private const string EveryType = "all creature types";
     private const string Color = "(?:white|blue|black|red|green)";
 
     [GeneratedRegex(
         @"\Aa (?<p>-?[0-9]+)/(?<t>[0-9]+) (?:(?<colors>" + Color
-        + @"(?:(?:, | and |, and )" + Color + @")*) )?(?:(?<subtypes>[A-Z][a-z]+(?: [A-Z][a-z]+)*) )?"
+        + @"(?:(?:, | and |, and )" + Color + @")*) )?(?:(?<subtypes>[A-Z][a-z]+(?:[- ][A-Z][a-z]+)*) )?"
         + @"(?<artifact>artifact )?creature(?: with (?<keywords>[a-z, ]+))?\z", RegexOptions.CultureInvariant)]
     private static partial Regex Printed();
 
@@ -39,11 +41,10 @@ public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.
     public EffectDef.AnimateSelf? Read(Phrase phrase, IGrammar grammar)
     {
         var text = phrase.Text;
-        var land = text.StartsWith(LandSubject, StringComparison.Ordinal) && text.EndsWith(LandRetention, StringComparison.Ordinal);
-        if (!land && (!text.StartsWith(Subject, StringComparison.Ordinal) || !text.EndsWith(Duration, StringComparison.Ordinal)))
-            return null;
-        var body = land ? text[LandSubject.Length..^LandRetention.Length] : text[Subject.Length..^Duration.Length];
-        if (Printed().Match(body) is not { Success: true } match || (!land && !match.Groups["artifact"].Success))
+        // CR 514.2: a land prints the duration before its subject or after its body; the order changes no rules.
+        var (land, last, body) = Split(text);
+        if (body is null || Printed().Match(body) is not { Success: true } match
+            || (!land && !match.Groups["artifact"].Success))
             return null;
 
         if (!int.TryParse(match.Groups["p"].ValueSpan, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var power)
@@ -67,9 +68,15 @@ public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.
         if (string.Join(' ', subtypes.Select(SubtypeWord)) != subtypeText) return null;
 
         Seq<string> keywords = default;
-        if (match.Groups["keywords"] is { Success: true } printed)
+        var listed = match.Groups["keywords"].Value;
+        // CR 205.3m: "all creature types" stands last in the "with" list.
+        var every = listed == EveryType || listed.EndsWith(" and " + EveryType, StringComparison.Ordinal);
+        // Only a land printing the duration last has a game, and it names no creature type beside them.
+        if (every && (!last || subtypes.Count != 0 || match.Groups["artifact"].Success)) return null;
+        var plain = !every ? listed : listed == EveryType ? "" : listed[..^(EveryType.Length + " and ".Length)];
+        if (match.Groups["keywords"].Success && plain.Length != 0)
         {
-            if (EffectPhrases.Keywords(grammar, phrase, printed.Value) is not { } read
+            if (EffectPhrases.Keywords(grammar, phrase, plain) is not { } read
                 || read.Any(keyword => KeywordTriggers.Has(keyword.Name)
                     || !GrantedKeywordFamily.IsPlain(SliceInfo.Lower(keyword.Name)))
                 || read.Distinct().Count() != read.Count)
@@ -82,23 +89,38 @@ public sealed partial class AnimateArtifactEffectFamily : INodeFamily<EffectDef.
         var artifact = match.Groups["artifact"].Success;
         return new EffectDef.AnimateSelf(power, toughness, new Seq<CardSubtype>(subtypes), Seq.Of(colors), keywords,
             artifact ? Seq.Of(CardType.Artifact) : default,
-            ReplaceCreatureSubtypes: artifact && subtypes.Count != 0, RetainedType: land ? CardType.Land : null);
+            ReplaceCreatureSubtypes: artifact && subtypes.Count != 0, RetainedType: land ? CardType.Land : null,
+            DurationLast: last, AllCreatureTypes: every);
+    }
+
+    private static (bool Land, bool DurationLast, string? Body) Split(string text)
+    {
+        if (text.StartsWith(LandSubject, StringComparison.Ordinal) && text.EndsWith(LandRetention, StringComparison.Ordinal))
+            return (true, false, text[LandSubject.Length..^LandRetention.Length]);
+        const string landEnd = Duration + LandRetention;
+        if (text.StartsWith(LandSubjectLast, StringComparison.Ordinal) && text.EndsWith(landEnd, StringComparison.Ordinal))
+            return (true, true, text[LandSubjectLast.Length..^landEnd.Length]);
+        return text.StartsWith(Subject, StringComparison.Ordinal) && text.EndsWith(Duration, StringComparison.Ordinal)
+            ? (false, false, text[Subject.Length..^Duration.Length]) : (false, false, null);
     }
 
     public string Render(EffectDef.AnimateSelf node, IRenderer renderer)
     {
         var colors = node.Colors.Count == 0 ? "" : PrintList(node.Colors.Select(ColorWord)) + " ";
         var subtypes = node.Subtypes.Count == 0 ? "" : string.Join(' ', node.Subtypes.Select(SubtypeWord)) + " ";
-        var keywords = node.Keywords.Count == 0 ? "" : " with " + PrintList(node.Keywords.Select(SliceInfo.Lower));
+        var listed = node.Keywords.Select(SliceInfo.Lower);
+        if (node.AllCreatureTypes) listed = listed.Append(EveryType);
+        var keywords = node.Keywords.Count == 0 && !node.AllCreatureTypes ? "" : " with " + PrintList(listed);
         var artifact = node.AddedTypes is [CardType.Artifact] ? "artifact " : "";
         var body = $"a {DefinitionLiterals.Number(node.Power)}/{DefinitionLiterals.Number(node.Toughness)} "
             + $"{colors}{subtypes}{artifact}creature{keywords}";
-        return node.RetainedType == CardType.Land ? LandSubject + body + LandRetention : Subject + body + Duration;
+        if (node.RetainedType != CardType.Land) return Subject + body + Duration;
+        return node.DurationLast ? LandSubjectLast + body + Duration + LandRetention : LandSubject + body + LandRetention;
     }
 
     private static string ColorWord(ManaColor color) => SliceInfo.Lower(color.ToString());
 
-    private static string SubtypeWord(CardSubtype subtype) => subtype == CardSubtype.TimeLord ? "Time Lord" : subtype.ToString();
+    private static string SubtypeWord(CardSubtype subtype) => SubtypeNames.Printed(subtype);
 
     private static string PrintList(IEnumerable<string> items)
     {

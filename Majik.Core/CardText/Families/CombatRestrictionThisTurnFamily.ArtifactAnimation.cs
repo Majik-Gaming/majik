@@ -19,7 +19,8 @@ public sealed partial class CombatRestrictionThisTurnFamily
             : line.EndsWith(AnimationRider + ".", StringComparison.Ordinal)
                 ? ArtifactAnimationFamily.ReadFrame(card, line[..^(AnimationRider.Length + 1)] + ".")
                 : null;
-        if (plain is null) return null;
+        // A rider after a duration-last land animation is a wording with no game.
+        if (plain is null || plain.Effect is EffectDef.AnimateSelf { DurationLast: true }) return null;
 
         var restriction = new EffectDef.RestrictCombat(new Affected.ThisObject(), RestrictCombatEffectFamily.Verbs[0].Restrictions);
         return new ActivatedAbilityDef(plain.Costs, default,
@@ -33,7 +34,7 @@ public sealed partial class CombatRestrictionThisTurnFamily
                 Costs: [CostDef.Mana], FlavorWord: null, Targets.Count: 0, ActivatedFrom: null, MaxSpeed: false, Boast: false,
                 Effect: EffectDef.Sequence
                 {
-                    Steps: [EffectDef.AnimateSelf animation, EffectDef.RestrictCombat { Who: Affected.ThisObject { PrintedReference: null }, Duration: null } rider],
+                    Steps: [EffectDef.AnimateSelf { DurationLast: false, AllCreatureTypes: false } animation, EffectDef.RestrictCombat { Who: Affected.ThisObject { PrintedReference: null }, Duration: null } rider],
                 },
             }
             || frame.Timing != TimingDef.AnyTime || rider.Restrictions != RestrictCombatEffectFamily.Verbs[0].Restrictions)

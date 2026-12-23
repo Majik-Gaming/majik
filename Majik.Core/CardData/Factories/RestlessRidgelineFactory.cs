@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///    Whenever this land attacks, another target attacking creature gets
 ///    +2/+0 until end of turn. Untap that creature."
 ///
-/// Shares the manland shape used by <see cref="RestlessBivouacFactory"/> /
+/// Shares the manland shape used by <c>RestlessBivouacFactory</c> /
 /// <see cref="RestlessFortressFactory"/>: unconditional ETB-tapped
 /// (CR 614.1c), two mana abilities (one per colour, CR 605.1), and a
 /// {2}{R}{G} animate-until-EOT <see cref="ActivatedAbility"/> whose
@@ -41,7 +41,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>; the ETB-tapped rider, the
 /// animate ability, and the attack trigger are layered on here because the
 /// JSON <c>AbilityDefinition</c> schema expresses none of them yet (same
-/// posture as <see cref="RestlessBivouacFactory"/>).
+/// posture as <c>RestlessBivouacFactory</c>).
 ///
 /// ## What is unique to Restless Ridgeline vs the rest of the cycle
 /// The intrinsic attack trigger — "Whenever this land attacks, another target

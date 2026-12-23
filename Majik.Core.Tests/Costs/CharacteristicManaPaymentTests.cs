@@ -124,7 +124,7 @@ public sealed class CharacteristicManaPaymentTests
         }
         else
         {
-            animated = game.Enter(game.Alice, MutavaultFactory.Create(game.Alice, game.Services.Effects));
+            animated = game.Enter(game.Alice, Majik.Core.CardData.Defined.Generated.Mutavault.Create(game.Alice));
             game.AddMana(game.Alice, "C");
             (await game.ActivateAsync(game.Alice, animated.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
             await game.ResolveAsync();
