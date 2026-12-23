@@ -53,7 +53,7 @@ public sealed class YourCastTriggerRulesTests
         var option = CastOptions.Candidates(player, game.Context(player))
             .Single(o => ReferenceEquals(o.Card, card) && which(o));
         game.AddMana(player, mana);
-        (await game.ActAsync(player, new PriorityAction.CastSpell(card, [], AlternativeCost: option.Alternative))).Should().BeTrue();
+        (await game.ActAsync(player, new PriorityAction.CastSpell(card, [], AlternativeCost: option.Alternative, MdfcBackFace: option.BackFace))).Should().BeTrue();
     }
 
     private static TestGame New() => new(carol: new(), dave: new());
@@ -187,6 +187,44 @@ public sealed class YourCastTriggerRulesTests
         game.Script(game.Alice).QueueTargets([bears]);
         game.Place(game.Alice, "Forest", ZoneType.Library);
         await CastWith(game, game.Alice, card, o => o.Id == half, "1UR");
+
+        await Gains(game, game.Alice, times);
+    }
+
+    // CR 700.6, 205.4: "legendary" and "historic" ask the supertype of every spell, a sorcery's too.
+    [Theory]
+    [InlineData("a legendary", true, 1)]
+    [InlineData("a historic", true, 1)]
+    [InlineData("a legendary", false, 0)]
+    [InlineData("a historic", false, 0)]
+    public async Task ALegendarySorcery_IsLegendaryAndHistoric(string kind, bool legendary, int times)
+    {
+        using var game = New();
+        Listener(game, game.Alice, kind);
+        game.SetTurn(game.Alice);
+        var rite = CardDefinition.Sorcery("Fixture Rite", "{R}")
+            .WithSpell(new SpellDef(default, new EffectDef.GainLife(new QuantityDef.Fixed(0))));
+        if (legendary) rite.WithSupertype(CardSupertype.Legendary);
+        await Cast(game, game.Alice, Held(game, game.Alice, rite));
+
+        await Gains(game, game.Alice, times);
+    }
+
+    // CR 712.11b: a modal double-faced spell has the characteristics of the face cast: Birgi is a legendary red creature,
+    // Harnfel a legendary red artifact.
+    [Theory]
+    [InlineData("a legendary", 1)]
+    [InlineData("a historic", 1)]
+    [InlineData("an artifact", 1)]
+    [InlineData("a noncreature", 1)]
+    [InlineData("a God", 0)]
+    public async Task ABackFaceSpell_HasTheBackFacesCharacteristics(string kind, int times)
+    {
+        using var game = New();
+        Listener(game, game.Alice, kind);
+        game.SetTurn(game.Alice);
+        var birgi = (Card)game.Place(game.Alice, "Birgi, God of Storytelling", ZoneType.Hand);
+        await CastWith(game, game.Alice, birgi, o => o.Id == "back-face", "4R");
 
         await Gains(game, game.Alice, times);
     }
