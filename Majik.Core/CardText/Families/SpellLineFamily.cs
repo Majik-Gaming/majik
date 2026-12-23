@@ -82,7 +82,8 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
     // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.8), or null.
     private CardEntity? FaceOf(PrintedLine printed, CardEntity card)
     {
-        if (printed.Face is not { } label) return card.Faces.Count == 0 && LineText.HasOneFace(card) ? card : null;
+        if (printed.Face is not { } label)
+            return card is { Faces.Count: 0, Layout: null or "normal" } && LineText.HasOneFace(card) ? card : null;
         return ReadsPrintedFaces && card.Faces.Where(f => f.Name == label).Take(2).ToArray() is [var face]
             ? new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "", ManaCost = face.ManaCost }
             : null;

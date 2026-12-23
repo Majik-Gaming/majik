@@ -61,6 +61,30 @@ public sealed class SpellLineFamilyTests
         Refused(Spell($"{paragraph}\nZz an unread sentence.")).Should().ContainSingle()
             .Which.Should().Contain("line 2").And.Contain("not read whole");
 
+    // Each is one word or one number away from a paragraph a family reads.
+    [Theory]
+    [InlineData("Create two 1/1 white Soldier creature tokens. Draw a card.")]
+    [InlineData("Create X 1/1 white Soldier creature tokens.")]
+    [InlineData("Create two 1/1 white Soldier creature tokens instead.")]
+    [InlineData("Put a -1/-1 counter on each creature you control.")]
+    [InlineData("Put a +1/+1 counter on target player.")]
+    [InlineData("Put a +1/+1 counter on each creature you control until end of turn.")]
+    [InlineData("Zz Fixture Spell deals 0 damage to any target.")]
+    [InlineData("Zz Fixture Spell deals 03 damage to any target.")]
+    [InlineData("Zz Fixture Spell deals X damage to any target.")]
+    [InlineData("Zz Fixture Spell deals 3 damage to any target and you gain 3 life.")]
+    [InlineData("Zz Fixture Spell deals 3 damage to any target. It can't be prevented.")]
+    [InlineData("Target creature you control deals 3 damage to any target.")]
+    [InlineData("You draw two cards and discard a card.")]
+    [InlineData("You draw two cards and lose 2 life, then you win the game.")]
+    public void ANearMiss_IsReadByNoneOfTheFourMovedFamilies(string paragraph)
+    {
+        var card = Spell(paragraph, "Sorcery");
+
+        foreach (var family in Families.Skip(3))
+            family.Read(card, paragraph).Should().BeNull($"{family.Name} must not take \"{paragraph}\"");
+    }
+
     [Theory]
     [InlineData("Destroy that creature.")]
     [InlineData("Destroy that creature instead.")]

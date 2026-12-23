@@ -1,0 +1,5 @@
+card	line	proved by	text
+Truck Toss	hash	424d320794eed6ea	
+Truck Toss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Instant
+Truck Toss	1	family:controlled-subtype-presence-reduction(2;Vehicle)	This spell costs {2} less to cast if you control a Vehicle.
+Truck Toss	2	family:damage-to-any-target(4)	Truck Toss deals 4 damage to any target.

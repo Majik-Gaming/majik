@@ -1,0 +1,5 @@
+card	line	proved by	text
+Migratory Route	hash	38b430ec61e09cf4	
+Migratory Route	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Sorcery
+Migratory Route	1	family:fixed-creature-token-spell(Create four 1/1 white Bird creature tokens with flying.)	Create four 1/1 white Bird creature tokens with flying.
+Migratory Route	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

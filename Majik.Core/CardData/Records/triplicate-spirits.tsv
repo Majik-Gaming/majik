@@ -1,0 +1,5 @@
+card	line	proved by	text
+Triplicate Spirits	hash	2c0c6d5e36db5c0a	
+Triplicate Spirits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Triplicate Spirits	1	family:convoke(convoke)	Convoke
+Triplicate Spirits	2	family:fixed-creature-token-spell(Create three 1/1 white Spirit creature tokens with flying.)	Create three 1/1 white Spirit creature tokens with flying.

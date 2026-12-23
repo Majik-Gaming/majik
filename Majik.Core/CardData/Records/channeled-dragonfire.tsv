@@ -1,0 +1,5 @@
+card	line	proved by	text
+Channeled Dragonfire	hash	961a891288b7f7da	
+Channeled Dragonfire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Channeled Dragonfire	1	family:damage-to-any-target(2)	Channeled Dragonfire deals 2 damage to any target.
+Channeled Dragonfire	2	family:harmonize-keyword({5}{R}{R})	Harmonize {5}{R}{R}
