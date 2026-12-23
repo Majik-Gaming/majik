@@ -232,7 +232,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // of its own ("Regenerate ...") takes it capitalised.
         // An entry the frame's other owners did not take can be a row of the watched events.
         var read = (WatchedEventPartition.Watches(trigger)
-                ? WatchedEventPartition.ReadOwnWords(new Phrase(effect, phrase.Card, trigger.Referent), session) : null)
+                ? TriggerProduct.ReadOwnWords(new Phrase(effect, phrase.Card, trigger.Referent), session) : null)
             ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));

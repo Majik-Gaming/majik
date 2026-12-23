@@ -1,0 +1,146 @@
+using System.Collections.Immutable;
+using Majik.Core.Definitions;
+using Majik.Core.Zones;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>What the event of a trigger hands the instruction, beside the controller ("you", CR 603.3a), which every
+/// event hands. It is asked of the printed shape, not of the row: one row may hold shapes that hand over different
+/// things.</summary>
+[Flags]
+internal enum TriggerOffer
+{
+    None = 0,
+
+    /// <summary>The object the ability is on (CR 201.5), known as it last was if it has left (CR 113.7a).</summary>
+    Source = 1,
+
+    /// <summary>The source is still a permanent after the event, so it can be changed. Its own death or departure does not
+    /// hand this: the card is a new object (CR 400.7).</summary>
+    SourcePermanent = 2,
+
+    /// <summary>"It" is the source. Never declared by a row: it is the trigger's own <see cref="TriggerDef.Referent"/>, which
+    /// the grammar reads "it" by.</summary>
+    It = 4,
+
+    /// <summary>The one object the event happened to. "One or more" has no such object (CR 603.2c).</summary>
+    Object = 8,
+
+    /// <summary>The player the event names ("that player").</summary>
+    Player = 16,
+
+    /// <summary>A number the event gives ("that much").</summary>
+    Amount = 32,
+}
+
+/// <summary>
+/// The event side of one row of the triggered product: the exact <see cref="TriggerDef"/> shape, what it offers, and the zone
+/// the ability works from. A new event is one file here with its game (<c>TriggerEventGame</c>), and no instruction changes.
+/// </summary>
+internal abstract class TriggerEventRow : ITriggeredPartition
+{
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+
+    /// <summary>What this shape of the row's events hands over. Declare only what an instruction's games read on it.</summary>
+    internal abstract TriggerOffer Offers(TriggerDef trigger);
+
+    internal virtual ZoneType FunctionsIn => ZoneType.Battlefield;
+
+    /// <summary>No other reader of the family has this event: every frame whose effect is an instruction row's record is the
+    /// product's, proved or not.</summary>
+    internal virtual bool ReservesRecords => false;
+
+    internal abstract bool Matches(TriggerDef trigger);
+}
+
+/// <summary>
+/// The instruction side of one row: the exact <see cref="EffectDef"/> shape, what it needs from the event, and the words no
+/// whole-effect reader of the grammar gives it. A new instruction is one file here with its game
+/// (<c>TriggerInstructionGame</c>), and no event changes.
+/// </summary>
+internal abstract class TriggerInstructionRow : ITriggeredPartition
+{
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+
+    /// <summary>What this effect reads from the event, by its own words (<see cref="Named"/>).</summary>
+    internal virtual TriggerOffer Needs(EffectDef effect) => TriggerOffer.None;
+
+    /// <summary>Whether the effect is this row's record, whatever its values.</summary>
+    internal abstract bool Records(EffectDef effect);
+
+    /// <summary>Whether the effect is one the row's games play.</summary>
+    internal abstract bool Matches(EffectDef effect);
+
+    /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
+    internal virtual bool MayBeOptional(EffectDef effect) => false;
+
+    internal virtual EffectDef? Read(Phrase phrase, Grammar.Session session) => null;
+
+    /// <summary>What an effect on the source needs, by the words that name it: "it" is the source only where the event says
+    /// so. After another permanent's event "it" is that permanent, or a card in the graveyard (CR 400.7).</summary>
+    protected static TriggerOffer Named(string? words, TriggerOffer needed) =>
+        string.Equals(words, "it", StringComparison.OrdinalIgnoreCase) ? needed | TriggerOffer.It : needed;
+
+    protected static TriggerOffer Changes(Affected? who) =>
+        Named((who as Affected.ThisObject)?.PrintedReference, TriggerOffer.SourcePermanent);
+}
+
+/// <summary>
+/// The one product of events and instructions (#352971238): a pair is allowed when the event offers all the instruction
+/// needs. A frame whose event is no event row, or whose effect is no instruction row, is in no row and is not claimed.
+/// </summary>
+internal static class TriggerProduct
+{
+    internal static ImmutableArray<TriggerEventRow> Events { get; } = TriggeredLinePartition.Discover<TriggerEventRow>();
+
+    internal static ImmutableArray<TriggerInstructionRow> Instructions { get; } =
+        TriggeredLinePartition.Discover<TriggerInstructionRow>();
+
+    internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect)
+    {
+        var offers = on.Offers(trigger) | (trigger.Referent == Referent.Source ? TriggerOffer.It : TriggerOffer.None);
+        return (then.Needs(effect) & ~offers) == 0;
+    }
+
+    internal static TriggerEventRow? EventOf(TriggerDef trigger)
+    {
+        TriggerEventRow? found = null;
+        foreach (var row in Events)
+        {
+            if (!row.Matches(trigger)) continue;
+            if (found is not null) throw new InvalidOperationException($"Event rows '{found.Id}' and '{row.Id}' match one trigger.");
+            found = row;
+        }
+        return found;
+    }
+
+    internal static TriggerInstructionRow? InstructionOf(EffectDef effect)
+    {
+        TriggerInstructionRow? found = null;
+        foreach (var row in Instructions)
+        {
+            if (!row.Matches(effect)) continue;
+            if (found is not null)
+                throw new InvalidOperationException($"Instruction rows '{found.Id}' and '{row.Id}' match one effect.");
+            found = row;
+        }
+        return found;
+    }
+
+    internal static bool IsRecord(EffectDef effect)
+    {
+        foreach (var row in Instructions)
+            if (row.Records(effect)) return true;
+        return false;
+    }
+
+    /// <summary>The words a row reads for itself, or null for any other words.</summary>
+    internal static EffectDef? ReadOwnWords(Phrase phrase, Grammar.Session session)
+    {
+        foreach (var row in Instructions)
+            if (row.Read(phrase, session) is { } read) return read;
+        return null;
+    }
+}

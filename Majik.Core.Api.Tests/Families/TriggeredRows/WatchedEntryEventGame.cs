@@ -1,0 +1,31 @@
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed class WatchedEntryEventGame : TriggerEventGame
+{
+    internal override string Id => "entry";
+
+    internal override IReadOnlyList<string> Heads => [
+        "Whenever another creature you control enters", "Whenever a creature an opponent controls enters",
+    ];
+
+    // Two creatures of the side the words name enter, and one of the other side (CR 603.6a).
+    internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    {
+        var happened = watch();
+        var actor = Actor(game, you, head);
+        var other = actor == you ? game.Players.First(seat => seat != you) : you;
+        foreach (var player in new[] { actor, actor, other })
+        {
+            var held = Creature(game, player, ZoneType.Hand);
+            using (game.Game.EnterScope()) game.Services.Zones.MoveCard(held, ZoneType.Hand, ZoneType.Battlefield, player);
+            await game.ResolveAsync();
+        }
+
+        happened(2);
+    }
+}
