@@ -55,13 +55,20 @@ public static class InvariantReport
     /// Report the gate's invariants against the allow-list: NEW keys become
     /// warnings on the pull request (the step summary and the gate's warnings
     /// file), and gate keys that did not occur are named so the entry is
-    /// removed. Neither fails the gate yet.
+    /// removed. Neither fails the gate yet. The first note counts the NEW keys
+    /// by rule and kind: GitHub shows only a step's first 10 annotations.
     /// </summary>
     public static IReadOnlyList<string> AllowListNotes(IReadOnlyCollection<GateGameResult> results)
     {
         var rows = Rows(results);
-        var notes = rows.Where(r => !InvariantAllowList.TryGetIssue(r.Key, out _))
-            .Select(r => $"NEW invariant violation {r}").ToList();
+        var unlisted = rows.Where(r => !InvariantAllowList.TryGetIssue(r.Key, out _)).ToList();
+        var notes = unlisted.Select(r => $"NEW invariant violation {r}").ToList();
+        if (unlisted.Count > 0)
+        {
+            var kinds = unlisted.GroupBy(r => string.Join('|', r.Key.Split('|').Take(2)))
+                .Select(g => $"{g.Key} x{g.Count()}");
+            notes.Insert(0, $"NEW invariant violation keys: {unlisted.Count} ({string.Join(", ", kinds)}); every one is in the job summary and log");
+        }
         notes.AddRange(InvariantAllowList.Gate.Keys.Except(rows.Select(r => r.Key))
             .OrderBy(k => k, StringComparer.Ordinal)
             .Select(k => $"GONE invariant {k} (#{InvariantAllowList.Gate[k]}): remove the entry"));

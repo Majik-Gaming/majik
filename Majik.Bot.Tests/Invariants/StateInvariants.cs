@@ -3,6 +3,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Rules;
+using Majik.Core.Services;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 
@@ -30,7 +31,7 @@ public sealed class CardZoneInvariant : IInvariant
         var seen = new Dictionary<Guid, ZoneType>();
         foreach (var (holder, zone, card) in game.CardsInZones())
         {
-            var real = StandsFor(card);
+            var real = ZoneService.StandsFor(card) ?? card;
             if (card.Zone != zone)
                 findings.Add(new($"zone-field-differs|{zone}", $"{card.InstanceId}", $"{card.Name} is in the {zone} list but says {card.Zone}"));
             if (zone == ZoneType.Battlefield && card.Controller is { } controller && !ReferenceEquals(controller, holder))
@@ -55,22 +56,6 @@ public sealed class CardZoneInvariant : IInvariant
             if (!seen.ContainsKey(id) && !game.LeftAGameThatWentOn(start.Owner))
                 findings.Add(new($"card-vanished|{start.Name}", $"{id}", $"{start.Owner.Name}'s {start.Name} is in no zone"));
         return findings;
-    }
-
-    private static ICard StandsFor(ICard card)
-    {
-        for (var depth = 0; depth < 4; depth++)
-        {
-            var real = card switch
-            {
-                Permanent faceDown => SeatCardView.RepresentedCard(faceDown),
-                Card c => c.BackFaceOf,
-                _ => null,
-            };
-            if (real is null) break;
-            card = real;
-        }
-        return card;
     }
 }
 
@@ -97,7 +82,7 @@ public sealed class CommanderInvariant : IInvariant
         {
             if (state.Of(card) is not { } info) continue;
             zonesOf[info.Card].Add(zone);
-            var owner = (Majik.Core.Services.ZoneService.StandsFor(card) ?? card).Owner;
+            var owner = (ZoneService.StandsFor(card) ?? card).Owner;
             if (owner?.Id != info.Owner)
                 findings.Add(new("commander-owner-changed", $"{info.Card}", $"{card.Name} is {owner?.Name}'s, not its owner's"));
         }
