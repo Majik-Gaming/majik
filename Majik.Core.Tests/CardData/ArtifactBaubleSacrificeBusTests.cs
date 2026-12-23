@@ -107,82 +107,8 @@ public class ArtifactBaubleSacrificeBusTests
         seen.Should().BeEmpty("no bus was threaded into the single-arg overload");
     }
 
-    // ------------------------------------------------------------------
-    // RESOLVE-CLOSURE sac (artifact-bauble-resolve-closure-sac-bus).
-    //
-    // The central IBusAwareCost seam (#2736) only reaches the *cost* leg —
-    // the AdditionalCost.Sacrifice paid by CostPayment during activation. But
-    // each of these baubles ALSO performs the self-sacrifice inside its RESOLVE
-    // closure (SacrificeSelf), the bus-aware fallback for the resolve-only
-    // dispatcher path where the cost was not pre-paid (e.g. a directly-Resolved
-    // ability, or a future "resolve the ability without paying costs" effect).
-    // The effects-aware Create(Player, ContinuousEffectsService) overload threads
-    // effects.EventBus into that closure too, so a resolve-time self-sacrifice
-    // publishes PermanentSacrificedEvent (CR 701.16a) crediting the controller —
-    // the seam aristocrat payoffs (Mayhem Devil, It That Betrays) read.
-    // ------------------------------------------------------------------
-
-    private Land BasicForest(Player owner)
-    {
-        var forest = new Land("Forest",
-            supertypes: new[] { CardSupertype.Basic },
-            subtypes: new[] { CardSubtype.Forest });
-        _game.Place(owner, forest, ZoneType.Library);
-        return forest;
-    }
-
-    // Wayfarer's Bauble is built from its definition (#6431): it is sacrificed only as its cost, so it has no
-    // sacrifice at resolution.
-    public static IEnumerable<object[]> ResolveSacrificingFactories =>
-        BaubleFactories.Where(row => !Equals(row[0], "Wayfarer's Bauble"));
-
-    [Theory]
-    [MemberData(nameof(ResolveSacrificingFactories))]
-    public void ResolveClosure_WhenBusWired_SacrificesSelf_AndPublishes(
-        string name)
-    {
-        var alice = _game.Alice;
-        var (_, effects, seen) = Wired();
-        BasicForest(alice); // a candidate so the search half of the closure runs
-
-        var bauble = (Artifact)_game.Game.CreateCard(alice, name);
-        bauble.Name.Should().Be(name);
-        _game.Place(alice, bauble);
-
-        // Resolve the ability DIRECTLY (costs NOT pre-paid), so the bauble is
-        // still on the battlefield when the resolve closure runs — this is the
-        // resolve-closure SacrificeSelf path, distinct from the cost path above.
-        var tutor = bauble.Abilities.OfType<ActivatedAbility>().Single();
-        tutor.Resolve();
-
-        bauble.Zone.Should().Be(ZoneType.Graveyard, "the resolve closure sacrificed the bauble");
-        seen.Should().ContainSingle().Which.Should().Match<PermanentSacrificedEvent>(
-            ev => ev.SacrificedCard == bauble
-                && ev.SacrificingPlayer == alice
-                && !ev.WasToken,
-            "the resolve-closure self-sacrifice publishes via the threaded bus (CR 701.16a)");
-    }
-
-    [Theory]
-    [MemberData(nameof(ResolveSacrificingFactories))]
-    public void ResolveClosure_ShapeOnly_StaysBusLess_NoPublish(
-        string name)
-    {
-        var alice = _game.Alice;
-        var bus = UnconnectedBus();
-        var seen = new List<PermanentSacrificedEvent>();
-        bus.Subscribe<PermanentSacrificedEvent>(seen.Add);
-        BasicForest(alice);
-
-        var bauble = (Artifact)Majik.Core.CardData.NamedCardFactory.Create(name, alice);
-        _game.Place(alice, bauble);
-
-        var tutor = bauble.Abilities.OfType<ActivatedAbility>().Single();
-        tutor.Resolve();
-
-        bauble.Zone.Should().Be(ZoneType.Graveyard, "the resolve closure still sacrifices the bauble");
-        seen.Should().BeEmpty("no bus was threaded into the single-arg overload");
-    }
+    // A bauble built from its definition (Wayfarer's Bauble #6431; Renegade Map and Traveler's Amulet) is
+    // sacrificed only as its cost, so it has no sacrifice at resolution: the cost cases above are its proof.
 
     /// <summary>A bus this game does not publish to: another game's. The "bus-less
     /// build" cases watched a bus nothing was connected to, and still do. In a game

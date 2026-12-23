@@ -143,6 +143,11 @@ public sealed record GameOptions
     /// </summary>
     internal bool UnprovedCardsArePlayable { get; init; } = CardRecords.ProvingGamesByDefault;
 
+    /// <summary>Card definitions a deck card of these names is built from, ahead of its factory or its declared
+    /// definition: how <c>replace-factories</c> compares a card's two builds in one run. Only tests and tools set it
+    /// (<c>DefinitionOverrideGuardTests</c>).</summary>
+    internal IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition>? DefinitionOverrides { get; init; }
+
     // CR 102.3–4. Keys are the stable setup seat indices, before seating is drawn.
     internal System.Collections.Immutable.ImmutableDictionary<int, int>? SeatTeams { get; init; }
 

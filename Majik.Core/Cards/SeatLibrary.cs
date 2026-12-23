@@ -118,6 +118,22 @@ public static class SeatLibrary
         return values;
     }
 
+    /// <summary>The names of <paramref name="viewer"/>'s own cards as they know them:
+    /// those of the deck they were dealt and those they see now. The library is not
+    /// read, so a card exiled from it unseen changes nothing.</summary>
+    public static IReadOnlySet<string> OwnNames(Player viewer)
+    {
+        ArgumentNullException.ThrowIfNull(viewer);
+        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var deck = viewer.DealtDeck;
+        for (var i = 0; i < deck.Count; i++) names.UnionWith(deck[i].Names);
+        var zones = viewer.Zones;
+        foreach (var zone in new[] { zones.Hand, zones.Battlefield, zones.Graveyard, zones.Exile, zones.Command })
+            foreach (var card in zone.CardsView)
+                if (SeatCardView.Of(viewer, card).MayKnowFace) names.UnionWith(CardNames.Of(card));
+        return names;
+    }
+
     /// <summary>For a copy of a game in which <paramref name="player"/>'s hidden
     /// cards were replaced by <paramref name="viewer"/>'s guess. The copy still
     /// carries the list that seat was really dealt, which the guesser does not
