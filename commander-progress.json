@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "6f2bfd97d5b285a5f58bffb32ea56c25a74c3977",
-    "measured": "2026-12-23T01:58Z",
+    "revision": "69ba40b86172751f316058fb92fd521b55c3fd93",
+    "measured": "2026-12-23T02:44Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
@@ -24,12 +24,12 @@
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
+      {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
-      {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
+      {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":50,"deckProblems":0},"fourSeats":{"refusedCards":50,"deckProblems":0}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
-      {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
@@ -42,17 +42,17 @@
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
       {"name":"We Are the Borg","distinctCards":91,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
       {"name":"Silverquill Influence","distinctCards":86,"twoSeats":{"refusedCards":54,"deckProblems":0},"fourSeats":{"refusedCards":54,"deckProblems":0}},
+      {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
       {"name":"Sultai Arisen","distinctCards":88,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
       {"name":"The Fantastic Four","distinctCards":87,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
+      {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
       {"name":"Wretched Ranks","distinctCards":68,"twoSeats":{"refusedCards":56,"deckProblems":0},"fourSeats":{"refusedCards":56,"deckProblems":0}},
-      {"name":"Avengers Assemble","distinctCards":87,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
       {"name":"Lorehold Spirit","distinctCards":85,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
-      {"name":"Witherbloom Pestilence","distinctCards":86,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
       {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":61,"deckProblems":0},"fourSeats":{"refusedCards":61,"deckProblems":0}},
       {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":62,"deckProblems":0},"fourSeats":{"refusedCards":62,"deckProblems":0}},
-      {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":63,"deckProblems":0},"fourSeats":{"refusedCards":63,"deckProblems":0}}
+      {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":62,"deckProblems":0},"fourSeats":{"refusedCards":62,"deckProblems":0}}
     ]
   }
 }
