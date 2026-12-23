@@ -165,6 +165,7 @@ Front Porch Sentries	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_I
 Frost Lynx	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, tap target creature an opponent controls. That creature doesn't untap during its controller's next untap step.
 Geier Reach Sanitarium	2	each player	ThreeSeatEachPlayerTests.GeierReachSanitarium_EachPlayerDrawsThenDiscardsACardOfTheirChoice	{2}, {T}: Each player draws a card, then discards a card.
 Geralf's Messenger	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_TheTargetedOpponentLosesLife	When this creature enters, target opponent loses 2 life.
+Ghoulcaller's Bell	1	each player	LibraryActivationThreeSeatTests.GhoulcallersBell_EachOfTheThreeMillsACard	{T}: Each player mills a card.
 Gibbering Descent	1	each player	ThreeSeatEachPlayerTests.GibberingDescent_AtEachPlayersUpkeep_ThatPlayerLosesOneAndDiscards	At the beginning of each player's upkeep, that player loses 1 life and discards a card.
 Gifts Ungiven	1	target opponent	ThreeSeatTargetOpponentTests.GiftsUngiven_TheTargetedOpponentChoosesTheTwo	Search your library for up to four cards with different names and reveal them. Target opponent chooses two of those cards. Put the chosen cards into your graveyard and the rest into your hand. Then shuffle.
 Gisela, Blade of Goldnight	2	an opponent	ThreeSeatAnOpponentTests.DamageToEitherOpponent_OrToTheirPermanents_IsDoubled	If a source would deal damage to an opponent or a permanent an opponent controls, that source deals double that damage to that player or permanent instead.
@@ -182,6 +183,7 @@ Graveyard Trespasser // Graveyard Glutton	5	each opponent	ThreeSeatEachOpponentT
 Gray Merchant of Asphodel	1	each opponent	ThreeSeatEachOpponentTests.WhenItEnters_EachOpponentLosesLife	When this creature enters, each opponent loses X life, where X is your devotion to black. You gain life equal to the life lost this way.
 Grenzo's Ruffians	2	an opponent	ThreeSeatAnOpponentTests.GrenzosRuffians_HittingEitherOpponent_DealsThatMuchToTheOther	Whenever this creature deals combat damage to an opponent, it deals that much damage to each other opponent.
 Grief	2	target opponent	ThreeSeatTargetOpponentTests.WhenItEnters_ACardLeavesTheTargetedOpponentsHand	When this creature enters, target opponent reveals their hand. You choose a nonland card from it. That player discards that card.
+Grim Bauble	1	an opponent	LibraryActivationThreeSeatTests.GrimBauble_ShrinksOnlyTheThirdSeatsCreature	When this artifact enters, target creature an opponent controls gets -2/-2 until end of turn.
 Grim Physician	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItDies_ItTargetsACreatureOfEitherOpponent	When this creature dies, target creature an opponent controls gets -1/-1 until end of turn.
 Grist, the Hunger Tide	4	each opponent	ThreeSeatEachOpponentTests.Grist_EachOpponentLosesLifeForYourCreatureCards	−5: Each opponent loses life equal to the number of creature cards in your graveyard.
 Grothama, All-Devouring	2	each player	ThreeSeatEachPlayerTests.Grothama_EachPlayerDrawsByTheirOwnDamage	When Grothama leaves the battlefield, each player draws cards equal to the amount of damage dealt to Grothama this turn by sources they controlled.
@@ -435,6 +437,7 @@ Wail of War	1	target opponent	ThreeSeatTargetOpponentTests.WailOfWar_TheTargeted
 Waker of Waves	1	an opponent	ThreeSeatAnOpponentControlsTests.WakerOfWaves_WeakensTheCreaturesOfBothOpponents	Creatures your opponents control get -1/-0.
 Warleader's Call	2	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Wheel of Fortune	1	each player	-	Each player discards their hand, then draws seven cards.
+Whetstone	1	each player	LibraryActivationThreeSeatTests.Whetstone_EachOfTheThreeMillsTwo	{3}: Each player mills two cards.
 Whimwader	1	defending player	ThreeSeatAttackRestrictionTests.TheThirdSeatsPermanent_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls a blue permanent.
 Wick, the Whorled Mind	2	each opponent	ThreeSeatEachOpponentTests.Wick_SacrificeASnail_DealsItsPowerToEachOpponent	{U}{B}{R}, Sacrifice a Snail: Wick deals damage equal to the sacrificed creature's power to each opponent. Then draw cards equal to the sacrificed creature's power.
 Wishclaw Talisman	2	an opponent	-	{1}, {T}, Remove a wish counter from this artifact: Search your library for a card, put it into your hand, then shuffle. An opponent gains control of this artifact. Activate only during your turn.
