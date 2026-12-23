@@ -178,7 +178,7 @@ public sealed partial class GoadTests
 
         Observe(new EventTriggerCondition<AttackersDeclaredEvent>((e, _) =>
                 victims.Count(attacker => e.Combat.IsAttacking(attacker) && RulesGame.GoadersOf(attacker) != 0) == count),
-            new Effect("sacrifice together", context => Fx.SacrificeAsync([source, .. victims, ungoaded], context)));
+            new Effect("sacrifice together", async context => await Fx.SacrificeAsync([source, .. victims, ungoaded], context)));
         var judge = Request(table.Game, a, victims);
         Assert.Equal(2 * count, judge.RequirementsToObey);
         Assert.NotNull(judge.Check(CombatPlan.None));

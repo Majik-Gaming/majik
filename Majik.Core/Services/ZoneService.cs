@@ -79,17 +79,32 @@ public partial class ZoneService
         ApplyMove(new ZoneMove(Revealed(card), ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause }, ZoneType.Battlefield);
     }
 
-    /// <summary>CR 701.21a, 610.3 - sacrifice <paramref name="cards"/> as one event and make the
-    /// returns it causes. A card that is not on the battlefield is not sacrificed.</summary>
-    internal ValueTask SacrificeAsync(ICard card, ResolutionContext ctx) => SacrificeAsync([card], ctx);
-
-    /// <summary><inheritdoc cref="SacrificeAsync(ICard, ResolutionContext)"/></summary>
-    internal ValueTask SacrificeAsync(IReadOnlyList<ICard> cards, ResolutionContext ctx)
+    /// <summary>CR 701.21a, 109.5 - the resolving ability's controller sacrifices <paramref name="cards"/>,
+    /// those of them they control, as one event.</summary>
+    internal ValueTask<bool> SacrificeAsync(IReadOnlyList<ICard> cards, ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(cards);
+        ArgumentNullException.ThrowIfNull(ctx);
+        // An effect run outside any stack object has no "you" (ResolutionContext.Legacy): the card's own holder.
+        var you = (Player?)ctx.Controller;
+        return SacrificeAsync(cards.Select(card => (you ?? card.Controller ?? card.Owner, card)), ctx);
+    }
+
+    /// <summary>CR 701.21a, 610.3 - each card is sacrificed by the player named with it ("you", "that
+    /// player", "its controller", "each player"), as one event, and the returns it causes are made. A card
+    /// that player does not control, one not on the battlefield, and the ability's own source once it is a
+    /// new object (CR 400.7) are not sacrificed. Returns whether anything was.</summary>
+    internal async ValueTask<bool> SacrificeAsync(IEnumerable<(Player? By, ICard Card)> named, ResolutionContext ctx)
+    {
         var cause = new SacrificeCause(ctx.SourceCard ?? ctx.Source, IsCost: false);
-        return MoveCardsToAsync(cards.Where(card => SacrificeChoice.CanSacrifice(card.Controller ?? card.Owner, card, cause))
-            .Select(card => new ZoneMove(card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause }).ToArray(), ctx);
+        var moves = named
+            .Where(n => !(n.Card is Card card && ctx.SourceHasLeft(card))
+                && SacrificeChoice.CanSacrifice(n.By, n.Card, cause))
+            .Select(n => new ZoneMove(n.Card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause })
+            .ToArray();
+        if (moves.Length == 0) return false;
+        await MoveCardsToAsync(moves, ctx).ConfigureAwait(false);
+        return true;
     }
 
     private void ApplyMove(ZoneMove move, ZoneType fromZone, Zone? libraryCastStack = null)

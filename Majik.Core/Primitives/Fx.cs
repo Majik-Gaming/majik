@@ -722,23 +722,42 @@ public static class Fx
             cards.Select(card => new ZoneMove(card, ZoneType.Library) { LibraryIndex = index }).ToArray(), ctx);
     }
 
-    /// <summary><see cref="Sacrifice(ICard)"/>, awaited.</summary>
-    public static ValueTask SacrificeAsync(ICard permanent, ResolutionContext ctx) =>
-        MoveToGraveyardAsync([permanent], ZoneMoveReason.Sacrifice, ctx);
+    /// <summary>CR 701.21a - "sacrifice [it]": the resolving ability's controller sacrifices
+    /// <paramref name="permanent"/> if it is on the battlefield under their control and, being the
+    /// ability's own source, still that object (CR 400.7). Returns whether it was sacrificed, for
+    /// "if you do". Where the text names another player, say who:
+    /// <see cref="SacrificeIfYouControlAsync(ICard, Player, ResolutionContext)"/>, or
+    /// <see cref="EachPlayer"/> for several players.</summary>
+    public static ValueTask<bool> SacrificeAsync(ICard permanent, ResolutionContext ctx) =>
+        SacrificeAsync([permanent], ctx);
 
     /// <summary>The same for several permanents, which are sacrificed as one event.</summary>
-    public static ValueTask SacrificeAsync(IReadOnlyList<ICard> permanents, ResolutionContext ctx) =>
-        MoveToGraveyardAsync(permanents, ZoneMoveReason.Sacrifice, ctx);
+    public static ValueTask<bool> SacrificeAsync(IReadOnlyList<ICard> permanents, ResolutionContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(permanents);
+        ArgumentNullException.ThrowIfNull(ctx);
+        var you = (Player?)ctx.Controller;
+        return OracleSpellBinder.SacrificeAsync(
+            permanents.Select(card => (you ?? card.Controller ?? card.Owner, card)).ToArray(), ctx);
+    }
 
-    /// <summary>CR 701.21a - sacrifice <paramref name="permanent"/> if it is still on the battlefield
-    /// under <paramref name="you"/>'s control. Returns whether it was sacrificed.</summary>
-    public static async ValueTask<bool> SacrificeIfYouControlAsync(ICard permanent, Player you, ResolutionContext ctx)
+    /// <summary>CR 701.21a - <paramref name="you"/> (the player the text names) sacrifices
+    /// <paramref name="permanent"/> if it is still on the battlefield under their control. Returns
+    /// whether it was sacrificed.</summary>
+    public static ValueTask<bool> SacrificeIfYouControlAsync(ICard permanent, Player you, ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(permanent);
         ArgumentNullException.ThrowIfNull(you);
-        if (!SacrificeChoice.CanSacrifice(you, permanent, new(ctx.SourceCard ?? ctx.Source, IsCost: false))) return false;
-        await SacrificeAsync(permanent, ctx).ConfigureAwait(false);
-        return true;
+        ArgumentNullException.ThrowIfNull(ctx);
+        return OracleSpellBinder.SacrificeAsync([((Player?)you, permanent)], ctx);
+    }
+
+    /// <summary>The same for several permanents <paramref name="you"/> sacrifices, as one event.</summary>
+    public static ValueTask<bool> SacrificeIfYouControlAsync(IReadOnlyList<ICard> permanents, Player you, ResolutionContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(permanents);
+        ArgumentNullException.ThrowIfNull(you);
+        return OracleSpellBinder.SacrificeAsync(permanents.Select(card => ((Player?)you, card)).ToArray(), ctx);
     }
 
     /// <summary>The same for a resolving ability's own source, which must still be that object.</summary>

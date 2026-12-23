@@ -208,7 +208,7 @@ public static class AjaniNacatlPariahFactory
                     sacrificed.AddRange(nonland.Where(p => !kept.Contains(p)).Select(p => (p, opponent)));
                 }
                 // All choices are made before anything is sacrificed.
-                await Fx.SacrificeAsync(sacrificed.Select(chosen => chosen.Item1).ToList<ICard>(), rc).ConfigureAwait(false);
+                await EachPlayer.SacrificeAsync(rc, sacrificed.Select(chosen => new Answered<ICard?>(chosen.By, chosen.Permanent))).ConfigureAwait(false);
             }),
         });
 
