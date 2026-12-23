@@ -58,6 +58,8 @@ public sealed class GroupRemovalLinesInAGameTests
         new("Nyxborn Courser", 3, "enchantment creature", 2, "white"),
         new(TokenName, 0, "creature", 2, "green", "token"),
         new("Sol Ring", 1, "artifact"),
+        new("Gilded Lotus", 5, "artifact"),
+        new("Seat of the Synod", 0, "artifact land"),
         new("Seal of Fire", 1, "enchantment", Colour: "red"),
         new("Pacifism", 2, "enchantment", Colour: "white", Has: "aura"),
         new("Karn Liberated", 7, "planeswalker"),
@@ -70,9 +72,13 @@ public sealed class GroupRemovalLinesInAGameTests
     private static readonly Dictionary<string, Func<Member, bool, bool>> Takes = new(StringComparer.Ordinal)
     {
         ["Destroy all creatures."] = (m, _) => m.Creature,
+        ["Destroy all creatures you don't control. They can't be regenerated."] = (m, opposing) => m.Creature && opposing,
+        ["Destroy each creature with mana value 3 or less."] = (m, _) => m.Creature && m.Mv <= 3,
         ["Destroy all creatures. They can't be regenerated."] = (m, _) => m.Creature,
         ["Exile all creatures."] = (m, _) => m.Creature,
         ["Destroy all artifacts."] = (m, _) => m.Is("artifact"),
+        ["Destroy all artifacts. They can't be regenerated."] = (m, _) => m.Is("artifact"),
+        ["Destroy each nonland artifact with mana value 4 or less."] = (m, _) => m.Is("artifact") && !m.Land && m.Mv <= 4,
         ["Destroy all enchantments."] = (m, _) => m.Is("enchantment"),
         ["Destroy all lands."] = (m, _) => m.Land,
         ["Destroy all nonbasic lands."] = (m, _) => m.Land && !m.With("basic"),

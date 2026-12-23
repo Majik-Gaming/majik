@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nova Cleric	hash	a2a598b57e0f2736	
+Nova Cleric	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/2
+Nova Cleric	1	family:simple-activation(destroy-group;{2}{W}%2C {T}%2C Sacrifice this creature: Destroy all enchantments.)	{2}{W}, {T}, Sacrifice this creature: Destroy all enchantments.

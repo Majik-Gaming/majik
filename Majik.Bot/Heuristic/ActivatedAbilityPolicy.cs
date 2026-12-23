@@ -85,6 +85,14 @@ public static class ActivatedAbilityPolicy
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 
+        // A group destroyed or exiled: judged whole by the shared policy, costs included.
+        if (GroupRemovalPolicy.Judges(ability))
+        {
+            return GroupRemovalPolicy.WorthActivating(ability, ctx)
+                ? weights.BoardPower * 1.5
+                : -(weights.ManaSources + weights.KeyCardInPlay);
+        }
+
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
         // (CR 513), when that mana untaps next; elsewhere passing wins.
