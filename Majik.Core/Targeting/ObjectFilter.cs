@@ -70,6 +70,9 @@ public abstract record ObjectFilter
     /// <summary>"With mana value 3": a battlefield permanent with exactly that mana value (CR 202.3).</summary>
     public static ObjectFilter PermanentManaValueExactly(int value) => new PermanentManaValue(value, AtLeast: null);
 
+    /// <summary>A card of mana value <paramref name="value"/> or less, in any zone (CR 202.3).</summary>
+    public static ObjectFilter CardManaValueAtMost(int value) => new CardManaValue(value);
+
     /// <summary>"Multicolored": two or more colours as they are now (CR 105.2b).</summary>
     public static ObjectFilter Multicolored { get; } = new ColorsCounted(Several: true);
 
@@ -349,6 +352,14 @@ public abstract record ObjectFilter
             false => manaValue <= Value,
             null => manaValue == Value,
         };
+
+        internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
+    }
+
+    /// <param name="Value">The most the mana value may be.</param>
+    internal sealed record CardManaValue(int Value) : ObjectFilter
+    {
+        public override bool Matches(EffectScope scope, BoardObject obj, ObjectCharacteristics now) => now.ManaValue <= Value;
 
         internal override CharacteristicSet Reads => CharacteristicSet.ManaCost;
     }

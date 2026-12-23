@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dutiful Return	hash	88c51d367507b8ee	
+Dutiful Return	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Dutiful Return	1	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.

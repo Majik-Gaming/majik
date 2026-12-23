@@ -1,0 +1,4 @@
+card	line	proved by	text
+Argivian Find	hash	985f0a247ad13bb4	
+Argivian Find	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Argivian Find	1	family:graveyard-return-spell(hand;target artifact or enchantment card)	Return target artifact or enchantment card from your graveyard to your hand.

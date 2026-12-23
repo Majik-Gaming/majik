@@ -1,0 +1,4 @@
+card	line	proved by	text
+Call to Mind	hash	d2c9c231e6128442	
+Call to Mind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Call to Mind	1	family:graveyard-return-spell(hand;target instant or sorcery card)	Return target instant or sorcery card from your graveyard to your hand.

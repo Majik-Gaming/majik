@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nature's Spiral	hash	e86926488e1ff8db	
+Nature's Spiral	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Nature's Spiral	1	family:graveyard-return-spell(hand;target permanent card)	Return target permanent card from your graveyard to your hand.

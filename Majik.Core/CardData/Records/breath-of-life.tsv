@@ -1,0 +1,4 @@
+card	line	proved by	text
+Breath of Life	hash	c1b7ba2ee97b59cd	
+Breath of Life	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+Breath of Life	1	family:graveyard-return-spell(battlefield;target creature card)	Return target creature card from your graveyard to the battlefield.

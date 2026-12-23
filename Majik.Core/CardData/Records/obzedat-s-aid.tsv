@@ -1,0 +1,4 @@
+card	line	proved by	text
+Obzedat's Aid	hash	166077ed9b2f2e1c	
+Obzedat's Aid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{B} Sorcery
+Obzedat's Aid	1	family:graveyard-return-spell(battlefield;target permanent card)	Return target permanent card from your graveyard to the battlefield.
