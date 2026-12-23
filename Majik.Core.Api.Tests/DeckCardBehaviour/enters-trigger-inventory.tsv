@@ -1,7 +1,6 @@
 # card	verdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)
 Aegis Angel	no-effect
 Ampryn Tactician	no-effect
-Anchovy & Banana Pizza	kept
 Angel of the Dawn	no-effect
 Angelheart Protector	no-effect
 Animate Dead	lost
@@ -31,13 +30,11 @@ Cast Out	duration
 Cavalry Drillmaster	no-effect
 Charming Prince	no-effect
 Civic Stalwart	no-effect
-Cloudchaser Eagle	kept
 Cogwork Wrestler	no-effect
 Conclave Tribunal	duration
 Craterhoof Behemoth	no-effect
 Crossway Vampire	no-effect
 Cursed Courtier	lost
-Dakmor Lancer	kept
 Daring Waverider	no-effect
 Dawnfeather Eagle	no-effect
 Daybreak Charger	no-effect
@@ -47,15 +44,12 @@ Deep-Cavern Bat	duration
 Depthshaker Titan	no-effect
 Dinotomaton	no-effect
 Dominator Drone	unmeasured
-Dori, Bearer of Friends	kept
 Dragonhawk, Fate's Tempest	lost
-Dread Reaper	kept
 Dwynen's Elite	no-effect
 Earth-Origin Yak	no-effect
 Earthshaker Giant	no-effect
 Earthshaker Khenra	no-effect
 End-Raze Forerunners	no-effect
-Eviscerator	kept
 Experimental Synthesizer	differs
 Faerie Seer	no-effect
 Fblthp, the Lost	differs
@@ -78,7 +72,6 @@ Goblin Bushwhacker	unmeasured
 Goblin Dark-Dwellers	no-effect
 Goblin Matron	no-effect
 Goblin Ringleader	no-effect
-Goblin Settler	kept
 Goblin Shortcutter	no-effect
 Grave Scrabbler	unmeasured
 Gray Merchant of Asphodel	lost
@@ -116,7 +109,6 @@ Mana Geode	no-effect
 Massacre Wurm	differs
 Merfolk Trickster	no-effect
 Minotaur Skullcleaver	no-effect
-Monk Realist	kept
 Moonshaker Cavalry	no-effect
 Muck Drubb	unmeasured
 Munitions Expert	no-effect
@@ -124,8 +116,6 @@ Murasa Sproutling	unmeasured
 Mystic Snake	unmeasured
 Neurok Invisimancer	no-effect
 Nightshade Assassin	no-effect
-Ogre Arsonist	kept
-Operations Officer	kept
 Opportunistic Dragon	lost
 Patagia Tiger	unmeasured
 Pestermite	no-effect
@@ -133,13 +123,11 @@ Phyrexian Driver	no-effect
 Plague Belcher	differs
 Plumecreed Escort	no-effect
 Portable Hole	duration
-Priest of the Blood Rite	kept
 Rage-Scarred Berserker	no-effect
 Rampart Hunter	no-effect
 Ranger of Eos	no-effect
 Ranger-Captain of Eos	no-effect
 Rank and File	no-effect
-Ravaging Horde	kept
 Restoration Angel	no-effect
 Rubblebelt Boar	no-effect
 Rumbling Sentry	no-effect
@@ -148,7 +136,6 @@ Scourge of the Undercity	no-effect
 Sea Gate Stormcaller	no-effect
 Seal Away	unmeasured
 Sentinel Totem	no-effect
-Serpent Assassin	kept
 Shaman of the Pack	lost
 Sheltered by Ghosts	duration
 Simulacrum Synthesizer	no-effect
@@ -186,7 +173,6 @@ Touch the Spirit Realm	duration
 Tourach, Dread Cantor	unmeasured
 Toxic Scorpion	no-effect
 Trinket Mage	no-effect
-Uktabi Orangutan	kept
 Unstoppable Ogre	no-effect
 Vengeful Ancestor	no-effect
 Verix Bladewing	unmeasured
