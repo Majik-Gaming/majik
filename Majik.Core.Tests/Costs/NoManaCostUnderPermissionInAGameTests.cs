@@ -364,30 +364,29 @@ public sealed partial class NoManaCostUnderPermissionInAGameTests
         }
     }
 
-    /// <summary>CR 702.35c — a copy made while the madness window is open
-    /// knows that the cost paid in it is the madness cost.</summary>
+    /// <summary>CR 702.35a, 702.35c — a copy made while the madness ability waits
+    /// resolves it: the cost paid there is the madness cost.</summary>
     [Fact]
-    public async Task ACopyOfTheGame_KeepsTheMadnessWindow()
+    public async Task ACopyOfTheGame_KeepsTheMadnessAbility()
     {
         using var game = OnMyMainPhase();
         var alice = game.Alice;
         var rootwalla = game.Place(alice, "Blazing Rootwalla", ZoneType.Hand);
         using (game.Game.EnterScope()) Fx.DiscardCard(alice, rootwalla, wasCost: false);
         rootwalla.Zone.Should().Be(ZoneType.Exile);
-        rootwalla.RuntimeExileCastIsMadness.Should().BeTrue();
 
         await CheckTheCopy();
+
+        rootwalla.Zone.Should().Be(ZoneType.Exile);
 
         async Task CheckTheCopy()
         {
             using var copy = new GameCopy(game);
             var copied = copy.Of(rootwalla);
 
-            copied.RuntimeExileCastIsMadness.Should().BeTrue();
-            (await copy.ActAsync(alice, new PriorityAction.CastSpell(copied, [],
-                AlternativeCost: new Majik.Core.Costs.ExileCastAlternativeCost("madness", ManaCost.Zero))))
-                .Should().BeTrue();
+            copy.Script(alice).QueueMode(0); // cast it for its madness cost
             await copy.ResolveAsync();
+
             copied.Zone.Should().Be(ZoneType.Battlefield);
             copied.WasCastForMadnessCost.Should().BeTrue("CR 702.35c");
         }

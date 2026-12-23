@@ -53,9 +53,7 @@ internal sealed class PayCosts : PayCostsStage<CastProposal, CastStageContext>, 
     {
         if (proposal.Card is not Card card) return;
         card.SetPendingCastColorCounts(receipt.ColorCounts);
-        if (proposal.Alternative?.PermissionCost is ExileCastAlternativeCost
-            && card.RuntimeExileCastIsMadness
-            && ReferenceEquals(card.RuntimeExileCastAllowedCaster, proposal.Caster))
+        if (proposal.Alternative is MadnessAlternativeCost)
         {
             card.MarkCastForMadness();
         }

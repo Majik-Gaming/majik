@@ -14,7 +14,7 @@ namespace Majik.Core.Costs;
 /// </summary>
 public sealed class MadnessAlternativeCost : IAlternativeCost
 {
-    public string Description => $"Madness {AlternativeManaCost}";
+    public string Description => $"Madness {AlternativeManaCost.ToBraceString()}";
     public ManaCost AlternativeManaCost { get; }
 
     public MadnessAlternativeCost(ManaCost madnessCost)

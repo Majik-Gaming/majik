@@ -473,18 +473,6 @@ public sealed class PricedPermissionFacesInAGameTests
         Offers(game, game.Alice, other).Should().BeEmpty();
     }
 
-    // CR 702.35a — madness names one price, for whichever spell of the card is cast.
-    [Fact]
-    public void AMadnessWindow_PricesEveryFaceAtTheMadnessCost()
-    {
-        using var game = new TestGame();
-        var giant = (Card)game.Place(game.Alice, Giant, ZoneType.Exile);
-        giant.GrantMadnessCast(game.Alice, ManaCost.Parse("{R}"));
-        Ready(game, game.Alice, "R");
-
-        Priced(game, game.Alice, giant).Should().BeEquivalentTo(new[] { ("exile", "{R}"), ("exile-adventure", "{R}") });
-    }
-
     // CR 709.5 — a Room is cast as one door, at that door's price.
     [Theory]
     [InlineData(PermittedCastPrice.ItsManaCost)]

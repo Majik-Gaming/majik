@@ -132,7 +132,9 @@ public sealed class SagaChapterGuardTests
         sites.SelectMany(f => DirectEnqueues(f.Source).Select(_ => f.Path)).Should().BeEquivalentTo([
             "Majik.Core/Abilities/ReflexiveTrigger.cs", "Majik.Core/Combat/Declarations/AttackDeclaring.cs",
             // #5003: the delayed trigger of mana spent on the spell, put on the stack once the spell is (CR 603.7a).
-            "Majik.Core/Game/Casting/BecomeCast.cs"]);
+            "Majik.Core/Game/Casting/BecomeCast.cs",
+            // CR 702.35a: madness triggers as the discard funnel exiles the card; no event is matched.
+            "Majik.Core/Keywords/Madness.cs"]);
     }
 
     private static MatchCollection DirectEnqueues(string source) => Regex.Matches(source, @"\.\s*EnqueuePending\b");

@@ -212,7 +212,7 @@ public static class PlayPermissions
         }
     }
 
-    // An impulse draw, Ragavan, a madness window, an adventurer card. The card
+    // An impulse draw, Ragavan, an adventurer card. The card
     // may be another player's, in their exile (#4940). Lands are played.
     private static IEnumerable<PermittedCast> FromAnyExile(Player player, IReadOnlyList<Player> players)
     {
