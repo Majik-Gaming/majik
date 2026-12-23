@@ -27,8 +27,8 @@ namespace Majik.Core.Api.Tests.DoneRecords;
 /// reader knows, and for another one they do know) and every sentence, clause and narrowing word is taken out: what the game
 /// holds changes each time (<see cref="BuiltFingerprint"/>). So a part that is matched and then ignored is seen;</item>
 /// <item>a line of a factory or hand-written definition that only a family's citation proves is compared with what the card
-/// installs (<see cref="ConstructedLineGuardTests"/>), is played by its family's theory, or is shown here: its restriction
-/// is on the card, or its effect is seen in a game. A shape with no check fails.</item>
+/// installs (<see cref="ConstructedLineGuardTests"/>), is played by its family's theory, or is shown here: its effect
+/// is seen in a game. A shape with no check fails.</item>
 /// </list>
 /// What this does not see: a part that is read and carried out wrongly, or a flag that is set and enforced nowhere (the
 /// real-game proofs judge that); and a part missing from a line that a factory or a hand-written definition builds in code
@@ -299,18 +299,12 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         return unread.Distinct().ToList();
     }
 
-    private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(Majik.Core.Definitions.CardDefinition).Assembly.GetTypes()
-        .Select(Majik.Core.CardText.DefinitionGenerator.CardOfGenerated).OfType<string>().ToHashSet(StringComparer.Ordinal));
-
     private static bool IsStaticLine(string line)
     {
         var body = AbilityWord().Replace(line, "");
         return !IsBareKeywordLine(body) && !Triggered().IsMatch(body) && !ActivatedKeyword().IsMatch(body)
             && !(CostColon().Match(body) is { Success: true } m && CostWords().IsMatch(m.Groups[1].Value));
     }
-
-    [GeneratedRegex(@"^(?:This (?:artifact|creature|enchantment|land)|[\w,' -]+) enters tapped\.$")]
-    private static partial Regex EntersTapped();
 
     [GeneratedRegex(@"^Equipped creature gets \+(\d+)/\+(\d+)\.$")]
     private static partial Regex EquippedGets();
@@ -331,7 +325,8 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var uncounted = new List<string>();
         var fromText = new List<CardEntity>();
         var fromCode = new List<CardEntity>();
-        var toPlay = new List<(CardEntity Row, ICard Card, string Line)>();
+        var toPlay = new List<(CardEntity Row, string Line)>();
+        var clock = System.Diagnostics.Stopwatch.StartNew();
         var comparisons = ConstructedLineComparison.Discover();
         var report = new ConstructedLineReport();
         NamedDeckBuild.Visit(playable, (row, canonical, built, seat) =>
@@ -361,23 +356,19 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
                 {
                     var printed = Reminder().Replace(line.RecordText, "").Trim();
                     if (printed.Length == 0) continue;
-                    if (built is Permanent && IsStaticLine(printed))
-                    {
-                        toPlay.Add((row, built, printed));
-                        continue;
-                    }
                     var families = record!.Lines.First(r => r.Line == line.Number).ProvedBy.SelectMany(FamiliesOf).ToList();
                     // A family of per-card games plays each card it claims.
-                    if (families.Count > 0 && families.All(f => f.Info.Form == ProofForm.PerCardGames)) continue;
+                    if (!(built is Permanent && IsStaticLine(printed)) && families.Count > 0 && families.All(f => f.Info.Form == ProofForm.PerCardGames)) continue;
                     if (compared is null)
                     {
                         compared = new ConstructedLineBuild(canonical, canonical, card, seat, route, record, null, []);
                         foreach (var comparison in comparisons) compared.Run(comparison, report);
                     }
-                    if (!compared.IsClaimed(line.Number)) toPlay.Add((row, built, printed));
+                    if (!compared.IsClaimed(line.Number)) toPlay.Add((row, printed));
                 }
             }
         });
+        var built = clock.Elapsed;
         var unread = new List<string>();
         // The builds of one card are independent of any other card's, and the order of the findings is fixed after.
         var found = new System.Collections.Concurrent.ConcurrentBag<string>();
@@ -401,52 +392,37 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var stale = WithoutAnAbility.Keys.Except(uncounted).Concat(ReadAnotherWay.Keys.Except(unread))
             .Concat(PartlyInCode.Keys.Except(unread.Select(LineOf))).ToList();
         problems.AddRange(stale.Select(entry => $"{entry}: listed, and no longer needed"));
-        output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, from code {fromCode.Count}, lines shown by shape {toPlay.Count}");
+        output.WriteLine($"playable {playable.Count}, built from text {fromText.Count}, from code {fromCode.Count}, lines shown by shape {toPlay.Count}; "
+            + $"built in {built.TotalSeconds:F0} s, changed in {(clock.Elapsed - built).TotalSeconds:F0} s");
         playable.Count.Should().BeGreaterThan(4000, "the check covers every playable card");
         fromText.Count.Should().BeGreaterThan(1000);
-        problems.AddRange(toPlay.Where(entry => !IsShownByShape(entry.Row, (Card)entry.Card, entry.Line))
+        problems.AddRange(toPlay.Where(entry => !IsShownByShape(entry.Row, entry.Line))
             .Select(entry => $"{entry.Row.Name}: nothing shows that \"{entry.Line}\" is built (check its effect in IsShownByShape)"));
         foreach (var problem in problems) output.WriteLine("PROBLEM " + problem);
         problems.Should().BeEmpty("a card a game plays does something with every line it prints: give the card a definition "
             + "or a factory that builds the line, or refuse it");
     }
 
-    /// <summary>The combat restrictions a line prints, by the marker the combat rules read on the permanent.</summary>
-    private static readonly Dictionary<string, string[]> RestrictionMarkers = new(StringComparer.Ordinal)
+    /// <summary>A line of a factory or hand-written definition that nothing compares, by its shape: the card is played,
+    /// here or by its family's theory. A shape with no check here fails.</summary>
+    private static bool IsShownByShape(CardEntity row, string line)
     {
-        ["This creature can't be blocked."] = ["Unblockable"],
-        ["This creature can't block."] = ["CantBlock"],
-        ["This creature can't attack or block alone."] = ["CantAttackAlone", "CantBlockAlone"],
-        ["This creature can block only creatures with flying."] = ["CanBlockOnlyFlying"],
-        ["All creatures able to block this creature do so."] = ["MustBeBlockedByAllAble"],
-        ["This creature attacks each combat if able."] = ["AttacksEachCombat"],
-    };
-
-    /// <summary>A static line of a factory or hand-written definition, by its shape: the restriction is on the card, or
-    /// the effect is seen in a real game. A shape with no check here fails.</summary>
-    private static bool IsShownByShape(CardEntity row, Card card, string line)
-    {
-        var abilities = card.AbilitiesOfEveryFace.ToList();
-        // A keyword line with a parameter or of its own name ("Bloodthirst 1", "Islandwalk").
-        if (abilities.OfType<KeywordAbility>().Any(k => line.StartsWith(k.Keyword, StringComparison.OrdinalIgnoreCase))) return true;
-        if (RestrictionMarkers.TryGetValue(line, out var markers))
-            return markers.All(marker => abilities.OfType<KeywordAbility>().Any(k => k.Keyword == marker));
-        if (line.StartsWith("This creature can't be blocked by ", StringComparison.Ordinal))
-            return abilities.Any(a => a.GetType().Name.EndsWith("StaticAbility", StringComparison.Ordinal));
-        if (row.TypeLine.Contains("Land", StringComparison.Ordinal))
-        {
-            // LandRouteClassTests plays every land that prints "enters tapped" with no condition.
-            if (EntersTapped().IsMatch(line)) return true;
-            return line == TappedUnlessBasics && LandEntersTapped(row.Name);
-        }
-        if (EntersTapped().IsMatch(line)) return EntersTheBattlefieldTapped(row.Name);
         // A family proved once in the six scenarios, on a card nothing compares: its own theory plays the card, or it is played here.
         if (PlayedByTheirFamily.Value.Contains(row.Name) && PlayedByFamily().IsMatch(line)) return true;
         if (TargetPump().Match(line) is { Success: true } pump)
             return TheTargetGets(row.Name, int.Parse(pump.Groups[1].Value), int.Parse(pump.Groups[2].Value), pump.Groups[3].Value);
         if (EquippedGets().Match(line) is { Success: true } gets)
             return EquippedCreatureGets(row.Name, int.Parse(gets.Groups[1].Value), int.Parse(gets.Groups[2].Value));
-        return false;
+        return line == "This creature can't be blocked by creatures with power 2 or less." && OnlyGreaterPowerBlocks(row.Name);
+    }
+
+    /// <summary>A 2/2 may not block it and a 3/3 may (CR 509.1b).</summary>
+    private static bool OnlyGreaterPowerBlocks(string name)
+    {
+        using var game = new TestGame();
+        var attacker = (Creature)game.Place(game.Alice, name);
+        return !BlockingPairInAGameTests.Allowed(game, attacker, (Creature)game.Place(game.Bob, "Grizzly Bears"))
+            && BlockingPairInAGameTests.Allowed(game, attacker, (Creature)game.Place(game.Bob, "Hill Giant"));
     }
 
     [GeneratedRegex(@"^(?:Destroy target [a-z, ]+\.|Draw (?:a card|\w+ cards)\.|\{T\}: Add (?:\{\w\}|, |or )+\.)$")]
@@ -502,49 +478,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
 
     [GeneratedRegex("\"[^\"]*\"")]
     private static partial Regex Quoted();
-
-    private const string TappedUnlessBasics = "This land enters tapped unless you control two or more basic lands.";
-
-    /// <summary>The land played with no other land on the battlefield enters tapped.</summary>
-    private static bool LandEntersTapped(string name)
-    {
-        var t = LiveTable.Create(new Seat(Hand: [name]), new Seat());
-        var card = t.In(t.Alice, ZoneType.Hand, name);
-        var played = false;
-        bool? tapped = null;
-        t.Facade.EventBus.Subscribe<Majik.Core.Events.CardMovedEvent>(e =>
-        {
-            if (e.Card.Name == name && e.ToZone == ZoneType.Battlefield) tapped ??= (e.Card as Permanent)?.IsTapped;
-        });
-        t.RunAsync(_ =>
-        {
-            if (played || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
-            played = true;
-            return new PlayLandCommand(card.InstanceId);
-        }).GetAwaiter().GetResult();
-        return tapped == true;
-    }
-
-    private static bool EntersTheBattlefieldTapped(string name)
-    {
-        var t = LiveTable.Create(new Seat(Hand: [name], Battlefield: ["Wastes", "Wastes", "Wastes", "Wastes", "Wastes", "Wastes"]), new Seat());
-        var card = t.In(t.Alice, ZoneType.Hand, name);
-        var cast = false;
-        // Read as it enters (CR 614.1c): an untap step later untaps it.
-        bool? tapped = null;
-        t.Facade.EventBus.Subscribe<Majik.Core.Events.CardMovedEvent>(e =>
-        {
-            if (e.Card.Name == name && e.ToZone == ZoneType.Battlefield) tapped ??= (e.Card as Permanent)?.IsTapped;
-        });
-        t.RunAsync(p =>
-        {
-            if (cast || !t.AliceTurn || !t.IsMain || t.StackCount > 0) return null;
-            if (p.LegalActions?.CastOptions?.Any(o => o.CardInstanceId == card.InstanceId) != true) return null;
-            cast = true;
-            return LiveTable.Cast(card);
-        }).GetAwaiter().GetResult();
-        return tapped == true;
-    }
 
     private static bool EquippedCreatureGets(string name, int power, int toughness)
     {
