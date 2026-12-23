@@ -106,19 +106,11 @@ public static class TributeMageFactory
         // ----------------------------------------------------------------
         var etbEffect = new Effect(
             $"{CardName}: tutor an artifact with mana value {TutorManaValue} to hand",
-            () =>
+            async ctx =>
             {
-                var pick = owner.Zones.Library.GetCards()
-                    .OfType<Card>()
-                    .FirstOrDefault(c => c.HasType(CardType.Artifact)
-                        && c.ManaCostValue.TotalValue == TutorManaValue);
-                if (pick == null) return; // CR 701.19a — declined / no candidate is legal.
-
-                owner.Zones.Library.RemoveCard(pick);
-                owner.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                // CR 701.20a — shuffle after the search resolves.
-                Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(owner, "tribute-mage");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
+                    card => card is Card c && Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Artifact) && c.ManaCostValue.TotalValue == TutorManaValue,
+                    "artifact card with mana value 2", CardName, "tribute-mage").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

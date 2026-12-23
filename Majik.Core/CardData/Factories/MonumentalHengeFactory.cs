@@ -118,11 +118,6 @@ public static class MonumentalHengeFactory
         // resolution body is supplied in code (the JSON ability schema does
         // not model this multi-step library manipulation).
         // ----------------------------------------------------------------
-        var lookEffect = new Effect(
-            "Monumental Henge: look at top 5, may reveal a historic card to hand, " +
-            "rest to the bottom of the library in a random order.",
-            () => ResolveLook(owner, DefaultHistoricSelector));
-
         var ability = new ActivatedAbility(
             source: land,
             controller: owner,
@@ -131,59 +126,25 @@ public static class MonumentalHengeFactory
                 new ManaCostCost("{2}{W}{W}"),
                 AdditionalCost.Tap(land),
             },
-            effects: new IEffect[] { lookEffect });
+            effects: BuildLookEffect(owner));
 
         land.AddAbility(ability);
 
         return land;
     }
 
-    /// <summary>Selector signature: from the peeked up-to-5 cards, choose
-    /// (toHand, toBottomInOrder). <c>toHand</c> is 0 or 1 cards; <c>toBottom</c>
-    /// is the remainder in the order they should be re-appended to the bottom
-    /// of the library. Mirrors <see cref="AncientStirringsFactory"/>.</summary>
-    public delegate (IReadOnlyList<ICard> toHand, IReadOnlyList<ICard> toBottom) HengeSelector(
-        IReadOnlyList<ICard> peeked);
-
-    /// <summary>
-    /// Default selector: pick the first <em>historic</em> card. Per the
-    /// reminder text, historic = Artifact (CR 205.2b) OR Legendary supertype
-    /// (CR 205.4) OR a Saga subtype (CR 714). If none are historic, no card
-    /// moves to hand. Remaining cards are shuffled (CR 701.20a) before being
-    /// placed at the bottom.
-    /// </summary>
-    public static (IReadOnlyList<ICard> toHand, IReadOnlyList<ICard> toBottom)
-        DefaultHistoricSelector(IReadOnlyList<ICard> peeked)
-    {
-        ArgumentNullException.ThrowIfNull(peeked);
-
-        ICard? historic = null;
-        foreach (var c in peeked)
-        {
-            if (IsHistoric(c))
+    public static IReadOnlyList<IEffect> BuildLookEffect(Player owner) =>
+    [
+        new Effect(
+            "Monumental Henge: look at top 5, may reveal a historic card to hand, " +
+            "rest to the bottom of the library in a random order.",
+            async ctx =>
             {
-                historic = c;
-                break;
-            }
-        }
+                await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller ?? owner, 5, IsHistoric,
+                    "historic card", "Monumental Henge").ConfigureAwait(false);
+            }),
+    ];
 
-        var toHand = historic == null
-            ? Array.Empty<ICard>()
-            : new[] { historic };
-
-        var bottom = new List<ICard>(peeked.Count);
-        foreach (var c in peeked)
-        {
-            if (!ReferenceEquals(c, historic)) bottom.Add(c);
-        }
-        Shuffle(bottom);
-        return (toHand, bottom);
-    }
-
-    /// <summary>
-    /// CR 205.2b / 205.4 / 714 — a card is historic if it is an artifact, is
-    /// legendary, or is a Saga.
-    /// </summary>
     public static bool IsHistoric(ICard card)
     {
         ArgumentNullException.ThrowIfNull(card);
@@ -192,50 +153,7 @@ public static class MonumentalHengeFactory
             || card.HasSubtype(CardSubtype.Saga);
     }
 
-    /// <summary>
-    /// Run the look-at-top-five resolution body with the supplied selector.
-    /// Peeks the top up-to-5 cards, moves the selector's pick (0 or 1) to
-    /// hand, and re-bottoms the rest in the selector-returned order.
-    /// </summary>
-    public static void ResolveLook(Player caster, HengeSelector selector)
-    {
-        ArgumentNullException.ThrowIfNull(caster);
-        ArgumentNullException.ThrowIfNull(selector);
-
-        var lib = caster.Zones.Library;
-        var peeked = lib.GetCards().Take(5).ToList();
-        if (peeked.Count == 0) return;
-
-        var (toHand, toBottom) = selector(peeked);
-
-        // Move chosen (0 or 1) to hand.
-        foreach (var c in toHand)
-        {
-            lib.RemoveCard(c);
-            caster.Zones.Hand.AddCard(c);
-            c.SetZone(ZoneType.Hand);
-        }
-        // Re-bottom the rest. Zone.AddCard appends — appending in the
-        // (already-shuffled) toBottom order gives the random bottom
-        // placement required by the printed text (CR 701.20a).
-        foreach (var c in toBottom)
-        {
-            lib.RemoveCard(c);
-        }
-        foreach (var c in toBottom)
-        {
-            lib.AddCard(c);
-        }
-    }
-
     private static bool ControllerControlsPlains(Player controller, ICard self) =>
         BattlefieldGroupGatherer.ControlledBy(controller)
             .Any(c => !ReferenceEquals(c, self) && c.HasSubtype(CardSubtype.Plains));
-
-    /// <summary>A random order from the game's seeded RNG for the cards'
-    /// owner (issue 3546), so same-seed games replay.</summary>
-    private static void Shuffle(IList<ICard> list)
-    {
-        if (list.Count > 1) Majik.Core.Random.GameRandomRegistry.ForOrder(list[0].Owner).Shuffle(list);
-    }
 }

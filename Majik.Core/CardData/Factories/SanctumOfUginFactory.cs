@@ -179,34 +179,9 @@ public static class SanctumOfUginFactory
 
                 // Search library for a colourless creature card (CR 302 /
                 // CR 105). Consult the agent; fall back to first candidate.
-                var candidates = controller.Zones.Library.GetCards()
-                    .Where(c => c.HasType(CardType.Creature)
-                                && CardColors.GetColors(c).Count == 0)
-                    .ToList();
-
-                if (candidates.Count == 0)
-                {
-                    // CR 701.19a — no candidate is legal; still shuffle
-                    // (CR 701.20a) because the search occurred.
-                    LibraryShuffle.ShuffleLibrary(controller, "sanctum-of-ugin");
-                    return;
-                }
-
-                ICard? pick = ctx.Decisions.IsSeated(controller)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        controller, ctx.Game, candidates,
-                        "colorless creature card", ctx.Ct).ConfigureAwait(false))
-                    : candidates[0];
-
-                if (pick != null)
-                {
-                    controller.Zones.Library.RemoveCard(pick);
-                    controller.Zones.Hand.AddCard(pick);
-                    pick.SetZone(ZoneType.Hand);
-                }
-
-                // CR 701.20a — shuffle after the search resolves.
-                LibraryShuffle.ShuffleLibrary(controller, "sanctum-of-ugin");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, controller,
+                    card => card.HasType(CardType.Creature) && CardColors.GetColors(card).Count == 0,
+                    "colorless creature card", CardName, "sanctum-of-ugin").ConfigureAwait(false);
             });
 
         var castTrigger = new TriggeredAbility(

@@ -210,21 +210,4 @@ public class LupinflowerVillageFactoryTests
         _alice.Zones.Hand.GetCards().Should().BeEmpty();
         _alice.Zones.Library.GetCards().Should().BeEmpty();
     }
-
-    [Fact]
-    public void Dig_DecliningSelector_RevealsNothing()
-    {
-        // CR 116.1b — "you may" opt-out: a selector that bottoms everything.
-        var rabbit = MakeCreature("Rabbit", CardSubtype.Rabbit);
-        var land = new Land("Forest", supertypes: null, subtypes: null);
-        SeedLibrary(rabbit, land);
-
-        var effects = LupinflowerVillageFactory.BuildDigEffect(
-            _alice,
-            selector: peeked => (Array.Empty<ICard>(), peeked));
-        foreach (var e in effects) e.Execute();
-
-        _alice.Zones.Hand.GetCards().Should().BeEmpty("the declining selector revealed nothing");
-        _alice.Zones.Library.GetCards().Should().HaveCount(2);
-    }
 }

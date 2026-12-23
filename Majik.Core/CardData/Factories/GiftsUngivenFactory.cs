@@ -168,6 +168,8 @@ public static class GiftsUngivenFactory
             return;
         }
 
+        // "Search ... for up to four cards ... and reveal them" (Rule 701.20a): shown while the opponent chooses.
+        using var showing = RevealAndChoose.ShowLibraryCards(controller, revealed, "Gifts Ungiven", reveals: true);
         var toGraveyard = await ChooseOpponentGraveyardPicksAsync(ctx, controller, targetOpponent, revealed).ConfigureAwait(false);
         SplitRevealedPile(controller, revealed, toGraveyard);
 

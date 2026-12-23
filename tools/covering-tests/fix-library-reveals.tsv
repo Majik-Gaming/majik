@@ -1,0 +1,3 @@
+Majik.Core/Zones/LibrarySearch.cs	Majik.Core.Api.Tests	class	LibraryRevealInAGameTests	-	Rule 701.20a: cards taken from a library are chosen and revealed
+Majik.Core/Zones/LibrarySearch.cs	Majik.Core.Api.Tests	class	LibraryRevealGuardTests	-	No playable card leaves a library unrevealed
+Majik.Core/Zones/RevealAndChoose.cs	Majik.Core.Api.Tests	class	LibraryRevealInAGameTests	-	Look, reveal and take effects

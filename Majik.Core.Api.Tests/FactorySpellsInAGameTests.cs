@@ -1,3 +1,4 @@
+using Majik.Core.Events;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -1049,6 +1050,9 @@ public partial class FactorySpellsInAGameTests
         var t = Build(alice, bob);
         var glimpse = t.Find(t.Alice, "Glimpse of Tomorrow", ZoneType.Hand)!;
 
+        var shown = new List<ZoneType>();
+        t.Facade.EventBus.Subscribe<CardRevealedEvent>(e => { if (e.From == ZoneType.Library) lock (shown) shown.Add(e.Card.Zone); });
+
         // Suspend 3—{R}{R}: exiled on turn 1 with 3 time counters; one is removed
         // at each of Alice's upkeeps (turns 3, 5, 7) and the last removal casts it
         // (CR 702.62a).
@@ -1057,5 +1061,6 @@ public partial class FactorySpellsInAGameTests
 
         t.Cast.Should().Contain("Glimpse of Tomorrow");
         glimpse.Zone.Should().Be(ZoneType.Graveyard);
+        shown.Should().NotBeEmpty("Rule 701.20a: the cards are revealed").And.OnlyContain(at => at == ZoneType.Library);
     }
 }

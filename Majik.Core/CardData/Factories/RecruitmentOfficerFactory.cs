@@ -100,9 +100,9 @@ public static class RecruitmentOfficerFactory
 {
     public const string CardName = "Recruitment Officer";
     public const string PrintedManaCost = "{W}";
-    public const string ActivationCost = "{2}{W}";
-    public const int PeekCount = 6;
-    public const int MaxManaValue = 2;
+    public const string ActivationCost = "{3}{W}";
+    public const int PeekCount = 4;
+    public const int MaxManaValue = 3;
 
     /// <summary>
     /// Construct Recruitment Officer owned and controlled by
@@ -121,7 +121,6 @@ public static class RecruitmentOfficerFactory
             power: 2,
             toughness: 1,
             subtypes: new[] { CardSubtype.Human, CardSubtype.Soldier });
-        Permanent abilitySource = card;
 
         card.SetOwner(owner);
         card.SetController(owner);
@@ -143,90 +142,28 @@ public static class RecruitmentOfficerFactory
         // CR 602 — activated ability. Resolution mirrors Ancient
         // Stirrings' look-N-pick-bottom shape.
         // ----------------------------------------------------------------
-        var lookEffect = Effect.WithContext(
-            $"{CardName}: look at top 6, may reveal a creature with mana value ≤ 2 to hand, rest to bottom in random order",
-            rc => Resolve(rc.You(abilitySource)));
-
         var lookAbility = new ActivatedAbility(
             source: card,
             controller: owner,
             costs: new ICost[] { new ManaCostCost(ActivationCost) },
-            effects: new IEffect[] { lookEffect });
+            effects: BuildResolveEffect(owner));
 
         card.AddAbility(lookAbility);
 
         return card;
     }
 
-    /// <summary>Selector signature: from the peeked up-to-6 cards, choose
-    /// (toHand, toBottomInOrder). Implementations must return cards that
-    /// partition the input — no duplicates, no extras. <c>toHand</c> is
-    /// 0 or 1 cards; <c>toBottom</c> is the remainder in the order they
-    /// should be re-appended to the bottom of the library. Mirrors
-    /// <see cref="AncientStirringsFactory.StirringsSelector"/>.</summary>
-    public delegate (IReadOnlyList<ICard> toHand, IReadOnlyList<ICard> toBottom) PickSelector(
-        IReadOnlyList<ICard> peeked);
-
-    /// <summary>
-    /// Default selector: pick the first creature card with mana value
-    /// ≤ 2 (CR 202.3 — mana value of the printed cost, including
-    /// coloured pips); if none qualify, no card moves to hand.
-    /// Remaining cards are shuffled (CR 701.20a) before being placed
-    /// at the bottom.
-    /// </summary>
-    public static (IReadOnlyList<ICard> toHand, IReadOnlyList<ICard> toBottom)
-        DefaultPickSelector(IReadOnlyList<ICard> peeked)
-    {
-        ArgumentNullException.ThrowIfNull(peeked);
-
-        ICard? pick = null;
-        foreach (var c in peeked)
-        {
-            if (IsEligible(c))
+    public static IReadOnlyList<IEffect> BuildResolveEffect(Player owner) =>
+    [
+        new Effect(
+            $"{CardName}: look at top 4, may reveal a creature with mana value 3 or less to hand",
+            async ctx =>
             {
-                pick = c;
-                break;
-            }
-        }
+                await RevealAndChoose.LookRevealAndTakeAsync(ctx, ctx.Controller ?? owner, PeekCount, IsEligible,
+                    "creature card with mana value 3 or less", CardName).ConfigureAwait(false);
+            }),
+    ];
 
-        var toHand = pick == null
-            ? Array.Empty<ICard>()
-            : new[] { pick };
-
-        var bottom = new List<ICard>(peeked.Count);
-        foreach (var c in peeked)
-        {
-            if (!ReferenceEquals(c, pick)) bottom.Add(c);
-        }
-        Shuffle(bottom);
-        return (toHand, bottom);
-    }
-
-    /// <summary>
-    /// Build the resolution effect list for tests / direct invocation
-    /// without going through the activated-ability cost path. Pass
-    /// <see cref="DefaultPickSelector"/> for the printed behaviour, or
-    /// a custom selector for deterministic tests.
-    /// </summary>
-    public static IReadOnlyList<IEffect> BuildResolveEffect(
-        Player controller,
-        PickSelector? selector = null)
-    {
-        ArgumentNullException.ThrowIfNull(controller);
-        var pick = selector ?? DefaultPickSelector;
-        return new IEffect[]
-        {
-            new Effect(
-                $"{CardName}: look at top 6, may reveal a creature with mana value ≤ 2",
-                () => Resolve(controller, pick)),
-        };
-    }
-
-    /// <summary>
-    /// Eligibility predicate: <see cref="CardType.Creature"/> with mana
-    /// value ≤ <see cref="MaxManaValue"/>. Surfaced for tests and the
-    /// agent-prompt MVP (the kindLabel uses the same wording).
-    /// </summary>
     public static bool IsEligible(ICard card)
     {
         if (card == null) return false;
@@ -236,45 +173,5 @@ public static class RecruitmentOfficerFactory
         // candidate (cheap — peeks are bounded to <see cref="PeekCount"/>).
         var mv = ValueObjects.ManaCost.Parse(card.ManaCost ?? string.Empty);
         return mv.TotalValue <= MaxManaValue;
-    }
-
-    // -----------------------------------------------------------------
-    // Resolution helpers
-    // -----------------------------------------------------------------
-
-    private static void Resolve(Player controller, PickSelector? selector = null)
-    {
-        var pick = selector ?? DefaultPickSelector;
-        var lib = controller.Zones.Library;
-        var peeked = lib.GetCards().Take(PeekCount).ToList();
-        if (peeked.Count == 0) return;
-
-        var (toHand, toBottom) = pick(peeked);
-
-        // Move chosen (0 or 1) to hand.
-        foreach (var c in toHand)
-        {
-            lib.RemoveCard(c);
-            controller.Zones.Hand.AddCard(c);
-            c.SetZone(ZoneType.Hand);
-        }
-        // Re-bottom the rest. Zone.AddCard appends — appending in the
-        // (already-shuffled) toBottom order gives the random bottom
-        // placement required by the printed text (CR 701.20a).
-        foreach (var c in toBottom)
-        {
-            lib.RemoveCard(c);
-        }
-        foreach (var c in toBottom)
-        {
-            lib.AddCard(c);
-        }
-    }
-
-    /// <summary>A random order from the game's seeded RNG for the cards'
-    /// owner (issue 3546), so same-seed games replay.</summary>
-    private static void Shuffle(IList<ICard> list)
-    {
-        if (list.Count > 1) Majik.Core.Random.GameRandomRegistry.ForOrder(list[0].Owner).Shuffle(list);
     }
 }

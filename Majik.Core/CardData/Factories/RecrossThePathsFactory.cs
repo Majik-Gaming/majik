@@ -140,19 +140,10 @@ public static class RecrossThePathsFactory
     private static async ValueTask RevealUntilLandToBattlefieldAsync(Player caster, ResolutionContext ctx)
     {
         var library = caster.Zones.Library;
-        var bottomed = new List<ICard>();
-        ICard? land = null;
-
-        // Snapshot the top-down order; consume until a land is found.
-        foreach (var revealed in library.GetCards())
-        {
-            if (revealed.HasType(CardType.Land))
-            {
-                land = revealed;
-                break;
-            }
-            bottomed.Add(revealed);
-        }
+        var (showing, revealedCards, hits) = RevealAndChoose.RevealUntil(caster, static card => CurrentTypes.HasType(card, CardType.Land), CardName);
+        using var shown = showing;
+        var land = hits.FirstOrDefault();
+        var bottomed = revealedCards.Where(card => !ReferenceEquals(card, land)).ToList();
 
         // Put the land onto the battlefield (CR 614 — through ZoneService so
         // ETB triggers / enters-tapped replacements fire; raw-zone fallback on

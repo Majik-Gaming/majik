@@ -30,24 +30,62 @@ namespace Majik.Core.Zones;
 /// </summary>
 public static class LibrarySearch
 {
-    /// <summary>CR 701.23b, 701.24a. Search, reveal the chosen card before moving it to the hand,
+    /// <summary>Rules 701.23b, 701.24a. Search, reveal the chosen card before moving it to the hand,
     /// then shuffle even if the search found nothing. Returns the card found. A null
     /// <paramref name="revealReason"/> is a search that does not reveal.</summary>
     internal static async ValueTask<ICard?> RevealToHandAndShuffleAsync(
         ResolutionContext ctx, Player searcher, Func<ICard, bool> matches,
-        string kindLabel, string? revealReason, string shuffleReason)
+        string kindLabel, string? revealReason, string shuffleReason) =>
+        (await RevealToHandAndShuffleAsync(ctx, searcher, matches, kindLabel, revealReason, shuffleReason, count: 1)
+            .ConfigureAwait(false)).FirstOrDefault();
+
+    /// <summary>The same for "up to <paramref name="count"/> cards" (Rule 701.23d): one pick at a time, all of them
+    /// revealed once the search is over, and moved together.</summary>
+    internal static async ValueTask<IReadOnlyList<ICard>> RevealToHandAndShuffleAsync(
+        ResolutionContext ctx, Player searcher, Func<ICard, bool> matches,
+        string kindLabel, string? revealReason, string shuffleReason, int count)
     {
         var candidates = searcher.Zones.Library.GetCards().Where(matches).ToList();
-        var pick = await PromptOnlyAsync(ctx, searcher, candidates, kindLabel, revealReason).ConfigureAwait(false);
-        if (pick is not null)
+        var found = new List<ICard>(count);
+        while (found.Count < count)
         {
-            if ((ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(searcher)) is { } zones)
-                await zones.MoveCardToAsync(pick, ZoneType.Hand, ctx, searcher).ConfigureAwait(false);
-            else
-                ZoneService.MoveNonbattlefieldCards([pick], ZoneType.Hand);
+            var label = count == 1 ? kindLabel : $"{kindLabel} ({found.Count + 1} of {count})";
+            var pick = await PromptOnlyAsync(ctx, searcher, candidates, label).ConfigureAwait(false);
+            if (pick is null) break;
+            found.Add(pick);
+            candidates.Remove(pick);
+            if (candidates.Count == 0) break;
         }
+        foreach (var card in found) PublishRevealIfRequested(searcher, card, revealReason);
+        await MoveToHandAsync(ctx, searcher, found).ConfigureAwait(false);
         LibraryShuffle.ShuffleLibrary(searcher, shuffleReason);
+        return found;
+    }
+
+    /// <summary>Rules 701.20a, 701.24a: "search your library for X, reveal it, then shuffle and put that card on
+    /// top". A search that finds nothing still shuffles.</summary>
+    internal static async ValueTask<ICard?> RevealShuffleAndPutOnTopAsync(
+        ResolutionContext ctx, Player searcher, Func<ICard, bool> matches,
+        string kindLabel, string reason)
+    {
+        var candidates = searcher.Zones.Library.GetCards().Where(matches).ToList();
+        var pick = await PromptOnlyAsync(ctx, searcher, candidates, kindLabel, reason).ConfigureAwait(false);
+        if (pick is not null) searcher.Zones.Library.RemoveCard(pick);
+        LibraryShuffle.ShuffleLibrary(searcher, reason);
+        if (pick is not null) searcher.Zones.Library.InsertCardAt(0, pick);
         return pick;
+    }
+
+    /// <summary>Cards of <paramref name="owner"/>'s library go to their hand in one move (Rule 603.6a), through the
+    /// game's <see cref="ZoneService"/>. Not a draw.</summary>
+    internal static async ValueTask MoveToHandAsync(ResolutionContext ctx, Player owner, IReadOnlyList<ICard> cards)
+    {
+        if (cards.Count == 0) return;
+        if ((ResolvingGame.Zones(ctx, null) ?? ZoneServiceRegistry.Get(owner)) is { } zones)
+            await zones.MoveCardsToAsync([.. cards.Select(card => new ZoneMove(card, ZoneType.Hand))], ctx)
+                .ConfigureAwait(false);
+        else
+            ZoneService.MoveNonbattlefieldCards([.. cards], ZoneType.Hand);
     }
 
     /// <summary>

@@ -113,20 +113,11 @@ public static class ThaliasLancersFactory
         // ----------------------------------------------------------------
         var etbEffect = new Effect(
             $"{CardName}: tutor a legendary card to hand",
-            () =>
+            async ctx =>
             {
-                var pick = owner.Zones.Library.GetCards()
-                    .FirstOrDefault(c => c.HasSupertype(CardSupertype.Legendary));
-
-                if (pick != null)
-                {
-                    owner.Zones.Library.RemoveCard(pick);
-                    owner.Zones.Hand.AddCard(pick);
-                    pick.SetZone(ZoneType.Hand);
-                }
-                // CR 701.20a — shuffle after the search resolves, even on
-                // the decline / no-candidate path.
-                LibraryShuffle.ShuffleLibrary(owner, "thalias-lancers");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
+                    card => card.HasSupertype(CardSupertype.Legendary),
+                    "legendary card", CardName, "thalias-lancers").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

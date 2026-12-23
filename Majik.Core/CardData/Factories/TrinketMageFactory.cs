@@ -83,19 +83,11 @@ public static class TrinketMageFactory
         // ----------------------------------------------------------------
         var etbEffect = new Effect(
             "Trinket Mage: tutor an artifact with mana value 1 or less to hand",
-            () =>
+            async ctx =>
             {
-                var pick = owner.Zones.Library.GetCards()
-                    .OfType<Card>()
-                    .FirstOrDefault(c => c.HasType(CardType.Artifact)
-                        && c.ManaCostValue.TotalValue <= 1);
-                if (pick == null) return; // CR 701.19a — declined / no candidate is legal.
-
-                owner.Zones.Library.RemoveCard(pick);
-                owner.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                // CR 701.20a — shuffle after the search resolves.
-                Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(owner, "trinket-mage");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
+                    card => card is Card c && Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Artifact) && c.ManaCostValue.TotalValue <= 1,
+                    "artifact card with mana value 1 or less", "Trinket Mage", "trinket-mage").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

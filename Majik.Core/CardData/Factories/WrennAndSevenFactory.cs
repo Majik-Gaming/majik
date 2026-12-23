@@ -98,6 +98,8 @@ public static class WrennAndSevenFactory
         {
             var controller = resolution.You(source);
             var top = controller.Zones.Library.GetCards().Take(4).ToList();
+            // Rule 701.20a: all four are revealed before any of them moves.
+            using var showing = RevealAndChoose.ShowLibraryCards(controller, top, CardName, reveals: true);
             foreach (var card in top)
             {
                 controller.Zones.Library.RemoveCard(card);

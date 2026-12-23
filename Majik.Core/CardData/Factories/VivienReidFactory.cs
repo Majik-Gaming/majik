@@ -139,18 +139,9 @@ public static class VivienReidFactory
         vivien.AddAbility(new LoyaltyAbility(vivien, Plus1Loyalty, async rc =>
         {
             var controller = rc.You(source);
-            await RevealAndChoose.RevealTopAndChooseAsync(
-                rc,
-                caster: controller,
-                count: DigCount,
-                eligiblePredicate: c =>
-                    c.HasType(CardType.Creature) || c.HasType(CardType.Land),
-                optional: true,
-                label: "Creature or land to put into your hand",
-                pickedDestination: ZoneType.Hand,
-                restDestination: ZoneType.Library,
-                reveals: false,
-                sourceTag: Slug).ConfigureAwait(false);
+            await RevealAndChoose.LookRevealAndTakeAsync(rc, controller, DigCount,
+                static c => CurrentTypes.HasType(c, CardType.Creature) || CurrentTypes.HasType(c, CardType.Land),
+                "Creature or land to put into your hand", CardName).ConfigureAwait(false);
         }));
 
         // -- −3: Destroy target artifact, enchantment, or creature with

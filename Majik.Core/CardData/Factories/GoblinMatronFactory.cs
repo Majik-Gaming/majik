@@ -113,23 +113,9 @@ public static class GoblinMatronFactory
             "Goblin Matron: tutor a Goblin card to hand",
             async ctx =>
             {
-                var candidates = owner.Zones.Library.GetCards()
-                    .Where(c => c.HasSubtype(CardSubtype.Goblin))
-                    .ToList();
-                if (candidates.Count == 0) return;
-
-                ICard? pick = ctx.Decisions.IsSeated(owner)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        owner, ctx.Game, candidates,
-                        "Goblin card", ctx.Ct).ConfigureAwait(false))
-                    : candidates[0];
-                if (pick == null) return; // CR 701.19a — decline is legal.
-
-                owner.Zones.Library.RemoveCard(pick);
-                owner.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                // CR 701.20a — shuffle after the search resolves.
-                Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(owner, "goblin-matron");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(card),
+                    card => card.HasSubtype(CardSubtype.Goblin),
+                    "Goblin card", CardName, "goblin-matron").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

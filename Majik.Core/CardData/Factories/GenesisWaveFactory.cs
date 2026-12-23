@@ -183,6 +183,8 @@ public static class GenesisWaveFactory
 
         // CR 110.4a — permanent card types. CR 202.3 — mana value off the
         // printed cost; CR 202.3b — X in cost reads as 0 outside the stack.
+        using var showing = RevealAndChoose.ShowLibraryCards(caster, revealed, CardName, reveals: true);
+
         bool IsEligible(ICard c) =>
             IsPermanentType(c) &&
             ManaCost.Parse(c.ManaCost ?? string.Empty).TotalValue <= x;
@@ -206,8 +208,8 @@ public static class GenesisWaveFactory
             ICard? pick;
             if (decisions.IsSeated(caster))
             {
-                pick = await decisions.FromLookedAtAsync(
-                    caster, ctx.Game, revealed, candidates,
+                pick = await decisions.FromRevealedAsync(
+                    caster, ctx.Game, revealed, candidates, optional: true,
                     $"permanent card with mana value {x} or less", ctx.Ct)
                     .ConfigureAwait(false);
 

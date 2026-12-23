@@ -125,27 +125,8 @@ public static class PilgrimsEyeFactory
     /// </summary>
     private static async ValueTask TutorOneBasicToHandAsync(Player player, ResolutionContext ctx)
     {
-        bool IsBasicLand(ICard c) =>
-            c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic);
-
-        var candidates = player.Zones.Library.GetCards().Where(IsBasicLand).ToList();
-
-        // CR 701.19a — prompt even on zero candidates so the human searcher
-        // sees the failed search; the agent may decline (null) to honour the
-        // printed "you may".
-        var pick = await LibrarySearch.PromptOnlyAsync(
-            ctx, player, candidates, "basic land card to put into your hand")
-            .ConfigureAwait(false);
-
-        if (pick != null)
-        {
-            player.Zones.Library.RemoveCard(pick);
-            player.Zones.Hand.AddCard(pick);
-            pick.SetZone(ZoneType.Hand);
-        }
-
-        // CR 701.20a — shuffle once after the search, even when zero cards
-        // were found (the search still happened).
-        LibraryShuffle.ShuffleLibrary(player, "pilgrims-eye");
+        await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
+            card => card.HasType(CardType.Land) && card.HasSupertype(CardSupertype.Basic),
+            "basic land card", CardName, "pilgrims-eye").ConfigureAwait(false);
     }
 }

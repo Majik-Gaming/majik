@@ -48,5 +48,5 @@ public sealed class KindedTutorTemplate : ISpellTemplate
         Pattern.IsMatch(oracleText) ? EmptyParams.Instance : null;
 
     public SpellDefinition Rehydrate(IReadOnlyDictionary<string, string> @params, SpellBindContext ctx) =>
-        SearchSpellFactory.SearchLibrarySpell(ctx.Caster, "card");
+        SearchSpellFactory.SearchLibrarySpell(ctx.Caster, "card", SearchSpellFactory.RevealReason(ctx));
 }

@@ -187,25 +187,13 @@ public static class IndomitableCreativityFactory
         ArgumentNullException.ThrowIfNull(player);
 
         var library = player.Zones.Library;
-        var peeled = new List<ICard>();
-        ICard? hit = null;
-
-        while (true)
-        {
-            var top = library.GetCards().FirstOrDefault();
-            if (top == null) break; // library empty — clean stop (CR 608.2b parity).
-
-            if (!library.RemoveCard(top)) break;
-            peeled.Add(top);
-
-            // The printed hit is "an artifact or creature card": a Siege is neither.
-            if (Majik.Core.Cards.CurrentTypes.HasType(top, CardType.Artifact)
-                || Majik.Core.Cards.CurrentTypes.HasType(top, CardType.Creature))
-            {
-                hit = top;
-                break;
-            }
-        }
+        // Rule 701.20a: "an artifact or creature card" (a Siege is neither).
+        var (showing, peeled, hits) = RevealAndChoose.RevealUntil(player,
+            static card => Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Artifact)
+                || Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Creature), CardName);
+        using var shown = showing;
+        var hit = hits.FirstOrDefault();
+        foreach (var card in peeled) library.RemoveCard(card);
 
         // If a hit was revealed, it enters the battlefield under the
         // revealing player's control. The other peeled cards return to

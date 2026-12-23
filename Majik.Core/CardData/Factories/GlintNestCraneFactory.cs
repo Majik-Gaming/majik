@@ -212,57 +212,9 @@ public static class GlintNestCraneFactory
         //   1. Supplied choosePick override (test / production caller).
         //   2. Registered IPlayerAgent via AgentRegistry.
         //   3. Deterministic fallback: first eligible artifact.
-        ICard? pick = null;
-        if (eligible.Count > 0)
-        {
-            if (choosePick != null)
-            {
-                pick = choosePick(eligible);
-            }
-            else
-            {
-                if (ctx.Decisions.IsSeated(controller))
-                {
-                    pick = await ctx.Decisions.FromLookedAtAsync(
-                        controller, ctx.Game, peeked, eligible,
-                        "artifact card", ctx.Ct)
-                        .ConfigureAwait(false);
-                }
-                else
-                {
-                    // Pre-agent deterministic fallback (consistent with
-                    // AugurOfBolasFactory).
-                    pick = eligible[0];
-                }
-            }
-
-            // Defensive — never accept a pick outside the eligible pile; treat
-            // it as a declined "may" rather than silently moving an ineligible
-            // card to hand.
-            if (pick != null && !eligible.Contains(pick))
-            {
-                pick = null;
-            }
-        }
-
-        // Move the pick (if any) Library → Hand.
-        if (pick != null)
-        {
-            library.RemoveCard(pick);
-            controller.Zones.Hand.AddCard(pick);
-            pick.SetZone(ZoneType.Hand);
-        }
-
-        // CR 701.20 — "Put the rest on the bottom of your library in any
-        // order." Move all non-picked peeked cards to the bottom of the
-        // library. Library.AddCard appends to the end (bottom), so the existing
-        // library tail is preserved.
-        foreach (var remainder in peeked)
-        {
-            if (ReferenceEquals(remainder, pick)) continue;
-            library.RemoveCard(remainder);
-            library.AddCard(remainder);
-        }
+        var taken = await RevealAndChoose.LookRevealAndTakeAsync(ctx, controller, LookCount, eligible.Contains,
+            "artifact card", CardName, choose: choosePick).ConfigureAwait(false);
+        var pick = taken.Count > 0 ? taken[0] : null;
 
         return new Result(
             Peeked: peeked,

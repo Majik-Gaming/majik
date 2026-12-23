@@ -140,28 +140,13 @@ public static class RangerCaptainOfEosFactory
         // CR 202.3 mv gate reads ManaCostValue.TotalValue.
         // CR 701.20a shuffle via LibraryShuffle.ShuffleLibrary.
         // ----------------------------------------------------------------
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: tutor a creature card with mana value 1 or less to hand",
-            rc =>
+            async ctx =>
             {
-                var you = rc.You(abilitySource); // CR 109.5, 113.8
-                var pick = you.Zones.Library.GetCards()
-                    .OfType<Card>()
-                    .FirstOrDefault(c => c.HasType(CardType.Creature)
-                                         && c.ManaCostValue.TotalValue <= TutorMaxManaValue);
-                if (pick == null)
-                {
-                    // CR 701.19a — declined / no candidate is legal;
-                    // shuffle still happens per printed oracle ("then
-                    // shuffle" runs even on a "may" decline).
-                    LibraryShuffle.ShuffleLibrary(you, "ranger-captain-of-eos");
-                    return;
-                }
-
-                you.Zones.Library.RemoveCard(pick);
-                you.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                LibraryShuffle.ShuffleLibrary(you, "ranger-captain-of-eos");
+                await LibrarySearch.RevealToHandAndShuffleAsync(ctx, ctx.You(abilitySource),
+                    card => card is Card c && Majik.Core.Cards.CurrentTypes.HasType(card, CardType.Creature) && c.ManaCostValue.TotalValue <= TutorMaxManaValue,
+                    "creature card with mana value 1 or less", CardName, "ranger-captain-of-eos").ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(

@@ -190,37 +190,8 @@ public static class VibranceFactory
     /// </summary>
     private static async ValueTask TutorOneLandToHandAsync(Player player, ResolutionContext ctx)
     {
-        bool IsLand(ICard c) => c.HasType(CardType.Land);
-
-        var candidates = player.Zones.Library.GetCards().Where(IsLand).ToList();
-
-        ICard? pick = null;
-        if (candidates.Count > 0)
-        {
-            pick = ctx.Decisions.IsSeated(player)
-                ? await ctx.Decisions.SearchLibraryAsync(
-                    player, ctx.Game, candidates,
-                    "land card to put into your hand", ctx.Ct)
-                    .ConfigureAwait(false)
-                : candidates[0];
-        }
-
-        if (pick != null)
-        {
-            var zones = ZoneServiceRegistry.Get(player);
-            if (zones != null)
-            {
-                zones.MoveCard(pick, ZoneType.Library, ZoneType.Hand, player);
-            }
-            else
-            {
-                player.Zones.Library.RemoveCard(pick);
-                player.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-            }
-        }
-
-        // CR 701.20a — one shuffle after the search, even when nothing found.
-        LibraryShuffle.ShuffleLibrary(player, Slug);
+        await LibrarySearch.RevealToHandAndShuffleAsync(ctx, player,
+            card => card.HasType(CardType.Land),
+            "land card", CardName, "vibrance").ConfigureAwait(false);
     }
 }

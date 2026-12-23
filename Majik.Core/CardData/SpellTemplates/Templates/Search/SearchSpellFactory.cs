@@ -1,3 +1,4 @@
+using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -23,6 +24,10 @@ internal static class SearchSpellFactory
     /// Scrying, Eladamri's Call, Steelshaper's Gift, Goblin Matron, …). Pass
     /// the card name. Leave null for tutors that don't reveal (Diabolic Tutor,
     /// Profane Tutor, Wishclaw Talisman).</param>
+    /// <summary>Rule 701.20a: the search reveals what it finds when the card says so.</summary>
+    internal static string? RevealReason(SpellBindContext ctx) =>
+        ctx.RawText.Contains("reveal", StringComparison.OrdinalIgnoreCase) ? ctx.Entity.Name : null;
+
     internal static SpellDefinition SearchLibrarySpell(
         Player caster, string kindRaw, string? revealReason = null) => new(
         Modes: Array.Empty<string>(), HasVariableX: false,
@@ -35,7 +40,7 @@ internal static class SearchSpellFactory
             // Returning null = decline to find (legal under 701.19a).
             bool Pred(ICard c) => kindRaw.ToLowerInvariant() switch
             {
-                "basic land" => c.HasType(CardType.Land),
+                "basic land" => c.HasType(CardType.Land) && c.HasSupertype(CardSupertype.Basic),
                 "land" => c.HasType(CardType.Land),
                 "creature" => c.HasType(CardType.Creature),
                 "artifact" => c.HasType(CardType.Artifact),

@@ -696,9 +696,9 @@ public static class OracleTriggeredAbilityBinder
         //     (printed cost TotalValue; X = 0 per CR 202.3e).
         //   - Effect: "you may sacrifice" → consult the agent (default YES, the
         //     branch is strictly card-advantageous). On YES sacrifice this card
-        //     to its owner's graveyard (CR 701.16), search the controller's
-        //     library for a colorless creature (agent picks; else first), move
-        //     it to hand, and shuffle (CR 701.20a). On NO, nothing happens.
+        //     to its owner's graveyard, search the controller's library for a
+        //     colorless creature, reveal it, move it to hand and shuffle
+        //     (Rule 701.20a, 701.23b). On NO, nothing happens.
         // activeZones defaults to Battlefield (CR 113.6) — matches the named
         // factory's SanctumOfUginFactory shape.
         foreach (Match m in YouCastColorlessHighMvSacTutor.Matches(text))
@@ -737,31 +737,10 @@ public static class OracleTriggeredAbilityBinder
                     // "If you do": only this permanent, and only while they control it (CR 701.21a).
                     if (!await Fx.SacrificeIfYouControlAsync(fxCtx, self, controller).ConfigureAwait(false)) return;
 
-                    // Search the controller's library for a colorless creature
-                    // (CR 302 / CR 105). Agent picks; deterministic fallback is
-                    // the first eligible card.
-                    var candidates = controller.Zones.Library.GetCards()
-                        .Where(c => CurrentTypes.HasType(c, CardType.Creature)
-                                    && CardColors.GetColors(c).Count == 0)
-                        .ToList();
-
-                    if (candidates.Count > 0)
-                    {
-                        ICard? pick = decisions != null
-                            ? (await Majik.Core.Decisions.EffectQuestions.SearchLibraryAsync(
-                                decisions, controller, fxCtx.Game, candidates, "colorless creature card", fxCtx.Ct)
-                                .ConfigureAwait(false))
-                            : candidates[0];
-                        if (pick != null)
-                        {
-                            controller.Zones.Library.RemoveCard(pick);
-                            controller.Zones.Hand.AddCard(pick);
-                            pick.SetZone(ZoneType.Hand);
-                        }
-                    }
-
-                    // CR 701.20a — shuffle after the search resolves.
-                    Majik.Core.Zones.LibraryShuffle.ShuffleLibrary(controller, "sanctum-of-ugin");
+                    // Rule 701.23b, 701.20a, 701.24a — search, reveal, put into hand, shuffle.
+                    await Majik.Core.Zones.LibrarySearch.RevealToHandAndShuffleAsync(fxCtx, controller,
+                        c => CurrentTypes.HasType(c, CardType.Creature) && CardColors.GetColors(c).Count == 0,
+                        "colorless creature card", self.Name, "sanctum-of-ugin").ConfigureAwait(false);
                 });
 
             yield return new TriggeredAbility(

@@ -125,7 +125,7 @@ public class RecruitmentOfficerTests
         {
             SeedLibrary(_alice, MakeNoncreature("Lightning Bolt", "{R}", CardType.Instant)),
             SeedLibrary(_alice, MakeCreature("Llanowar Elves", "{G}")),
-            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{1}{G}{G}")), // mv 3 — over cap
+            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{2}{G}{G}")), // mv 4 — over cap
             SeedLibrary(_alice, MakeNoncreature("Plains", "", CardType.Land)),
             SeedLibrary(_alice, MakeCreature("Soldier Token", "{W}")),
             SeedLibrary(_alice, MakeNoncreature("Counterspell", "{U}{U}", CardType.Instant)),
@@ -148,10 +148,10 @@ public class RecruitmentOfficerTests
     [Fact]
     public void Resolve_NoEligibleCreature_AllSixToBottom()
     {
-        // No creature with mv ≤ 2 in the top 6.
+        // No creature with mv 3 or less in the top four.
         var top = new List<ICard>
         {
-            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{1}{G}{G}")),  // mv 3
+            SeedLibrary(_alice, MakeCreature("Tarmogoyf", "{2}{G}{G}")),  // mv 4
             SeedLibrary(_alice, MakeCreature("Reya Dawnbringer", "{6}{W}{W}")),
             SeedLibrary(_alice, MakeNoncreature("Plains", "", CardType.Land)),
             SeedLibrary(_alice, MakeNoncreature("Counterspell", "{U}{U}", CardType.Instant)),
@@ -196,27 +196,6 @@ public class RecruitmentOfficerTests
         _alice.Zones.Library.GetCards().Should().BeEmpty();
     }
 
-    [Fact]
-    public void DefaultPickSelector_PicksFirstEligible()
-    {
-        var peeked = new List<ICard>
-        {
-            MakeCreature("Tarmogoyf", "{1}{G}{G}"),      // over cap
-            MakeNoncreature("Bolt", "{R}", CardType.Instant),
-            MakeCreature("Llanowar Elves", "{G}"),       // first eligible
-            MakeCreature("Phyrexian Dreadnought", "{1}"), // also eligible (mv 1) — ignored
-        };
-
-        var (toHand, toBottom) = RecruitmentOfficerFactory.DefaultPickSelector(peeked);
-
-        toHand.Should().HaveCount(1);
-        toHand[0].Name.Should().Be("Llanowar Elves");
-        toBottom.Should().HaveCount(3);
-        toBottom.Should().Contain(c => c.Name == "Tarmogoyf");
-        toBottom.Should().Contain(c => c.Name == "Bolt");
-        toBottom.Should().Contain(c => c.Name == "Phyrexian Dreadnought");
-        toBottom.Should().NotContain(c => c.Name == "Llanowar Elves");
-    }
 
     // -----------------------------------------------------------------------
     // Helpers

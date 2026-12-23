@@ -144,38 +144,11 @@ public static class GoblinCharbelcherFactory
         ArgumentNullException.ThrowIfNull(controller);
 
         var library = controller.Zones.Library;
-        var revealed = new List<ICard>();
-        var nonlandCount = 0;
-        var terminatingLandIsMountain = false;
+        var (showing, revealed, hits) = RevealAndChoose.RevealUntil(controller, static card => CurrentTypes.HasType(card, CardType.Land), CardName);
+        using var shown = showing;
+        var nonlandCount = revealed.Count - hits.Count;
+        var terminatingLandIsMountain = hits.Count > 0 && hits[0].HasSubtype(CardSubtype.Mountain);
 
-        while (true)
-        {
-            var top = library.GetCards().FirstOrDefault();
-            if (top == null) break; // CR 608.2b — library empty halts the reveal cleanly.
-
-            if (!library.RemoveCard(top)) break;
-            revealed.Add(top);
-
-            if (top.HasType(CardType.Land))
-            {
-                // Oracle terminator: "Reveal cards ... until you reveal a LAND
-                // card." The land itself is revealed (joins the bottom pile) but
-                // is NOT counted toward damage (damage = NONLAND cards). The
-                // "double if the revealed land was a Mountain" clause keys off
-                // THIS terminating land (CR 701.20 / the Mirrodin oracle text).
-                terminatingLandIsMountain = top.HasSubtype(CardSubtype.Mountain);
-                break;
-            }
-
-            // Nonland reveal — keeps the reveal going and contributes to the
-            // damage count.
-            nonlandCount++;
-        }
-
-        // Damage equals the number of NONLAND cards revealed this way, doubled
-        // when the revealed (terminating) land card was a Mountain. If the
-        // library ran dry with no land revealed, every card was a nonland and
-        // there is no Mountain to double — damage = nonlandCount.
         var damage = nonlandCount * (terminatingLandIsMountain ? 2 : 1);
 
         if (target != null && damage > 0)
@@ -184,13 +157,7 @@ public static class GoblinCharbelcherFactory
         }
 
         // CR 701.20 — bottom the revealed cards in a random order.
-        var random = GameRandomRegistry.ForOrder(controller);
-        var toBottom = revealed.ToList();
-        random.Shuffle(toBottom);
-        foreach (var card in toBottom)
-        {
-            library.AddCard(card); // Append == bottom.
-        }
+        LibraryBottom.PutInRandomOrder(controller, revealed, shown);
 
         return new BelcherResolution(
             Revealed: revealed,
