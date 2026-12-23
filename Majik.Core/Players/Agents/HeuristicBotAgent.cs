@@ -44,6 +44,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     // infinite-activation loops in the priority pump.
     private readonly HashSet<Guid> _abilityFiredThisTurn = new();
     private Guid? _lastAbilityProposed;
+    // The last activation proposed is a sacrifice that wins: its damage goes to the opponent it finishes.
+    private bool _finishing;
 
     /// <summary>#3699 — the permanents the costs of the ability this bot last
     /// proposed will sacrifice. Its targets are chosen before those costs are
@@ -92,6 +94,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
     {
         UpdateFailureMemos(ctx);
         _sacrificedByActivation = Array.Empty<Permanent>();
+        _finishing = false;
 
         // Sorcery window: own main phase, empty stack. Instant window: any
         // other priority opportunity worth reacting to. Outside both → pass.
@@ -124,6 +127,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         {
             _lastAbilityProposed = fired.Id;
             _sacrificedByActivation = TargetPoolDefaults.SacrificedByCosts(fired);
+            _finishing = CreatureSacrificeActivationPolicy.Wins(fired, ctx.Self, ctx.AllPlayers);
             return Task.FromResult<PriorityAction>(
                 new PriorityAction.ActivateAbility(fired, Array.Empty<object>()));
         }
@@ -248,6 +252,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         {
             CollectCastBidsForCard(ctx, sorceryWindow, card, bids);
         }
+
+        // CR 701.21a — nor a cast that sacrifices more than it buys.
+        bids.RemoveAll(b => CreatureSacrificeActivationPolicy.NetCast(b.Card, b.Alt, offered: null, ctx) <= 0);
 
         var best = bids.OrderByDescending(b => b.Priority).FirstOrDefault();
         if (best.Card == null) return null;
@@ -499,7 +506,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility)
-            .Where(a => !_abilityFiredThisTurn.Contains(a.Id))
+            // Once a turn, but a sacrifice that wins is repeated until it has.
+            .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
+                || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
             // The same creature cannot both make the mana and pay the counted tap (CR 601.2g-h).
             .Where(a => TapCostPolicy.HasCountedTap(a)
                 ? new Game.Offering.OfferDryRun(ctx, self.Game?.Services.Effects).WhyNotActivate(a) is null
@@ -516,14 +525,15 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Not an activation that would change nothing now (crewing a
             // Vehicle that is already a creature).
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility idle || idle.WouldChangeAnythingNow(ctx))
-            // CR 701.21a — not a sacrifice for a trivial gain (Claws of Gix).
-            .Where(a => SacrificeTradePolicy.WorthActivating(a, self))
+            // CR 701.21a — not a sacrifice that buys less than it gives up.
+            .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first
         // affordable" works at v1; better scoring (Walking Ballista
         // damage first, draw second, etc.) is future work.
-        return candidates.FirstOrDefault();
+        return candidates.FirstOrDefault(a => CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
+            ?? candidates.FirstOrDefault();
     }
 
     /// <summary>
@@ -726,7 +736,12 @@ public sealed class HeuristicBotAgent : IPlayerAgent
                     }
                 }
             }
-            var ordered = RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent);
+            // A sacrifice that wins is aimed at the opponent it finishes, not at the biggest threat.
+            var ordered = _finishing
+                ? request.LegalCandidates.OrderBy(c => c is Player o && !ReferenceEquals(o, ctx.Self) && !o.HasLost
+                    ? o.LifeTotal
+                    : int.MaxValue)
+                : RankCandidates(request.LegalCandidates, ctx, opponent, preferSelf, label, request.Intent);
             return Task.FromResult<IReadOnlyList<object>>(
                 ordered.Take(request.MinTargets).ToList());
         }

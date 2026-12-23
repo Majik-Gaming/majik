@@ -63,6 +63,8 @@ internal static class LegalActionEnumerator
         {
             // #3925 — the bot does not pay its last life (CR 119.4 allows it).
             if (Majik.Core.Players.Agents.BotLifePolicy.Refuses(action, self, ctx.AllPlayers, ctx.ActivePlayer)) continue;
+            // CR 701.21a â€” nor a sacrifice that buys less than it gives up.
+            if (Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Refuses(action, ctx)) continue;
             switch (action)
             {
                 case PriorityAction.PlayLand:

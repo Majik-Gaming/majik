@@ -48,25 +48,40 @@ public static class SacrificeTradePolicy
     private const int PlayerTargetValue = 4;
 
     /// <summary>
-    /// Candidates to give up, least valuable first: a creature that returns
-    /// when it dies (undying, persist) first; a mana source (a land, a
-    /// permanent with a mana ability) or a Saga after everything else, then
-    /// noncreatures before creatures, tokens before cards, and the lower
-    /// <see cref="GiveUpValue"/> first; <paramref name="source"/> (the
-    /// ability's own source) last. The bot gives up the first; a person sees
-    /// this order.
+    /// Candidates to give up, least valuable first: one that is leaving anyway
+    /// (<see cref="SacrificeSituation.IsDoomed"/>) first, then a creature that
+    /// returns when it dies (undying, persist); a mana source (a land, a
+    /// permanent with a mana ability) or a Saga after everything else; creature
+    /// cards after other cards and tokens; then the lower
+    /// <see cref="CostOfGivingUp"/>, tokens before cards; <paramref name="source"/> (the ability's own source)
+    /// last unless it is leaving anyway. The bot gives up the first; a person
+    /// sees this order.
     /// </summary>
     public static List<T> LeastValuableFirst<T>(IEnumerable<T> eligible, object? source = null) where T : Permanent =>
         eligible
-            .OrderBy(p => ReferenceEquals(p, source))
+            .OrderBy(p => ReferenceEquals(p, source) && !SacrificeSituation.IsDoomed(p))
+            .ThenBy(p => !SacrificeSituation.IsDoomed(p))
             // #4145 — a creature that comes back (undying, persist) costs
             // nothing to give up, so it goes first.
             .ThenBy(p => !CreatureSacrificeActivationPolicy.ReturnsWhenItDies(p))
             .ThenBy(IsManaSourceOrEngine)
-            .ThenBy(p => CurrentTypes.HasType(p, CardType.Creature))
+            .ThenBy(p => !p.IsToken && CurrentTypes.HasType(p, CardType.Creature))
+            .ThenBy(CostOfGivingUp)
             .ThenBy(p => !p.IsToken)
-            .ThenBy(GiveUpValue)
+            .ThenBy(p => CurrentTypes.HasType(p, CardType.Creature))
             .ToList();
+
+    /// <summary>What giving up <paramref name="permanent"/> costs now: nothing when it is leaving anyway
+    /// (<see cref="SacrificeSituation.IsDoomed"/>); a counter gained for one that returns; else its
+    /// <see cref="GiveUpValue"/> plus what it is still doing in combat.</summary>
+    public static int CostOfGivingUp(Permanent permanent)
+    {
+        ArgumentNullException.ThrowIfNull(permanent);
+        if (SacrificeSituation.IsDoomed(permanent)) return 0;
+        return CreatureSacrificeActivationPolicy.ReturnsWhenItDies(permanent)
+            ? -CreatureSacrificeActivationPolicy.CounterBonus
+            : GiveUpValue(permanent) + SacrificeSituation.CombatWorth(permanent);
+    }
 
     /// <summary>A land, a permanent with a mana ability (CR 605.1a) or a Saga
     /// (CR 714): it keeps paying, so it is given up last.</summary>
@@ -84,6 +99,9 @@ public static class SacrificeTradePolicy
     /// to come.</summary>
     private const int EngineValue = 4;
 
+    /// <summary>What a token's own activated ability adds.</summary>
+    private const int TokenAbilityValue = 2;
+
     /// <summary>
     /// What giving up <paramref name="permanent"/> costs its controller:
     /// <see cref="Value"/>, plus <see cref="ManaSourceValue"/> for a land or a
@@ -99,73 +117,10 @@ public static class SacrificeTradePolicy
         if (CurrentTypes.HasType(permanent, CardType.Land) || permanent.Abilities.OfType<Majik.Core.Abilities.IManaAbility>().Any())
             value += ManaSourceValue;
         if (CurrentTypes.HasSubtype(permanent, CardSubtype.Saga)) value += EngineValue;
+        // A Clue, Food or Blood token has no mana value, and still is a card or three life later.
+        if (permanent.IsToken && permanent.Abilities.OfType<Majik.Core.Abilities.ActivatedAbility>().Any())
+            value += TokenAbilityValue;
         return value;
-    }
-
-    /// <summary>
-    /// Whether an activation whose cost sacrifices a permanent the player
-    /// chooses is worth activating: what it would give up (the least valuable
-    /// of <paramref name="givesUp"/>) against <paramref name="gain"/>, in
-    /// <see cref="Value"/> points. An activation whose only effect is gaining
-    /// life (<see cref="TrivialGain"/>; 1 life is 1 point) buys less than any
-    /// card (Claws of Gix: "{1}, Sacrifice a permanent: You gain 1 life"), so
-    /// the bot keeps its permanents. Nothing to give up is always worth it.
-    /// </summary>
-    public static bool WorthGivingUp(IReadOnlyList<Permanent> givesUp, int gain)
-    {
-        ArgumentNullException.ThrowIfNull(givesUp);
-        if (givesUp.Count == 0) return true;
-        return gain > givesUp.Min(GiveUpValue);
-    }
-
-    private static readonly System.Text.RegularExpressions.Regex GainLifeOnly = new(
-        @"\bgains?\s+(\d+)\s+life\b",
-        System.Text.RegularExpressions.RegexOptions.IgnoreCase | System.Text.RegularExpressions.RegexOptions.CultureInvariant);
-
-    /// <summary>
-    /// The gain, in <see cref="Value"/> points, of an activated ability whose
-    /// only effect is gaining life (1 point per life); null when it does
-    /// anything else, or when its effects cannot be read. Read from the
-    /// ability's effect descriptions.
-    /// </summary>
-    public static int? TrivialGain(Majik.Core.Abilities.IActivatedAbility ability)
-    {
-        ArgumentNullException.ThrowIfNull(ability);
-        if (ability is not Majik.Core.Abilities.ActivatedAbility concrete || concrete.Effects.Count == 0) return null;
-        var total = 0;
-        foreach (var effect in concrete.Effects)
-        {
-            var text = effect.Description ?? "";
-            var m = GainLifeOnly.Match(text);
-            if (!m.Success) return null;
-            // Anything besides the life gain ("…: draw a card, gain 1 life")
-            // is not trivial.
-            var rest = GainLifeOnly.Replace(text, "");
-            if (System.Text.RegularExpressions.Regex.IsMatch(rest,
-                    @"\b(draw|damage|destroy|exile|create|counter|return|search|put|deal|loses?|discard|scry|surveil|untap|tap|add)\b",
-                    System.Text.RegularExpressions.RegexOptions.IgnoreCase))
-                return null;
-            total += int.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
-        }
-        return total;
-    }
-
-    /// <summary>
-    /// Whether a bot should activate <paramref name="ability"/> for what its
-    /// costs make <paramref name="self"/> sacrifice: false when a cost
-    /// sacrifices a permanent the player chooses and the activation's gain is
-    /// trivial (<see cref="TrivialGain"/>) and not worth the least valuable
-    /// permanent it would give up (<see cref="WorthGivingUp"/>). Other
-    /// activations are weighed by the bot's own scoring.
-    /// </summary>
-    public static bool WorthActivating(Majik.Core.Abilities.IActivatedAbility ability, Player self)
-    {
-        ArgumentNullException.ThrowIfNull(ability);
-        ArgumentNullException.ThrowIfNull(self);
-        var choices = ability.Costs.OfType<Majik.Core.Costs.ISacrificeChoiceCost>().ToList();
-        if (choices.Count == 0) return true;
-        if (TrivialGain(ability) is not { } gain) return true;
-        return choices.All(c => WorthGivingUp(c.EligiblePermanents(self), gain));
     }
 
     /// <summary>A rough worth of an object to its controller, for comparing
