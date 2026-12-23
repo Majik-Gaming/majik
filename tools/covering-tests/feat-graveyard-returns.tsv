@@ -1,6 +1,7 @@
 Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellInAGameTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellAdversarialTests	-	Project item 352461493: return cards from a graveyard
+Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellTableTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellReplayTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardReturnSpellReaderTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Core.Tests	class	Simulation.GraveyardReturnForkTests	-	Project item 352461493: return cards from a graveyard
@@ -8,6 +9,7 @@ Majik.Core/CardText/Families/GraveyardReturnSpellFamily.cs	Majik.Bot.Tests	class
 Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellInAGameTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellAdversarialTests	-	Project item 352461493: return cards from a graveyard
+Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellTableTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellReplayTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.GraveyardReturnSpellReaderTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Core.Tests	class	Simulation.GraveyardReturnForkTests	-	Project item 352461493: return cards from a graveyard
@@ -15,6 +17,7 @@ Majik.Core/CardText/Families/GraveyardReturnEffectFamily.cs	Majik.Bot.Tests	clas
 Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellInAGameTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellAdversarialTests	-	Project item 352461493: return cards from a graveyard
+Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellTableTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellReplayTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Tests	class	CardText.Families.GraveyardReturnSpellReaderTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Core.Tests	class	Simulation.GraveyardReturnForkTests	-	Project item 352461493: return cards from a graveyard
@@ -22,6 +25,7 @@ Majik.Core/CardText/Families/GraveyardTargetPhrase.cs	Majik.Bot.Tests	class	Heur
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellInAGameTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellAdversarialTests	-	Project item 352461493: return cards from a graveyard
+Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellTableTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellReplayTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Tests	class	CardText.Families.GraveyardReturnSpellReaderTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Core.Tests	class	Simulation.GraveyardReturnForkTests	-	Project item 352461493: return cards from a graveyard
@@ -29,6 +33,7 @@ Majik.Core/Definitions/Effects/ReturnFromGraveyard.cs	Majik.Bot.Tests	class	Heur
 Majik.Core/Definitions/ReturnTo.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/ReturnTo.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellInAGameTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/ReturnTo.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellAdversarialTests	-	Project item 352461493: return cards from a graveyard
+Majik.Core/Definitions/ReturnTo.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellTableTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/ReturnTo.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellReplayTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/ReturnTo.cs	Majik.Core.Tests	class	CardText.Families.GraveyardReturnSpellReaderTests	-	Project item 352461493: return cards from a graveyard
 Majik.Core/Definitions/ReturnTo.cs	Majik.Core.Tests	class	Simulation.GraveyardReturnForkTests	-	Project item 352461493: return cards from a graveyard

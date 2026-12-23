@@ -256,7 +256,6 @@
 871B8B0C4D6197B07093B4BEAF3C1BC0F1AE604DC276C3C6A62EBE46CC6D5C3E.1	#5517	Playable route awaiting its entry-choice conversion (Majik.Core/CardData/Factories/CollectedCompanyFactory.cs)
 872A47496ED58DCDDA7934DA620F5AEDCB4A7D4B199C031450507C7C315D8093.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/Keywords/ScryAction.cs)
 87E7ED9734BE7402E381761463353FE8DB03104237F029DFF808DCEFB5BCFDF9.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/BloodghastFactory.cs)
-87F0E911DDB0D29D715AD1C4E1CEA7D119204FA1B4771CCA014F6E1F13B24C6F.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/Factories/HelpingHandFactory.cs)
 89AD8802A42373E33D7177897EB10D127E17390F105FABCE3920584CEB6CE256.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/Services/ZoneService.cs)
 8A376A51CD11275FB7BE3D63EA040A7CA2410ACB00CE0A18FF4101DD2D5C9FAB.1	#5519	Tapped entry, token, Aura or special entry path (Majik.Core/CardData/LandActivatedAbilityBinder.cs)
 8BA35E2C90B4FFE0EB12E7E2C84514F9B68DBD76255FB8F9DE18E281F953D681.1	#5518	Existing zone move or fallback with a possible battlefield destination (Majik.Core/CardData/Factories/RestorationAngelFactory.cs)

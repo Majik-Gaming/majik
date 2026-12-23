@@ -30,7 +30,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Mode 0 — "Return target creature card from your graveyard to the
 /// battlefield": a reanimate clause scoped to the caster's own graveyard
-/// ("your graveyard"). Mirrors <see cref="HelpingHandFactory"/> minus the
+/// ("your graveyard"). Mirrors Helping Hand minus the
 /// mana-value cap and the "enters tapped" rider — Live or Die returns the
 /// creature untapped with no restriction. CR 701.20 — graveyard →
 /// battlefield under the caster's control (CR 110.2); ZoneService-routed when

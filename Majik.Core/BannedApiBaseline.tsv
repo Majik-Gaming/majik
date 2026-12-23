@@ -1337,7 +1337,6 @@ non-static card lambda	CardData/Factories/HellMongrelFactory.cs	1
 non-static card lambda	CardData/Factories/HellriderFactory.cs	1
 non-static card lambda	CardData/Factories/HellsparkElementalFactory.cs	2
 non-static card lambda	CardData/Factories/HelpfulHunterFactory.cs	1
-non-static card lambda	CardData/Factories/HelpingHandFactory.cs	2
 non-static card lambda	CardData/Factories/HeraldicBannerFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/HeritageReclamationFactory.cs	1
 non-static card lambda	CardData/Factories/HeritageReclamationFactory.cs	3
@@ -2272,7 +2271,6 @@ non-static card lambda	CardData/Factories/ReflectionOfKikiJikiFactory.cs	3
 non-static card lambda	CardData/Factories/ReflectorMageFactory.cs	3
 non-static card lambda	CardData/Factories/ReforgeTheSoulFactory.cs	1
 non-static card lambda	CardData/Factories/RefuteFactory.cs	2
-non-static card lambda	CardData/Factories/RegrowthFactory.cs	2
 non-static card lambda	CardData/Factories/RelicOfProgenitusFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/RemandFactory.cs	1
 non-static card lambda	CardData/Factories/RemandFactory.cs	2

@@ -17,6 +17,9 @@ public abstract partial record EffectDef
         internal override Cards.BotIntent Intent =>
             To is ReturnTo.Hand ? Cards.BotIntent.Draw : Cards.BotIntent.Buff;
 
+        /// <summary>With no card to name the spell does nothing: the bot keeps it.</summary>
+        public override RecipientChange? DescribeRecipientChange() => new(Who, Helps: true, Temporary: false);
+
         internal override string? SourceIn(DefinitionSourceWriter writer)
         {
             if (Who.SourceIn(writer) is not { } who) return null;

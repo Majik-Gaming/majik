@@ -1666,10 +1666,6 @@ new Stack	CardData/Factories/HellsparkElementalFactoryTests.cs	1
 new StackResolver	CardData/Factories/HellsparkElementalFactoryTests.cs	1
 new TriggerManager	CardData/Factories/HellsparkElementalFactoryTests.cs	1
 new ZoneService	CardData/Factories/HellsparkElementalFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/HelpingHandFactoryTests.cs	6
-new EventBus	CardData/Factories/HelpingHandFactoryTests.cs	1
-new Player	CardData/Factories/HelpingHandFactoryTests.cs	2
-new ZoneService	CardData/Factories/HelpingHandFactoryTests.cs	1
 new Player	CardData/Factories/HengegatePathwayCombinedNameFactoryTests.cs	1
 new Player	CardData/Factories/HengegatePathwayFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/HeraldicBannerFactoryTests.cs	3
@@ -2947,10 +2943,6 @@ new Player	CardData/Factories/RegressFactoryTests.cs	2
 new Stack	CardData/Factories/RegressFactoryTests.cs	1
 new StackResolver	CardData/Factories/RegressFactoryTests.cs	1
 new ZoneService	CardData/Factories/RegressFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RegrowthFactoryTests.cs	5
-new Player	CardData/Factories/RegrowthFactoryTests.cs	1
-new ZoneService	CardData/Factories/RegrowthFactoryTests.cs	1
-new subclass of EventBus	CardData/Factories/RegrowthFactoryTests.cs	1
 new Player	CardData/Factories/ReliquaryTowerFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RemoteIsleFactoryTests.cs	2
 new EventBus	CardData/Factories/RemoteIsleFactoryTests.cs	1
