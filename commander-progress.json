@@ -14,15 +14,15 @@
     }
   },
   "other": {
-    "revision": "8500265e1d1cbedf0615afee0f744826505ac094",
-    "measured": "2026-12-23T01:39Z",
+    "revision": "6f2bfd97d5b285a5f58bffb32ea56c25a74c3977",
+    "measured": "2026-12-23T01:58Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
+      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Landing Party","distinctCards":95,"twoSeats":{"refusedCards":45,"deckProblems":0},"fourSeats":{"refusedCards":45,"deckProblems":0}},
       {"name":"Death Toll","distinctCards":88,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Federation Fleet","distinctCards":90,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
-      {"name":"Jeskai Striker","distinctCards":89,"twoSeats":{"refusedCards":46,"deckProblems":0},"fourSeats":{"refusedCards":46,"deckProblems":0}},
       {"name":"Living Energy","distinctCards":87,"twoSeats":{"refusedCards":47,"deckProblems":0},"fourSeats":{"refusedCards":47,"deckProblems":0}},
       {"name":"Multiverse Reforged","distinctCards":93,"twoSeats":{"refusedCards":48,"deckProblems":0},"fourSeats":{"refusedCards":48,"deckProblems":0}},
       {"name":"Abzan Armor","distinctCards":85,"twoSeats":{"refusedCards":49,"deckProblems":0},"fourSeats":{"refusedCards":49,"deckProblems":0}},
