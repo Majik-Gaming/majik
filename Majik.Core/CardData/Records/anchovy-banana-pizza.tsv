@@ -1,0 +1,5 @@
+card	line	proved by	text
+Anchovy & Banana Pizza	hash	361388ecd4eeda27	
+Anchovy & Banana Pizza	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Artifact — Food
+Anchovy & Banana Pizza	1	family:triggered(watched-event;When ~ enters^ destroy target creature.)	When this artifact enters, destroy target creature.
+Anchovy & Banana Pizza	2	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice this artifact: You gain 3 life.)	{2}, {T}, Sacrifice this artifact: You gain 3 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Gargantua	hash	9b03445fc39f86be	
+Phyrexian Gargantua	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Phyrexian Horror 4/4
+Phyrexian Gargantua	1	family:triggered(watched-event;When ~ enters^ you draw two cards and you lose 2 life.)	When this creature enters, you draw two cards and you lose 2 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jhessian Thief	hash	b709a352e07013e7	
+Jhessian Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Rogue 1/3
+Jhessian Thief	1	family:prowess(prowess)	Prowess
+Jhessian Thief	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

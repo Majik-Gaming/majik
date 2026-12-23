@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enlightened Ascetic	hash	04aff41be4cd3f65	
+Enlightened Ascetic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Cat Monk 1/1
+Enlightened Ascetic	1	family:triggered(watched-event;When ~ enters^ you may destroy target enchantment.)	When this creature enters, you may destroy target enchantment.

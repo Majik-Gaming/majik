@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serpent Assassin	hash	f505f89cd7a9d274	
+Serpent Assassin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Snake Assassin 2/2
+Serpent Assassin	1	family:triggered(watched-event;When ~ enters^ you may destroy target nonblack creature.)	When this creature enters, you may destroy target nonblack creature.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sneering Shadewriter	hash	940c5fb02afc3f2c	
+Sneering Shadewriter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Vampire Warlock 3/3
+Sneering Shadewriter	1	family:combat-keyword(flying)	Flying
+Sneering Shadewriter	2	family:triggered(watched-event;When ~ enters^ each opponent loses 2 life and you gain 2 life.)	When this creature enters, each opponent loses 2 life and you gain 2 life.

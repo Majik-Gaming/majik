@@ -19,12 +19,10 @@ blessed-subtype-bonus
 bloodthirst
 cast-from-hand-keyword-grant
 cast-token-or-counters
-changeling
 chapter
 combat-damage-by-toughness
 combat-declaration
 combat-hit-play-exiled
-combat-restriction-this-turn
 commander-choice-spell
 commander-identity-life-draw
 commander-identity-mana
@@ -38,7 +36,6 @@ counter-target-spell
 countered-creature-mana
 create-tokens-that-fight
 creature-power-damage
-crew
 destroy-several-targets
 dethrone
 dies-optional-mana-reflexive-damage
@@ -48,7 +45,6 @@ dragon-spend-haste
 end-step-nontoken-death-treasure
 enters-damage-target-opponent
 enters-divided-damage
-enters-draw
 enters-tapped-unless-a-player-life
 enters-tapped-unless-basic-lands
 enters-tapped-unless-fewer-other-lands
@@ -79,9 +75,7 @@ greatest-power-end-step-draw
 greatest-power-group-pump
 group-tap-mana
 hideaway
-infect
 kicked-entry-token
-land-animation
 land-animation-attack-counter
 land-count-creature-selection
 land-count-mana

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nocturnal Feeder	hash	10b739ca0cc5e861	
+Nocturnal Feeder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Rogue 2/1
+Nocturnal Feeder	1	family:combat-keyword(flying)	Flying
+Nocturnal Feeder	2	family:triggered(watched-event;When ~ dies^ each opponent loses 2 life and you gain 2 life.)	When this creature dies, each opponent loses 2 life and you gain 2 life.

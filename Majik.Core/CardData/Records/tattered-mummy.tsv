@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tattered Mummy	hash	da52bcb4baca9c8f	
+Tattered Mummy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Jackal 1/2
+Tattered Mummy	1	family:triggered(watched-event;When ~ dies^ each opponent loses 2 life.)	When this creature dies, each opponent loses 2 life.

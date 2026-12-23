@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fleshpulper Giant	hash	cae06bdacce42c0a	
+Fleshpulper Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Giant 4/4
+Fleshpulper Giant	1	family:triggered(watched-event;When ~ enters^ you may destroy target creature with toughness 2 or less.)	When this creature enters, you may destroy target creature with toughness 2 or less.

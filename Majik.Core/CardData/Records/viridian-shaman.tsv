@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viridian Shaman	hash	d453a843ae980394	
+Viridian Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Elf Shaman 2/2
+Viridian Shaman	1	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.

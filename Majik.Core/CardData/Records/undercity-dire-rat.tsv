@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undercity Dire Rat	hash	f0d34503143b40b6	
+Undercity Dire Rat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Rat 2/2
+Undercity Dire Rat	1	family:triggered(watched-event;Rat Tail — When ~ dies^ create a Treasure token.)	Rat Tail — When this creature dies, create a Treasure token.

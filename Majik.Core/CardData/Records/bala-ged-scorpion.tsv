@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bala Ged Scorpion	hash	dda0de937f653a6b	
+Bala Ged Scorpion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Scorpion 2/3
+Bala Ged Scorpion	1	family:triggered(watched-event;When ~ enters^ you may destroy target creature with power 1 or less.)	When this creature enters, you may destroy target creature with power 1 or less.

@@ -43,10 +43,12 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
         var victims = _victims[game];
+        // The source stays where its event left it: on the battlefield, or in the graveyard after its own death.
+        var stays = source.Zone;
         return times =>
         {
             Destroyed(victims, times);
-            Assert.Equal(ZoneType.Battlefield, source.Zone);
+            Assert.Equal(stays, source.Zone);
         };
     }
 

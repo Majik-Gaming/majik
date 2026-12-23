@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Cloudchaser	hash	cffde85cb021d059	
+Aven Cloudchaser	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird Soldier 2/2
+Aven Cloudchaser	1	family:combat-keyword(flying)	Flying
+Aven Cloudchaser	2	family:triggered(watched-event;When ~ enters^ destroy target enchantment.)	When this creature enters, destroy target enchantment.

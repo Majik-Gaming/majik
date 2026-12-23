@@ -40,6 +40,8 @@ public sealed class EntersDrawFamily() : WholeLineFamily("enters-draw", "CR 603.
             Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } },
             Targets.Count: 0,
             Word: null,
+            Optional: false,
+            If: null,
         }
             ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.Draw(new QuantityDef.Fixed(1))))")
             : null;

@@ -32,6 +32,7 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         ["zone-ability"] = "no card with this line is built from a definition",
         ["connive"] = NotBuiltFromADefinition,
         ["explore"] = NotBuiltFromADefinition,
+        ["infect"] = NotBuiltFromADefinition,
         ["investigate"] = NotBuiltFromADefinition,
         ["mill"] = NotBuiltFromADefinition,
         ["proliferate"] = NotBuiltFromADefinition,

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rock Soldiers	hash	d0150a3239bfeb61	
+Rock Soldiers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Artifact Creature — Elemental Soldier 4/3
+Rock Soldiers	1	family:triggered(watched-event;When ~ enters^ destroy up to one target noncreature artifact.)	When this creature enters, destroy up to one target noncreature artifact.

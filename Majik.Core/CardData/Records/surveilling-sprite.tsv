@@ -1,0 +1,5 @@
+card	line	proved by	text
+Surveilling Sprite	hash	9b22dc24477bc848	
+Surveilling Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Faerie Rogue 1/1
+Surveilling Sprite	1	family:combat-keyword(flying)	Flying
+Surveilling Sprite	2	family:triggered(watched-event;When ~ dies^ you may draw a card.)	When this creature dies, you may draw a card.

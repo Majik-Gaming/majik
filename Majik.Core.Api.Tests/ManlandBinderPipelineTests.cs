@@ -492,7 +492,7 @@ public class ManlandBinderPipelineTests
         // Fire the trigger → exactly one Map token appears on the controller's
         // battlefield.
         var mapsBefore = alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map");
-        foreach (var e in trigger.Effects) e.Execute();
+        CollectAndExecute(trigger, Ctx(facade), null);
         alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Map")
             .Should().Be(mapsBefore + 1, "the attack trigger mints exactly one Map token");
 

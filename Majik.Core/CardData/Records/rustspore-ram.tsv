@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rustspore Ram	hash	dd54aa08a2194611	
+Rustspore Ram	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Sheep 1/3
+Rustspore Ram	1	family:triggered(watched-event;When ~ enters^ destroy target Equipment.)	When this creature enters, destroy target Equipment.
