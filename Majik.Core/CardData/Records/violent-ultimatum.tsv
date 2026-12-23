@@ -1,0 +1,4 @@
+card	line	proved by	text
+Violent Ultimatum	hash	1639364735f821ea	
+Violent Ultimatum	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{R}{R}{R}{G}{G} Sorcery
+Violent Ultimatum	1	family:targeted-removal-spell(destroy;three target permanents)	Destroy three target permanents.

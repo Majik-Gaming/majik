@@ -186,7 +186,8 @@ public class TemplateTargetFilterScannerTests
         int compared = 0, unaligned = 0;
         foreach (var card in repo.Search(null, false, 100000).OrderBy(c => c.Name, StringComparer.Ordinal))
         {
-            if (card.OracleText is null || RefreshedCards.IsRefused(card)) continue;
+            // A card that joined the pool later is played by its definition or not at all: no template speaks for it.
+            if (card.OracleText is null || card.JoinedPool is not null) continue;
             var tl = card.TypeLine ?? "";
             if (!(tl.Contains("Instant") || tl.Contains("Sorcery"))) continue;
             Majik.Core.Game.SpellDefinition? def;

@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -21,6 +22,7 @@ namespace Majik.Core.Api.Tests;
 /// (CR 400.7), a delayed return waits for the next end step (CR 603.7a, 603.7b), and only what is still the exiled
 /// card comes back (CR 603.7c).
 /// </summary>
+[OwnCardRows("the rules a returned card is judged by: controller, counters, Auras, faces, tokens, commanders and leaving players")]
 public sealed class ExileReturnInAGameTests
 {
     private static Permanent Put(TestGame game, Player player, string name)

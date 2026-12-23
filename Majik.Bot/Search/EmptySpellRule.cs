@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using System.Text.RegularExpressions;
 using Majik.Bot.Heuristic;
 using Majik.Core.Abilities;
@@ -76,17 +75,19 @@ internal static class EmptySpellRule
         candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, self);
 
     // A trigger's condition is a predicate, so the printed line is what says a permanent has one.
-    private static readonly ConcurrentDictionary<string, bool> Enters = new();
+    private static readonly Regex EntersLine = new(@"\b(?:When|Whenever) (?<who>[^,.\n]+?) enters\b", RegexOptions.CultureInvariant);
 
-    private static bool HasAnEntersAbility(object candidate) =>
-        candidate is Permanent { IsToken: false } permanent
-        && Enters.GetOrAdd(permanent.Name, static name =>
+    private static bool HasAnEntersAbility(object candidate)
+    {
+        if (candidate is not Permanent { IsToken: false } permanent) return false;
+        var name = permanent.Name;
+        foreach (Match line in EntersLine.Matches(SharedCardData.Repo.GetByName(name)?.OracleText ?? ""))
         {
-            var oracle = SharedCardData.Repo.GetByName(name)?.OracleText;
-            if (string.IsNullOrEmpty(oracle)) return false;
-            var self = $"(?:this [a-z]+|{Regex.Escape(name)}|{Regex.Escape(name.Split(',')[0])})";
-            return Regex.IsMatch(oracle, $@"\b(?:When|Whenever) {self} enters\b", RegexOptions.CultureInvariant);
-        });
+            var who = line.Groups["who"].Value;
+            if (who.StartsWith("this ", StringComparison.Ordinal) || who == name || who == name.Split(',')[0]) return true;
+        }
+        return false;
+    }
 
     // An opposing ability, an opposing spell with no target (a sweeper), or one that targets it.
     private static bool Threatened(GameContext ctx, Player self, object candidate)
