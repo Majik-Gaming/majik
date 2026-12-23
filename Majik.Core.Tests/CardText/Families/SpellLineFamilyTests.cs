@@ -27,7 +27,7 @@ public sealed class SpellLineFamilyTests
         [
             new TargetedRemovalSpellFamily(), new GraveyardReturnSpellFamily(), new TargetedDamageFamily(),
             new FixedCreatureTokenSpellFamily(), new PutCountersSpellFamily(), new DamageToAnyTargetFamily(),
-            new OrderedStepsSpellFamily(),
+            new OrderedStepsSpellFamily(), new InstructionSpellFamily(),
         ];
 
     private static CardEntity Spell(string text, string type = "Instant") =>

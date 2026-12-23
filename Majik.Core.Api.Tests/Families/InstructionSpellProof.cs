@@ -1,0 +1,38 @@
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The proof of <see cref="InstructionSpellFamily"/>: an instant whose only instruction is the reading is cast and
+/// does what the row's games say (<see cref="SpellRowGame"/>).</summary>
+public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamily>
+{
+    public override string PartitionOf(LineReading node) => InstructionSpellFamily.PartitionOf(node);
+
+    private SpellRowGame Game(LineReading node) => SpellRowGame.For(PartitionOf(node));
+
+    protected override CardEntity Host(LineReading node) => new()
+    {
+        Name = "Instruction Fixture", TypeLine = "Instant", Layout = "normal", ManaCost = "{X}",
+        OracleText = Family.TryRender(node) ?? "",
+    };
+
+    public override void Arrange(LineReading node, Scene scene) { }
+
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine) =>
+        Game(node).PlaySpell(omitLine ? null : Family.DefineSpell(node)!, scene);
+
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) => Game(node).Check(before, after);
+
+    /// <summary>Another row, no words, and the row's near misses: none of them is this reading.</summary>
+    protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
+    {
+        var row = PartitionOf(node);
+        yield return node with { Parameters = "zz" + node.Parameters[row.Length..] };
+        yield return node with { Parameters = row };
+        foreach (var words in Game(node).OtherWords) yield return node with { Parameters = $"{row};{words}" };
+    }
+}

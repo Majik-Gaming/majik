@@ -14,7 +14,7 @@ namespace Majik.Core.CardText;
 /// "permanent" and "nonland permanent" are all the types of CR 110.4, and all but land. The paid-sacrifice
 /// reading is "{1}, Sacrifice this creature: Destroy target artifact or enchantment." (CR 602.2b). Other paragraphs need their own proofs.
 /// </summary>
-public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter, ISpellParagraph
 {
     public const string SpellPartition = "spell";
     public const string SacrificePartition = "paid-sacrifice";
@@ -84,6 +84,10 @@ public sealed class DestroyTargetFamily : WholeLineFamily, IAbilitySourceWriter
         && TargetOf(reading.Parameters) is { } target
             ? SpellFor(target)
             : null;
+
+    EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
+        DefineSpell(reading) is { Targets: [var target] }
+            ? new EffectDef.Destroy(new Affected.Target(session.DeclareTarget(target))) : null;
 
     public override Seq<AbilityDef>? Define(LineReading reading) =>
         IsPaidSacrifice(reading) ? Seq.Of<AbilityDef>(PaidSacrificeAbility) : null;

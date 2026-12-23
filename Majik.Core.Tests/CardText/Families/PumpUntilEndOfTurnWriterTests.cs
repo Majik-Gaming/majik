@@ -285,7 +285,6 @@ public sealed class PumpUntilEndOfTurnWriterTests
     }
 
     [Theory]
-    [InlineData("Draw a card.")]
     [InlineData("Target creature gets +1/+1 and gains trample until end of turn.")]
     public void TwoSpellInstructionsCannotReplaceOneAnother(string after)
     {

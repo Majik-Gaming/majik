@@ -1,0 +1,5 @@
+card	line	proved by	text
+Common Bond	hash	afa7e5d7a82602c6	
+Common Bond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Instant
+Common Bond	1	family:put-counters-spell(1;target creature)	Put a +1/+1 counter on target creature.
+Common Bond	2	family:put-counters-spell(1;target creature)	Put a +1/+1 counter on target creature.
