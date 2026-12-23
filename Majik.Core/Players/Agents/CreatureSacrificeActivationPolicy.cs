@@ -119,6 +119,18 @@ public static class CreatureSacrificeActivationPolicy
         return aim;
     }
 
+    /// <summary>The opponents' permanents that are leaving already, when <paramref name="ability"/> sacrifices a
+    /// chosen permanent: no target for it, when there is another or none is needed.</summary>
+    public static IEnumerable<Permanent> NoTargetFor(IActivatedAbility ability, GameContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(ability);
+        ArgumentNullException.ThrowIfNull(ctx);
+        return ability.Costs.OfType<ISacrificeChoiceCost>().Any()
+            ? ctx.AllPlayers.Where(p => !ReferenceEquals(p, ctx.Self))
+                .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().Where(SacrificeSituation.IsDoomed)
+            : [];
+    }
+
     /// <summary>Takes <paramref name="aim"/> for <paramref name="request"/> when it asks for one target and
     /// <paramref name="aim"/> is a legal one (or holds one, when several are equally right).</summary>
     public static bool TryAim(TargetRequest request, object? aim, out IReadOnlyList<object> targets)

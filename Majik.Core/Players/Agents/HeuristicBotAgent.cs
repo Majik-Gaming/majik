@@ -127,7 +127,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             && !BotLifePolicy.Refuses(new PriorityAction.ActivateAbility(fired, Array.Empty<object>()), ctx.Self))
         {
             _lastAbilityProposed = fired.Id;
-            _sacrificedByActivation = TargetPoolDefaults.SacrificedByCosts(fired);
+            _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. CreatureSacrificeActivationPolicy.NoTargetFor(fired, ctx)];
             var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
             _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx);
             return Task.FromResult<PriorityAction>(activation);

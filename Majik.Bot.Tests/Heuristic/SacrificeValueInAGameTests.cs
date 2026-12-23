@@ -274,6 +274,27 @@ public sealed class SacrificeValueInAGameTests
         }
     }
 
+    /// <summary>What the first sacrifice is already killing buys nothing for a second one in answer to it.</summary>
+    [Theory]
+    [InlineData("Phyrexian Plaguelord")]
+    [InlineData("Goblin Bombardment")]
+    public async Task OneTargetIsPaidForOnce(string outlet)
+    {
+        foreach (var (bot, seats) in new[] { ("heuristic", 2), ("heuristic", 4), ("mcts", 2), ("engine", 2), ("engine", 4) })
+        {
+            using var game = Game(seats);
+            Put(game, outlet);
+            Put(game, "Goblin Bombardment");
+            Card[] fodder = [Put(game, "Memnite"), Put(game, "Memnite")];
+            var sorcerer = Put(game, "Prodigal Sorcerer", game.Bob);
+
+            await Turn(game, bot);
+
+            fodder.Count(c => c.Zone == ZoneType.Graveyard).Should().BeLessThanOrEqualTo(1, $"{bot} at {seats}");
+            if (bot != "mcts") sorcerer.Zone.Should().Be(ZoneType.Graveyard, $"{bot} at {seats}");
+        }
+    }
+
     [Theory]
     [MemberData(nameof(Bots))]
     public async Task LandsAloneAreNotFodder(string bot, int seats)

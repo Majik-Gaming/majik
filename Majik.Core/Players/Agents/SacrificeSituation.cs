@@ -41,7 +41,7 @@ public static class SacrificeSituation
         new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>Whether <paramref name="permanent"/> will leave its controller if nobody answers: an
-    /// opponent's object on the stack destroys, exiles, bounces or deals lethal damage to it, it dies in this
+    /// opponent's object on the stack destroys, exiles, bounces, shrinks or deals lethal damage to it, it dies in this
     /// combat for nothing, or it was borrowed for the turn and has attacked. Whatever is not read (a condition, a
     /// choice of modes) dooms nothing.</summary>
     public static bool IsDoomed(Permanent permanent) => WhatTakes(permanent) != Leaving.No;
@@ -92,6 +92,10 @@ public static class SacrificeSituation
         if (!targets.Any(t => ReferenceEquals(t, permanent))) return Leaving.No;
         if (Removal.Match(text) is { Success: true } removal && Takes(removal, out var kills))
             return kills ? Leaving.TargetedDestruction : Leaving.TargetedRemoval;
+        // CR 704.5f: no toughness left, which indestructible does not stop.
+        var shrink = SacrificeGain.MinusCounter.IsMatch(text) ? 1
+            : SacrificeGain.TargetShrink.Match(text) is { Success: true } less ? SacrificeGain.Count(less.Groups["t"].Value) : 0;
+        if (shrink > 0 && SacrificeGain.ShrinksToDeath(permanent, shrink)) return Leaving.TargetedRemoval;
         return !indestructible && permanent.IsEffectivelyCreature() && Damage.Match(text) is { Success: true } damage
             && int.Parse(damage.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture)
                 >= permanent.GetEffectiveToughness() - permanent.MarkedDamage
@@ -180,7 +184,8 @@ public static class SacrificeSituation
     private static string TextOf(object source, IReadOnlyList<IEffect> effects)
     {
         var own = string.Join(" ", effects.Select(e => e.Description + "."));
-        if (source is not ICard card || Removal.IsMatch(own) || Damage.IsMatch(own) || Sweeper.IsMatch(own)) return own;
+        if (source is not ICard card || Removal.IsMatch(own) || Damage.IsMatch(own) || Sweeper.IsMatch(own)
+            || SacrificeGain.MinusCounter.IsMatch(own) || SacrificeGain.TargetShrink.IsMatch(own)) return own;
         var targeting = OracleOf(card).Split('\n')
             .Where(line => line.Contains("target", StringComparison.OrdinalIgnoreCase)).ToList();
         return targeting.Count == 1 ? targeting[0] : own;

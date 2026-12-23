@@ -39,14 +39,14 @@ public static class SacrificeGain
     private static readonly Regex Remove = Rx(@"\b(?<how>destroy|exile|return)\s+(?:up to one )?target\s+(?<what>(?:(?:nonland|attacking|blocking|tapped)\s+)?(?:creature|artifact|enchantment|land|planeswalker|permanent)(?:(?:,\s*|\s+or\s+|,\s*or\s+)(?:creature|artifact|enchantment|land|planeswalker))*)(?=\s*(?:[.,;]|$|and\b|to its owner|an opponent controls|you don't control))");
     private static readonly Regex ManaValueAtMost = Rx(@"mana value (\d+) or less");
     private static readonly Regex Reanimate = Rx(@"\breturns?\s+(?<what>[^.]*?)\s+from\s+your\s+graveyard\b");
-    private static readonly Regex MinusCounter = Rx(@"-1/-1\s+counter\s+on\s+(up\s+to\s+one\s+)?target\s+creature");
+    internal static readonly Regex MinusCounter = Rx(@"-1/-1\s+counter\s+on\s+(up\s+to\s+one\s+)?target\s+creature");
     private static readonly Regex SelfCounter = Rx(@"(?<n>a|one|two|three)\s+\+1/\+1\s+counters?\s+on\s+(it|itself|self|this creature|this vehicle|this artifact|~)(?!\w)");
     private static readonly Regex EachCounter = Rx(@"(?<n>a|one|two)\s+\+1/\+1\s+counters?\s+on\s+each\s+(?<kind>\w+)\s+you\s+control");
     private static readonly Regex PowerToOpponents = Rx(@"damage equal to the sacrificed creature's power to each opponent");
     private static readonly Regex DrawPower = Rx(@"draw cards equal to the sacrificed creature's power");
     private static readonly Regex TargetCounter = Rx(@"(?<n>a|one|two|three)\s+\+1/\+1\s+counters?\s+on\s+target\b");
     private static readonly Regex Pump = Rx(@"\bgets?\s+\+(?<p>\d+)/\+(?<t>\d+)\b[^.]*until end of turn");
-    private static readonly Regex TargetShrink = Rx(@"\btarget creature gets -\d+/-(?<t>\d+)\b");
+    internal static readonly Regex TargetShrink = Rx(@"\btarget creature gets -\d+/-(?<t>\d+)\b");
     private static readonly Regex Keyword = Rx(@"\bgains?\s+(flying|trample|first strike|double strike|deathtouch|lifelink|haste|vigilance|menace|fear|intimidate|reach|shadow|hexproof|shroud|indestructible)\b");
     private static readonly Regex Protect = Rx(@"\b(?:it|this creature|~)\s+gains\s+(indestructible|hexproof|shroud)\b");
     private static readonly Regex Tokens = Rx(@"\bcreates?\s+" + Number + @"\s+(?:tapped\s+)?(\d+)/(\d+)\b");
@@ -183,8 +183,10 @@ public static class SacrificeGain
             total = points >= Win || total >= Win ? Win : total + points;
         }
 
+        // What is leaving anyway buys nothing, and an ability of the bot's own that is taking it loses its only
+        // target when this one takes it first (CR 608.2b).
         int Best(IEnumerable<Permanent> targets) =>
-            (target = targets.Where(p => CanTarget(p, self, source)).MaxBy(p => SacrificeTradePolicy.Value(p))) is { } best
+            (target = targets.Where(p => CanTarget(p, self, source) && !SacrificeSituation.IsDoomed(p)).MaxBy(p => SacrificeTradePolicy.Value(p))) is { } best
                 ? SacrificeTradePolicy.Value(best)
                 : 0;
         int BestShrink(int amount) => Best(board.Where(c => ShrinksToDeath(c, amount)));
@@ -317,7 +319,7 @@ public static class SacrificeGain
     private static bool EndsWell(Player falling, IReadOnlyList<Player> opponents, Player self) =>
         opponents.All(o => ReferenceEquals(o, falling) || !OpponentThreat.CanWinSoon(self, o));
 
-    private static bool ShrinksToDeath(Permanent creature, int amount) =>
+    internal static bool ShrinksToDeath(Permanent creature, int amount) =>
         creature.IsEffectivelyCreature() && (creature.GetEffectiveToughness() <= amount // CR 704.5f
             || !CombatAbilities.HasIndestructible(creature)
                 && creature.GetEffectiveToughness() - creature.MarkedDamage <= amount);
@@ -349,7 +351,8 @@ public static class SacrificeGain
         {
             var dead = players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
                 .Where(p => !payment.Takes(p, 1) && ShrinksToDeath(p, -change.Toughness)
-                    && (change.Who is Affected.Each each ? each.Includes(p, self) : CanTarget(p, self, source)))
+                    && (change.Who is Affected.Each each ? each.Includes(p, self) : CanTarget(p, self, source))
+                    && !SacrificeSituation.IsDoomed(p))
                 .ToLookup(p => ReferenceEquals(p.Controller, self));
             if (change.Who is not Affected.Target)
                 return dead[false].Sum(p => SacrificeTradePolicy.Value(p)) - dead[true].Sum(p => SacrificeTradePolicy.Value(p));
@@ -499,7 +502,7 @@ public static class SacrificeGain
         return null;
     }
 
-    private static int Count(string word) => word.ToLowerInvariant() switch
+    internal static int Count(string word) => word.ToLowerInvariant() switch
     {
         "a" or "an" or "one" => 1,
         "two" => 2,
