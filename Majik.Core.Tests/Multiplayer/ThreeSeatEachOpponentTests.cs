@@ -313,6 +313,7 @@ public class ThreeSeatEachOpponentTests
     [ThreeSeatCase("Elas il-Kor, Sadistic Pilgrim", 3, Each, "Grizzly Bears", false, 1)]
     [ThreeSeatCase("Grim Guardian", 1, Each, "Glorious Anthem", true, 1)]
     [ThreeSeatCase("Marionette Apprentice", 2, Each, "Grizzly Bears", false, 1)]
+    [ThreeSeatCase("Molten Gatekeeper", 1, Each, "Grizzly Bears", true, 1)]
     [ThreeSeatCase("Obyra, Dreaming Duelist", 3, Each, "Faerie Miscreant", true, 1)]
     [ThreeSeatCase("Plague Belcher", 3, Each, "Walking Corpse", false, 1)]
     [ThreeSeatCase("Poison-Tip Archer", 3, Each, "Grizzly Bears", false, 1)]
