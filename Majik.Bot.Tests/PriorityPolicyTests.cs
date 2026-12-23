@@ -118,7 +118,7 @@ public class PriorityPolicyTests
         s.AddLandToBattlefield(s.Self, "Mountain");
         s.AddLandToBattlefield(s.Self, "Swamp");
 
-        var temper = new Instant("Ragavan Loot", "R");
+        var temper = new Instant("Lightning Bolt", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);

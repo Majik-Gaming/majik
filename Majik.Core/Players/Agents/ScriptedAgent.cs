@@ -37,6 +37,10 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// <summary>Fallback for an optional action with no queued answer. Null keeps the question strict.</summary>
     internal Func<bool?>? OtherOptionalAnswer { get; set; }
 
+    /// <summary>The mode, or the listed option, taken when none is queued: a game whose
+    /// subject asks for one the test is not about. Null: it throws.</summary>
+    public int? OtherMode { get; set; }
+
     /// <summary>Opt-in answer for a recognized declarative yes/no prompt without a queued answer.</summary>
     internal Func<string, bool?>? OtherDeclarativeYesNoAnswer { get; set; }
 
@@ -308,7 +312,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => Task.FromResult(Pop(_modes, "mode"));
+        => Task.FromResult(_modes.Count == 0 && OtherMode is { } other ? other : Pop(_modes, "mode"));
 
     public Task<IReadOnlyList<int>> ChooseModesAsync(
         GameContext ctx,

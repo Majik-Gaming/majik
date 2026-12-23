@@ -234,7 +234,7 @@ public class HeuristicBotAgentAltCostTests
     [Fact]
     public async Task ElectsExileCast_WhenMadnessGrantInExile_AndManaAvailable()
     {
-        var temper = new Instant("Ragavan Loot", "R");
+        var temper = new Instant("Lightning Bolt", "R");
         temper.ChangeOwner(_alice);
         _game.Place(_alice, temper, ZoneType.Exile);
 
@@ -268,7 +268,7 @@ public class HeuristicBotAgentAltCostTests
         var probe = new RuntimeExileCastAltCostProbe();
         var ctx = _game.Context(_alice);
 
-        var granted = new Instant("Ragavan Loot", "R");
+        var granted = new Instant("Lightning Bolt", "R");
         granted.ChangeOwner(_alice);
         _game.Place(_alice, granted, ZoneType.Exile);
         granted.GrantRuntimeExileCast(_alice, PermittedCastPrice.ItsManaCost);
@@ -278,13 +278,13 @@ public class HeuristicBotAgentAltCostTests
             .Which.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
 
         // No grant — nothing.
-        var ungranted = new Instant("Ragavan Loot", "R");
+        var ungranted = new Instant("Lightning Bolt", "R");
         ungranted.ChangeOwner(_alice);
         _game.Place(_alice, ungranted, ZoneType.Exile);
         probe.CandidatesFor(ungranted, _alice, ctx).Should().BeEmpty();
 
         // Grant nominates the OTHER player — nothing for self.
-        var grantedToBob = new Instant("Ragavan Loot", "R");
+        var grantedToBob = new Instant("Lightning Bolt", "R");
         grantedToBob.ChangeOwner(_alice);
         _game.Place(_alice, grantedToBob, ZoneType.Exile);
         grantedToBob.GrantRuntimeExileCast(_bob, PermittedCastPrice.ItsManaCost);

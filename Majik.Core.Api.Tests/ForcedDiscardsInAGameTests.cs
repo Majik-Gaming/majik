@@ -125,8 +125,8 @@ public sealed class ForcedDiscardsInAGameTests
         heldAtTheSecondQuestion.Should().BeTrue("both cards are chosen before either is discarded");
         kept.Zone.Should().Be(ZoneType.Hand);
         bob.Seen!.Discards.Select(d => d.Card).Should().BeEquivalentTo(new[] { bob.Card, bob.Other });
-        bob.Seen.Temper.Should().Be(ZoneType.Exile);
-        bob.Seen.MadnessCaster.Should().BeSameAs(game.Bob);
+        bob.Seen.Temper.Should().Be(ZoneType.Graveyard);
+        bob.Seen.ByMadness.Should().BeTrue();
         bob.Seen.Other.Should().Be(ZoneType.Graveyard);
         bob.Seen.Price.Should().Be("{1}", "two discards this turn");
     }
@@ -166,8 +166,8 @@ public sealed class ForcedDiscardsInAGameTests
         bob.AliceAsked.Should().BeFalse();
         kept.Zone.Should().Be(ZoneType.Hand, "three cards for a 3 power creature");
         bob.Seen!.Discards.Select(d => d.Card).Should().BeEquivalentTo(new[] { bob.Card, bob.Other, plains });
-        bob.Seen.Temper.Should().Be(ZoneType.Exile);
-        bob.Seen.MadnessCaster.Should().BeSameAs(game.Bob);
+        bob.Seen.Temper.Should().Be(ZoneType.Graveyard);
+        bob.Seen.ByMadness.Should().BeTrue();
         bob.Seen.Price.Should().Be("{0}", "three discards this turn");
     }
 
@@ -257,7 +257,7 @@ public sealed class ForcedDiscardsInAGameTests
         plains.Zone.Should().Be(ZoneType.Hand);
     }
 
-    /// <summary>A copy of the game has Bob's madness window and his discard count, and then its own.</summary>
+    /// <summary>A copy of the game has where Bob's madness card ended and his discard count.</summary>
     [Fact]
     public async Task AGameCopyAfterGrief_KeepsTheDiscard()
     {
@@ -268,8 +268,8 @@ public sealed class ForcedDiscardsInAGameTests
         var fork = SandboxGame.From(game.Players, new GameRandom(1), _ => new ScriptedAgent(), game.Services.Stack);
         using var scope = fork.Game.EnterScope();
         var copied = fork.State.PlayerFor(game.Bob);
-        var temper = (Card)copied.Zones.Exile.GetCards().Single(c => c.InstanceId == bob.Card.InstanceId);
-        temper.RuntimeExileCastAllowedCaster.Should().BeSameAs(copied);
+        var temper = (Card)copied.Zones.Graveyard.GetCards().Single(c => c.InstanceId == bob.Card.InstanceId);
+        temper.ReachedByMadnessFrom.Should().NotBeNull("CR 400.7k is the object's");
         var hollow = copied.Zones.Hand.GetCards().Single(c => c.Name == Hollow);
         CostReduction.TotalCost(hollow, copied, fork.State.Players).ToBraceString().Should().Be("{3}");
     }
@@ -307,7 +307,7 @@ public sealed class ForcedDiscardsInAGameTests
         public Snapshot? Seen { get; private set; }
 
         public void Look() => Seen = new Snapshot(
-            Card.Zone, Card.RuntimeExileCastAllowedCaster, Card.RuntimeExileCastCost?.ToBraceString(), Other.Zone,
+            Card.Zone, Card.ReachedByMadnessFrom is not null, Other.Zone,
             CostReduction.TotalCost(Hollow, _player, _game.Players).ToBraceString(), _discards.ToList());
 
         public void AssertChoseTemper()
@@ -320,9 +320,8 @@ public sealed class ForcedDiscardsInAGameTests
         public void AssertDiscardedTemper()
         {
             Seen.Should().NotBeNull();
-            Seen!.Temper.Should().Be(ZoneType.Exile, "madness (CR 702.35a)");
-            Seen.MadnessCaster.Should().BeSameAs(_player, "its owner may cast it (CR 702.35c)");
-            Seen.MadnessCost.Should().Be("{R}");
+            Seen!.Temper.Should().Be(ZoneType.Graveyard, "they have no mana to cast it for");
+            Seen.ByMadness.Should().BeTrue("it was exiled, and its madness ability put it there (CR 702.35a)");
             Seen.Other.Should().Be(ZoneType.Hand, "the other card stays");
             var discard = Seen.Discards.Should().ContainSingle().Subject;
             discard.Player.Should().BeSameAs(_player);
@@ -333,7 +332,7 @@ public sealed class ForcedDiscardsInAGameTests
     }
 
     private sealed record Snapshot(
-        ZoneType Temper, Player? MadnessCaster, string? MadnessCost, ZoneType Other, string Price,
+        ZoneType Temper, bool ByMadness, ZoneType Other, string Price,
         IReadOnlyList<DiscardedEvent> Discards);
 
     private readonly List<Victim> _victims = new();

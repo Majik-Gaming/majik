@@ -24,7 +24,7 @@ internal static class Madness
     /// cleanup step is in that step (CR 514.3a).</summary>
     internal static void Trigger(Player player, Card card, ManaCost cost)
     {
-        if ((player.Game?.Services.Triggers ?? TriggerManagerRegistry.Get()) is not { } triggers) return;
+        if (player.Game?.Services.Triggers is not { } triggers) return;
         var program = new TriggerProgram.MadnessProgram(
             $"Madness: cast {card.Name} for {cost} or put it into your graveyard", cost);
         var operands = new DelayedObjectOperands(card, About.Objects(card), (card.Ref, card.MdfcState?.TransformCount),
@@ -46,7 +46,7 @@ internal static class Madness
         }
 
         if (card.Ref != exiled) return;
-        var zones = ctx.Game?.Self.Game?.Services.Zones ?? owner.Game?.Services.Zones ?? ZoneServiceRegistry.Get(owner);
+        var zones = owner.Game?.Services.Zones;
         if (zones is null) return;
         await zones.MoveCardsToAsync([new ZoneMove(card, ZoneType.Graveyard)], ctx).ConfigureAwait(false);
         // CR 400.7k: an ability that looks for the discarded card finds this object.

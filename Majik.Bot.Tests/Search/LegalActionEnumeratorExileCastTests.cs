@@ -27,7 +27,7 @@ public class LegalActionEnumeratorExileCastTests
         var s = new BotTestScenario();
 
         // Exiled, with a cast grant at {R}.
-        var temper = new Instant("Ragavan Loot", "R");
+        var temper = new Instant("Lightning Bolt", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
@@ -50,7 +50,7 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Ragavan Loot", "R");
+        var temper = new Instant("Lightning Bolt", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         // Deliberately NO grant.
@@ -70,7 +70,7 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Ragavan Loot", "R");
+        var temper = new Instant("Lightning Bolt", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         // Grant is for the opponent, not self.
@@ -91,7 +91,7 @@ public class LegalActionEnumeratorExileCastTests
     {
         var s = new BotTestScenario();
 
-        var temper = new Instant("Ragavan Loot", "R");
+        var temper = new Instant("Lightning Bolt", "R");
         temper.ChangeOwner(s.Self);
         s.Self.Game!.Place(s.Self, temper, ZoneType.Exile);
         temper.GrantRuntimeExileCast(s.Self, Majik.Core.Costs.PermittedCastPrice.ItsManaCost);
