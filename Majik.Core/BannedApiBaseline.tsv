@@ -163,7 +163,6 @@ PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/AtarkasComm
 non-static card lambda	CardData/Factories/AtarkasCommandFactory.cs	5
 ICard.HasType(CardType)	CardData/Factories/AtraxaGrandUnifierFactory.cs	1
 non-static card lambda	CardData/Factories/AtraxaGrandUnifierFactory.cs	1
-non-static card lambda	CardData/Factories/AttackTaxPaywallBuilder.cs	7
 class test: Creature	CardData/Factories/AugurOfAutumnFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/AugurOfBolasFactory.cs	2
 non-static card lambda	CardData/Factories/AugurOfBolasFactory.cs	1
@@ -2547,8 +2546,6 @@ ICard.HasSubtype(CardSubtype)	CardData/Factories/SpelunkingFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/SpelunkingFactory.cs	1
 non-static card lambda	CardData/Factories/SpelunkingFactory.cs	3
 non-static card lambda	CardData/Factories/SphereOfResistanceFactory.cs	2
-Card.HasType(CardType)	CardData/Factories/SphereOfSafetyFactory.cs	1
-non-static card lambda	CardData/Factories/SphereOfSafetyFactory.cs	1
 non-static card lambda	CardData/Factories/SphereOfTheSunsFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/SpiderFoodFactory.cs	3
 non-static card lambda	CardData/Factories/SpiderFoodFactory.cs	2

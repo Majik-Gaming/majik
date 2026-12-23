@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -35,6 +36,8 @@ public sealed class CountedAmountsInAGameTests
         ["Kor Spiritdancer"] = "#6936: the factory installs no StaticAbility for the line",
         ["Outcaster Greenblade"] = "#6936: the factory installs no StaticAbility for the line",
     };
+
+    public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play, _ => true);
 
     // Each card's size on the board of Board(), worked out by hand from that board and the card's printed line.
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)

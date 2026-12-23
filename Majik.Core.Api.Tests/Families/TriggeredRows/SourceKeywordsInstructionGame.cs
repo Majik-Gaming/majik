@@ -1,0 +1,20 @@
+using Majik.Core.Cards;
+using Majik.Core.Combat;
+using Majik.Core.Players;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed class SourceKeywordsInstructionGame : TriggerInstructionGame
+{
+    internal override string Id => "source-keywords";
+
+    internal override IReadOnlyList<string> Words => ["this creature gains flying until end of turn"];
+
+    internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
+    {
+        Assert.False(CombatAbilities.HasKeyword(source, "Flying"));
+        return _ => Assert.True(CombatAbilities.HasKeyword(source, "Flying"));
+    }
+}

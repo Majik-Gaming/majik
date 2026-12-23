@@ -75,9 +75,9 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
-            if (IsEntry(reading))
+            if (!IsDeparture(reading))
             {
-                await PlayEntry(game, reading, TriggeredLineFamily.Frame(reading), doubled: false, sourceLeaves: true);
+                await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: false, sourceLeaves: true);
                 continue;
             }
 
@@ -111,11 +111,11 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         foreach (var reading in PoolReadings())
         {
             using var game = Table.New(deck: ScenarioKit.Library);
-            if (IsEntry(reading))
+            if (!IsDeparture(reading))
             {
                 await ScenarioKit.PutReplacement(game, game.Bob, "Thalia, Heretic Cathar");
                 await ScenarioKit.PutReplacement(game, game.Alice, "Doubling Season");
-                await PlayEntry(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
+                await PlayEvent(game, reading, TriggeredLineFamily.Frame(reading), doubled: true);
                 continue;
             }
 
@@ -135,19 +135,20 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
         }
     }
 
-    private static bool IsEntry(LineReading reading) =>
-        TriggeredLineGames.EntryOf(TriggeredWords.Of(TriggeredLineProof.Line(reading)).Trigger) is not null;
+    // A departure is played here, against a board of its own. Every other event has its game in TriggeredLineGames.
+    private static bool IsDeparture(LineReading reading) =>
+        TriggeredLineFamily.Frame(reading)!.When is TriggerDef.ObjectLeaves;
 
     // The source is on the battlefield first. It enters as the first of the entries when the words count its own entry, and
     // when they say "another", so that a source the noun names is seen to be left out (CR 603.6a).
-    private static Task PlayEntry(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
+    private static Task PlayEvent(TestGame game, LineReading printed, TriggeredAbilityDef? frame, bool doubled = false,
         bool sourceLeaves = false)
     {
         var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
         var you = game.Alice;
         if (doubled) words = words with { Doubler = you };
         var card = SourceCard(you, words, frame);
-        return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)!.Another
+        return words.EntersItself || TriggeredLineGames.EntryOf(words.Trigger)?.Another == true
             ? TriggeredLineGames.Play(game, you, game.Bob, words, () => (Permanent)game.Enter(you, card), null, sourceLeaves)
             : TriggeredLineGames.Play(game, you, game.Bob, words, null, (Permanent)game.Place(you, card), sourceLeaves);
     }
@@ -187,7 +188,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
 
         internal override Task Play(TestGame game, LineReading printed, TriggeredAbilityDef? frame)
         {
-            if (IsEntry(printed)) return PlayEntry(game, printed, frame);
+            if (!IsDeparture(printed)) return PlayEvent(game, printed, frame);
             var words = TriggeredWords.Of(TriggeredLineProof.Line(printed));
             var source = Source(game, game.Alice, words, frame);
             return TriggeredLineGames.PlayDeaths(game, game.Alice, words, source);
@@ -209,7 +210,7 @@ public sealed partial class WatchedDeathInAGameTests(ITestOutputHelper output)
                 using var next = i == 0 ? null : Table.New(table.Variant, ScenarioKit.Library);
                 var game = next ?? first;
                 var at = next is null ? table : Table.Of(next);
-                if (IsEntry(lines[i].Reading))
+                if (!IsDeparture(lines[i].Reading))
                 {
                     var words = TriggeredWords.Of(TriggeredLineProof.Line(lines[i].Reading));
                     TriggeredLineProofTests.IsolatePrintedTrigger(game, lines[i],

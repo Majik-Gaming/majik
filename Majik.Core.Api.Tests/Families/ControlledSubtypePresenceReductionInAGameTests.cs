@@ -3,6 +3,7 @@ using System.Threading.Channels;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -33,6 +34,20 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
     public static bool Plays(CardEntity card, PrintedLine line) => line.Number == 1 && card.Name is Lore or Epiphany or Lightning or Toss;
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+    {
+        var games = new ControlledSubtypePresenceReductionInAGameTests();
+        return name switch
+        {
+            Lightning => games.ADamageSpellCostsTwoLessWithItsSubtype_AndDealsItsDamage(name, Wizard, "{2}{R}", "{R}", "2", 3),
+            Toss => games.ADamageSpellCostsTwoLessWithItsSubtype_AndDealsItsDamage(name, Vehicle, "{2}{R}{R}", "{R}{R}", "2", 4),
+            Lore => games.ASpellCostsItsFullPriceWithoutItsOwnSubtypeAndGetsTheFixedDiscountOnce(name, Dragon, "{5}{U}", "{3}{U}", "2"),
+            Epiphany => games.ASpellCostsItsFullPriceWithoutItsOwnSubtypeAndGetsTheFixedDiscountOnce(
+                name, Wizard, "{3}{U}{U}", "{2}{U}{U}", "1"),
+            _ => throw new InvalidOperationException($"No game gives {name} its subtype."),
+        };
+    });
 
     // The same reduction on a damage spell: only its controller's permanent counts, once, and the spell then deals its damage.
     [Theory]

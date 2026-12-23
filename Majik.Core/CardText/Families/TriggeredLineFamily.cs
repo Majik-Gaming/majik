@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Majik.Core.CardData;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
@@ -65,6 +66,15 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     internal const string OptionalEntersYours = ObjectEntersYours + "+optional";
     internal const string OptionalEntersAny = ObjectEntersAny + "+optional";
 
+    private static readonly Type DrawType = typeof(EffectDef.Draw);
+    private static readonly Type LifeType = typeof(EffectDef.GainLife);
+    private static readonly Type KeywordsType = typeof(EffectDef.GrantKeywords);
+    private static readonly Type PtType = typeof(EffectDef.ModifyPt);
+    private static readonly Type CountersType = typeof(EffectDef.PutCounters);
+    private static readonly Type RestrictionType = typeof(EffectDef.RestrictCombat);
+    private static readonly Type NoDefenderType = typeof(EffectDef.AttackAsThoughNoDefender);
+    private static readonly Type SequenceType = typeof(EffectDef.Sequence);
+
     private static readonly string[] Proved =
     [
         Enters, Dies, Attacks, AttackingSubtypeTokens, EntersOrAttacks, LandEnters,
@@ -81,8 +91,8 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     // The recurring player-hit proof and the expend proof (CR 700.14) cover fixed +1/+1 counters on the bearer (CR 510.2,
     // 603.2c, 122.1a).
-    // FROZEN (#352971238): no pair of event and instruction is added here. A new one is a row of the watched events
-    // (WatchedEventPartition), which takes what this rule does not prove.
+    // FROZEN (#352971238): no pair of event and instruction is added here. A new one is a row of the product
+    // (TriggerProduct), which takes what this rule does not prove.
     internal static bool ProvedBefore(TriggeredAbilityDef frame)
     {
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
@@ -142,23 +152,39 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return IsFixedSelfCreatureToken(frame)
                 || CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
 
-        // The instructions the games of this fallback see: they compare the power, toughness, keywords, counters and
-        // restrictions of the board and each seat's cards and life. Any other instruction is refused.
-        return IsFallbackInstruction(frame.Effect) &&
-            (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
-                ? frame is
-                {
-                    When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } or TriggerDef.Expend,
-                    Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
-                    Targets.Count: 0,
-                } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
-                : Proved.Contains(PartitionOf(frame.When)));
+        // What is left is the pairs the records of 2026-12-23 carry, frozen: a pair of types no game played is refused.
+        return frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
+            ? frame is
+            {
+                When: TriggerDef.CombatDamageSelf { To: TriggerPlayer.APlayer, PrintedReference: not null } or TriggerDef.Expend,
+                Effect: EffectDef.PutCounters { Who: Affected.ThisObject { PrintedReference: not null } } put,
+                Targets.Count: 0,
+            } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
+            : IsFrozenPair(frame);
     }
 
-    private static bool IsFallbackInstruction(EffectDef effect) =>
-        effect is EffectDef.Draw or EffectDef.GainLife or EffectDef.PutCounters or EffectDef.ModifyPt or EffectDef.GrantKeywords
-            or EffectDef.RestrictCombat or EffectDef.AttackAsThoughNoDefender
-            or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] };
+    /// <summary>The pairs of the older fallback (#352971238): the event's old partition and the type of the effect. CLOSED. A
+    /// new pair is a row of the product (<see cref="TriggerProduct"/>), which proves it with games.</summary>
+    internal static readonly ImmutableDictionary<string, ImmutableArray<Type>> FrozenPairs =
+        new Dictionary<string, ImmutableArray<Type>>(StringComparer.Ordinal)
+        {
+            [Enters] = [DrawType, KeywordsType, PtType, CountersType, RestrictionType, SequenceType],
+            [Dies] = [LifeType, PtType],
+            [Attacks] = [DrawType, LifeType, KeywordsType, PtType, CountersType, RestrictionType, SequenceType],
+            [EntersOrAttacks] = [KeywordsType, SequenceType],
+            [LandEnters] = [NoDefenderType, LifeType, KeywordsType, PtType, CountersType, SequenceType],
+            [ObjectEntersYours] = [NoDefenderType, DrawType, LifeType, KeywordsType, PtType, CountersType, RestrictionType, SequenceType],
+            [ObjectEntersAny] = [LifeType, PtType, SequenceType],
+            [ObjectEntersOrSelf] = [DrawType, LifeType, KeywordsType, PtType, CountersType, RestrictionType, SequenceType],
+            [Step] = [DrawType, LifeType, KeywordsType, PtType, CountersType, SequenceType],
+            [Expend] = [LifeType, KeywordsType, PtType, SequenceType],
+        }.ToImmutableDictionary(StringComparer.Ordinal);
+
+    private static bool IsFrozenPair(TriggeredAbilityDef frame) =>
+        // The one sequence these games play is a pump then a keyword.
+        (frame.Effect is not EffectDef.Sequence sequence
+            || sequence is { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] })
+        && FrozenPairs.TryGetValue(PartitionOf(frame.When), out var effects) && effects.Contains(frame.Effect.GetType());
 
     internal static bool IsDamageReceivedDraw(TriggeredAbilityDef frame) => frame is
     {

@@ -38,6 +38,23 @@ public static class DefinitionBuild
         _ => null,
     };
 
+    private static readonly AsyncLocal<Func<CardDefinition, CardDefinition>?> Altered = new();
+
+    /// <summary>Until disposed, every card this flow builds from a definition is built from what
+    /// <paramref name="alter"/> returns. Test seam: a test takes one line's abilities off a real card to show that
+    /// the games playing the card notice.</summary>
+    internal static IDisposable Altering(Func<CardDefinition, CardDefinition> alter)
+    {
+        var before = Altered.Value;
+        Altered.Value = alter;
+        return new Restore(before);
+    }
+
+    private sealed class Restore(Func<CardDefinition, CardDefinition>? before) : IDisposable
+    {
+        public void Dispose() => Altered.Value = before;
+    }
+
     /// <summary>The card for <paramref name="owner"/>, built against the game the owner sits in or, for a
     /// player in none, a game of its own that nothing else sees (as the by-name build of a card is).</summary>
     public static ICard Build(CardDefinition definition, Player owner)
@@ -56,6 +73,8 @@ public static class DefinitionBuild
             // A row with no card type holds no printed card to read (a stand-in repository).
             definition = context.Entity is { HoldsAPrintedCard: true } row
                 ? row.Print : NamedCardFactory.DefinitionOf(definition.Name)!;
+
+        if (Altered.Value is { } alter) definition = alter(definition);
 
         var expectedFaces = PrintedFaceCount(definition.Layout)
             ?? throw new NotSupportedException($"{definition.Name}: the {definition.Layout} layout has no handler yet.");
