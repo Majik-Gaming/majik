@@ -458,7 +458,6 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
         ["Sandstorm Salvager"] = UnnamedToken,
         ["Siege-Gang Commander"] = UnnamedToken,
         ["Thalia's Lieutenant"] = OwnerAsYou,
-        ["Tinker's Tote"] = UnnamedToken,
         ["Tireless Tracker"] = OwnerAsYou,
         ["Worldspine Wurm"] = UnnamedToken,
     };

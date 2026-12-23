@@ -86,7 +86,7 @@ public class BountifulLandscapeFactoryTests
     }
 
     [Fact]
-    public void Activation_FetchesBasicForestTapped_AndSacrifices()
+    public async Task Activation_FetchesBasicForestTapped_AndSacrifices()
     {
         var basicForest = new Land(
             "Forest", new[] { CardSupertype.Basic }, new[] { CardSubtype.Forest });
@@ -102,7 +102,8 @@ public class BountifulLandscapeFactoryTests
         var fetch = land.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<AdditionalCost>()
                 .Any(c => c.CostType == AdditionalCostType.Tap));
-        foreach (var eff in fetch.Effects) eff.Execute();
+        (await _game.ActivateAsync(_alice, fetch)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         // Basic Forest fetched to battlefield tapped; off-color Plains untouched.
         _alice.Zones.Battlefield.GetCards().Should().Contain(basicForest);
@@ -117,7 +118,7 @@ public class BountifulLandscapeFactoryTests
     }
 
     [Fact]
-    public void Activation_FetchesBasicIsland_AndBasicMountain_AreLegalTargets()
+    public async Task Activation_FetchesBasicIsland_AndBasicMountain_AreLegalTargets()
     {
         var basicIsland = new Land(
             "Island", new[] { CardSupertype.Basic }, new[] { CardSubtype.Island });
@@ -129,14 +130,15 @@ public class BountifulLandscapeFactoryTests
         var fetch = land.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<AdditionalCost>()
                 .Any(c => c.CostType == AdditionalCostType.Tap));
-        foreach (var eff in fetch.Effects) eff.Execute();
+        (await _game.ActivateAsync(_alice, fetch)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         _alice.Zones.Battlefield.GetCards().Should().Contain(basicIsland);
         basicIsland.IsTapped.Should().BeTrue();
     }
 
     [Fact]
-    public void Activation_NoLegalBasic_StillSacrifices()
+    public async Task Activation_NoLegalBasic_StillSacrifices()
     {
         // Only a nonbasic dual in library — search finds nothing, but the
         // sacrifice cost is still paid.
@@ -151,7 +153,8 @@ public class BountifulLandscapeFactoryTests
         var fetch = land.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<AdditionalCost>()
                 .Any(c => c.CostType == AdditionalCostType.Tap));
-        foreach (var eff in fetch.Effects) eff.Execute();
+        (await _game.ActivateAsync(_alice, fetch)).Should().BeTrue();
+        await _game.ResolveAsync();
 
         _alice.Zones.Graveyard.GetCards().Should().Contain(land);
         // Nonbasic untouched (only basics are legal AND only F/I/M subtypes).

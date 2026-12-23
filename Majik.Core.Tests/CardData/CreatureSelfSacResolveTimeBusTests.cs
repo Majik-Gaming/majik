@@ -70,7 +70,6 @@ public class CreatureSelfSacResolveTimeBusTests
         new object[] { "Mogg Fanatic" },
         new object[] { "Fanatical Firebrand" },
         new object[] { "Insolent Neonate" },
-        new object[] { "Selfless Spirit" },
         new object[] { "Vampire Hexmage" },
         new object[] { "Cursecatcher" },
         new object[] { "Glen Elendra Archmage" },
@@ -84,7 +83,6 @@ public class CreatureSelfSacResolveTimeBusTests
         "Mogg Fanatic" => (Creature)_game.Game.CreateCard(owner, "Mogg Fanatic"),
         "Fanatical Firebrand" => (Creature)_game.Game.CreateCard(owner, "Fanatical Firebrand"),
         "Insolent Neonate" => (Creature)_game.Game.CreateCard(owner, "Insolent Neonate"),
-        "Selfless Spirit" => (Creature)_game.Game.CreateCard(owner, "Selfless Spirit"),
         "Vampire Hexmage" => (Creature)_game.Game.CreateCard(owner, "Vampire Hexmage"),
         "Cursecatcher" => (Creature)_game.Game.CreateCard(owner, "Cursecatcher"),
         "Glen Elendra Archmage" => (Creature)_game.Game.CreateCard(owner, "Glen Elendra Archmage"),
@@ -150,6 +148,27 @@ public class CreatureSelfSacResolveTimeBusTests
 
         card.Zone.Should().Be(ZoneType.Graveyard, $"'{name}' still sacrifices without a bus");
         seen.Should().BeEmpty($"'{name}' bus-less build must not publish PermanentSacrificedEvent");
+    }
+
+    /// <summary>
+    /// Selfless Spirit is built from its definition: it is sacrificed only as its cost (CR 602.1a), so it
+    /// has no sacrifice at resolution, and paying that cost announces it (CR 701.16a).
+    /// </summary>
+    [Fact]
+    public void SelflessSpirit_SacCost_Publishes()
+    {
+        var alice = _game.Alice;
+        var (_, _, seen) = Wired();
+        var card = (Creature)_game.Game.CreateCard(alice, "Selfless Spirit");
+        _game.Place(alice, card);
+
+        SelfSacAbility(card).Costs.OfType<AdditionalCost>()
+            .Single(c => c.CostType == AdditionalCostType.Sacrifice)
+            .Pay(alice);
+
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        seen.Should().ContainSingle().Which.Should().Match<PermanentSacrificedEvent>(ev =>
+            ev.SacrificedCard == card && ev.SacrificingPlayer == alice && !ev.WasToken);
     }
 
     /// <summary>
