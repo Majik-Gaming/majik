@@ -14,7 +14,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests;
 
 /// <summary>
-/// Every card the exile-and-return row and the plural "permanents" made playable, each printed line of it, at two and
+/// Every card the exile-and-return row and the plural "permanents" made playable, the five with a factory before included, each printed line of it, at two and
 /// four seats. What must happen is written out here from the printed card, apart from the engine's readers.
 /// </summary>
 [OwnCardRows("each whole card's result is written by hand here, from its printed text")]
@@ -338,6 +338,87 @@ public sealed class ExileReturnCardsInAGameTests
 
         await ToTheEndStep(game);
         IsBack(target, before, game.Players[^1]);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task AcrobaticManeuver(int seats)
+    {
+        using var game = Seats(seats);
+        var visionary = Put(game, game.Alice, "Elvish Visionary");
+        await CannotTarget(game, "Acrobatic Maneuver", "2W", Put(game, game.Bob, "Grizzly Bears"));
+        var hand = game.Alice.Zones.Hand.CardsView.Count;
+        var before = visionary.Ref;
+
+        await Cast(game, "Acrobatic Maneuver", "2W", visionary);
+
+        IsBack(visionary, before, game.Alice);
+        game.Alice.Zones.Hand.CardsView.Count.Should().Be(hand + 2);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task Cloudshift(int seats)
+    {
+        using var game = Seats(seats);
+        var visionary = Put(game, game.Alice, "Elvish Visionary");
+        var stolen = Families.ScenarioKit.Steal(game, game.Players[^1], game.Alice, "Hill Giant");
+        await CannotTarget(game, "Cloudshift", "W", Put(game, game.Bob, "Grizzly Bears"));
+        var hand = game.Alice.Zones.Hand.CardsView.Count;
+        var (one, two) = (visionary.Ref, stolen.Ref);
+
+        await Cast(game, "Cloudshift", "W", visionary);
+        IsBack(visionary, one, game.Alice);
+        game.Alice.Zones.Hand.CardsView.Count.Should().Be(hand + 1);
+
+        await Cast(game, "Cloudshift", "W", stolen);
+        IsBack(stolen, two, game.Alice);
+        stolen.Owner.Should().BeSameAs(game.Players[^1]);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task EerieInterlude(int seats)
+    {
+        using var game = Seats(seats);
+        var mine = Enumerable.Range(0, 3).Select(_ => Put(game, game.Alice, "Elvish Visionary")).ToList();
+        var stays = Put(game, game.Alice, "Hill Giant");
+        await CannotTarget(game, "Eerie Interlude", "2W", mine[0], Put(game, game.Bob, "Grizzly Bears"));
+        var hand = game.Alice.Zones.Hand.CardsView.Count;
+        var before = mine.Select(card => card.Ref).ToList();
+
+        await Cast(game, "Eerie Interlude", "2W", [.. mine]);
+        mine.Should().OnlyContain(card => card.Zone == ZoneType.Exile);
+        stays.Zone.Should().Be(ZoneType.Battlefield);
+
+        await ToTheEndStep(game);
+        for (var i = 0; i < mine.Count; i++) IsBack(mine[i], before[i], game.Alice);
+        game.Alice.Zones.Hand.CardsView.Count.Should().Be(hand + 3);
+
+        await Cast(game, "Eerie Interlude", "2W");
+        stays.Zone.Should().Be(ZoneType.Battlefield, "any number may be none");
+    }
+
+    [Theory]
+    [InlineData("Long Road Home", 2)]
+    [InlineData("Long Road Home", 4)]
+    [InlineData("Otherworldly Journey", 2)]
+    [InlineData("Otherworldly Journey", 4)]
+    public async Task LongRoadHomeAndOtherworldlyJourney(string name, int seats)
+    {
+        using var game = Seats(seats);
+        var target = Put(game, game.Players[^1], "Hill Giant");
+        await CannotTarget(game, name, "1W", Put(game, game.Bob, "Mind Stone"));
+        var before = target.Ref;
+
+        await Cast(game, name, "1W", target);
+        target.Zone.Should().Be(ZoneType.Exile);
+
+        await ToTheEndStep(game);
+        IsBack(target, before, game.Players[^1], counters: 1);
     }
 
     // CR 701.8a, 702.12b, 608.2b: the three are destroyed together, an indestructible one stays, and one that is gone
