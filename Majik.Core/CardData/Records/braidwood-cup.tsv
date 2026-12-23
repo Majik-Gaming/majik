@@ -1,0 +1,4 @@
+card	line	proved by	text
+Braidwood Cup	hash	46dbc31914bdc210	
+Braidwood Cup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Braidwood Cup	1	family:simple-activation(gain-life;{T}: You gain 1 life.)	{T}: You gain 1 life.

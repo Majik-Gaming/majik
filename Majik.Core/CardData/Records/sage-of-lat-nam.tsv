@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage of Lat-Nam	hash	04c0ad32ba65bb18	
+Sage of Lat-Nam	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Artificer 1/2
+Sage of Lat-Nam	1	family:simple-activation(draw;{T}%2C Sacrifice an artifact: Draw a card.)	{T}, Sacrifice an artifact: Draw a card.

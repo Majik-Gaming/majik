@@ -1,7 +1,7 @@
 using System.Linq;
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="HardenedTacticianFactory"/> — Creature — Human
+/// Unit tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.HardenedTactician"/> — Creature — Human
 /// Warrior, {1}{W}{B}, 2/4.
 ///
 /// Oracle text (verified against Scryfall):
@@ -39,7 +39,7 @@ public class HardenedTacticianTests
     [Fact]
     public void Identity_ManaCost_PowerToughness_Subtypes_Colours()
     {
-        var card = HardenedTacticianFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hardened Tactician", _alice);
 
         card.Name.Should().Be("Hardened Tactician");
         card.ManaCost.Should().Be("{1}{W}{B}");
@@ -61,7 +61,7 @@ public class HardenedTacticianTests
     [Fact]
     public void DrawAbility_CostStack_Is_1Generic_SacToken()
     {
-        var card = HardenedTacticianFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hardened Tactician", _alice);
 
         var ability = DrawAbility(card);
         ability.Costs.Should().HaveCount(2);
@@ -80,7 +80,7 @@ public class HardenedTacticianTests
     [Fact]
     public void SacToken_Cost_RequiresAToken_NontokenIsNotEligible()
     {
-        var card = HardenedTacticianFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hardened Tactician", _alice);
         var sac = DrawAbility(card).Costs.OfType<SacrificeFilteredCost>().Single();
 
         // A nontoken creature on the battlefield is NOT a legal sacrifice.
@@ -107,7 +107,7 @@ public class HardenedTacticianTests
     [Fact]
     public void DrawAbility_Resolve_DrawsOneCard_ForController()
     {
-        var card = HardenedTacticianFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hardened Tactician", _alice);
         card.SetZone(ZoneType.Battlefield);
 
         var top = new Card("Plains", "", new[] { CardType.Land });
@@ -125,7 +125,7 @@ public class HardenedTacticianTests
     [Fact]
     public void DrawAbility_Resolve_EmptyLibrary_FlagsSbaLoss_DoesNotThrow()
     {
-        var card = HardenedTacticianFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Hardened Tactician", _alice);
         card.SetZone(ZoneType.Battlefield);
 
         var act = () => DrawAbility(card).Resolve();

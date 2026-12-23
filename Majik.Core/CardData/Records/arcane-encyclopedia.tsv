@@ -1,0 +1,4 @@
+card	line	proved by	text
+Arcane Encyclopedia	hash	57ebb24bc6b5b5ee	
+Arcane Encyclopedia	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Book
+Arcane Encyclopedia	1	family:simple-activation(draw;{3}%2C {T}: Draw a card.)	{3}, {T}: Draw a card.

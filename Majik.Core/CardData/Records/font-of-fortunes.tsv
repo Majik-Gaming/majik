@@ -1,0 +1,4 @@
+card	line	proved by	text
+Font of Fortunes	hash	8973094931bb5303	
+Font of Fortunes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment
+Font of Fortunes	1	family:simple-activation(draw;{1}{U}%2C Sacrifice this enchantment: Draw two cards.)	{1}{U}, Sacrifice this enchantment: Draw two cards.

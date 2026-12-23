@@ -1,0 +1,172 @@
+using Majik.Core.CardData;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// The shared frame of an activated line "[costs]: [instruction]." whose costs are rows of
+/// <see cref="ActivationCostRows"/> (CR 602.1, 602.2b): the reading through <see cref="ActivatedFrameFamily"/>, the check
+/// that the frame prints as the line, the citation and its way back, and the definition and its C#, with the targets the
+/// instruction declares (CR 601.2c) and the words it names its own card by. A family supplies the instruction only: <see cref="Candidate"/>, <see cref="ReadInstruction"/>, <see cref="Accepts"/> and
+/// <see cref="PartitionOfFrame"/>, and names in <see cref="Earlier"/> the writers whose frames are theirs.
+/// </summary>
+/// <remarks>
+/// A whole unconditional paragraph of a one-face permanent is read. Refused: a word before a dash, flavor included
+/// (CR 207.2c, 207.2d), "Activate only if" (CR 602.5b), an ability of another zone, a quoted ability and a cost with no
+/// row. Sorcery timing, once each turn and your turn are read (CR 602.5b, 602.5d).
+/// <para>Citation: <c>partition;line</c>, the commas of the line written <c>%2C</c>, since card records separate citations
+/// with commas. A family that keeps an older citation overrides <see cref="Parameters"/> and <see cref="Split"/>.</para>
+/// </remarks>
+public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWriter
+{
+    // A fixture for reading a citation back without its card: of every permanent type a line calls itself by.
+    private const string Fixture = "Fixture";
+    private const string FixtureTypes = "Artifact Enchantment Land Creature — Aura";
+
+    private protected ActivatedLineFamily(string name, params string[] rules) : base(name, rules)
+    {
+    }
+
+    /// <summary>A cheap test of the line's words, before the grammar is asked. It allocates nothing.</summary>
+    private protected abstract bool Candidate(string line);
+
+    /// <summary>The instruction after the costs, without its last period, or null. A family of two or more instructions
+    /// returns <see cref="OrderedSteps.Read"/>'s; the frame prints both.</summary>
+    private protected abstract EffectDef? ReadInstruction(Phrase phrase, IGrammar grammar);
+
+    /// <summary>Whether the frame's effect and targets are the family's.</summary>
+    private protected abstract bool Accepts(ActivatedAbilityDef frame);
+
+    /// <summary>The partition of a frame the family accepts.</summary>
+    private protected abstract string PartitionOfFrame(ActivatedAbilityDef frame);
+
+    /// <summary>The writers that can print a frame of this shape and keep it: two families never print one ability.</summary>
+    private protected virtual IReadOnlyList<IAbilitySourceWriter> Earlier => [];
+
+    private protected virtual string Parameters(string partition, string line) => $"{partition};{line}";
+
+    private protected virtual (string Partition, string Line)? Split(string parameters) =>
+        parameters.IndexOf(';') is var at and >= 0 ? (parameters[..at], parameters[(at + 1)..]) : null;
+
+    /// <summary>The partition of a reading of this family.</summary>
+    public string PartitionOf(LineReading reading) => Split(reading.Parameters)?.Partition ?? "";
+
+    protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
+    {
+        if (printed.Face is not null || !Fits(printed.Text) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
+            || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
+        var line = printed.Text;
+        if (Parse(card, line) is not { } frame || !Reads(frame) || Render(frame) != line) return null;
+        // A cost or the instruction names the source by one of its own names (CR 201.4, 201.5), never another card's, and
+        // never "it", which is what a cost used.
+        if (SelfWords(frame).Any(words => words == OwnName || !SelfReference.IsWholeReference(words, card))) return null;
+        var reading = new LineReading(Name, Parameters(PartitionOfFrame(frame), line), NameIn(frame));
+        // A line that cannot be rebuilt from its reading, or written into a definition, is not claimed.
+        return From(reading) is not null && Write(frame, card.Name) is not null ? reading : null;
+    }
+
+    /// <summary>The frame a reading stands for, or null when it is not one the family reads.</summary>
+    internal ActivatedAbilityDef? From(LineReading reading)
+    {
+        if (reading.Family != Name || reading.Rest is not null || Split(reading.Parameters) is not var (partition, line)
+            || !Fits(line)) return null;
+        var card = new CardEntity { Name = reading.Self ?? Fixture, TypeLine = FixtureTypes, OracleText = line };
+        return Parse(card, line) is { } frame && Reads(frame) && NameIn(frame) == reading.Self
+            && PartitionOfFrame(frame) == partition && Render(frame) == line ? frame : null;
+    }
+
+    private bool Fits(string line) => Candidate(line) && !line.Contains('\n') && !line.Contains('"');
+
+    private ActivatedAbilityDef? Parse(CardEntity card, string line) =>
+        ActivatedFrameFamily.Read(new Phrase(line, card), Grammar.Engine.Start(card), ReadInstruction);
+
+    // A target or cost with no printed wording is no line: a writer asked about any ability answers so.
+    private static string? Render(ActivatedAbilityDef frame)
+    {
+        try
+        {
+            return ActivatedFrameFamily.Render(frame, Grammar.Engine.Start(), static (effect, session) =>
+                effect is EffectDef.Instructions steps ? OrderedSteps.Render(steps, session) : session.Render(NodeKind.Effect, effect));
+        }
+        catch (InvalidOperationException) { return null; }
+    }
+
+    private bool Reads(ActivatedAbilityDef frame)
+    {
+        if (frame is not { Boast: false, MaxSpeed: false, ActivatedFrom: null, FlavorWord: null, SourceParagraph: null, Timing.If: null }
+            || frame.Costs.Count == 0) return false;
+        foreach (var cost in frame.Costs)
+            if (!ActivationCostRows.Accepts(cost)) return false;
+        return Accepts(frame) && !Earlier.Any(writer => writer.TryPrintAbility(frame) is not null);
+    }
+
+    // The words the costs and the instruction name the source by.
+    private static IEnumerable<string> SelfWords(ActivatedAbilityDef frame)
+    {
+        foreach (var cost in frame.Costs)
+            if (((cost as CostDef.SacrificeSelf)?.PrintedReference ?? (cost as CostDef.RemoveCounters)?.PrintedReference) is { } reference)
+                yield return reference;
+        if (frame.Effect.SelfWords is { } words) yield return words;
+    }
+
+    // The spelling of the card's own name in the line, when it uses one: a fixture card needs it to read the line back.
+    private static string? NameIn(ActivatedAbilityDef frame) =>
+        SelfWords(frame).FirstOrDefault(words => !words.StartsWith("this ", StringComparison.OrdinalIgnoreCase));
+
+    protected override string? PrintLine(LineReading reading) => From(reading) is { } frame ? Render(frame) : null;
+
+    public override string Cite(LineReading node) => base.Cite(node).Replace(",", "%2C", StringComparison.Ordinal);
+
+    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
+    {
+        if (card is not null)
+        {
+            var matches = ReadDistinctPrintedLines(card).Where(read => Cite(read) == citation).Distinct().Take(2).ToArray();
+            return matches is [var only] ? only : null;
+        }
+
+        var head = $"{CardRecords.FamilyProofPrefix}{Name}(";
+        if (!citation.StartsWith(head, StringComparison.Ordinal) || !citation.EndsWith(')')) return null;
+        var reading = new LineReading(Name, citation[head.Length..^1].Replace("%2C", ",", StringComparison.Ordinal));
+        return From(reading) is not null ? reading : null;
+    }
+
+    public override Seq<AbilityDef>? Define(LineReading reading) =>
+        From(reading) is { } frame && Write(frame, reading.Self ?? "") is not null ? Seq.Of<AbilityDef>(frame) : null;
+
+    AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
+        ability is ActivatedAbilityDef frame && Reads(frame) ? Write(frame, cardName) : null;
+
+    string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) =>
+        ability is ActivatedAbilityDef frame && Reads(frame) ? Render(frame) : null;
+
+    private static AbilitySourceCall? Write(ActivatedAbilityDef frame, string cardName)
+    {
+        var writer = new DefinitionSourceWriter(cardName);
+        var costs = new List<string>(frame.Costs.Count);
+        foreach (var cost in frame.Costs)
+        {
+            if (ActivationCostSource.Write(cost, cardName, writer.Namespaces) is not { } source) return null;
+            costs.Add(source);
+        }
+
+        var targets = new List<string>(frame.Targets.Count);
+        foreach (var target in frame.Targets)
+        {
+            if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
+            targets.Add(source);
+        }
+
+        if (frame.Effect.SourceIn(writer) is not { } effect) return null;
+        if (targets.Count > 0) writer.Namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting"]);
+        var timing = frame.Timing == TimingDef.AnyTime ? "TimingDef.AnyTime"
+            : frame.Timing == TimingDef.Sorcery ? "TimingDef.Sorcery"
+            : frame.Timing == TimingDef.OncePerTurn ? "TimingDef.OncePerTurn"
+            : $"TimingDef.Of(ActivationWindow.{frame.Timing.Window}, ActivationLimit.{frame.Timing.Limit})";
+        return AbilitySourceCall.Needing(
+            $"WithAbility(new ActivatedAbilityDef(Seq.Of<CostDef>({string.Join(", ", costs)}),\n"
+            + $"            {(targets.Count == 0 ? "default" : $"Seq.Of({string.Join(", ", targets)})")},\n"
+            + $"            {effect}, {timing}))", [.. writer.Namespaces]);
+    }
+}

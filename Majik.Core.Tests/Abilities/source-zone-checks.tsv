@@ -7,7 +7,6 @@ BarbarianRingFactory.cs	1	sacrifices, exiles or moves itself
 BerserkFactory.cs	2	checks a target or another object, not the source
 BlastZoneFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 BloodchiefAscensionFactory.cs	1	puts a quest counter on itself
-BottleGnomesFactory.cs	1	sacrifices, exiles or moves itself
 BurnishedHartFactory.cs	1	sacrifices, exiles or moves itself
 CacklingProwlerFactory.cs	1	puts +1/+1 counters on itself
 CatharCommandoFactory.cs	1	sacrifices, exiles or moves itself
@@ -73,7 +72,6 @@ ShrineOfBurningRageFactory.cs	1	acts only on itself (counters, transform, tap, s
 SleepCursedFaerieFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 SojournersCompanionFactory.cs	1	sacrifices, exiles or moves itself
 StormsplitterFactory.cs	2	acts only on itself (counters, transform, tap, sacrifice, exile)
-SunbeamSpellbombFactory.cs	1	sacrifices, exiles or moves itself
 TheStoneBrainFactory.cs	1	sacrifices, exiles or moves itself
 TheUnderworldCookbookFactory.cs	1	sacrifices, exiles or moves itself
 TravelersAmuletFactory.cs	1	sacrifices, exiles or moves itself
