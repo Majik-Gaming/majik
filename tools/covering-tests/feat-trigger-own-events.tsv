@@ -16,3 +16,8 @@ Majik.Core/CardText/Families/TriggeredRows/SelfCombatDamageRow.cs	Majik.Core.Api
 Majik.Core/CardText/Families/TriggeredRows/YourStepRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352462426: its pair games and whole-card games
 Majik.Core/CardText/Families/TriggeredRows/YourStepRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project 352462426: its pair games and whole-card games
 Majik.Core/CardText/Families/TriggeredRows/YourStepRow.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	-	Project 352462426: its pair games and whole-card games
+Majik.Core/CardText/Families/TriggeredRows/SelfEntryRow.cs	Majik.Core.Tests	class	Multiplayer.OwnEventRulesTests	-	Project 352462426: the cases around its event
+Majik.Core/CardText/Families/TriggeredRows/SelfDeathRow.cs	Majik.Core.Tests	class	Multiplayer.OwnEventRulesTests	-	Project 352462426: the cases around its event
+Majik.Core/CardText/Families/TriggeredRows/SelfAttackRow.cs	Majik.Core.Tests	class	Multiplayer.OwnEventRulesTests	-	Project 352462426: the cases around its event
+Majik.Core/CardText/Families/TriggeredRows/SelfCombatDamageRow.cs	Majik.Core.Tests	class	Multiplayer.OwnEventRulesTests	-	Project 352462426: the cases around its event
+Majik.Core/CardText/Families/TriggeredRows/YourStepRow.cs	Majik.Core.Tests	class	Multiplayer.OwnEventRulesTests	-	Project 352462426: the cases around its event
