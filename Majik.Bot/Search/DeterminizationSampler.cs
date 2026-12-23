@@ -103,7 +103,7 @@ internal static class DeterminizationSampler
         // The search plays two seats (#4784), so this is the one opponent.
         foreach (var opp in opponents)
         {
-            ResampleOpponentHidden(opp, opponentDecklist, observedPublic, build, buildCard, rng);
+            ResampleOpponentHidden(self, opp, opponentDecklist, observedPublic, build, buildCard, rng);
             // CR 401.2 — the simulated opponent's list is the guess too.
             SeatLibrary.Redeal(self, opp, opp.Zones.Hand.GetCards().Concat(opp.Zones.GetZone(ZoneType.Library).GetCards()));
         }
@@ -116,6 +116,7 @@ internal static class DeterminizationSampler
     /// seeded shuffle and the rest into the library.
     /// </summary>
     private static void ResampleOpponentHidden(
+        Player self,
         Player opp,
         IReadOnlyList<string> opponentDecklist,
         IReadOnlyList<string>? observedPublic,
@@ -149,7 +150,7 @@ internal static class DeterminizationSampler
                     Math.Max(counts.GetValueOrDefault(name), oc + Boost));
         }
 
-        foreach (var visible in VisibleCardNames(opp))
+        foreach (var visible in VisibleCardNames(self, opp))
         {
             if (counts.TryGetValue(visible, out var c) && c > 0)
                 counts[visible] = c - 1;
@@ -209,15 +210,17 @@ internal static class DeterminizationSampler
     /// <summary>
     /// The opponent's publicly-visible card names: battlefield + graveyard + exile.
     /// These are subtracted from the decklist to form the unknown multiset so a
-    /// known on-board permanent is never double-counted into a hidden zone.
+    /// known on-board permanent is never double-counted into a hidden zone. A card lying
+    /// face down that <paramref name="self"/> may not look at is not known (CR 708.5, 406.3).
     /// </summary>
-    private static IEnumerable<string> VisibleCardNames(Player opp)
+    private static IEnumerable<string> VisibleCardNames(Player self, Player opp)
         // CR 108.3 — owned by them, on whichever side of the battlefield.
         => (opp.Game?.Players ?? [opp])
             .SelectMany(p => p.Zones.Battlefield.GetCards())
             .Where(c => ReferenceEquals(c.Owner, opp))
             .Concat(opp.Zones.Graveyard.GetCards())
             .Concat(opp.Zones.GetZone(ZoneType.Exile).GetCards())
+            .Where(c => SeatCardView.Of(self, c).TryGetFace(out _))
             .Select(DecklistName);
 
     /// <summary>The name a decklist has <paramref name="card"/> under: a

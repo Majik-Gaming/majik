@@ -26,7 +26,7 @@ namespace Majik.Core.Tests.Game;
 [Trait("Category", "Guard")]
 public sealed class TurnFaceUpTests
 {
-    private static IEnumerable<TurnFaceUp> Offered(TestGame game, ManifestedCreature faceDown, Player? self = null)
+    private static IEnumerable<TurnFaceUp> Offered(TestGame game, Permanent faceDown, Player? self = null)
     {
         var context = game.Context(self ?? game.Alice);
         return TurnFaceUp.Offered(faceDown, context, new ManaAvailability(PaymentContext.For(context.Self)));
@@ -40,8 +40,8 @@ public sealed class TurnFaceUpTests
     {
         using var game = FaceDownStandInTests.WithOnTop("Grizzly Bears", "Mountain");
         var faceDown = await FaceDownStandInTests.FaceDownAsync(game, how);
-        var bears = (Permanent)faceDown.UnderlyingCard;
-        var wasKnownAs = faceDown.InstanceId;
+        var bears = (Permanent)SeatCardView.RepresentedCard(faceDown);
+        var wasKnownAs = faceDown.FaceDownId!.Value;
         var sickness = faceDown.HasSummoningSickness;
         var onTheStack = game.Record<StackObjectAddedEvent>();
         var turned = game.Record<PermanentTurnedFaceUp>();
@@ -60,7 +60,7 @@ public sealed class TurnFaceUpTests
         game.Services.Stack.Count.Should().Be(0);
         game.Alice.ManaPool.Total.Should().Be(0, "the mana cost was paid");
         bears.Zone.Should().Be(ZoneType.Battlefield);
-        game.Alice.Zones.Battlefield.GetCards().Should().Contain(bears).And.NotContain(faceDown);
+        game.Alice.Zones.Battlefield.GetCards().Should().Contain(bears);
         bears.IsFaceDown.Should().BeFalse();
         // CR 708.8 — the same permanent, not an entry: no move, and the event names both ids.
         moved.Should().BeEmpty();
@@ -95,7 +95,7 @@ public sealed class TurnFaceUpTests
         var faceDown = await FaceDownStandInTests.FaceDownAsync(game, "manifest");
         game.AddMana(game.Alice, "RRRR");
 
-        faceDown.UnderlyingCard.Name.Should().Be("Mountain");
+        SeatCardView.RepresentedCard(faceDown).Name.Should().Be("Mountain");
         faceDown.TurnUpManaCost.Should().BeNull("CR 701.40b — only a creature card has the cost to turn it up");
         Offered(game, faceDown).Should().BeEmpty();
         (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(faceDown))).Should().BeFalse();
@@ -129,7 +129,7 @@ public sealed class TurnFaceUpTests
         using var game = new TestGame();
         var card = new Creature("Hidden creature", cost, 1, 1);
         game.Place(game.Alice, card, ZoneType.Library);
-        ManifestedCreature hidden;
+        Permanent hidden;
         using (game.Game.EnterScope()) hidden = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
         Offered(game, hidden).Any().Should().Be(payable);
         (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(hidden))).Should().Be(payable);
@@ -167,7 +167,7 @@ public sealed class TurnFaceUpTests
 
         (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(faceDown))).Should().BeTrue();
         game.Services.Stack.Count.Should().Be(1, "the opposing spell is still the only thing on the stack: no entry was added");
-        faceDown.UnderlyingCard.As<Permanent>().IsFaceDown.Should().BeFalse();
+        SeatCardView.RepresentedCard(faceDown).As<Permanent>().IsFaceDown.Should().BeFalse();
     }
 
     [Fact]
@@ -189,7 +189,7 @@ public sealed class TurnFaceUpTests
         // still has its target: it is the same object (CR 708.8), and no player can respond to the turning up.
         using var game = FaceDownStandInTests.WithOnTop("Kalonian Tusker", "Mountain");
         var faceDown = await FaceDownStandInTests.FaceDownAsync(game, "manifest");
-        var tusker = (Creature)faceDown.UnderlyingCard;
+        var tusker = (Creature)SeatCardView.RepresentedCard(faceDown);
         var shock = game.Place(game.Bob, "Shock", ZoneType.Hand);
         game.AddMana(game.Bob, "R");
         (await game.CastAsync(game.Bob, shock, faceDown)).Should().BeTrue();
@@ -231,8 +231,8 @@ public sealed class TurnFaceUpTests
         game.Carol.ManaPool.Total.Should().Be(2);
 
         (await game.ActAsync(game.Bob, new PriorityAction.TurnFaceUp(faceDown))).Should().BeTrue();
-        game.Bob.Zones.Battlefield.GetCards().Should().Contain(faceDown.UnderlyingCard);
-        faceDown.UnderlyingCard.Controller.Should().BeSameAs(game.Bob, "the same permanent: still under Bob's control (CR 708.8)");
+        game.Bob.Zones.Battlefield.GetCards().Should().Contain(SeatCardView.RepresentedCard(faceDown));
+        SeatCardView.RepresentedCard(faceDown).Controller.Should().BeSameAs(game.Bob, "the same permanent: still under Bob's control (CR 708.8)");
         game.Bob.ManaPool.Total.Should().Be(0);
     }
 
@@ -251,7 +251,7 @@ public sealed class TurnFaceUpTests
 
         (await game.ActAsync(game.Alice, new PriorityAction.TurnFaceUp(faceDown))).Should().BeTrue();
 
-        var tusker = (Creature)faceDown.UnderlyingCard;
+        var tusker = (Creature)SeatCardView.RepresentedCard(faceDown);
         tusker.IsTapped.Should().BeTrue("a tapped permanent stays tapped (CR 708.8)");
         tusker.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne).Should().Be(1);
         tusker.Attachments.Should().BeEquivalentTo(worn);
@@ -276,7 +276,7 @@ public sealed class TurnFaceUpTests
         game.Place(game.Alice, watcher, ZoneType.Battlefield);
         game.Services.Triggers.BindCard(watcher);
         game.Place(game.Alice, "Grizzly Bears", ZoneType.Library);
-        ManifestedCreature faceDown;
+        Permanent faceDown;
         using (game.Game.EnterScope()) faceDown = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
         game.Services.Stack.Count.Should().Be(0);
         game.AddMana(game.Alice, "1G");

@@ -150,6 +150,39 @@ public sealed class FaceDownRegistrationsInAGameTests
         read().Should().Be(row.Up, "and it registers afresh, once");
     }
 
+    // CR 708.2a: what a permanent grants itself while a condition holds is an ability too. A card manifested with one
+    // announces no effect (every seat and spectator receives those events) until it is turned face up.
+    [Theory]
+    [InlineData("Ghitu Lavarunner")]
+    [InlineData("Goblin Tomb Raider")]
+    [InlineData("Serra Ascendant")]
+    [InlineData("Spineseeker Centipede")]
+    [InlineData("Wildfire Wickerfolk")]
+    public void AManifestedCardWithAConditionalSelfGrant_AnnouncesNoEffect_UntilItIsTurnedUp(string name)
+    {
+        using var game = new TestGame(carol: new());
+        game.Place(game.Alice, name, ZoneType.Library);
+        var added = game.Record<Majik.Core.Events.ContinuousEffectAddedEvent>();
+        var removed = game.Record<Majik.Core.Events.ContinuousEffectRemovedEvent>();
+
+        var manifested = ManifestEffect.Resolve(game.Alice, game.Services.Zones)!;
+        added.Should().BeEmpty("it has no abilities face down");
+
+        using (game.Game.EnterScope()) manifested.TurnFaceUp();
+        added.Should().NotBeEmpty("it has its abilities face up").And.OnlyContain(e => ReferenceEquals(e.Effect.Source, manifested));
+        var (granted, registered) = (added.Count, Registered(game));
+
+        using (game.Game.EnterScope()) manifested.MarkFaceDown();
+        removed.Should().HaveCount(granted);
+        using (game.Game.EnterScope()) manifested.TurnFaceUp();
+        Registered(game).Should().Equal(registered, "turning it up again registers each once");
+
+        using (game.Game.EnterScope()) manifested.MarkFaceDown();
+        var before = removed.Count;
+        game.Services.Zones.MoveCard(manifested, ZoneType.Battlefield, ZoneType.Graveyard);
+        removed.Should().HaveCount(before, "it granted nothing as it left");
+    }
+
     [Fact]
     public void BoonReflection_TurnedFaceDownBetweenTwoGains_DoublesOnlyTheFirst()
     {
@@ -341,7 +374,7 @@ public sealed class FaceDownRegistrationsInAGameTests
         using var game = new TestGame(alice: new(Deck: ["Grizzly Bears", "Mountain"]));
         game.Enter(game.Alice, "Cryptic Coat");
         await game.ResolveAsync();
-        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
 
         faceDown.EffectiveAbilities.OfType<KeywordAbility>().Should().Contain(a => a.Keyword == "Ward");
         faceDown.MarkFaceDown();

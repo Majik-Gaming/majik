@@ -36,7 +36,7 @@ internal sealed record TurnFaceUp(Permanent Permanent, ObjectRef Object, string 
         if (permanent.Zone != ZoneType.Battlefield || !permanent.IsFaceDown
             || (permanent.Controller ?? permanent.Owner) != game.Self) yield break;
         // Manifest, manifest dread and cloak: the creature card it is, for its mana cost.
-        if (permanent is not ManifestedCreature { TurnUpManaCost: { } cost }) yield break;
+        if (permanent.TurnUpManaCost is not { } cost) yield break;
         var route = new TurnFaceUp(permanent, permanent.Ref, cost);
         if (Payment.IsPayable(route.Total, PaymentContext.For(game.Self), mana, permanent)) yield return route;
     }
@@ -73,8 +73,11 @@ internal sealed record TurnFaceUp(Permanent Permanent, ObjectRef Object, string 
             return false;
         }
 
-        if (offer.Permanent.Ref == offer.Object && offer.Permanent is ManifestedCreature manifested
-            && manifested.TryTurnFaceUp(libraryTopSight) is not null) return true;
+        if (offer.Permanent.Ref == offer.Object && offer.Permanent.IsFaceDown)
+        {
+            offer.Permanent.TurnFaceUp(libraryTopSight);
+            return true;
+        }
 
         agent.NotifyActionReversed(unavailable);
         return false;

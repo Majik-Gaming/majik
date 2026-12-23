@@ -48,10 +48,10 @@ public class CloakTests
         var wrapper = CloakEffect.Cloak(_alice);
 
         wrapper.Should().NotBeNull();
-        wrapper!.UnderlyingCard.Should().BeSameAs(top);
+        SeatCardView.RepresentedCard(wrapper!).Should().BeSameAs(top);
         wrapper.IsFaceDown.Should().BeTrue();
-        wrapper.Power.Should().Be(2, "CR 708.2 — face-down creatures are 2/2");
-        wrapper.Toughness.Should().Be(2);
+        ((Creature)wrapper).Power.Should().Be(2, "CR 708.2 — face-down creatures are 2/2");
+        ((Creature)wrapper).Toughness.Should().Be(2);
         _alice.Zones.Battlefield.GetCards().Should().Contain(wrapper);
         _alice.Zones.Library.GetCards().Should().BeEmpty();
     }
@@ -121,7 +121,6 @@ public class CloakTests
         flipped.Should().BeSameAs(underlying);
         wrapper.IsFaceDown.Should().BeFalse();
         _alice.Zones.Battlefield.GetCards().Should().Contain(underlying);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(wrapper);
         ((Creature)underlying).Power.Should().Be(4);
     }
 
@@ -134,7 +133,7 @@ public class CloakTests
 
         var wrapper = CloakEffect.Cloak(_alice)!;
 
-        wrapper.UnderlyingCard.Should().BeSameAs(sorcery);
+        SeatCardView.RepresentedCard(wrapper).Should().BeSameAs(sorcery);
         wrapper.TurnUpManaCost.Should().BeNull(
             "CR 701.40b — it is turned face up for its mana cost only if the card is a creature card");
         // ...but it still has ward {2} (the cloak ward does not depend on

@@ -213,7 +213,7 @@ public sealed class ZoneFunnelInAGameTests
 
     private static GameCommand? TurnFaceUp(LiveTable t)
     {
-        var faceDown = t.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().SingleOrDefault();
+        var faceDown = t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().SingleOrDefault(p => p.IsFaceDown);
         // CR 116.2b — the special action the prompt lists, answered with its own command.
         TurnFaceUpOptionDto? option;
         lock (t.Prompts)
@@ -262,7 +262,7 @@ public sealed class ZoneFunnelInAGameTests
     {
         t.Problems.Should().BeEmpty();
         visionary.Zone.Should().Be(ZoneType.Battlefield, "turned face up, it is Elvish Visionary");
-        t.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Should().BeEmpty();
+        t.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsFaceDown).Should().BeEmpty();
         after.Moves.Should().Be(before.Moves, "turning a permanent face up moves nothing (CR 708.8)");
         after.Hand.Should().Be(before.Hand, "it did not enter: Elvish Visionary's enters ability does not trigger");
         after.Life.Should().Be(before.Life, "it did not enter: Soul Warden does not trigger");
@@ -340,7 +340,7 @@ public sealed class ZoneFunnelInAGameTests
         t.Alice.Zones.Exile.GetCards().Should().Contain(giant);
         t.Alice.Zones.Library.GetCards().Should().NotContain(giant);
         t.Alice.Zones.Exile.GetCards().Should().NotContain(c => c is ManifestedCreature);
-        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c is ManifestedCreature);
+        t.Alice.Zones.Battlefield.GetCards().Should().NotContain(c => c is Permanent && ((Permanent)c).IsFaceDown);
         ((Creature)giant).Power.Should().Be(3);
         moves.Should().ContainSingle(m => ReferenceEquals(m.Card, giant)
             && m.FromZone == ZoneType.Library && m.ToZone == ZoneType.Exile);

@@ -21,7 +21,18 @@ public partial class Card
 
     internal void SyncFaceRegistrations()
     {
-        if (Zone == Zones.ZoneType.Battlefield) _battlefieldRegistrations?.SyncFace(this, BattlefieldFaceOrdinal);
+        if (Zone != Zones.ZoneType.Battlefield) return;
+        SyncSelfGrants();
+        _battlefieldRegistrations?.SyncFace(this, BattlefieldFaceOrdinal);
+    }
+
+    // CR 708.2a, 708.8. What the object grants itself starts and ends with the ability that grants it: a face-down
+    // permanent has none, so nothing of it is registered (or announced to the table) until it is turned face up.
+    private void SyncSelfGrants()
+    {
+        if (_selfGrants is not { Count: > 0 } || this is not Permanent permanent || SelfGrantService(permanent) is not { } effects) return;
+        foreach (var grant in _selfGrants) effects.UpdateSelfGrant(permanent, grant);
+        effects.SyncSelfAbilityGrants(permanent);
     }
 
     private int BattlefieldFaceOrdinal => this is Permanent { IsFaceDown: true } ? -1 : UpFaceOrdinal;

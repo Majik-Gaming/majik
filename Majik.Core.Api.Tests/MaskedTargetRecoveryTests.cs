@@ -39,7 +39,7 @@ public sealed class MaskedTargetRecoveryTests
     {
         using var original = Position(manifest);
         var copies = original.Alice.Zones.Battlefield.GetCards()
-            .Select(c => c is ManifestedCreature wrapper ? wrapper.UnderlyingCard : c).ToArray();
+            .Select(c => c is ManifestedCreature wrapper ? SeatCardView.RepresentedCard(wrapper) : c).ToArray();
         var bolt = original.Bob.Zones.Hand.GetCards().Single();
         var seatEvents = original.Seats.ToDictionary(p => p.Id, _ => new ConcurrentQueue<string>());
         using var events = original.SubscribeEnvelopes(envelope =>

@@ -94,7 +94,7 @@ public sealed class FightTogetherTests
         var other = Place(game, game.Alice, "Other", 1, 5);
         var giant = (Creature)game.Place(game.Bob, "Hill Giant", ZoneType.Library);
         await ManifestEffect.ResolveAsync(game.Bob, new(game.Bob, null, null, []));
-        var wrapper = game.Bob.Zones.Battlefield.CardsView.OfType<ManifestedCreature>().Single();
+        var wrapper = game.Bob.Zones.Battlefield.CardsView.OfType<Permanent>().Single(p => p.IsFaceDown);
         var named = new Fx.Fighter(wrapper);
         wrapper.TryTurnFaceUp().Should().BeSameAs(giant);
         giant.Ref.Should().Be(named.Object);
