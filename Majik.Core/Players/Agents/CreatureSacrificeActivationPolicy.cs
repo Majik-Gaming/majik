@@ -120,13 +120,15 @@ public static class CreatureSacrificeActivationPolicy
     }
 
     /// <summary>Takes <paramref name="aim"/> for <paramref name="request"/> when it asks for one target and
-    /// <paramref name="aim"/> is a legal one.</summary>
+    /// <paramref name="aim"/> is a legal one (or holds one, when several are equally right).</summary>
     public static bool TryAim(TargetRequest request, GameContext ctx, object? aim, out IReadOnlyList<object> targets)
     {
         ArgumentNullException.ThrowIfNull(request);
-        targets = aim is null ? [] : [aim];
-        return aim is not null && request.MinTargets <= 1 && request.MaxTargets >= 1
-            && Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true).Contains(aim);
+        targets = [];
+        if (aim is null || request.MinTargets > 1 || request.MaxTargets < 1) return false;
+        var pool = Targeting.TargetCollection.ResolveLivePool(request, ctx, synthesizeWhenEmpty: true);
+        targets = (aim as IEnumerable<object> ?? [aim]).Where(pool.Contains).Take(1).ToList();
+        return targets.Count == 1;
     }
 
     /// <summary>The net worth of casting <paramref name="card"/> for a cost that sacrifices chosen permanents,

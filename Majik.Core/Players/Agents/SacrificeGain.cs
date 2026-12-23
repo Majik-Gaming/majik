@@ -212,14 +212,15 @@ public static class SacrificeGain
             var toPlayer = dmg.Groups[2].Value.Contains("any", StringComparison.OrdinalIgnoreCase)
                 || dmg.Groups[2].Value.Contains("player", StringComparison.OrdinalIgnoreCase);
             var toCreature = !dmg.Groups[2].Value.Contains("player", StringComparison.OrdinalIgnoreCase);
+            // Felling any one of these ends well, so any of them is a right target.
             var finished = toPlayer
-                ? opponents.Where(o => Falls(o, n, damage: true, targets: true) && EndsWell(o, opponents, self)).MinBy(o => o.LifeTotal)
-                : null;
-            var kill = finished is null && toCreature ? BestDamage(n) : 0;
+                ? opponents.Where(o => Falls(o, n, damage: true, targets: true) && EndsWell(o, opponents, self)).ToList()
+                : [];
+            var kill = finished.Count == 0 && toCreature ? BestDamage(n) : 0;
             var face = toPlayer && opponents.Any(o => Targetability.CanTarget(o, self, source)) ? n : 0;
-            Add(finished is not null ? Win : Math.Max(kill, face));
+            Add(finished.Count > 0 ? Win : Math.Max(kill, face));
             // Damage to a player goes to the one the bot would choose.
-            target = finished ?? (kill > face ? target : null);
+            target = finished.Count > 0 ? finished : kill > face ? target : null;
         }
         if (DamageOpponents.Match(text) is { Success: true } all)
         {
@@ -230,10 +231,10 @@ public static class SacrificeGain
         {
             var n = Count(lose.Groups[2].Value);
             var every = lose.Groups[1].Success;
-            var finished = every ? null : opponents
-                .Where(o => Falls(o, n, damage: false, targets: true) && EndsWell(o, opponents, self)).MinBy(o => o.LifeTotal);
-            var kills = every ? opponents.All(o => Falls(o, n, damage: false, targets: false)) : finished is not null;
-            target ??= finished;
+            var finished = every ? [] : opponents
+                .Where(o => Falls(o, n, damage: false, targets: true) && EndsWell(o, opponents, self)).ToList();
+            var kills = every ? opponents.All(o => Falls(o, n, damage: false, targets: false)) : finished.Count > 0;
+            if (finished.Count > 0) target ??= finished;
             Add(kills ? Win : every ? n * opponents.Count : n);
         }
         if (Edict.IsMatch(text) && !text.Contains("you sacrifice", StringComparison.OrdinalIgnoreCase))
@@ -351,12 +352,12 @@ public static class SacrificeGain
             return aim is null ? 0 : SacrificeTradePolicy.Value(aim);
         }
 
-        var helped = change.Who switch
-        {
-            Affected.ThisObject => Helped(source, self, anyOfThem: false),
-            Affected.Each each => self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => each.Includes(p, self)).ToList(),
-            _ => Helped(source, self, anyOfThem: true),
-        };
+        // A recipient that is none of these is not read, so it helps nobody.
+        List<Permanent> helped = [];
+        if (change.Who is Affected.ThisObject) helped = Helped(source, self, anyOfThem: false);
+        if (change.Who is Affected.Target) helped = Helped(source, self, anyOfThem: true);
+        if (change.Who is Affected.Each group)
+            helped = self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => group.Includes(p, self)).ToList();
         var saved = change.Who is Affected.ThisObject
             ? change.Keywords.Select(k => Kept(source, payment.Fodder, k)).DefaultIfEmpty(0).Max()
             : 0;
@@ -460,11 +461,12 @@ public static class SacrificeGain
         bool Named(string word) => kinds.Contains(word, StringComparison.OrdinalIgnoreCase);
         // CR 700.6
         if (Named("historic"))
-            return card.HasType(CardType.Artifact) || card.HasSupertype(CardSupertype.Legendary) || card.HasSubtype(CardSubtype.Saga);
+            return CurrentTypes.HasType(card, CardType.Artifact) || card.HasSupertype(CardSupertype.Legendary)
+                || CurrentTypes.HasSubtype(card, CardSubtype.Saga);
         var types = Enum.GetValues<CardType>().Where(t => Named(t.ToString())).ToList();
-        return types.Count > 0 ? types.Any(card.HasType)
+        return types.Count > 0 ? types.Any(t => CurrentTypes.HasType(card, t))
             : kinds.EndsWith("target card", StringComparison.OrdinalIgnoreCase)
-                || Named("permanent card") && !card.HasType(CardType.Instant) && !card.HasType(CardType.Sorcery);
+                || Named("permanent card") && CurrentTypes.IsPermanentCard(card);
     }
 
     /// <summary>Whether <paramref name="p"/> is of the kind a target or group names ("creature or planeswalker").</summary>
