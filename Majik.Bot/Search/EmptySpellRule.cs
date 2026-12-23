@@ -50,6 +50,9 @@ internal static class EmptySpellRule
             if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x))) return !HasProwess(self);
         }
 
+        if (definition.Effect is { } whole && definition.Modes.Count == 0
+            && new SpellImpact(ctx, self, card, definition, pools).Waits(whole, alone: true)) return true;
+
         // An announced X may size what another effect acts on. Damage has the same recipients for every X above 0.
         if (definition.Effect is not { } effect || definition.Modes.Count > 0
             || (definition.HasVariableX && effect is not EffectDef.DealDamage)
@@ -91,8 +94,7 @@ internal static class EmptySpellRule
                 }
                 return impact;
             }
-            // A bounce is not judged: returning the bot's own threatened permanent saves it (CR 400.7, 608.2b). Which
-            // permanent it takes by choice is still the target policy's.
+            // A bounce that did not wait has an opposing permanent to take, or saves one of the bot's (CR 400.7, 608.2b).
             if (effect is EffectDef.ReturnTargetToOwnersHand) return Impact.CouldHelp;
             return effect.DescribeRecipientChange() switch
             {
@@ -101,6 +103,99 @@ internal static class EmptySpellRule
                 { Who: Affected.Each each } change => Group(TargetEffect.Of(change), each),
                 _ => Impact.CouldHelp,
             };
+        }
+
+        /// <summary>Whether the spell is for a moment that has not come: casting it now would only hurt its caster or
+        /// waste the card, whatever else it does (a card drawn beside a bounce does not pay for one's own creature).
+        /// Tapping and preventing damage are judged only when they are the whole spell.</summary>
+        public bool Waits(EffectDef effect, bool alone)
+        {
+            if (effect is EffectDef.Sequence sequence)
+            {
+                foreach (var step in sequence.Steps)
+                    if (Waits(step, alone: false)) return true;
+                return false;
+            }
+            if (effect.DescribeCastMoment() is not { } moment) return false;
+            var slot = moment.Who is Affected.Target target ? target.Slot : (int?)null;
+            switch (moment.Need)
+            {
+                // Only the bot's own to act on: worth it when one of them is under threat.
+                case EffectDef.CastNeed.OpposingOrThreatened when slot is { } asked:
+                {
+                    var mine = false;
+                    foreach (var candidate in Admitted(asked))
+                    {
+                        if (!IsMine(candidate) || Threatened(candidate)) return false;
+                        mine = true;
+                    }
+                    return mine;
+                }
+                case EffectDef.CastNeed.ThreatenedOwn when slot is { } asked:
+                {
+                    var any = false;
+                    foreach (var candidate in Admitted(asked))
+                    {
+                        any = true;
+                        if (IsMine(candidate) && (Threatened(candidate) || InCombat(candidate))) return false;
+                    }
+                    return any;
+                }
+                case EffectDef.CastNeed.ThreatenedOwn:
+                    foreach (var mine in Self.Zones.Battlefield.GetCards())
+                        if (mine is Creature && (Threatened(mine) || InCombat(mine))) return false;
+                    return true;
+                case EffectDef.CastNeed.OpposingAttack:
+                    return alone && !(Ctx.Combat is { CombatDamageDealt: false } combat
+                        && !ReferenceEquals(combat.AttackingPlayer, Self) && combat.Attacks.Count > 0);
+                case EffectDef.CastNeed.OpposingUntapped when slot is { } asked:
+                    if (!alone) return false;
+                    foreach (var candidate in Admitted(asked))
+                        if (!IsMine(candidate) && candidate is Permanent { IsTapped: false }) return false;
+                    return true;
+                default:
+                    return false;
+            }
+        }
+
+        private List<object> Admitted(int slot)
+        {
+            if (slot >= Definition.TargetRequests.Count) return [];
+            var spec = Definition.TargetRequests[slot].Spec;
+            var chooser = new TargetChooser(Self, Card, SourceIsSpell: true);
+            var pool = Pools?.For(spec, Ctx, chooser) ?? TargetEvaluator.Pool(spec, Ctx, chooser);
+            var admitted = new List<object>();
+            foreach (var candidate in pool)
+                if (TargetEvaluator.Admits(spec, candidate, chooser)) admitted.Add(candidate);
+            return admitted;
+        }
+
+        private bool IsMine(object candidate) =>
+            candidate is ICard theirs && ReferenceEquals(theirs.Controller ?? theirs.Owner, Self);
+
+        // An opposing ability, an opposing spell with no target (a sweeper), or one that targets it.
+        private bool Threatened(object candidate)
+        {
+            foreach (var waiting in Ctx.Stack.GetAll())
+            {
+                if (ReferenceEquals(waiting.Controller, Self)) continue;
+                if (waiting is not Majik.Core.Spells.Spell spell || spell.ChosenTargets.Count == 0
+                    || spell.ChosenTargets.IndexOf(candidate) >= 0) return true;
+            }
+            return false;
+        }
+
+        // Blocking or blocked, before the damage: something may deal lethal damage to it.
+        private bool InCombat(object candidate) =>
+            candidate is Creature creature
+            && Ctx.Combat is { BlockersDeclared: true, CombatDamageDealt: false } combat
+            && InABlock(combat, creature);
+
+        private static bool InABlock(CombatState combat, Creature creature)
+        {
+            foreach (var block in combat.Blocks)
+                if (block.Blocker == creature.Ref || block.Attacker == creature.Ref) return true;
+            return false;
         }
 
         private static bool Independent(EffectDef effect) => effect is

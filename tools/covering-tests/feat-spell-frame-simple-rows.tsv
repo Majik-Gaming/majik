@@ -59,3 +59,4 @@ Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Api.Tes
 Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
 Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
 Majik.Bot/Search/EmptySpellRule.cs	Majik.Bot.Tests	class	Heuristic.SpellWithNoOneToHelpTests	-	A defined bounce still saves the bot own creature
+Majik.Bot/Search/XCastRule.cs	Majik.Bot.Tests	class	Heuristic.SpellWithNoOneToHelpTests	-	An X draw is no more than the library holds

@@ -67,6 +67,9 @@ internal static class XCastRule
         bool Allowed(int x) => CostReduction.IsXAllowed(card, self, x, alternative);
         if (XDoesNothing(ctx, self, card)) return 0;
         var largest = LargestAffordableX(ctx, self, card, alternative);
+        // CR 121.4, 704.5b — drawing more than the library holds loses the game.
+        if (ctx.SpellDefinitions?.Invoke(card, self) is { Effect: { } drawing } && drawing.DrawsAnnouncedX())
+            largest = Math.Min(largest, self.Zones.Library.GetCards().Count());
         // CR 702.44a. Paying more colorless mana cannot add a sunburst counter.
         if (largest > 0 && card is Permanent permanent && Majik.Core.Combat.CombatAbilities.HasKeyword(permanent, "Sunburst")
             && Allowed(0))

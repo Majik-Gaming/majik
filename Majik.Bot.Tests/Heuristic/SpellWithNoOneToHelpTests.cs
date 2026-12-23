@@ -134,6 +134,92 @@ public sealed class SpellWithNoOneToHelpTests
         creature.Zone.Should().Be(ZoneType.Hand);
     }
 
+    /// <summary>With only the bot's own permanents to take and nothing to save them from, a bounce, a tap, a shield for
+    /// the other side's creature or a fog outside an attack waits.</summary>
+    [Theory]
+    [InlineData("Unsummon", "Island", "Hill Giant", false)]
+    [InlineData("Repulse", "Island", "Hill Giant", false)]
+    [InlineData("Boomerang", "Island", null, false)]
+    [InlineData("Rescue", "Island", "Hill Giant", false)]
+    [InlineData("Downpour", "Island", "Hill Giant", false)]
+    [InlineData("Death Ward", "Plains", null, true)]
+    [InlineData("Wrap in Vigor", "Forest", "Hill Giant", false)]
+    [InlineData("Fog", "Forest", "Hill Giant", true)]
+    public async Task ASpellWaitsForItsMoment(string name, string land, string? own, bool opposing)
+    {
+        using var game = Table(land);
+        if (own is not null) game.Place(game.Alice, own);
+        if (opposing) game.Place(game.Bob, "Grizzly Bears");
+        var spell = InHand(game, name);
+
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+
+        spell.Zone.Should().Be(ZoneType.Hand);
+    }
+
+    [Fact]
+    public async Task ATapTakesTheOpposingCreature()
+    {
+        using var game = Table("Island");
+        var theirs = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        var spell = InHand(game, "Downpour");
+        var tapped = false;
+        game.Services.EventBus.Subscribe<StackObjectResolvedEvent>(_ => tapped |= theirs.IsTapped);
+
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        tapped.Should().BeTrue();
+    }
+
+    [Theory]
+    [InlineData("Death Ward", "Plains")]
+    [InlineData("Wrap in Vigor", "Forest")]
+    public async Task AShieldSavesTheBotsCreature(string name, string land)
+    {
+        using var game = Table(land);
+        var creature = game.Place(game.Alice, "Grizzly Bears");
+        var spell = InHand(game, name);
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Swamp");
+        var removal = game.Place(game.Bob, "Murder", ZoneType.Hand);
+
+        (await game.CastAsync(game.Bob, removal, creature)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    [Fact]
+    public async Task AFogStopsAnOpposingAttack()
+    {
+        using var game = Table("Forest");
+        var attacker = (Creature)game.Place(game.Bob, "Hill Giant");
+        var spell = InHand(game, "Fog");
+        game.Script(game.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, game.Alice)]));
+
+        await game.PlayOnAsync(game.Bob, turn: 2, lastTurn: 2);
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.LifeTotal.Should().Be(20);
+    }
+
+    /// <summary>X cards drawn are never more than the library holds (CR 704.5b).</summary>
+    [Theory]
+    [InlineData("Braingeyser")]
+    [InlineData("Stroke of Genius")]
+    public async Task AnXDrawDoesNotDeckTheBot(string name)
+    {
+        using var game = Table("Island");
+        for (var i = 0; i < 16; i++) game.Place(game.Alice, "Island");
+        var spell = InHand(game, name);
+
+        await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
+
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+        game.Alice.HasLost.Should().BeFalse();
+    }
+
     [Theory]
     [InlineData(false)]
     [InlineData(true)]

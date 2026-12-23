@@ -18,6 +18,8 @@ public abstract partial record EffectDef
 
         internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
 
+        public override bool DrawsAnnouncedX() => ReadsAnnouncedX;
+
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who && Count.SourceIn(writer) is { } count
                 ? $"new EffectDef.PlayersDraw({who}, {count})" : null;

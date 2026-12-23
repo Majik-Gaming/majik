@@ -14,6 +14,10 @@ public abstract partial record EffectDef
     {
         internal override BotIntent Intent => BotIntent.Protection | BotIntent.CombatTrick;
 
+        // With a subtype excepted it may be cast in the caster's own attack.
+        public override CastMoment? DescribeCastMoment() =>
+            ExceptSubtype is null ? new(CastNeed.OpposingAttack, null) : null;
+
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             ExceptSubtype is { } subtype
                 ? writer.Using("Majik.Core.Cards.Types", $"new EffectDef.PreventCombatDamageThisTurn(CardSubtype.{subtype})")
