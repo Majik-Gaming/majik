@@ -23,7 +23,26 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(ConditionalSelfStaticFamily.FamilyName)]
 public sealed class ConditionalSelfStaticLinesInAGameTests
 {
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Play(name, Variant.Plain));
+    public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
+    {
+        await Play(name, Variant.Plain);
+        // An ability the line quotes does what it says while the condition holds, and is not there without it.
+        foreach (var quote in lines.Select(line => ConditionalSelfStaticFamily.Parse(line.Parameters)!.Quote).OfType<string>())
+            await (name switch
+            {
+                "Tyrant's Familiar" => TheFamiliarsAbility(),
+                "Goddric, Cloaked Reveler" => new GoddricInAGameTests().TheAbilityPumpsEveryDragonYouControlAsItResolves(2),
+                _ => throw new NotSupportedException($"{name}: no game plays the ability its line quotes: {quote}"),
+            });
+
+        static async Task TheFamiliarsAbility()
+        {
+            var games = new DefendingPlayerDamageInAGameTests();
+            await games.WithTheCommanderItIsSevenSevenAndDealsSevenToTheDefendersCreature();
+            await games.ItAttacksTheTurnItEntersAndHasTheAbilityOnlyWithTheCommander(commanded: false);
+            await games.EachTriggerOffersItsOwnDefendingPlayersCreaturesAtFourSeats();
+        }
+    });
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 

@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -25,6 +26,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("destroy-target")]
 public sealed class DestroyTargetLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new DestroyTargetLinesInAGameTests().EveryDestroyTargetLine_DestroysAPermanentOfAPrintedKind_AndTargetsNoOther(name), containedFaults: true);
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
     };

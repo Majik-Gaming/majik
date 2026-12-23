@@ -44,20 +44,15 @@ public static class SpeedRules
             && card.HasEffectiveKeyword(Start);
     }
 
-    internal static Effects.ConditionalSelfGrant Grant(IAbility ability, string? printed = null)
-    {
-        var child = GrantedText(printed) ?? (ability switch
-        {
-            ActivatedAbility activation => activation.Label,
-            KeywordAbility keyword => keyword.Description,
-            Definitions.GraveyardCastPermissionDef.GraveyardCastPermission => Definitions.GraveyardCastPermissionDef.Wording,
-            _ => null,
-        });
-        return new(ability, HasMaxSpeed, MaxSpeed, printed ?? (child is null ? MaxSpeed : MaxSpeedPrefix + child), child);
-    }
+    /// <summary>CR 702.178: "Max speed" as a condition on abilities.</summary>
+    internal static Effects.AbilityCondition Condition { get; } = new(
+        HasMaxSpeed, Effects.GrantMutation.All, MaxSpeed, MaxSpeed, MaxSpeedPrefix, Effects.Layer.Abilities,
+        static frame => new Definitions.MaxSpeedDef(frame));
 
-    internal static string? GrantedText(string? printed) =>
-        printed?.StartsWith(MaxSpeedPrefix, StringComparison.Ordinal) == true ? printed[MaxSpeedPrefix.Length..] : null;
+    internal static Effects.ConditionalSelfGrant Grant(IAbility ability, string? printed = null) =>
+        Condition.Grant(ability, printed);
+
+    internal static string? GrantedText(string? printed) => Condition.GrantedText(printed);
 
     internal static bool IsMaxSpeedGrant(Effects.ConditionalSelfGrant grant) => grant.UsesCondition(HasMaxSpeed);
 

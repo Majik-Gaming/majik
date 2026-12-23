@@ -197,6 +197,10 @@ public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output
 
         (await SpellCostReductionGames.TryCast(game, you, paid)).Should().BeTrue($"{name} reduces {paid.Spell}");
         (await SpellCostReductionGames.TryCast(game, you, short1)).Should().BeFalse($"{name} takes off exactly {frame.Generic}");
+        // Each half of the filter, and the spells that miss it by one part, on the real card.
+        if (variant == Variant.Plain)
+            foreach (var probe in probes.Skip(2))
+                (await SpellCostReductionGames.TryCast(game, you, probe)).Should().Be(probe.ExpectCast, $"{name}: {probe.Label}");
         foreach (var other in game.Players.Where(player => !ReferenceEquals(player, you)))
             (await SpellCostReductionGames.TryCast(game, other, paid)).Should().BeFalse($"{other.Name} is not served by {name}");
     }

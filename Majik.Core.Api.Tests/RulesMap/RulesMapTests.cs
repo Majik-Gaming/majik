@@ -108,6 +108,7 @@ public sealed class RulesMapTests
         RulesMap.PlaysAGame("Majik.Core.Tests/X.cs", "[Fact] void A() { new TestGame(); }").Should().BeTrue();
         RulesMap.PlaysAGame("Majik.Core.Tests/X.cs", "[Fact] void A() { }").Should().BeFalse();
         RulesMap.PlaysAGame("Majik.Core.Api.Tests/X.cs", "[Theory] void A() { }").Should().BeTrue();
+        RulesMap.PlaysAGame("Majik.Core.Api.Tests/X.cs", "[SlicedTheory] void A() { }").Should().BeTrue();
         RulesMap.PlaysAGame("Majik.Core.Api.Tests/X.cs", "static class Helper { }").Should().BeFalse();
     }
 

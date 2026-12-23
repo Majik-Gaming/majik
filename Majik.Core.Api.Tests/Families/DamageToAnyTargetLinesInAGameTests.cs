@@ -249,7 +249,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
     }
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => new DamageToAnyTargetLinesInAGameTests().EveryDamageToAnyTargetLine_DealsItsDamageToThePlayerCreatureOrPlaneswalkerTargeted(name),
-        _ => true, containedFaults: true);
+        containedFaults: true);
 
     [Theory]
     [MemberData(nameof(Cards))]

@@ -598,6 +598,21 @@ public sealed class BoastAndSpeedInAGameTests
     }
 
     [Fact]
+    public void Rule707_2_ACopyHasTheStaticAbilityUnderMaxSpeed()
+    {
+        using var game = new TestGame();
+        var source = (Permanent)game.Place(game.Alice, DefinitionBuild.Build(CardDefinition.Creature("Speed static", "{2}", 1, 2)
+            .WithAbility(new MaxSpeedDef(new LevelBandActivation(new PtEffects.Band(0, int.MaxValue, 3, 3), default))).Build(), game.Alice));
+        var copy = game.Place(game.Bob, new Creature("Copier", "", 5, 5));
+        CopyEffects.RegisterCopy(game.Services.Effects, copy, source);
+
+        copy.GetEffectivePower().Should().Be(1);
+        SpeedRules.Change(game.Bob, 4);
+        copy.GetEffectivePower().Should().Be(3);
+        source.GetEffectivePower().Should().Be(1, "each reads its own controller's speed");
+    }
+
+    [Fact]
     public void RemovingOneKeywordChangesBothViewsOfTheSelfGrant()
     {
         using var game = new TestGame();

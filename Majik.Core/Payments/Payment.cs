@@ -265,8 +265,8 @@ public static class Payment
 
         void RememberObjects(object part, int index)
         {
-            if (part is IObjectSelectionCost selected && !selected.PaidObjects.IsDefaultOrEmpty)
-                paid.Add(new(index, selected.Selection.Action, selected.PaidObjects));
+            if (part is IRecordsPaidObjects recorded && !recorded.PaidObjects.IsDefaultOrEmpty)
+                paid.Add(new(index, recorded.PaidAction, recorded.PaidObjects));
         }
     }
 

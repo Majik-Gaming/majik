@@ -27,7 +27,8 @@ public sealed class ControlledSubtypePresenceReductionInAGameTests
     private const string Lore = "Draconic Lore";
     private const string Epiphany = "Arcane Epiphany";
     private const string Dragon = "Shivan Dragon";
-    private const string Wizard = "Prodigal Sorcerer";
+    // No other creature type a wrong subtype would find on it but Faerie.
+    private const string Wizard = "Spellstutter Sprite";
     private const string Lightning = "Wizard's Lightning";
     private const string Toss = "Truck Toss";
     private const string Vehicle = "Smuggler's Copter";
