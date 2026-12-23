@@ -672,7 +672,7 @@ classify_run() {
         tests=$(sed -nE 's/^.*Z +Failed ([A-Za-z_][A-Za-z0-9_.+]*)(\(.*\))? \[[^]]*\]$/\1/p' "$log")
         # Tests can fail before a later guard project or cleanup hits the limit.
         if [[ $readable == 1 && -z $tests ]] &&
-            ! grep -qE 'Failed: *[1-9][0-9]*|\[FAIL\]|Test Run Aborted' "$log" &&
+            ! grep -qE 'Failed: *[1-9][0-9]*|\[FAIL\]|Test Run Aborted|Z +(FAIL[: ]|not ok [0-9]|✖ )|Z FAILED \(|Z ci-job-summary: (UNFINISHED-RUN|never finished:)' "$log" &&
             { [[ $limit == 1 ]] ||
               { [[ $conclusion == failure && $name == 'bot-server-gate (guards-'* ]] &&
                 timed_out_job "$job" '^guards-[[:alnum:]-]+ exceeded the build and test deadline'; }; }; then
