@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mage Tower Referee	hash	7020326b9dbdcf2b	
+Mage Tower Referee	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 2/1
+Mage Tower Referee	1	family:triggered(watched-event;Whenever you cast a multicolored spell^ put a +1/+1 counter on ~.)	Whenever you cast a multicolored spell, put a +1/+1 counter on this creature.

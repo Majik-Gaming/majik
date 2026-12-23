@@ -1,0 +1,6 @@
+card	line	proved by	text
+Storm Skreelix	hash	93558c12d268128f	
+Storm Skreelix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Drake Horror 2/4
+Storm Skreelix	1	family:combat-keyword(flying)	Flying
+Storm Skreelix	2	family:spell-cost-reduction(1;instant and sorcery)	Instant and sorcery spells you cast cost {1} less to cast.
+Storm Skreelix	3	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ gets +2/+0 until end of turn.)	Whenever you cast an instant or sorcery spell, this creature gets +2/+0 until end of turn.

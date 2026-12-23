@@ -119,7 +119,7 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters|attacks|dies"
         + @"|deals combat damage to (?:a player|an opponent))"
         + @"|Whenever you expend \d+"
-        + @"|Whenever you cast (?:an artifact|a creature|an enchantment) spell"
+        + @"|Whenever you cast [^.]+? spell"
         + @"|Whenever (?:an opponent|a player) casts a spell"
         + @"|Whenever (?:~ or )?(?:an?|another) [^,]+? (?:dies|is put into a graveyard from the battlefield|leaves the battlefield)"
         + @"|Whenever one or more [^,]+? (?:die|are put into a graveyard from the battlefield|leave the battlefield)"
@@ -496,8 +496,8 @@ internal static partial class TriggeredLineGames
                 await Expend(game, you, foe, words, bearer, board, int.Parse(threshold.Groups[1].Value,
                     System.Globalization.CultureInfo.InvariantCulture), sourceLeaves);
                 return;
-            case "Whenever you cast an artifact spell" or "Whenever you cast a creature spell" or "Whenever you cast an enchantment spell":
-                await CastDraw(game, you, words, bearer, board, sourceLeaves);
+            case var cast when cast.StartsWith("Whenever you cast ", StringComparison.Ordinal):
+                await OwnCast(game, you, words, bearer, board, sourceLeaves);
                 return;
             default:
                 var step = words.Trigger switch
@@ -516,22 +516,17 @@ internal static partial class TriggeredLineGames
     [GeneratedRegex(@"^Whenever you expend (\d+)$")]
     private static partial Regex ExpendWords();
 
-    private static async Task CastDraw(TestGame game, Player you, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
+    private static async Task OwnCast(TestGame game, Player you, TriggeredWords words, Permanent source, Board board, bool sourceLeaves)
     {
-        var (name, mana) = words.Trigger switch
-        {
-            "Whenever you cast an artifact spell" => ("Sol Ring", "1"),
-            "Whenever you cast a creature spell" => ("Grizzly Bears", "1G"),
-            "Whenever you cast an enchantment spell" => ("Rest in Peace", "1W"),
-            _ => throw new NotSupportedException(words.Trigger),
-        };
+        // CR 601.2i: one spell of the kind the words name, from the fixtures of the product's cast games.
+        var (spell, _) = CastSpells.Of(words.Trigger);
         const StepStateType step = StepStateType.PreCombatMain;
         game.SetTurn(you, step);
-        var card = game.Place(you, name, ZoneType.Hand);
-        game.AddMana(you, mana);
+        var card = CastSpells.Hold(game, you, spell!);
+        if (words.Optional) game.Script(you).QueueYesNo(true);
         var libraryTop = you.Zones.Library.GetCards().Take(words.Draws).ToArray();
         var draws = game.Record<CardDrawnEvent>();
-        (await game.CastAsync(you, card)).Should().BeTrue($"{name} is cast (CR 601.2i)");
+        await CastSpells.Cast(game, you, card);
         if (sourceLeaves) Leave(game, source);
 
         Moment? before = null;

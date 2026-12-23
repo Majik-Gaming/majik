@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gravelgill Duo	hash	3108d0eb9485d018	
+Gravelgill Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U/B} Creature — Merfolk Rogue Warrior 2/1
+Gravelgill Duo	1	family:triggered(watched-event;Whenever you cast a blue spell^ ~ gets +1/+1 until end of turn.)	Whenever you cast a blue spell, this creature gets +1/+1 until end of turn.
+Gravelgill Duo	2	family:triggered(watched-event;Whenever you cast a black spell^ ~ gains fear until end of turn.)	Whenever you cast a black spell, this creature gains fear until end of turn.

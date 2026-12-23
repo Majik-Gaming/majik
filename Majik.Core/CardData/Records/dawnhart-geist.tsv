@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dawnhart Geist	hash	75c11a9c051fe6e4	
+Dawnhart Geist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Spirit Warlock 1/3
+Dawnhart Geist	1	family:triggered(watched-event;Whenever you cast an enchantment spell^ you gain 2 life.)	Whenever you cast an enchantment spell, you gain 2 life.

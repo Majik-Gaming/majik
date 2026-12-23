@@ -134,7 +134,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return !cast.IsInstantOrSorcery && (IsSpellCastPower(frame)
                 || IsCreatureCastPump(frame)
                 || IsMandatoryPlayerCastCounter(frame)
-                || cast.Who == TriggerPlayer.You
+                || cast.Who == TriggerPlayer.You && cast.IsOlderDrawFilter
                     && frame is { Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: 1 } }, Targets.Count: 0, Word: null });
 
         if (frame.When is TriggerDef.BecomesTarget)

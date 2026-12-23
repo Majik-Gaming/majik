@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fire Urchin	hash	9819f3a4e9582801	
+Fire Urchin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Elemental 1/3
+Fire Urchin	1	family:combat-keyword(trample)	Trample
+Fire Urchin	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ gets +1/+0 until end of turn.)	Whenever you cast an instant or sorcery spell, this creature gets +1/+0 until end of turn.
