@@ -17,6 +17,10 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
     internal bool UsesCondition(Func<Permanent, bool> expected) => condition == expected;
     internal int? CopiedFlipFace { get; set; }
     internal Layers.Timestamp GainedAt { get; set; }
+    internal GrantMutation Reads { get; init; } = GrantMutation.All;
+
+    /// <summary>The layer the granting effect starts in (<see cref="AbilityCondition.StartsAt"/>).</summary>
+    internal Layer StartsAt { get; init; } = Layer.Abilities;
 
     private static IAbility MarkChild(IAbility child)
     {
@@ -39,8 +43,8 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
 
     internal DefinedStaticEffect EffectOn(Permanent source)
     {
-        var grant = new AbilityGrant(GrantedAbility.Of(Ability, "a conditional ability")) { While = condition };
-        var effect = AbilityEffects.HasWhile(source, ObjectFilter.Any, grant, this);
+        var grant = new AbilityGrant(GrantedAbility.Of(Ability, "a conditional ability")) { While = condition, WhileReads = Reads };
+        var effect = AbilityEffects.HasWhile(source, ObjectFilter.Any, grant, this, StartsAt);
         effect.GainedAt = GainedAt;
         return effect;
     }

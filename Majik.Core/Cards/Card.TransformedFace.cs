@@ -128,8 +128,9 @@ public partial class Card
 
     internal bool HasAttachedAbility(IAbility ability)
     {
-        // No grant supplies a printed static ability's marker, so asking for one needs no grant's condition read again:
-        // every layer pass asks it of every static ability on the battlefield.
+        // A static ability's marker under a condition (max speed, a station symbol) is given and taken as the condition
+        // changes, so asking for one reads no condition again: every layer pass asks it of every static ability on the
+        // battlefield.
         if (ability is not FrameBuildContext.StaticAbility && this is Permanent { ActiveEffects: { } effects } permanent)
             effects.SyncSelfAbilityGrants(permanent);
         return _abilities.Contains(ability) && IsOnUpFace(ability);
@@ -270,7 +271,8 @@ public partial class Card
             && this is Permanent { ActiveEffects: { } effects } permanent
             && Effects.CopyGifts.Latest(effects, permanent)?.Copy is { } copy)
         {
-            if (!copy.Abilities.Contains(ability)) return false;
+            // A marker a condition on the object grants it (max speed, a station symbol) is supplied with that grant.
+            if (!copy.Abilities.Contains(SelfGrantOf(ability) ?? ability)) return false;
         }
         else if (requireCopiablePresence && !_abilities.Contains(ability)) return false;
         // A delayed or separately registered trigger is not part of the card's rules text (CR 603.7).

@@ -93,6 +93,7 @@ internal static class LegacyBoard
     private static readonly ZoneType[] Zones =
         Enum.GetValues<ZoneType>().Where(z => z is not (ZoneType.None or ZoneType.Sideboard)).ToArray();
     private static readonly ZoneType[] BattlefieldOnly = [ZoneType.Battlefield];
+    private static readonly LayerPart StartsInTypeLayer = new LayerPart.Type(TypeChange.Add());
 
     /// <summary>Reads <paramref name="game"/> as it is now. Call inside the game's scope.</summary>
     public static LegacyCapture Capture(LiveGame game) => Capture(game, null);
@@ -418,7 +419,7 @@ internal static class LegacyBoard
                 }
                 if (effect.StaticAbilityOf is { } holder && byRef.TryGetValue(holder.Ref, out var holding))
                 {
-                    AddStatic(holding, (StaticAbilityEffect)effect, data.Def);
+                    AddStatic(holding, (StaticAbilityEffect)effect, AsGivenFromTheTypeLayer(effect, holder, data.Def));
                     continue;
                 }
                 // CR 611.2c: bound to one object, its set is locked to it.
@@ -486,6 +487,17 @@ internal static class LegacyBoard
                     if (part.Sublayer <= through)
                         (uncertain ??= []).Add(new(shape.Affects, source, you, locked, part.Sublayer,
                             part.Changes, part.Reads, Opaque: true, AbilityEdit: (part as LayerPart.Abilities)?.Change));
+        }
+        // CR 613.6: what a creature symbol gives (CR 721.2) belongs to an effect that started in layer 4, so "loses all
+        // abilities" takes it only when it is later (CR 613.7). The part that changes no type is that start. A static
+        // ability is given in layer 6 like any other: it is an ability of the object from then on.
+        static ContinuousEffectDef AsGivenFromTheTypeLayer(ContinuousEffect effect, Permanent bearer, ContinuousEffectDef def)
+        {
+            if (effect is DefinedStaticEffect { SelfGrant: { } own })
+                return own.StartsAt == Layer.Type ? new(def.Affects, [StartsInTypeLayer, .. def.Parts], def.Duration) : def;
+            return effect.RequiredAbility is { Ability: var marker } && bearer.SelfGrantOf(marker) is { StartsAt: Layer.Type }
+                ? new(Selector.Source, [StartsInTypeLayer, new LayerPart.Abilities(AbilityChange.Add(new AbilityDef.Static(def)))], def.Duration)
+                : def;
         }
         void AddCreated(ActiveEffect definition, ContinuousEffect effect)
         {
