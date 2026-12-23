@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Gardener	hash	622ce508947c034b	
+Goblin Gardener	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin 2/1
+Goblin Gardener	1	family:triggered(watched-event;When ~ dies^ destroy target land.)	When this creature dies, destroy target land.

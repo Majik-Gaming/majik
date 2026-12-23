@@ -21,7 +21,6 @@ public class OracleTriggeredAbilityBinderTests
     [Theory]
     [InlineData("Adventurer's Airship")]
     [InlineData("Colossal Plow")]
-    [InlineData("Debris Beetle")]
     [InlineData("Hoard Hauler")]
     [InlineData("Luxurious Locomotive")]
     public void VehicleSelfReferenceDoesNotInstallPartOfATrigger(string name)

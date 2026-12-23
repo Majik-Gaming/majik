@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fire Snake	hash	7dc25800aa1847f3	
+Fire Snake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Snake 3/1
+Fire Snake	1	family:triggered(watched-event;When ~ dies^ destroy target land.)	When this creature dies, destroy target land.

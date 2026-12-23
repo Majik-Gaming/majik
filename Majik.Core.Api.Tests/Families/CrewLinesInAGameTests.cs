@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
@@ -39,6 +40,9 @@ namespace Majik.Core.Api.Tests.Families;
 [CatalogOwner(typeof(CrewFamily))]
 public sealed class CrewLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new CrewLinesInAGameTests().EveryCrewLine_IsPaidByExactlyItsPower_AndAnimatesUntilEndOfTurn(name));
+
     /// <summary>Cards whose line does not hold yet in these games, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)

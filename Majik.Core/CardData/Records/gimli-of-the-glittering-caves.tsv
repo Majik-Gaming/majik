@@ -1,0 +1,6 @@
+card	line	proved by	text
+Gimli of the Glittering Caves	hash	112ad6b6f68ed248	
+Gimli of the Glittering Caves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Dwarf Warrior 1/1
+Gimli of the Glittering Caves	1	family:combat-keyword(double strike)	Double strike
+Gimli of the Glittering Caves	2	family:triggered(watched-event;Whenever another legendary creature you control enters^ put a +1/+1 counter on ~.)	Whenever another legendary creature you control enters, put a +1/+1 counter on Gimli.
+Gimli of the Glittering Caves	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ create a Treasure token.)	Whenever Gimli deals combat damage to a player, create a Treasure token.

@@ -53,6 +53,18 @@ internal static class OtherLines
                     ? false : null;
     }
 
+    /// <summary>A creature in a combat game may attack, deal damage, die or reach a step of its controller's turn: what
+    /// its own ability does then is that line's game (CR 603.2). A keyword's trigger is not silenced.</summary>
+    public static void SilenceOwnEvents(TestGame game) =>
+        game.Services.Triggers.AddAbilitySuppression(typeof(OtherLines), ability => ability is TriggeredAbility
+        {
+            KeywordName: null,
+            Program: TriggerProgram.FrameProgram
+            {
+                Frame.When: TriggerDef.DiesSelf or TriggerDef.AttacksSelf or TriggerDef.CombatDamageSelf or TriggerDef.YourStep,
+            },
+        });
+
     public static void Answer(TestGame game, CardEntity row) => Answer(game, row, game.Alice, game.Bob);
 
     /// <summary>Queues <paramref name="you"/>'s answers for the prompts of <paramref name="row"/>'s

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vicious Conquistador	hash	c43ef0604b0d8d84	
+Vicious Conquistador	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Soldier 1/2
+Vicious Conquistador	1	family:triggered(watched-event;Whenever ~ attacks^ each opponent loses 1 life.)	Whenever this creature attacks, each opponent loses 1 life.

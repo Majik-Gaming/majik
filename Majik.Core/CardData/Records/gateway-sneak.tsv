@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gateway Sneak	hash	105835431af0dbe8	
+Gateway Sneak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Vedalken Rogue 1/3
+Gateway Sneak	1	family:triggered(object-enters-yours;Whenever a Gate you control enters^ ~ can't be blocked this turn.)	Whenever a Gate you control enters, this creature can't be blocked this turn.
+Gateway Sneak	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

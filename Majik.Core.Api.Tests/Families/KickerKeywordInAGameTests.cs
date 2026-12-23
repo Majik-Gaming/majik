@@ -1,0 +1,61 @@
+using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
+using Majik.Core.CardText.Families;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Players.Agents;
+using Majik.Core.Services;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+using SpellOnStack = Majik.Core.Spells.Spell;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>CR 702.33a: "Kicker {cost}" offers the cast a second way, which costs the kicker more and marks the spell
+/// kicked. Verix Bladewing's two lines are played by <see cref="VerixBladewingInAGameTests"/>.</summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+[PlaysFamily(KickerKeywordFamily.FamilyName)]
+public sealed class KickerKeywordInAGameTests
+{
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
+
+    public static IPlaysLine LineGame { get; } = new CardLineGame(async (card, lines) =>
+    {
+        foreach (var line in lines)
+            foreach (var seats in new[] { 2, 4 })
+                await CastBothWays(card, line.Parameters, seats);
+    });
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public Task TheKickerIsAnExtraCostOfTheCast(int seats) => CastBothWays("Verix Bladewing", "{3}", seats);
+
+    private static async Task CastBothWays(string name, string kickerText, int seats)
+    {
+        using var floor = TestGame.AtLeastSeats(seats);
+        foreach (var kicked in new[] { false, true })
+        {
+            using var game = new TestGame();
+            var card = (Card)game.Place(game.Alice, name, ZoneType.Hand);
+            var kicker = Assert.IsType<KickerAdditionalCost>(PrintedCastCosts.Kicker(card));
+            kicker.KickerCost.ToBraceString().Should().Be(kickerText, name);
+            KickerAbilityDetector.HasKickerAbility(card).Should().BeTrue(name);
+            game.AddMana(game.Alice, card.ManaCost);
+            if (kicked)
+            {
+                Assert.False(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AdditionalCosts: [kicker])),
+                    $"{name}: the printed cost does not pay the kicker");
+                game.AddMana(game.Alice, kickerText);
+            }
+
+            IAdditionalCost[] costs = kicked ? [kicker] : [];
+            Assert.True(await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AdditionalCosts: costs)));
+            game.Alice.ManaPool.IsEmpty.Should().BeTrue(name);
+            Assert.IsType<SpellOnStack>(game.Services.Stack.Top).WasKicked.Should().Be(kicked, name);
+        }
+    }
+}

@@ -28,6 +28,7 @@ public class ThreeSeatAttackRestrictionTests
     [ThreeSeatProof("Serpent of the Endless Sea", 2, Defending)]
     [ThreeSeatProof("Slipstream Eel", 1, Defending)]
     [ThreeSeatProof("Steam Frigate", 1, Defending)]
+    [ThreeSeatProof("Vodalian Serpent", 2, Defending)]
     [ThreeSeatProof("Wu Warship", 1, Defending)]
     [ThreeSeatProof("Zhou Yu, Chief Commander", 1, Defending)]
     public void AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly()
@@ -35,7 +36,7 @@ public class ThreeSeatAttackRestrictionTests
         foreach (var card in new[]
         {
             "Armored Galleon", "Deep-Sea Serpent", "Ethereal Whiskergill", "Hammerhead Shark", "Red Cliffs Armada",
-            "Sea Monster", "Slipstream Eel", "Steam Frigate", "Wu Warship", "Zhou Yu, Chief Commander",
+            "Sea Monster", "Slipstream Eel", "Steam Frigate", "Vodalian Serpent", "Wu Warship", "Zhou Yu, Chief Commander",
         })
             OnlyTheThirdSeat(card, "Island");
     }

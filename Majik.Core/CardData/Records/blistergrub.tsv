@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blistergrub	hash	4e435cc502753fc3	
+Blistergrub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Horror 2/2
+Blistergrub	1	family:landwalk(swampwalk)	Swampwalk
+Blistergrub	2	family:triggered(watched-event;When ~ dies^ each opponent loses 2 life.)	When this creature dies, each opponent loses 2 life.

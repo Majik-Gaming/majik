@@ -1,0 +1,5 @@
+card	line	proved by	text
+Necrogen Scudder	hash	a85df7aadf75823f	
+Necrogen Scudder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Horror 3/3
+Necrogen Scudder	1	family:combat-keyword(flying)	Flying
+Necrogen Scudder	2	family:triggered(watched-event;When ~ enters^ you lose 3 life.)	When this creature enters, you lose 3 life.

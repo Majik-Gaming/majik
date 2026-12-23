@@ -1,0 +1,5 @@
+card	line	proved by	text
+Benthic Djinn	hash	e105779534ce1b44	
+Benthic Djinn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Creature — Djinn 5/3
+Benthic Djinn	1	family:landwalk(islandwalk)	Islandwalk
+Benthic Djinn	2	family:triggered(watched-event;At the beginning of your upkeep^ you lose 2 life.)	At the beginning of your upkeep, you lose 2 life.

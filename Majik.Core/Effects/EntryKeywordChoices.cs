@@ -39,7 +39,7 @@ internal sealed class EntryKeywordChoices<T>(string keyword, Func<Permanent, str
         if (sameLayers && ReferenceEquals(_move, move) && _historyCount == history.Count) return Current;
 
         if (sameLayers && (!_readsCounters || ReferenceEquals(_move, move))
-            && _move?.RiotHasteOnEntry == move.RiotHasteOnEntry
+            && _move?.KeywordsOnEntry == move.KeywordsOnEntry
             && _historyCount + 1 == history.Count && Current is { } previous && Equals(previous.Tag, history[^1]))
         {
             _index++;

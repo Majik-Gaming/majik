@@ -1,0 +1,4 @@
+card	line	proved by	text
+Monk Realist	hash	6e5293ae86cfd4a6	
+Monk Realist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Monk Cleric 1/1
+Monk Realist	1	family:triggered(watched-event;When ~ enters^ destroy target enchantment.)	When this creature enters, destroy target enchantment.

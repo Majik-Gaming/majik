@@ -1,0 +1,5 @@
+card	line	proved by	text
+Geordi La Forge, Innovator	hash	f1bef451230ffb7f	
+Geordi La Forge, Innovator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Legendary Creature — Human Artificer 2/3
+Geordi La Forge, Innovator	1	family:conditional-combat-restriction(unblockable-if;you control a Spacecraft)	Geordi La Forge can't be blocked if you control a Spacecraft.
+Geordi La Forge, Innovator	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever Geordi La Forge deals combat damage to a player, draw a card.

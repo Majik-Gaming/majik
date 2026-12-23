@@ -1,0 +1,4 @@
+card	line	proved by	text
+Conclave Naturalists	hash	ca5cab3997c4b8f7	
+Conclave Naturalists	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Dryad 4/4
+Conclave Naturalists	1	family:triggered(watched-event;When ~ enters^ you may destroy target artifact or enchantment.)	When this creature enters, you may destroy target artifact or enchantment.

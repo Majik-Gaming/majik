@@ -1,0 +1,5 @@
+card	line	proved by	text
+Acid Web Spider	hash	689ddc2ebcf72e0c	
+Acid Web Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Spider 3/5
+Acid Web Spider	1	family:combat-keyword(reach)	Reach
+Acid Web Spider	2	family:triggered(watched-event;When ~ enters^ you may destroy target Equipment.)	When this creature enters, you may destroy target Equipment.

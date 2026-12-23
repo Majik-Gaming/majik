@@ -1,0 +1,6 @@
+card	line	proved by	text
+Shalai's Acolyte	hash	fbda3506c4fd32d2	
+Shalai's Acolyte	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Angel 3/4
+Shalai's Acolyte	1	family:kicker-keyword({1}{G})	Kicker {1}{G}
+Shalai's Acolyte	2	family:combat-keyword(flying)	Flying
+Shalai's Acolyte	3	family:kicked-entry-counters(2)	If this creature was kicked, it enters with two +1/+1 counters on it.

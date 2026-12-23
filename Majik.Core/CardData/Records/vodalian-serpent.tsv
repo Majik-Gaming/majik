@@ -1,0 +1,6 @@
+card	line	proved by	text
+Vodalian Serpent	hash	e84fc7b49c05f276	
+Vodalian Serpent	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Serpent 2/2
+Vodalian Serpent	1	family:kicker-keyword({2})	Kicker {2}
+Vodalian Serpent	2	family:conditional-combat-restriction(attack-unless;defending player controls an Island)	This creature can't attack unless defending player controls an Island.
+Vodalian Serpent	3	family:kicked-entry-counters(4)	If this creature was kicked, it enters with four +1/+1 counters on it.

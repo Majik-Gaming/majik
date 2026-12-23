@@ -16,9 +16,8 @@ public sealed partial class TriggerProductClosedTableTests
 {
     // Each pair is read by the grammar, and no game of the older rule played it: a type alone is not a proof.
     [Theory]
-    [InlineData("When this creature dies, draw two cards.")]
     [InlineData("When this creature dies, this creature gains flying until end of turn.")]
-    [InlineData("When this creature enters, you gain 3 life.")]
+    [InlineData("When this creature dies, put a +1/+1 counter on this creature.")]
     [InlineData("Whenever this creature enters or attacks, draw two cards.")]
     [InlineData("Whenever this creature enters or attacks, you gain 2 life.")]
     [InlineData("At the beginning of your upkeep, this creature can't block this turn.")]
