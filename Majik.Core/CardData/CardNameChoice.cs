@@ -173,6 +173,7 @@ public static class CardNameChoice
         ArgumentNullException.ThrowIfNull(ctx);
         ArgumentNullException.ThrowIfNull(chooser);
         if (ctx.DecisionsOf(chooser) is not { } decisions) return null;
+        var suggested = SuggestNames(ctx.Game, chooser, nonlandOnly);
         var name = await decisions.Ask(
             new Majik.Core.Decisions.ChooseName(
                 chooser,
@@ -183,15 +184,59 @@ public static class CardNameChoice
                     View = ctx.Game,
                     SourceName = sourceCardName,
                 },
-                SuggestNames(ctx.Game, chooser, nonlandOnly),
+                suggested,
                 nonlandOnly)
             {
+                BotDefault = WorthNaming(suggested).Count > 0 ? string.Empty : UnseenName(ctx.Game, chooser, nonlandOnly),
                 // CR 614.12 - an entry always has a name to fall back on, also while nothing
                 // has been seen yet.
                 Default = ctx.EntryTarget is null ? string.Empty : SearchNames(null, nonlandOnly, limit: 1)[0],
             },
             ctx.Ct).ConfigureAwait(false);
         return Nameable(name, nonlandOnly);
+    }
+
+    // ── What a bot names (CR 201.4) ──────────────────────────────────────
+
+    /// <summary>The seen names a bot may name to some effect: not a basic land's, whose only
+    /// ability is a mana ability.</summary>
+    public static IReadOnlyList<string> WorthNaming(IReadOnlyList<string>? seen) =>
+        seen?.Where(name => !_basicLands.Value.Contains(name)).ToList() ?? (IReadOnlyList<string>)Array.Empty<string>();
+
+    private static readonly Lazy<IReadOnlySet<string>> _basicLands = new(() =>
+        EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .SelectMany(e => e.Print.Faces)
+            .Where(face => face.Printed.Supertypes.Contains(Majik.Core.Cards.Types.CardSupertype.Basic)
+                && face.Printed.Types.Contains(Majik.Core.Cards.Types.CardType.Land))
+            .Select(face => face.Printed.Name)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase));
+
+    /// <summary>Widely played nonland cards, the guess of a bot that has seen nothing.</summary>
+    private static readonly string[] _commonlyPlayed = ["Aether Vial", "Walking Ballista", "Lightning Bolt", "Sol Ring"];
+
+    /// <summary>
+    /// CR 201.4 — what a bot names when it has seen nothing worth naming, from what every player at
+    /// the table may know: an opponent's commander waiting in the command zone (CR 903.6), else a
+    /// widely played card that is not one of the chooser's own, which naming would shut off. No
+    /// opponent's hand or library is read.
+    /// </summary>
+    private static string UnseenName(GameContext? game, Player chooser, bool nonlandOnly)
+    {
+        var commander = game?.AllPlayers
+            .Where(p => !ReferenceEquals(p, chooser))
+            .SelectMany(p => p.Zones.Command.GetCards())
+            .OfType<Card>()
+            .SelectMany(card => Majik.Core.Cards.CardNames.Of(card))
+            .FirstOrDefault(n => IsNameable(n, nonlandOnly));
+        if (commander is not null) return commander;
+
+        var zones = chooser.Zones;
+        var own = new[] { zones.Library, zones.Hand, zones.Battlefield, zones.Graveyard, zones.Exile, zones.Command }
+            .SelectMany(zone => zone.GetCards())
+            .SelectMany(card => Majik.Core.Cards.CardNames.Of(card))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        return _commonlyPlayed.FirstOrDefault(n => !own.Contains(n) && IsNameable(n, nonlandOnly))
+            ?? SearchNames(null, nonlandOnly, limit: 1)[0];
     }
 
     /// <summary>The name chosen for <paramref name="card"/> as it entered, or null
@@ -224,33 +269,6 @@ public static class CardNameChoice
         if (string.IsNullOrEmpty(card.ManaCost)) return 0;
         try { return Majik.Core.ValueObjects.ManaCost.Parse(card.ManaCost).TotalValue; }
         catch { return 0; }
-    }
-
-    /// <summary>
-    /// CR 601.2c / CR 614.12 — ask <paramref name="chooser"/> to name
-    /// a card: a <see cref="Decisions.ChooseName"/> with the ranked suggestion
-    /// pool (<see cref="SuggestNames"/>). Returns the chosen name,
-    /// or <see cref="string.Empty"/> when nobody is seated (the shape-only
-    /// path — the static stays inert, exactly the pre-surface posture). Land
-    /// names are excluded from the suggestion pool when
-    /// <paramref name="nonlandOnly"/> is set (Meddling Mage).
-    /// </summary>
-    public static async Task<string> ChooseAsync(
-        GameContext? game,
-        Player chooser,
-        string constraintLabel,
-        bool nonlandOnly = false,
-        CancellationToken ct = default)
-    {
-        if (chooser is null) return string.Empty;
-        var decisions = Decisions.PlayerDecisions.Of(chooser);
-        if (!decisions.IsSeated(chooser)) return string.Empty;
-
-        return await decisions.Ask(new Decisions.ChooseName(
-            chooser,
-            new Decisions.DecisionContext(Decisions.DecisionReason.CardName, constraintLabel) { View = game },
-            SuggestNames(game, chooser, nonlandOnly),
-            nonlandOnly), ct).ConfigureAwait(false);
     }
 }
 

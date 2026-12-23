@@ -296,6 +296,10 @@ public sealed record ChooseName(Player For, DecisionContext Context, IReadOnlyLi
     /// <summary>The name the asking code takes when nothing is suggested.</summary>
     public string Default { get; init; } = string.Empty;
 
+    /// <summary>What a bot names when <see cref="Suggested"/> has nothing worth naming
+    /// (<c>CardNameChoice</c>). No answer is judged by it and no person is shown it.</summary>
+    public string BotDefault { get; init; } = string.Empty;
+
     public override DecisionCheck Check(string answer)
     {
         if (string.IsNullOrWhiteSpace(answer))
