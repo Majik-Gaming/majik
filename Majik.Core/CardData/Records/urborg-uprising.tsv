@@ -2,4 +2,4 @@ card	line	proved by	text
 Urborg Uprising	hash	912f6c9f35016dc9	
 Urborg Uprising	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Sorcery
 Urborg Uprising	1	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.
-Urborg Uprising	2	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Draw a card.
+Urborg Uprising	2	family:draw-cards(1)	Draw a card.

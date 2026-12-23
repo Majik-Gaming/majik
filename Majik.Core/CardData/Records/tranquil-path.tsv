@@ -2,4 +2,4 @@ card	line	proved by	text
 Tranquil Path	hash	1be2a6e0efbedbf6	
 Tranquil Path	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
 Tranquil Path	1	family:group-removal(destroy;all enchantments)	Destroy all enchantments.
-Tranquil Path	2	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Draw a card.
+Tranquil Path	2	family:draw-cards(1)	Draw a card.

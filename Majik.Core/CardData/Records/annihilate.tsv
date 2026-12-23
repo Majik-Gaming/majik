@@ -2,4 +2,4 @@ card	line	proved by	text
 Annihilate	hash	5c7f2df7fbb3033c	
 Annihilate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Instant
 Annihilate	1	family:targeted-removal-spell(destroy;target nonblack creature;no-regeneration)	Destroy target nonblack creature. It can't be regenerated.
-Annihilate	2	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Draw a card.
+Annihilate	2	family:draw-cards(1)	Draw a card.

@@ -1,5 +1,5 @@
 card	line	proved by	text
 Aura Blast	hash	3edc9d535be1bc33	
 Aura Blast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
-Aura Blast	1	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Destroy target enchantment.
-Aura Blast	2	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Draw a card.
+Aura Blast	1	family:destroy-target(enchantment)	Destroy target enchantment.
+Aura Blast	2	family:draw-cards(1)	Draw a card.

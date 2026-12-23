@@ -37,9 +37,9 @@ public sealed class DrawCardsLinesInAGameTests(ITestOutputHelper output)
 
     /// <summary>Whether these games play this paragraph: every other paragraph of the card is one they drive. A paragraph
     /// beside an unread or an undriven one is not claimed, for the card could not be cast and resolved as printed.
-    /// A card whose paragraphs make one spell is played whole by <see cref="SpellParagraphsInAGameTests"/>, not here.</summary>
+    /// A card whose paragraphs make one spell is played whole, by <see cref="SpellParagraphsInAGameTests"/>'s game.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) =>
-        !SpellParagraphsInAGameTests.Composes(card.Name) &&
+        SpellParagraphsInAGameTests.Composes(card.Name) ||
         PrintedLines.Of(card).Where(l => l.Number > 0 && l.Number != line.Number).All(other => DrawSpellGame.Drives(card, other));
 
     public static TheoryData<string> Cards() => Family.Cards();
