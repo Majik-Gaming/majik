@@ -159,6 +159,46 @@ public sealed class WatchedEntryCornersInAGameTests(ITestOutputHelper output)
         Waiting(game).Should().Be(firings);
     }
 
+    // CR 603.10: an entry does not look back, so a source that leaves in the same move sees nothing enter.
+    [Fact]
+    public void ASourceLeavingAsAnotherEntersDoesNotSeeIt()
+    {
+        using var game = Seats();
+        var champion = Put(game, game.Alice, Champion);
+        var zombie = InHand(game, game.Alice, Zombie);
+        using (game.Game.EnterScope())
+            game.Services.Zones.MoveCardsTo([new ZoneMove(champion, ZoneType.Graveyard, game.Alice),
+                new ZoneMove(zombie, ZoneType.Battlefield, game.Alice)]);
+        Waiting(game).Should().Be(0);
+    }
+
+    // CR 603.6b, 707.2: a Clone is the Zombie it copies as it enters, and then watches for itself.
+    [Fact]
+    public async Task ACloneEntersAsTheZombieItCopies()
+    {
+        using var game = Seats();
+        var champion = Put(game, game.Alice, Champion);
+        game.Script(game.Alice).QueueFromPile(champion);
+        game.Script(game.Alice).QueueYesNo(true);
+        var clone = (Permanent)await game.EnterAsync(game.Alice, "Clone");
+        await game.ResolveAsync();
+        (Counters(champion), Counters(clone)).Should().Be((1, 0));
+        Enter(game, game.Alice, Zombie);
+        await game.ResolveAsync();
+        (Counters(champion), Counters(clone)).Should().Be((2, 1));
+    }
+
+    // CR 603.6d: the counters a creature enters with are part of the power it enters with.
+    [Fact]
+    public async Task CountersItEntersWithAreInItsPower()
+    {
+        using var game = Seats();
+        var wrangler = Put(game, game.Alice, "Kronch Wrangler"); // power 4 or greater
+        await game.EnterAsync(game.Alice, "Triskelion"); // 1/1 with three +1/+1 counters
+        await game.ResolveAsync();
+        Counters(wrangler).Should().Be(1);
+    }
+
     // CR 708.2a: face down it is a creature with no subtype.
     [Fact]
     public void AFaceDownEntryIsACreatureAndNoZombie()
