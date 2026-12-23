@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bartolomé del Presidio	hash	3152eba5459047b1	
+Bartolomé del Presidio	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Legendary Creature — Vampire Knight 2/1
+Bartolomé del Presidio	1	family:put-counters-activation(Sacrifice another creature or artifact;1;this)	Sacrifice another creature or artifact: Put a +1/+1 counter on Bartolomé del Presidio.

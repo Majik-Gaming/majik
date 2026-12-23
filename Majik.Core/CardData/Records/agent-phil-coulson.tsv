@@ -1,0 +1,5 @@
+card	line	proved by	text
+Agent Phil Coulson	hash	fe8f62c471bec727	
+Agent Phil Coulson	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Spy Hero 2/2
+Agent Phil Coulson	1	family:combat-keyword(vigilance)	Vigilance
+Agent Phil Coulson	2	family:put-counters-activation({T};1;each other Hero you control)	{T}: Put a +1/+1 counter on each other Hero you control.

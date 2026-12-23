@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duskfang Mentor	hash	2fed05f7a6d71054	
+Duskfang Mentor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Cleric 1/3
+Duskfang Mentor	1	family:put-counters-on-target(enters-filtered;lifelink;1;target non-Human creature you control)	When this creature enters, put a lifelink counter on target non-Human creature you control.
+Duskfang Mentor	2	family:put-counters-activation({1}{B}%2C {T};1;each creature you control with lifelink)	{1}{B}, {T}: Put a +1/+1 counter on each creature you control with lifelink.

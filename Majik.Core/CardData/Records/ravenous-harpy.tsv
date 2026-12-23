@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ravenous Harpy	hash	8fc295525cdd09c5	
+Ravenous Harpy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Harpy 1/2
+Ravenous Harpy	1	family:combat-keyword(flying)	Flying
+Ravenous Harpy	2	family:put-counters-activation({1}%2C Sacrifice another creature;1;this)	{1}, Sacrifice another creature: Put a +1/+1 counter on this creature.

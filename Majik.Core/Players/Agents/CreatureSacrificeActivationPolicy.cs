@@ -55,14 +55,16 @@ public static class CreatureSacrificeActivationPolicy
         new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The cost of <paramref name="ability"/> that sacrifices a
-    /// creature <paramref name="self"/> chooses, or null. For a fixed number of cards or life it is any permanent the
-    /// player chooses: a land, an artifact or a planeswalker is weighed by the same measure as a creature.</summary>
+    /// creature <paramref name="self"/> chooses, or null. For a fixed number of cards or life and for +1/+1 counters it is
+    /// any permanent the player chooses: a creature beside an artifact that also pays ("another creature or artifact"), a
+    /// planeswalker or a land is weighed by the same measure.</summary>
     public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self) =>
         ability.Costs.OfType<ISacrificeChoiceCost>()
             .FirstOrDefault(c => c.EligiblePermanents(self) is { Count: > 0 } eligible
                 // With fewer than the cost asks for, nothing can be given up.
                 && eligible.Count >= c.SacrificeCount
-                && (FixedGain(ability) is not null || eligible.All(p => p.IsEffectivelyCreature())));
+                && (FixedGain(ability) is not null || CounterPlacement(ability) is not null
+                    || eligible.All(p => p.IsEffectivelyCreature())));
 
     /// <summary>The cards and life of an ability whose definition is one fixed draw or life gain, or null.</summary>
     private static (int Cards, int Life)? FixedGain(IActivatedAbility ability) =>
@@ -70,6 +72,11 @@ public static class CreatureSacrificeActivationPolicy
         : frame.Effect is EffectDef.Draw { Count: QuantityDef.Fixed cards } ? (cards.Value, 0)
         : frame.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed life } ? (0, life.Value)
         : null;
+
+    /// <summary>The +1/+1 counters the ability's definition puts, or null.</summary>
+    private static EffectDef.PutCounters? CounterPlacement(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PutCounters put } }
+            && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
     /// <summary>The creature the bot would sacrifice: the one its sacrifice
     /// choice puts first.</summary>
@@ -136,6 +143,10 @@ public static class CreatureSacrificeActivationPolicy
             // A draw from an empty library loses the game (CR 704.5b).
             return gain.Cards > self.Zones.Library.Count ? int.MinValue : PointsPerCard * gain.Cards + gain.Life;
 
+        if (CounterPlacement(ability) is { } put
+            && Recipients(put.Who, ability.Source, self, fodder) is { } recipients)
+            return CounterBonus * put.Count * recipients;
+
         var opposing = players.Where(p => !ReferenceEquals(p, self))
             .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             // CR 613.1d: what is a creature now (an animated land too), at its current toughness.
@@ -172,6 +183,17 @@ public static class CreatureSacrificeActivationPolicy
             if (!read) return null;
         }
         return total;
+    }
+
+    /// <summary>How many of <paramref name="self"/>'s permanents would get the counters once
+    /// <paramref name="fodder"/> is gone; null for a recipient the policy does not read.</summary>
+    private static int? Recipients(Affected who, object? source, Player self, Permanent fodder)
+    {
+        var left = self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => !ReferenceEquals(p, fodder));
+        if (who is Affected.ThisObject) return ReferenceEquals(source, fodder) ? 0 : 1;
+        if (who is Affected.Each each) return left.Count(p => each.Includes(p, self));
+        if (who is Affected.Target) return left.Any(p => p.IsEffectivelyCreature()) ? 1 : 0;
+        return null;
     }
 
     private static int Count(string word) => word.ToLowerInvariant() switch

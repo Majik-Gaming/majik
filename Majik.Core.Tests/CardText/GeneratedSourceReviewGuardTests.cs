@@ -139,6 +139,9 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("an artifact")]
     [InlineData("an artifact or land")]
+    [InlineData("an artifact or creature")]
+    [InlineData("another creature")]
+    [InlineData("another creature or planeswalker")]
     [InlineData("another creature or token")]
     [InlineData("a creature with defender")]
     public void TheNounOfASacrificeCostIsBuilderData(string noun) =>

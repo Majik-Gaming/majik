@@ -1,0 +1,4 @@
+card	line	proved by	text
+Intrepid Tenderfoot	hash	49855cb6458d024d	
+Intrepid Tenderfoot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Insect Citizen 2/2
+Intrepid Tenderfoot	1	family:put-counters-activation({3};1;this;Activate only as a sorcery.)	{3}: Put a +1/+1 counter on this creature. Activate only as a sorcery.

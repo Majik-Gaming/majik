@@ -1,0 +1,4 @@
+card	line	proved by	text
+Energizer	hash	f97cac461b791ea2	
+Energizer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Juggernaut 2/2
+Energizer	1	family:put-counters-activation({2}%2C {T};1;this)	{2}, {T}: Put a +1/+1 counter on this creature.

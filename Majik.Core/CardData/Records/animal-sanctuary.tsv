@@ -1,0 +1,5 @@
+card	line	proved by	text
+Animal Sanctuary	hash	98b16a33664766dc	
+Animal Sanctuary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Animal Sanctuary	1	family:tap-for-mana(C)	{T}: Add {C}.
+Animal Sanctuary	2	family:put-counters-activation({2}%2C {T};1;target Bird%2C Cat%2C Dog%2C Goat%2C Ox%2C or Snake)	{2}, {T}: Put a +1/+1 counter on target Bird, Cat, Dog, Goat, Ox, or Snake.

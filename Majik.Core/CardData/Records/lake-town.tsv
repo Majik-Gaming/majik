@@ -1,0 +1,6 @@
+card	line	proved by	text
+Lake-town	hash	6a850128bca65856	
+Lake-town	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Lake-town	1	family:enters-tapped(this)	This land enters tapped.
+Lake-town	2	family:tap-for-mana(W or U)	{T}: Add {W} or {U}.
+Lake-town	3	family:put-counters-activation({2}{W}{U}%2C {T}%2C Sacrifice this land;2;target Human you control;Activate only as a sorcery.)	{2}{W}{U}, {T}, Sacrifice this land: Put two +1/+1 counters on target Human you control. Activate only as a sorcery.

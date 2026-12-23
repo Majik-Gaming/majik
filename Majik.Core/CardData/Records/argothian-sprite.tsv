@@ -1,0 +1,5 @@
+card	line	proved by	text
+Argothian Sprite	hash	99f430e6d3bc6488	
+Argothian Sprite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Faerie 2/2
+Argothian Sprite	1	family:blocking-pair(by;artifact creatures)	This creature can't be blocked by artifact creatures.
+Argothian Sprite	2	family:put-counters-activation({7};2;this)	{7}: Put two +1/+1 counters on this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Verdant Automaton	hash	114d0dd27308ebad	
+Verdant Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 1/2
+Verdant Automaton	1	family:put-counters-activation({3}{G};1;this)	{3}{G}: Put a +1/+1 counter on this creature.
