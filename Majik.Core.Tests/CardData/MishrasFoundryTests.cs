@@ -71,45 +71,13 @@ public class MishrasFoundryTests
     }
 
     [Fact]
-    public void Animate_RegistersLayer4AndLayer7b_WithAssemblyWorkerArtifactCreatureBody()
-    {
-        var effects = new ContinuousEffectsService();
-        var land = MishrasFoundryFactory.Create(_alice, effects);
-        _alice.Zones.Battlefield.AddCard(land);
-        land.SetZone(ZoneType.Battlefield);
-
-        var activated = land.Abilities
-            .Where(a => a.GetType() == typeof(ActivatedAbility))
-            .Cast<ActivatedAbility>()
-            .ToList();
-        var animate = activated[0];
-        animate.Resolve();
-
-        var registered = GetRegisteredEffects(effects).ToList();
-
-        var anim = registered.Animations()
-            .SingleOrDefault(e => ReferenceEquals(e.Target, land));
-        anim.Should().NotBeNull();
-        anim!.Subtypes.Should().BeEquivalentTo(new[] { CardSubtype.AssemblyWorker });
-        anim.ExtraTypes.Should().BeEquivalentTo(new[] { CardType.Artifact });
-        anim.Keywords.Should().BeEmpty();
-        anim.ExpiresAtEndOfTurn.Should().BeTrue();
-
-        var pt = registered.AnimatedBasePts()
-            .SingleOrDefault(e => e.AppliesTo(land));
-        pt.Should().NotBeNull();
-        pt!.NewPower.Should().Be(2);
-        pt.NewToughness.Should().Be(2);
-        pt.ExpiresAtEndOfTurn.Should().BeTrue();
-    }
-
-    [Fact]
     public void Compute_AfterAnimate_AddsArtifactCreatureAssemblyWorker_KeepsLand()
     {
         var effects = new ContinuousEffectsService();
         var land = MishrasFoundryFactory.Create(_alice, effects);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
+        land.ActiveEffects = effects;
 
         land.Abilities
             .Where(a => a.GetType() == typeof(ActivatedAbility))
@@ -124,6 +92,8 @@ public class MishrasFoundryTests
             "still a land — CR 613.1c");
         chars.Subtypes.Should().Contain(CardSubtype.AssemblyWorker);
         chars.Subtypes.Should().NotContain(CardSubtype.Elemental);
+        var body = chars.Should().BeOfType<CreatureCharacteristics>().Subject;
+        (body.Power, body.Toughness).Should().Be((2, 2));
     }
 
     [Fact]

@@ -35,8 +35,10 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
     }
 
     internal static bool IsCandidate(string text, CardType sourceType) => text.StartsWith('{')
-        && text.Contains(sourceType == CardType.Land ? ": " + AnimateArtifactEffectFamily.LandSubject
-            : ": " + AnimateArtifactEffectFamily.Subject, StringComparison.Ordinal);
+        && (sourceType == CardType.Land
+            ? text.Contains(": " + AnimateArtifactEffectFamily.LandSubject, StringComparison.Ordinal)
+                || text.Contains(": " + AnimateArtifactEffectFamily.LandSubjectLast, StringComparison.Ordinal)
+            : text.Contains(": " + AnimateArtifactEffectFamily.Subject, StringComparison.Ordinal));
 
     // The binder has already isolated an unconditional paragraph of the face.
     internal static ActivatedAbilityDef? ReadFrame(CardEntity? card, string line, CardType sourceType)
@@ -78,7 +80,7 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
         && animation.ReplaceCreatureSubtypes == (animation.AddedTypes.Count != 0 && animation.Subtypes.Count != 0)
         && (sourceType == CardType.Land
             ? animation.RetainedType == CardType.Land && animation.AddedTypes is [] or [CardType.Artifact]
-            : animation.RetainedType is null && animation.AddedTypes is [CardType.Artifact]);
+            : animation is { RetainedType: null, AddedTypes: [CardType.Artifact], DurationLast: false, AllCreatureTypes: false });
 
     internal static string Render(ActivatedAbilityDef plain) => Grammar.Engine.Start().Render(NodeKind.Ability, plain);
 
@@ -98,7 +100,9 @@ public abstract class FixedAnimationFamily : WholeLineFamily, IAbilitySourceWrit
             + $"{WriteList(animation.Colors, color => $"ManaColor.{color}")}, {WriteList(animation.Keywords, DefinitionLiterals.Literal)}, "
             + $"{WriteList(animation.AddedTypes, type => $"CardType.{type}")}, "
             + $"ReplaceCreatureSubtypes: {(animation.ReplaceCreatureSubtypes ? "true" : "false")}"
-            + (animation.RetainedType is { } retained ? $", RetainedType: CardType.{retained})" : ")");
+            + (animation.RetainedType is { } retained ? $", RetainedType: CardType.{retained}" : "")
+            + (animation.DurationLast ? ", DurationLast: true" : "")
+            + (animation.AllCreatureTypes ? ", AllCreatureTypes: true" : "") + ")";
         if (rider is not null) effect = $"new EffectDef.Sequence(Seq.Of<EffectDef>({effect}, {rider}))";
         var call = $"Activated(static c => c.Mana({DefinitionLiterals.Literal(mana.Cost)}), static _ => {{ }}, {effect})";
         return AbilitySourceCall.Needing(call, rider is null

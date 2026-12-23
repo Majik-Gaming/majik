@@ -75,6 +75,21 @@ public static class TypeEffects
         // CR 205.1b. "[Subtype] artifact creature" replaces the creature types
         // while retaining its other card types and subtypes.
         var change = TypeChange.Add(types: [CardType.Creature, .. extraTypes ?? []], subtypes: subtypes);
+        return Animated(target, change, keywords, untilEndOfTurn, replaceCreatureSubtypes);
+    }
+
+    // One list of every creature type for all these animations, not a copy at each resolution.
+    private static readonly Lazy<TypeChange> EveryCreatureType = new(() =>
+        TypeChange.Add(types: [CardType.Creature], subtypes: CreatureTypes.AllSubtypes));
+
+    /// <summary>"Becomes a creature with all creature types until end of turn. It's still a land"
+    /// (CR 205.3m, 205.1b): <see cref="Animation"/> with every creature type.</summary>
+    internal static DefinedEffect AnimationOfEveryCreatureType(Permanent target, IReadOnlyList<string>? keywords) =>
+        Animated(target, EveryCreatureType.Value, keywords, untilEndOfTurn: true, replaceCreatureSubtypes: false);
+
+    private static DefinedEffect Animated(Permanent target, TypeChange change, IReadOnlyList<string>? keywords,
+        bool untilEndOfTurn, bool replaceCreatureSubtypes)
+    {
         LayerPart[] parts = keywords is { Count: > 0 }
             ? [new LayerPart.Type(change), new LayerPart.Abilities(AbilityChange.AddKeywords([.. keywords]))]
             : [new LayerPart.Type(change)];

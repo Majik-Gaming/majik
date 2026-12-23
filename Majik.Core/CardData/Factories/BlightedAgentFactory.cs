@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///   as poison counters) is not yet plumbed engine-side; the marker
 ///   surfaces the keyword on the card so a downstream Infect primitive
 ///   picks Blighted Agent up for free. Same posture as
-///   <see cref="InkmothNexusFactory"/>'s Infect marker on the animated
+///   <c>InkmothNexusFactory</c>'s Infect marker on the animated
 ///   land body.
 ///
 /// ## Deferred (v1 gaps)

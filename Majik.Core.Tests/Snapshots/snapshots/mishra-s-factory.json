@@ -22,8 +22,10 @@
       ]
     },
     "activated": {
-      "count": 0,
-      "list": []
+      "count": 1,
+      "list": [
+        "act:AdditionalCost=\u003EBoundEffect"
+      ]
     },
     "triggered": {
       "count": 0,

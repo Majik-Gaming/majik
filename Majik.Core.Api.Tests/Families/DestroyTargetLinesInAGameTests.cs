@@ -58,6 +58,9 @@ public sealed class DestroyTargetLinesInAGameTests
     // The paid sacrifice activation is played on generated cards, including flash and combat keyword siblings.
     public static bool Plays(CardEntity card, PrintedLine line)
     {
+        // A card whose paragraphs make one spell, this destruction first, is played whole (CR 608.2c).
+        if (SpellParagraphsInAGameTests.Composes(card.Name)) return true;
+
         if (!line.Text.StartsWith("Destroy target ", StringComparison.Ordinal))
             return NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null;
 
@@ -86,7 +89,7 @@ public sealed class DestroyTargetLinesInAGameTests
             // An opponent's permanent, and the caster's own ("target", not "you don't control").
             foreach (var own in new[] { false, true })
             {
-                using var game = new TestGame();
+                using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
                 var card = SpellLines.InHandWithItsMana(game, row);
                 var controller = own ? game.Alice : game.Bob;
                 var target = await Arrive(game, controller, Example[type]);
@@ -116,7 +119,7 @@ public sealed class DestroyTargetLinesInAGameTests
             : kinds.Contains("creature") ? "Darksteel Myr" : null;
         if (lasting is not null)
         {
-            using var game = new TestGame();
+            using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
             var card = SpellLines.InHandWithItsMana(game, row);
             var target = (Permanent)game.Place(game.Bob, lasting);
             (await game.CastAsync(game.Alice, card, target)).Should().BeTrue($"{lasting} is a legal target");

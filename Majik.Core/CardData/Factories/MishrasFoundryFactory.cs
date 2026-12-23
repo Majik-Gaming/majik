@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Effects;
@@ -22,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///    {1}, {T}: Target attacking Assembly-Worker gets +2/+2 until end of
 ///    turn."
 ///
-/// Near-identical in shape to <see cref="MishrasFactoryFactory"/> (the
+/// Near-identical in shape to <c>MishrasFactoryFactory</c> (the
 /// suggested analogue): colorless mana ability, a mana-only animate to a
 /// 2/2 Assembly-Worker artifact creature, and a tap-target pump for
 /// Assembly-Workers. The only material differences:
@@ -52,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> (Layer 7c, +2/+2, EOT expiry)
 ///   on its <see cref="Creature.ActiveEffects"/>.
 ///
-/// ## Deferred (v1 gaps — mirrors <see cref="MishrasFactoryFactory"/>)
+/// ## Deferred (v1 gaps — mirrors <c>MishrasFactoryFactory</c>)
 /// - <b>"attacking" target predicate</b>: the pump is restricted to an
 ///   <i>attacking</i> Assembly-Worker. Combat membership is the game's
 ///   (<see cref="Majik.Core.Combat.CombatState"/>), and this factory does
@@ -65,7 +66,7 @@ namespace Majik.Core.CardData.Factories;
 ///   factory does not wire an <see cref="IPlayerAgent"/> prompt. Tests
 ///   call <see cref="ActivatedAbility.SetChosenTargets"/> directly.
 /// - <b>Land-becomes-creature P/T pipeline</b>: see
-///   <see cref="MishrasFactoryFactory"/> notes — Compute(Permanent) on a
+///   <c>MishrasFactoryFactory</c> notes — Compute(Permanent) on a
 ///   Land instance doesn't yet surface the 2/2 base.
 /// </summary>
 [CardName("Mishra's Foundry")]
@@ -76,6 +77,9 @@ public static class MishrasFoundryFactory
     public const int AnimatedToughness = 2;
     public const int PumpPower = 2;
     public const int PumpToughness = 2;
+
+    private const string AnimationLine =
+        "{2}: This land becomes a 2/2 Assembly-Worker artifact creature until end of turn. It's still a land.";
 
     public static Land Create(Player owner) => Create(owner, effects: null);
 
@@ -101,33 +105,8 @@ public static class MishrasFoundryFactory
         // ----------------------------------------------------------------
         land.AddAbility(new ManaAbility(land, owner, ManaCost.Parse("{C}")));
 
-        // ----------------------------------------------------------------
-        // {2}: become a 2/2 Assembly-Worker artifact creature until EOT.
-        // It's still a land.
-        // Layer 4 adds Creature + Artifact types and the AssemblyWorker
-        // subtype (CR 613.1c); Layer 7b records base 2/2 (CR 613.7b).
-        // ----------------------------------------------------------------
-        var animateEffect = Effect.WithContext(
-            $"{CardName}: becomes 2/2 Assembly-Worker artifact creature until EOT (still a land)",
-            rc =>
-            {
-                var effectsInPlay = ResolvingGame.Effects(rc, effects);
-                if (effectsInPlay == null) return; // shape-only path
-
-                effectsInPlay.Register(TypeEffects.Animation(
-                    abilitySource,
-                    subtypes: new[] { CardSubtype.AssemblyWorker },
-                    extraTypes: new[] { CardType.Artifact }));
-
-                effectsInPlay.Register(PtEffects.AnimatedBasePt(
-                    abilitySource, AnimatedPower, AnimatedToughness));
-            });
-
-        land.AddAbility(new ActivatedAbility(
-            source: land,
-            controller: owner,
-            costs: new ICost[] { new ManaCostCost("{2}") },
-            effects: new IEffect[] { animateEffect }));
+        // {2}: the shared fixed land animation, which also replaces the creature types (CR 205.1b).
+        land.AddAbility(LandAnimationFamily.ReadFrame(null, AnimationLine)!.Bind(land, owner, AnimationLine));
 
         // ----------------------------------------------------------------
         // {1}, {T}: Target attacking Assembly-Worker gets +2/+2 until end

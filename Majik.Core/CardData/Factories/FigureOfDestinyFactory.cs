@@ -31,7 +31,7 @@ namespace Majik.Core.CardData.Factories;
 /// abilities are layered on here — none is expressible in the current JSON
 /// <c>AbilityDefinition</c> schema (no "becomes base P/T", no conditional
 /// "if this creature is a Spirit/Warrior" gate, no keyword grant), the same
-/// posture <see cref="GhituEncampmentFactory"/> takes for its animate ability.
+/// posture <c>GhituEncampmentFactory</c> takes for its animate ability.
 ///
 /// ## Each level (CR 602 — ordinary activated ability, uses the stack)
 /// The three abilities share the manland-style "register continuous effects

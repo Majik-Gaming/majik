@@ -34,7 +34,7 @@ namespace Majik.Core.CardData.Factories;
 ///      keyword grant (CR 613.1f / CR 702.90b).
 ///
 /// Mirrors <see cref="GiantGrowthFactory"/>'s pump-EOT shape, adding the
-/// infect keyword grant in the same vein as <see cref="InkmothNexusFactory"/>
+/// infect keyword grant in the same vein as <c>InkmothNexusFactory</c>
 /// (which adds the "Infect" marker via its animate effect). As documented on
 /// Inkmoth, the engine models Infect's combat-damage replacement
 /// (CR 702.90c-d — damage to creatures becomes -1/-1 counters, to players

@@ -1,7 +1,0 @@
-{
-  "name": "Dread Statuary",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "C" }
-  ]
-}

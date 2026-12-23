@@ -703,6 +703,23 @@ internal static class ConstructedTriggers
         return (definitions, spell);
     }
 
+    /// <summary>The first spell a citation of the line reads it as, with that reading, or null.</summary>
+    internal static (LineReading Reading, SpellDef Spell)? SpellReading(CardEntity row, PrintedLine line, CardRecordLine claim)
+    {
+        foreach (var citation in claim.ProvedBy)
+        {
+            var open = citation.IndexOf('(');
+            if (!citation.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal)
+                || open <= CardRecords.FamilyProofPrefix.Length) continue;
+            foreach (var family in ConstructedLines.CitationReaders[citation[CardRecords.FamilyProofPrefix.Length..open]])
+            {
+                if (family.Uncite(citation, row, line) is not { } reading) continue;
+                if (DefinitionGenerator.DefineReading(row, line, family, reading).Item2 is { } spell) return (reading, spell);
+            }
+        }
+        return null;
+    }
+
     // The event and effect of a line the text binder reads (CR 603.1), from the printed words alone.
     private static (TextWhen When, string Effect)? TextOf(CardEntity row, PrintedLine line)
     {

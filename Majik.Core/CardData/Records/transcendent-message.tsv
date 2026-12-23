@@ -1,0 +1,5 @@
+card	line	proved by	text
+Transcendent Message	hash	b151cc19a236a9b9	
+Transcendent Message	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U}{U}{U} Instant
+Transcendent Message	1	family:convoke(convoke)	Convoke
+Transcendent Message	2	family:spell-instruction(draw;draw X cards)	Draw X cards.

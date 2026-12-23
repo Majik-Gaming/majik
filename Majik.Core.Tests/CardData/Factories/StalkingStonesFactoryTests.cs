@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    a land. (This effect lasts indefinitely.)"
 ///   (Oracle verified against Scryfall 2026-05-29.)
 ///
-/// Same colorless-manland animate shape as <see cref="MishrasFactoryFactory"/>:
+/// Same colorless-manland animate shape as <c>MishrasFactoryFactory</c>:
 /// a {T}: Add {C} mana ability (from the embedded JSON definition) and a {6}:
 /// animate activated ability. Distinct from the Worldwake manland cycle and
 /// from Ghitu Encampment in one crucial way: the animation is <b>indefinite</b>,

@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Xunit;
@@ -36,11 +37,16 @@ public sealed class DrawCardsLinesInAGameTests(ITestOutputHelper output)
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("draw-cards");
 
     /// <summary>Whether these games play this paragraph: every other paragraph of the card is one they drive. A paragraph
-    /// beside an unread or an undriven one is not claimed, for the card could not be cast and resolved as printed.</summary>
+    /// beside an unread or an undriven one is not claimed, for the card could not be cast and resolved as printed.
+    /// A card whose paragraphs make one spell is played whole, by <see cref="SpellParagraphsInAGameTests"/>'s game.</summary>
     public static bool Plays(CardEntity card, PrintedLine line) =>
+        SpellParagraphsInAGameTests.Composes(card.Name) ||
         PrintedLines.Of(card).Where(l => l.Number > 0 && l.Number != line.Number).All(other => DrawSpellGame.Drives(card, other));
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new DrawCardsLinesInAGameTests(new NoOutput())
+        .EveryDrawCardsLine_DrawsExactlyThatManyFromTheTopOfItsControllersLibrary(name));
 
     [Theory]
     [MemberData(nameof(Cards))]

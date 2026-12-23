@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 ///   + poison counters to players) is deferred at the primitive level;
 ///   the marker surfaces the keyword so a downstream Infect primitive
 ///   picks Plague Myr up for free (same posture as
-///   <see cref="InkmothNexusFactory"/> / <see cref="BlightedAgentFactory"/> /
+///   <c>InkmothNexusFactory</c> / <see cref="BlightedAgentFactory"/> /
 ///   <see cref="PhyrexianCrusaderFactory"/>).
 /// - <b>{T}: Add {C}. (CR 605.1)</b>: <see cref="ManaAbility"/>
 ///   generating one colourless ({C} is bucketed as +1 generic in

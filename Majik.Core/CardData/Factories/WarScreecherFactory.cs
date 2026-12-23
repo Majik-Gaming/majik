@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// CR 514.2 end-of-turn expiry) on each affected creature's own
 /// <see cref="Creature.ActiveEffects"/>. Creatures that enter after resolution
 /// do NOT get the buff (one-shot-snapshot posture, same as
-/// <see cref="RestlessPrairieFactory"/>'s anthem trigger).
+/// <c>RestlessPrairieFactory</c>'s anthem trigger).
 ///
 /// ## RE-SOURCE-SAFE (rebindSafe: true) + Agatha's Soul Cauldron
 /// The effect reads its scope off <c>(ctx.Source as Permanent)?.Controller</c>
