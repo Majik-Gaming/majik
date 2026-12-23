@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sky-Blessed Samurai	hash	9ddd2c30cc5b38c9	
+Sky-Blessed Samurai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W} Enchantment Creature — Human Samurai 4/4
+Sky-Blessed Samurai	1	family:self-cost-reduction(affinity;enchantment)	Affinity for enchantments
+Sky-Blessed Samurai	2	family:combat-keyword(flying)	Flying

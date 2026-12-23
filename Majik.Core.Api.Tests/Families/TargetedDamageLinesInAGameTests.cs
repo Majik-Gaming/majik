@@ -43,10 +43,13 @@ public sealed class TargetedDamageLinesInAGameTests
         card.Layout == "normal" && card.Faces.Count == 0
         && (PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number)
             || SiblingCycling(card, line) is not null
-            || SiblingOfDefinedCard(card, line) is { } sibling && GraveyardReturn.Read(card, sibling.RecordText) is not null);
+            || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
+                // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
+                || OwnCost.Read(card, sibling.RecordText) is not null));
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
+    private static readonly SelfCostReductionFamily OwnCost = new();
 
     private static CyclingDef? SiblingCycling(CardEntity card, PrintedLine spellLine) =>
         SiblingOfDefinedCard(card, spellLine) is { } other
@@ -154,6 +157,7 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Gideon's Reproach", 4, "{1}{W}" },
         { "Hamato Ninpō", 4, "{1}{W}" },
         { "Impeccable Timing", 3, "{1}{W}" },
+        { "Lens Flare", 5, "{4}{W}" },
         { "Righteous Blow", 2, "{W}" },
         { "Sandblast", 5, "{2}{W}" },
         { "Slash of Talons", 2, "{W}" },

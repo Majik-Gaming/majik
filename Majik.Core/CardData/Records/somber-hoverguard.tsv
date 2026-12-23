@@ -1,0 +1,5 @@
+card	line	proved by	text
+Somber Hoverguard	hash	906b03df966cdb57	
+Somber Hoverguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U} Creature — Drone 3/2
+Somber Hoverguard	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Somber Hoverguard	2	family:combat-keyword(flying)	Flying

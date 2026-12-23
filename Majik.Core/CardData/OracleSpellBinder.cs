@@ -377,13 +377,15 @@ public static class OracleSpellBinder
     internal static async ValueTask MoveToGraveyardAsync(
         IReadOnlyList<ICard> cards, ZoneMoveReason reason, ResolutionContext ctx)
     {
+        if (reason == ZoneMoveReason.Sacrifice)
+        {
+            // CR 701.21a - "you" sacrifice: the one judge (#353384991).
+            await SacrificeAsync(cards.Select(card => ((Player?)ctx.Controller ?? card.Controller ?? card.Owner, card)).ToArray(), ctx)
+                .ConfigureAwait(false);
+            return;
+        }
         if (GameZones(cards, ctx) is { } zones)
         {
-            if (reason == ZoneMoveReason.Sacrifice)
-            {
-                await zones.SacrificeAsync(cards, ctx).ConfigureAwait(false);
-                return;
-            }
             await zones.MoveCardsToAsync(
                 cards.Where(card => card.Zone == ZoneType.Battlefield && !SurvivesDestruction(card, reason))
                     .Select(card => new Services.ZoneMove(card, ZoneType.Graveyard))
@@ -391,6 +393,17 @@ public static class OracleSpellBinder
             return;
         }
         foreach (var card in cards) MoveToGraveyard(card, reason);
+    }
+
+    /// <summary>CR 701.21a - each card is sacrificed by the player named with it, as one event, if that
+    /// player controls it. Returns whether anything was.</summary>
+    internal static ValueTask<bool> SacrificeAsync(IReadOnlyList<(Player? By, ICard Card)> named, ResolutionContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(named);
+        ArgumentNullException.ThrowIfNull(ctx);
+        // Cards made outside a game are moved by a game of no players, under the same rule.
+        var zones = GameZones(named.Select(n => n.Card).ToArray(), ctx) ?? GameBuilder.BuildDetached().Services.Zones;
+        return zones.SacrificeAsync(named, ctx);
     }
 
     /// <summary>The same for one permanent.</summary>

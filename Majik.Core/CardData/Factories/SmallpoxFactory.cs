@@ -202,6 +202,6 @@ public static class SmallpoxFactory
             agentSelector is null ? null : new Majik.Core.Decisions.AgentDecisions(agentSelector, rc.Decisions)).ConfigureAwait(false);
 
         // CR 701.21a - sacrifice bypasses indestructible and regeneration; everyone's at once.
-        await Fx.SacrificeAsync(chosen.Select(choice => choice.Answer).OfType<ICard>().Where(pick => pick.Zone == ZoneType.Battlefield).ToList(), rc).ConfigureAwait(false);
+        await EachPlayer.SacrificeAsync(rc, chosen).ConfigureAwait(false);
     }
 }

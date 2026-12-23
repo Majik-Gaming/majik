@@ -352,25 +352,8 @@ public static class EmperorOfBonesFactory
                 $"{CardName}: sacrifice {pick.Name} at next end step",
                 async rc =>
                 {
-                    var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                    if (pick.Zone != ZoneType.Battlefield) return;
-                    var bfPlayer = pick.Controller;
-                    if (bfPlayer == null) return;
-                    if (!bfPlayer.Zones.Battlefield.GetCards().Contains(pick)) return;
-
-                    if (zoneServiceInPlay != null)
-                    {
-                        // CR 701.16 — sacrifice routes through ZoneService
-                        // so the finality counter's die-redirect (registered
-                        // on the same bus) rewrites Battlefield → Graveyard
-                        // to Battlefield → Exile.
-                        await zoneServiceInPlay.MoveCardAsync(
-                            pick, ZoneType.Battlefield, ZoneType.Graveyard, rc, bfPlayer).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await Majik.Core.Primitives.Fx.SacrificeAsync(pick, rc).ConfigureAwait(false);
-                    }
+                    // CR 701.21a - "sacrifice it": only while the ability's controller controls it.
+                    await Majik.Core.Primitives.Fx.SacrificeAsync(pick, rc).ConfigureAwait(false);
                 });
 
             var delayed = new DelayedTriggeredAbility(

@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -74,10 +75,10 @@ public static class AllIsDustFactory
         // CR 608.2h — everyone's permanents are determined before any of them
         // leaves: one leaving can change another's colours.
         var sacrifices = ApnapOrdering.Players(players, active)
-            .SelectMany(ColoredPermanents)
-            .ToList<ICard>();
+            .SelectMany(player => ColoredPermanents(player).Select(permanent => new Answered<ICard?>(player, permanent)))
+            .ToList();
 
-        await Fx.SacrificeAsync(sacrifices, rc).ConfigureAwait(false); // one event
+        await EachPlayer.SacrificeAsync(rc, sacrifices).ConfigureAwait(false); // one event
     }
 
     // CR 701.21a — theirs to sacrifice: what they control, whoever owns it.

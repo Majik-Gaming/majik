@@ -185,7 +185,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
     // ---- The judge fails what the pool's abilities must not do. ----
 
     /// <summary>A helper with a name that says nothing of sacrificing.</summary>
-    private static async Task Tidy(Permanent thing, ResolutionContext rc) => await Fx.SacrificeAsync(thing, rc);
+    private static async Task Tidy(Permanent thing, ResolutionContext rc) => await Fx.MoveToGraveyardAsync(thing, rc);
 
     [Theory]
     [InlineData("Mind Stone", "{1}", 1, "an indirect call")]
@@ -206,7 +206,7 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
                 }),
                 "a guard by zone" => new Effect("bad", async rc =>
                 {
-                    if (artifact.Zone == ZoneType.Battlefield) await Fx.SacrificeAsync(artifact, rc);
+                    if (artifact.Zone == ZoneType.Battlefield) await Fx.MoveToGraveyardAsync(artifact, rc);
                     await Fx.DrawCardsAsync(rc.YouOf(artifact.Owner!), cards, rc);
                 }),
                 _ => new Effect("bad", async rc => await Fx.DrawCardsAsync(artifact.Owner!, cards, rc)),
@@ -217,6 +217,24 @@ public sealed partial class ArtifactSacrificeDrawGuardTests(ITestOutputHelper ou
         });
         failure.Should().Contain(how == "the owner draws" ? "paying seat holds" : "returned artifact ended");
         output.WriteLine($"{card} [{how}]: {failure}");
+    }
+
+    /// <summary>CR 400.7, 701.21a - the artifact that came back is a new object: "sacrifice it" leaves it be.</summary>
+    [Fact]
+    public async Task ASecondSacrificeOfTheReturnedArtifact_DoesNothing()
+    {
+        var failure = await JudgeAsync(new Line("Mind Stone", "{1}", 1, ""), (artifact, built) =>
+        {
+            var again = new Effect("again", async rc =>
+            {
+                (await Fx.SacrificeAsync(artifact, rc)).Should().BeFalse();
+                await Fx.DrawCardsAsync(rc.YouOf(artifact.Owner!), 1, rc);
+            });
+            var ability = new ActivatedAbility(source: artifact, controller: artifact.Owner!, costs: built.Costs.ToArray(), effects: new IEffect[] { again });
+            artifact.AddAbility(ability);
+            return ability;
+        });
+        failure.Should().BeNull();
     }
 
     // Answers what it is asked with what is legal; priority is passed.
