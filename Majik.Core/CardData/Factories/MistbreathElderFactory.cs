@@ -112,8 +112,7 @@ public static class MistbreathElderFactory
     public static async ValueTask ResolveUpkeepAsync(Permanent card, ZoneService? zoneService, ResolutionContext ctx)
     {
         if (card.Zone != ZoneType.Battlefield) return;
-        var controller = card.Controller;
-        if (controller == null) return;
+        var controller = ctx.You(card);
 
         // "another creature you control" (CR 109.5 — self-excluded).
         var others = controller.Zones.Battlefield.GetCards()

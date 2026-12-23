@@ -158,6 +158,8 @@ public sealed class YouFromResolution : Rewrite
                     Handle(file, reach.Boundary, read, receiver);
                 }
             }
+            foreach (var reach in roots.Where(r => condition is null || !condition.Span.Contains(r.Node.Span)))
+                OtherReads(file, reach, handled);
         }
 
         // A method's read stands only when every use of the method gives it an ability's source.
@@ -203,6 +205,64 @@ public sealed class YouFromResolution : Rewrite
         reached is LocalFunctionStatementSyntax or MethodDeclarationSyntax
         && condition.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
             .Any(n => file.Model.GetSymbolInfo(n).Symbol is IMethodSymbol { DeclaringSyntaxReferences: [var at] } && at.GetSyntax() == reached);
+
+    /// <summary>
+    /// The source's controller by another spelling: with a cast, <c>!</c> or <c>?.</c>, with no fallback, or of the
+    /// resolution's <c>Source</c>, which is the same permanent. Each reads the wrong player once a stolen source has left.
+    /// </summary>
+    private static void OtherReads(FileContext file, Reach reach, HashSet<TextSpan> handled)
+    {
+        foreach (var name in reach.Node.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>().Where(n => n.Identifier.Text == "Controller"))
+        {
+            var receiver = name.Parent switch
+            {
+                MemberAccessExpressionSyntax member when member.Name == name => member.Expression,
+                MemberBindingExpressionSyntax { Parent: ConditionalAccessExpressionSyntax conditional } => conditional.Expression,
+                _ => null,
+            };
+            if (receiver is null || handled.Any(h => h.Contains(name.Span)) || !IsTheSource(file, receiver, reach.Sources)
+                || IsNotYou(file, name, reach.Node)) continue;
+            handled.Add(name.Span);
+            file.Skipped(name, "the source's controller now, who is not \"you\" once a stolen source has left: read the resolution's");
+        }
+    }
+
+    /// <summary>
+    /// What the read is not "you" for: the fallback behind another player (<c>rc.Controller ?? source.Controller</c>,
+    /// <c>source.Owner ?? source.Controller</c>) or of <c>YouOf</c>; who a keyword is built for; and the function a
+    /// static ability's <c>..Lifecycle</c> asks each time, whose "you" is the present controller (CR 109.5).
+    /// </summary>
+    private static bool IsNotYou(FileContext file, SyntaxNode read, SyntaxNode effects)
+    {
+        foreach (var at in read.AncestorsAndSelf().TakeWhile(a => a != effects))
+        {
+            switch (at.Parent)
+            {
+                case BinaryExpressionSyntax either when either.IsKind(SyntaxKind.CoalesceExpression) && either.Right.Span.Contains(at.Span):
+                case ArgumentSyntax { Parent.Parent: InvocationExpressionSyntax { Expression: MemberAccessExpressionSyntax { Name.Identifier.Text: "YouOf" } } }:
+                case ArgumentSyntax { NameColon.Name.Identifier.Text: "controller", Parent.Parent: BaseObjectCreationExpressionSyntax keyword }
+                    when file.Model.GetTypeInfo(keyword).Type?.Name == "KeywordAbility":
+                case ArgumentSyntax { Expression: AnonymousFunctionExpressionSyntax, Parent.Parent: BaseObjectCreationExpressionSyntax lifecycle }
+                    when file.Model.GetTypeInfo(lifecycle).Type?.Name.EndsWith("Lifecycle", StringComparison.Ordinal) == true:
+                    return true;
+            }
+        }
+        return false;
+    }
+
+    private static bool IsTheSource(FileContext file, ExpressionSyntax receiver, HashSet<ISymbol> sources) => receiver switch
+    {
+        ParenthesizedExpressionSyntax inner => IsTheSource(file, inner.Expression, sources),
+        PostfixUnaryExpressionSyntax bang => IsTheSource(file, bang.Operand, sources),
+        CastExpressionSyntax cast => IsTheSource(file, cast.Expression, sources),
+        BinaryExpressionSyntax binary when binary.IsKind(SyntaxKind.AsExpression) => IsTheSource(file, binary.Left, sources),
+        BinaryExpressionSyntax either when either.IsKind(SyntaxKind.CoalesceExpression) =>
+            IsTheSource(file, either.Left, sources) || IsTheSource(file, either.Right, sources),
+        MemberAccessExpressionSyntax { Name.Identifier.Text: "Source" } of =>
+            Roslyn.IsType(file.Model.GetTypeInfo(of.Expression).Type, "Majik.Core.Abilities", "ResolutionContext"),
+        IdentifierNameSyntax name => file.Model.GetSymbolInfo(name).Symbol is { } symbol && sources.Contains(symbol),
+        _ => false,
+    };
 
     /// <summary>
     /// <c>ability!.Controller</c> in the effects of an activated ability: the ability the closure holds is the one

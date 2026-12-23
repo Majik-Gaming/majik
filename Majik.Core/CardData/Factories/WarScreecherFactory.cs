@@ -86,12 +86,9 @@ public static class WarScreecherFactory
             $"{CardName}: other creatures you control get +{PumpPower}/+{PumpToughness} until end of turn",
             ctx =>
             {
-                // CR 109.5 / 400.7 — "you" = the ability's controller. Read it off
-                // the (possibly rebound) source so a re-homed copy scopes to the
-                // NEW controller's board, never the printed War Screecher's.
-                var you = (ctx.Source as Permanent)?.Controller
-                    ?? ctx.Controller
-                    ?? owner;
+                // CR 109.5 / 400.7 — "you" = the ability's controller. A re-homed
+                // copy resolves with its own.
+                var you = ctx.You(abilitySource);
                 var source = ctx.Source ?? abilitySource;
 
                 // Snapshot the affected creatures (CR 608.2) so same-step zone
