@@ -190,7 +190,7 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
         {
             game.Place(game.Alice, commander, ZoneType.Library);
             using var scope = game.Game.EnterScope();
-            ManifestEffect.Resolve(game.Alice, game.Services.Zones)!.UnderlyingCard.Should().BeSameAs(commander);
+            SeatCardView.RepresentedCard(ManifestEffect.Resolve(game.Alice, game.Services.Zones)!).Should().BeSameAs(commander);
         }
         else
         {

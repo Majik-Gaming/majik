@@ -50,7 +50,7 @@ public sealed partial class ContinuousEffectsService
     internal void UpdateSelfGrant(Permanent source, ConditionalSelfGrant ability, bool removing = false)
     {
         var current = _selfAbilityGrants.GetValueOrDefault(source)?.Find(effect => ReferenceEquals(effect.SelfGrant, ability));
-        if (!removing && ability.WorksFrom(source.Zone))
+        if (!removing && !source.IsFaceDown && ability.WorksFrom(source.Zone))
         {
             if (current is null) Register(ability.EffectOn(source));
         }

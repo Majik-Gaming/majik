@@ -1,48 +1,20 @@
-using Majik.Core.Cards.Types;
 using Majik.Core.Players;
-using Majik.Core.Rules;
-using Majik.Core.Services;
-using Majik.Core.Zones;
 
 namespace Majik.Core.Cards;
 
 /// <summary>
-/// CR 701.31 (Manifest) / CR 701.59 (Manifest dread) / CR 708.2 —
-/// face-down 2/2 creature permanent that wraps an underlying card.
+/// CR 701.40a, 701.58a, 708.2 — a face-down 2/2 creature permanent that stands for a card which is no creature
+/// card. Such a card can't be turned face up (CR 701.40b, 701.40g).
 ///
 /// <para>
-/// When a card is manifested, it goes onto the battlefield face-down. A
-/// face-down permanent is a 2/2 colourless creature with no name, mana
-/// cost, card types other than creature, or abilities (CR 708.2). The
-/// underlying card's printed identity is hidden from the engine while
-/// the wrapper is on the battlefield. Turn face up (CR 708.6) is
-/// modelled as a battlefield <em>swap</em> from this wrapper to the
-/// <see cref="UnderlyingCard"/> — preserves the simple "card identity
-/// is immutable" invariant on <see cref="Card"/> while still surfacing
-/// the underlying creature's printed name / mana cost / abilities once
-/// the player has paid to turn it face-up.
-/// </para>
-///
-/// <para>
-/// <b>Turn face up (CR 116.2b, 701.40b, 708.7).</b> Its controller may turn it
-/// face up any time they have priority, as a special action that does not use the
-/// stack (<see cref="Majik.Core.Game.TurnFaceUp"/>), for the mana cost of the
-/// card, when that is a creature card (<see cref="TurnUpManaCost"/>). A card
-/// that is no creature card has no such action: the permanent stays a face-down
-/// 2/2 creature until an effect turns it face up. The action is no ability of
-/// the permanent, so an effect that removes its abilities does not take it
-/// (CR 708.2a).
+/// A manifested or cloaked <em>creature</em> card is not wrapped: the card itself is the face-down permanent
+/// (<see cref="Permanent.IsFaceDown"/>), so turning it face up leaves it the same object (CR 708.8). This class is
+/// also what an entry is judged as before it happens (CR 614.12), whichever the card is.
 /// </para>
 /// </summary>
 public sealed class ManifestedCreature : Creature
 {
-    /// <summary>
-    /// The card that was manifested. While the wrapper is face-down on
-    /// the battlefield, the engine treats this wrapper as the visible
-    /// permanent and ignores <see cref="UnderlyingCard"/>;
-    /// <see cref="TryTurnFaceUp"/> swaps this wrapper out for the
-    /// underlying card via <see cref="ZoneService"/> on resolution.
-    /// </summary>
+    /// <summary>The card that was manifested.</summary>
     public ICard UnderlyingCard { get; private set; }
 
     // CR 708.2, 708.8 — this permanent is that card, face down: one object,
@@ -113,63 +85,4 @@ public sealed class ManifestedCreature : Creature
 
     /// <inheritdoc cref="Card.CloneForSim"/>
     internal override Card CloneForSim() => new ManifestedCreature(this);
-
-    /// <summary>
-    /// CR 701.40b, 701.58, 701.59, 708.7 — the mana cost its controller may pay to turn it face up as
-    /// a special action: the mana cost of the creature card it represents. Null when that card is no
-    /// creature card, or has no mana cost, whose cost cannot be paid (CR 118.6).
-    /// </summary>
-    internal string? TurnUpManaCost =>
-        IsFaceDown && CurrentTypes.HasType(UnderlyingCard, Types.CardType.Creature)
-        && !string.IsNullOrWhiteSpace(UnderlyingCard.ManaCost)
-            ? UnderlyingCard.ManaCost
-            : null;
-
-    /// <summary>
-    /// CR 708.7, 708.8 — turn this manifested permanent face-up. Legal only
-    /// when the underlying card is a <see cref="Creature"/>
-    /// (CR 701.40b). On success, removes this wrapper from the
-    /// controller's battlefield and places the underlying creature in
-    /// its slot, transferring controller. Returns the underlying
-    /// creature now on the battlefield on success, or null on no-op
-    /// (already face-up / underlying is not a creature). It takes no payment and
-    /// uses no stack: the special action (<see cref="Majik.Core.Game.TurnFaceUp"/>)
-    /// pays first, and an effect that turns it face up (Hauntwoods Shrieker) pays
-    /// nothing. Either way <see cref="PermanentTurnedFaceUp"/> is published.
-    /// </summary>
-    /// <param name="zones">
-    /// Retained for existing callers. Turning face up never moves the permanent.
-    /// </param>
-    public Permanent? TryTurnFaceUp(ZoneService? zones = null) => TryTurnFaceUp(libraryTopSight: default);
-
-    internal Permanent? TryTurnFaceUp(LibraryTopProposalVisibility.Scope libraryTopSight)
-    {
-        if (!IsFaceDown) return null;
-        // CR 701.40b — only a creature card may be turned face up this way.
-        if (UnderlyingCard is not Permanent creatureUnderneath
-            || !CurrentTypes.HasType(creatureUnderneath, Types.CardType.Creature)) return null;
-
-        var controller = Controller ?? Owner;
-        if (controller is null) return null;
-
-        // The id the object was known by while face down (CR 708.2), before the flag goes.
-        var faceDownId = FaceDownId ?? InstanceId;
-
-        // Mark flag off first so any zone-event listeners that consult
-        // IsFaceDown see the face-up state during the swap.
-        ClearFaceDownState();
-
-        // CR 708.8 — not a zone change: the creature takes this face-down
-        // object's place and status; nothing leaves or enters (#3929). With
-        // or without a zone service: no move is made either way.
-        creatureUnderneath.SetOwner(Owner ?? controller);
-        creatureUnderneath.SetController(controller);
-        Services.ZoneService.TurnFaceUpInPlace(this, creatureUnderneath, controller);
-
-        libraryTopSight.Dispose(); // CR 401.5 — the paid special action has finished.
-        // CR 708.8 — it is the same permanent, turned face up: an ability that triggers on that
-        // reads this, whichever way it was turned.
-        creatureUnderneath.AnnounceTurnFaceUp(faceDownId);
-        return creatureUnderneath;
-    }
 }

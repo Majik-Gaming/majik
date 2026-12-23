@@ -235,18 +235,13 @@ public sealed partial class PumpUntilEndOfTurnProofTests
     {
         using var game = Table.New(deck: ScenarioKit.Library);
         var rootwalla = game.Place(game.Alice, Blazing, ZoneType.Hand);
+        game.Script(game.Alice).QueueMode(0); // cast it for its madness cost
         game.Script(game.Alice).QueueFromHand(rootwalla);
         await game.EnterAsync(game.Alice, "Fear of Missing Out");
         await game.ResolveAsync();
-        rootwalla.Zone.Should().Be(ZoneType.Exile);
-        rootwalla.RuntimeExileCastIsMadness.Should().BeTrue();
-        var cost = rootwalla.RuntimeExileCastCost!;
-        cost.ToBraceString().Should().Be("{0}");
-        (await game.ActAsync(game.Alice, new PriorityAction.CastSpell(rootwalla, [],
-            AlternativeCost: new ExileCastAlternativeCost("Madness", cost))))
-            .Should().BeTrue();
-        await game.ResolveAsync();
+
         rootwalla.Zone.Should().Be(ZoneType.Battlefield);
+        rootwalla.WasCastForMadnessCost.Should().BeTrue();
     }
 
     // CR 109.5, 113.7a, 400.7, 611.2c: choose the affected objects once, as the ability resolves.

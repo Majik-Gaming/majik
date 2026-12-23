@@ -167,6 +167,7 @@ internal static class CastCosts
     private static bool IsGiven(IAlternativeCost proposed, CastProposal proposal, GameContext game)
     {
         var (card, caster) = (proposal.Card, proposal.Caster);
+        if (ReferenceEquals(proposed, proposal.PriceFromEffect)) return true;
         if (proposal.LibraryPermissionGrantsPrice ?? IsPermissionPrice(proposed, proposal, game))
         {
             return true;

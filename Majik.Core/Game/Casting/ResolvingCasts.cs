@@ -35,9 +35,11 @@ internal static class ResolvingCasts
         var dry = new OfferDryRun(ctx, layers, caster);
         var ways = new List<CastOption>();
         string? refused = null;
-        var listed = effect.Transformed
-            ? CastOptions.Transformed(card)
-            : CastOptions.WhileResolving(card, caster, ctx, free);
+        var listed = effect.Price is { } price
+            ? [CastOptions.ForPrice(card, price)]
+            : effect.Transformed
+                ? CastOptions.Transformed(card)
+                : CastOptions.WhileResolving(card, caster, ctx, free);
         foreach (var way in listed)
         {
             var why = WhyTooBig(way, caster, effect)

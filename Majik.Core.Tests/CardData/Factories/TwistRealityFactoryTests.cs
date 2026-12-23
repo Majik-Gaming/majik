@@ -150,8 +150,8 @@ public class TwistRealityFactoryTests
             "the second looked-at card goes to the graveyard");
 
         var wrapper = _alice.Zones.Battlefield.GetCards()
-            .OfType<ManifestedCreature>().Single();
+            .OfType<Permanent>().Single(p => p.IsFaceDown);
         wrapper.IsFaceDown.Should().BeTrue("manifested as a face-down 2/2 (CR 708.2)");
-        wrapper.UnderlyingCard.Should().BeSameAs(topCard);
+        SeatCardView.RepresentedCard(wrapper).Should().BeSameAs(topCard);
     }
 }

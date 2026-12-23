@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sabotender	hash	b168059a6262129d	
+Sabotender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Plant 2/1
+Sabotender	1	family:combat-keyword(reach)	Reach
+Sabotender	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ ~ deals 1 damage to each opponent.)	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.

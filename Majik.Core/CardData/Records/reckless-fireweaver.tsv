@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reckless Fireweaver	hash	c32d3d852e1fff5a	
+Reckless Fireweaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Artificer 1/3
+Reckless Fireweaver	1	family:triggered(watched-event;Whenever an artifact you control enters^ ~ deals 1 damage to each opponent.)	Whenever an artifact you control enters, this creature deals 1 damage to each opponent.

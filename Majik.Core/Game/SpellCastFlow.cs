@@ -216,6 +216,7 @@ public sealed class SpellCastFlow
                     WhileResolving = byEffect is not null,
                     RevealedLibraryObject = byEffect?.RevealedLibraryObject,
                     WithoutPayingManaCost = byEffect is { WithoutPayingManaCost: true },
+                    PriceFromEffect = byEffect?.Price,
                     FixedX = preChosenX,
                 },
                 new Casting.CastStageContext(_stack, _zoneService, _eventBus, ctx, agent,

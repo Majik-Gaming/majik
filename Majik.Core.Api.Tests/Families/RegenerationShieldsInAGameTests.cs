@@ -685,7 +685,7 @@ public sealed class RegenerationShieldsInAGameTests
         using var game = Game("Kin-Tree Warden", "Swamp");
         await game.EnterAsync(game.Alice, "Cryptic Coat");
         await game.ResolveAsync();
-        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
         faceDown.Abilities.OfType<ActivatedAbility>()
             .Should().BeEmpty("a face-down permanent has no abilities of its card (CR 708.2)");
 

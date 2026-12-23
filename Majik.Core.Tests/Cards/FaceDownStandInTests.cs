@@ -23,7 +23,7 @@ public class FaceDownStandInTests
 
     /// <summary>The face-down permanent Alice has, made the way
     /// <paramref name="how"/> says from the top of her library.</summary>
-    internal static async Task<ManifestedCreature> FaceDownAsync(TestGame game, string how)
+    internal static async Task<Permanent> FaceDownAsync(TestGame game, string how)
     {
         var alice = game.Alice;
         switch (how)
@@ -46,7 +46,7 @@ public class FaceDownStandInTests
         }
 
         await game.ResolveAsync();
-        return alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        return alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
     }
 
     internal static TestGame WithOnTop(params string[] deck) => new(alice: new(Deck: deck));
@@ -60,7 +60,7 @@ public class FaceDownStandInTests
         await game.ResolveAsync();
     }
 
-    private static async Task TurnFaceUpAsync(TestGame game, ManifestedCreature faceDown)
+    private static async Task TurnFaceUpAsync(TestGame game, Permanent faceDown)
     {
         game.AddMana(game.Alice, "1G");
         // CR 116.2b — a special action: done at once, nothing to resolve.
@@ -94,7 +94,6 @@ public class FaceDownStandInTests
         bears.WasDealtDamageThisTurn.Should().BeTrue("it is the permanent that was dealt damage (CR 708.8)");
         bears.Attachments.Should().BeEquivalentTo(worn.Append(rancor));
         bears.Attachments.Should().OnlyContain(a => ReferenceEquals(a.AttachedTo, bears));
-        faceDown.Attachments.Should().BeEmpty("the object that stood for it holds nothing");
         game.CheckStateBasedActions();
         bears.Attachments.Should().Contain(rancor, "the Aura stays attached");
     }
@@ -258,7 +257,7 @@ public class FaceDownStandInTests
         known.Power.Should().Be(2);
         known.Toughness.Should().Be(2);
         var died = moves.Single(m => m.FromZone == ZoneType.Battlefield && m.ToZone == ZoneType.Graveyard);
-        died.DepartedCard.Name.Should().Be(ManifestedCreature.FaceDownName);
+        known.Names.ToList().Should().BeEmpty("CR 708.2, 603.10a: it died a nameless creature");
         died.LkiHasType(Majik.Core.Cards.Types.CardType.Creature).Should().BeTrue();
         died.ArrivedCard.Name.Should().Be("Hill Giant");
         game.Alice.Zones.Graveyard.GetCards().Should().Contain(c => c.Name == "Hill Giant");

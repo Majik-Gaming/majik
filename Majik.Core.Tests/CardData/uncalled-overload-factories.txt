@@ -125,7 +125,6 @@ CaveOfTheFrostDragonFactory
 CelestialColonnadeFactory
 CenoteScoutFactory
 ChaliceOfTheVoidFactory
-ChampionOfTheParishFactory
 ChandraTorchOfDefianceFactory
 CharmingPrinceFactory
 CheckLandCycleFactory
@@ -645,7 +644,6 @@ SanguineEvangelistFactory
 SanguineSyphonerFactory
 SatyrWayfinderFactory
 SavaiTriomeFactory
-SazhsChocoboFactory
 ScatteredGrovesFactory
 ScouredBarrensFactory
 ScourgeOfTheSkyclavesFactory
@@ -904,7 +902,6 @@ WallOfFrostFactory
 WallOfOmensFactory
 WanderingFumaroleFactory
 WardenOfTheInnerSkyFactory
-WarleadersCallFactory
 WarrenWarleaderFactory
 WeaponsManufacturingFactory
 WeddingAnnouncementFactory

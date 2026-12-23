@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wicked Visitor	hash	2bdd6113e484c17f	
+Wicked Visitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Nightmare 2/2
+Wicked Visitor	1	family:triggered(watched-event;Whenever an enchantment you control is put into a graveyard from the battlefield^ each opponent loses 1 life.)	Whenever an enchantment you control is put into a graveyard from the battlefield, each opponent loses 1 life.

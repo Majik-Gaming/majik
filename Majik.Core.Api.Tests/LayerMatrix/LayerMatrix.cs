@@ -1,3 +1,4 @@
+using Majik.Core.Cards;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Zones;
@@ -111,7 +112,7 @@ internal static class BoardMoves
 
     /// <summary>The face-down permanent on <paramref name="p"/>'s battlefield, or null.</summary>
     public static Permanent? FaceDown(Majik.Core.Players.Player p) =>
-        p.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().SingleOrDefault();
+        p.Zones.Battlefield.GetCards().OfType<Permanent>().SingleOrDefault(p => p.IsFaceDown);
 
     /// <summary>Whether the prompt offers every one of <paramref name="ids"/> as something to choose among.</summary>
     public static bool Offers(PromptDto p, IReadOnlySet<Guid> ids)

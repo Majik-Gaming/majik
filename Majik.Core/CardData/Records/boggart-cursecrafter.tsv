@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boggart Cursecrafter	hash	997d4e2d790cd5a3	
+Boggart Cursecrafter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R} Creature — Goblin Warlock 2/3
+Boggart Cursecrafter	1	family:combat-keyword(deathtouch)	Deathtouch
+Boggart Cursecrafter	2	family:triggered(watched-event;Whenever another Goblin you control dies^ ~ deals 1 damage to each opponent.)	Whenever another Goblin you control dies, this creature deals 1 damage to each opponent.

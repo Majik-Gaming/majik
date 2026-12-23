@@ -353,7 +353,7 @@ public sealed class MonarchReplayTests
                 {
                     nameof(MulliganCommand) => new MulliganCommand(true),
                     nameof(DeclareAttackersCommand) => new DeclareAttackersCommand(
-                        _game.Alice.Zones.Battlefield.GetCards().Where(c => c.Name is "Grizzly Bears" or "Hill Giant" or "Fencing Ace")
+                        _game.Alice.Zones.Battlefield.GetCards().Where(c => ((Card)c).PrintedName is "Grizzly Bears" or "Hill Giant" or "Fencing Ace")
                             .Select(c => new AttackerDeclarationDto(c.InstanceId, _game.Bob.Id)).ToArray()),
                     nameof(DeclareBlockersCommand) => new DeclareBlockersCommand([]),
                     nameof(ChooseTargetsCommand) => new ChooseTargetsCommand([prompt.Candidates!.Single().InstanceId]),

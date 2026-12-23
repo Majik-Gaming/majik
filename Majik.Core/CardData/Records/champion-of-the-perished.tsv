@@ -1,0 +1,4 @@
+card	line	proved by	text
+Champion of the Perished	hash	d46ebfcee10577f2	
+Champion of the Perished	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie 1/1
+Champion of the Perished	1	family:triggered(watched-event;Whenever another Zombie you control enters^ put a +1/+1 counter on ~.)	Whenever another Zombie you control enters, put a +1/+1 counter on this creature.

@@ -317,12 +317,12 @@ public class CommanderGameSetupTests
         game.Script(game.Alice).QueueYesNo(false); // CR 903.9b: into the library it goes
         Move(game, commander, ZoneType.Library, game.Alice);
 
-        ManifestedCreature? faceDown;
+        Permanent? faceDown;
         using (game.Game.EnterScope()) faceDown = ManifestEffect.Resolve(game.Alice, game.Services.Zones);
 
         faceDown.Should().NotBeNull();
         faceDown!.IsFaceDown.Should().BeTrue();
-        faceDown.UnderlyingCard.Should().BeSameAs(commander);
+        SeatCardView.RepresentedCard(faceDown).Should().BeSameAs(commander);
         game.Game.Commanders.IsCommander(faceDown).Should().BeTrue("CR 903.3: face up or face down");
         game.Game.Commanders.IsCommander(commander).Should().BeTrue();
     }

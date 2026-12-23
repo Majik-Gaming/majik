@@ -67,7 +67,7 @@ public static class CommandZoneReturn
     internal static string NameOf(ICard commander)
     {
         for (var depth = 0; depth < 4 && Services.ZoneService.StandsFor(commander) is { } real; depth++) commander = real;
-        return commander.Name;
+        return commander is Card { ShowsFaceDown: true } faceDown ? faceDown.PrintedName : commander.Name;
     }
 
     /// <summary>The owner of the commander <paramref name="card"/> is: the

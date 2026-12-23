@@ -121,6 +121,7 @@ internal sealed class OfferDryRun
                 WhileResolving = byEffect is not null,
                 RevealedLibraryObject = byEffect?.RevealedLibraryObject,
                 WithoutPayingManaCost = byEffect is { WithoutPayingManaCost: true },
+                PriceFromEffect = byEffect?.Price,
             },
             new CastDryContext(_ctx, mana, back is null ? null : face));
     }

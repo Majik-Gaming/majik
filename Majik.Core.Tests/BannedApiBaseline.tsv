@@ -3137,13 +3137,6 @@ new Player	CardData/Factories/SawItComingFactoryTests.cs	2
 new Stack	CardData/Factories/SawItComingFactoryTests.cs	1
 new StackResolver	CardData/Factories/SawItComingFactoryTests.cs	1
 new ZoneService	CardData/Factories/SawItComingFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SazhsChocoboFactoryTests.cs	8
-new ContinuousEffectsService	CardData/Factories/SazhsChocoboFactoryTests.cs	4
-new EventBus	CardData/Factories/SazhsChocoboFactoryTests.cs	1
-new Player	CardData/Factories/SazhsChocoboFactoryTests.cs	2
-new Stack	CardData/Factories/SazhsChocoboFactoryTests.cs	1
-new TriggerManager	CardData/Factories/SazhsChocoboFactoryTests.cs	1
-new ZoneService	CardData/Factories/SazhsChocoboFactoryTests.cs	1
 new Player	CardData/Factories/ScatheZombiesFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ScatteredGrovesFactoryTests.cs	2
 new EventBus	CardData/Factories/ScatteredGrovesFactoryTests.cs	1
@@ -4345,9 +4338,6 @@ new ContinuousEffectsService	CardData/Factories/WarScreecherFactoryTests.cs	1
 new EventBus	CardData/Factories/WarScreecherFactoryTests.cs	1
 new Player	CardData/Factories/WarScreecherFactoryTests.cs	2
 new ZoneService	CardData/Factories/WarScreecherFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WarleadersCallFactoryTests.cs	6
-new ContinuousEffectsService	CardData/Factories/WarleadersCallFactoryTests.cs	3
-new Player	CardData/Factories/WarleadersCallFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/WarlordsFuryFactoryTests.cs	4
 new ContinuousEffectsService	CardData/Factories/WarlordsFuryFactoryTests.cs	2
 new Player	CardData/Factories/WarlordsFuryFactoryTests.cs	2

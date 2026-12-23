@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spitfire Lagac	hash	049228e3036630a1	
+Spitfire Lagac	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Lizard 3/4
+Spitfire Lagac	1	family:triggered(watched-event;Landfall — Whenever a land you control enters^ ~ deals 1 damage to each opponent.)	Landfall — Whenever a land you control enters, this creature deals 1 damage to each opponent.
