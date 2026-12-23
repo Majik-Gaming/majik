@@ -1,0 +1,4 @@
+card	line	proved by	text
+Undead Augur	hash	720ec4e397036a02	
+Undead Augur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Zombie Wizard 2/2
+Undead Augur	1	family:triggered(watched-event;Whenever ~ or another Zombie you control dies^ you draw a card and lose 1 life.)	Whenever this creature or another Zombie you control dies, you draw a card and lose 1 life.

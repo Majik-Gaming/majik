@@ -11,4 +11,5 @@ internal sealed class OpponentDamageRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.DealDamage;
     internal override bool Matches(EffectDef effect) => FixedOpponentDamage.HasShape(effect);
     internal override EffectDef? Read(Phrase phrase, Grammar.Session session) => FixedOpponentDamage.Read(phrase);
+    internal override string? Render(EffectDef effect, IRenderer renderer) => FixedOpponentDamage.Render(effect);
 }
