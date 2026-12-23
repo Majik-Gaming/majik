@@ -10,6 +10,7 @@ using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
+
 using Majik.TestSupport;
 using Xunit;
 
@@ -338,6 +339,166 @@ public sealed class TurnedFaceUpIsTheSameObjectInAGameTests
         var context = game.Context(game.Alice);
         return Majik.Core.Game.TurnFaceUp.Offered(permanent, context,
             new Majik.Core.Payments.ManaAvailability(Majik.Core.Payments.PaymentContext.For(game.Alice))).Any();
+    }
+
+    // Acts once the test's face-down permanent's priority finds the stack empty.
+    private static void TurnUpOnceTheStackIsEmpty(TestGame game, StepStateType step, Permanent faceDown, string mana)
+    {
+        PriorityAction Act(Majik.Core.Game.GameContext context)
+        {
+            if (game.Services.Stack.Count > 0)
+            {
+                game.Script(game.Alice).QueuePriorityAt(step, Act);
+                return PriorityAction.Pass;
+            }
+
+            game.AddMana(game.Alice, mana);
+            return new PriorityAction.TurnFaceUp(faceDown);
+        }
+
+        game.Script(game.Alice).QueuePriorityAt(step, Act);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seats))]
+    public async Task AKeywordUntilEndOfTurn_Stays(int seats)
+    {
+        using var game = Table(seats, "Hill Giant", "Mountain", "Forest");
+        var faceDown = await FaceDown(game, "manifest");
+        await Resolve(game, "Jump", "U", faceDown);
+
+        await TurnUp(game, faceDown, "3R");
+
+        faceDown.HasEffectiveKeyword("Flying").Should().BeTrue();
+    }
+
+    [Theory]
+    [MemberData(nameof(Seats))]
+    public async Task ADelayedExileStillFindsIt(int seats)
+    {
+        using var game = Table(seats, "Hill Giant", "Mountain", "Forest");
+        var faceDown = await FaceDown(game, "manifest");
+        using (game.Game.EnterScope())
+            Majik.Core.Keywords.MobilizeHelper.ExileAtNextEndStep(faceDown, game.Alice, [faceDown], game.Services.Triggers);
+
+        await TurnUp(game, faceDown, "3R");
+        await game.RunTurnAsync(game.Alice, turn: 3);
+
+        faceDown.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seats))]
+    public async Task TheRingBearer_TurnedUp_IsStillTheBearer(int seats)
+    {
+        using var game = Table(seats, "Hill Giant", "Mountain");
+        var faceDown = await FaceDown(game, "manifest");
+        using (game.Game.EnterScope())
+            game.Alice.TheRingTemptsYou(faceDown, game.Services.EventBus, game.Services.Triggers, () => game.Players);
+
+        await TurnUp(game, faceDown, "3R");
+
+        game.Alice.Ring!.IsRingBearer(faceDown).Should().BeTrue();
+        using (game.Game.EnterScope()) faceDown.HasEffectiveSupertype(CardSupertype.Legendary).Should().BeTrue();
+    }
+
+    // CR 701.54c, 603.7c: the Ring's delayed sacrifice of its bearer's blocker.
+    [Theory]
+    [MemberData(nameof(Seats))]
+    public async Task TheRingsScheduledBlocker_TurnedUp_IsStillSacrificed(int seats)
+    {
+        using var game = Table(seats, "Hill Giant", "Mountain", "Forest");
+        var faceDown = await FaceDown(game, "manifest");
+        var bearer = (Creature)game.Place(game.Bob, "Grizzly Bears");
+        bearer.ClearSummoningSickness();
+        using (game.Game.EnterScope())
+            for (var i = 0; i < 3; i++)
+                game.Bob.TheRingTemptsYou(bearer, game.Services.EventBus, game.Services.Triggers, () => game.Players);
+        for (var i = 0; i < 3; i++) game.Place(game.Bob, "Forest", ZoneType.Library); // the draw step and the Ring's loot
+        game.Script(game.Bob).QueueAttackers(_ => new CombatPlan([new AttackerDeclaration(bearer, game.Alice)]));
+        game.Script(game.Alice).QueueBlockers(new BlockPlan([new BlockerDeclaration(faceDown, bearer)]));
+        TurnUpOnceTheStackIsEmpty(game, StepStateType.DeclareBlockers, faceDown, "3R");
+
+        await game.RunTurnAsync(game.Bob, turn: 3);
+
+        faceDown.IsFaceDown.Should().BeFalse();
+        faceDown.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(4, false)]
+    [InlineData(2, true)]
+    public async Task ATriggersIt_TurnedUp_StillDealsItsDamage_EvenIfItThenDies(int seats, bool dies)
+    {
+        using var game = Table(seats, "Hill Giant", "Mountain");
+        game.Place(game.Alice, "Warstorm Surge");
+        var memnite = game.Place(game.Alice, "Memnite");
+        game.Script(game.Alice).QueueTargets([memnite]);
+        game.Script(game.Alice).QueueTargets([game.Bob]);
+        var life = game.Bob.LifeTotal;
+        Permanent? faceDown = null;
+        PriorityAction OnceItIsThere(Majik.Core.Game.GameContext context)
+        {
+            faceDown ??= game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().SingleOrDefault(p => p.IsFaceDown);
+            if (faceDown is null || (dies && !faceDown.IsFaceDown && faceDown.Zone == ZoneType.Battlefield))
+            {
+                if (faceDown is not null)
+                {
+                    game.AddMana(game.Alice, "1BB");
+                    var murder = game.Place(game.Alice, "Murder", ZoneType.Hand);
+                    game.Script(game.Alice).QueueTargets([faceDown]);
+                    return new PriorityAction.CastSpell(murder, [faceDown]);
+                }
+
+                game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, OnceItIsThere);
+                return PriorityAction.Pass;
+            }
+
+            game.AddMana(game.Alice, "3R");
+            if (dies) game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, OnceItIsThere);
+            return new PriorityAction.TurnFaceUp(faceDown);
+        }
+
+        var shift = game.Place(game.Alice, "Reality Shift", ZoneType.Hand);
+        game.AddMana(game.Alice, "1U");
+        (await game.CastAsync(game.Alice, shift)).Should().BeTrue();
+        game.Script(game.Alice).QueuePriorityAt(StepStateType.PreCombatMain, OnceItIsThere);
+
+        await game.ResolveAsync();
+
+        faceDown!.IsFaceDown.Should().BeFalse();
+        faceDown.Zone.Should().Be(dies ? ZoneType.Graveyard : ZoneType.Battlefield);
+        game.Bob.LifeTotal.Should().Be(life - 3);
+    }
+
+    [Theory]
+    [MemberData(nameof(Seats))]
+    public async Task ACommander_TurnedDownAndUp_KeepsItsCombatDamageAndName(int seats)
+    {
+        string[] deck = ["Mountain", "Mountain", "Mountain"];
+        TestSeat alice = new(Deck: deck, Commanders: ["Isamaru, Hound of Konda"]);
+        using var game = seats == 4
+            ? new TestGame(alice: alice, bob: alice, carol: alice, dave: alice,
+                format: Majik.Core.Rules.GameFormat.Commander)
+            : new TestGame(alice: alice, bob: new(Deck: deck, Commanders: ["Isamaru, Hound of Konda"]), format: Majik.Core.Rules.GameFormat.Commander);
+        var commander = (Creature)game.CommandersOf(game.Alice)[0];
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(commander, ZoneType.Command, ZoneType.Battlefield, game.Alice);
+        var card = commander.Ref.CardId;
+        var bob = game.Bob;
+
+        using (game.Game.EnterScope()) commander.MarkFaceDown();
+        commander.Name.Should().Be(ManifestedCreature.FaceDownName);
+        commander.ClearSummoningSickness();
+        game.Script(game.Alice).QueueAttackers(_ => new CombatPlan([new AttackerDeclaration(commander, bob)]));
+        await game.RunTurnAsync(game.Alice, turn: 3);
+
+        using (game.Game.EnterScope()) commander.TurnFaceUp();
+        game.Script(game.Alice).QueueAttackers(_ => new CombatPlan([new AttackerDeclaration(commander, bob)]));
+        await game.RunTurnAsync(game.Alice, turn: 5);
+
+        commander.Name.Should().Be("Isamaru, Hound of Konda");
+        game.Alice.Game!.Commanders.CombatDamageDealt(card, bob.Id).Should().Be(4);
     }
 
     [Theory]

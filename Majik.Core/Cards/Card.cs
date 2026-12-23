@@ -219,6 +219,7 @@ public partial class Card : ICard
     /// (CR 709.4a); otherwise <see cref="PrintedName"/>.</summary>
     internal IReadOnlyList<CardType> TypesForPrintInspection => _cardTypes;
     internal IReadOnlyList<CardSubtype> SubtypesForPrintInspection => _subtypes;
+    internal IReadOnlyList<CardSupertype> SupertypesForPrintInspection => _supertypes;
     internal string ManaCostForPrintInspection => _printedManaCost;
     internal int ManaValueForPrintInspection => (_splitCombinedCost?.Value ?? _printedManaCostValue).TotalValue;
 

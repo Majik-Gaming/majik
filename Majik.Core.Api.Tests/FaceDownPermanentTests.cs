@@ -52,7 +52,7 @@ public class FaceDownPermanentTests
 
         var dto = Battlefield(Snap(_alice), _bob);
 
-        dto.InstanceId.Should().Be(wrapper.InstanceId);
+        dto.InstanceId.Should().Be(wrapper.FaceDownId!.Value);
         dto.Name.Should().Be(EventPayloadBuilder.FaceDownName);
         dto.ManaCost.Should().BeEmpty();
         dto.Types.Should().Equal("Creature");

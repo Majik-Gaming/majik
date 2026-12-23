@@ -449,14 +449,14 @@ public sealed class DepartedRecipientTests
         List<EventEnvelope> history = [];
         using var events = table.SubscribeEnvelopes(history.Add);
         table.GetStateFor(leaver.Id)!.Players.SelectMany(p => p.Battlefield.Cards).Single()
-            .FaceDownCard!.Name.Should().Be(card.Name);
+            .FaceDownCard!.Name.Should().Be(card.PrintedName);
         await table.StartAsync();
         await ConcedeUntilTheNextPromptAsync(table, leaver);
 
         if (controlEffect)
         {
             card.Controller.Should().BeSameAs(owner);
-            Seat(table.GetStateFor(owner.Id)!, owner).Battlefield.Cards.Single().FaceDownCard!.Name.Should().Be(card.Name);
+            Seat(table.GetStateFor(owner.Id)!, owner).Battlefield.Cards.Single().FaceDownCard!.Name.Should().Be(card.PrintedName);
             foreach (var viewer in new[] { leaver, other })
             {
                 var shown = Seat(table.GetStateFor(viewer.Id)!, owner).Battlefield.Cards.Single();

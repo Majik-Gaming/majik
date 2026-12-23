@@ -56,6 +56,11 @@ public static class CardColors
         return set;
     }
 
+    /// <summary>The colours the card prints, whatever the object is now (CR 105.2, 204, 702.114).</summary>
+    internal static IReadOnlySet<ManaColor> PrintedColors(Card card) => card.IsDevoid
+        ? new HashSet<ManaColor>()
+        : OfManaCost(card.ManaCostForPrintInspection).Concat(card.ColorIndicator ?? []).ToHashSet();
+
     public static IReadOnlySet<ManaColor> GetColors(ICard card)
     {
         if (card == null) throw new ArgumentNullException(nameof(card));

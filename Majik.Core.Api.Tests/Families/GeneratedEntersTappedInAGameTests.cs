@@ -136,7 +136,7 @@ public sealed class GeneratedEntersTappedInAGameTests
         Permanent? manifested;
         using (game.Game.EnterScope()) manifested = ManifestEffect.Resolve(game.Alice, game.Services.Zones);
 
-        SeatCardView.RepresentedCard(manifested!).Name.Should().Be("Wolf Cove Villager");
+        ((Card)SeatCardView.RepresentedCard(manifested!)).PrintedName.Should().Be("Wolf Cove Villager");
         manifested!.Zone.Should().Be(ZoneType.Battlefield);
         manifested.IsTapped.Should().BeFalse();
 
