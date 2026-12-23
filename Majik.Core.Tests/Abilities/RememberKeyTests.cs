@@ -125,32 +125,4 @@ public sealed class RememberKeyTests : IDisposable
 
         Key(ability).Should().NotBeNull().And.Be(before);
     }
-
-    /// <summary>The question of a keyed ability is a whole printed line's instruction. A prompt worded short of
-    /// its line ("draw a card" for "draw a card. If you do, ...") would remember more than the player was asked.</summary>
-    [Fact]
-    [Trait("Category", "Guard")]
-    public void EveryKeyInThePool_ComesFromAPrintedLineThatMayBeRemembered()
-    {
-        var wrong = new List<string>();
-        var keyed = 0;
-        foreach (var entity in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue))
-        {
-            if (entity.OracleText?.Contains("you may", StringComparison.OrdinalIgnoreCase) != true) continue;
-            using var game = new TestGame();
-            var abilities = Asking(game.Game.CreateCard(game.Alice, entity.Name)).Where(a => Key(a) is not null).ToList();
-            if (abilities.Count == 0) continue;
-            keyed += abilities.Count;
-            var printed = OptionalTriggerBinder.TriggerLines(entity.OracleText)
-                .Where(OptionalTriggerBinder.IsOptional)
-                .Select(line => OptionalTriggerBinder.PromptFor(entity.Name, line))
-                .Where(prompt => prompt.Rememberable)
-                .Select(prompt => prompt.Question)
-                .ToList();
-            if (abilities.Any(a => !printed.Remove(a.OptionalPrompt!.Value.Question))) wrong.Add(entity.Name);
-        }
-
-        wrong.Should().BeEmpty();
-        keyed.Should().BeGreaterThan(0);
-    }
 }

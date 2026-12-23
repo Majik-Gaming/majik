@@ -1434,7 +1434,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                 && !ReferenceEquals(permanent.Controller, Controller)) return null;
         // Two abilities of a card that ask in the same words are told apart by their order on it.
         var order = 0;
-        foreach (var ability in card.AbilitiesOfEveryFace)
+        foreach (var ability in card.Abilities)
         {
             if (ability is not TriggeredAbility { PrintedOnItsSource: true } printed) continue;
             if (ReferenceEquals(printed, RegisteredOriginal)) return $"{card.Name}|{order}|{declared.Question}";
