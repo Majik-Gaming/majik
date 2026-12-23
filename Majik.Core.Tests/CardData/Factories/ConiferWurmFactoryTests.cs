@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Tests.Helpers;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -200,7 +201,7 @@ public class ConiferWurmFactoryTests
     /// </summary>
     private static void AddSnowLand(Player controller)
     {
-        var land = SnowCoveredForestFactory.Create(controller);
+        var land = (Land)NamedCardFactory.Create("Snow-Covered Forest", controller);
         controller.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
     }

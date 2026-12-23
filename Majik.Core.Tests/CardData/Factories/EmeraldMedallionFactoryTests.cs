@@ -43,7 +43,7 @@ public class EmeraldMedallionFactoryTests
     [Fact]
     public void EmeraldMedallion_Identity()
     {
-        var c = EmeraldMedallionFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
 
         c.Name.Should().Be("Emerald Medallion");
         c.ManaCost.Should().Be("{2}");
@@ -57,7 +57,7 @@ public class EmeraldMedallionFactoryTests
     [Fact]
     public void GreenInstant_GenericReducedByOne()
     {
-        var medallion = EmeraldMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // {1}{G} instant shape.
@@ -76,7 +76,7 @@ public class EmeraldMedallionFactoryTests
     {
         // Unlike type-gated reducers, Emerald Medallion reduces ANY green
         // spell, including creatures.
-        var medallion = EmeraldMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var creature = new Creature("Llanowar Visionary", "{2}{G}", power: 2, toughness: 2);
@@ -92,7 +92,7 @@ public class EmeraldMedallionFactoryTests
     [Fact]
     public void RedSpell_NoReduction()
     {
-        var medallion = EmeraldMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // Lightning Helix shape — {R}{W}. Not green → predicate rejects.
@@ -111,7 +111,7 @@ public class EmeraldMedallionFactoryTests
     {
         // {G}, no generic. Cost floors at 0 and the coloured pip is
         // untouched (CR 117.7c).
-        var medallion = EmeraldMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var spell = new Instant("Giant Growth", "{G}");
@@ -128,7 +128,7 @@ public class EmeraldMedallionFactoryTests
     [Fact]
     public void OffBattlefield_NoReduction()
     {
-        var medallion = EmeraldMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
         _alice.Zones.Hand.AddCard(medallion);
         medallion.SetZone(ZoneType.Hand);
 
@@ -145,8 +145,8 @@ public class EmeraldMedallionFactoryTests
     [Fact]
     public void TwoMedallions_ReductionStacks()
     {
-        var m1 = EmeraldMedallionFactory.Create(_alice);
-        var m2 = EmeraldMedallionFactory.Create(_alice);
+        var m1 = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
+        var m2 = (Artifact)NamedCardFactory.Create("Emerald Medallion", _alice);
         PutOnBattlefield(_alice, m1);
         PutOnBattlefield(_alice, m2);
 
@@ -165,7 +165,7 @@ public class EmeraldMedallionFactoryTests
     public void OpponentControlsMedallion_DoesNotDiscountYourSpells()
     {
         // "Green spells YOU cast" — scoped to the reducer's controller.
-        var bobMedallion = EmeraldMedallionFactory.Create(_bob);
+        var bobMedallion = (Artifact)NamedCardFactory.Create("Emerald Medallion", _bob);
         PutOnBattlefield(_bob, bobMedallion);
 
         var aliceSpell = new Instant("Snakeskin Veil", "{1}{G}");

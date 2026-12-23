@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thistledown Duo	hash	63ef8534b32949be	
+Thistledown Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W/U} Creature — Kithkin Soldier Wizard 2/2
+Thistledown Duo	1	family:triggered(watched-event;Whenever you cast a white spell^ ~ gets +1/+1 until end of turn.)	Whenever you cast a white spell, this creature gets +1/+1 until end of turn.
+Thistledown Duo	2	family:triggered(watched-event;Whenever you cast a blue spell^ ~ gains flying until end of turn.)	Whenever you cast a blue spell, this creature gains flying until end of turn.

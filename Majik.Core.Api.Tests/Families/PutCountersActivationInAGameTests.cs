@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -36,6 +37,14 @@ public sealed class PutCountersActivationInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(FamilyName);
+
+    public static IPlaysLine LineGame { get; } = new CardLineGame(async (card, lines) =>
+    {
+        foreach (var line in lines)
+            foreach (var seats in new[] { 2, 4 })
+                foreach (var rule in Enum.GetValues<Rule>())
+                    await new PutCountersActivationInAGameTests().EveryCard_PutsItsCountersOnItsRecipients(card, line.Line, seats, rule);
+    });
 
     /// <summary>The cards whose definition holds the ability each line is read as. A card with a factory, or a definition
     /// written another way, keeps the proof it has.</summary>

@@ -359,7 +359,7 @@ public class IceFangCoatlFactoryTests
     /// </summary>
     private static Land MakeSnowPermanent(Player controller)
     {
-        var land = SnowCoveredForestFactory.Create(controller);
+        var land = (Land)NamedCardFactory.Create("Snow-Covered Forest", controller);
         land.Zone = ZoneType.Battlefield;
         return land;
     }

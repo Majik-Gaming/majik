@@ -44,7 +44,7 @@ public class RubyMedallionFactoryTests
     [Fact]
     public void RubyMedallion_Identity()
     {
-        var c = RubyMedallionFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
 
         c.Name.Should().Be("Ruby Medallion");
         c.ManaCost.Should().Be("{2}");
@@ -58,7 +58,7 @@ public class RubyMedallionFactoryTests
     [Fact]
     public void RedInstant_GenericReducedByOne()
     {
-        var medallion = RubyMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // Burst Lightning shape — {1}{R} instant.
@@ -77,7 +77,7 @@ public class RubyMedallionFactoryTests
     {
         // Unlike Goblin Anarchomancer, Ruby Medallion reduces ANY red spell,
         // including creatures.
-        var medallion = RubyMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var creature = new Creature("Goblin Rabblemaster", "{2}{R}", power: 2, toughness: 2);
@@ -93,7 +93,7 @@ public class RubyMedallionFactoryTests
     [Fact]
     public void BlueSpell_NoReduction()
     {
-        var medallion = RubyMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // Cancel — {1}{U}{U}. Blue is not red → predicate rejects.
@@ -112,7 +112,7 @@ public class RubyMedallionFactoryTests
     {
         // Lightning Bolt — {R}, no generic. Cost floors at 0 and the
         // coloured pip is untouched (CR 117.7c).
-        var medallion = RubyMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var bolt = new Instant("Lightning Bolt", "{R}");
@@ -129,7 +129,7 @@ public class RubyMedallionFactoryTests
     [Fact]
     public void OffBattlefield_NoReduction()
     {
-        var medallion = RubyMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
         _alice.Zones.Hand.AddCard(medallion);
         medallion.SetZone(ZoneType.Hand);
 
@@ -146,8 +146,8 @@ public class RubyMedallionFactoryTests
     [Fact]
     public void TwoMedallions_ReductionStacks()
     {
-        var m1 = RubyMedallionFactory.Create(_alice);
-        var m2 = RubyMedallionFactory.Create(_alice);
+        var m1 = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
+        var m2 = (Artifact)NamedCardFactory.Create("Ruby Medallion", _alice);
         PutOnBattlefield(_alice, m1);
         PutOnBattlefield(_alice, m2);
 
@@ -166,7 +166,7 @@ public class RubyMedallionFactoryTests
     public void OpponentControlsMedallion_DoesNotDiscountYourSpells()
     {
         // "Red spells YOU cast" — scoped to the reducer's controller.
-        var bobMedallion = RubyMedallionFactory.Create(_bob);
+        var bobMedallion = (Artifact)NamedCardFactory.Create("Ruby Medallion", _bob);
         PutOnBattlefield(_bob, bobMedallion);
 
         var aliceBolt = new Instant("Burst Lightning", "{1}{R}");

@@ -1,0 +1,3 @@
+Majik.Core.Tests/Abilities/source-zone-checks.tsv	Majik.Core.Tests	class	Abilities.EntersEffectSourceGuardTests	-	Project item 353008668: the table its guard checks
+Majik.Core.Tests/Effects/ability-you-capture-sites.tsv	Majik.Core.Tests	class	Effects.GrantedAbilityPlayerCaptureGuardTests	-	Project item 353008668: the table its guard checks
+Majik.Core.Tests/Effects/damage-funnel-sites.tsv	Majik.Core.Tests	class	Effects.DamageFunnelScanTests	-	Project item 353008668: the table its guard checks

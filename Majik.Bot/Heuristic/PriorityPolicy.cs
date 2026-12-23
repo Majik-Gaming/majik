@@ -32,6 +32,7 @@ public class PriorityPolicy
     private readonly HashSet<Guid> _abilityFiredThisTurn = new();
     private int _abilityMemoTurn = -1;
     private Guid? _lastAbilityProposed;
+    private readonly Majik.Core.Players.Agents.StationRepeat _station = new();
 
     /// <summary>CR 305.2 — at most one land per turn. Same anti-spin memo as
     /// the activated-ability one above: once we've proposed a land this turn
@@ -178,6 +179,7 @@ public class PriorityPolicy
         if (best is PriorityAction.ActivateAbility act)
         {
             _lastAbilityProposed = act.Ability.Id;
+            _station.Proposed(act.Ability, self);
         }
         else if (best is PriorityAction.PlayLand)
         {
@@ -294,7 +296,8 @@ public class PriorityPolicy
                 continue;
             if (action is PriorityAction.ActivateAbility aa
                 && _abilityFiredThisTurn.Contains(aa.Ability.Id)
-                // A sacrifice that wins is repeated until it has.
+                // Station is repeated while it is paid, and a sacrifice that wins until it has.
+                && !_station.Allows(aa.Ability, self)
                 && !Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Wins(aa.Ability, self, ctx.AllPlayers))
                 continue;
             // Fix 1 — suppress re-proposing a CastSpell that failed this turn:

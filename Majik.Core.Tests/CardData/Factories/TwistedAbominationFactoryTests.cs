@@ -44,7 +44,7 @@ public class TwistedAbominationFactoryTests
     [Fact]
     public void TwistedAbomination_Identity_ZombieMutant53()
     {
-        var card = TwistedAbominationFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Twisted Abomination", _alice);
 
         card.Name.Should().Be("Twisted Abomination");
         card.ManaCost.ToString().Should().Be("{5}{B}");
@@ -63,7 +63,7 @@ public class TwistedAbominationFactoryTests
     [Fact]
     public void TwistedAbomination_HasSwampcyclingActivatedAbility_With2GenericAndDiscardSelf()
     {
-        var card = TwistedAbominationFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Twisted Abomination", _alice);
         var cycling = Cycling(card);
 
         cycling.Costs.Should().HaveCount(2, "swampcycling = {2} + DiscardSelfCost");
@@ -110,7 +110,7 @@ public class TwistedAbominationFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var abomination = TwistedAbominationFactory.Create(_alice);
+        var abomination = (Creature)NamedCardFactory.Create("Twisted Abomination", _alice);
         _alice.Zones.Hand.AddCard(abomination);
         abomination.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("2"));
@@ -146,7 +146,7 @@ public class TwistedAbominationFactoryTests
     [Fact]
     public void TwistedAbomination_Swampcycling_DiscardSelfCost_FromLibrary_CannotPay()
     {
-        var card = TwistedAbominationFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Twisted Abomination", _alice);
         card.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(card);
 

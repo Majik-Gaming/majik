@@ -49,14 +49,10 @@ public sealed class SpellCastTriggerFamilyTests
 
     [Theory]
     [InlineData("Whenever you cast spell")]
-    [InlineData("Whenever you cast an instant spell")]
-    [InlineData("Whenever you cast a Dragon spell")]
-    [InlineData("Whenever you cast an artifact or enchantment spell")]
     [InlineData("Whenever a player casts a creature spell")]
     [InlineData("Whenever an opponent casts an instant and sorcery spell")]
     [InlineData("Whenever an opponent casts an instant spell")]
     [InlineData("Whenever a player casts an instant or sorcery spell")]
-    [InlineData("Whenever you cast an instant or sorcery spell")]
     [InlineData("Whenever you cast or copy a creature spell")]
     [InlineData("Whenever you cast an creature spell")]
     public void OtherPhrasesRemainUnrecognized(string text) =>

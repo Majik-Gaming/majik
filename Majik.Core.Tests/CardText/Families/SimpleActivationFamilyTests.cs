@@ -26,6 +26,12 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Creature — Turtle", "{2}{U}: Surveil 1.", "surveil", "new EffectDef.LibraryLook(LibraryOperation.Surveil")]
     [InlineData("Creature — Cleric", "{T}: Mill two cards.", "mill", "new EffectDef.Mill(Millers.You")]
     [InlineData("Artifact", "{3}: Each player mills two cards.", "each-player-mills", "new EffectDef.Mill(Millers.EachPlayer")]
+    [InlineData("Artifact", "{1}, {T}: Destroy all artifacts, creatures, and enchantments.", "destroy-group", "new EffectDef.Destroy(new Affected.Each(")]
+    [InlineData("Enchantment", "{1}{G}{G}: Destroy all other enchantments.", "destroy-group", "ObjectFilter.Other")]
+    [InlineData("Creature — Cleric", "{2}{W}, {T}, Sacrifice this creature: Destroy all enchantments.", "destroy-group", "new EffectDef.Destroy(")]
+    [InlineData("Creature — Bird", "{3}{W}{W}, Sacrifice this creature: Exile all black creatures.", "exile-group", "new EffectDef.Exile(new Affected.Each(")]
+    [InlineData("Artifact", "{T}: Destroy all artifacts. They can't be regenerated.", "destroy-group", "CantBeRegenerated = true")]
+    [InlineData("Artifact", "{T}: Destroy each nonland permanent with mana value 1 or less.", "destroy-group", "new EffectDef.Destroy(")]
     public void TheFrameOfOneInstructionRoundTrips(string type, string line, string partition, string source)
     {
         var row = Row(type, line);
@@ -88,6 +94,22 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("{T}: Surveil X.")]
     [InlineData("{T}: Scry 1. Draw a card.")]
     [InlineData("{T}: You may mill a card.")]
+    // A group with no words here: a counted bound, another spelling of "you don't control", a qualifier with no reader,
+    // a duration, a choice and the sentence about regeneration after "each".
+    [InlineData("{X}, {T}: Destroy all creatures with mana value X or less.")]
+    [InlineData("{T}: Destroy all creatures with mana value X or less.")]
+    [InlineData("{T}: Destroy all creatures your opponents control.")]
+    [InlineData("{T}: Destroy all creatures with mana value equal to the number of charge counters on this artifact.")]
+    [InlineData("{T}: Destroy all Auras attached to target creature.")]
+    [InlineData("{T}: Destroy all permanents of the color of your choice.")]
+    [InlineData("{T}: Destroy all creatures except for Dragons.")]
+    [InlineData("{T}: Exile all creatures until this artifact leaves the battlefield.")]
+    [InlineData("{T}: Destroy each creature. It can't be regenerated.")]
+    [InlineData("{T}: Destroy all creatures. It can't be regenerated.")]
+    [InlineData("{T}: Destroy all creatures. Draw a card.")]
+    [InlineData("{T}: Destroy all creatures and you gain 1 life.")]
+    [InlineData("{T}: Destroy target creature.")]
+    [InlineData("{T}: Exile all graveyards.")]
     [InlineData("{T}: Mill X cards.")]
     [InlineData("{T}: Mill six cards.")]
     [InlineData("{T}: Target player mills two cards.")]

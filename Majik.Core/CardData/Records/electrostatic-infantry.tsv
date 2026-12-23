@@ -1,0 +1,5 @@
+card	line	proved by	text
+Electrostatic Infantry	hash	3a15575dfb511435	
+Electrostatic Infantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dwarf Wizard 1/2
+Electrostatic Infantry	1	family:combat-keyword(trample)	Trample
+Electrostatic Infantry	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ put a +1/+1 counter on ~.)	Whenever you cast an instant or sorcery spell, put a +1/+1 counter on this creature.

@@ -51,10 +51,7 @@ Eidolon of Rhetoric	allPlayersResolver	Legacy factory overload retained until #4
 Emperor of Bones	agent	Legacy factory overload retained until #4631.
 Emrakul, the Aeons Torn	agentSelector	Legacy factory overload retained until #4631.
 Engineered Plague	typeChooser	Legacy factory overload retained until #4631.
-Esika's Chariot	copyTargetPicker	Legacy factory overload retained until #4631.
 Esper Sentinel	opponentAgentSelector	Legacy factory overload retained until #4631.
-Etali, Primal Storm	chooseSpells	Legacy factory overload retained until #4631.
-Etali, Primal Storm	onAttackResolved	Legacy factory overload retained until #4631.
 Ethersworn Canonist	allPlayersResolver	Legacy factory overload retained until #4631.
 Fable of the Mirror-Breaker	rummageChoice	Legacy factory overload retained until #4631.
 Fable of the Mirror-Breaker // Reflection of Kiki-Jiki	rummageChoice	Legacy factory overload retained until #4631.
@@ -68,7 +65,6 @@ Glint-Nest Crane	onEtbResolved	Legacy factory overload retained until #4631.
 Glissa Sunslayer	mode	Legacy factory overload retained until #4631.
 Goblin Piledriver	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Goblin Rabblemaster	attackingCreaturesSource	Legacy factory overload retained until #4631.
-Goblin Wardriver	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Graveyard Trespasser	players	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	destroyTargetResolver	Legacy factory overload retained until #4631.
 Grist, the Hunger Tide	sacrificeResolver	Legacy factory overload retained until #4631.
@@ -100,7 +96,6 @@ Laboratory Maniac	opponents	The context build passes the game roster.
 Legion Warboss	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Liliana of the Veil	agentSelector	Legacy factory overload retained until #4631.
 Liliana, the Last Hope	targetCreatureResolver	Legacy factory overload retained until #4631.
-Llanowar Loamspeaker	targetLandResolver	Legacy factory overload retained until #4631.
 Lotus Cobra	colorPicker	Legacy factory overload retained until #4631.
 Mana Crypt	coinLoses	Legacy factory overload retained until #4631.
 Marshal of the Lost	targetResolver	Legacy factory overload retained until #4631.
@@ -140,7 +135,6 @@ Sanctum Prelate	chosenNumber	Legacy factory overload retained until #4631.
 Sanguine Evangelist	attackingCreaturesSource	Legacy factory overload retained until #4631.
 Scrapwork Mutt	agent	Legacy factory overload retained until #4631.
 Secluded Courtyard	typeChooser	Legacy factory overload retained until #4631.
-Sejiri Steppe	colorPicker	Legacy factory overload retained until #4631.
 Setessan Champion	agent	Legacy factory overload retained until #4631.
 Shardless Agent	onCascadeResolved	Legacy factory overload retained until #4631.
 Shardless Agent	willCast	Legacy factory overload retained until #4631.

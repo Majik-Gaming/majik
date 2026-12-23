@@ -41,7 +41,7 @@ public class RaffinesTowerFactoryTests
     [InlineData(CardSubtype.Swamp)]
     public void RaffinesTower_CarriesBasicLandSubtype(CardSubtype subtype)
     {
-        var land = RaffinesTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
 
         land.HasSubtype(subtype).Should().BeTrue(
             $"the printed type line is 'Land — Plains Island Swamp', so it must carry {subtype}");
@@ -50,7 +50,7 @@ public class RaffinesTowerFactoryTests
     [Fact]
     public void RaffinesTower_OwnerAndControllerAreSet()
     {
-        var land = RaffinesTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -59,7 +59,7 @@ public class RaffinesTowerFactoryTests
     [Fact]
     public void RaffinesTower_IsNotLegendaryOrBasic()
     {
-        var land = RaffinesTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse();
@@ -72,7 +72,7 @@ public class RaffinesTowerFactoryTests
     [Fact]
     public void RaffinesTower_HasExactlyThreeManaAbilities()
     {
-        var land = RaffinesTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(3,
             "one each for {W}, {U}, {B}");
@@ -84,7 +84,7 @@ public class RaffinesTowerFactoryTests
     [InlineData("B")]
     public void RaffinesTower_HasManaAbilityProducingColor(string color)
     {
-        var land = RaffinesTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
 
         var match = land.Abilities.OfType<ManaAbility>().Where(m =>
             ManaForColor(m.ManaGenerated, color) == 1
@@ -102,7 +102,7 @@ public class RaffinesTowerFactoryTests
     [Fact]
     public void RaffinesTower_HasCyclingActivatedAbility_WithGenericThreeAndDiscardSelf()
     {
-        var land = RaffinesTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
         var cycling = land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
 
         cycling.Costs.Should().HaveCount(2, "cycling = mana cost + DiscardSelfCost");
@@ -118,7 +118,7 @@ public class RaffinesTowerFactoryTests
     [Fact]
     public void RaffinesTower_HasCyclingKeywordMarker()
     {
-        var land = RaffinesTowerFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
 
         land.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling");
@@ -142,7 +142,7 @@ public class RaffinesTowerFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var tower = RaffinesTowerFactory.Create(_alice);
+        var tower = (Land)NamedCardFactory.Create("Raffine's Tower", _alice);
         _alice.Zones.Hand.AddCard(tower);
         tower.SetZone(ZoneType.Hand);
 

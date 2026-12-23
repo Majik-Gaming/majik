@@ -2,13 +2,12 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
-using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Primitives;
 using Majik.Core.Targeting;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -39,27 +38,12 @@ public static class KorSpiritdancerFactory
     {
         ArgumentNullException.ThrowIfNull(owner);
         var card = (Creature)CardDefinitionFactory.Build(CardDefinitionLoader.FromEmbeddedResource(Slug), owner);
-        Permanent abilitySource = card;
-
-        var cast = new EventTriggerCondition<SpellCastEvent>((e, _) =>
-            ReferenceEquals(e.Spell.Controller, abilitySource.Controller ?? owner)
-            && CurrentTypes.HasSubtype(e.Spell.Card, CardSubtype.Aura));
-
-        // The "you may" is the trigger's, from the printed text (OptionalTriggerBinder).
-        var draw = new Effect(
-            $"{CardName}: draw a card (whenever you cast an Aura spell)",
-            ctx =>
-            {
-                Fx.DrawCards(ctx.You(abilitySource), 1);
-                return ValueTask.CompletedTask;
-            });
-
-        card.AddAbility(new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: cast,
-            effects: new IEffect[] { draw },
-            activeZones: new[] { ZoneType.Battlefield }));
+        // CR 601.2i, 603.3: the cast line as the trigger product reads it (#350947752).
+        var cast = new TriggeredAbilityDef(
+            new TriggerDef.SpellCast(TriggerPlayer.You, new CostSpellFilter.Subtype(CardSubtype.Aura)),
+            new EffectDef.Draw(new QuantityDef.Fixed(1)))
+        { Optional = true };
+        card.AddAbility(cast.Build(card, owner));
 
         return card;
     }

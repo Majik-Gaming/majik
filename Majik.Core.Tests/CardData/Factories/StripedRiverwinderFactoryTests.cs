@@ -41,7 +41,7 @@ public class StripedRiverwinderFactoryTests
     [Fact]
     public void StripedRiverwinder_Identity_Serpent55()
     {
-        var card = StripedRiverwinderFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Striped Riverwinder", _alice);
 
         card.Name.Should().Be("Striped Riverwinder");
         card.ManaCost.ToString().Should().Be("{6}{U}");
@@ -56,7 +56,7 @@ public class StripedRiverwinderFactoryTests
     [Fact]
     public void StripedRiverwinder_HasHexproofKeyword()
     {
-        var card = StripedRiverwinderFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Striped Riverwinder", _alice);
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Hexproof");
     }
@@ -67,7 +67,7 @@ public class StripedRiverwinderFactoryTests
     [Fact]
     public void StripedRiverwinder_HasCyclingActivatedAbility_WithBlueAndDiscardSelf()
     {
-        var card = StripedRiverwinderFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Striped Riverwinder", _alice);
         var cycling = card.Abilities.OfType<ActivatedAbility>().Single();
 
         cycling.Costs.Should().HaveCount(2);
@@ -94,7 +94,7 @@ public class StripedRiverwinderFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var riverwinder = StripedRiverwinderFactory.Create(_alice);
+        var riverwinder = (Creature)NamedCardFactory.Create("Striped Riverwinder", _alice);
         _alice.Zones.Hand.AddCard(riverwinder);
         riverwinder.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("U"));
@@ -123,7 +123,7 @@ public class StripedRiverwinderFactoryTests
     [Fact]
     public void StripedRiverwinder_Cycling_DiscardSelfCost_FromLibrary_CannotPay()
     {
-        var card = StripedRiverwinderFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Striped Riverwinder", _alice);
         card.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(card);
 

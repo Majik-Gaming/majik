@@ -67,8 +67,7 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         Family.Claims().Select(claim => claim.Item1.Card).Should().BeEquivalentTo(Playable);
         var generated = typeof(WholeLineFamily).Assembly.GetTypes().Select(DefinitionGenerator.CardOfGenerated)
             .OfType<string>().ToHashSet(StringComparer.Ordinal);
-        Playable.Where(card => !generated.Contains(card)).Should()
-            .BeEquivalentTo(new[] { "Goldmeadow Harrier", "Master Decoy", "Spinning Wheel" });
+        Playable.Where(card => !generated.Contains(card)).Should().BeEmpty();
         var verdicts = CardPlayability.RefusedIn(Playable.Concat(Refused), EmbeddedCardRepository.Shared);
         verdicts.Select(verdict => verdict.Name).Should().BeEquivalentTo(Refused);
         foreach (var verdict in verdicts) output.WriteLine($"{verdict.Name}: {verdict.Reason}");

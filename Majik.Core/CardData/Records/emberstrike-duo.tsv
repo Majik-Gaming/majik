@@ -1,0 +1,5 @@
+card	line	proved by	text
+Emberstrike Duo	hash	53d518817dcf4eb9	
+Emberstrike Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/R} Creature — Elemental Warrior Shaman 1/1
+Emberstrike Duo	1	family:triggered(watched-event;Whenever you cast a black spell^ ~ gets +1/+1 until end of turn.)	Whenever you cast a black spell, this creature gets +1/+1 until end of turn.
+Emberstrike Duo	2	family:triggered(watched-event;Whenever you cast a red spell^ ~ gains first strike until end of turn.)	Whenever you cast a red spell, this creature gains first strike until end of turn.

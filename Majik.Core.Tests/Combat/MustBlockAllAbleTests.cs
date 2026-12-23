@@ -7,6 +7,7 @@ using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.Combat;
 
@@ -228,7 +229,7 @@ public class MustBlockAllAbleTests
     public void BreakerOfArmies_Factory_CarriesMustBlockMarker()
     {
         var owner = _game.Alice;
-        var breaker = Majik.Core.CardData.Factories.BreakerOfArmiesFactory.Create(owner);
+        var breaker = (Creature)NamedCardFactory.Create("Breaker of Armies", owner);
 
         breaker.Power.Should().Be(10);
         breaker.Toughness.Should().Be(8);

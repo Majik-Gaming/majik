@@ -31,7 +31,7 @@ public class DryadArborTests
     [Fact]
     public void DryadArbor_IsLandCreature_ForestDryad_1_1()
     {
-        var card = DryadArborFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dryad Arbor", _alice);
 
         card.Name.Should().Be("Dryad Arbor");
         card.Should().BeOfType<Creature>("primary type is Creature so it is summoning-sick (CR 302.6)");
@@ -54,7 +54,7 @@ public class DryadArborTests
     {
         // CR 202.2c — Dryad Arbor has no mana cost but a green colour
         // indicator, so it is green.
-        var card = DryadArborFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dryad Arbor", _alice);
 
         CardColors.GetColors(card).Should().BeEquivalentTo(new[] { ManaColor.Green });
     }
@@ -66,7 +66,7 @@ public class DryadArborTests
         // "{T}: Add {G}" mana ability cannot be activated the turn it enters
         // (no haste). This is what the reminder text's "it's affected by
         // summoning sickness" describes; the engine enforces it automatically.
-        var card = DryadArborFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dryad Arbor", _alice);
 
         card.HasSummoningSickness.Should().BeTrue();
 
@@ -77,7 +77,7 @@ public class DryadArborTests
     [Fact]
     public void DryadArbor_TapForGreen_OnceSummoningSicknessClears()
     {
-        var card = DryadArborFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dryad Arbor", _alice);
         // Simulate the controller having controlled it since their most
         // recent turn began (CR 302.6) — the untap step clears the flag.
         card.ClearSummoningSickness();

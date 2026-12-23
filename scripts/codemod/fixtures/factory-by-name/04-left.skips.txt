@@ -1,0 +1,9 @@
+not a call with the owner alone
+calls Count
+names the type
+names the type
+registers several cards
+reads Costs
+inside nameof
+inside nameof
+is still named

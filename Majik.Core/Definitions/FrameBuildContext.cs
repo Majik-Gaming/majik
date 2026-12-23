@@ -198,14 +198,14 @@ public sealed class FrameBuildContext
 
     internal void WhileOnBattlefield(
         FrameDef frame, Func<Permanent, IReadOnlyList<ContinuousEffect>> build, bool requireAbility = false,
-        bool inASection = false)
+        bool inASection = false, StaticAbility? marker = null)
     {
         // CR 716.2a. A section's static ability is there only while the section is open. That is asked of the
         // required marker, so only a caller whose every effect depends on it may say it can stand in a section.
         if (inASection && !requireAbility)
             throw new ArgumentException("A static ability in a section needs its marker.", nameof(inASection));
         var condition = _condition;
-        var requirement = condition is not null || requireAbility ? Add(new StaticAbility()) : null;
+        var requirement = condition is not null || requireAbility ? Add(marker ?? new StaticAbility()) : null;
         WhileOnBattlefield(Effects(build, requirement),
             condition is null ? frame : condition.Printed(frame) with { SourceParagraph = SourceParagraph }, inASection);
     }

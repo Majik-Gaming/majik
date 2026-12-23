@@ -43,7 +43,7 @@ public class JetMedallionFactoryTests
     [Fact]
     public void JetMedallion_Identity()
     {
-        var c = JetMedallionFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
 
         c.Name.Should().Be("Jet Medallion");
         c.ManaCost.Should().Be("{2}");
@@ -57,7 +57,7 @@ public class JetMedallionFactoryTests
     [Fact]
     public void BlackInstant_GenericReducedByOne()
     {
-        var medallion = JetMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // Dark Ritual-ish instant shape — {1}{B} instant.
@@ -76,7 +76,7 @@ public class JetMedallionFactoryTests
     {
         // Unlike Goblin Anarchomancer, Jet Medallion reduces ANY black spell,
         // including creatures.
-        var medallion = JetMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var creature = new Creature("Gravecrawler-ish", "{2}{B}", power: 2, toughness: 2);
@@ -92,7 +92,7 @@ public class JetMedallionFactoryTests
     [Fact]
     public void RedSpell_NoReduction()
     {
-        var medallion = JetMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // Lightning Bolt shape — {R}{R}{R}-ish. Red is not black → predicate rejects.
@@ -111,7 +111,7 @@ public class JetMedallionFactoryTests
     {
         // Single black pip, no generic. Cost floors at 0 and the coloured
         // pip is untouched (CR 117.7c).
-        var medallion = JetMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var spell = new Instant("Fatal Push-ish", "{B}");
@@ -128,7 +128,7 @@ public class JetMedallionFactoryTests
     [Fact]
     public void OffBattlefield_NoReduction()
     {
-        var medallion = JetMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
         _alice.Zones.Hand.AddCard(medallion);
         medallion.SetZone(ZoneType.Hand);
 
@@ -145,8 +145,8 @@ public class JetMedallionFactoryTests
     [Fact]
     public void TwoMedallions_ReductionStacks()
     {
-        var m1 = JetMedallionFactory.Create(_alice);
-        var m2 = JetMedallionFactory.Create(_alice);
+        var m1 = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
+        var m2 = (Artifact)NamedCardFactory.Create("Jet Medallion", _alice);
         PutOnBattlefield(_alice, m1);
         PutOnBattlefield(_alice, m2);
 
@@ -165,7 +165,7 @@ public class JetMedallionFactoryTests
     public void OpponentControlsMedallion_DoesNotDiscountYourSpells()
     {
         // "Black spells YOU cast" — scoped to the reducer's controller.
-        var bobMedallion = JetMedallionFactory.Create(_bob);
+        var bobMedallion = (Artifact)NamedCardFactory.Create("Jet Medallion", _bob);
         PutOnBattlefield(_bob, bobMedallion);
 
         var aliceSpell = new Instant("Disfigure-ish", "{1}{B}");

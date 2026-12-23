@@ -51,7 +51,7 @@ public class LoamLionFactoryTests
     [Fact]
     public void LoamLion_Identity()
     {
-        var lion = LoamLionFactory.Create(_alice);
+        var lion = (Creature)NamedCardFactory.Create("Loam Lion", _alice);
 
         lion.Name.Should().Be("Loam Lion");
         lion.ManaCost.Should().Be("{W}");

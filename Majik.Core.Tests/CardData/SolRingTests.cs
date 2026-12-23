@@ -26,7 +26,7 @@ public class SolRingTests
     [Fact]
     public void SolRing_Identity()
     {
-        var ring = SolRingFactory.Create(_alice);
+        var ring = (Artifact)NamedCardFactory.Create("Sol Ring", _alice);
 
         ring.Name.Should().Be("Sol Ring");
         ring.ManaCost.Should().Be("{1}");
@@ -52,7 +52,7 @@ public class SolRingTests
     [Fact]
     public void SolRing_Tap_AddsTwoColorless()
     {
-        var ring = SolRingFactory.Create(_alice);
+        var ring = (Artifact)NamedCardFactory.Create("Sol Ring", _alice);
         _alice.Zones.Battlefield.AddCard(ring);
         ring.SetZone(ZoneType.Battlefield);
 
@@ -69,7 +69,7 @@ public class SolRingTests
     [Fact]
     public void SolRing_CannotActivate_WhenTapped()
     {
-        var ring = SolRingFactory.Create(_alice);
+        var ring = (Artifact)NamedCardFactory.Create("Sol Ring", _alice);
         _alice.Zones.Battlefield.AddCard(ring);
         ring.SetZone(ZoneType.Battlefield);
 

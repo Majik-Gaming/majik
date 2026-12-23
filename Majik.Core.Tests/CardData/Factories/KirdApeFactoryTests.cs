@@ -47,7 +47,7 @@ public class KirdApeFactoryTests
     [Fact]
     public void KirdApe_Identity()
     {
-        var ape = KirdApeFactory.Create(_alice);
+        var ape = (Creature)NamedCardFactory.Create("Kird Ape", _alice);
 
         ape.Name.Should().Be("Kird Ape");
         ape.ManaCost.Should().Be("{R}");

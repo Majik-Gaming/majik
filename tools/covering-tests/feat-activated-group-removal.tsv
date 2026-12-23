@@ -1,0 +1,25 @@
+# Project 353752779 slice 1: group destroy and exile as activation rows
+Majik.Core/CardText/Families/DestroyEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/DestroyEffectFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/DestroyEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/ExileEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/ExileEffectFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/ExileEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/RemovalPhrase.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/RemovalPhrase.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/RemovalPhrase.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/AffectedGroupFamily.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalLinesInAGameTests	-	Project 353752779 slice 1
+Majik.Core/Players/Agents/GroupRemovalPolicy.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Bot/Heuristic/ActivatedAbilityPolicy.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Core/Players/Agents/HeuristicBotAgent.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalActivationInAGameTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/DestroyEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalRulesInAGameTests	-	Project 353752779 slice 1
+Majik.Core/CardText/Families/ExileEffectFamily.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalRulesInAGameTests	-	Project 353752779 slice 1
+Majik.Core/Definitions/Affected/Each.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalRulesInAGameTests	-	Project 353752779 slice 1
+Majik.Core/Players/Agents/GroupRemovalPolicy.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalRulesInAGameTests	-	Project 353752779 slice 1
+Majik.Bot/Heuristic/ActivatedAbilityPolicy.cs	Majik.Core.Api.Tests	class	Families.GroupRemovalRulesInAGameTests	-	Project 353752779 slice 1
