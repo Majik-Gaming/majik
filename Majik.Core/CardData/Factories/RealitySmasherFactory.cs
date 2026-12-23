@@ -25,9 +25,8 @@ namespace Majik.Core.CardData.Factories;
 /// - 5/5 Creature — Eldrazi at {4}{C}.
 /// - Trample (CR 702.19) + Haste (CR 702.10) as <see cref="KeywordAbility"/>
 ///   markers — same wiring shape as Slickshot Show-Off's Flying + Haste pair.
-/// - <b>Ward—Discard a card (CR 702.21)</b>: shipped as a
-///   <see cref="KeywordAbility"/>("Ward") marker so the discovery surface
-///   stays uniform with Kappa Cannoneer / other Ward carriers, PLUS a real
+/// - <b>The counter-unless-discard trigger</b>: printed as a triggered ability,
+///   not as the Ward keyword, so it has no keyword marker. A
 ///   <see cref="TriggeredAbility"/> over <see cref="TargetsChosenEvent"/>
 ///   (CR 702.21e — Ward is a triggered ability). The predicate gates on
 ///   (a) the targeting spell being controlled by an OPPONENT of Reality
@@ -143,16 +142,13 @@ public static class RealitySmasherFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // CR 702.19 — Trample. CR 702.10 — Haste. CR 702.21 — Ward
-        // (printed: "discard a card"). Trample/Haste are keyword markers
-        // consumed by CombatValidator / CombatAbilities; the Ward marker
-        // pairs with the real triggered ability wired below.
+        // CR 702.19 — Trample. CR 702.10 — Haste. Keyword markers consumed by
+        // CombatValidator / CombatAbilities.
         card.AddAbility(new KeywordAbility("Trample", card, owner));
         card.AddAbility(new KeywordAbility("Haste", card, owner));
-        card.AddAbility(new KeywordAbility("Ward", card, owner));
 
         // ----------------------------------------------------------------
-        // Ward—Discard a card — CR 702.21e / 109.5 / 701.5.
+        // The printed trigger (not the Ward keyword) — CR 109.5 / 701.5.
         //   "Whenever this creature becomes the target of a spell an opponent
         //    controls, counter that spell unless its controller discards a
         //    card."
