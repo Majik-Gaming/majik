@@ -1087,7 +1087,6 @@ public static partial class PartialTemplateBinds
         @"Leeching Bite",
         @"Legion's End",
         @"Legions to Ashes",
-        @"Lens Flare",
         @"Lessons from Life",
         @"Lethal Exploit",
         @"Lethal Throwdown",

@@ -1,3 +1,4 @@
 Majik.Core/CardText/Families/SelfCostReductionFamily.cs	Majik.Core.Tests	class	CardText.Families.SelfCostReductionFamilyWriterTests	-	Reader, citation and writer of a spell's own cost reduction
 Majik.Core/CardText/Families/SelfCostReductionFamily.cs	Majik.Core.Api.Tests	class	Families.SelfCostReductionLinesInAGameTests	-	Every claimed card at its reduced price, plain and under each scenario
 Majik.Core/CardText/Families/SelfCostReductionFamily.cs	Majik.Core.Api.Tests	class	Families.SelfCostReductionAdversarialTests	-	Tax, minimum, commander tax, flashback and a changed type
+Majik.Core/CardText/Families/SelfCostReductionFamily.cs	Majik.Core.Api.Tests	class	Families.SelfCostReductionCardsInAGameTests	-	The other printed lines of the newly playable cards, at two and four seats
