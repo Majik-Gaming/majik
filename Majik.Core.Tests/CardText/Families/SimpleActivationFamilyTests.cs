@@ -26,6 +26,7 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Creature — Turtle", "{2}{U}: Surveil 1.", "surveil", "new EffectDef.LibraryLook(LibraryOperation.Surveil")]
     [InlineData("Creature — Cleric", "{T}: Mill two cards.", "mill", "new EffectDef.Mill(Millers.You")]
     [InlineData("Artifact", "{3}: Each player mills two cards.", "each-player-mills", "new EffectDef.Mill(Millers.EachPlayer")]
+    [InlineData("Creature — Spirit", "{0}: Return this creature to its owner's hand.", "return-self", "new EffectDef.ReturnSelfToOwnersHand(\"this creature\")")]
     public void TheFrameOfOneInstructionRoundTrips(string type, string line, string partition, string source)
     {
         var row = Row(type, line);
@@ -43,6 +44,38 @@ public sealed class SimpleActivationFamilyTests
         var generated = DefinitionGenerator.Generate(row).Card.Should().BeOfType<GeneratedCard>().Which;
         generated.Definition.Faces[0].Abilities.Should().Equal(frame);
         DefinitionSource.Write(generated).Should().Contain(source);
+    }
+
+    [Theory]
+    [InlineData("Creature — Wizard", "{U}{U}{U}, {T}: Return target permanent to its owner's hand.")]
+    [InlineData("Enchantment", "Sacrifice this enchantment: Return target creature to its owner's hand.")]
+    [InlineData("Creature — Wizard", "{2}{U}, {T}: Return another target creature to its owner's hand.")]
+    public void TheReturnOfATargetRoundTrips(string type, string line)
+    {
+        var row = Row(type, line);
+        var reading = Family.Read(row, PrintedLines.Of(row).Single(occurrence => occurrence.Number > 0))
+            .Should().BeOfType<LineReading>().Which;
+
+        Family.PartitionOf(reading).Should().Be("return-target");
+        Family.TryRender(reading).Should().Be(line);
+        Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+        var frame = Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<ActivatedAbilityDef>().Which;
+        frame.Targets.Should().ContainSingle();
+        frame.Effect.Should().BeOfType<EffectDef.ReturnToOwnersHand>();
+    }
+
+    [Theory]
+    [InlineData("{T}: Return target creature to your hand.")]
+    [InlineData("{T}: Return target creature card from your graveyard to your hand.")]
+    [InlineData("{T}: Return two target creatures to their owners' hands.")]
+    [InlineData("{T}: Return target creature to its owner's hand. Draw a card.")]
+    [InlineData("{T}: Return it to its owner's hand.")]
+    [InlineData("{T}: Return all creatures to their owners' hands.")]
+    public void AReturnOneWordAway_IsNotRead(string text)
+    {
+        var row = Row("Creature — Cleric", text);
+        foreach (var occurrence in PrintedLines.Of(row))
+            Family.Read(row, occurrence).Should().BeNull();
     }
 
     [Fact]

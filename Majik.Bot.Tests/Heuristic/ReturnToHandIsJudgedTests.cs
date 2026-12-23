@@ -1,0 +1,97 @@
+using FluentAssertions;
+using Majik.Bot.Search;
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Bot.Tests.Heuristic;
+
+/// <summary>The bots do not return their own permanents to hand for nothing (CR 400.3): neither with a spell that returns a
+/// group nor with an activated ability, while the offer a person gets stays as the rules have it (CR 602.2).</summary>
+public sealed class ReturnToHandIsJudgedTests
+{
+    private static Permanent Put(TestGame game, Player player, string name)
+    {
+        var permanent = (Permanent)game.Place(player, name);
+        permanent.ClearSummoningSickness();
+        return permanent;
+    }
+
+    private static List<PriorityAction.ActivateAbility> Proposed(TestGame game, Permanent source) =>
+        LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice).OfType<PriorityAction.ActivateAbility>()
+            .Where(action => action.Ability is ActivatedAbility ability && ReferenceEquals(ability.Source, source)).ToList();
+
+    private static bool Worth(TestGame game, Permanent source) => ReturnToHandActivationPolicy.WorthActivating(
+        source.Abilities.OfType<ActivatedAbility>().First(), game.Alice, game.Context(game.Alice));
+
+    private static async Task Shock(TestGame game, Permanent target)
+    {
+        var shock = game.Place(game.Bob, "Shock", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        game.Script(game.Bob).QueueTargets([target]);
+        (await game.CastAsync(game.Bob, shock)).Should().BeTrue("Shock is cast");
+    }
+
+    [Theory]
+    [InlineData("Evacuation")]
+    [InlineData("Sunder")]
+    [InlineData("Upheaval")]
+    public void AGroupSpellOntoOnlyItsOwnPermanents_IsNotProposed(string name)
+    {
+        using var game = new TestGame();
+        Put(game, game.Alice, "Grizzly Bears");
+        for (var i = 0; i < 6; i++) Put(game, game.Alice, "Island");
+        var spell = game.Place(game.Alice, name, ZoneType.Hand);
+
+        LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice).OfType<PriorityAction.CastSpell>()
+            .Should().NotContain(cast => ReferenceEquals(cast.Card, spell));
+    }
+
+    [Theory]
+    [InlineData("Temporal Adept", "Island", 3)]
+    [InlineData("Seal of Removal", "Island", 0)]
+    public void AReturnWithOnlyItsOwnToTake_IsNotProposed_AndIsOnceTheOtherSideHasSomething(string name, string land, int lands)
+    {
+        using var game = new TestGame();
+        var source = Put(game, game.Alice, name);
+        Put(game, game.Alice, "Grizzly Bears");
+        for (var i = 0; i < lands; i++) Put(game, game.Alice, land);
+
+        Proposed(game, source).Should().BeEmpty();
+        Worth(game, source).Should().BeFalse();
+
+        Put(game, game.Bob, "Hill Giant");
+
+        Proposed(game, source).Should().NotBeEmpty();
+        Worth(game, source).Should().BeTrue();
+    }
+
+    [Fact]
+    public async Task ASelfReturn_IsHeldUntilThePermanentIsAboutToBeLost()
+    {
+        using var game = new TestGame();
+        var spirit = Put(game, game.Alice, "Blinking Spirit");
+
+        Proposed(game, spirit).Should().BeEmpty();
+
+        await Shock(game, spirit);
+
+        Proposed(game, spirit).Should().NotBeEmpty("returning it saves it from the Shock (CR 400.7)");
+    }
+
+    [Fact]
+    public async Task AReturnOfItsOwnThreatenedCreature_IsProposed()
+    {
+        using var game = new TestGame();
+        var seal = Put(game, game.Alice, "Seal of Removal");
+        var bears = Put(game, game.Alice, "Grizzly Bears");
+
+        await Shock(game, bears);
+
+        Worth(game, seal).Should().BeTrue();
+    }
+}

@@ -2,6 +2,8 @@ Abbey Griffin
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
+Aether Spellbomb
+Aetherize
 Air Elemental
 Akoum Refuge
 Alabaster Kirin
@@ -23,6 +25,7 @@ Azorius Guildgate
 Azure Drake
 Bant Panorama
 Baron, Airship Kingdom
+Batterskull
 Bear Cub
 Bloodfell Caves
 Bloodrage Vampire
@@ -94,6 +97,7 @@ Grixis Panorama
 Gruul Guildgate
 Guadosalam, Farplane Gateway
 Healer's Flock
+Hibernation
 Highland Weald
 Hitchclaw Recluse
 Horned Turtle
@@ -112,6 +116,7 @@ Jungle Shrine
 Jwar Isle Refuge
 Kabira Crossroads
 Kalonian Tusker
+Karakas
 Kazandu Refuge
 Knight of Meadowgrain
 Leaden Myr
@@ -155,6 +160,7 @@ Rakdos Guildgate
 Razorfoot Griffin
 Razortooth Rats
 Renegade Map
+Riptide Laboratory
 Rugged Highlands
 Rumbling Baloth
 Sanctuary Cat
@@ -190,6 +196,7 @@ Swiftwater Cliffs
 TCRI Building
 Tarfire
 Teetering Peaks
+Temporal Adept
 Thornwood Falls
 Timber Gorge
 Tinker's Tote

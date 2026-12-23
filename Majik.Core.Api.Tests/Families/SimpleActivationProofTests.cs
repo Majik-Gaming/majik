@@ -1,3 +1,4 @@
+using Majik.Core.Cards.Types;
 using FluentAssertions;
 using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
@@ -29,6 +30,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string Surveil = SimpleInstructionRows.Surveil;
     private const string Mill = SimpleInstructionRows.Mill;
     private const string EachMills = SimpleInstructionRows.EachPlayerMills;
+    private const string ReturnSelf = SimpleInstructionRows.ReturnSelf;
+    private const string ReturnTarget = SimpleInstructionRows.ReturnTarget;
     private static readonly SimpleActivationFamily Family = new();
     private static readonly SimpleActivationProof Proof = new();
 
@@ -76,6 +79,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Surveil)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Mill)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EachMills)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnSelf)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnTarget)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -166,6 +171,38 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     public Task EachPlayerMillsAsATokenCopy() => Sweep(EachMills, Variant.Copy);
 
     [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ReturnSelf)]
+    public Task ReturnSelfUnderAnotherControllersControl() => Sweep(ReturnSelf, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ReturnSelf)]
+    public Task ReturnSelfAtThreeSeats() => Sweep(ReturnSelf, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = ReturnSelf)]
+    public Task ReturnSelfAsATokenCopy() => Sweep(ReturnSelf, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ReturnSelf)]
+    public Task EveryReturnSelfCardWithTheReturnReplaced() => Proof.Sweep(ReturnSelf, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = ReturnTarget)]
+    public Task ReturnTargetUnderAnotherControllersControl() => Sweep(ReturnTarget, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = ReturnTarget)]
+    public Task ReturnTargetAtThreeSeats() => Sweep(ReturnTarget, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = ReturnTarget)]
+    public Task ReturnTargetAsATokenCopy() => Sweep(ReturnTarget, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = ReturnTarget)]
+    public Task EveryReturnTargetCardWithTheReturnReplaced() => Proof.Sweep(ReturnTarget, Variant.Plain, Replaced, output);
+
+    [Fact]
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Scry)]
     public Task EveryScryCardWithTheInstructionReplaced() => Proof.Sweep(Scry, Variant.Plain, Replaced, output);
 
@@ -203,6 +240,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Surveil)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Mill)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = EachMills)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnSelf)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnTarget)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -220,7 +259,18 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     {
         var game = Table.New(variant);
         var table = Table.Of(game);
-        return (game, table, table.Put(name));
+        return (game, table, variant == Variant.Copy ? PutCopy(game, table, name) : table.Put(name));
+    }
+
+    // CR 303.4f: a token copy of an Aura enters only onto something it can enchant, so there is a creature for it.
+    private static Permanent PutCopy(TestGame game, Table table, string name)
+    {
+        var staged = table.Stage(name);
+        if (staged.HasSubtype(CardSubtype.Aura)) game.Place(table.You, "Grizzly Bears");
+        var copy = table.TakeNow(staged);
+        copy.ClearSummoningSickness();
+        if (copy.IsTapped) copy.Untap();
+        return copy;
     }
 
     public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats));
@@ -258,6 +308,11 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                     (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
             else if (printed.Life > 0)
                 await ScenarioKit.PutReplacement(game, table.You, ScenarioKit.LifeGainReplacement);
+            else if (printed.ReturnsSelf || printed.Returns is not null)
+                // CR 614.6: a return to hand that goes to exile instead.
+                game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                    (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == ZoneType.Hand,
+                    (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
             else if (!mills)
                 game.Services.Replacements.Register(new LambdaReplacement<LibraryActionIntent>(
                     (intent, _) => intent.AffectedPlayer == table.You,
@@ -269,8 +324,10 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             // Placed after the costs, so that only the instruction meets it.
             if (mills) game.Place(table.You, "Rest in Peace");
             await game.ResolveAsync();
-            replaced.Should().Be(printed.Draws > 0 ? printed.Draws : looked > 0 ? 1 : 0);
-            run.Check(draws: 0, life: 2 * printed.Life, seen: looked > 0 ? looked + 1 : null, exiled: mills);
+            var returns = printed.ReturnsSelf || printed.Returns is not null;
+            replaced.Should().Be(printed.Draws > 0 ? printed.Draws : looked > 0 || returns ? 1 : 0);
+            run.Check(draws: 0, life: 2 * printed.Life, seen: looked > 0 ? looked + 1 : null, exiled: mills,
+                returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);
         }
     }
 
@@ -299,7 +356,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             await game.ResolveAsync();
             foreach (var seat in game.Players)
                 seat.HasLost.Should().BeFalse();
-            run.CheckResolved();
+            run.CheckResolved(sourceLeft: change is "leave" or "return" && !run.Printed.SacrificesSource);
         }
     }
 
@@ -309,7 +366,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
         {
             var printed = PrintedActivation.Of(line);
             var shorts = new List<string>();
-            if (printed.Mana.Length > 0) shorts.Add("mana");
+            // A {0} cost is never short.
+            if (printed.Mana is not ("" or "{0}")) shorts.Add("mana");
             if (printed.Noun is not null) shorts.Add("sacrifice");
             if (printed.TapsSource) shorts.Add("tapped");
             foreach (var missing in shorts)
@@ -319,10 +377,12 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                 var run = new SimpleActivationGame(game, table.You, source, line);
                 run.Arrange(withMana: missing != "mana");
                 var ability = run.Ability()!;
-                if (missing == "tapped") source.Tap();
-                else
+                // A land that taps for mana would pay the cost itself.
+                var spent = missing == "tapped" || missing == "mana" && source is Land;
+                if (spent) source.Tap();
+                if (missing != "tapped")
                     foreach (var permanent in table.You.Zones.Battlefield.CardsView.OfType<Permanent>().ToArray())
-                        if (permanent != source) game.Leave(permanent, ZoneType.Exile);
+                        if (permanent != source && permanent != source.AttachedTo) game.Leave(permanent, ZoneType.Exile);
                 // The source itself may be what the noun names ("a Beast"): then nothing is short.
                 if (missing == "sacrifice" && !printed.Another && ability.Costs.Any(cost => cost.CanPay(table.You) is false) is false)
                     continue;
@@ -333,7 +393,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                 game.Services.Stack.Count.Should().Be(0);
                 table.You.ManaPool.Total.Should().Be(mana);
                 table.You.Zones.Battlefield.Count.Should().Be(battlefield);
-                source.IsTapped.Should().Be(missing == "tapped");
+                source.IsTapped.Should().Be(spent);
             }
         }
     }

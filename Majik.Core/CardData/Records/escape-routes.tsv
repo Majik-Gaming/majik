@@ -1,0 +1,4 @@
+card	line	proved by	text
+Escape Routes	hash	ab5f9b7f5cbe2f5f	
+Escape Routes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Escape Routes	1	family:simple-activation(return-target;{2}{U}: Return target white or black creature you control to its owner's hand.)	{2}{U}: Return target white or black creature you control to its owner's hand.

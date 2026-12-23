@@ -1,0 +1,4 @@
+card	line	proved by	text
+Inundate	hash	6f5fd0055ace0968	
+Inundate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U}{U} Sorcery
+Inundate	1	family:spell-instruction(return-group;return all nonblue creatures to their owners' hands)	Return all nonblue creatures to their owners' hands.

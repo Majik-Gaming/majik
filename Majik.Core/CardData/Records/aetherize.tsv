@@ -1,4 +1,4 @@
 card	line	proved by	text
 Aetherize	hash	43cf9a1f5da419b6	
-Aetherize	0	-	{3}{U} Instant
-Aetherize	1	-	Return all attacking creatures to their owner's hand.
+Aetherize	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Aetherize	1	family:spell-instruction(return-group;return all attacking creatures to their owner's hand)	Return all attacking creatures to their owner's hand.

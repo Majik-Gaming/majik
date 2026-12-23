@@ -1,0 +1,4 @@
+card	line	proved by	text
+Evacuation	hash	a6da14a7da03d9ac	
+Evacuation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Evacuation	1	family:spell-instruction(return-group;return all creatures to their owners' hands)	Return all creatures to their owners' hands.

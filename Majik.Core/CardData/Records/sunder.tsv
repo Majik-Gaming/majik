@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sunder	hash	90656e08270d867e	
+Sunder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Sunder	1	family:spell-instruction(return-group;return all lands to their owners' hands)	Return all lands to their owners' hands.

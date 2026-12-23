@@ -4,11 +4,11 @@ using Majik.Core.Definitions;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>"[costs]: Draw a card.", "You gain 1 life.", "Scry 1.", "Surveil 1.", "Mill a card." and "Each player mills a
-/// card.": an activation whose whole effect is one instruction of <see cref="SimpleInstructionRows"/>, done as the ability
+/// card.", "Return this creature to its owner's hand." and "Return target creature to its owner's hand.": an activation whose whole effect is one instruction of <see cref="SimpleInstructionRows"/>, done as the ability
 /// resolves, by its controller unless the words name every player (CR 602.2b, 608.2c, 109.5). The
 /// costs are paid as it is activated, so a source sacrificed for them does not stop it (CR 113.7a).</summary>
 /// <remarks>The frame, the costs, what is refused and the citation are <see cref="ActivatedLineFamily"/>'s. The partition is
-/// the instruction row. A target, "may", "each player", a counted number and a second instruction have no row. A frame
+/// the instruction row. A target of another instruction, "may", a counted number and a second instruction have no row. A frame
 /// an earlier draw family prints stays that family's.</remarks>
 public sealed class SimpleActivationFamily : ActivatedLineFamily
 {
@@ -21,7 +21,7 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
 
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
-        "CR 701.25") => Info = Info with
+        "CR 701.25", "CR 400.3", "CR 400.7", "CR 608.2b", "CR 115.1") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352462659",
         Form = ProofForm.Scenarios,
@@ -36,10 +36,10 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         grammar.Read<EffectDef>(NodeKind.Effect, phrase with { Text = SliceInfo.Lower(phrase.Text), AsStep = true });
 
     private protected override bool Accepts(ActivatedAbilityDef frame) =>
-        frame.Targets.Count == 0 && SimpleInstructionRows.Of(frame.Effect) is not null;
+        SimpleInstructionRows.Of(frame) is not null;
 
     private protected override string PartitionOfFrame(ActivatedAbilityDef frame) =>
-        SimpleInstructionRows.Of(frame.Effect)!.Partition;
+        SimpleInstructionRows.Of(frame)!.Partition;
 
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => Draws;
 

@@ -13,6 +13,6 @@ public static partial class Galestrike
 
     public static CardDefinition Definition { get; } = CardDefinition.Instant(CardName, "{2}{U}")
         .Spell(static targets => targets.Target(TargetPhraseFamily.Describe(new TargetSpec(Selector.Permanents((ObjectFilter.Tapped & ObjectFilter.Is(CardType.Creature))), 1, 1, new TargetRules()))),
-            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.ReturnTargetToOwnersHand(0),
+            new EffectDef.Instructions(Seq.Of<EffectDef>(new EffectDef.ReturnToOwnersHand(new Affected.Target(0)),
                 new EffectDef.Draw(new QuantityDef.Fixed(1)))) { Joins = Seq.Of(EffectDef.StepJoin.Paragraph) });
 }

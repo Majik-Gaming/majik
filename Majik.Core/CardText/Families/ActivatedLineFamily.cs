@@ -22,7 +22,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
 {
     // A fixture for reading a citation back without its card: of every permanent type a line calls itself by.
     private const string Fixture = "Fixture";
-    private const string FixtureTypes = "Artifact Enchantment Land Creature — Aura";
+    private const string FixtureTypes = "Artifact Enchantment Land Creature — Aura Equipment";
 
     private protected ActivatedLineFamily(string name, params string[] rules) : base(name, rules)
     {

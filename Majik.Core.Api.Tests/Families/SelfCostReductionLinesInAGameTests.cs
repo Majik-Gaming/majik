@@ -247,6 +247,8 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
 
             if (text.Contains("two target creatures", StringComparison.Ordinal))
                 return [game.Place(foe, "Grizzly Bears"), game.Place(foe, "Grizzly Bears")];
+            if (text.Contains("Return target artifact", StringComparison.Ordinal))
+                return [game.Place(foe, "Darksteel Relic")];
             if (text.Contains("Counter target spell", StringComparison.Ordinal))
                 return [game.PushSpell(foe, game.Place(foe, "Shock", ZoneType.Hand))];
             return [];

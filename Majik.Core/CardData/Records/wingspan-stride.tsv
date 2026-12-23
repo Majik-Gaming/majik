@@ -1,0 +1,6 @@
+card	line	proved by	text
+Wingspan Stride	hash	efad2ba7f75f3525	
+Wingspan Stride	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Wingspan Stride	1	ReturnAuraInAGameTests.TheAura_ChangesItsCreature_UntilItReturns	Enchant creature
+Wingspan Stride	2	family:static-bonus(enchanted +1/+1 flying)	Enchanted creature gets +1/+1 and has flying.
+Wingspan Stride	3	family:simple-activation(return-self;{2}{U}: Return this Aura to its owner's hand.)	{2}{U}: Return this Aura to its owner's hand.

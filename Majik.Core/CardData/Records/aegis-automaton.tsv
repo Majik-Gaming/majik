@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aegis Automaton	hash	1a4f9f9fc75027ed	
+Aegis Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 0/3
+Aegis Automaton	1	family:simple-activation(return-target;{4}{W}: Return another target creature you control to its owner's hand.)	{4}{W}: Return another target creature you control to its owner's hand.

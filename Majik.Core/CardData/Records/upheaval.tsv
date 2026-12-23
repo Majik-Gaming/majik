@@ -1,0 +1,4 @@
+card	line	proved by	text
+Upheaval	hash	9868fac698d09d0b	
+Upheaval	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Sorcery
+Upheaval	1	family:spell-instruction(return-group;return all permanents to their owners' hands)	Return all permanents to their owners' hands.

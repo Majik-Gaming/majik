@@ -1,0 +1,4 @@
+card	line	proved by	text
+Retract	hash	c16ed3201a7b6140	
+Retract	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Retract	1	family:spell-instruction(return-group;return all artifacts you control to their owner's hand)	Return all artifacts you control to their owner's hand.

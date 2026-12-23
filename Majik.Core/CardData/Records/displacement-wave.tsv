@@ -1,0 +1,4 @@
+card	line	proved by	text
+Displacement Wave	hash	18c44ad82043da9a	
+Displacement Wave	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U} Sorcery
+Displacement Wave	1	family:spell-instruction(return-group;return all nonland permanents with mana value X or less to their owners' hands)	Return all nonland permanents with mana value X or less to their owners' hands.
