@@ -29,7 +29,7 @@ public sealed partial class KickedEntryCountersFamily : WholeLineFamily, IAbilit
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
-        if (printed.Face is not null || card.Faces.Count != 0 || card.Layout is not (null or "normal")
+        if (!printed.RecordText.StartsWith("If ", StringComparison.Ordinal) || printed.Face is not null || card.Faces.Count != 0 || card.Layout is not (null or "normal")
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
         if (ReadLine(printed.RecordText, card) is not { } reading
             || reading.Self != ThisCreature && reading.Self != card.Name) return null;

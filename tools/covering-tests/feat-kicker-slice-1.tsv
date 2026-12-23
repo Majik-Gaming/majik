@@ -1,0 +1,5 @@
+Majik.Core/CardText/Families/KickerKeywordFamily.cs	Majik.Core.Api.Tests	class	Families.KickerKeywordInAGameTests	-	the kicker line offers the kicked cast at two and four seats
+Majik.Core/CardText/Families/KickedEntryCountersFamily.cs	Majik.Core.Api.Tests	class	Families.KickedEntryCountersInAGameTests	-	counters and keyword only on a kicked entry, and the near misses
+Majik.Core/Definitions/Frames/KickedEntryCountersDef.cs	Majik.Core.Api.Tests	class	Families.KickedEntryCountersInAGameTests	-	the replacement and the keyword on a kicked entry
+Majik.Core/Definitions/Frames/KickerDef.cs	Majik.Core.Api.Tests	class	Families.KickerKeywordInAGameTests	-	the printed kicker cost of a definition card
+Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.KickedEntryCountersInAGameTests	-	CR 614.1c and 707.10: a copy of a kicked spell enters with its counters

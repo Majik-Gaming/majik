@@ -19,7 +19,7 @@ public sealed class KickerKeywordFamily : WholeLineFamily, IAbilitySourceWriter
     };
 
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text) =>
-        printed.Face is null && card.Faces.Count == 0 && card.Layout is null or "normal" && LineText.HasOneFace(card)
+        printed.RecordText.StartsWith(Head, StringComparison.Ordinal) && printed.Face is null && card.Faces.Count == 0 && card.Layout is null or "normal" && LineText.HasOneFace(card)
             ? ReadLine(printed.RecordText, card)
             : null;
 

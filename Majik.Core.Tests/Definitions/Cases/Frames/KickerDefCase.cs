@@ -13,7 +13,7 @@ internal sealed class KickerDefCase : FrameCase<KickerDef>
     protected override KickerDef Make() => new("{3}");
 
     protected override Shown<BuiltAbility> Built(KickerDef frame) =>
-        Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter), ("Kicker", "{3}")));
+        Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter), ("Kicker", frame.ManaText)));
 
     protected override Shown<CopySighting> OnACopy(KickerDef frame) =>
         Shown<CopySighting>.Of(new CopySighting(Marker, "Kicker"));
