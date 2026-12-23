@@ -1,0 +1,4 @@
+card	line	proved by	text
+Downpour	hash	ce093a267eabcc7a	
+Downpour	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Downpour	1	family:spell-instruction(tap;tap up to three target creatures)	Tap up to three target creatures.

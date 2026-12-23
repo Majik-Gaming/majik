@@ -12,6 +12,7 @@ using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
+using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
@@ -41,6 +42,9 @@ public sealed partial class SpellBesideLinesInAGameTests
     [GeneratedRegex(@"\AIf you control a (?<land>\w+), you may pay (?<life>\d+) life rather than pay this spell's mana cost\.")]
     private static partial Regex PayLife();
 
+    [GeneratedRegex(@"\AFlashback (?<cost>(\{[^}]+\})+)")]
+    private static partial Regex Flashback();
+
     [GeneratedRegex(@"\AHarmonize (?<cost>(\{[^}]+\})+)")]
     private static partial Regex Harmonize();
 
@@ -50,7 +54,7 @@ public sealed partial class SpellBesideLinesInAGameTests
     private static readonly string[] FamilyNames =
     [
         TargetedRemovalSpellFamily.FamilyName, GraveyardReturnSpellFamily.FamilyName, FixedCreatureTokenSpellFamily.FamilyName,
-        PutCountersSpellFamily.FamilyName, "damage-to-any-target",
+        PutCountersSpellFamily.FamilyName, "damage-to-any-target", InstructionSpellFamily.FamilyName,
     ];
 
     public static TheoryData<string, int> Cards()
@@ -67,7 +71,7 @@ public sealed partial class SpellBesideLinesInAGameTests
     private static IEnumerable<string> Names() =>
         FamilyNames.SelectMany(f => FamilyRegistry.LineFamily(f).PlayedCards()).Distinct()
             .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)
-                && !SpellParagraphsInAGameTests.Composes(name)).Order(StringComparer.Ordinal);
+                && !SpellParagraphsInAGameTests.PlaysWhole(name)).Order(StringComparer.Ordinal);
 
     // A hand-written card and a card of two faces have games of their own.
     private static bool IsDefinedOnOneFace(string name) => NamedCardFactory.DefinitionOf(name) is { Faces.Count: 1 };
@@ -87,7 +91,14 @@ public sealed partial class SpellBesideLinesInAGameTests
         foreach (var line in Lines(name))
         {
             if (Cycling().Match(line.Text) is { Success: true } cycling) await Cycles(name, cycling.Groups["cost"].Value, seats);
+            else if (Convoke().IsMatch(line.Text) && RowLine(row) is { } convoked) await RowConvokes(row, convoked, seats);
             else if (Convoke().IsMatch(line.Text)) await Convokes(row, seats);
+            else if (Flashback().Match(line.Text) is { Success: true } back && RowLine(row) is { } again)
+                await RowFromGraveyard(row, again, back.Groups["cost"].Value, seats);
+            else if (Harmonize().Match(line.Text) is { Success: true } sung && RowLine(row) is { } heard)
+                await RowFromGraveyard(row, heard, sung.Groups["cost"].Value, seats);
+            else if (new InstructionSpellFamily().Read(row, line.Text) is { } said)
+                await SpellRowGame.For(InstructionSpellFamily.PartitionOf(said)).PlayCard(name, NodePilot.Variant.Plain, seats);
             else if (Reinforce().Match(line.Text) is { Success: true } reinforce)
                 await Reinforces(name, int.Parse(reinforce.Groups["count"].Value, System.Globalization.CultureInfo.InvariantCulture),
                     reinforce.Groups["cost"].Value, seats);
@@ -102,6 +113,62 @@ public sealed partial class SpellBesideLinesInAGameTests
             else if (Spoken(row, line.Text) is not null) await CastsFromHand(row, line.Text, seats);
             else throw new InvalidOperationException($"{name} prints a line with no game here: {line.Text}");
         }
+    }
+
+    private static Func<TestGame, IReadOnlyList<Player>, Player, BoardSpellGame.Board>? RowLine(CardEntity row) =>
+        Lines(row.Name).Select(line => BoardSpellGame.Of(row, line.Text)).FirstOrDefault(arrange => arrange is not null);
+
+    // CR 702.51a: a creature of one of the cost's colours is tapped for that pip and mana pays the rest.
+    private static async Task RowConvokes(
+        CardEntity row, Func<TestGame, IReadOnlyList<Player>, Player, BoardSpellGame.Board> arrange, int seats)
+    {
+        using var game = PlayersGame(seats, row.Name, "Forest", "Forest", "Forest", "Forest");
+        var you = game.Alice;
+        game.SetTurn(you);
+        var card = you.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == row.Name);
+        // Out of the library before the board counts it.
+        game.Place(you, card, ZoneType.Exile);
+        var board = arrange(game, [you], game.Players[^1]);
+        game.Place(you, card, ZoneType.Hand);
+        var mana = SpellLines.Mana(row.ManaCost);
+        var (pip, helper) = mana.Contains('W') ? ('W', "Soul Warden") : mana.Contains('U') ? ('U', "Merfolk of the Pearl Trident")
+            : mana.Contains('B') ? ('B', "Walking Corpse") : mana.Contains('R') ? ('R', "Goblin Piker") : ('G', "Grizzly Bears");
+        var creature = (Permanent)game.Place(you, helper);
+        game.AddMana(you, mana.Remove(mana.IndexOf(pip), 1));
+        if (board.Chosen.Count > 0) game.Script(you).QueueTargets(board.Chosen);
+        (await game.ActAsync(you, new PriorityAction.CastSpell(
+            card, [], AdditionalCosts: [new ConvokeAdditionalCost(card, [creature])]))).Should().BeTrue($"{row.Name} is cast");
+        creature.IsTapped.Should().BeTrue("it convoked");
+        you.ManaPool.IsEmpty.Should().BeTrue("mana paid the rest");
+        await game.ResolveAsync();
+        await board.Then();
+
+        board.Observe().Should().Be(board.Expected, $"{row.Name} is convoked");
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 702.34a, 702.180a: cast from the graveyard for that cost, it does what its paragraph says and is exiled.
+    private static async Task RowFromGraveyard(
+        CardEntity row, Func<TestGame, IReadOnlyList<Player>, Player, BoardSpellGame.Board> arrange, string cost, int seats)
+    {
+        using var game = PlayersGame(seats, row.Name, "Forest", "Forest", "Forest", "Forest");
+        var you = game.Alice;
+        game.SetTurn(you);
+        var card = you.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == row.Name);
+        game.Place(you, card, ZoneType.Graveyard);
+        var board = arrange(game, [you], game.Players[^1]);
+        game.AddMana(you, SpellLines.Mana(cost));
+        CastOption way;
+        using (game.Game.EnterScope())
+            way = CastOptions.Candidates(you, game.Context()).Single(o => ReferenceEquals(o.Card, card) && o.Alternative is not null);
+        if (board.Chosen.Count > 0) game.Script(you).QueueTargets(board.Chosen);
+        (await game.ActAsync(you, new PriorityAction.CastSpell(
+            card, [], AlternativeCost: way.Alternative, AdditionalCosts: way.Additional))).Should().BeTrue($"{row.Name} is cast");
+        await game.ResolveAsync();
+        await board.Then();
+
+        board.Observe().Should().Be(board.Expected, $"{row.Name} is cast from the graveyard");
+        card.Zone.Should().Be(ZoneType.Exile);
     }
 
     private static TestGame PlayersGame(int seats, params string[] deck) =>

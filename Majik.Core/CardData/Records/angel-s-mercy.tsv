@@ -1,4 +1,4 @@
 card	line	proved by	text
 Angel's Mercy	hash	c96e10eb2829da36	
-Angel's Mercy	0	-	{2}{W}{W} Instant
-Angel's Mercy	1	-	You gain 7 life.
+Angel's Mercy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Instant
+Angel's Mercy	1	family:spell-instruction(gain-life;you gain 7 life)	You gain 7 life.

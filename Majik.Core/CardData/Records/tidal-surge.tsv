@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tidal Surge	hash	81ff501679e8e66b	
+Tidal Surge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Tidal Surge	1	family:spell-instruction(tap;tap up to three target creatures without flying)	Tap up to three target creatures without flying.

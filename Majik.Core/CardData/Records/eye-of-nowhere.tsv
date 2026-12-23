@@ -1,0 +1,4 @@
+card	line	proved by	text
+Eye of Nowhere	hash	4e3160f216a42e78	
+Eye of Nowhere	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U}{U} Sorcery — Arcane
+Eye of Nowhere	1	family:spell-instruction(return-to-hand;return target permanent to its owner's hand)	Return target permanent to its owner's hand.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Disperse	hash	3fca3c0e93718064	
-Disperse	0	-	{1}{U} Instant
-Disperse	1	-	Return target nonland permanent to its owner's hand.
+Disperse	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Disperse	1	family:spell-instruction(return-to-hand;return target nonland permanent to its owner's hand)	Return target nonland permanent to its owner's hand.

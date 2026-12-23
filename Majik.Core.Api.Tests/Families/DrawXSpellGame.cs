@@ -52,12 +52,14 @@ internal sealed class DrawXSpellGame : SpellRowGame
     private static string Mana(CardEntity row) =>
         SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal) + new string('C', X);
 
-    internal override Task PlayCard(string name, Variant variant) => Plays(name, variant);
+    internal override Task PlayCard(string name, Variant variant, int seats = 2) => Plays(name, variant, seats);
 
-    internal static async Task Plays(string name, Variant variant)
+    internal static Task Plays(string name, Variant variant) => Plays(name, variant, 2);
+
+    private static async Task Plays(string name, Variant variant, int seats)
     {
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
-        using var game = Table.New(variant, ScenarioKit.Library);
+        using var game = Table.New(variant, ScenarioKit.Library, atLeast: seats);
         var table = Table.Of(game);
         var (you, owner) = (table.You, table.Owner);
         game.SetTurn(variant == Variant.Copy ? owner : you);
