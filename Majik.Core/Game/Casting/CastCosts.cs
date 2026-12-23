@@ -75,7 +75,8 @@ internal static class CastCosts
         {
             var at = optional.FindIndex(o => IsSameRequiredCost(cost, o));
             if (at < 0) continue;
-            if (cost is SacrificeBasicLandCost land) land.ChoosePermanents(Chosen(optional[at]));
+            if (cost is SacrificeFilteredCost sacrifice && Chosen(optional[at]) is { Count: > 0 } named)
+                sacrifice.ChoosePermanents(named);
             optional.RemoveAt(at);
         }
 
@@ -275,34 +276,15 @@ internal static class CastCosts
             return null;
         }
 
-        var events = caster.Game?.Services.EventBus;
-        if (printed.SacrificeBasicLandSubtype is { } subtype)
-        {
-            var land = caster.Zones.Battlefield.GetCards().FirstOrDefault(c =>
-                ReferenceEquals(c.Controller, caster)
-                && CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSubtype(c, subtype));
-            if (land is null) return $"Cannot pay additional cost: sacrifice a {subtype}";
-            into.Add(new SacrificeBasicLandCost(land, subtype, events));
-        }
-        if (printed.SacrificeACreature) into.Add(new SacrificeACreatureAdditionalCost(events));
-        if (printed.TapUntappedWhiteCreatures > 0)
-        {
-            into.Add(new TapWhiteCreaturesAdditionalCost(printed.TapUntappedWhiteCreatures));
-        }
+        foreach (var part in printed.Parts) into.Add(CardText.Families.FlashbackCostRows.Bind(part));
         return null;
     }
 
-    private static bool IsSameRequiredCost(IAdditionalCost required, IAdditionalCost proposed) => required switch
-    {
-        SacrificeBasicLandCost land => proposed is SacrificeBasicLandCost other
-            && other.RequiredSubtype == land.RequiredSubtype,
-        SacrificeACreatureAdditionalCost => proposed is SacrificeACreatureAdditionalCost,
-        TapWhiteCreaturesAdditionalCost tap => proposed is TapWhiteCreaturesAdditionalCost other
-            && other.Count == tap.Count,
-        _ => false,
-    };
+    // A proposal that names a required cost is matched by what it charges.
+    private static bool IsSameRequiredCost(IAdditionalCost required, IAdditionalCost proposed) =>
+        proposed.GetType() == required.GetType() && proposed.Description == required.Description;
 
-    // The land a proposal named for the sacrifice, kept as its first answer.
+    // The permanents a proposal named for the sacrifice, kept as its first answer.
     private static IReadOnlyList<Permanent> Chosen(IAdditionalCost proposed) =>
-        proposed is SacrificeBasicLandCost { Target: Permanent target } ? [target] : [];
+        proposed is SacrificeFilteredCost { Targets: { } targets } ? targets : [];
 }

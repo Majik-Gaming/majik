@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.Definitions;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
@@ -26,7 +27,7 @@ namespace Majik.Core.Tests.Costs;
 /// Exercises the full alt-cost path through <see cref="SpellCastFlow"/>:
 ///   1. Parser pulls "Sacrifice a Mountain" off the oracle line.
 ///   2. Cast from graveyard with FlashbackAlternativeCost(ManaCost.Zero)
-///      plus a SacrificeBasicLandCost(mountain, Mountain) rider.
+///      plus the sacrifice the descriptor names.
 ///   3. Mountain leaves the battlefield as part of cost payment (CR 601.2f).
 ///   4. The spell resolves and deals 1 damage to the chosen target.
 ///   5. Post-resolution, Lava Dart is exiled — NOT sent to graveyard
@@ -48,7 +49,7 @@ public class LavaDartFlashbackTests
 
         fb.Should().NotBeNull();
         fb!.ManaCost.IsZero.Should().BeTrue("Lava Dart's flashback is non-mana");
-        fb.SacrificeBasicLandSubtype.Should().Be(CardSubtype.Mountain);
+        fb.Parts.Should().ContainSingle().Which.Should().BeOfType<CostDef.Sacrifice>().Which.Noun.Should().Be("a Mountain");
     }
 
     [Fact]
@@ -61,7 +62,7 @@ public class LavaDartFlashbackTests
         fb.Should().NotBeNull();
         fb!.ManaCost.Red.Should().Be(1);
         fb.ManaCost.Generic.Should().Be(4);
-        fb.SacrificeBasicLandSubtype.Should().BeNull();
+        fb.Parts.Should().BeEmpty();
     }
 
     [Fact]
@@ -95,12 +96,12 @@ public class LavaDartFlashbackTests
         // Parse the flashback descriptor straight from oracle to prove
         // the binder produces values the alt-cost can consume.
         var descriptor = FlashbackOracleParser.TryParse(LavaDartOracle)!;
-        descriptor.SacrificeBasicLandSubtype.Should().Be(CardSubtype.Mountain);
+        descriptor.Parts.Count.Should().Be(1);
         descriptor.ManaCost.IsZero.Should().BeTrue();
 
         // Build the cost objects from the descriptor.
         var altCost = new FlashbackAlternativeCost(descriptor.ManaCost);
-        var sacCost = new SacrificeBasicLandCost(mountain, descriptor.SacrificeBasicLandSubtype!.Value);
+        var sacCost = Majik.Core.CardText.Families.FlashbackCostRows.Bind(descriptor.Parts[0]);
 
         // SpellDefinition for the 1-damage effect (mirrors what
         // DamageAnyTargetTemplate binds — kept inline so this test does
@@ -147,7 +148,7 @@ public class LavaDartFlashbackTests
         // ── Act ─────────────────────────────────────────────────────────────
         var spell = await flow.CastAsync(
             alice, lavaDart, def, agent, ctx,
-            additionalCosts: new[] { (IAdditionalCost)sacCost },
+            additionalCosts: new[] { sacCost },
             alternativeCost: altCost);
 
         // Mountain must already be sacrificed by the time the spell is on
