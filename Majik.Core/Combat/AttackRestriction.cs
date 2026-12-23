@@ -1,8 +1,12 @@
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
+using Majik.Core.Targeting;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 
 namespace Majik.Core.Combat;
 
@@ -24,6 +28,19 @@ public abstract class AttackRestriction
     /// <summary>The generic mana <paramref name="attacker"/> costs to attack
     /// <paramref name="defender"/>; 0 when this asks nothing.</summary>
     public virtual int CostToAttack(Permanent attacker, object defender) => 0;
+
+    /// <summary>CR 508.1d — whether <paramref name="attacker"/> attacks <paramref name="defender"/> only if a cost is
+    /// paid, so that no requirement can demand it. A counted cost that is now {0} is still a cost (CR 118.5).</summary>
+    public virtual bool AsksToPay(Permanent attacker, object defender) => CostToAttack(attacker, defender) > 0;
+
+    /// <summary>CR 508.1h — the generic mana the whole declaration costs under this restriction.</summary>
+    internal virtual int CostToAttack(IReadOnlyList<AttackerDeclaration> attackers)
+    {
+        var total = 0;
+        for (var i = 0; i < attackers.Count; i++)
+            total = checked(total + CostToAttack(attackers[i].Attacker, attackers[i].DefendingPlayerOrPlaneswalker));
+        return total;
+    }
 }
 
 /// <summary>
@@ -47,91 +64,84 @@ public sealed class AttackRequirement(Func<Permanent, object, bool> obeyedBy)
 /// planeswalkers you control] unless their controller pays {cost} for each
 /// creature [attacking that defender]."
 ///
-/// The protected defender is the controlling player; optionally the
-/// planeswalkers that player controls are also protected (Sphere of Safety —
-/// "you or planeswalkers you control"). The cost is a
-/// <see cref="Func{ManaCost}"/> evaluated when a declaration is judged, so a
-/// dynamic tax (Sphere of Safety: {X} where X is the number of enchantments
-/// the protected player controls) recomputes against the current board, while
-/// a flat tax (Ghostly Prison / Propaganda: {2}) is just a constant.
+/// The protected player is the present controller of the source (CR 109.5,
+/// "you"), and the planeswalkers that player controls where the words say so.
+/// The amount is read from the board as a declaration is judged, once for all of
+/// its attackers (CR 508.1h), so a counted tax follows its count.
 /// </summary>
 public sealed class PayPerAttackerRestriction : AttackRestriction
 {
-    private readonly Player _protectedPlayer;
-    private readonly Func<ManaCost> _costPerAttacker;
+    private readonly Player? _player;
+    private readonly Permanent? _source;
+    private readonly IAbility? _ability;
+    private readonly ObjectFilter? _attackers;
     private readonly bool _protectsPlaneswalkers;
-    private readonly Func<bool>? _isActive;
+    private readonly Quantity _generic;
 
-    private PayPerAttackerRestriction(
-        Player protectedPlayer,
-        Func<ManaCost> costPerAttacker,
-        bool protectsPlaneswalkers,
-        Func<bool>? isActive = null)
+    private PayPerAttackerRestriction(Player? player, Permanent? source, IAbility? ability, ObjectFilter? attackers,
+        bool protectsPlaneswalkers, Quantity generic)
     {
-        _protectedPlayer = protectedPlayer ?? throw new ArgumentNullException(nameof(protectedPlayer));
-        _costPerAttacker = costPerAttacker ?? throw new ArgumentNullException(nameof(costPerAttacker));
+        _player = player;
+        _source = source;
+        _ability = ability;
+        _attackers = attackers;
         _protectsPlaneswalkers = protectsPlaneswalkers;
-        _isActive = isActive;
+        _generic = generic;
     }
 
-    /// <summary>The protected player.</summary>
-    public Player ProtectedPlayer => _protectedPlayer;
+    /// <summary>The permanent whose ability this is, or null.</summary>
+    internal Permanent? Source => _source;
 
-    /// <summary>True when this restriction also protects the planeswalkers the
-    /// protected player controls (Sphere of Safety).</summary>
-    public bool ProtectsPlaneswalkers => _protectsPlaneswalkers;
+    /// <summary>The frame's values: which creatures, whether planeswalkers, and the amount.</summary>
+    internal (ObjectFilter? Attackers, bool Planeswalkers, Quantity Generic) Terms =>
+        (_attackers, _protectsPlaneswalkers, _generic);
 
-    /// <summary>Ghostly Prison / Propaganda — flat {cost} per attacker on the
-    /// protected player only. <paramref name="isActive"/>, when supplied, gates
-    /// the paywall on the source enchantment still being on the battlefield, so
-    /// the restriction auto-deactivates when the enchantment leaves (no LTB
-    /// unregister needed — mirrors Static Prison's zone-guarded replacement).</summary>
-    public static PayPerAttackerRestriction FlatMana(
-        Player protectedPlayer, ManaCost cost, Func<bool>? isActive = null)
+    /// <summary>A flat tax on attacking <paramref name="protectedPlayer"/> that no permanent's ability made.</summary>
+    public static PayPerAttackerRestriction FlatMana(Player protectedPlayer, ManaCost cost)
     {
+        ArgumentNullException.ThrowIfNull(protectedPlayer);
         ArgumentNullException.ThrowIfNull(cost);
-        return new PayPerAttackerRestriction(
-            protectedPlayer, () => cost, protectsPlaneswalkers: false, isActive);
+        return new(protectedPlayer, null, null, null, false, cost.TotalValue);
     }
 
-    /// <summary>Sphere of Safety / Norn's Annex — dynamic per-attacker cost
-    /// plus optional planeswalker protection. <paramref name="isActive"/> gates
-    /// the paywall on the source still being on the battlefield (see
-    /// <see cref="FlatMana"/>).</summary>
-    public static PayPerAttackerRestriction Dynamic(
-        Player protectedPlayer,
-        Func<ManaCost> costPerAttacker,
-        bool protectsPlaneswalkers = false,
-        Func<bool>? isActive = null)
-        => new(protectedPlayer, costPerAttacker, protectsPlaneswalkers, isActive);
+    /// <summary>The tax of <paramref name="source"/>'s static ability, in force while it is on the battlefield and
+    /// has <paramref name="ability"/> (CR 604.1, 611.3a, 613.1f).</summary>
+    internal static PayPerAttackerRestriction Of(Permanent source, IAbility ability, ObjectFilter? attackers,
+        bool protectsPlaneswalkers, Quantity generic) => new(null, source, ability, attackers, protectsPlaneswalkers, generic);
 
-    /// <summary>CR 508.1g — the cost the controller must pay for each attacker
-    /// attacking the protected defender, evaluated now (so a dynamic tax sees
-    /// the current board).</summary>
-    public ManaCost CostPerAttacker => _costPerAttacker();
+    // CR 109.5 — "you" is the controller now; null while the ability is not there.
+    private Player? You => _source is null ? _player
+        : _source.Zone == ZoneType.Battlefield && _source.HasAttachedAbility(_ability!) ? _source.Controller : null;
 
-    /// <summary>True when the paywall is currently in force (the source
-    /// enchantment is on the battlefield). Always true when no
-    /// <c>isActive</c> gate was supplied.</summary>
-    public bool IsActive => _isActive?.Invoke() ?? true;
+    public override bool Protects(object defender) => You is { } you && Protects(you, defender);
 
-    public override bool Protects(object defender)
-    {
-        if (!IsActive) return false;
-        if (ReferenceEquals(defender, _protectedPlayer)) return true;
-        // CR 711 — typed Permanent (not the Planeswalker subclass) so a
-        // creature-front transform DFC flipped to its planeswalker back, which
-        // carries a transient loyalty body (IsEffectivePlaneswalker) without
-        // re-classing the runtime object, is also protected. Mirrors the
-        // defender-side combat widening (Combat.TargetPlaneswalker /
-        // CombatValidator.CanAttackPlaneswalker / DamageIntent.TargetPlaneswalker).
-        if (_protectsPlaneswalkers && defender is Permanent pw && pw.IsEffectivePlaneswalker())
-            return ReferenceEquals(pw.Controller, _protectedPlayer);
-        return false;
-    }
+    // CR 310, 508.1b — a battle its protector guards is not that player or their planeswalker.
+    // CR 711 — typed Permanent (not the Planeswalker subclass) so a creature-front transform DFC flipped to its
+    // planeswalker back, which carries a transient loyalty body (IsEffectivePlaneswalker), is also protected.
+    private bool Protects(Player you, object defender) => ReferenceEquals(defender, you)
+        || _protectsPlaneswalkers && defender is Permanent walker && walker.IsEffectivePlaneswalker()
+            && ReferenceEquals(walker.Controller, you);
+
+    private bool Taxes(Player you, Permanent attacker, object defender) => Protects(you, defender)
+        && (_attackers is null
+            || LiveDefinition.Matches(_attackers, new LiveScope(_source!, you, _source!.ActiveEffects), attacker));
+
+    private int Amount => Math.Max(0, _source is null ? _generic.Fixed!.Value : _generic.In(_source));
 
     public override int CostToAttack(Permanent attacker, object defender) =>
-        Protects(defender) ? CostPerAttacker.TotalValue : 0;
+        You is { } you && Taxes(you, attacker, defender) ? Amount : 0;
+
+    public override bool AsksToPay(Permanent attacker, object defender) =>
+        You is { } you && Taxes(you, attacker, defender);
+
+    internal override int CostToAttack(IReadOnlyList<AttackerDeclaration> attackers)
+    {
+        if (You is not { } you) return 0;
+        var taxed = 0;
+        for (var i = 0; i < attackers.Count; i++)
+            if (Taxes(you, attackers[i].Attacker, attackers[i].DefendingPlayerOrPlaneswalker)) taxed++;
+        return taxed == 0 ? 0 : checked(taxed * Amount);
+    }
 }
 
 /// <summary>CR 509.1d — a cost to block: "creatures can't block unless their
@@ -225,6 +235,24 @@ public sealed class AttackRestrictionRegistry
         var total = 0;
         foreach (var (restriction, source) in _entries)
             if (!StandingSource.IsLost(source)) total = checked(total + restriction.CostToAttack(attacker, defender));
+        return total;
+    }
+
+    /// <summary>CR 508.1d — whether any cost in force must be paid, {0} included, for <paramref name="attacker"/> to
+    /// attack <paramref name="defender"/>.</summary>
+    internal bool AsksToPay(Permanent attacker, object defender)
+    {
+        foreach (var (restriction, source) in _entries)
+            if (!StandingSource.IsLost(source) && restriction.AsksToPay(attacker, defender)) return true;
+        return false;
+    }
+
+    /// <summary>CR 508.1h — the total generic mana a declaration costs, from every cost in force: each tax adds up.</summary>
+    internal int CostToAttack(IReadOnlyList<AttackerDeclaration> attackers)
+    {
+        var total = 0;
+        foreach (var (restriction, source) in _entries)
+            if (!StandingSource.IsLost(source)) total = checked(total + restriction.CostToAttack(attackers));
         return total;
     }
 

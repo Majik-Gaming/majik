@@ -199,29 +199,37 @@ public sealed class FrameBuildContext
             maxSpeed ? new MaxSpeedDef(frame) { SourceParagraph = SourceParagraph } : frame, inASection);
     }
 
-    /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
-    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission)
+    /// <summary>A standing registration that is not a continuous effect, held while this face is on the battlefield.
+    /// It is given the permanent and the marker of its ability, and answers for that ability (CR 604.1, 611.3a).</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, Func<Permanent, IAbility, Func<Action>> register)
     {
         RefuseInASection();
         var source = (Permanent)Card;
-        var ability = Add(marker);
-        var restriction = permission.While;
-        var active = permission with
-        {
-            While = player => ReferenceEquals(player, source.Controller)
-                && source.HasAttachedAbility(ability) && (restriction?.Invoke(player) ?? true),
-        };
-        WhileOnBattlefield(() =>
-        {
-            var controller = source.Controller ?? source.Owner;
-            if (controller is null) return static () => { };
-            var token = new object();
-            // The marker above answers CR 613.1f for this ability alone, so an ability given later is kept.
-            using var marked = Majik.Core.Effects.StandingSource.Of(null);
-            ZonePlayPermissions.Add(token, controller, active);
-            return () => ZonePlayPermissions.Remove(token);
-        }, frame);
+        var held = register(source, Add(marker));
+        WhileOnBattlefield(held, frame);
     }
+
+    /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
+    internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, ZonePlayPermission permission) =>
+        WhileOnBattlefield(frame, marker, (source, ability) =>
+        {
+            var restriction = permission.While;
+            var active = permission with
+            {
+                While = player => ReferenceEquals(player, source.Controller)
+                    && source.HasAttachedAbility(ability) && (restriction?.Invoke(player) ?? true),
+            };
+            return () =>
+            {
+                // CR 613.1f — the marker above answers, so an ability given later is kept.
+                using var marked = Majik.Core.Effects.StandingSource.Of(null);
+                var controller = source.Controller ?? source.Owner;
+                if (controller is null) return static () => { };
+                var token = new object();
+                ZonePlayPermissions.Add(token, controller, active);
+                return () => ZonePlayPermissions.Remove(token);
+            };
+        });
 
     /// <summary>
     /// CR 604.1, 611.3a: a static ability of a definition card, held as the layer engine's own record. Its effect
