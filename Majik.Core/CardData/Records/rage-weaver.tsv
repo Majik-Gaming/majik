@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rage Weaver	hash	8f8344111939c8a3	
+Rage Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Wizard 2/1
+Rage Weaver	1	family:pump-activation(target;{2}: Target black or green creature gains haste until end of turn.)	{2}: Target black or green creature gains haste until end of turn.

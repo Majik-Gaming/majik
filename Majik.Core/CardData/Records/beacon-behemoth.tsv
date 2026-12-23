@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beacon Behemoth	hash	c147588a50abfdcd	
+Beacon Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Beast 5/3
+Beacon Behemoth	1	family:pump-activation(target;{1}: Target creature with power 5 or greater gains vigilance until end of turn.)	{1}: Target creature with power 5 or greater gains vigilance until end of turn.

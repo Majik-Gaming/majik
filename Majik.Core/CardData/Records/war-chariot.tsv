@@ -1,0 +1,4 @@
+card	line	proved by	text
+War Chariot	hash	c5c64d5aad29cee8	
+War Chariot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+War Chariot	1	family:pump-activation(target;{3}%2C {T}: Target creature gains trample until end of turn.)	{3}, {T}: Target creature gains trample until end of turn.

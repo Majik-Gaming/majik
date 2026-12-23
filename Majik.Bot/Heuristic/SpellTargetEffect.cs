@@ -27,10 +27,10 @@ internal enum TargetPolarity
 /// pump spell). <paramref name="Damage"/> is the printed number of damage dealt
 /// to the target (0 when none or variable); <paramref name="Counters"/> is a
 /// "counter target …" effect; <paramref name="UnreadDamage"/> is damage whose
-/// amount is not printed (X, "equal to …").
+/// amount is not printed (X, "equal to …"); <paramref name="Shrink"/> is how much toughness the target loses.
 /// </summary>
 internal readonly record struct TargetEffect(
-    TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false)
+    TargetPolarity Polarity, int Damage = 0, bool Counters = false, bool UnreadDamage = false, int Shrink = 0)
 {
     public static TargetEffect Unknown => default;
 
@@ -57,7 +57,7 @@ internal readonly record struct TargetEffect(
 
     public static TargetEffect Of(EffectDef.RecipientChange change) =>
         new(change.Helps ? TargetPolarity.Beneficial : TargetPolarity.Harmful,
-            Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null);
+            Damage: change.Damage ?? 0, UnreadDamage: change.Damage is null, Shrink: change.Shrink);
 
     /// <summary>What <paramref name="effect"/> does to the target in <paramref name="slot"/>: null
     /// when no instruction is known to touch it, Unknown when two disagree.</summary>

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selfless Savior	hash	6f006d8a53376c13	
+Selfless Savior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Dog 1/1
+Selfless Savior	1	family:pump-activation(target;Sacrifice this creature: Another target creature you control gains indestructible until end of turn.)	Sacrifice this creature: Another target creature you control gains indestructible until end of turn.

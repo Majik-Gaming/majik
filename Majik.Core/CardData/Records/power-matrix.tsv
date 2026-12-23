@@ -1,0 +1,4 @@
+card	line	proved by	text
+Power Matrix	hash	79bcbdd28b08820f	
+Power Matrix	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Power Matrix	1	family:pump-activation(target;{T}: Target creature gets +1/+1 and gains flying%2C first strike%2C and trample until end of turn.)	{T}: Target creature gets +1/+1 and gains flying, first strike, and trample until end of turn.

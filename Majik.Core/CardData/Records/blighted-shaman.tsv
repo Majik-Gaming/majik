@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blighted Shaman	hash	9eb67f1522f1e5e7	
+Blighted Shaman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Cleric Shaman 1/1
+Blighted Shaman	1	family:pump-activation(target;{T}%2C Sacrifice a Swamp: Target creature gets +1/+1 until end of turn.)	{T}, Sacrifice a Swamp: Target creature gets +1/+1 until end of turn.
+Blighted Shaman	2	family:pump-activation(target;{T}%2C Sacrifice a creature: Target creature gets +2/+2 until end of turn.)	{T}, Sacrifice a creature: Target creature gets +2/+2 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Fires of Yavimaya	hash	e1bbeffac45d0663	
+Fires of Yavimaya	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Enchantment
+Fires of Yavimaya	1	family:static-bonus(creatures-you-control haste)	Creatures you control have haste.
+Fires of Yavimaya	2	family:pump-activation(target;Sacrifice this enchantment: Target creature gets +2/+2 until end of turn.)	Sacrifice this enchantment: Target creature gets +2/+2 until end of turn.

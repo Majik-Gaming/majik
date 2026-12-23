@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whalebone Glider	hash	2f4bc7e56234edc3	
+Whalebone Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Whalebone Glider	1	family:pump-activation(target;{2}%2C {T}: Target creature with power 3 or less gains flying until end of turn.)	{2}, {T}: Target creature with power 3 or less gains flying until end of turn.

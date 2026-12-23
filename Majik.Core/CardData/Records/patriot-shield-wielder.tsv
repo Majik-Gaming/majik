@@ -1,0 +1,4 @@
+card	line	proved by	text
+Patriot, Shield Wielder	hash	e762b66d87c69733	
+Patriot, Shield Wielder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Hero 2/2
+Patriot, Shield Wielder	1	family:pump-activation(target;{2}%2C {T}: Another target creature you control gets +2/+0 and gains hexproof until end of turn.)	{2}, {T}: Another target creature you control gets +2/+0 and gains hexproof until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battle Rampart	hash	0327c08b34902f4b	
+Battle Rampart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Wall 1/3
+Battle Rampart	1	family:combat-keyword(defender)	Defender
+Battle Rampart	2	family:pump-activation(target;{T}: Target creature gains haste until end of turn.)	{T}: Target creature gains haste until end of turn.

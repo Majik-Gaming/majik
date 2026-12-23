@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pseudodragon Familiar	hash	c944ce34cd4be001	
+Pseudodragon Familiar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Dragon 2/1
+Pseudodragon Familiar	1	family:combat-keyword(flying)	Flying
+Pseudodragon Familiar	2	family:pump-activation(target;{2}{U}: Target creature gains flying until end of turn.)	{2}{U}: Target creature gains flying until end of turn.

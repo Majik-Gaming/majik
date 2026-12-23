@@ -1,0 +1,5 @@
+card	line	proved by	text
+Advance Scout	hash	f2e928cda4848051	
+Advance Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Soldier Scout 1/1
+Advance Scout	1	family:combat-keyword(first strike)	First strike
+Advance Scout	2	family:pump-activation(target;{W}: Target creature gains first strike until end of turn.)	{W}: Target creature gains first strike until end of turn.

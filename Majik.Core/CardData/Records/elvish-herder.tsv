@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Herder	hash	cfe2ecfc7f0bbadf	
+Elvish Herder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Elf 1/1
+Elvish Herder	1	family:pump-activation(target;{G}: Target creature gains trample until end of turn.)	{G}: Target creature gains trample until end of turn.

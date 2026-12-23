@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oxidda Daredevil	hash	0d9a4e7abeef8e40	
+Oxidda Daredevil	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin Artificer 2/1
+Oxidda Daredevil	1	family:pump-activation(self;Sacrifice an artifact: This creature gains haste until end of turn.)	Sacrifice an artifact: This creature gains haste until end of turn.

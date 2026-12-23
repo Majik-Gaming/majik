@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sky Weaver	hash	d6d62bd31c48263c	
+Sky Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Metathran Wizard 2/1
+Sky Weaver	1	family:pump-activation(target;{2}: Target white or black creature gains flying until end of turn.)	{2}: Target white or black creature gains flying until end of turn.

@@ -52,7 +52,7 @@ public sealed class CommanderIdentityManaLinesInAGameTests(ITestOutputHelper out
     [Fact]
     public void TheFamilyClaimsTheBuiltCardsAndTheirCitationsRoundTrip()
     {
-        Family.PlayedCards().Should().BeEquivalentTo("Arcane Signet", "Command Tower", "Commander's Sphere");
+        Family.PlayedCards().Should().BeEquivalentTo("Arcane Signet", "Command Tower", "Commander's Sphere", "Hidden Hideout");
         foreach (var line in Family.All())
         {
             var card = EmbeddedCardRepository.Shared.GetByName(line.Card)!;

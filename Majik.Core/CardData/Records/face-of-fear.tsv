@@ -1,0 +1,4 @@
+card	line	proved by	text
+Face of Fear	hash	e386b644b3116517	
+Face of Fear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Horror 3/4
+Face of Fear	1	family:pump-activation(self;{2}{B}%2C Discard a card: This creature gains fear until end of turn.)	{2}{B}, Discard a card: This creature gains fear until end of turn.

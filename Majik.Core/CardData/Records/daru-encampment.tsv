@@ -1,0 +1,5 @@
+card	line	proved by	text
+Daru Encampment	hash	9260e6a4a1f4c2e2	
+Daru Encampment	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Daru Encampment	1	family:tap-for-mana(C)	{T}: Add {C}.
+Daru Encampment	2	family:pump-activation(target;{W}%2C {T}: Target Soldier creature gets +1/+1 until end of turn.)	{W}, {T}: Target Soldier creature gets +1/+1 until end of turn.
