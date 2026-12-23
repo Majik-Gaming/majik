@@ -24,10 +24,8 @@ internal abstract record PreventionAftermath
 /// starts a new event. Auto-drops at end of turn via
 /// <see cref="IEndOfTurnExpirable"/>.
 ///
-/// "Choose a source" is lossy at v1 — we accept the first qualifying
-/// damage intent rather than gating on a player-selected source. This
-/// matches every text in the family for the common case (caster targeted
-/// directly by a single damage spell or combat damage step).
+/// The source is chosen as the effect resolves (CR 609.7) and is one object
+/// (<see cref="DamageSourceChoice"/>). A shield made with no game takes any source.
 /// </summary>
 public sealed class PreventNextDamageFromChosenSourceShield
     : IDamagePrevention, IEndOfTurnExpirable, IReplacementSource
@@ -47,7 +45,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
     public Player Beneficiary { get; }
 
     /// <summary>CR 609.7 - the source chosen as the shield was made; null only for an effect run with no game.</summary>
-    internal Majik.Core.Cards.ICard? ChosenSource { get; init; }
+    internal DamageSourceChoice? Chosen { get; init; }
 
     /// <summary>
     /// Optional rider — invoked with the amount of damage prevented
@@ -82,7 +80,7 @@ public sealed class PreventNextDamageFromChosenSourceShield
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
         intent.Amount > 0 && ReferenceEquals(intent.TargetPlayer, Beneficiary)
-        && (ChosenSource is null || ReferenceEquals(intent.Source, ChosenSource));
+        && (Chosen?.IsSourceOf(intent) ?? true);
 
     public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
     {

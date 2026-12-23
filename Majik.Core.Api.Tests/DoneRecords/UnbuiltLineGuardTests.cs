@@ -76,7 +76,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     };
 
     /// <summary>Shrink-only (HandBuiltLines.txt): the lines built in code whose only proof is the card's own game,
-    /// which nothing compares part by part. No line joins it.</summary>
+    /// which nothing compares part by part. No line joins it: <see cref="TheHandBuiltLines_OnlyShrink"/>.</summary>
     private static readonly Lazy<IReadOnlyList<string>> HandBuiltLines = new(() =>
     {
         using var stream = typeof(UnbuiltLineGuardTests).Assembly.GetManifestResourceStream("HandBuiltLines.txt")!;
@@ -552,6 +552,21 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         return seen;
     }
 
+    /// <summary>The list is compared with main's, so a new card cannot join it by adding its row.</summary>
+    [Fact]
+    public void TheHandBuiltLines_OnlyShrink() =>
+        Ratchet.Rises("hand-built-lines", tree => HandBuiltRows(tree.Read(HandBuiltPath) ?? Ratchet.Working.Read(HandBuiltPath)))
+            .Should().BeEmpty("a line main does not list is a new one: build it from its text or a generated definition, or prove it by a family");
+
+    [Fact]
+    public void TheHandBuiltLines_FailOnANewCard() =>
+        Ratchet.Compare("hand-built-lines", HandBuiltRows("Old Card: line 1\nNew Card: line 2\n"), HandBuiltRows("Old Card: line 1\nGone Card: line 1\n"), [])
+            .Should().ContainSingle().Which.Should().Contain("New Card: line 2");
+
+    private const string HandBuiltPath = "Majik.Core.Api.Tests/DoneRecords/HandBuiltLines.txt";
+
+    private static IReadOnlyDictionary<string, int> HandBuiltRows(string? text) => Ratchet.Rows(text).ToDictionary(row => row[0], _ => 1);
+
     // ---- The guard proves itself on mutants ----
 
     private static readonly CardEntity Wurm = EmbeddedCardRepository.Shared.GetByName("Craw Wurm")!;
@@ -583,6 +598,28 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     {
         var naya = EmbeddedCardRepository.Shared.GetByName("Naya Battlemage")!;
         ProblemsOfText(naya, naya.OracleText!).Should().Contain("1 activated abilities, prints 2");
+    }
+
+    /// <summary>An ability no printed line explains: the same card with one more ability than it prints fails.</summary>
+    [Theory]
+    [InlineData("When this creature enters, draw a card.", false, "1 activated abilities, prints only 0")]
+    [InlineData("When this creature enters, draw a card.", true, "2 triggered abilities, prints only 1")]
+    [InlineData("Trample", true, "1 triggered abilities, prints only 0")]
+    public void TheGuard_FailsOnAnAbilityNoLineExplains(string line, bool triggered, string expected)
+    {
+        var row = BuiltFingerprint.Printing(Wurm, line, name: "Mutant of " + Wurm.Name);
+        List<string> printed = [], withOneMore = [];
+        NamedDeckBuild.Visit([row], (_, _, built, seat) =>
+        {
+            printed.AddRange(Uncounted(row, built));
+            var card = (Card)built;
+            card.AddAbility(triggered
+                ? new TriggeredAbility(card, seat, Triggers.OnEnterBattlefieldSelf(card))
+                : new ActivatedAbility(card, seat));
+            withOneMore.AddRange(Uncounted(row, built));
+        }, repository: new Named(row));
+        printed.Should().BeEmpty();
+        withOneMore.Should().Equal(expected);
     }
 
     [Theory]

@@ -142,6 +142,7 @@ guard is: a stale entry fails it.
 | `DeckValidation/characteristics-not-yet.tsv` (`CharacteristicsInAGameTests.NotYet`) | `EveryNotYetCard_StillFails`, which replaces the skipped test each entry had |
 | `deck-cards-not-implemented.tsv` (`UnimplementedCardsTests`) | a listed card that is playable fails |
 | `DeckValidation/unproved-lines.tsv` (`UnprovedLines.cs`) | a listed line that is proved fails |
+| `DoneRecords/HandBuiltLines.txt` | `UnbuiltLineGuardTests`: a line that is no longer built in code, or that a family now proves, fails until its row is removed; a row `main` does not have fails too |
 | `DeckCardBehaviour/up-to-targets-gaps.tsv` (`UpToTargetsGuardTests.KnownGaps`) | `UpToTargetsGuardTests` |
 | `Multiplayer/unproved-three-seat-lines.tsv` (`UnprovedThreeSeatLines.cs`) | a listed line that is proved fails |
 | `Effects/effects-on-animated-creatures.tsv`, `Targeting/animated-permanent-targeting.tsv`, `CardData/build-time-service-captures.tsv` | the site counts are exact |

@@ -39,7 +39,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>Resolve (CR 615)</b>: register a
 ///   <see cref="PreventNextDamageFromChosenSourceShield"/> on the caster's
 ///   replacement bus, beneficiary = the caster. The first
-///   <see cref="DamageIntent"/> aimed at the caster this turn is cancelled
+///   <see cref="DamageIntent"/> the chosen source aims at the caster this turn is cancelled
 ///   (CR 615.1), the shield is one-shot, and it auto-drops at end of turn
 ///   (<see cref="IEndOfTurnExpirable"/>).
 /// - <b>Redirect rider (CR 119 / 615)</b>: when damage is prevented this
@@ -56,12 +56,9 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 614 — replacement-effect routing through the
 ///   <see cref="ReplacementBus"/>.
 ///
-/// ## Target choice / deferred (v1 gaps)
-/// - <b>"Source of your choice" prompt</b>: lossy at v1 — the shield fires
-///   on the FIRST qualifying damage intent aimed at the caster rather than
-///   gating on a player-selected source. Same posture as the family
-///   template. Real "choose a source" plumbing would need an extra source
-///   request + per-source shield.
+/// ## Source
+/// - <b>"A source of your choice"</b>: chosen as the spell resolves (CR 609.7a), a permanent, a
+///   spell or the source of an ability on the stack (<see cref="DamageSourceChoice"/>).
 /// - <b>Per-source-controller routing</b>: the rider resolves the source's
 ///   controller at prevention time from the intent's source
 ///   (<see cref="DamageIntent.Source"/>); a player source bounces back to
@@ -127,7 +124,7 @@ public static class DeflectingPalmFactory
             new Effect(
                 $"{CardName}: prevent the next damage to you from a source of your choice, deal it back to its controller (CR 615, 119).",
                 rc => SpellTemplates.Templates.Bespoke.DeflectingPalmFamilyTemplate.RegisterShieldAsync(
-                    rc, ResolvingGame.Replacements(rc, replacements), "bounce", caster, source)),
+                    rc, ResolvingGame.Replacements(rc, replacements), "bounce", rc.YouOf(caster), source)),
         };
     }
 }
