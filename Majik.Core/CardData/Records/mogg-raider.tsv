@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mogg Raider	hash	0b53723ac462f134	
+Mogg Raider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin 1/1
+Mogg Raider	1	family:pump-activation(target;Sacrifice a Goblin: Target creature gets +1/+1 until end of turn.)	Sacrifice a Goblin: Target creature gets +1/+1 until end of turn.

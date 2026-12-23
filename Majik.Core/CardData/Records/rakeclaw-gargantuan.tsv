@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rakeclaw Gargantuan	hash	1c13d47abdde118c	
+Rakeclaw Gargantuan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{G}{W} Creature — Beast 5/3
+Rakeclaw Gargantuan	1	family:pump-activation(target;{1}: Target creature with power 5 or greater gains first strike until end of turn.)	{1}: Target creature with power 5 or greater gains first strike until end of turn.

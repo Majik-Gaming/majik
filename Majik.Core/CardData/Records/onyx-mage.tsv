@@ -1,0 +1,4 @@
+card	line	proved by	text
+Onyx Mage	hash	8199ed2ce43e9eae	
+Onyx Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Wizard 2/1
+Onyx Mage	1	family:pump-activation(target;{1}{B}: Target creature you control gains deathtouch until end of turn.)	{1}{B}: Target creature you control gains deathtouch until end of turn.

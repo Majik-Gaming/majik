@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myrkul's Invoker	hash	741974d46dea595e	
+Myrkul's Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Cat Rogue 2/3
+Myrkul's Invoker	1	family:pump-activation(group;Psychic Blades — {8}: Creatures you control get +2/+0 and gain menace until end of turn.)	Psychic Blades — {8}: Creatures you control get +2/+0 and gain menace until end of turn.

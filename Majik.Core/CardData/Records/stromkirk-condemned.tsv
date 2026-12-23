@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stromkirk Condemned	hash	e0c845924942531e	
+Stromkirk Condemned	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Vampire Horror 2/2
+Stromkirk Condemned	1	family:pump-activation(group;Discard a card: Vampires you control get +1/+1 until end of turn. Activate only once each turn.)	Discard a card: Vampires you control get +1/+1 until end of turn. Activate only once each turn.

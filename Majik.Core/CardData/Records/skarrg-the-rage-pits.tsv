@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skarrg, the Rage Pits	hash	46431c872076e4e0	
+Skarrg, the Rage Pits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Skarrg, the Rage Pits	1	family:tap-for-mana(C)	{T}: Add {C}.
+Skarrg, the Rage Pits	2	family:pump-activation(target;{R}{G}%2C {T}: Target creature gets +1/+1 and gains trample until end of turn.)	{R}{G}, {T}: Target creature gets +1/+1 and gains trample until end of turn.

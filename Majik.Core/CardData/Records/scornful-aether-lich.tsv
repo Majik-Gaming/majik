@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scornful Aether-Lich	hash	01630d175a1220b0	
+Scornful Aether-Lich	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Artifact Creature — Zombie Wizard 2/4
+Scornful Aether-Lich	1	family:pump-activation(self;{W}{B}: This creature gains fear and vigilance until end of turn.)	{W}{B}: This creature gains fear and vigilance until end of turn.

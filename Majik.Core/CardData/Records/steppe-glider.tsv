@@ -1,0 +1,5 @@
+card	line	proved by	text
+Steppe Glider	hash	6feafedc60fe87db	
+Steppe Glider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Elemental 2/4
+Steppe Glider	1	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Steppe Glider	2	family:pump-activation(target;{1}{W}: Target creature with a +1/+1 counter on it gains flying and vigilance until end of turn.)	{1}{W}: Target creature with a +1/+1 counter on it gains flying and vigilance until end of turn.

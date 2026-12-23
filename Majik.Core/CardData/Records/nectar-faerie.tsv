@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nectar Faerie	hash	6216daec11076849	
+Nectar Faerie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Faerie Wizard 1/1
+Nectar Faerie	1	family:combat-keyword(flying)	Flying
+Nectar Faerie	2	family:pump-activation(target;{B}%2C {T}: Target Faerie or Elf gains lifelink until end of turn.)	{B}, {T}: Target Faerie or Elf gains lifelink until end of turn.

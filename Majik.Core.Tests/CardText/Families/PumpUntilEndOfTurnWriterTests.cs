@@ -120,14 +120,15 @@ public sealed class PumpUntilEndOfTurnWriterTests
     [Theory]
     [InlineData("Plated Rootwalla", true)]
     [InlineData("Gerrard's Battle Cry", false)]
-    public void AChangedActivationTiming_HasNoWriter(string name, bool limited)
+    public void AChangedActivationTiming_IsWrittenOnlyWithItsRider(string name, bool limited)
     {
         var frame = (ActivatedAbilityDef)Written(Pool(name)).Definition.Faces[0].Abilities[0];
         var changed = new ActivatedAbilityDef(frame.Costs, frame.Targets, frame.Effect,
             limited ? TimingDef.Sorcery : TimingDef.OncePerTurn);
 
-        var write = () => DefinitionSource.Write(Hand(changed));
-        write.Should().Throw<NotSupportedException>();
+        // Not this family's line any more; pump-activation prints it, restriction and all (CR 602.5).
+        AbilitySource.PrintedLine(changed, out _).Should()
+            .EndWith(limited ? "Activate only as a sorcery." : "Activate only once each turn.");
     }
 
     [Theory]

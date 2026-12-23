@@ -1,0 +1,4 @@
+card	line	proved by	text
+Captive Flame	hash	90e333b402188ede	
+Captive Flame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Enchantment
+Captive Flame	1	family:pump-activation(target;{R}: Target creature gets +1/+0 until end of turn.)	{R}: Target creature gets +1/+0 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Air Marshal	hash	c2fd3f12b020453c	
+Air Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Soldier 2/1
+Air Marshal	1	family:pump-activation(target;{3}: Target Soldier gains flying until end of turn.)	{3}: Target Soldier gains flying until end of turn.

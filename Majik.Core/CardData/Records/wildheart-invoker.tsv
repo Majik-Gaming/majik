@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wildheart Invoker	hash	a6355cf3e908e792	
+Wildheart Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Elf Shaman 4/3
+Wildheart Invoker	1	family:pump-activation(target;{8}: Target creature gets +5/+5 and gains trample until end of turn.)	{8}: Target creature gets +5/+5 and gains trample until end of turn.

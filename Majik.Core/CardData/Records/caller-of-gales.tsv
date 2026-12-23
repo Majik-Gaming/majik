@@ -1,0 +1,4 @@
+card	line	proved by	text
+Caller of Gales	hash	cfa0f5e02f18c663	
+Caller of Gales	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Merfolk Wizard 1/1
+Caller of Gales	1	family:pump-activation(target;{1}{U}%2C {T}: Target creature gains flying until end of turn.)	{1}{U}, {T}: Target creature gains flying until end of turn.

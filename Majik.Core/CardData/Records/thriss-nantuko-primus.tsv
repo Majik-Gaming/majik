@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thriss, Nantuko Primus	hash	a6def15891d73657	
+Thriss, Nantuko Primus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Legendary Creature — Insect Druid 5/5
+Thriss, Nantuko Primus	1	family:pump-activation(target;{G}%2C {T}: Target creature gets +5/+5 until end of turn.)	{G}, {T}: Target creature gets +5/+5 until end of turn.

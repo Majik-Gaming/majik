@@ -1,0 +1,4 @@
+card	line	proved by	text
+Taxi Driver	hash	085e031a217305ae	
+Taxi Driver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Pilot 3/1
+Taxi Driver	1	family:pump-activation(target;{1}%2C {T}: Target creature gains haste until end of turn.)	{1}, {T}: Target creature gains haste until end of turn.

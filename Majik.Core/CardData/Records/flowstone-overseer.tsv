@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flowstone Overseer	hash	44037aad0d7d7482	
+Flowstone Overseer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R}{R} Creature — Beast 4/4
+Flowstone Overseer	1	family:pump-activation(target;{R}{R}: Target creature gets +1/-1 until end of turn.)	{R}{R}: Target creature gets +1/-1 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sootstoke Kindler	hash	4f87914664649de1	
+Sootstoke Kindler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B/R} Creature — Elemental Shaman 1/1
+Sootstoke Kindler	1	family:combat-keyword(haste)	Haste
+Sootstoke Kindler	2	family:pump-activation(target;{T}: Target black or red creature gains haste until end of turn.)	{T}: Target black or red creature gains haste until end of turn.

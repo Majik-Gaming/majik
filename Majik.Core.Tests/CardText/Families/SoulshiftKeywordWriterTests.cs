@@ -42,7 +42,7 @@ public sealed class SoulshiftKeywordWriterTests
     {
         using var folder = new GeneratedFolder();
 
-        var run = folder.Run("--card", "Scuttling Death");
+        var run = folder.Run("--card", "Thief of Hope");
 
         run.Exit.Should().Be(0, run.Output);
         run.Output.Should().Contain("1 refused").And.Contain("line 1 is not read whole by any family")

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alpha Kavu	hash	0477c9f15de84de8	
+Alpha Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Kavu 2/2
+Alpha Kavu	1	family:pump-activation(target;{1}{G}: Target Kavu creature gets -1/+1 until end of turn.)	{1}{G}: Target Kavu creature gets -1/+1 until end of turn.

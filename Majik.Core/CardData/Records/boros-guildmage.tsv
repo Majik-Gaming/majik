@@ -1,0 +1,5 @@
+card	line	proved by	text
+Boros Guildmage	hash	2d870b0ee574eeb5	
+Boros Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R/W}{R/W} Creature — Human Wizard 2/2
+Boros Guildmage	1	family:pump-activation(target;{1}{R}: Target creature gains haste until end of turn.)	{1}{R}: Target creature gains haste until end of turn.
+Boros Guildmage	2	family:pump-activation(target;{1}{W}: Target creature gains first strike until end of turn.)	{1}{W}: Target creature gains first strike until end of turn.

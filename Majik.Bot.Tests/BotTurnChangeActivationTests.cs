@@ -1,0 +1,135 @@
+using FluentAssertions;
+using Majik.Core.Abilities;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
+using Majik.Core.Players.Agents;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Bot.Tests;
+
+/// <summary>Project item 352460973: what both bots do with "gets +N/+N / gains [keywords] until end of turn"
+/// (<see cref="TurnChangePolicy"/>), in whole turns.</summary>
+[Trait("Category", "Guard")]
+public sealed class BotTurnChangeActivationTests
+{
+    private static readonly string[] Deck = [.. Enumerable.Repeat("Forest", 12)];
+
+    private static readonly string[] Board =
+        ["Steel Overseer", "Goblin Guide", "Taurean Mauler", "Honor of the Pure", "Swamp", "Swamp", "Forest", "Forest", "Forest"];
+
+    private static TestGame Table(string card, out Permanent source)
+    {
+        var game = new TestGame(new TestSeat(Deck: Deck), new TestSeat(Deck: Deck));
+        source = (Permanent)game.Place(game.Alice, card);
+        foreach (var name in Board) game.Place(game.Alice, name);
+        for (var i = 0; i < 2; i++) game.Place(game.Alice, "Emrakul, the Aeons Torn", ZoneType.Hand);
+        foreach (var permanent in game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>()) permanent.ClearSummoningSickness();
+        return game;
+    }
+
+    private static IPlayerAgent Bot(TestGame game, bool client) =>
+        client ? new BotPlayerAgent(game.Alice, new BotConfig("Default")) : new HeuristicBotAgent();
+
+    private static List<StepStateType?> Activations(TestGame game, Permanent source)
+    {
+        var steps = new List<StepStateType?>();
+        game.Services.EventBus.Subscribe<AbilityActivatedEvent>(e =>
+        {
+            if (ReferenceEquals(e.Ability.Source, source)) steps.Add(game.Context().CurrentPhase);
+        });
+        return steps;
+    }
+
+    // A creature, an artifact, a land, an enchantment or a card in hand is worth more than a change that ends at cleanup.
+    [Theory]
+    [InlineData("Nantuko Husk", true)]
+    [InlineData("Ravenous Intruder", true)]
+    [InlineData("Akki Avalanchers", true)]
+    [InlineData("Auratog", true)]
+    [InlineData("Tireless Tribe", true)]
+    [InlineData("Mogg Raider", true)]
+    [InlineData("Dauntless Escort", true)]
+    [InlineData("Nantuko Husk", false)]
+    [InlineData("Ravenous Intruder", false)]
+    [InlineData("Tireless Tribe", false)]
+    [InlineData("Mogg Raider", false)]
+    [InlineData("Dauntless Escort", false)]
+    public async Task NothingIsGivenUpForAChangeThatEndsAtCleanup(string card, bool client)
+    {
+        using var game = Table(card, out var source);
+        game.SetAgent(game.Alice, Bot(game, client));
+        var steps = Activations(game, source);
+        await game.RunTurnAsync(game.Alice);
+        await game.RunTurnAsync(game.Bob, 3);
+        steps.Should().BeEmpty();
+    }
+
+    // The mana is kept until the change matters: not in upkeep, and not on an opponent's turn without a fight.
+    [Theory]
+    [InlineData("Alpha Kavu")]
+    [InlineData("Onyx Mage")]
+    [InlineData("Glintwing Invoker")]
+    public async Task ManaIsSpentOnlyInTheBotsCombat(string card)
+    {
+        using var game = Table(card, out var source);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Island");
+        game.SetAgent(game.Alice, Bot(game, client: true));
+        var steps = Activations(game, source);
+        await game.RunTurnAsync(game.Alice);
+        steps.Should().ContainSingle().Which.Should().BeOneOf(StepStateType.DeclareAttackers, StepStateType.DeclareBlockers);
+        await game.RunTurnAsync(game.Bob, 3);
+        steps.Should().ContainSingle("nothing fights on that turn");
+    }
+
+    // CR 704.5f: -N/-N is used on the creature it kills, never on the bot's own nor on one that lives through it.
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task AShrinkKillsTheCreatureItCanKill(bool client)
+    {
+        using var game = Table("Smokespew Invoker", out _);
+        for (var i = 0; i < 4; i++) game.Place(game.Alice, "Swamp");
+        var giant = (Permanent)game.Place(game.Bob, "Hill Giant");
+        var dreadmaw = (Permanent)game.Place(game.Bob, "Colossal Dreadmaw");
+        game.SetAgent(game.Alice, Bot(game, client));
+        await game.RunTurnAsync(game.Alice);
+        if (client) giant.Zone.Should().Be(ZoneType.Graveyard);
+        dreadmaw.Zone.Should().Be(ZoneType.Battlefield);
+        game.Alice.Zones.Graveyard.GetCards().OfType<Permanent>().Should().BeEmpty();
+    }
+
+    // Every playable card: no permanent and no card in hand pays for a change that kills nothing.
+    [Fact]
+    [ExpectsContainedFault]
+    public void NoPlayableCardPaysWithWhatItKeeps()
+    {
+        var judged = 0;
+        var paid = new List<string>();
+        foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue))
+        {
+            if (row.OracleText?.Contains("until end of turn", StringComparison.Ordinal) != true
+                || row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal)) continue;
+            using var game = Table(row.Name, out var source);
+            foreach (var ability in source.Abilities.OfType<ActivatedAbility>().Where(TurnChangePolicy.Judges))
+            {
+                judged++;
+                var costs = ((ActivatedAbilityDef)ability.Definition!).Costs;
+                if (!costs.Any(c => c is CostDef.SacrificeSelf or CostDef.Sacrifice or CostDef.Discard)) continue;
+                foreach (var step in new[] { StepStateType.PreCombatMain, StepStateType.DeclareBlockers })
+                {
+                    game.SetTurn(game.Alice, step);
+                    if (TurnChangePolicy.WorthActivating(ability, game.Context())) paid.Add($"{row.Name}: {ability.Label}");
+                }
+            }
+        }
+
+        judged.Should().BeGreaterThan(200);
+        paid.Should().BeEmpty();
+    }
+}

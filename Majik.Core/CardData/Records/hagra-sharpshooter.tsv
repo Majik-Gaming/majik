@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hagra Sharpshooter	hash	5cdd8b7325880fd1	
+Hagra Sharpshooter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Assassin Ally 2/2
+Hagra Sharpshooter	1	family:pump-activation(target;{4}{B}: Target creature gets -1/-1 until end of turn.)	{4}{B}: Target creature gets -1/-1 until end of turn.

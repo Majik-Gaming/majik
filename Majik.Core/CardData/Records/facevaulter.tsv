@@ -1,0 +1,4 @@
+card	line	proved by	text
+Facevaulter	hash	ccf367421c27bf29	
+Facevaulter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Goblin Warrior 1/1
+Facevaulter	1	family:pump-activation(self;{B}%2C Sacrifice a Goblin: This creature gets +2/+2 until end of turn.)	{B}, Sacrifice a Goblin: This creature gets +2/+2 until end of turn.

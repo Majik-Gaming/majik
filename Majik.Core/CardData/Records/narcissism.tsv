@@ -1,0 +1,5 @@
+card	line	proved by	text
+Narcissism	hash	9cb224845ef54af9	
+Narcissism	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Narcissism	1	family:pump-activation(target;{G}%2C Discard a card: Target creature gets +2/+2 until end of turn.)	{G}, Discard a card: Target creature gets +2/+2 until end of turn.
+Narcissism	2	family:pump-activation(target;{G}%2C Sacrifice this enchantment: Target creature gets +2/+2 until end of turn.)	{G}, Sacrifice this enchantment: Target creature gets +2/+2 until end of turn.

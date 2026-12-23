@@ -1,0 +1,4 @@
+card	line	proved by	text
+Keen Glidemaster	hash	91bf398daf8c1f7e	
+Keen Glidemaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Soldier 2/1
+Keen Glidemaster	1	family:pump-activation(target;{2}{U}: Target creature gains flying until end of turn.)	{2}{U}: Target creature gains flying until end of turn.

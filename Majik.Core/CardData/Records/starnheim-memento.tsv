@@ -1,0 +1,5 @@
+card	line	proved by	text
+Starnheim Memento	hash	5eeb7fd31c124ecc	
+Starnheim Memento	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Starnheim Memento	1	family:tap-for-mana(W)	{T}: Add {W}.
+Starnheim Memento	2	family:pump-activation(target;{1}{W}%2C {T}: Target creature gets +1/+1 and gains flying until end of turn. Activate only as a sorcery.)	{1}{W}, {T}: Target creature gets +1/+1 and gains flying until end of turn. Activate only as a sorcery.
