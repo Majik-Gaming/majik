@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blood Bairn	hash	3d4ccc44c8365994	
+Blood Bairn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire 2/2
+Blood Bairn	1	family:pump-activation(self;Sacrifice another creature: This creature gets +2/+2 until end of turn.)	Sacrifice another creature: This creature gets +2/+2 until end of turn.

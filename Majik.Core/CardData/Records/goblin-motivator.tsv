@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Motivator	hash	c7785d8e4eda801e	
+Goblin Motivator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Goblin Motivator	1	family:pump-activation(target;{T}: Target creature gains haste until end of turn.)	{T}: Target creature gains haste until end of turn.

@@ -16,11 +16,15 @@ public abstract partial record CostDef
         public int Amount { get; }
 
         internal override ICost Bind(CostContext context) => new PayLifeCost(Amount);
+
+        internal override int PointsGivenUp(Cards.Permanent source) => 1;
     }
 
     /// <summary>Pay life equal to the number of colors in the payer's commanders' combined identity (CR 903.4).</summary>
     public sealed record LifeForCommanderIdentity : CostDef
     {
         internal override ICost Bind(CostContext context) => new PayLifeForCommanderIdentityCost();
+
+        internal override int PointsGivenUp(Cards.Permanent source) => 1;
     }
 }

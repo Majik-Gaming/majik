@@ -54,12 +54,13 @@ public abstract partial record EffectDef
         {
             if (Power.Printed is not { } p || Toughness.Printed is not { } t
                 || p == 0 && t == 0 || (long)p * t < 0) return null;
-            return new(Who, p >= 0 && t >= 0, Duration == DurationDef.UntilEndOfTurn);
+            return new(Who, p >= 0 && t >= 0, Duration == DurationDef.UntilEndOfTurn, Shrink: Math.Max(0, -t));
         }
 
-        internal override Cards.BotIntent Intent => Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
-            | (Who is Affected.Target && DescribeRecipientChange() is { Helps: true }
-                ? Cards.BotIntent.BenefitsTarget : Cards.BotIntent.None);
+        internal override Cards.BotIntent Intent =>
+            Who is not Affected.Target || DescribeRecipientChange() is not { } change ? Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick
+            : change.Helps ? Cards.BotIntent.Buff | Cards.BotIntent.CombatTrick | Cards.BotIntent.BenefitsTarget
+            : Cards.BotIntent.Removal;
 
         // CR 611.2c: resolve the group once before any registration changes the battlefield.
         internal override ValueTask Resolve(EffectContext context) => Change(context, Who.Resolve(context));

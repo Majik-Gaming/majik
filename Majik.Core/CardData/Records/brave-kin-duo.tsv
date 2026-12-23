@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brave-Kin Duo	hash	f0853667d14f34cd	
+Brave-Kin Duo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Rabbit Mouse 1/1
+Brave-Kin Duo	1	family:pump-activation(target;{1}%2C {T}: Target creature gets +1/+1 until end of turn. Activate only as a sorcery.)	{1}, {T}: Target creature gets +1/+1 until end of turn. Activate only as a sorcery.

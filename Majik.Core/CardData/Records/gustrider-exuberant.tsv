@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gustrider Exuberant	hash	594fb653e931ae04	
+Gustrider Exuberant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Wizard 1/2
+Gustrider Exuberant	1	family:combat-keyword(flying)	Flying
+Gustrider Exuberant	2	family:pump-activation(group;Sacrifice this creature: Creatures you control with power 5 or greater gain flying until end of turn.)	Sacrifice this creature: Creatures you control with power 5 or greater gain flying until end of turn.

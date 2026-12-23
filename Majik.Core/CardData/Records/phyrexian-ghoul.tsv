@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Ghoul	hash	5ed9b66d75575091	
+Phyrexian Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Phyrexian Zombie 2/2
+Phyrexian Ghoul	1	family:pump-activation(self;Sacrifice a creature: This creature gets +2/+2 until end of turn.)	Sacrifice a creature: This creature gets +2/+2 until end of turn.

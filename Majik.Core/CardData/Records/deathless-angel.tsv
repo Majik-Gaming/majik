@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deathless Angel	hash	745b00ce5a308dae	
+Deathless Angel	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 5/7
+Deathless Angel	1	family:combat-keyword(flying)	Flying
+Deathless Angel	2	family:pump-activation(target;{W}{W}: Target creature gains indestructible until end of turn.)	{W}{W}: Target creature gains indestructible until end of turn.

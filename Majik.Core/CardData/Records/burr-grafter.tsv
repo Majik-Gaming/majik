@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burr Grafter	hash	d87455fd423177ce	
+Burr Grafter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spirit 2/2
+Burr Grafter	1	family:pump-activation(target;Sacrifice this creature: Target creature gets +2/+2 until end of turn.)	Sacrifice this creature: Target creature gets +2/+2 until end of turn.
+Burr Grafter	2	family:soulshift(3)	Soulshift 3

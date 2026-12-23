@@ -29,8 +29,6 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
         // "Sacrifice an artifact": judged as a creature cost only on a board
         // whose artifacts are all creatures (here, itself).
         ["Arcbound Ravager"] = "a +1/+1 counter on itself, from an artifact",
-        ["Bloodthrone Vampire"] = "gives itself +2/+2 until end of turn",
-        ["Dross Hopper"] = "gives itself flying until end of turn",
         ["Goblin Sledder"] = "target creature gets +1/+1 until end of turn",
         ["Goblin Trashmaster"] = "destroys target artifact",
         ["Pashalik Mons"] = "creates two Goblin tokens",
@@ -62,7 +60,7 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
             foreach (var a in abilities)
             {
                 if (CreatureSacrificeActivationPolicy.CreatureCost(a, alice) is null) continue;
-                found.Add((entity.Name, CreatureSacrificeActivationPolicy.Net(a, alice, game.Players) is not null));
+                found.Add((entity.Name, TurnChangePolicy.Judges(a) || CreatureSacrificeActivationPolicy.Net(a, alice, game.Players) is not null));
             }
         }
         return found;

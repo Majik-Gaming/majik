@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grandmother Sengir	hash	264aef428cf6b8f4	
+Grandmother Sengir	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Legendary Creature — Human Wizard 3/3
+Grandmother Sengir	1	family:pump-activation(target;{1}{B}%2C {T}: Target creature gets -1/-1 until end of turn.)	{1}{B}, {T}: Target creature gets -1/-1 until end of turn.

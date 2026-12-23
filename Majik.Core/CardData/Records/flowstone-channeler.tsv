@@ -1,0 +1,4 @@
+card	line	proved by	text
+Flowstone Channeler	hash	09a4da3cf73bce72	
+Flowstone Channeler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Spellshaper 2/2
+Flowstone Channeler	1	family:pump-activation(target;{1}{R}%2C {T}%2C Discard a card: Target creature gets +1/-1 and gains haste until end of turn.)	{1}{R}, {T}, Discard a card: Target creature gets +1/-1 and gains haste until end of turn.

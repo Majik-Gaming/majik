@@ -1,0 +1,4 @@
+card	line	proved by	text
+Foratog	hash	8c7405d8b35c9ee9	
+Foratog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Atog 1/2
+Foratog	1	family:pump-activation(self;{G}%2C Sacrifice a Forest: This creature gets +2/+2 until end of turn.)	{G}, Sacrifice a Forest: This creature gets +2/+2 until end of turn.

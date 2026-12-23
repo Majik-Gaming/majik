@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bant Battlemage	hash	fc086eb3e966cebb	
+Bant Battlemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Wizard 2/2
+Bant Battlemage	1	family:pump-activation(target;{G}%2C {T}: Target creature gains trample until end of turn.)	{G}, {T}: Target creature gains trample until end of turn.
+Bant Battlemage	2	family:pump-activation(target;{U}%2C {T}: Target creature gains flying until end of turn.)	{U}, {T}: Target creature gains flying until end of turn.

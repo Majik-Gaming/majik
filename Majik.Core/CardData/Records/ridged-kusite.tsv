@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ridged Kusite	hash	be1b98407cbb547b	
+Ridged Kusite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Horror Spellshaper 1/1
+Ridged Kusite	1	family:pump-activation(target;{1}{B}%2C {T}%2C Discard a card: Target creature gets +1/+0 and gains first strike until end of turn.)	{1}{B}, {T}, Discard a card: Target creature gets +1/+0 and gains first strike until end of turn.

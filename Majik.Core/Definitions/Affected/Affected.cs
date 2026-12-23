@@ -34,4 +34,8 @@ public abstract partial record Affected : IDefinitionData
 
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
+
+    /// <summary>The permanents this could act on if a bot activated <paramref name="activation"/> now: a group whole, a
+    /// target as each legal candidate. Empty for a kind no bot judges before activating.</summary>
+    internal virtual IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) => [];
 }

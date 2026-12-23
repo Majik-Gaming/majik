@@ -1,0 +1,4 @@
+card	line	proved by	text
+Assembly-Worker	hash	478dd4026ce717ba	
+Assembly-Worker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Assembly-Worker 2/2
+Assembly-Worker	1	family:pump-activation(target;{T}: Target Assembly-Worker creature gets +1/+1 until end of turn.)	{T}: Target Assembly-Worker creature gets +1/+1 until end of turn.

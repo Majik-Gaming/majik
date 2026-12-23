@@ -1,0 +1,5 @@
+card	line	proved by	text
+Goblin Burrows	hash	a6ff27bffd6dbe42	
+Goblin Burrows	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Goblin Burrows	1	family:tap-for-mana(C)	{T}: Add {C}.
+Goblin Burrows	2	family:pump-activation(target;{1}{R}%2C {T}: Target Goblin creature gets +2/+0 until end of turn.)	{1}{R}, {T}: Target Goblin creature gets +2/+0 until end of turn.

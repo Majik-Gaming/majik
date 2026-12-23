@@ -1,0 +1,5 @@
+card	line	proved by	text
+Songbird, Sonic Screamer	hash	cc66d0e76beb7325	
+Songbird, Sonic Screamer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Human Villain 2/1
+Songbird, Sonic Screamer	1	family:combat-keyword(lifelink)	Lifelink
+Songbird, Sonic Screamer	2	family:pump-activation(self;Discard a card: Songbird gains flying until end of turn.)	Discard a card: Songbird gains flying until end of turn.

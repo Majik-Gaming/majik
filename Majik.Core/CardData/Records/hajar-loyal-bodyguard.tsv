@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hajar, Loyal Bodyguard	hash	a10dd056671c9c93	
+Hajar, Loyal Bodyguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{G} Legendary Creature — Human Soldier 3/3
+Hajar, Loyal Bodyguard	1	family:pump-activation(group;Sacrifice Hajar: Legendary creatures you control get +1/+0 and gain indestructible until end of turn.)	Sacrifice Hajar: Legendary creatures you control get +1/+0 and gain indestructible until end of turn.

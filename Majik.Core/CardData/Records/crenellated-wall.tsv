@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crenellated Wall	hash	609e1bb19373d4be	
+Crenellated Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Wall 0/4
+Crenellated Wall	1	family:combat-keyword(defender)	Defender
+Crenellated Wall	2	family:pump-activation(target;{T}: Target creature gets +0/+4 until end of turn.)	{T}: Target creature gets +0/+4 until end of turn.

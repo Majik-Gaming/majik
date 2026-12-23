@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spectral Hunt-Caller	hash	538abe1cbde15be3	
+Spectral Hunt-Caller	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Wolf Spirit 4/4
+Spectral Hunt-Caller	1	family:pump-activation(group;{5}{G}: Creatures you control get +1/+1 and gain trample until end of turn.)	{5}{G}: Creatures you control get +1/+1 and gain trample until end of turn.

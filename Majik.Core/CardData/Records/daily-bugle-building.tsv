@@ -1,0 +1,6 @@
+card	line	proved by	text
+Daily Bugle Building	hash	6d24a29ac289d9bc	
+Daily Bugle Building	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Daily Bugle Building	1	family:tap-for-mana(C)	{T}: Add {C}.
+Daily Bugle Building	2	family:pay-and-tap-for-mana(1;any color)	{1}, {T}: Add one mana of any color.
+Daily Bugle Building	3	family:pump-activation(target;Smear Campaign — {1}%2C {T}: Target legendary creature gains menace until end of turn. Activate only as a sorcery.)	Smear Campaign — {1}, {T}: Target legendary creature gains menace until end of turn. Activate only as a sorcery.

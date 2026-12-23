@@ -1,0 +1,4 @@
+card	line	proved by	text
+Scrapyard Steelbreaker	hash	cbb4a88746055a57	
+Scrapyard Steelbreaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Artifact Creature — Human Warrior 3/4
+Scrapyard Steelbreaker	1	family:pump-activation(self;{1}%2C Sacrifice another artifact: This creature gets +2/+1 until end of turn.)	{1}, Sacrifice another artifact: This creature gets +2/+1 until end of turn.

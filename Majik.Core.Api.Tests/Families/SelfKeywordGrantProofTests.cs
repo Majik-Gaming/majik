@@ -154,6 +154,8 @@ public sealed partial class SelfKeywordGrantProofTests(ITestOutputHelper output)
         "Orcish Veteran",
         // Their other activations are now proved by the fixed self-pump partitions.
         "Kavu Glider", "Skyship Stalker", "Truefire Paladin",
+        // its sacrifice line is pump-activation's
+        "Spectacular Spider-Man",
     ];
 
     // The family claims Boros Reckoner's line too, but its characteristics and damage trigger are not proved in a game yet:
