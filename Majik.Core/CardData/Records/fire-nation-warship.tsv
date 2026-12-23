@@ -1,0 +1,6 @@
+card	line	proved by	text
+Fire Nation Warship	hash	c66d6a90a5411e76	
+Fire Nation Warship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 4/4
+Fire Nation Warship	1	family:combat-keyword(reach)	Reach
+Fire Nation Warship	2	family:triggered(watched-event;When ~ dies^ create a Clue token.)	When this Vehicle dies, create a Clue token.
+Fire Nation Warship	3	family:crew(2)	Crew 2

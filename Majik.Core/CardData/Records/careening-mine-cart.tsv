@@ -1,0 +1,5 @@
+card	line	proved by	text
+Careening Mine Cart	hash	8cd0702aff766b24	
+Careening Mine Cart	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact — Vehicle 3/3
+Careening Mine Cart	1	family:triggered(watched-event;Whenever ~ attacks^ create a Treasure token.)	Whenever this Vehicle attacks, create a Treasure token.
+Careening Mine Cart	2	family:crew(1)	Crew 1

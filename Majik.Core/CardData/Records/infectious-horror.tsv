@@ -1,0 +1,4 @@
+card	line	proved by	text
+Infectious Horror	hash	4e817d847866b7f6	
+Infectious Horror	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Zombie Horror 2/2
+Infectious Horror	1	family:triggered(watched-event;Whenever ~ attacks^ each opponent loses 2 life.)	Whenever this creature attacks, each opponent loses 2 life.

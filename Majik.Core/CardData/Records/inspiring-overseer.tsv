@@ -1,0 +1,5 @@
+card	line	proved by	text
+Inspiring Overseer	hash	76ddf20afbc073d6	
+Inspiring Overseer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Angel Cleric 2/1
+Inspiring Overseer	1	family:combat-keyword(flying)	Flying
+Inspiring Overseer	2	family:triggered(watched-event;When ~ enters^ you gain 1 life and draw a card.)	When this creature enters, you gain 1 life and draw a card.

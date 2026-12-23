@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brotherhood Patriarch	hash	4af8e6d77ec45dda	
+Brotherhood Patriarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Assassin 4/1
+Brotherhood Patriarch	1	family:triggered(watched-event;When ~ dies^ each opponent loses 2 life and you gain 2 life.)	When this creature dies, each opponent loses 2 life and you gain 2 life.

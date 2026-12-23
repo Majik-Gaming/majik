@@ -1,0 +1,4 @@
+card	line	proved by	text
+Priest of Ancient Lore	hash	3e4a303fb2c5c593	
+Priest of Ancient Lore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dwarf Cleric 2/1
+Priest of Ancient Lore	1	family:triggered(watched-event;When ~ enters^ you gain 1 life and draw a card.)	When this creature enters, you gain 1 life and draw a card.

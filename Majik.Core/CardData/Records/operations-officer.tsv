@@ -1,0 +1,6 @@
+card	line	proved by	text
+Operations Officer	hash	59de13351f778bae	
+Operations Officer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Officer 2/2
+Operations Officer	1	family:combat-keyword(lifelink)	Lifelink
+Operations Officer	2	family:enters-draw(1)	When this creature enters, draw a card.
+Operations Officer	3	family:triggered(watched-event;Whenever ~ attacks^ put a +1/+1 counter on it.)	Whenever this creature attacks, put a +1/+1 counter on it.

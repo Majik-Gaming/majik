@@ -64,6 +64,7 @@ public sealed class CountedAmountsInAGameTests
         ["Rabid Wombat"] = (0, 1),                  // no Aura
         ["Reckless One"] = (3, 3),                  // both Goblin Guides and itself
         ["Sima Yi, Wei Field Marshal"] = (1, 4),
+        ["Sturmgeist"] = (3, 3),                     // three cards in hand
         ["Sylvan Yeti"] = (3, 4),                   // three cards in hand
         ["Terravore"] = (1, 1),                     // one land card in a graveyard
         ["Wayfaring Giant"] = (4, 6),

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Manic Vandal	hash	b71628728da9047f	
+Manic Vandal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Warrior 2/2
+Manic Vandal	1	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.

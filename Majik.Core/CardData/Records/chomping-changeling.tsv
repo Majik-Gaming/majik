@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chomping Changeling	hash	2571ec77541f2bec	
+Chomping Changeling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Shapeshifter 1/2
+Chomping Changeling	1	family:changeling(changeling)	Changeling
+Chomping Changeling	2	family:triggered(watched-event;When ~ enters^ destroy up to one target artifact or enchantment.)	When this creature enters, destroy up to one target artifact or enchantment.

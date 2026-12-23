@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eviscerator	hash	90117aa5e1f4acf0	
+Eviscerator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Phyrexian Horror 5/5
+Eviscerator	1	family:intrinsic-color-protection(white)	Protection from white
+Eviscerator	2	family:triggered(watched-event;When ~ enters^ you lose 5 life.)	When this creature enters, you lose 5 life.

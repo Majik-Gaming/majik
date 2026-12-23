@@ -75,7 +75,8 @@ public sealed class DiesDrawFamily : WholeLineFamily, IAbilitySourceWriter
 
     // Draws of one to three cards, as the line is worded (CR 603.6c, 700.4): any other count has no line to read.
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is TriggeredAbilityDef { When: TriggerDef.DiesSelf, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } count }, Targets.Count: 0 }
+        ability is TriggeredAbilityDef
+        { When: TriggerDef.DiesSelf { PrintedReference: null }, Optional: false, If: null, Word: null, Effect: EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 3 } count }, Targets.Count: 0 }
             ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(new TriggerDef.DiesSelf(), new EffectDef.Draw("
                 + $"new QuantityDef.Fixed({DefinitionLiterals.Number(count.Value)}))))")
             : null;

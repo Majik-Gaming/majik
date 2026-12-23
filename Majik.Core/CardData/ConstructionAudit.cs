@@ -22,8 +22,9 @@ internal sealed class ConstructionAudit
 
     internal Action<ICard>? BuiltForGame { get; private init; }
 
+    /// <summary>An audit opened inside another still tells the outer one which cards were built.</summary>
     internal static IDisposable Begin(Action<ICard>? builtForGame = null) =>
-        EngineDiagnostics.ObserveConstruction(new ConstructionAudit { BuiltForGame = builtForGame });
+        EngineDiagnostics.ObserveConstruction(new ConstructionAudit { BuiltForGame = Current?.BuiltForGame + builtForGame });
 
     internal void RecordRoute(ICard? card, string route)
     {

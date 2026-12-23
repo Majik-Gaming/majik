@@ -1,0 +1,6 @@
+card	line	proved by	text
+Untethered Express	hash	211b3beef110cf45	
+Untethered Express	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Vehicle 4/4
+Untethered Express	1	family:combat-keyword(trample)	Trample
+Untethered Express	2	family:triggered(watched-event;Whenever ~ attacks^ put a +1/+1 counter on it.)	Whenever this Vehicle attacks, put a +1/+1 counter on it.
+Untethered Express	3	family:crew(1)	Crew 1

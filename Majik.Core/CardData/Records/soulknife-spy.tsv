@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soulknife Spy	hash	f7a1bd35a2e51ada	
+Soulknife Spy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Elf Rogue 3/2
+Soulknife Spy	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

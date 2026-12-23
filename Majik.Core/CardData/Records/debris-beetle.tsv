@@ -1,0 +1,6 @@
+card	line	proved by	text
+Debris Beetle	hash	24587a3580bf4549	
+Debris Beetle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{G} Artifact — Vehicle 6/6
+Debris Beetle	1	family:combat-keyword(trample)	Trample
+Debris Beetle	2	family:triggered(watched-event;When ~ enters^ each opponent loses 3 life and you gain 3 life.)	When this Vehicle enters, each opponent loses 3 life and you gain 3 life.
+Debris Beetle	3	family:crew(2)	Crew 2

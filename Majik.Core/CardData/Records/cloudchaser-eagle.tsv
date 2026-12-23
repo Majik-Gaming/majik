@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloudchaser Eagle	hash	81057de195dd4c64	
+Cloudchaser Eagle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Bird 2/2
+Cloudchaser Eagle	1	family:combat-keyword(flying)	Flying
+Cloudchaser Eagle	2	family:triggered(watched-event;When ~ enters^ destroy target enchantment.)	When this creature enters, destroy target enchantment.

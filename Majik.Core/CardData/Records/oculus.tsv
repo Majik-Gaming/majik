@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oculus	hash	c0efe75d19327834	
+Oculus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Phyrexian Homunculus 1/1
+Oculus	1	family:triggered(watched-event;When ~ dies^ you may draw a card.)	When this creature dies, you may draw a card.

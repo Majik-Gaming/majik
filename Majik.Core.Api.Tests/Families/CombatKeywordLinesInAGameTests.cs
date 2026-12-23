@@ -164,6 +164,7 @@ public sealed class CombatKeywordLinesInAGameTests
         // that arrived this turn is not given haste.
         internal static void AnswerOtherLines(TestGame game, Permanent subject)
         {
+            OtherLines.SilenceOwnEvents(game);
             foreach (var player in game.Players)
                 game.Script(player).OtherTargets = request =>
                     request.MinTargets == 0 ? []

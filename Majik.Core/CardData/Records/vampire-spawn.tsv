@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampire Spawn	hash	8a45f9a1e1629eb2	
+Vampire Spawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire 2/3
+Vampire Spawn	1	family:triggered(watched-event;When ~ enters^ each opponent loses 2 life and you gain 2 life.)	When this creature enters, each opponent loses 2 life and you gain 2 life.

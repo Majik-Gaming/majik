@@ -89,7 +89,6 @@ public sealed class RemovalPhraseReaderTests
 
     // A trigger or an activation with this effect is read by its frame and claimed by no one until it has its own games.
     [Theory]
-    [InlineData("When this creature enters, destroy target creature.")]
     [InlineData("When this creature dies, exile target permanent.")]
     public void ATargetedRemovalTrigger_IsNotClaimedYet(string line)
     {

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vengeant Vampire	hash	01a1f3f0e43edd3d	
+Vengeant Vampire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Vampire 4/4
+Vengeant Vampire	1	family:combat-keyword(lifelink)	Lifelink
+Vengeant Vampire	2	family:triggered(watched-event;When ~ dies^ destroy target creature an opponent controls and you gain 4 life.)	When this creature dies, destroy target creature an opponent controls and you gain 4 life.

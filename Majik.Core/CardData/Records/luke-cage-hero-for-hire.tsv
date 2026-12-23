@@ -1,0 +1,5 @@
+card	line	proved by	text
+Luke Cage, Hero for Hire	hash	848adb214bf9f5d9	
+Luke Cage, Hero for Hire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Human Mercenary Hero 4/4
+Luke Cage, Hero for Hire	1	family:combat-keyword(trample)	Trample
+Luke Cage, Hero for Hire	2	family:triggered(watched-event;At the beginning of combat on your turn^ create a Treasure token.)	At the beginning of combat on your turn, create a Treasure token.
