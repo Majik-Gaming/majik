@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// A static bonus for a group where another effect decides who is in the group (CR 613.6, 613.8), where its source changes
 /// (CR 613.2, 708.2), and where it kills (CR 704.3). Siege Mastodon is a white 3/5, Grizzly Bears a green 2/2.
 /// </summary>
+[Trait("Category", "Guard")]
 public sealed class StaticBonusLayersInAGameTests
 {
     private const string Dread = "Dread of Night";
