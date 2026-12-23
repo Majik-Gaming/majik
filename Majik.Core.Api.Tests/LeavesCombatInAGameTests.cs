@@ -3,13 +3,18 @@ using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
+using Majik.Core.CardData.Definitions;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
+using Majik.Core.Effects;
 using Majik.Core.Game;
+using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Simulation;
 using Majik.TestSupport;
 using Majik.Core.StateMachine;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Xunit;
 
@@ -246,6 +251,57 @@ public sealed class LeavesCombatInAGameTests
         power.Should().Be(3);
         life.Should().Be(17);
         t.Bob.LifeTotal.Should().Be(17, "only the first strike damage of the Knight");
+    }
+
+    // No playable card takes the creature type from a crewed Vehicle or an animated land during combat, so a
+    // later "loses its creature type" effect (CR 613.7) is created. Blood Moon's kind of effect does not (CR 305.7).
+    [Theory]
+    [InlineData(Vehicle, 2)]
+    [InlineData(Vehicle, 4)]
+    [InlineData("Mutavault", 2)]
+    [InlineData("Mutavault", 4)]
+    [InlineData("Faerie Conclave", 2)]
+    [InlineData("Faerie Conclave", 4)]
+    public async Task Rule506_4_ACrewedOrAnimatedAttackerWhoseTypeIsOverwritten_LeavesCombat(string name, int seats)
+    {
+        var alice = new Seat(Battlefield: [name, "Grizzly Bears", "Hill Giant", "Island", "Island", "Island"]);
+        var t = seats == 2
+            ? LiveTable.Create(alice, new Seat())
+            : LiveTable.Create(alice, new Seat(), new Seat(), new Seat());
+        var attacker = On(t, t.Alice, name);
+        var bears = On(t, t.Alice, "Grizzly Bears");
+        t.AttackAnswer = _ => new DeclareAttackersCommand(
+            [new(attacker.InstanceId, t.Bob.Id), new(bears.InstanceId, t.Bob.Id)]);
+        t.PreferTargets.Add(On(t, t.Alice, "Hill Giant").InstanceId);
+        // The default payment may tap the land itself, which could not attack then.
+        t.ManaAnswer = _ => new ChooseManaCommand(t.Alice.Zones.Battlefield.GetCards().Where(c => c.Name == "Island")
+            .Take(name == "Mutavault" ? 1 : 2).Select(c => c.InstanceId).ToList());
+        var activated = false;
+        Seen? before = null, after = null;
+
+        await t.RunAsync(p =>
+        {
+            if (!activated && t.IsMain && t.StackCount == 0)
+            {
+                activated = true;
+                return Crew(p, attacker);
+            }
+            if (t.Facade.CurrentPhase == StepStateType.DeclareAttackers && before is null)
+            {
+                before = Look(t, attacker);
+                t.Facade.Game.Services.Effects.Register(new DefinedEffect(
+                    new ContinuousEffectDef(Selector.Source,
+                        [new LayerPart.Type(TypeChange.Remove(types: [CardType.Creature]))], DurationDef.UntilEndOfTurn),
+                    Layer.Type, attacker, fromItself: true, whileOnBattlefield: true));
+            }
+            if (t.Facade.CurrentPhase == StepStateType.DeclareBlockers) after = Look(t, attacker);
+            return null;
+        });
+
+        t.Problems.Should().BeEmpty();
+        before.Should().Be(new Seen(true, true, false, 2, 0));
+        after.Should().Be(new Seen(false, false, false, 1, 0), "CR 506.4 removes it from combat");
+        t.Bob.LifeTotal.Should().Be(18, "only the Bears");
     }
 
     // CR 506.4 takes effect at once: the Knight's two white symbols are gone while Cloudshift has it in
