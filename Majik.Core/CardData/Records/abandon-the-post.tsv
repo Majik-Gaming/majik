@@ -1,0 +1,5 @@
+card	line	proved by	text
+Abandon the Post	hash	5db69093962af4de	
+Abandon the Post	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Abandon the Post	1	family:combat-restriction-this-turn(spell;Up to two target creatures can't block this turn.)	Up to two target creatures can't block this turn.
+Abandon the Post	2	family:flashback-keyword({3}{R})	Flashback {3}{R}

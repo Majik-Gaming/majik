@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kheru Bloodsucker	hash	e9935a8cf27f41aa	
+Kheru Bloodsucker	0	-	{2}{B} Creature — Vampire 2/2
+Kheru Bloodsucker	1	family:triggered(watched-event;Whenever a creature you control with toughness 4 or greater dies^ each opponent loses 2 life and you gain 2 life.)	Whenever a creature you control with toughness 4 or greater dies, each opponent loses 2 life and you gain 2 life.
+Kheru Bloodsucker	2	-	{2}{B}, Sacrifice another creature: Put a +1/+1 counter on this creature.

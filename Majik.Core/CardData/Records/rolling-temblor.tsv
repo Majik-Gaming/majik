@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rolling Temblor	hash	7438c682d3693da8	
+Rolling Temblor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Sorcery
+Rolling Temblor	1	family:group-damage(fixed;2;each creature without flying)	Rolling Temblor deals 2 damage to each creature without flying.
+Rolling Temblor	2	family:flashback-keyword({4}{R}{R})	Flashback {4}{R}{R}

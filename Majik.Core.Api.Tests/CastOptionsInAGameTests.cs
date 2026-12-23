@@ -652,15 +652,15 @@ public partial class CastOptionsInAGameTests
     public async Task AFlashbackCostTheEngineCannotPay_IsNotOffered_AndIsReported()
     {
         using var faults = Majik.Core.Game.EngineDiagnostics.Collect();
-        // Deep Analysis: "Flashback—{1}{U}, Pay 3 life."
-        var t = Build(new[] { ("Deep Analysis", ZoneType.Graveyard) },
-            new[] { CardSubtype.Island, CardSubtype.Island, CardSubtype.Island, CardSubtype.Island },
+        // Conflagrate: "Flashback—{R}{R}, Discard X cards."
+        var t = Build(new[] { ("Conflagrate", ZoneType.Graveyard) },
+            new[] { CardSubtype.Mountain, CardSubtype.Mountain, CardSubtype.Mountain, CardSubtype.Mountain },
             Array.Empty<(string, ZoneType)>(), Array.Empty<CardSubtype>());
-        var analysis = t.Find(t.Alice, "Deep Analysis");
+        var conflagrate = t.Find(t.Alice, "Conflagrate");
 
         var prompts = await Play(t, firstSlot: 0, maxTurns: 1, (_, _) => null);
 
-        Offered(prompts, analysis, "Flashback").Should().BeNull("the engine would not charge the 3 life");
-        faults.Faults.Should().Contain(x => x.Context.Contains("Deep Analysis") && x.Context.Contains("Pay 3 life"));
+        Offered(prompts, conflagrate, "Flashback").Should().BeNull("the engine would not charge the discard");
+        faults.Faults.Should().Contain(x => x.Context.Contains("Conflagrate") && x.Context.Contains("Discard X cards"));
     }
 }

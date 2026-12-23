@@ -59,6 +59,9 @@ public sealed record ActivatedAbilityDef : FrameDef
         // CR 702.122a. Crew is a keyword line: the card carries its marker with the number, as a card built from its text does.
         if (Effect is EffectDef.BecomeCrewed && Costs is [CostDef.TapTotalPower { Crews: true } tap])
             context.AddMarker(new KeywordAbility("Crew", context.Card, context.Owner, tap.Power));
+        // CR 702.184a. Station is a keyword ability: the card carries its marker too.
+        if (Keywords.Station.Is(this))
+            context.AddMarker(new KeywordAbility(Keywords.Station.Keyword, context.Card, context.Owner));
         context.Add(Bind(context.Card, context.Owner, printedLine), atMaxSpeed: MaxSpeed);
     }
 

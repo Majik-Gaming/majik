@@ -12,8 +12,8 @@ namespace Majik.Core.Players.Agents;
 
 /// <summary>
 /// The bots' one rule for a cost that sacrifices permanents the player chooses (CR 701.21a): an activated
-/// ability's ("Sacrifice an artifact: ..."), a spell's additional cost (Village Rites) or its alternative cost
-/// (Fireblast). Whatever the kinds it takes, it weighs, in <see cref="SacrificeTradePolicy.Value"/> points:
+/// ability's ("Sacrifice an artifact: ..."), a spell's additional cost (Village Rites), its alternative cost
+/// (Fireblast) or a part of its flashback cost (Dread Return). Whatever the kinds it takes, it weighs, in <see cref="SacrificeTradePolicy.Value"/> points:
 /// <list type="bullet">
 ///   <item>what is given up: the permanents the bot's sacrifice choice puts first
 ///   (<see cref="SacrificeTradePolicy.LeastValuableFirst{T}"/>), at
@@ -174,7 +174,8 @@ public static class CreatureSacrificeActivationPolicy
 
         var definition = ctx.SpellDefinitions?.Invoke(card, self);
         foreach (var additional in (definition?.AdditionalCostsOrEmpty ?? Array.Empty<IAdditionalCost>())
-                     .Concat(offered ?? Array.Empty<IAdditionalCost>()))
+                     .Concat(offered ?? Array.Empty<IAdditionalCost>())
+                     .Concat(Game.Casting.CastCosts.FlashbackParts(alternative, card)))
             if (additional is ISacrificeChoiceCost sacrifice and not IChooseCostOption)
                 Give(sacrifice.EligiblePermanents(self), sacrifice.SacrificeCount);
 

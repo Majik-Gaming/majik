@@ -44,12 +44,14 @@ public sealed class TargetedDamageLinesInAGameTests
         && (PrintedLines.Of(card).All(other => other.Number == 0 || other.Number == line.Number)
             || SiblingCycling(card, line) is not null
             || SiblingOfDefinedCard(card, line) is { } sibling && (GraveyardReturn.Read(card, sibling.RecordText) is not null
+                || Flashback.Read(card, sibling.RecordText) is not null
                 // The spell's own cost: with nothing counted on the board these games pay the printed cost (CR 601.2f).
                 || OwnCost.Read(card, sibling.RecordText) is not null));
 
     private static readonly ZoneKeywordFamily ZoneFamily = new();
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
     private static readonly SelfCostReductionFamily OwnCost = new();
+    private static readonly FlashbackKeywordFamily Flashback = new();
 
     private static CyclingDef? SiblingCycling(CardEntity card, PrintedLine spellLine) =>
         SiblingOfDefinedCard(card, spellLine) is { } other
@@ -105,7 +107,8 @@ public sealed class TargetedDamageLinesInAGameTests
     /// <summary>Every other recipient, and an announced X.</summary>
     public static TheoryData<string> OtherRecipients() =>
     [
-        "Blaze", "Burning Fields", "Heat Ray", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Roast", "Sear",
+        "Blaze", "Burning Fields", "Heat Ray", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Roast",
+        "Scorching Missile", "Sear",
         "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Thundering Rebuke", "Volcanic Geyser",
     ];
 

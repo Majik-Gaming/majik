@@ -55,11 +55,7 @@ internal static class CastCosts
         }
 
         var required = new List<IAdditionalCost>();
-        if (alternative?.PermissionCost is FlashbackAlternativeCost flashback
-            && AddFlashbackCosts(flashback, card, caster, required) is { } unpayable)
-        {
-            return unpayable;
-        }
+        required.AddRange(FlashbackParts(alternative, card));
 
         // CR 118.8 — the card's own "cast from your graveyard by …".
         if (alternative?.PermissionCost is GraveyardCastAlternativeCost { PaysPrintedCost: true }
@@ -75,7 +71,8 @@ internal static class CastCosts
         {
             var at = optional.FindIndex(o => IsSameRequiredCost(cost, o));
             if (at < 0) continue;
-            if (cost is SacrificeBasicLandCost land) land.ChoosePermanents(Chosen(optional[at]));
+            if (cost is SacrificeFilteredCost sacrifice && Chosen(optional[at]) is { Count: > 0 } named)
+                sacrifice.ChoosePermanents(named);
             optional.RemoveAt(at);
         }
 
@@ -263,46 +260,20 @@ internal static class CastCosts
     private static bool HasPaymentKeyword(ICard card, Player caster, string keyword) =>
         TotalCostPayments.KindsOn(card, caster).Any(k => string.Equals(k.Keyword, keyword, StringComparison.OrdinalIgnoreCase));
 
-    // CR 702.34a — the parts of the printed flashback cost that are not mana. A
-    // flashback an effect gives the card has none of them.
-    private static string? AddFlashbackCosts(
-        FlashbackAlternativeCost flashback, ICard card, Player caster, List<IAdditionalCost> into)
-    {
-        if (card is not Card concrete
-            || concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)
-            || PrintedCastCosts.Flashback(concrete) is not { } printed)
-        {
-            return null;
-        }
+    /// <summary>CR 702.34a — the parts of the printed flashback cost <paramref name="alternative"/> is that are not
+    /// mana, each a new cost to pay. A flashback an effect gives the card has none of them.</summary>
+    internal static IEnumerable<IAdditionalCost> FlashbackParts(IAlternativeCost? alternative, ICard card) =>
+        alternative?.PermissionCost is FlashbackAlternativeCost flashback && card is Card concrete
+            && !concrete.IsGrantedFlashbackCost(flashback.AlternativeManaCost)
+            && PrintedCastCosts.Flashback(concrete) is { } printed
+            ? printed.Parts.Select(part => part.AsAdditionalCost())
+            : [];
 
-        var events = caster.Game?.Services.EventBus;
-        if (printed.SacrificeBasicLandSubtype is { } subtype)
-        {
-            var land = caster.Zones.Battlefield.GetCards().FirstOrDefault(c =>
-                ReferenceEquals(c.Controller, caster)
-                && CurrentTypes.HasType(c, CardType.Land) && CurrentTypes.HasSubtype(c, subtype));
-            if (land is null) return $"Cannot pay additional cost: sacrifice a {subtype}";
-            into.Add(new SacrificeBasicLandCost(land, subtype, events));
-        }
-        if (printed.SacrificeACreature) into.Add(new SacrificeACreatureAdditionalCost(events));
-        if (printed.TapUntappedWhiteCreatures > 0)
-        {
-            into.Add(new TapWhiteCreaturesAdditionalCost(printed.TapUntappedWhiteCreatures));
-        }
-        return null;
-    }
+    // A proposal that names a required cost is matched by what it charges.
+    private static bool IsSameRequiredCost(IAdditionalCost required, IAdditionalCost proposed) =>
+        proposed.GetType() == required.GetType() && proposed.Description == required.Description;
 
-    private static bool IsSameRequiredCost(IAdditionalCost required, IAdditionalCost proposed) => required switch
-    {
-        SacrificeBasicLandCost land => proposed is SacrificeBasicLandCost other
-            && other.RequiredSubtype == land.RequiredSubtype,
-        SacrificeACreatureAdditionalCost => proposed is SacrificeACreatureAdditionalCost,
-        TapWhiteCreaturesAdditionalCost tap => proposed is TapWhiteCreaturesAdditionalCost other
-            && other.Count == tap.Count,
-        _ => false,
-    };
-
-    // The land a proposal named for the sacrifice, kept as its first answer.
+    // The permanents a proposal named for the sacrifice, kept as its first answer.
     private static IReadOnlyList<Permanent> Chosen(IAdditionalCost proposed) =>
-        proposed is SacrificeBasicLandCost { Target: Permanent target } ? [target] : [];
+        proposed is SacrificeFilteredCost { Targets: { } targets } ? targets : [];
 }

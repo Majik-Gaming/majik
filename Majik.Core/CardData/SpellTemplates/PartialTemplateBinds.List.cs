@@ -1856,7 +1856,6 @@ public static partial class PartialTemplateBinds
         @"Stony Strength",
         @"Storm the Citadel",
         @"Storyweave",
-        @"Strangling Soot",
         @"Stream of Consciousness",
         @"Stream of Thought",
         @"Stream of Unconsciousness",

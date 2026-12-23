@@ -26,6 +26,7 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         ["partner"] = "a deck-building rule the deck check reads from the printed text (CR 702.124a); "
             + "PartnerLinesInAGameTests changes the text",
         ["attached-blocking-grant"] = "no card with this line is built from a definition",
+        ["station"] = "no station card is playable yet: the station symbols are not read (CR 721)",
         ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
             + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };

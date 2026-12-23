@@ -1,0 +1,5 @@
+card	line	proved by	text
+Scorching Missile	hash	dbd1aa5a47aaaf39	
+Scorching Missile	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Scorching Missile	1	family:targeted-damage(spell;4;player-or-planeswalker)	Scorching Missile deals 4 damage to target player or planeswalker.
+Scorching Missile	2	family:flashback-keyword({9}{R})	Flashback {9}{R}

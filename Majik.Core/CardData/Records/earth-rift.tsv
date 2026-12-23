@@ -1,0 +1,5 @@
+card	line	proved by	text
+Earth Rift	hash	16e1b0b3a55529dc	
+Earth Rift	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Sorcery
+Earth Rift	1	family:destroy-target(land)	Destroy target land.
+Earth Rift	2	family:flashback-keyword({5}{R}{R})	Flashback {5}{R}{R}

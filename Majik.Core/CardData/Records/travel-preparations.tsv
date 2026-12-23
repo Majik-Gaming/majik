@@ -1,0 +1,5 @@
+card	line	proved by	text
+Travel Preparations	hash	ff383eaead548b99	
+Travel Preparations	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Sorcery
+Travel Preparations	1	family:put-counters-spell(1;each of up to two target creatures)	Put a +1/+1 counter on each of up to two target creatures.
+Travel Preparations	2	family:flashback-keyword({1}{W})	Flashback {1}{W}

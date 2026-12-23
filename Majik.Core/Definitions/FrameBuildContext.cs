@@ -145,6 +145,12 @@ public sealed class FrameBuildContext
         if (_host is null) _card.SetPrintedKickerCost(cost);
     }
 
+    internal void PrintedFlashback(CardData.FlashbackDescriptor flashback)
+    {
+        RefuseInASection();
+        if (_host is null) _card.SetPrintedFlashback(flashback);
+    }
+
     internal void PrintedHarmonize(ValueObjects.ManaCost cost)
     {
         RefuseInASection();

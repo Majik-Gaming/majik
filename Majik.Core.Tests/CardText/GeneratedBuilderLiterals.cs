@@ -363,7 +363,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     {
         var fixture = WriterTestKit.Row("Zz Fixture");
         return Grammar.Engine.Start(fixture).Read<CostDef>(NodeKind.Cost, new Phrase($"Sacrifice {value}", fixture))
-            is CostDef.Sacrifice cost && cost.Noun == value;
+            is CostDef.Sacrifice cost && cost.Noun == value
+            // A flashback cost also counts what it sacrifices: "three creatures" (CR 702.34a).
+            || FlashbackCostRows.Read($"Sacrifice {value}", fixture) is CostDef.Sacrifice counted && counted.Noun == value;
     }
 
     [GeneratedRegex(@"^(?:\{[WUBRGC]\})+\z")]

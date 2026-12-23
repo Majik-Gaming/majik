@@ -33,7 +33,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const string TriggerFamily = "line." + TriggeredLineFamily.FamilyName;
-    private const string Partition = SelfTriggerCreatureTokenPartition.Name;
+    private const string Partition = SelfTriggerCreatureTokenRow.Name;
     private const string Aeronaut = "Aspiring Aeronaut";
     private const string Thrinax = "Sprouting Thrinax";
     private const string Darling = "Darling of the Masses";
@@ -333,10 +333,10 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstracti
             Seq.Of(CardSubtype.Goblin), default);
         TriggeredAbilityDef Entry(EffectDef effect) => new(new TriggerDef.EntersSelf("this creature"), effect);
 
-        Assert.True(SelfTriggerCreatureTokenPartition.Matches(Entry(made)));
-        Assert.False(SelfTriggerCreatureTokenPartition.Matches(Entry(made with { Count = new QuantityDef.Fixed(11) })));
-        Assert.False(SelfTriggerCreatureTokenPartition.Matches(Entry(made) with { Optional = true }));
-        Assert.False(SelfTriggerCreatureTokenPartition.Matches(Entry(made with
+        Assert.True(SelfTriggerCreatureTokenRow.Matches(Entry(made)));
+        Assert.False(SelfTriggerCreatureTokenRow.Matches(Entry(made with { Count = new QuantityDef.Fixed(11) })));
+        Assert.False(SelfTriggerCreatureTokenRow.Matches(Entry(made) with { Optional = true }));
+        Assert.False(SelfTriggerCreatureTokenRow.Matches(Entry(made with
         {
             Abilities = Seq.Of<FrameDef>(Entry(made)),
         })));

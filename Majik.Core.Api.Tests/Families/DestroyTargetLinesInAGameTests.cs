@@ -31,6 +31,7 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("destroy-target");
     private static readonly CyclingFamily Cycling = new();
+    private static readonly FlashbackKeywordFamily Flashback = new();
 
     private const string Siege = "Invasion of Gobakhan // Lightshield Array";
 
@@ -54,7 +55,7 @@ public sealed class DestroyTargetLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    // Only a lone destruction spell or one alongside an independent cycling ability is claimed here.
+    // Only a lone destruction spell or one alongside an independent cycling or flashback ability is claimed here.
     // The paid sacrifice activation is played on generated cards, including flash and combat keyword siblings.
     public static bool Plays(CardEntity card, PrintedLine line)
     {
@@ -66,8 +67,8 @@ public sealed class DestroyTargetLinesInAGameTests
 
         var siblings = PrintedLines.Of(card).Where(other => other.Number > 0 && other.Number != line.Number).Take(2).ToArray();
         return siblings.Length == 0 || siblings is [var sibling]
-            && Cycling.Read(card, sibling.RecordText) is { } cycling
-            && Cycling.Define(cycling) is not null;
+            && (Cycling.Read(card, sibling.RecordText) is { } cycling && Cycling.Define(cycling) is not null
+                || Flashback.Read(card, sibling.RecordText) is not null && NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null);
     }
 
     [Theory]

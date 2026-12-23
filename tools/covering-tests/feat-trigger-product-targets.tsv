@@ -1,0 +1,11 @@
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352971238: every pair of the product is played
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.TargetedTriggerRowInAGameTests	-	Project 352971238: targets of a product row
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project 352971238: the claimed lines, and product cards at four seats
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Project 352971238: pool readings played from their words
+Majik.Core/CardText/Families/TriggeredRows/**	Majik.Core.Api.Tests	class	Families.TriggerProductClosedTableTests	-	Project 352971238: the frozen pairs and the partition count
+Majik.Core/CardText/Families/TriggeredPartitions/WatchedEventPartition.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352971238: every pair of the product is played
+Majik.Core/CardText/Families/TriggeredPartitions/WatchedEventPartition.cs	Majik.Core.Api.Tests	class	Families.TargetedTriggerRowInAGameTests	-	Project 352971238: targets of a product row
+Majik.Core/CardText/Families/TriggeredPartitions/WatchedEventPartition.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project 352971238: the claimed lines, and product cards at four seats
+Majik.Core/CardText/Families/TriggeredPartitions/WatchedEventPartition.cs	Majik.Core.Api.Tests	class	Families.WatchedDeathInAGameTests	-	Project 352971238: pool readings played from their words
+Majik.Core/CardText/Families/TriggeredPartitions/WatchedEventPartition.cs	Majik.Core.Api.Tests	class	Families.TriggerProductClosedTableTests	-	Project 352971238: the frozen pairs and the partition count
+Majik.Core.Api.Tests/WholeCards/GrantedKeywordDoes.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	-	Project 352971238: each granted keyword is checked on a card

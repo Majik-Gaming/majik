@@ -1,0 +1,6 @@
+card	line	proved by	text
+Agent Venom	hash	c1c4d80280f65e2b	
+Agent Venom	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Symbiote Soldier Hero 2/3
+Agent Venom	1	family:flash(this)	Flash
+Agent Venom	2	family:combat-keyword(menace)	Menace
+Agent Venom	3	family:triggered(watched-event;Whenever another nontoken creature you control dies^ you draw a card and lose 1 life.)	Whenever another nontoken creature you control dies, you draw a card and lose 1 life.

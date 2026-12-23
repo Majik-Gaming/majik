@@ -1,0 +1,5 @@
+card	line	proved by	text
+Mystic Retrieval	hash	9c90dc450412a9f5	
+Mystic Retrieval	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Sorcery
+Mystic Retrieval	1	family:graveyard-return-spell(hand;target instant or sorcery card)	Return target instant or sorcery card from your graveyard to your hand.
+Mystic Retrieval	2	family:flashback-keyword({2}{R})	Flashback {2}{R}

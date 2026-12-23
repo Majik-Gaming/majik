@@ -6,6 +6,7 @@ using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Rules;
 using Majik.Core.Players;
@@ -91,6 +92,15 @@ internal static class GrantedKeywordDoes
             case "double strike":
                 var twice = await Attack(game, holder);
                 twice.Damage.Count(d => ReferenceEquals(d.Source, holder)).Should().Be(2, $"{why} (CR 702.4b)");
+                break;
+            case "deathtouch":
+                // A blocker that no combat damage of these creatures would kill by its amount (CR 702.2b, 704.5h).
+                var wall = (Creature)game.Place(other, (Card)DefinitionBuild.Build(
+                    CardDefinition.Creature("Fixture Wall", "", 0, 40).Build(), other));
+                var touched = await KeywordLines.Fight(game, controller, [holder], (wall, holder));
+                touched.Blocked(wall, holder).Should().BeTrue(why);
+                touched.DealtBy(holder, wall).Should().BeInRange(1, 39, why);
+                wall.Zone.Should().Be(ZoneType.Graveyard, $"{why} (CR 702.2b, 704.5h)");
                 break;
             case "lifelink":
                 var life = controller.LifeTotal;
