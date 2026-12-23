@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tooth of Chiss-Goria	hash	97684ca677d227d9	
+Tooth of Chiss-Goria	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Tooth of Chiss-Goria	1	family:flash(this)	Flash
+Tooth of Chiss-Goria	2	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Tooth of Chiss-Goria	3	family:pump-activation(target;{T}: Target creature gets +1/+0 until end of turn.)	{T}: Target creature gets +1/+0 until end of turn.

@@ -49,7 +49,9 @@ internal static class DrawSpellGame
     internal static bool Drives(CardEntity card, PrintedLine other) =>
         (FamilyOf(card, other) is { } name && (DrivenFamilies.Contains(name)
             || name == AdditionalLandPlaySpellFamily.FamilyName && AdditionalLandPlaySpellInAGameTests.Plays(card, other)
-            || name == ControlledSubtypePresenceReductionFamily.FamilyName && ControlledSubtypePresenceReductionInAGameTests.Plays(card, other)))
+            || name == ControlledSubtypePresenceReductionFamily.FamilyName && ControlledSubtypePresenceReductionInAGameTests.Plays(card, other)
+            // The spell's own cost: these games hold the printed cost, which pays the lowered one (CR 601.2f).
+            || name == SelfCostReductionFamily.FamilyName))
         || Attributed.Value.Contains((card.Name, other.Number));
 
     private static string Mana(CardEntity row) => SpellLines.Mana(row.ManaCost);

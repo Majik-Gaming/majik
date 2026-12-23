@@ -103,7 +103,7 @@ public static class TributeToHungerFactory
 
                             // CR 701.16 — sacrifice: bypasses Indestructible /
                             // regeneration (unlike "destroy").
-                            await Fx.SacrificeAsync(pick, rc).ConfigureAwait(false);
+                            await Fx.SacrificeIfYouControlAsync(pick, opponent, rc).ConfigureAwait(false);
 
                             // CR 119.4 — controller gains life equal to the
                             // sacrificed creature's toughness.

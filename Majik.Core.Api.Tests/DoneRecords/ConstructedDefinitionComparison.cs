@@ -5,6 +5,7 @@ using Majik.Core.CardData.Sagas;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -249,7 +250,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         {
             var candidates = card.AbilitiesOfEveryFace.Where(a => !used.Contains(a) && !build.Consumed.Contains(a)
                 && ConstructedTriggers.FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == gate
-                && Same(card, expected, a));
+                && Same(card, expected, a, paragraph));
             IAbility? live = null;
             foreach (var candidate in candidates)
             {
@@ -292,7 +293,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         return anotherForm;
     }
 
-    private static bool Same(Card card, IAbility expected, IAbility live)
+    private static bool Same(Card card, IAbility expected, IAbility live, FaceParagraph paragraph)
     {
         if (expected.GetType() != live.GetType()) return false;
         return (expected, live) switch
@@ -303,6 +304,11 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             (TriggeredAbility trigger, TriggeredAbility installed) => LiveBinding.Difference(trigger, installed) is null,
             // CR 702.155: read ahead holds nothing, so the one on the card's face is the one the line declares.
             (ReadAhead, ReadAhead) => true,
+            // CR 601.2f: a text binder notes the printed line its cost came from. The note is not part of the price, but it
+            // must name this line, so a cost read from another line never stands in for this one.
+            (CostModifierAbility cost, CostModifierAbility installed) =>
+                (installed.Definition.SourceParagraph is not { } source || source.Number == paragraph.Number)
+                && LiveBinding.Same(cost.Definition with { SourceParagraph = null }, installed.Definition with { SourceParagraph = null }),
             _ => LiveBinding.Same(expected, live),
         };
     }

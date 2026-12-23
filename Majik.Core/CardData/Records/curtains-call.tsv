@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curtains' Call	hash	54e3b3d8d34cc41d	
+Curtains' Call	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Instant
+Curtains' Call	1	family:self-cost-reduction(undaunted)	Undaunted
+Curtains' Call	2	family:targeted-removal-spell(destroy;two target creatures)	Destroy two target creatures.

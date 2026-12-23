@@ -167,7 +167,7 @@ public static class CabalTherapistFactory
                         if (sacrificed is null) return false;
                         // CR 701.21 — the event-publishing overload so the
                         // PermanentSacrificedEvent fires (aristocrat payoffs).
-                        await Fx.SacrificeAsync(sacrificed, ctx).ConfigureAwait(false);
+                        await Fx.SacrificeIfYouControlAsync(sacrificed, controller, ctx).ConfigureAwait(false);
                         return true;
                     },
                     trigger: () => ReflexiveTrigger.Create(abilitySource, controller,

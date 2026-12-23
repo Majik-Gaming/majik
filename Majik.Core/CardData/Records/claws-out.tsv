@@ -1,0 +1,5 @@
+card	line	proved by	text
+Claws Out	hash	88e407847d299277	
+Claws Out	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Instant
+Claws Out	1	family:self-cost-reduction(affinity;Cat)	Affinity for Cats
+Claws Out	2	family:pump-until-end-of-turn(spell-team;2;2)	Creatures you control get +2/+2 until end of turn.

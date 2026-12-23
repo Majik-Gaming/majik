@@ -122,7 +122,7 @@ public static class AnnihilatorFactory
                     leaving.Add(pick);
                 }
                 // CR 701.21a, 702.86a — all of them are sacrificed together.
-                await Fx.SacrificeAsync(leaving, ctx).ConfigureAwait(false);
+                await Fx.SacrificeIfYouControlAsync(leaving, victim, ctx).ConfigureAwait(false);
             });
 
         return new TriggeredAbility(

@@ -164,6 +164,6 @@ public static class PhyrexianObliteratorFactory
             leaving.Add(pick);
         }
         // CR 701.21a — "that many permanents" are sacrificed together.
-        await Fx.SacrificeAsync(leaving, rc).ConfigureAwait(false);
+        await Fx.SacrificeIfYouControlAsync(leaving, chooser, rc).ConfigureAwait(false);
     }
 }

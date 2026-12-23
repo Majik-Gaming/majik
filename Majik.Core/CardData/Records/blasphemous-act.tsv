@@ -1,5 +1,5 @@
 card	line	proved by	text
 Blasphemous Act	hash	56c9cb3e20ff26ea	
 Blasphemous Act	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{R} Sorcery
-Blasphemous Act	1	FactorySpellsInAGameTests.BattlefieldAmount_WipesCreaturesOnBothSides	This spell costs {1} less to cast for each creature on the battlefield.
+Blasphemous Act	1	FactorySpellsInAGameTests.BattlefieldAmount_WipesCreaturesOnBothSides, family:self-cost-reduction(per-permanent;1;creature;all)	This spell costs {1} less to cast for each creature on the battlefield.
 Blasphemous Act	2	family:group-damage(fixed;13;each creature)	Blasphemous Act deals 13 damage to each creature.
