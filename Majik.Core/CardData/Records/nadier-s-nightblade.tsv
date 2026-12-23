@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nadier's Nightblade	hash	e77376b963abfb67	
+Nadier's Nightblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Elf Warrior 1/3
+Nadier's Nightblade	1	family:triggered(watched-event;Whenever a token you control leaves the battlefield^ each opponent loses 1 life and you gain 1 life.)	Whenever a token you control leaves the battlefield, each opponent loses 1 life and you gain 1 life.

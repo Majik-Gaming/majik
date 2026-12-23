@@ -202,6 +202,9 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             EffectDef? may = trigger is TriggerDef.SpellCast { Spell: null }
                 ? session.Read<EffectDef.PutCounters>(NodeKind.Effect, words)
                 : session.Read<EffectDef.Draw>(NodeKind.Effect, words);
+            // An entry that is no draw and no cast counter can be a row of the watched events.
+            if (may is null && WatchedEventPartition.Watches(trigger) && condition is null)
+                return WatchedEventPartition.Read(phrase, Grammar.Engine.Start(phrase.Card), trigger, effect, word);
             if (may is null || session.Targets.Count != 0) return null;
             var frame = new TriggeredAbilityDef(trigger, may) { Word = word, If = condition, Optional = true };
             return trigger is not TriggerDef.DamageReceivedSelf
@@ -254,7 +257,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         // Another triggered token keeps one colour, at most two subtypes and at most two tokens until its own games play more.
         if (read is EffectDef.CreateCreatureTokens made
             && !CreatureTokenEffectFamily.IsTriggeredToken(made)
-            && !SelfTriggerCreatureTokenPartition.Matches(mandatory)) return null;
+            && !SelfTriggerCreatureTokenRow.Matches(mandatory)) return null;
         if (read is EffectDef.BecomeMonarch && !EntryBecomeMonarchPartition.Matches(mandatory)) return null;
         if (read is EffectDef.DealDamage { Amount: QuantityDef.TriggeringCreaturePower }
             && !EntryPowerDamagePartition.Matches(mandatory)) return null;
@@ -295,6 +298,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
                 || WatchedEventPartition.Watches(node.When)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
+            ?? (node.Effect is EffectDef.Instructions steps ? OrderedSteps.Render(steps, renderer) : null)
             ?? (node.Effect is EffectDef.OptionalDiscardDraw discard
                 ? OptionalDiscard + renderer.Render(NodeKind.Effect, discard.Then) : null)
             ?? (CastSpellPowerSequence.CanRead(node.When) ? CastSpellPowerSequence.Render(node.Effect, renderer) : null)

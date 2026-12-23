@@ -484,7 +484,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     public void EveryDiscoveredPartitionHasItsOwnGame()
     {
         TriggeredPartitionGame.PartitionIds.Should()
-            .BeEquivalentTo(TriggeredLinePartition.All.Select(partition => partition.Id));
+            .BeEquivalentTo(TriggeredLinePartition.All.SelectMany(partition => partition.Citations));
         foreach (var partition in TriggeredPartitionGame.PartitionIds)
             Assert.NotEmpty(TriggeredPartitionGame.Readings(partition));
     }
@@ -761,7 +761,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ControlChange, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = OptionalEntersAny)]
-    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
+    [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ControlChange_EveryCard_IsTheTakersAbility(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ControlChange)
             : Proof().Sweep(partition, Variant.ControlChange, Plays, output);
@@ -808,7 +808,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = OptionalEntersAny)]
     [InlineData(TriggeredLineFamily.CreatureCastPump)]
-    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
+    [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task ThreeSeats_EveryCard_WorksForTheThirdSeat(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.ThreeSeats)
             : Proof().Sweep(partition, Variant.ThreeSeats, Plays, output);
@@ -854,7 +854,7 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Copy, Partition = UpkeepLandTokens)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersYours)]
     [ProvesFamily(F, Scenario.Copy, Partition = OptionalEntersAny)]
-    [InlineData(SelfTriggerCreatureTokenPartition.Name)]
+    [InlineData(SelfTriggerCreatureTokenRow.Name)]
     public Task Copy_EveryCard_HasTheAbilityAsAToken(string partition) =>
         partition == PlayerCastCounter ? OptionalCastCountersInAGameTests.PlayAncient(Variant.Copy)
             : Proof().Sweep(partition, Variant.Copy, Plays, output);

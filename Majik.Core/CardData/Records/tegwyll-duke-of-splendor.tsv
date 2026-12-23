@@ -1,0 +1,6 @@
+card	line	proved by	text
+Tegwyll, Duke of Splendor	hash	6b683862e0d71e44	
+Tegwyll, Duke of Splendor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{B} Legendary Creature — Faerie Noble 2/3
+Tegwyll, Duke of Splendor	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Tegwyll, Duke of Splendor	2	family:static-bonus(group-pt-other Faerie +1/+1)	Other Faeries you control get +1/+1.
+Tegwyll, Duke of Splendor	3	family:triggered(watched-event;Whenever another Faerie you control dies^ you draw a card and you lose 1 life.)	Whenever another Faerie you control dies, you draw a card and you lose 1 life.

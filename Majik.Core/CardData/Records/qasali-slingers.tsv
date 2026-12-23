@@ -1,0 +1,5 @@
+card	line	proved by	text
+Qasali Slingers	hash	eb500982e5376902	
+Qasali Slingers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Cat Warrior 3/5
+Qasali Slingers	1	family:combat-keyword(reach)	Reach
+Qasali Slingers	2	family:triggered(watched-event;Whenever ~ or another Cat you control enters^ you may destroy target artifact or enchantment.)	Whenever this creature or another Cat you control enters, you may destroy target artifact or enchantment.

@@ -7,12 +7,12 @@ namespace Majik.Core.CardText.Families;
 /// [fixed creature tokens]." (CR 603.6a, 603.6c, 508.3a, 510.2, 111.2, 111.3): one to ten tokens of every keyword shape,
 /// with no ability in quotes, on any permanent the trigger names. An entry or death the older proof of this family already
 /// covers (<see cref="TriggeredLineFamily.IsFixedSelfCreatureToken"/>) stays there.</summary>
-internal sealed class SelfTriggerCreatureTokenPartition : TriggeredLinePartition
+internal sealed class SelfTriggerCreatureTokenRow : TriggerOwnEventRow
 {
     internal const string Name = "self-trigger-creature-token";
     internal override string Id => Name;
 
-    internal override bool Owns(TriggeredAbilityDef frame) => IsShape(frame);
+    internal override bool Reserves(TriggeredAbilityDef frame) => IsShape(frame);
 
     private static bool IsShape(TriggeredAbilityDef frame) => frame is
         {

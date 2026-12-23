@@ -230,6 +230,8 @@ internal static partial class TriggeredLineGames
             {
                 if (sourceLeaves) Leave(game, source);
                 var before = Look(game, words, source, you, chosen, [], board, entrant: source);
+                // CR 603.5: the question waits for the resolution.
+                if (words.Optional && game.Services.Triggers.PendingCount > 0) game.Script(you).QueueYesNo(true);
                 await game.ResolveAsync();
                 Compare(game, you, words, before, Capture(game, words));
                 if (sourceLeaves) return;

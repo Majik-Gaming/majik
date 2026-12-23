@@ -59,6 +59,9 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
     public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0;
 
+    /// <summary>Whether the named permanents are destroyed (CR 701.8a).</summary>
+    public bool Destroys { get; init; }
+
     /// <summary>The life each opponent of the controller loses (CR 119.3).</summary>
     public int Loses { get; init; }
 
@@ -79,6 +82,36 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
 
     [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone) tokens?$")]
     private static partial Regex Makes();
+
+    // CR 608.2c: the parts of a joined sentence, each a draw or life gained or lost.
+    [GeneratedRegex(@", and |, then |\. Then |\. | and ")]
+    private static partial Regex Joins();
+
+    [GeneratedRegex(@"^(?<who>each opponent |you |)(?:(?<draw>draws?) (?<n>a|two|three) cards?|(?<life>gains?|loses?) (?<n>\d+) life)$",
+        RegexOptions.IgnoreCase)]
+    private static partial Regex Part();
+
+    // Null for words that are not two or more of those parts. A bare verb has the subject before it, which is you.
+    private static TriggeredWords? Joined(string trigger, string effect)
+    {
+        var parts = Joins().Split(effect).Select(part => Part().Match(part)).ToArray();
+        if (parts.Length < 2 || parts.Any(part => !part.Success)) return null;
+        var words = new TriggeredWords(trigger, "", 0, 0, [], null, 0, []);
+        foreach (var part in parts)
+        {
+            var theirs = part.Groups["who"].Value == "each opponent ";
+            var n = part.Groups["n"].Value switch { "a" => 1, "two" => 2, "three" => 3, var digits => int.Parse(digits, System.Globalization.CultureInfo.InvariantCulture) };
+            if (part.Groups["draw"].Success) words = words with { Draws = words.Draws + n };
+            else if (part.Groups["life"].Value.StartsWith("gain", StringComparison.OrdinalIgnoreCase)) words = words with { Gains = words.Gains + n };
+            else if (theirs) words = words with { Loses = words.Loses + n };
+            else words = words with { YouLose = words.YouLose + n };
+        }
+
+        return words;
+    }
+
+    [GeneratedRegex(@"^(?<may>you may )?destroy (?<subject>(?:another |up to one (?:other )?)?target .+)$")]
+    private static partial Regex Destroy();
 
     private static int Number(Match match) =>
         int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
@@ -128,6 +161,10 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
             return new(trigger, "", 0, 0, [], null, 0, []) { UpkeepLandToken = landToken };
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
+        if (Joined(trigger, effect) is { } joined) return joined;
+        if (Destroy().Match(effect) is { Success: true } destroy)
+            return new(trigger, destroy.Groups["subject"].Value, 0, 0, [], null, 0, [])
+                { Destroys = true, Optional = destroy.Groups["may"].Success };
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
         if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
         {
@@ -279,6 +316,8 @@ internal static partial class TriggeredLineGames
             ok &= !p.GetEffectiveSubtypes().Contains(Subtype(non.Groups[1].Value));
             Take(@"\bnon-\w+\b");
         }
+        if (Take(@"\bartifact or enchantment\b")) ok &= p.HasType(CardType.Artifact) || p.HasType(CardType.Enchantment);
+        if (Take(@"\bartifact\b(?! creature)")) ok &= p.HasType(CardType.Artifact);
         if (Take(@"\benchanted creature or enchantment creature\b")) ok &= p.HasType(CardType.Creature) && p.HasType(CardType.Enchantment);
         if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature);
         if (Regex.Match(rest, @"\bthat's an? (\w+) or an? (\w+)\b") is { Success: true } either)
@@ -330,8 +369,12 @@ internal static partial class TriggeredLineGames
             || words.Doubler == you && !filter.EndsWith(" an opponent controls", StringComparison.Ordinal);
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
-        var picked = pool.Where(p => Picks(filter, p, source, you, pool.ToArray()))
-            .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
+        var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray()))
+            // A destroy takes what a narrower reading would refuse: no creature for "permanent", no artifact for
+            // "artifact or enchantment".
+            .OrderBy(p => words.Destroys && (p.HasType(CardType.Creature) && filter == "permanent"
+                || p.HasType(CardType.Artifact) && filter == "artifact or enchantment"))
+            .ThenBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
         picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
         return picked;
     }
@@ -677,6 +720,12 @@ internal static partial class TriggeredLineGames
         {
             var named = moment.Named.Contains(permanent);
             var label = $"{permanent.Name} under {permanent.Controller?.Name}, named by '{words.Subject}': {named}";
+            if (named && words.Destroys)
+            {
+                after.Should().NotContainKey(permanent, label);
+                permanent.Zone.Should().Be(ZoneType.Graveyard, label);
+                continue;
+            }
             if (!named)
             {
                 after.Should().ContainKey(permanent, label);

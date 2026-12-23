@@ -1,5 +1,6 @@
 using System.Collections.Immutable;
 using Majik.Core.Definitions;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
@@ -73,6 +74,12 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether the effect is one the row's games play.</summary>
     internal abstract bool Matches(EffectDef effect);
 
+    /// <summary>Whether these are the targets the row's games choose (CR 603.3d). A row without targets takes none.</summary>
+    internal virtual bool Takes(IReadOnlyList<TargetSpec> targets) => targets.Count == 0;
+
+    /// <summary>What the targets read from the event, asked only of targets the row takes.</summary>
+    internal virtual TriggerOffer NeedsOf(IReadOnlyList<TargetSpec> targets) => TriggerOffer.None;
+
     /// <summary>Whether "you may" before the effect is proved too (CR 603.5).</summary>
     internal virtual bool MayBeOptional(EffectDef effect) => false;
 
@@ -88,6 +95,23 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
 }
 
 /// <summary>
+/// A row of the product whose instruction is played on events of its own, by its own games, and on no event row: the
+/// shapes that were partitions before the product. Its records keep its id. A slice that adds the event row for one of its
+/// events drops that event here.
+/// </summary>
+internal abstract class TriggerOwnEventRow : ITriggeredPartition
+{
+    internal abstract string Id { get; }
+    string ITriggeredPartition.Id => Id;
+
+    /// <summary>The shape is this row's, proved or not: it cannot fall through to a broader proof.</summary>
+    internal abstract bool Reserves(TriggeredAbilityDef frame);
+
+    /// <summary>The frame is one the row's games play.</summary>
+    internal abstract bool Accepts(TriggeredAbilityDef frame);
+}
+
+/// <summary>
 /// The one product of events and instructions (#352971238): a pair is allowed when the event offers all the instruction
 /// needs. A frame whose event is no event row, or whose effect is no instruction row, is in no row and is not claimed.
 /// </summary>
@@ -98,10 +122,28 @@ internal static class TriggerProduct
     internal static ImmutableArray<TriggerInstructionRow> Instructions { get; } =
         TriggeredLinePartition.Discover<TriggerInstructionRow>();
 
-    internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect)
+    internal static ImmutableArray<TriggerOwnEventRow> OwnEventRows { get; } =
+        TriggeredLinePartition.Discover<TriggerOwnEventRow>();
+
+    internal static TriggerOwnEventRow? OwnEventRowOf(TriggeredAbilityDef frame)
     {
+        TriggerOwnEventRow? found = null;
+        foreach (var row in OwnEventRows)
+        {
+            if (!row.Reserves(frame)) continue;
+            if (found is not null) throw new InvalidOperationException($"Rows '{found.Id}' and '{row.Id}' reserve one frame.");
+            found = row;
+        }
+        return found;
+    }
+
+    internal static bool Allows(TriggerEventRow on, TriggerDef trigger, TriggerInstructionRow then, EffectDef effect,
+        IReadOnlyList<TargetSpec>? targets = null)
+    {
+        targets ??= [];
+        if (!then.Takes(targets)) return false;
         var offers = on.Offers(trigger) | (trigger.Referent == Referent.Source ? TriggerOffer.It : TriggerOffer.None);
-        return (then.Needs(effect) & ~offers) == 0;
+        return ((then.Needs(effect) | then.NeedsOf(targets)) & ~offers) == 0;
     }
 
     internal static TriggerEventRow? EventOf(TriggerDef trigger)

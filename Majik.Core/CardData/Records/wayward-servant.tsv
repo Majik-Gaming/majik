@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wayward Servant	hash	20657b452c8e8640	
+Wayward Servant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Zombie 2/2
+Wayward Servant	1	family:triggered(watched-event;Whenever another Zombie you control enters^ each opponent loses 1 life and you gain 1 life.)	Whenever another Zombie you control enters, each opponent loses 1 life and you gain 1 life.
