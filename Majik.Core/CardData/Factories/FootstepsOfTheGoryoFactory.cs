@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///     does not save it (CR 702.12b).
 ///
 /// The "return target creature card from your graveyard" body is shared with
-/// <see cref="UnburialRitesFactory"/> (same <see cref="Fx.ReturnFromGraveyardToBattlefield"/>
+/// Unburial Rites (same <see cref="Fx.ReturnFromGraveyardToBattlefield"/>
 /// path, caster-graveyard-scoped target, no life loss). The delayed end-step
 /// cleanup mirrors <see cref="BerserkFactory"/> / <see cref="GoryosVengeanceFactory"/>
 /// (one-shot <see cref="DelayedTriggeredAbility"/>, CR 603.7), but uses
@@ -44,7 +44,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<c>footsteps-of-the-goryo.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same posture as
-/// <see cref="UnburialRitesFactory"/>. CR 205.3 — the printed Arcane spell
+/// Unburial Rites. CR 205.3 — the printed Arcane spell
 /// subtype is carried on the runtime card (<c>"subtypes": ["Arcane"]</c> in
 /// the JSON) so it matches the seed type line "Sorcery — Arcane"; Footsteps
 /// has no Splice interaction wired yet, but the subtype rides on the spell
@@ -84,7 +84,7 @@ namespace Majik.Core.CardData.Factories;
 /// ## Deferred (v1 gaps)
 /// - <b>Real targeting prompt</b>: the live cast flow supplies the chosen
 ///   target through <see cref="ChosenSpellParams.Targets"/>; the resolver maps
-///   tokens to live cards. Same posture as <see cref="UnburialRitesFactory"/>.
+///   tokens to live cards. Same posture as Unburial Rites.
 /// - <b>Shape-only callers</b>: passing <c>triggers: null</c> performs the
 ///   reanimation but skips the delayed sacrifice (nothing to clean up
 ///   automatically).
@@ -102,7 +102,7 @@ public static class FootstepsOfTheGoryoFactory
     /// embedded JSON definition. Resolve behaviour ("return target creature
     /// card from your graveyard" + delayed sacrifice) is built on demand via
     /// <see cref="BuildSpellDefinition"/>, mirroring
-    /// <see cref="UnburialRitesFactory"/>.
+    /// Unburial Rites.
     /// </summary>
     public static Sorcery Create(Player owner)
     {

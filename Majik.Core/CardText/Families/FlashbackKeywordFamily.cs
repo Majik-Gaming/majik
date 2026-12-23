@@ -110,9 +110,10 @@ public sealed class FlashbackKeywordFamily : WholeLineFamily, IAbilitySourceWrit
             string? source;
             if (cost is CostDef.Sacrifice { Count: > 1 } several)
             {
-                namespaces.Add("Majik.Core.Costs");
-                source = $"new CostDef.Sacrifice(PermanentNoun.Parse({DefinitionLiterals.Literal(NounOf(several))})!.ToFilter(), "
-                    + $"{DefinitionLiterals.Number(several.Count)}, {DefinitionLiterals.Literal(several.Noun)})";
+                if (TargetSpecSource.WriteFilter(several.Filter) is not { } filter) return null;
+                namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
+                source = $"new CostDef.Sacrifice({filter}, {DefinitionLiterals.Number(several.Count)}, "
+                    + $"{DefinitionLiterals.Literal(several.Noun)})";
             }
             else source = Families.ActivationCostSource.Write(cost, cardName, namespaces);
             if (source is null) return null;
@@ -121,7 +122,5 @@ public sealed class FlashbackKeywordFamily : WholeLineFamily, IAbilitySourceWrit
 
         return AbilitySourceCall.Needing(
             $"WithAbility(new FlashbackDef(Seq.Of<CostDef>({string.Join(", ", costs)})))", [.. namespaces]);
-
-        static string NounOf(CostDef.Sacrifice sacrifice) => sacrifice.Noun[(sacrifice.Noun.IndexOf(' ') + 1)..];
     }
 }

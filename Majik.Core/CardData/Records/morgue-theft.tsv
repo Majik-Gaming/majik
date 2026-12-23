@@ -1,0 +1,5 @@
+card	line	proved by	text
+Morgue Theft	hash	fd3c723195976da0	
+Morgue Theft	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Sorcery
+Morgue Theft	1	family:graveyard-return-spell(hand;target creature card)	Return target creature card from your graveyard to your hand.
+Morgue Theft	2	family:flashback-keyword({4}{B})	Flashback {4}{B}

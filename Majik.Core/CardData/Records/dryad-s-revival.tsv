@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dryad's Revival	hash	ccfd9fe02d669ce3	
+Dryad's Revival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Dryad's Revival	1	family:graveyard-return-spell(hand;target card)	Return target card from your graveyard to your hand.
+Dryad's Revival	2	family:flashback-keyword({4}{G})	Flashback {4}{G}

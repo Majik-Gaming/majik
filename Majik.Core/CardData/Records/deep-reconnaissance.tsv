@@ -1,0 +1,5 @@
+card	line	proved by	text
+Deep Reconnaissance	hash	054e556feb870146	
+Deep Reconnaissance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Sorcery
+Deep Reconnaissance	1	family:land-search-spell(tapped;basic land;that card)	Search your library for a basic land card, put that card onto the battlefield tapped, then shuffle.
+Deep Reconnaissance	2	family:flashback-keyword({4}{G})	Flashback {4}{G}
