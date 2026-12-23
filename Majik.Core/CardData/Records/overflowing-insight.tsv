@@ -1,0 +1,4 @@
+card	line	proved by	text
+Overflowing Insight	hash	e6a84316868568e4	
+Overflowing Insight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U}{U} Sorcery
+Overflowing Insight	1	family:spell-instruction(target-draws;target player draws seven cards)	Target player draws seven cards.

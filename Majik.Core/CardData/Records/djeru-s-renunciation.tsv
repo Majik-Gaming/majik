@@ -1,0 +1,5 @@
+card	line	proved by	text
+Djeru's Renunciation	hash	8ad75b9e3f52cee4	
+Djeru's Renunciation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Djeru's Renunciation	1	family:spell-instruction(tap;tap up to two target creatures)	Tap up to two target creatures.
+Djeru's Renunciation	2	family:cycling({W})	Cycling {W}

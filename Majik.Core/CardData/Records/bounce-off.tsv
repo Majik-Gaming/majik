@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bounce Off	hash	65033feb1ee44ef7	
+Bounce Off	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Bounce Off	1	family:spell-instruction(return-to-hand;return target creature or Vehicle to its owner's hand)	Return target creature or Vehicle to its owner's hand.

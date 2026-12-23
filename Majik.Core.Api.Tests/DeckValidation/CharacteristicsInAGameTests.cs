@@ -641,6 +641,8 @@ public sealed class CharacteristicsInAGameTests
         string[] opposingCreatures = clearBoard || printed.Name == "Mogg Squad" ? [] : shrinksEnchantedCreature
             ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
         var removal = RemovalTargetWords(printed.Name) is not null;
+        // A spell that returns "target enchanted permanent" has one to aim at, as one that removes it does.
+        var returnsEnchanted = text.Contains("Return target enchanted permanent", StringComparison.Ordinal);
         if (removal) enchantment = [];
         // A spell aimed at "target creature with flying" has one to aim at.
         var flyer = text.Contains("target creature with flying", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
@@ -654,13 +656,14 @@ public sealed class CharacteristicsInAGameTests
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. SpellItAnswers(text) is { } spell ? new[] { spell } : []],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text), .. counting], Graveyard: [.. counted, .. own]),
-            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. bobAlso], Graveyard: graveyard));
+            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. returnsEnchanted ? new[] { "Pacifism", "Craw Wurm" } : [], .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
-        if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal))
+        if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal)
+            || text.Contains("Return target tapped creature", StringComparison.Ordinal))
             foreach (var creature in t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.IsEffectivelyCreature()))
                 creature.Tap();
         // "Enchanted permanent" (#348809445): one of Bob's creatures wears an Aura.
-        if (removal && RemovalTargetWords(printed.Name)!.Contains("enchanted permanent", StringComparison.Ordinal))
+        if (removal && RemovalTargetWords(printed.Name)!.Contains("enchanted permanent", StringComparison.Ordinal) || returnsEnchanted)
             ((Permanent)t.In(t.Bob, ZoneType.Battlefield, "Pacifism"))
                 .AttachTo((Permanent)t.In(t.Bob, ZoneType.Battlefield, "Craw Wurm"));
         t.PreferTargets.Add(t.Bob.Id);

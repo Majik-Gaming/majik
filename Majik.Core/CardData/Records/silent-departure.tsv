@@ -1,0 +1,5 @@
+card	line	proved by	text
+Silent Departure	hash	333453979acb139e	
+Silent Departure	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Silent Departure	1	family:spell-instruction(return-to-hand;return target creature to its owner's hand)	Return target creature to its owner's hand.
+Silent Departure	2	family:flashback-keyword({4}{U})	Flashback {4}{U}

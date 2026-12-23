@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ureni's Rebuff	hash	a810cab8bb291d2f	
+Ureni's Rebuff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Sorcery
+Ureni's Rebuff	1	family:spell-instruction(return-to-hand;return target creature to its owner's hand)	Return target creature to its owner's hand.
+Ureni's Rebuff	2	family:harmonize-keyword({5}{U})	Harmonize {5}{U}

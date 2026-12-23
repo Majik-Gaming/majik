@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancestral Recall	hash	af344961bf300d87	
+Ancestral Recall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Ancestral Recall	1	family:spell-instruction(target-draws;target player draws three cards)	Target player draws three cards.

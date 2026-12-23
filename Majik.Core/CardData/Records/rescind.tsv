@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rescind	hash	4bc0175e5ae7cdf7	
+Rescind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{U} Instant
+Rescind	1	family:spell-instruction(return-to-hand;return target permanent to its owner's hand)	Return target permanent to its owner's hand.
+Rescind	2	family:cycling({2})	Cycling {2}

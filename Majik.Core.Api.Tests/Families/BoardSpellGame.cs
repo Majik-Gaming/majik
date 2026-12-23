@@ -1,0 +1,161 @@
+using FluentAssertions;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Costs;
+using Majik.Core.Definitions;
+using Majik.Core.Keywords;
+using Majik.Core.Players;
+using Majik.Core.Players.Agents;
+using Majik.Core.Rules;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// The games of a row whose instruction changes what is on the table. A row arranges a board for the instruction's words,
+/// says what its spell may choose and what it must leave behind, worked out from the words and the printed cards and not from
+/// the engine's reading, and the same board is played by the row's fixture spell (the family's proof) and by each pool card
+/// (CR 608.2c): owned, another player's card, copied, countered and cast again, beside Rest in Peace and at four seats.
+/// </summary>
+internal abstract class BoardSpellGame : SpellRowGame
+{
+    private const string Fixture = "Instruction Fixture";
+    private const int X = 3;
+
+    /// <summary>One arrangement: what is chosen, what the spell may choose when it asks, and what is true afterwards.</summary>
+    internal sealed record Board(Func<string> Observe, string Expected)
+    {
+        public IReadOnlyList<object> Chosen { get; init; } = [];
+        public IReadOnlyList<object>? Named { get; init; }
+
+        /// <summary>What is played once the spell has resolved, so that what it did can be seen.</summary>
+        public Func<Task> Then { get; init; } = () => Task.CompletedTask;
+    }
+
+    /// <summary>The words of the instruction the family's proof plays.</summary>
+    internal abstract string Words { get; }
+
+    /// <param name="casters">Who controls each spell that resolves, the caster of the card first.</param>
+    private protected abstract Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words);
+
+    /// <summary>The row game of a paragraph a row reads and its board, for a card another class plays whole; null for any
+    /// other paragraph.</summary>
+    internal static Func<TestGame, IReadOnlyList<Player>, Player, Board>? Of(CardEntity row, string text)
+    {
+        var family = InstructionSpellInAGameTests.Family;
+        if (family.Read(row, text) is not { } reading
+            || SpellRowGame.For(InstructionSpellFamily.PartitionOf(reading)) is not BoardSpellGame game) return null;
+        var words = reading.Parameters[(reading.Parameters.IndexOf(';') + 1)..];
+        return (board, casters, foe) => game.Arrange(board, casters, foe, words);
+    }
+
+    private protected static Card Put(TestGame game, Player player, string name)
+    {
+        var card = game.Place(player, name, ZoneType.Battlefield);
+        if (card is Permanent permanent) permanent.ClearSummoningSickness();
+        return card;
+    }
+
+    private protected static bool Is(Card card, string type) =>
+        EmbeddedCardRepository.Shared.GetByName(card.Name)!.TypeLine.Contains(type, StringComparison.Ordinal);
+
+    internal override async Task PlaySpell(SpellDef? spell, Scene scene)
+    {
+        var (game, you) = (scene.Game, scene.You);
+        var board = Arrange(game, [you], game.Bob, scene.Facts.TryGetValue("words", out var words) ? (string)words! : Words);
+        var definition = CardDefinition.Instant(Fixture, "{X}");
+        if (spell is not null)
+            definition.Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect);
+        var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
+        game.AddMana(you, new string('C', X));
+        game.Script(you).QueueX(X);
+        if (spell is { Targets.Count: > 0 }) game.Script(you).QueueTargets(board.Chosen);
+        (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
+        await game.ResolveAsync();
+        await board.Then();
+        scene.Facts["seen"] = board.Observe();
+        scene.Facts["expected"] = board.Expected;
+    }
+
+    internal override void Check(Snapshot before, Snapshot after) =>
+        throw new InvalidOperationException("A board game is checked against its scene.");
+
+    internal void Check(Scene scene) => ((string)scene.Facts["seen"]!).Should().Be((string)scene.Facts["expected"]!);
+
+    internal override Task PlayCard(string name, Variant variant, int seats = 2) => Play(name, variant, seats);
+
+    internal Task CounteredThenCastAgain(string name, Variant variant) => Play(name, Variant.Plain, 2, countered: true);
+
+    internal async Task Play(string name, Variant variant, int seats, bool countered = false, bool restInPeace = false)
+    {
+        var family = InstructionSpellInAGameTests.Family;
+        var parameters = family.LinesOf(name).Single().Reading.Parameters;
+        var words = parameters[(parameters.IndexOf(';') + 1)..];
+        using var game = Table.New(variant, ScenarioKit.Library, atLeast: seats);
+        var table = Table.Of(game);
+        var (you, owner) = (table.You, table.Owner);
+        var caster = variant == Variant.Copy ? owner : you;
+        game.SetTurn(caster);
+        var foe = game.Players.First(p => !ReferenceEquals(p, caster));
+        var board = Arrange(game, variant == Variant.Copy ? [owner, you] : [caster], foe, words);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var mana = SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal)
+            + (row.ManaCost!.Contains("{X}", StringComparison.Ordinal) ? new string('C', X) : "");
+        game.Script(caster).QueueX(X);
+
+        if (variant == Variant.Copy)
+        {
+            if (board.Chosen.Count > 0) game.Script(owner).QueueTargets(board.Chosen);
+            var spell = game.Place(owner, name, ZoneType.Hand);
+            game.AddMana(owner, mana);
+            (await game.CastAsync(owner, spell)).Should().BeTrue($"{name} is cast");
+            var original = game.Services.Stack.GetAll().Single();
+            var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
+            game.AddMana(you, "RR");
+            // CR 707.10c: the copier keeps each target, by choosing none anew.
+            game.Script(you).QueueTargets([original]);
+            foreach (var _ in board.Chosen) game.Script(you).QueueTargets([]);
+            (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
+        }
+        else if (!ReferenceEquals(owner, caster))
+        {
+            // CR 108.3, 109.5: another player's card is a spell its caster controls.
+            var spell = game.Place(owner, name, ZoneType.Exile);
+            ExilePlayPermission.Grant(spell, caster, PermittedCastPrice.ItsManaCost);
+            game.AddMana(caster, mana);
+            if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
+            var way = PlayPermissions.Casts(caster, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
+            (await game.ActAsync(caster, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
+        }
+        else
+        {
+            var spell = game.Place(caster, name, ZoneType.Hand);
+            game.AddMana(caster, mana);
+            if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
+            (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
+            if (board.Named is { } named)
+                game.Script(caster).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should()
+                    .BeEquivalentTo(named, $"these are what \"{words}\" names");
+            if (countered)
+            {
+                await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
+                await game.ResolveAsync();
+                using (game.Game.EnterScope()) game.Services.Zones.MoveCard(spell, ZoneType.Graveyard, ZoneType.Hand, caster);
+                game.AddMana(caster, mana);
+                game.Script(caster).QueueX(X);
+                if (board.Chosen.Count > 0) game.Script(caster).QueueTargets(board.Chosen);
+                (await game.CastAsync(caster, spell)).Should().BeTrue($"{name} is cast again");
+            }
+        }
+
+        // CR 614.1: in force as the spell resolves, and no candidate of its targets.
+        if (restInPeace) Put(game, foe, ScenarioKit.GraveyardReplacement);
+        await game.ResolveAsync();
+        await board.Then();
+        board.Observe().Should().Be(board.Expected, $"{name}: {words}");
+        game.Services.Stack.GetAll().Should().BeEmpty();
+    }
+}

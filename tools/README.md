@@ -210,6 +210,7 @@ Each wake is appended as a line to `events`. The file rotates at 1 MiB and the p
 | `COMMANDER-REFRESH <what>` | A [refresh](../docs/reference/proofs.md#the-status-pages-commander-figures) of the status page's Commander figures failed or could not start, has had no success for over a day, seen by the loop for 2 hours (read its `refresh.log`), or needs the recorded games. `cleared: ...` when it succeeds again |
 | `PAUSED GitHub refused <resource> (<hourly quota used up\|short refusal>); next read at <UTC time>` | GitHub refused a call (a rate limit). The loop waits for the time GitHub stated and reads again; nothing to do. Once for each pause |
 | `RESUMED reads work again after <m> min` | The first read that worked after a `PAUSED`; once for each pause |
+| `QUOTA <n> GraphQL points left until <UTC time> ...` | Under 1,000 of the account's hourly points are left: find what is spending them. Once for each quota window |
 | `ERROR <what>` | GitHub cannot be read or the list has an invalid entry. `GitHub still refuses (<resource>) after the waits; stopping the shepherd` ends the loop (exit 3): see [Refusals](#refusals-from-github-are-a-pause) |
 | `OK <what>` | It reads again |
 | `STOPPED (exit <n>)` | The loop ended. Exit 3 indicates refusals that went on after the waits, or a startup error. Read the preceding error before restarting |
