@@ -649,9 +649,6 @@ Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Tests	class	Card
 Majik.Core/CardText/Families/TriggeredFrameFamily.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	a claimed entry line has a working proof game
 Majik.Core/CardText/Families/TriggeredPartitions/EntryBasicLandSearchPartition.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	the entry search partition proves the basic filter, tapped entry and shuffle
 Majik.Core/Definitions/Effects/ReturnSelfToOwnersHand.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	return the source to its owner before state-based token cleanup
-Majik.Core/Definitions/Effects/ReturnToOwnersHand.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 400.3 and 608.2b: return the legal target to its owner
-Majik.Core.Tests/Definitions/Cases/EffectDefReturnToOwnersHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	target return record case registration
-Majik.Core.Tests/Definitions/Cases/EffectDefReturnToOwnersHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	target return record equality
 Majik.Core.Tests/Targeting/TriggeringSpellManaValueTargetsTests.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	prove target bounds and resolution in game
 Majik.Core/Definitions/Effects/SearchForLands.cs	Majik.Core.Api.Tests	class	Families.DragonstormEntryInAGameTests	-	entry land searches await the simultaneous moves and shuffle once
 Majik.Core.Api.Tests/Families/BreachingDragonstormInAGameTests*.cs	Majik.Core.Api.Tests	class	Families.BreachingDragonstormInAGameTests	-	bounded casts and hand fallback through the named card, strict admission and replay

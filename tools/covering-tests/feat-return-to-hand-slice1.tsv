@@ -11,3 +11,6 @@ Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class
 Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.LivingWeaponInAGameTests	-	Project 352984824 slice 1
 Majik.Core/Players/Agents/ReturnToHandActivationPolicy.cs	Majik.Bot.Tests	class	Heuristic.ReturnToHandIsJudgedTests	-	Project 352984824 slice 1
 Majik.Bot/Search/EmptySpellRule.cs	Majik.Bot.Tests	class	Heuristic.ReturnToHandIsJudgedTests	-	Project 352984824 slice 1
+Majik.Core/Definitions/Effects/ReturnToOwnersHand.cs	Majik.Core.Tests	class	Targeting.TriggeringSpellManaValueTargetsTests	-	CR 400.3 and 608.2b: return the legal target to its owner
+Majik.Core.Tests/Definitions/Cases/EffectDefReturnToOwnersHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionCaseRegistryTests	-	target return record case registration
+Majik.Core.Tests/Definitions/Cases/EffectDefReturnToOwnersHandCase.cs	Majik.Core.Tests	class	Definitions.DefinitionRecordsTests	-	target return record equality
