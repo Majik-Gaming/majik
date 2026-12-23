@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vithian Renegades	hash	81db101688c6ca89	
+Vithian Renegades	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G} Creature — Human Shaman 3/2
+Vithian Renegades	1	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.

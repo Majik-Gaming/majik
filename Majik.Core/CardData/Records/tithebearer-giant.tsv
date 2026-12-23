@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tithebearer Giant	hash	4c7947d7891b833a	
+Tithebearer Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Giant Warrior 4/5
+Tithebearer Giant	1	family:triggered(watched-event;When ~ enters^ you draw a card and you lose 1 life.)	When this creature enters, you draw a card and you lose 1 life.

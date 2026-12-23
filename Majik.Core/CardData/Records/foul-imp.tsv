@@ -1,0 +1,5 @@
+card	line	proved by	text
+Foul Imp	hash	8b2ea954fbe93774	
+Foul Imp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B} Creature — Imp 2/2
+Foul Imp	1	family:combat-keyword(flying)	Flying
+Foul Imp	2	family:triggered(watched-event;When ~ enters^ you lose 2 life.)	When this creature enters, you lose 2 life.

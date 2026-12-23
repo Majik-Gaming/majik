@@ -46,7 +46,6 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         return times =>
         {
             Destroyed(victims, times);
-            Assert.Equal(ZoneType.Battlefield, source.Zone);
         };
     }
 

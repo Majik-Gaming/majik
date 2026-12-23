@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dakmor Lancer	hash	0f6c7aef545005d5	
+Dakmor Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Human Knight 3/3
+Dakmor Lancer	1	family:triggered(watched-event;When ~ enters^ destroy target nonblack creature.)	When this creature enters, destroy target nonblack creature.

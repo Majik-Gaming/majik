@@ -1,0 +1,4 @@
+card	line	proved by	text
+Polluted Dead	hash	497a11a032f74de4	
+Polluted Dead	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Zombie 3/3
+Polluted Dead	1	family:triggered(watched-event;When ~ dies^ destroy target land.)	When this creature dies, destroy target land.

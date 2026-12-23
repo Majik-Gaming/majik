@@ -1,0 +1,9 @@
+# Project 352462426, slice 2: the self-entry and self-death rows of the trigger product.
+Majik.Core/CardText/Families/TriggeredRows/SelfEntryRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352462426: its pair games and whole-card games
+Majik.Core/CardText/Families/TriggeredRows/SelfEntryRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project 352462426: its pair games and whole-card games
+Majik.Core/CardText/Families/TriggeredRows/SelfEntryRow.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	-	Project 352462426: its pair games and whole-card games
+Majik.Core/CardText/Families/TriggeredRows/SelfDeathRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project 352462426: its pair games and whole-card games
+Majik.Core/CardText/Families/TriggeredRows/SelfDeathRow.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project 352462426: its pair games and whole-card games
+Majik.Core/CardText/Families/TriggeredRows/SelfDeathRow.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	-	Project 352462426: its pair games and whole-card games
+Majik.Core/CardText/Families/ArtifactSelfZoneTriggerFamilies.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project 352462426: one owner per line
+Majik.Core/CardData/ConstructionAudit.cs	Majik.Core.Api.Tests	class	GeneratedDefinitions.ReplacedFactoryCardsAtEverySeatInAGameTests	-	Project 352462426: an audit inside another reports to it

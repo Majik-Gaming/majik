@@ -162,9 +162,14 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         if (trigger == "Whenever you cast a creature spell" && TriggeredCastPower.Read(effect) is { } castPower)
             return new(trigger, "~", 0, 0, [], CounterType.PlusOnePlusOne, castPower.Counters, []) { CastPower = castPower };
         if (Joined(trigger, effect) is { } joined) return joined;
+        // CR 608.2c: "destroy target ... and you gain N life" is both.
         if (Destroy().Match(effect) is { Success: true } destroy)
-            return new(trigger, destroy.Groups["subject"].Value, 0, 0, [], null, 0, [])
-                { Destroys = true, Optional = destroy.Groups["may"].Success };
+        {
+            var subject = destroy.Groups["subject"].Value;
+            var life = Regex.Match(subject, @" and you gain (?<n>\d+) life$");
+            return new(trigger, life.Success ? subject[..life.Index] : subject, 0, 0, [], null, 0, [])
+                { Destroys = true, Optional = destroy.Groups["may"].Success, Gains = life.Success ? Number(life) : 0 };
+        }
         var optional = effect.StartsWith("you may put ", StringComparison.Ordinal);
         if (Puts().Match(optional ? effect["you may ".Length..] : effect) is { Success: true } put)
         {
@@ -241,7 +246,9 @@ internal static partial class TriggeredLineGames
     /// <summary>The creatures each player has beside the source.</summary>
     internal sealed record Board(IReadOnlyList<Permanent> Yours, IReadOnlyList<Permanent> Theirs)
     {
-        public static Board Of(TestGame game, Player you, Player foe) => new(Fill(game, you), Fill(game, foe));
+        public TestGame? Game { get; init; }
+
+        public static Board Of(TestGame game, Player you, Player foe) => new(Fill(game, you), Fill(game, foe)) { Game = game };
 
         internal static IReadOnlyList<Permanent> Fill(TestGame game, Player player)
         {
@@ -316,8 +323,26 @@ internal static partial class TriggeredLineGames
             ok &= !p.GetEffectiveSubtypes().Contains(Subtype(non.Groups[1].Value));
             Take(@"\bnon-\w+\b");
         }
+        if (Regex.Match(rest, @"\bwith (toughness|mana value) (\d+) or (greater|less)\b") is { Success: true } bound)
+        {
+            var n = int.Parse(bound.Groups[2].Value, System.Globalization.CultureInfo.InvariantCulture);
+            var value = bound.Groups[1].Value == "toughness" ? p.GetEffectiveToughness() : p.GetEffectiveManaValue();
+            ok &= bound.Groups[3].Value == "greater" ? value >= n : value <= n;
+            Take(@"\bwith (toughness|mana value) \d+ or (greater|less)\b");
+        }
+        if (Take(@"\bnonland\b")) ok &= !p.HasType(CardType.Land);
+        if (Take(@"\bnoncreature\b")) ok &= !p.HasType(CardType.Creature);
+        if (Take(@"\bnonblack\b")) ok &= !p.GetEffectiveColors().Contains(ManaColor.Black);
+        if (Take(@"\btoken\b")) ok &= p.IsToken;
+        // "artifact, enchantment, or land" and "Vampire, Werewolf, or Zombie": any one of the list.
+        if (Regex.Match(rest, @"\b(\w+), (\w+),? or (\w+)\b") is { Success: true } list)
+        {
+            ok &= list.Groups.Values.Skip(1).Any(word => IsA(p, word.Value));
+            Take(@"\b\w+, \w+,? or \w+\b");
+        }
         if (Take(@"\bartifact or enchantment\b")) ok &= p.HasType(CardType.Artifact) || p.HasType(CardType.Enchantment);
         if (Take(@"\bartifact\b(?! creature)")) ok &= p.HasType(CardType.Artifact);
+        if (Take(@"\benchantment\b(?! creature)")) ok &= p.HasType(CardType.Enchantment);
         if (Take(@"\benchanted creature or enchantment creature\b")) ok &= p.HasType(CardType.Creature) && p.HasType(CardType.Enchantment);
         if (Take(@"\bcreature or Vehicle\b")) ok &= p.HasType(CardType.Creature);
         if (Regex.Match(rest, @"\bthat's an? (\w+) or an? (\w+)\b") is { Success: true } either)
@@ -339,6 +364,10 @@ internal static partial class TriggeredLineGames
             ok &= p.GetEffectiveSubtypes().Contains(Subtype(word));
         return ok;
     }
+
+    private static bool IsA(Permanent p, string word) =>
+        Enum.TryParse<CardType>(word, ignoreCase: true, out var type) ? p.HasType(type)
+            : p.GetEffectiveSubtypes().Contains(Subtype(word));
 
     private static CardSubtype Subtype(string word)
     {
@@ -375,10 +404,41 @@ internal static partial class TriggeredLineGames
             || words.Doubler == you && !filter.EndsWith(" an opponent controls", StringComparison.Ordinal);
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
+        // What the board's creatures and Forest are not: put out for the words that name it.
+        if (words.Destroys && !pool.Any(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray())))
+            pool = [.. pool, .. Others(board.Game!, pool[0].Controller!, filter)];
         var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray()))
             .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
         picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
         return picked;
+    }
+
+    // One of each other kind of permanent a destroy line names. The Aura is on a creature of its owner, or it would not stay
+    // (CR 704.5m).
+    private static Permanent[] Others(TestGame game, Player owner, string filter)
+    {
+        var made = new List<Permanent>();
+        void Put(CardDefinition definition) => made.Add((Permanent)game.Place(owner, (Card)DefinitionBuild.Build(definition, owner)));
+        if (filter.Contains("Aura", StringComparison.Ordinal))
+        {
+            var aura = (Permanent)game.Place(owner, "Pacifism");
+            aura.AttachTo(owner.Zones.Battlefield.GetCards().OfType<Permanent>().First(p => p.HasType(CardType.Creature)));
+            made.Add(aura);
+        }
+        if (filter.Contains("Equipment", StringComparison.Ordinal)) made.Add((Permanent)game.Place(owner, "Short Sword"));
+        if (Regex.IsMatch(filter, @"\b(artifact|noncreature)\b")) Put(CardDefinition.Artifact("Fixture Trinket", "").Build());
+        if (filter.Contains("enchantment", StringComparison.Ordinal)) Put(CardDefinition.Enchantment("Fixture Charm", "").Build());
+        foreach (var basic in new[] { "Island", "Swamp" })
+            if (filter.Contains(basic, StringComparison.Ordinal)) made.Add((Permanent)game.Place(owner, basic));
+        foreach (var kind in new[] { "Angel", "Vampire", "Werewolf", "Zombie" })
+            if (filter.Contains(kind, StringComparison.Ordinal))
+                Put(CardDefinition.Creature("Fixture " + kind, "", 2, 2).WithSubtype(Enum.Parse<CardSubtype>(kind)).Build());
+        if (filter.Contains("token", StringComparison.Ordinal))
+        {
+            Put(CardDefinition.Creature("Fixture Token", "", 1, 1).Build());
+            made[^1].IsToken = true;
+        }
+        return [.. made];
     }
 
     /// <summary>The board just before the ability resolves: every permanent's state, and those the words name then.</summary>
@@ -395,8 +455,9 @@ internal static partial class TriggeredLineGames
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : []);
+        // A destroy line may also change a player ("and you gain 4 life"): its targets are still what it names.
         IReadOnlyCollection<Permanent> named =
-            words.ChangesAPlayer ? []
+            words.ChangesAPlayer && !words.Destroys ? []
             : targets is not null ? targets
             : IsSource(words.Subject) ? states.ContainsKey(source) ? [source] : []
             : IsHost(words.Subject) ? [board.Yours[0]]
@@ -457,6 +518,7 @@ internal static partial class TriggeredLineGames
             // The targets are answered before there is a source: none of the board's creatures is it.
             var chosen = Chosen(words, board, null, you);
             if (chosen is not null) game.Script(you).QueueTargets(chosen);
+            if (words.Optional) game.Script(you).QueueYesNo(true);
             // A card that enters during combat finds the attackers already declared (CR 508.1).
             if (words.Subject.Contains("attacking", StringComparison.Ordinal))
             {
@@ -636,6 +698,7 @@ internal static partial class TriggeredLineGames
     {
         var targets = Chosen(words, board, source, you);
         if (targets is not null) game.Script(you).QueueTargets(targets);
+        if (words.Optional) game.Script(you).QueueYesNo(true);
         happen();
         if (sourceLeaves) Leave(game, source);
         var before = Look(game, words, source, you, targets, [], board);

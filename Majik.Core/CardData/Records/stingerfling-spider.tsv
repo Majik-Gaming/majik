@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stingerfling Spider	hash	bf21e2bc2d486fae	
+Stingerfling Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Spider 2/5
+Stingerfling Spider	1	family:combat-keyword(reach)	Reach
+Stingerfling Spider	2	family:triggered(watched-event;When ~ enters^ you may destroy target creature with flying.)	When this creature enters, you may destroy target creature with flying.

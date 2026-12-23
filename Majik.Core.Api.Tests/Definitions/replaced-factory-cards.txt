@@ -57,6 +57,7 @@ Dismal Backwater
 Dragonlord's Servant
 Druid of the Cowl
 Dusk Imp
+Dusk Legion Zealot
 Earth Elemental
 Elfhame Palace
 Elite Vanguard
@@ -125,6 +126,7 @@ Mana Cylix
 Manalith
 Maritime Guard
 Memnite
+Meteor Golem
 Mistral Charger
 Moss Viper
 Mutant Town
@@ -142,6 +144,7 @@ Orzhov Guildgate
 Palladium Myr
 Phantom Warrior
 Pharika's Chosen
+Phyrexian Rager
 Phyrexian Walker
 Pillarfield Ox
 Pitiless Gorgon
@@ -152,8 +155,10 @@ Prophetic Prism
 Rabanastre, Royal City
 Radiant Fountain
 Rakdos Guildgate
+Ravenous Chupacabra
 Razorfoot Griffin
 Razortooth Rats
+Reclamation Sage
 Renegade Map
 Rugged Highlands
 Rumbling Baloth

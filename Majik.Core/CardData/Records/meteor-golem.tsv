@@ -1,4 +1,4 @@
 card	line	proved by	text
 Meteor Golem	hash	8b4a2f4996371769	
-Meteor Golem	0	-	{7} Artifact Creature — Golem 3/3
-Meteor Golem	1	-	When this creature enters, destroy target nonland permanent an opponent controls.
+Meteor Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Golem 3/3
+Meteor Golem	1	family:triggered(watched-event;When ~ enters^ destroy target nonland permanent an opponent controls.)	When this creature enters, destroy target nonland permanent an opponent controls.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wild Celebrants	hash	c50206736e041deb	
+Wild Celebrants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Satyr 5/3
+Wild Celebrants	1	family:triggered(watched-event;When ~ enters^ you may destroy target artifact.)	When this creature enters, you may destroy target artifact.

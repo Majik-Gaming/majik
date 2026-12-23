@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slayer of the Wicked	hash	1de1b3932c651ff7	
+Slayer of the Wicked	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 3/2
+Slayer of the Wicked	1	family:triggered(watched-event;When ~ enters^ you may destroy target Vampire^ Werewolf^ or Zombie.)	When this creature enters, you may destroy target Vampire, Werewolf, or Zombie.

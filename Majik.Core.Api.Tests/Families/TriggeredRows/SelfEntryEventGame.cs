@@ -1,0 +1,28 @@
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+internal sealed class SelfEntryEventGame : TriggerEventGame
+{
+    internal override string Id => "self-entry";
+
+    internal override IReadOnlyList<string> Heads => ["When this creature enters"];
+
+    internal override ZoneType SourceStartsIn => ZoneType.Hand;
+
+    // Another creature enters first: it is no event of the source (CR 603.6a).
+    internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    {
+        var other = Creature(game, you, ZoneType.Hand);
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(other, ZoneType.Hand, ZoneType.Battlefield, you);
+        await game.ResolveAsync();
+        using (game.Game.EnterScope()) game.Services.Zones.MoveCard(source, ZoneType.Hand, ZoneType.Battlefield, you);
+        var happened = watch();
+        await game.ResolveAsync();
+
+        happened(1);
+    }
+}

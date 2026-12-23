@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crown-Hunter Hireling	hash	6dd54410f4586ca1	
+Crown-Hunter Hireling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Ogre Mercenary 4/4
+Crown-Hunter Hireling	1	family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.
+Crown-Hunter Hireling	2	family:conditional-combat-restriction(attack-unless;defending player is the monarch)	This creature can't attack unless defending player is the monarch.

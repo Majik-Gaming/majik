@@ -1,0 +1,5 @@
+card	line	proved by	text
+Elite Guardmage	hash	60355e64232a94f6	
+Elite Guardmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U} Creature — Human Wizard 2/3
+Elite Guardmage	1	family:combat-keyword(flying)	Flying
+Elite Guardmage	2	family:triggered(watched-event;When ~ enters^ you gain 3 life and draw a card.)	When this creature enters, you gain 3 life and draw a card.

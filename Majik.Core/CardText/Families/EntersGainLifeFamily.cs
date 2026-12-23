@@ -36,7 +36,8 @@ public sealed class EntersGainLifeFamily : WholeLineFamily, IAbilitySourceWriter
         PrintLine(reading) is null ? null : Seq.Of<AbilityDef>(Ability(reading));
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
-        ability is TriggeredAbilityDef { When: TriggerDef.EntersSelf, Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount }, Targets.Count: 0 }
+        ability is TriggeredAbilityDef
+        { When: TriggerDef.EntersSelf { PrintedReference: null }, Optional: false, If: null, Word: null, Effect: EffectDef.GainLife { Amount: QuantityDef.Fixed amount }, Targets.Count: 0 }
             ? new AbilitySourceCall("WithAbility(new TriggeredAbilityDef(new TriggerDef.EntersSelf(), new EffectDef.GainLife("
                 + $"new QuantityDef.Fixed({DefinitionLiterals.Number(amount.Value)}))))")
             : null;

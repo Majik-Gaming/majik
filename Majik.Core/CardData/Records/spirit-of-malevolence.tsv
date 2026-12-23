@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spirit of Malevolence	hash	d38a4c3e4ce6cbf0	
+Spirit of Malevolence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Spirit 2/1
+Spirit of Malevolence	1	family:triggered(watched-event;When ~ dies^ each opponent loses 1 life and you gain 1 life.)	When this creature dies, each opponent loses 1 life and you gain 1 life.

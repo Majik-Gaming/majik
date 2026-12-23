@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cloudblazer	hash	ad0262f482288d78	
+Cloudblazer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{U} Creature — Human Scout 2/2
+Cloudblazer	1	family:combat-keyword(flying)	Flying
+Cloudblazer	2	family:triggered(watched-event;When ~ enters^ you gain 2 life and draw two cards.)	When this creature enters, you gain 2 life and draw two cards.

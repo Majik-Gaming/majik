@@ -1,0 +1,4 @@
+card	line	proved by	text
+Batterhorn	hash	a527de481c0708ca	
+Batterhorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Beast 4/3
+Batterhorn	1	family:triggered(watched-event;When ~ enters^ you may destroy target artifact.)	When this creature enters, you may destroy target artifact.

@@ -28,11 +28,22 @@ public sealed class TriggerProductInAGameTests
         return data;
     }
 
-    // A pair left out of the games is one the product refuses, and today there is none.
+    // A pair left out of the games is one the product refuses: a source that died is no permanent to change (CR 400.7).
     [Fact]
-    public void EveryPairOfTheRowsIsPlayed() =>
-        Assert.Equal(TriggerEventGame.All.Sum(on => on.Heads.Count) * TriggerInstructionGame.All.Sum(then => then.Words.Count),
-            Pairs().Count);
+    public void OnlyWhatADeadSourceCannotTakeIsLeftOut()
+    {
+        string[] changesTheSource = ["source-counters", "source-keywords", "source-pump", "source-pump-and-keywords"];
+        var left = (from at in TriggerEventGame.All
+                    from head in at.Heads
+                    from then in TriggerInstructionGame.All
+                    from words in then.Words
+                    where !TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words))
+                    select (On: at.Id, Then: then.Id, Words: words)).ToList();
+
+        Assert.Equal(TriggerInstructionGame.All.Where(then => changesTheSource.Contains(then.Id)).Sum(then => then.Words.Count),
+            left.Count);
+        Assert.All(left, pair => Assert.Equal(("self-death", true), (pair.On, changesTheSource.Contains(pair.Then))));
+    }
 
     [Fact]
     public void EveryRowHasAGameOfItsSide()

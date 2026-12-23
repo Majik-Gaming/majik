@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Masons	hash	7e8d5a75db3aa19f	
+Goblin Masons	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 2/1
+Goblin Masons	1	family:triggered(watched-event;When ~ dies^ destroy target Wall.)	When this creature dies, destroy target Wall.

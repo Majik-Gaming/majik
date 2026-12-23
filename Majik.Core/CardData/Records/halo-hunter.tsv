@@ -1,0 +1,5 @@
+card	line	proved by	text
+Halo Hunter	hash	2e13a7699fce82ed	
+Halo Hunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B}{B} Creature — Demon 6/3
+Halo Hunter	1	family:color-evasion(intimidate)	Intimidate
+Halo Hunter	2	family:triggered(watched-event;When ~ enters^ destroy target Angel.)	When this creature enters, destroy target Angel.
