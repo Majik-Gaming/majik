@@ -57,10 +57,16 @@ public sealed class StaticBonusLinesInAGameTests
     public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
     {
         await Play(name, Variant.Plain);
-        foreach (var keyword in lines.SelectMany(l => StaticBonusFamily.Parse(l.Parameters)!.Keywords)
+        // The line of an Aura or Equipment names one permanent, not a group: the game above checks its keywords.
+        var groups = Family.LinesOf(name).Where(IsOfAGroup).ToList();
+        foreach (var keyword in lines.Where(IsOfAGroup).SelectMany(l => StaticBonusFamily.Parse(l.Parameters)!.Keywords)
             .Select(k => k.ToLowerInvariant()).Distinct())
-            await GrantedKeywordDoes.Check(name, Family.LinesOf(name), keyword);
-    }, line => StaticBonusFamily.Parse(line.Parameters) is { } parts && (parts.IsGroup || parts.Group is not null), containedFaults: true);
+            await GrantedKeywordDoes.Check(name, groups, keyword);
+        if (groups.Count > 0) SourceInItsGroup.Check(name, groups);
+    }, IsOfAGroup, containedFaults: true);
+
+    private static bool IsOfAGroup(FoundLine line) =>
+        StaticBonusFamily.Parse(line.Parameters) is { } parts && (parts.IsGroup || parts.Group is not null);
 
     /// <summary>A card with a factory or a definition has the ability; a card built from its text alone has none, so no
     /// family plays or claims its line. An Aura is played on an ordinary "Enchant creature": one that names more

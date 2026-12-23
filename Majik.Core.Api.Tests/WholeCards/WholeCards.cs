@@ -37,7 +37,7 @@ public static class WholeCards
     public static IReadOnlyDictionary<string, IPlaysLine> LineGames => Games.Value;
 
     /// <summary>One printed line of a card: the family citing it, or none for a line a card's own test proves.</summary>
-    internal sealed record Line(int Number, string Text, WholeLineFamily? Family, string? Citation);
+    internal sealed record Line(int Number, string Text, WholeLineFamily? Family, string? Citation, bool Proved = true);
 
     /// <summary>The printed lines of the card as its record proves them, line 0 left out (the characteristics proof).</summary>
     internal static IReadOnlyList<Line> LinesOf(string card)
@@ -46,7 +46,7 @@ public static class WholeCards
         return [.. record.Lines.Where(l => l.Line > 0).Select(l =>
         {
             var citation = l.ProvedBy.FirstOrDefault(p => p.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal));
-            if (citation is null) return new Line(l.Line, l.Text, null, null);
+            if (citation is null) return new Line(l.Line, l.Text, null, null, l.IsProved);
             var name = citation[CardRecords.FamilyProofPrefix.Length..citation.IndexOf('(', StringComparison.Ordinal)];
             // Several families may cite under one name (a predefined token's): the one whose games play this line.
             var citing = FamilyRegistry.LineFamilies.Where(f => f.CitationNames.Contains(name)).ToList();
@@ -79,10 +79,10 @@ public static class WholeCards
     {
         var lines = LinesOf(card);
         if (lines.Count == 0) throw new WholeCardFailure($"{card} has no printed line to play.");
+        if (lines.FirstOrDefault(l => !l.Proved) is { } open)
+            throw new WholeCardFailure($"{card}, line {open.Number}: no family and no test of its own proves it, so nothing plays it.");
         var own = lines.Count(l => l.Family is null);
         var played = 0;
-        var faultsAllowed = false;
-        using var faults = EngineDiagnostics.Collect();
         foreach (var group in lines.Where(l => l.Family is not null).GroupBy(l => l.Family!))
         {
             var family = group.Key;
@@ -94,9 +94,9 @@ public static class WholeCards
             var found = group.Select(l => claimed.FirstOrDefault(f => f.Line == l.Number)
                 ?? throw new WholeCardFailure($"{card}, line {l.Number} ({family.Name}): the family's games do not play this card's line."))
                 .ToList();
-            faultsAllowed |= game.ExpectsContainedFaults;
 
             var built = 0;
+            using var faults = EngineDiagnostics.Collect();
             try
             {
                 using (ConstructionAudit.Begin(made => built += IsThe(card, made) ? 1 : 0))
@@ -107,11 +107,12 @@ public static class WholeCards
                 throw new WholeCardFailure($"{where}: {e.Message}", e);
             }
             if (built == 0) throw new WholeCardFailure($"{where}: its game built no {card}, so nothing was played.");
+            // Asked family by family: a game that expects a refusal does not excuse a fault in another line's game.
+            if (!game.ExpectsContainedFaults && faults.Faults.Count > 0)
+                throw new WholeCardFailure($"{where}: the engine reported contained fault(s): {string.Join("; ", faults.Faults)}");
             played += found.Count;
         }
 
-        if (!faultsAllowed && faults.Faults.Count > 0)
-            throw new WholeCardFailure($"{card}: the engine reported contained fault(s): {string.Join("; ", faults.Faults)}");
         return new Played(played, own);
     }
 

@@ -33,7 +33,7 @@ internal static class CountedSizeGame
     ];
 
     /// <summary>One thing put where the count can look.</summary>
-    private sealed record Put(Card Card, CardEntity Row, bool Yours, ZoneType Zone, bool OnSource, bool IsSource = false);
+    internal sealed record Put(Card Card, CardEntity Row, bool Yours, ZoneType Zone, bool OnSource, bool IsSource = false);
 
     internal static async Task Play(string name, IReadOnlyList<FoundLine> lines)
     {
@@ -166,7 +166,7 @@ internal static class CountedSizeGame
         };
     }
 
-    private static bool Matches(ObjectFilter filter, Put put) => filter switch
+    internal static bool Matches(ObjectFilter filter, Put put) => filter switch
     {
         ObjectFilter.And(var a, var b) => Matches(a, put) && Matches(b, put),
         ObjectFilter.Or(var a, var b) => Matches(a, put) || Matches(b, put),

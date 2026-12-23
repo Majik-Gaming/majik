@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Definitions;
 using Xunit;
@@ -25,7 +26,8 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
         ["partner"] = "a deck-building rule the deck check reads from the printed text (CR 702.124a); "
             + "PartnerLinesInAGameTests changes the text",
         ["attached-blocking-grant"] = "no card with this line is built from a definition",
-        ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame",
+        ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
+            + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };
 
     [Theory, ExpectsContainedFault]
@@ -74,15 +76,50 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public async Task ABlockingGrantOfACreatureIsMissed()
+    {
+        const string family = "creature-blocking-grant";
+        var reader = FamilyRegistry.LineFamilies.Single(f => f.Name == family);
+        var line = reader.LinesOf(reader.PlayedCards().Single()).Single();
+        var play = () => WholeCards.LineGames[family].Play(line.Card, [line]);
+        await play.Should().NotThrowAsync();
+
+        // The family gives no abilities of its own: the grant is the definition's last ability.
+        var removed = false;
+        using var altered = DefinitionBuild.Altering(definition => definition.Name != line.Card ? definition
+            : Replace(definition, face =>
+            {
+                face.Abilities[^1].Should().Be(CreatureBlockingGrantFamily.Frame());
+                removed = true;
+                return new FaceDef(face.Printed, new Seq<Layers.AbilityDef>(face.Abilities.SkipLast(1)), face.Spell);
+            }));
+
+        var failure = (await play.Should().ThrowAsync<Exception>()).Which;
+        removed.Should().BeTrue($"the failure is the missing grant, not {failure.Message}");
+    }
+
+    [Fact]
     public async Task ACardWithALineOfAFamilyWithoutALineGameFails()
     {
         var card = CardRecords.All.Keys.Order(StringComparer.Ordinal)
-            .First(name => WholeCards.LinesOf(name).Any(l => l.Family is { } f && !WholeCards.LineGames.ContainsKey(f.Name)));
+            .First(name => CardImplementation.RefusalOf(name) is null
+                && WholeCards.LinesOf(name).Any(l => l.Family is { } f && !WholeCards.LineGames.ContainsKey(f.Name)));
 
         var play = () => WholeCards.Play(card);
 
         (await play.Should().ThrowAsync<WholeCardFailure>()).Which.Message.Should().Contain(card)
             .And.Contain("no LineGame");
+    }
+
+    [Fact]
+    public async Task ACardWithALineNothingProvesFails()
+    {
+        var card = CardRecords.All.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .First(pair => pair.Value.Lines.Any(l => l.Line > 0 && !l.IsProved)).Key;
+
+        var play = () => WholeCards.Play(card);
+
+        (await play.Should().ThrowAsync<WholeCardFailure>()).Which.Message.Should().Contain(card).And.Contain("nothing plays it");
     }
 
     [Fact]

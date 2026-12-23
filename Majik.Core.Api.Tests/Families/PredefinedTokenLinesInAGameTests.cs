@@ -36,7 +36,11 @@ public sealed class PredefinedTokenLinesInAGameTests
 {
     public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
     {
-        foreach (var line in lines) await new PredefinedTokenLinesInAGameTests().ACardWhoseWholeLineCreatesThem_CreatesThem(name, line.Line);
+        var games = new PredefinedTokenLinesInAGameTests();
+        foreach (var line in lines)
+            await (Claims().Single(l => l.Card == name && l.Line == line.Line).IsRole
+                ? games.ACardWhoseLineCreatesARole_AttachesItToTheCreatureTheLineNames(name, line.Line)
+                : games.ACardWhoseWholeLineCreatesThem_CreatesThem(name, line.Line));
     });
 
     /// <param name="When">"" for a spell's instruction, else the trigger:

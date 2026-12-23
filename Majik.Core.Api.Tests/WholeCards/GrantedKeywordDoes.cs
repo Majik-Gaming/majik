@@ -114,8 +114,9 @@ internal static class GrantedKeywordDoes
                 // CR 702.14c: unblockable while the defender controls a land of the type.
                 if (!keyword.EndsWith("walk", StringComparison.Ordinal))
                     throw new NotSupportedException($"{card}: no game is made for a granted {keyword}");
-                game.Place(other, SliceInfo.Sentence(keyword[..^"walk".Length]));
                 var ground = Blocker("Ornithopter");
+                ColorEvasionProof.CheckOffer(game, other, holder, ground).Should().BeTrue($"{why}, and the defender has no such land");
+                game.Place(other, SliceInfo.Sentence(keyword[..^"walk".Length]));
                 var walked = await KeywordLines.Fight(game, controller, [holder], (ground, holder));
                 walked.Attacked(holder).Should().BeTrue(why);
                 walked.Blocked(ground, holder).Should().BeFalse($"{why} (CR 702.14c)");

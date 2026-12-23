@@ -9,7 +9,7 @@
     "engine": []
   },
   "Majik.Core.Api.Tests": {
-    "deck-behaviour": ["DeckCardBehaviour", "DeckValidation.DeckValidationTableTests"],
+    "deck-behaviour": ["DeckCardBehaviour", "WholeCards", "DeckValidation.DeckValidationTableTests"],
     "catalog": ["Catalog", "DoneRecords", "NodePilot", "Families.FamilyMutationLane3"],
     "families": ["Families"],
     "rest": []

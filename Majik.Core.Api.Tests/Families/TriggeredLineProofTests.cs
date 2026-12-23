@@ -655,6 +655,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
                 continue;
             }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryToughnessLife)
+            {
+                await VerdantSunsAvatarInAGameTests.PlayEntries(game, table.You, table.Foe, () => Entry(game, table, name));
+                continue;
+            }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.DamageReceivedDraw)
             {
                 await RipjawRaptorInAGameTests.Verify(game, table.You, table.Foe, table.Put(name));

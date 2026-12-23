@@ -8,8 +8,17 @@ using Xunit.Sdk;
 
 namespace Majik.Core.Api.Tests.WholeCards;
 
+/// <summary>Marks a test class whose theories have rows for three or more cards families read, where the rows are needed:
+/// <paramref name="why"/> says what they show that playing each printed line of the card does not (an interaction, a
+/// refusal, a cost). "Every line of these cards works" is no such reason: that is <see cref="WholeCards"/>.</summary>
+[AttributeUsage(AttributeTargets.Class, Inherited = false)]
+public sealed class OwnCardRowsAttribute(string why) : Attribute
+{
+    public string Why { get; } = why;
+}
+
 /// <summary>Every family has a line game or is listed as not having one, and every test class with its own table of cards
-/// whose lines families read is listed. Both lists only fall.</summary>
+/// whose lines families read is listed or says why it needs one. Both lists only fall.</summary>
 [Trait("Category", "Guard")]
 public sealed class WholeCardGuardTests
 {
@@ -44,9 +53,19 @@ public sealed class WholeCardGuardTests
         var tables = PerCardTableClasses();
 
         tables.Should().Contain("Families.OrdinaryCreatureAuraInAGameTests", "the scan sees a known table");
-        Listed(Ratchet.Working, PerCardTables).Should().Equal(tables,
-            "a card whose lines families read is played by WholeCards, so a new theory needs no rows for it; "
-            + "a table that is gone leaves " + PerCardTables);
+        var listed = Listed(Ratchet.Working, PerCardTables);
+        var reasons = typeof(WholeCardGuardTests).Assembly.GetTypes()
+            .Where(type => type.IsDefined(typeof(OwnCardRowsAttribute), inherit: false))
+            .ToDictionary(NameOf, type => type.GetCustomAttribute<OwnCardRowsAttribute>()!.Why, StringComparer.Ordinal);
+
+        tables.Except(listed).Except(reasons.Keys).Should().BeEmpty(
+            $"a card whose lines families read is played by WholeCards. If the rows of {Table} or more such cards show something "
+            + "else, put [OwnCardRows(\"what they show\")] on the class");
+        listed.Except(tables).Should().BeEmpty("a table that is gone leaves " + PerCardTables);
+        listed.Should().OnlyHaveUniqueItems().And.BeInAscendingOrder(StringComparer.Ordinal);
+        reasons.Keys.Except(tables).Should().BeEmpty("[OwnCardRows] is only for a class with such rows");
+        reasons.Keys.Intersect(listed).Should().BeEmpty("a listed class that gives its reason leaves " + PerCardTables);
+        reasons.Where(reason => string.IsNullOrWhiteSpace(reason.Value)).Should().BeEmpty("the attribute says why");
     }
 
     [Fact]
@@ -63,20 +82,23 @@ public sealed class WholeCardGuardTests
                 && pair.Value.Lines.Where(l => l.Line > 0).All(l =>
                     l.ProvedBy.Any(p => p.StartsWith(CardRecords.FamilyProofPrefix, StringComparison.Ordinal))))
             .Select(pair => pair.Key).ToHashSet(StringComparer.Ordinal);
-        const string root = "Majik.Core.Api.Tests.";
         return [.. typeof(WholeCardGuardTests).Assembly.GetTypes()
             .Where(type => !type.IsAbstract && type.Namespace != typeof(WholeCards).Namespace
                 && type != typeof(DeckValidation.CharacteristicsInAGameTests)
                 && !type.IsDefined(typeof(PlaysFamilyAttribute), inherit: false)
                 && !type.GetMethods().Any(method => method.IsDefined(typeof(ProvesFamilyAttribute))))
             .Where(type => CardRows(type).Where(read.Contains).Distinct(StringComparer.Ordinal).Take(Table).Count() == Table)
-            .Select(type => type.FullName![root.Length..])
+            .Select(NameOf)
             .Order(StringComparer.Ordinal)];
     }
 
-    // The first argument of each theory row, where it is a string.
+    private static string NameOf(Type type) => type.FullName!["Majik.Core.Api.Tests.".Length..];
+
+    // The first argument of each theory row, where it is a string. A theory that takes something else is not asked for
+    // its rows: making them can be the slowest part of a test.
     private static IEnumerable<string> CardRows(Type type) => type.GetMethods()
-        .Where(method => method.IsDefined(typeof(TheoryAttribute)))
+        .Where(method => method.IsDefined(typeof(TheoryAttribute))
+            && method.GetParameters() is [{ ParameterType: var first }, ..] && (first == typeof(string) || first == typeof(object)))
         .SelectMany(method => method.GetCustomAttributes<DataAttribute>().SelectMany(data => data.GetData(method)))
         .Select(row => row is [string card, ..] ? card : null)
         .OfType<string>();
