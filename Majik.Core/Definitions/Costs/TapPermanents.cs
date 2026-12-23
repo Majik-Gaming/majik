@@ -33,6 +33,9 @@ public abstract partial record CostDef
 
         public bool ExcludeSource { get; }
 
+        /// <summary>The source gets counters equal to the tapped creature's power (station, CR 702.184a).</summary>
+        internal bool PowerCounts { get; init; }
+
         /// <summary>What follows "Tap" on the card: "an untapped creature you control", "two other untapped Halflings you control".</summary>
         internal string Object
         {
@@ -47,7 +50,10 @@ public abstract partial record CostDef
 
         internal override ICost Bind(CostContext context) =>
             new TapUntappedPermanentsCost(Count, PermanentNoun.Parse(Noun)!,
-                ExcludeSource || context.TapsSource ? context.Card as Permanent : null, "tap " + Object);
+                ExcludeSource || context.TapsSource ? context.Card as Permanent : null, "tap " + Object)
+            {
+                PowerCountsFor = PowerCounts ? context.Card as Permanent : null,
+            };
 
         internal override IAdditionalCost AsAdditionalCost() => ExcludeSource
             ? base.AsAdditionalCost()

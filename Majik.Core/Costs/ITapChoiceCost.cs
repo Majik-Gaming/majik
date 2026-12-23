@@ -48,6 +48,10 @@ public sealed record TapRequirement
     public int Count { get; }
     public int? TotalPower { get; }
 
+    /// <summary>The permanent that gets counters equal to the tapped creature's power (station, CR 702.184a), so which
+    /// creature is tapped matters to a bot; null for every other cost.</summary>
+    internal Permanent? PowerCountsFor { get; init; }
+
     /// <summary>Why <paramref name="chosen"/> does not pay, or null when it does.</summary>
     public string? Refusal(IReadOnlyList<Permanent> chosen)
     {

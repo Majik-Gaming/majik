@@ -41,6 +41,7 @@ internal sealed record AbilityCondition(
         {
             Reads = Reads,
             StartsAt = StartsAt,
+            ChargeThreshold = ChargeThreshold,
         };
     }
 
@@ -55,7 +56,12 @@ internal sealed record AbilityCondition(
         Name: $"{counters}+",
         Prefix: $"{counters}+ | ",
         StartsAt: creature ? Layer.Type : Layer.Abilities,
-        Printed: frame => new StationSymbolDef(counters, Seq.Of<Layers.AbilityDef>(frame)));
+        Printed: frame => new StationSymbolDef(counters, Seq.Of<Layers.AbilityDef>(frame)))
+    {
+        ChargeThreshold = counters,
+    };
+
+    private int? ChargeThreshold { get; init; }
 
     private sealed record ChargeGate(int Count)
     {

@@ -1,0 +1,5 @@
+Majik.Core/Players/Agents/StationPolicy.cs	Majik.Core.Api.Tests	class	StationBotInAGameTests	-	How a bot stations in real games
+Majik.Core/Players/Agents/StationPolicy.cs	Majik.Bot.Tests	class	BotsStationTests	-	The client bot and seeded games with a station card
+Majik.Core/Players/Agents/TapCostPolicy.cs	Majik.Core.Api.Tests	class	StationBotInAGameTests	-	The station choice goes through the tap policy
+Majik.Core/Players/Agents/HeuristicBotAgent.cs	Majik.Core.Api.Tests	class	StationBotInAGameTests	-	Station is asked for again while it is paid
+Majik.Bot/Heuristic/PriorityPolicy.cs	Majik.Bot.Tests	class	BotsStationTests	-	The client bot stations again while it is paid
