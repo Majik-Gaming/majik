@@ -1,0 +1,5 @@
+card	line	proved by	text
+Irregular Cohort	hash	a756a35babf6f6c7	
+Irregular Cohort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Shapeshifter 2/2
+Irregular Cohort	1	family:changeling(changeling)	Changeling
+Irregular Cohort	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 colorless Shapeshifter creature token with changeling.)	When this creature enters, create a 2/2 colorless Shapeshifter creature token with changeling.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mechanized Ninja Cavalry	hash	4b23d874f2f4580b	
+Mechanized Ninja Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R/W} Artifact Creature — Robot Ninja 1/1
+Mechanized Ninja Cavalry	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Robot artifact creature token.)	When this creature enters, create a 1/1 colorless Robot artifact creature token.

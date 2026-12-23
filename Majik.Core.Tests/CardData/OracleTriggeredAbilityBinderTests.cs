@@ -1096,7 +1096,7 @@ public class OracleTriggeredAbilityBinderTests
             "{T}: Add {G}."), stack, triggers, zones);
 
         var token = _alice.Zones.Battlefield.GetCards().OfType<Creature>()
-            .FirstOrDefault(c => c.Name == "Plant");
+            .FirstOrDefault(c => c.Name == "Plant Token");
         token.Should().NotBeNull("the ETB trigger mints a 0/1 green Plant token");
         token!.Power.Should().Be(0);
         token.Toughness.Should().Be(1);

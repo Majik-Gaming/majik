@@ -9,6 +9,8 @@ using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Targeting;
+using Majik.Core.Tokens;
+using Majik.Core.ValueObjects;
 using Majik.Core.Layers;
 using Majik.TestSupport;
 using Xunit;
@@ -36,6 +38,11 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     internal const string GroupPtOther = StaticBonusFamily.GroupPtOther;
     internal const string GroupPtControlled = StaticBonusFamily.GroupPtControlled;
 
+    internal const string GroupOfPt = StaticBonusFamily.GroupOfPt;
+    internal const string GroupOfLowers = StaticBonusFamily.GroupOfLowers;
+    internal const string GroupOfKeywords = StaticBonusFamily.GroupOfKeywords;
+    internal const string GroupOfPtKeywords = StaticBonusFamily.GroupOfPtKeywords;
+
     private static StaticBonusProof Proof() => new();
 
     public static TheoryData<string> Readings()
@@ -55,6 +62,10 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupPtOther)]
     [ProvesFamily(F, Scenario.Baseline, Partition = GroupPtControlled)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = GroupOfPt)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = GroupOfLowers)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = GroupOfKeywords)]
+    [ProvesFamily(F, Scenario.Baseline, Partition = GroupOfPtKeywords)]
     public async Task Baseline_EveryReadingChangesTheCreatureItIsOnExactly(string parameters) =>
         await ProofRunner.For(Proof()).Baseline(new LineReading("static-bonus", parameters));
 
@@ -133,10 +144,18 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [InlineData(GroupPt)]
     [InlineData(GroupPtOther)]
     [InlineData(GroupPtControlled)]
+    [InlineData(GroupOfPt)]
+    [InlineData(GroupOfLowers)]
+    [InlineData(GroupOfKeywords)]
+    [InlineData(GroupOfPtKeywords)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPtControlled)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = Group)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.ControlChange, Partition = GroupPtOther)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = GroupOfPt)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = GroupOfLowers)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = GroupOfKeywords)]
+    [ProvesFamily(F, Scenario.ControlChange, Partition = GroupOfPtKeywords)]
     public Task ControlChange_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.ControlChange, StaticBonusLinesInAGameTests.Play, output);
 
@@ -145,10 +164,18 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [InlineData(GroupPt)]
     [InlineData(GroupPtOther)]
     [InlineData(GroupPtControlled)]
+    [InlineData(GroupOfPt)]
+    [InlineData(GroupOfLowers)]
+    [InlineData(GroupOfKeywords)]
+    [InlineData(GroupOfPtKeywords)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPtControlled)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = Group)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupPtOther)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupOfPt)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupOfLowers)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupOfKeywords)]
+    [ProvesFamily(F, Scenario.ThreeSeats, Partition = GroupOfPtKeywords)]
     public Task ThreeSeats_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.ThreeSeats, StaticBonusLinesInAGameTests.Play, output);
 
@@ -157,10 +184,18 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
     [InlineData(GroupPt)]
     [InlineData(GroupPtOther)]
     [InlineData(GroupPtControlled)]
+    [InlineData(GroupOfPt)]
+    [InlineData(GroupOfLowers)]
+    [InlineData(GroupOfKeywords)]
+    [InlineData(GroupOfPtKeywords)]
     [ProvesFamily(F, Scenario.Copy, Partition = GroupPtControlled)]
     [ProvesFamily(F, Scenario.Copy, Partition = Group)]
     [ProvesFamily(F, Scenario.Copy, Partition = GroupPt)]
     [ProvesFamily(F, Scenario.Copy, Partition = GroupPtOther)]
+    [ProvesFamily(F, Scenario.Copy, Partition = GroupOfPt)]
+    [ProvesFamily(F, Scenario.Copy, Partition = GroupOfLowers)]
+    [ProvesFamily(F, Scenario.Copy, Partition = GroupOfKeywords)]
+    [ProvesFamily(F, Scenario.Copy, Partition = GroupOfPtKeywords)]
     public Task Copy_EveryGroupGrant(string partition) =>
         Proof().Sweep(partition, Variant.Copy, StaticBonusLinesInAGameTests.Play, output);
 
@@ -228,6 +263,54 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         moves.Single(move => move.Card == bystander).Departed!.DamageKeywords.Lifelink.Should().BeFalse();
     }
 
+    [Theory]
+    [InlineData("of artifact_creatures_you_control +1/+1", 1, 1)]
+    [InlineData("of creature_tokens_you_control -1/-1", -1, -1)]
+    [InlineData("of black_creatures flying", 0, 0)]
+    [InlineData("of other_Dinosaurs_you_control +1/+1 trample", 1, 1)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = GroupOfPt)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = GroupOfLowers)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = GroupOfKeywords)]
+    [ProvesFamily(F, Scenario.LastKnownInformation, Partition = GroupOfPtKeywords)]
+    public void ADepartingMemberOfAnyGroupKeepsItsBonusInItsSnapshot(string parameters, int power, int toughness)
+    {
+        using var game = new TestGame();
+        var parts = StaticBonusFamily.Parse(parameters)!;
+        var definition = CardDefinition.Enchantment("Fixture Anthem", "{1}");
+        foreach (var ability in new StaticBonusFamily().Define(new LineReading("static-bonus", parameters))!)
+            definition.WithAbility(ability);
+        var anthem = game.Place(game.Alice, (Permanent)DefinitionBuild.Build(definition.Build(), game.Alice));
+        var creature = (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host);
+        var later = (Permanent)game.Place(game.Alice, StaticBonusLinesInAGameTests.Host);
+        foreach (var member in new[] { creature, later }) MakeMember(game, parts, member);
+        if (parameters.Contains("tokens", StringComparison.Ordinal))
+        {
+            creature = TokenFactory.CreateCopies(creature, game.Alice, 1, game.Services.Zones).Single();
+            later = TokenFactory.CreateCopies(later, game.Alice, 1, game.Services.Zones).Single();
+        }
+        var moves = game.Record<CardMovedEvent>();
+
+        ScenarioKit.Leave(game, creature);
+        ScenarioKit.Leave(game, anthem);
+        ScenarioKit.Leave(game, later);
+
+        var first = moves.Single(move => move.Card == creature).Departed!;
+        (first.Power, first.Toughness).Should().Be((3 + power, 5 + toughness));
+        var second = moves.Single(move => move.Card == later).Departed!;
+        (second.Power, second.Toughness).Should().Be((3, 5));
+    }
+
+    private static void MakeMember(TestGame game, StaticBonusFamily.Parts parts, Permanent creature)
+    {
+        var filter = parts.Group!.Filter;
+        if (StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Is(CardType.Artifact)))
+            game.Services.Effects.Register(TypeEffects.AddType(creature, CardType.Artifact));
+        if (StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Is(ManaColor.Black)))
+            game.Services.Effects.Register(ColorEffects.BecomesColors(creature, [ManaColor.Black], untilEndOfTurn: false));
+        if (StaticBonusFamily.GroupTerms.Has(filter, ObjectFilter.Is(CardSubtype.Dinosaur)))
+            game.Services.Effects.Register(TypeEffects.AddSubtype(creature, CardSubtype.Dinosaur));
+    }
+
     /// <summary>The proof builds the card from the family's definition and compares it with exactly what the line prints.</summary>
     private sealed class Padded(Func<LineReading, IEnumerable<AbilityDef>> abilities) : StaticBonusProof
     {
@@ -249,6 +332,15 @@ public sealed class StaticBonusProofTests(ITestOutputHelper output)
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
         if (!parts.IsGroup) return new StaticBonusFamily().Define(WithAnotherKeyword(node))!;
         var current = (AbilityDef.Static)Printed(node).Single();
+        // No effect both reads abilities and changes them (CR 613.8): a group held to a keyword gets a change instead.
+        if (parts.Group is { } any && any.Filter.ToString()!.Contains("WithKeyword", StringComparison.Ordinal))
+            return Printed(node).Append(
+                new AbilityDef.Static(ContinuousEffectDef.Of(Selector.AttachedTo, new LayerPart.PtModify(PtFormula.Of(1, 0)))));
+        if (parts.Group is not null && !parts.Keywords.IsEmpty && parts.Change is not null)
+        {
+            var more = parts.Keywords.Contains("flying") ? "reach" : "flying";
+            return new StaticBonusFamily().Define(node with { Parameters = $"{node.Parameters}|{more}" })!;
+        }
         if (parts.GroupSubtype is not null || parts.Change is not null)
             return [new AbilityDef.Static(ContinuousEffectDef.Of(current.Effect.Affects,
                 current.Effect.Parts[0], new LayerPart.Abilities(AbilityChange.AddKeywords("Flying"))))];

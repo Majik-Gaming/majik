@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shredding Winds	hash	ebb943ece69c8cc9	
+Shredding Winds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Instant
+Shredding Winds	1	family:targeted-damage(spell;7;creature-with-flying)	Shredding Winds deals 7 damage to target creature with flying.

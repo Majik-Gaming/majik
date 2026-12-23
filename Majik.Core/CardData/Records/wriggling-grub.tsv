@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wriggling Grub	hash	689489a890a1ba57	
+Wriggling Grub	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Worm 1/1
+Wriggling Grub	1	family:triggered(self-trigger-creature-token;When ~ dies^ create two 1/1 black and green Worm creature tokens.)	When this creature dies, create two 1/1 black and green Worm creature tokens.

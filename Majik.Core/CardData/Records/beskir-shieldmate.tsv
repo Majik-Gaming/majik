@@ -1,0 +1,4 @@
+card	line	proved by	text
+Beskir Shieldmate	hash	41ca2a23ab4d7bbc	
+Beskir Shieldmate	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior 2/1
+Beskir Shieldmate	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 white Human Warrior creature token.)	When this creature dies, create a 1/1 white Human Warrior creature token.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Sunlance	hash	71391c125c9a7537	
-Sunlance	0	-	{W} Sorcery
-Sunlance	1	-	Sunlance deals 3 damage to target nonwhite creature.
+Sunlance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Sunlance	1	family:targeted-damage(spell;3;nonwhite-creature)	Sunlance deals 3 damage to target nonwhite creature.

@@ -32,7 +32,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<c>inferno-titan.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> (same posture as
-///   <see cref="GraveTitanFactory"/>).
+///   Grave Titan).
 /// - <b>{R}: +1/+0 until end of turn</b> (firebreathing, CR 602 /
 ///   CR 613.1f Layer 7c). Wired as an <see cref="ActivatedAbility"/> with a
 ///   single <see cref="ManaCostCost"/> of <c>{R}</c> and no targets — the
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   here as TWO <see cref="TriggeredAbility"/> instances sharing the same
 ///   divided-damage effect body, because the engine keys one event-typed
 ///   condition per trigger (same modelling choice as
-///   <see cref="GraveTitanFactory"/>):
+///   Grave Titan):
 ///   - the ETB half on <see cref="CardMovedEvent"/> → Battlefield matching
 ///     Inferno Titan itself (<see cref="Triggers.OnEnterBattlefieldSelf"/>,
 ///     CR 603.6a), and

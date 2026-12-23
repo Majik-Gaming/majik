@@ -23,7 +23,7 @@ namespace Majik.Core.CardData.Factories;
 ///   cost) is data-driven: loaded from
 ///   <c>Majik.Core/CardData/Cards/growth-spiral.json</c> via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> and built by
-///   <see cref="CardDefinitionFactory"/> (mirrors <see cref="RoastFactory"/>
+///   <see cref="CardDefinitionFactory"/> (as other JSON-backed spells
 ///   and Explore). The resolution body is supplied in
 ///   code via <see cref="BuildResolveEffect"/> because the JSON ability
 ///   schema does not yet model a spell's resolve effect (same posture as

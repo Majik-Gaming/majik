@@ -1,13 +1,12 @@
-using Majik.Core.Abilities;
 using Majik.Core.CardData.Definitions;
+using Majik.Core.Definitions;
+using CardDefinition = Majik.Core.CardData.Definitions.CardDefinition;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Game;
 using Majik.Core.Players;
-using Majik.Core.Tokens;
 using Majik.Core.ValueObjects;
-using Majik.Core.Zones;
 
 namespace Majik.Core.CardData.Factories;
 
@@ -67,6 +66,12 @@ public static class CartoucheOfSolidarityFactory
     public static readonly IReadOnlyList<string> GrantedKeywords =
         new[] { "First Strike" };
 
+    // CR 111.4: the token is named for its subtype.
+    private static readonly TriggeredAbilityDef Entry = new(
+        new TriggerDef.EntersSelf("this Aura"),
+        new EffectDef.CreateCreatureTokens(new QuantityDef.Fixed(1), TokenPower, TokenToughness, ManaColor.White,
+            Seq.Of(CardSubtype.Warrior), Seq.Of("Vigilance")));
+
     private static readonly CardDefinition Definition =
         CardDefinitionLoader.FromEmbeddedResource(Slug);
 
@@ -93,33 +98,7 @@ public static class CartoucheOfSolidarityFactory
         card.SetOwner(owner);
         card.SetController(owner);
 
-        // ----------------------------------------------------------------
-        // ETB trigger: "When this Aura enters, create a 1/1 white Warrior
-        // creature token with vigilance." CR 603.6a / 603.6d / 111 / 111.4.
-        // ----------------------------------------------------------------
-        var tokenEffect = new Effect(
-            $"{CardName}: create a 1/1 white Warrior creature token with vigilance",
-            static async rc =>
-            {
-                // CR 111.4 / 702.20 — 1/1 white Warrior token with Vigilance.
-                var spec = new TokenFactory.TokenSpec(
-                    Name: "Warrior",
-                    Power: TokenPower,
-                    Toughness: TokenToughness,
-                    Subtypes: new[] { CardSubtype.Warrior },
-                    Keywords: new[] { "Vigilance" },
-                    Colors: new[] { ManaColor.White });
-                await TokenFactory.CreateOnBattlefieldAsync(spec, rc.You(rc.Source!), rc).ConfigureAwait(false);
-            });
-
-        var etbTrigger = new TriggeredAbility(
-            source: card,
-            controller: owner,
-            condition: Triggers.OnEnterBattlefieldSelf(card),
-            effects: new IEffect[] { tokenEffect },
-            activeZones: new[] { ZoneType.Battlefield });
-
-        card.AddAbility(etbTrigger);
+        card.AddAbility(Entry.Build(card, owner));
 
         return card;
     }

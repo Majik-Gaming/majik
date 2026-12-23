@@ -1,0 +1,4 @@
+card	line	proved by	text
+Filigree Crawler	hash	270687bfe027fb42	
+Filigree Crawler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Insect 2/2
+Filigree Crawler	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this creature dies, create a 1/1 colorless Thopter artifact creature token with flying.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hornet Queen	hash	df7f9789fdc7f831	
+Hornet Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Creature — Insect 2/2
+Hornet Queen	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Hornet Queen	2	family:triggered(self-trigger-creature-token;When ~ enters^ create four 1/1 green Insect creature tokens with flying and deathtouch.)	When this creature enters, create four 1/1 green Insect creature tokens with flying and deathtouch.

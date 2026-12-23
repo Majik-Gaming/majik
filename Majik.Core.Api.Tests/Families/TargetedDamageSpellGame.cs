@@ -58,6 +58,11 @@ internal static class TargetedDamageSpellGame
     /// that does not.</summary>
     internal static async Task Plays(string name, Variant variant)
     {
+        if (RecipientDamageSpellGame.Handles(ReadingOf(name)))
+        {
+            await RecipientDamageSpellGame.Plays(name, variant);
+            return;
+        }
         foreach (var (victimName, toughness) in Victims) await PlaysAt(name, variant, victimName, toughness);
     }
 
@@ -161,6 +166,11 @@ internal static class TargetedDamageSpellGame
     internal static async Task TargetReturnsThenCastAgain(string name, Variant variant)
     {
         _ = variant;
+        if (RecipientDamageSpellGame.Handles(ReadingOf(name)))
+        {
+            await RecipientDamageSpellGame.TargetReturnsThenCastAgain(name);
+            return;
+        }
         var row = EmbeddedCardRepository.Shared.GetByName(name)!;
         var amount = AmountOf(name);
         var combat = TargetedDamageProof.IsCombat(ReadingOf(name));

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Conscripted Infantry	hash	f5ffcc8a53207380	
+Conscripted Infantry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 3/1
+Conscripted Infantry	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 colorless Soldier artifact creature token.)	When this creature dies, create a 1/1 colorless Soldier artifact creature token.

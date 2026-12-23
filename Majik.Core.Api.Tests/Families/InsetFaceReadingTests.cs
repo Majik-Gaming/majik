@@ -102,7 +102,8 @@ public sealed class InsetFaceReadingTests
             "Giant Killer // Chop Down 1 pay-and-tap-target",
             "Lovestruck Beast // Heart's Desire 1 conditional-combat-restriction",
             "Sea Hag // Aquatic Ingress 2 combat-restriction-this-turn",
-            "Smaug, the Great Calamity // Spew Flame 2 targeted-damage");
+            "Smaug, the Great Calamity // Spew Flame 2 targeted-damage",
+            "Twinmaw Stormbrood // Charring Bite 3 targeted-damage");
     }
 
     [Fact]

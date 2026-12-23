@@ -8,6 +8,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.Tokens;
@@ -57,8 +58,11 @@ public sealed class StaticBonusLinesInAGameTests
         EmbeddedCardRepository.HasFactory(card.Name)
         && (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
             || PrintedLines.Of(card).Any(printed => printed.Text == EnchantCreatureFamily.Keyword))
-        && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text)
+        && (!line.Text.StartsWith("Other ", StringComparison.Ordinal) && !IsWholeTeamBonus(line.Text) && !IsAnyGroup(card, line)
             || HasExactBonus(card, line));
+
+    private static bool IsAnyGroup(CardEntity card, PrintedLine line) =>
+        Family.Read(card, line) is { } reading && StaticBonusFamily.Parse(reading.Parameters)!.Group is not null;
 
     // A factory may install its own effect for these lines, so only a definition that holds the family's ability is played.
     private static bool IsWholeTeamBonus(string text) => text.StartsWith("Creatures you control get ", StringComparison.Ordinal);
@@ -79,8 +83,16 @@ public sealed class StaticBonusLinesInAGameTests
     /// <summary>The per-card game, seated as <paramref name="variant"/> says.</summary>
     internal static async Task Play(string name, Variant variant)
     {
-        var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Which;
-        var parts = StaticBonusFamily.Parse(line.Parameters)!;
+        var lines = Family.LinesOf(name);
+        lines.Should().NotBeEmpty();
+        var parts = lines.Select(line => StaticBonusFamily.Parse(line.Parameters)!).ToList();
+        // A card with a line for any group is played with all its lines at once: their groups can overlap.
+        if (parts.Any(p => p.Group is not null)) PlayAnyGroup(name, variant, lines);
+        else foreach (var line in parts) await PlayLine(name, variant, line);
+    }
+
+    private static async Task PlayLine(string name, Variant variant, StaticBonusFamily.Parts parts)
+    {
 
         using var game = Table.New(variant);
         var table = Table.Of(game);
@@ -98,6 +110,37 @@ public sealed class StaticBonusLinesInAGameTests
         else await PlayAura(game, table, name, parts, first, second, theirs);
 
         // At three seats a two-player line touches no third seat.
+        foreach (var seat in table.Bystanders)
+            ScenarioKit.Unchanged(before, Snapshot.Of(game), game.Players.ToList().IndexOf(seat));
+    }
+
+    // Any group the shared reader reads: a permanent for each way of holding or lacking its terms (CR 109.5, 611.3a).
+    private static void PlayAnyGroup(string name, Variant variant, IReadOnlyList<FoundLine> lines)
+    {
+        using var game = Table.New(variant);
+        var table = Table.Of(game);
+        var before = Snapshot.Of(game);
+        var world = new StaticBonusGroupWorld(game, table.You, table.Foe, [.. lines.Select(line =>
+        {
+            var parts = StaticBonusFamily.Parse(line.Parameters)!;
+            IEnumerable<AbilityDef> abilities = Family.Define(new LineReading(Family.Name, line.Parameters))!;
+            var defined = (AbilityDef.Static)abilities.Single();
+            return new StaticBonusGroupWorld.Line((ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords);
+        })]);
+        world.Expect(false, "the source has yet to enter");
+
+        var source = table.Arrive(name);
+        source.Controller.Should().BeSameAs(table.You);
+        world.Expect(true, $"{name} gives each group exactly what its lines say");
+        world.Later("a permanent that comes later has it too");
+        world.ExpectSource(source);
+
+        ScenarioKit.Leave(game, source);
+        world.Expect(false, "the bonus ends when the source leaves");
+
+        // At three seats a line that names "you" touches no third seat.
+        if (!lines.Any(line => line.Parameters.Contains("you_control", StringComparison.Ordinal)))
+            return;
         foreach (var seat in table.Bystanders)
             ScenarioKit.Unchanged(before, Snapshot.Of(game), game.Players.ToList().IndexOf(seat));
     }

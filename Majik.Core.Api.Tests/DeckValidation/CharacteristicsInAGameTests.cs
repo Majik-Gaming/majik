@@ -13,6 +13,8 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -284,7 +286,7 @@ public sealed class CharacteristicsInAGameTests
             // (Cursed Courtier) has base power and toughness 1/1 from then on.
             var cursed = card is Permanent host && host.Attachments.Any(a => a.IsToken && a.Name == Majik.Core.Tokens.PredefinedToken.CursedRole.TokenName);
             Matches(Snapshot(t, card), printed, stackX: null, where: "on the battlefield", counters: counters,
-                setBase: cursed ? (1, 1) : null, ownBonus: OwnSubtypeBonus(printed));
+                setBase: cursed ? (1, 1) : null, ownBonus: OwnStaticBonus(printed));
         }
         else
         {
@@ -638,6 +640,8 @@ public sealed class CharacteristicsInAGameTests
             ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
         var removal = RemovalTargetWords(printed.Name) is not null;
         if (removal) enchantment = [];
+        // A spell aimed at "target creature with flying" has one to aim at.
+        var flyer = text.Contains("target creature with flying", StringComparison.Ordinal) ? new[] { "Air Elemental" } : [];
         // A spell that returns a card from its caster's graveyard has one of each description there (CR 601.2c).
         string[] own = card is not null && FamilyRegistry.LineFamily(GraveyardReturnSpellFamily.FamilyName).LinesOf(card.Name).Any()
             ? ["Grizzly Bears", "Goblin Guide", "Watchwolf", "Mind Stone", "Divination", "Ant-Man, Scott Lang"] : [];
@@ -646,7 +650,7 @@ public sealed class CharacteristicsInAGameTests
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. SpellItAnswers(text) is { } spell ? new[] { spell } : []],
                 Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)], Graveyard: [.. counted, .. own]),
-            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. bobAlso], Graveyard: graveyard));
+            new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. flyer, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal))
             foreach (var creature in t.Bob.Zones.Battlefield.GetCards().OfType<Permanent>().Where(c => c.IsEffectivelyCreature()))
@@ -795,24 +799,42 @@ public sealed class CharacteristicsInAGameTests
 
     // ── printed vs observed ─────────────────────────────────────────────
 
-    // CR 611.3a and 613.4c: the battlefield anthem affects its own source when it is in the printed group.
-    private static (int Power, int Toughness) OwnSubtypeBonus(Printed printed)
+    // CR 611.3a and 613.4c: a static bonus affects its own source when the source is in the printed group.
+    private static (int Power, int Toughness) OwnStaticBonus(Printed printed)
     {
         if (!printed.Types.Contains("Creature") || Repo.GetByName(printed.Name) is not { } row) return (0, 0);
         var family = new StaticBonusFamily();
         var (power, toughness) = (0, 0);
         foreach (var line in PrintedLines.Of(row))
         {
-            if (family.Read(row, line.Text) is { } reading && StaticBonusFamily.Parse(reading.Parameters) is
-                    { GroupSubtype: { } subtype, Change: { } change, ExcludesSource: false }
-                && printed.Subtypes.Contains(SubtypeNames.Printed(subtype)))
+            if (family.Read(row, line.Text) is not { } reading || family.Define(reading) is not { } defined) continue;
+            IEnumerable<AbilityDef> abilities = defined;
+            if (abilities.Single() is AbilityDef.Static { Effect: { Affects: ZoneSelector group } effect }
+                && Holds(group.Filter, printed)
+                && effect.Parts.OfType<LayerPart.PtModify>().SingleOrDefault() is
+                    { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } })
             {
-                power += change.Power;
-                toughness += change.Toughness;
+                power += p.Value;
+                toughness += t.Value;
             }
         }
         return (power, toughness);
     }
+
+    // Whether the card as printed, alone and on its caster's side, is in a group.
+    private static bool Holds(ObjectFilter filter, Printed printed) => filter switch
+    {
+        ObjectFilter.And(var a, var b) => Holds(a, printed) && Holds(b, printed),
+        ObjectFilter.Or(var a, var b) => Holds(a, printed) || Holds(b, printed),
+        ObjectFilter.Not(var a) => !Holds(a, printed),
+        ObjectFilter.ControlledByYou => true,
+        ObjectFilter.HasCardType { Type: var type } => printed.Types.Contains(type.ToString()),
+        ObjectFilter.HasCardSupertype { Supertype: var supertype } => printed.Supertypes.Contains(supertype.ToString()),
+        ObjectFilter.HasCardSubtype { Subtype: var subtype } => printed.Subtypes.Contains(SubtypeNames.Printed(subtype)),
+        ObjectFilter.HasColor { Color: var colour } => printed.Colors.Contains(colour.ToString(), StringComparer.OrdinalIgnoreCase)
+            || printed.Colors.Contains(colour.ToString()[..1], StringComparer.OrdinalIgnoreCase),
+        _ => false,
+    };
 
     private static void Matches(CardSnapshotDto snap, Printed printed, int? stackX, string where, int counters = 0,
         (int Power, int Toughness)? setBase = null, (int Power, int Toughness) ownBonus = default)

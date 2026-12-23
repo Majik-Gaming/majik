@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 ///   = true so the cast flow prompts for X (the cost is <c>{X}{X}{R}</c>;
 ///   the player commits 2X+1 mana). One 1..1 target request, "target
 ///   player or planeswalker" — same target string + posture as
-///   <see cref="LavaSpikeFactory"/>. Resolution reads
+///   Lava Spike. Resolution reads
 ///   <c>ChosenSpellParams.X</c> as the damage amount and uses
 ///   <see cref="Fx.DealDamageAny"/> so a Planeswalker target loses X
 ///   loyalty (CR 306.7) and a Player target loses X life (CR 119.2).

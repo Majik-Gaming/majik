@@ -543,6 +543,8 @@ public sealed partial class ContinuousEffectsService
         private readonly (long Generation, Majik.Core.Layers.Legacy.LiveTypeLayer? Result) _typeLayer;
         private readonly Dictionary<Permanent, (long gen, bool lost)>? _lost;
         private readonly (long Generation, Dictionary<(Layers.Quantity Quantity, Player? You), int>? Values) _counts;
+        private readonly (long Generation, Permanent? Of, IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? Values) _colors;
+        private readonly (long Generation, Permanent? Of, IReadOnlySet<string>? Values) _keywords;
 
         internal ReadCaches(ContinuousEffectsService service)
         {
@@ -551,15 +553,20 @@ public sealed partial class ContinuousEffectsService
                 (service._cache, service._ptCache, service._typesCache, service._typeLayer);
             (_lost, service._lostCache) = (service._lostCache, null);
             (_counts, service._sharedCounts) = (service._sharedCounts, default);
+            (_colors, service._passColors) = (service._passColors, default);
+            (_keywords, service._passKeywords) = (service._passKeywords, default);
             service._cache = new(ReferenceEqualityComparer.Instance);
             service._ptCache = new(ReferenceEqualityComparer.Instance);
             service._typesCache = new(ReferenceEqualityComparer.Instance);
             service._typeLayer = default;
         }
 
-        public void Dispose() =>
+        public void Dispose()
+        {
             (_service._cache, _service._ptCache, _service._typesCache, _service._typeLayer, _service._lostCache, _service._sharedCounts) =
                 (_layered, _powerToughness, _types, _typeLayer, _lost, _counts);
+            (_service._passColors, _service._passKeywords) = (_colors, _keywords);
+        }
     }
 
     /// <summary>
@@ -2456,18 +2463,28 @@ public sealed partial class ContinuousEffectsService
     /// <para>Honours Layer-6 strips (Humility-class) and grant reconciliation
     /// exactly as <see cref="Compute(Permanent)"/> does: it shares
     /// <see cref="SyncAbilityGrants"/> and
-    /// <see cref="IsLost"/>. NOT memoized (the layered
-    /// cache stores the full-pipeline result); the cost is a single bounded
-    /// pass over the active effects, called only by keyword-gated anthems.</para>
+    /// <see cref="IsLost"/>. Kept only for the object's own full pass, whose
+    /// layer 7 effects ask once each; a read from outside is one bounded pass
+    /// over the active effects.</para>
     /// </summary>
     public IReadOnlySet<string> EffectiveKeywords(Permanent creature)
     {
         if (creature == null) throw new ArgumentNullException(nameof(creature));
+        var own = OnlyLaterPassesOf(creature, PassKind.Full);
+        if (own && _passKeywords is { Values: { } known } kept && kept.Generation == _generation
+            && ReferenceEquals(kept.Of, creature)) return known;
         // CR 613.8. A grant gated on its own keyword must not see the keyword
         // it materialized on the preceding pass as a printed ability.
         if (!EnterPass(creature, PassKind.Keywords))
             return SeedPrintedCharacteristics(creature, SelfGrantedKeywords(creature)).Keywords;
-        try { return EffectiveKeywordsCore(creature); }
+        try
+        {
+            var generation = _generation;
+            var keywords = EffectiveKeywordsCore(creature);
+            KeywordPasses++;
+            if (own) _passKeywords = (generation, creature, keywords);
+            return keywords;
+        }
         finally { ExitPass(creature, PassKind.Keywords); }
     }
 
@@ -2530,15 +2547,48 @@ public sealed partial class ContinuousEffectsService
     /// and recurse back through that boost's <c>AppliesTo</c>. Applying only
     /// layers ≤ <see cref="Layer.Color"/> here respects the CR 613.8 dependency
     /// (the colour-gated Layer-6/7c effect depends on the Layer-5 colour pass)
-    /// without the recursion. NOT memoized; a single bounded pass over the
-    /// active effects.</para>
+    /// without the recursion. Kept only for the object's own later passes,
+    /// whose effects ask once each; a read from outside is a single bounded
+    /// pass over the active effects.</para>
     /// </summary>
     public IReadOnlySet<Majik.Core.ValueObjects.ManaColor> EffectiveColors(Permanent perm)
     {
         if (perm == null) throw new ArgumentNullException(nameof(perm));
+        var own = OnlyLaterPassesOf(perm, PassKind.Keywords);
+        if (own && _passColors is { Values: { } known } kept && kept.Generation == _generation
+            && ReferenceEquals(kept.Of, perm)) return known;
         if (!EnterPass(perm, PassKind.Colors)) return SeedPrintedCharacteristics(perm).Colors;
-        try { return EffectiveColorsCore(perm); }
+        try
+        {
+            var generation = _generation;
+            var colors = EffectiveColorsCore(perm);
+            ColorPasses++;
+            if (own) _passColors = (generation, perm, colors);
+            return colors;
+        }
         finally { ExitPass(perm, PassKind.Colors); }
+    }
+
+    // CR 613.6, 613.8 — what the effects of a later layer read of the object their pass is for: its colors are settled by
+    // layer 5 and, for layer 7, its keywords by layer 6, so every effect that asks in one generation gets the same answer.
+    // One object is enough: a pass is for one, and its next pass (keywords, then power) follows it.
+    private (long Generation, Permanent? Of, IReadOnlySet<Majik.Core.ValueObjects.ManaColor>? Values) _passColors;
+    private (long Generation, Permanent? Of, IReadOnlySet<string>? Values) _passKeywords;
+
+    /// <summary>How many color passes (layers 1-5) have run.</summary>
+    internal int ColorPasses { get; private set; }
+
+    /// <summary>How many keyword passes (layers 1-6) have run.</summary>
+    internal int KeywordPasses { get; private set; }
+
+    // Whether a pass is running and every one is this object's own full pass or its pass of kind "also". Inside another
+    // object's pass, or an earlier layer's, an answer can hold a fallback for a read that came back to it.
+    private bool OnlyLaterPassesOf(Permanent permanent, PassKind also)
+    {
+        if (t_passes is not { Count: > 0 } || _syncingAbilityGrants) return false;
+        foreach (var (service, of, kind) in t_passes)
+            if (!ReferenceEquals(service, this) || !ReferenceEquals(of, permanent) || kind != PassKind.Full && kind != also) return false;
+        return true;
     }
 
     private IReadOnlySet<Majik.Core.ValueObjects.ManaColor> EffectiveColorsCore(Permanent perm)

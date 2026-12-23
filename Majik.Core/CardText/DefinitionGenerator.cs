@@ -236,6 +236,12 @@ public static class DefinitionGenerator
     private static CardDefinitionBuilder? Characteristics(CardEntity row, IReadOnlyList<GeneratedLine> lines, List<string> reasons)
     {
         var printed = SeedFaces.Printed(SeedFaces.RowFace(row));
+        // CR 205.4f, 704.5k: a rule the supertype carries that no state-based action performs yet.
+        if (printed.Supertypes.Contains(CardSupertype.World))
+        {
+            reasons.Add("the world rule (CR 704.5k) is not performed");
+            return null;
+        }
         var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types);
         var defining = lines.SelectMany(line => line.Abilities).OfType<FrameDef>().Where(frame => frame.DefinesPowerToughness).ToList();
         var hasTwoDefinedStars = printed is { PrintedPower: "*", PrintedToughness: "*", Loyalty: null }

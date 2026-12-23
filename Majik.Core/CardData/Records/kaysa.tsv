@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kaysa	hash	0e071ee03392d3d6	
+Kaysa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Elf Druid 2/3
+Kaysa	1	family:static-bonus(of green_creatures_you_control +1/+1)	Green creatures you control get +1/+1.

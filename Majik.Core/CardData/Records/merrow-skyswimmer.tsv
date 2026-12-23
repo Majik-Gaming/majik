@@ -1,0 +1,6 @@
+card	line	proved by	text
+Merrow Skyswimmer	hash	d5decf0483eb20d1	
+Merrow Skyswimmer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W/U}{W/U} Creature — Merfolk Soldier 2/2
+Merrow Skyswimmer	1	family:convoke(convoke)	Convoke
+Merrow Skyswimmer	2	family:combat-keyword(flying;vigilance)	Flying, vigilance
+Merrow Skyswimmer	3	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white and blue Merfolk creature token.)	When this creature enters, create a 1/1 white and blue Merfolk creature token.
