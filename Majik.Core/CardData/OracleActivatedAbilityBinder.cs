@@ -2916,11 +2916,7 @@ public static class OracleActivatedAbilityBinder
                         "Granted: sacrifice the token copy at the next end step (CR 701.16)",
                         async rc =>
                         {
-                            // CR 603.7 / 701.16 — only act on the token if it is
-                            // still a battlefield permanent its controller controls.
-                            if (token.Zone != ZoneType.Battlefield) return;
-                            var holder = token.Controller ?? liveController;
-                            if (!holder.Zones.Battlefield.GetCards().Contains(token)) return;
+                            // CR 603.7, 701.21a - "sacrifice it": the delayed ability's controller.
                             await Fx.SacrificeAsync(token, rc).ConfigureAwait(false);
                         });
 

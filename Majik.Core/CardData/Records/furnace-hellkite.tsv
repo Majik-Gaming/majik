@@ -1,0 +1,6 @@
+card	line	proved by	text
+Furnace Hellkite	hash	d23526e3b4e6b5d4	
+Furnace Hellkite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Artifact Creature — Dragon 5/5
+Furnace Hellkite	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Furnace Hellkite	2	family:combat-keyword(flying)	Flying
+Furnace Hellkite	3	family:pump-until-end-of-turn(fixed-self-power;1;0;{R})	{R}: This creature gets +1/+0 until end of turn.

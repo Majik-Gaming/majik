@@ -167,7 +167,6 @@ public static class PlaguecrafterFactory
             if (pick is not { Zone: ZoneType.Hand }) continue;
             Fx.DiscardCard(player, pick, wasCost: false);
         }
-        await Fx.MoveToGraveyardAsync(
-            chosen.Select(c => c.Answer).OfType<Permanent>().ToList(), ZoneMoveReason.Sacrifice, rc).ConfigureAwait(false);
+        await EachPlayer.SacrificeAsync(rc, chosen).ConfigureAwait(false);
     }
 }

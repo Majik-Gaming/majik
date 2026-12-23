@@ -1,0 +1,5 @@
+card	line	proved by	text
+Razor Golem	hash	3b7053ceb2ceccfb	
+Razor Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Golem 3/4
+Razor Golem	1	family:self-cost-reduction(affinity;Plains)	Affinity for Plains
+Razor Golem	2	family:combat-keyword(vigilance)	Vigilance

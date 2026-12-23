@@ -567,7 +567,7 @@ public static partial class SagaBinder
         if (sacrifice == null) return; // "you may" declined → "if you do" never fires.
 
         // CR 701.21a — to its owner's graveyard, announced as a sacrifice.
-        await Majik.Core.Primitives.Fx.SacrificeAsync(sacrifice, ctx).ConfigureAwait(false);
+        await Majik.Core.Primitives.Fx.SacrificeIfYouControlAsync(sacrifice, controller, ctx).ConfigureAwait(false);
 
         // Reflexive "if you do" — CR 701.19a / 701.20a. Search the controller's
         // library for a creature OR basic land card, put it into hand, shuffle.

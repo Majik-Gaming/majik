@@ -547,6 +547,20 @@ public partial class ZoneService
         game!.Services.Effects.Invalidate();
     }
 
+    // CR 506.4 — at once, not at the next state-based actions: a permanent that this event stops from being a
+    // creature (a god losing devotion, an Aura that animated it leaving) is out of combat for the rest of the
+    // resolution or payment, also when a later instruction makes it a creature again.
+    private static void ReconcileCombat(IReadOnlyList<Announcement> announcements)
+    {
+        for (var i = 0; i < announcements.Count; i++)
+        {
+            var move = announcements[i].Moved;
+            if (move.FromZone != ZoneType.Battlefield && move.ToZone != ZoneType.Battlefield) continue;
+            (move.Card as Card)?.Owner?.Game?.Combat?.ReconcileCombatants();
+            return;
+        }
+    }
+
     private void AnnounceTogether(IReadOnlyList<Announcement> announcements)
     {
         if (announcements.Count == 0) return;
@@ -573,6 +587,7 @@ public partial class ZoneService
         RecordNonlandEntries(announcements);
         effects?.SyncAbilityGrants();
         if (enteredGame is not null) Keywords.DayboundNightbound.Reconcile(enteredGame);
+        ReconcileCombat(announcements);
 
         // CR 506.3a, 613. The entrants' own statics and other entries in this
         // event now apply. Keep the identity captured before any notifications.

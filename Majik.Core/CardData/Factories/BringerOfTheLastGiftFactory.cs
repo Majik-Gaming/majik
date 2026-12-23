@@ -217,9 +217,8 @@ public static class BringerOfTheLastGiftFactory
         await game.SacrificeAsync(ApnapOrdering.PlayersThisTurn(players)
             .SelectMany(player => player.Zones.Battlefield.GetCards()
                 .Where(c => c.HasType(CardType.Creature)
-                         && !ReferenceEquals(c, bringer)
-                         && ReferenceEquals(c.Controller, player)))
-            .ToList(), rc).ConfigureAwait(false);
+                         && !ReferenceEquals(c, bringer))
+                .Select(c => ((Player?)player, c))), rc).ConfigureAwait(false);
 
         // -------------------------------------------------------------
         // Clause 3 — each player returns the creature cards snapshotted

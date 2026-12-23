@@ -1,0 +1,5 @@
+card	line	proved by	text
+Qumulox	hash	9a577a2d5f7d9004	
+Qumulox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U}{U} Creature — Beast 5/4
+Qumulox	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Qumulox	2	family:combat-keyword(flying)	Flying
