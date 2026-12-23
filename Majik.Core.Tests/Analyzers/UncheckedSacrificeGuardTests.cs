@@ -26,6 +26,7 @@ public sealed class UncheckedSacrificeGuardTests
 
     private static readonly Regex Bypass = new(
         @"MoveCard\w*\([^;]*?ZoneType\.Battlefield,\s*[\w.]*ZoneType\.Graveyard"
+        + @"|MoveCardToAsync\([^;]*?ZoneType\.Graveyard"
         + @"|(?<![\w.])(zones?\w*|ZoneService)[?!]?\.Sacrifice\(");
 
     private static readonly Regex Announces = new(@"\bSacrificed\s*=\s*true\b");
@@ -61,6 +62,7 @@ public sealed class UncheckedSacrificeGuardTests
     [InlineData("await zoneService.MoveCardAsync(pick, ZoneType.Battlefield, ZoneType.Graveyard, rc, holder);", true)]
     [InlineData("zones.MoveCard(creature, ZoneType.Battlefield,\n ZoneType.Graveyard);", true)]
     [InlineData("zonesInPlay.Sacrifice(creature);", true)]
+    [InlineData("await zones.MoveCardToAsync(pick, ZoneType.Graveyard, rc);", true)]
     [InlineData("await Fx.SacrificeAsync(pick, rc);", false)]
     [InlineData("await zoneService.MoveCardAsync(pick, ZoneType.Graveyard, ZoneType.Battlefield, ctx, holder);", false)]
     public void TheGuard_SeesEachWayRound(string code, bool caught) => Bypass.IsMatch(code).Should().Be(caught);
