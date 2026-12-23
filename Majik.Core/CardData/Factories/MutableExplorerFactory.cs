@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB triggered ability (CR 603.1 / 603.6a)</b>: "When this
 ///   creature enters, create a tapped Mutavault token." Unconditional
 ///   self-ETB via <see cref="Triggers.OnEnterBattlefieldSelf"/>. Resolution
-///   calls <see cref="MutavaultFactory.CreateAsToken"/> with
+///   calls <c>MutavaultFactory.CreateAsToken</c> with
 ///   <c>tapped: true</c>, threading the same continuous-effects service
 ///   and zone service the parent was given so the token's animate ability
 ///   wires identically to a printed Mutavault. Controller closure
@@ -52,7 +52,7 @@ namespace Majik.Core.CardData.Factories;
 /// a token-creation rider, structurally closest to the "create a
 /// Treasure token" ETB family (Goldspan Dragon, Smothering Tithe) — the
 /// difference is the token is a Land, so the token construction routes
-/// through <see cref="MutavaultFactory.CreateAsToken"/> instead of
+/// through <c>MutavaultFactory.CreateAsToken</c> instead of
 /// <see cref="Majik.Core.Tokens.TokenFactory.CreateOnBattlefield"/>.
 /// </summary>
 [CardName("Mutable Explorer")]
@@ -113,10 +113,7 @@ public static class MutableExplorerFactory
         // ETB triggered ability (CR 603.1 / 603.6a).
         //   "When this creature enters, create a tapped Mutavault token."
         // Unconditional self-ETB — no intervening-if (CR 603.4 does not
-        // apply). The token construction routes through
-        // MutavaultFactory.CreateAsToken with tapped: true so the token
-        // enters the battlefield tapped and wires its own animate ability
-        // against the supplied ContinuousEffectsService.
+        // apply). The token is built from Mutavault's definition.
         // ----------------------------------------------------------------
         var etbCondition = Triggers.OnEnterBattlefieldSelf(card);
 
@@ -125,11 +122,10 @@ public static class MutableExplorerFactory
             rc =>
             {
                 var controller = rc.You(abilitySource);
-                MutavaultFactory.CreateAsToken(
-                    controller: controller,
-                    effects: ResolvingGame.Effects(rc, effects),
-                    zones: ResolvingGame.Zones(rc, zones),
-                    tapped: true);
+                var token = Defined.Generated.Mutavault.Create(controller);
+                token.MarkAsToken();
+                // CR 111.1-2, 110.5b: a new object, put onto the battlefield tapped by the zone service (#3933).
+                ZoneService.PutNewObjectOntoBattlefield(token, controller, ResolvingGame.Zones(rc, zones), entersTapped: true);
             });
 
         var etbTrigger = new TriggeredAbility(

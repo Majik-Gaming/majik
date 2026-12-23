@@ -29,7 +29,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="CardDefinitionFactory.Build"/>; the activated pump and the
 ///   Persist keyword are layered on here because the JSON
 ///   <c>AbilityDefinition</c> schema expresses neither yet (same posture as
-///   <see cref="GhituEncampmentFactory"/> / <see cref="KitchenFinksFactory"/>).
+///   <c>GhituEncampmentFactory</c> / <see cref="KitchenFinksFactory"/>).
 ///
 /// - <b>{W/B}{W/B}{W/B}: This creature gets +3/+3 until end of turn</b> —
 ///   CR 602 ordinary activated ability (uses the stack). The cost is a single
@@ -40,7 +40,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="ContinuousEffectsService.ExpireEndOfTurn"/> (CR 514.2 cleanup
 ///   step) lifts the pump. When no <see cref="ContinuousEffectsService"/> is
 ///   wired the ability still resolves cleanly — the +3/+3 simply isn't tracked
-///   (same shape-only posture as <see cref="BlinkmothNexusFactory"/>'s pump).
+///   (same shape-only posture as <c>BlinkmothNexusFactory</c>'s pump).
 ///
 /// - <b>Persist (CR 702.79)</b> — wired via the shared
 ///   <see cref="PersistFactory.Build(Creature)"/> primitive (the keyword marker

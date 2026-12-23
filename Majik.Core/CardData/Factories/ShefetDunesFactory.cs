@@ -35,7 +35,7 @@ namespace Majik.Core.CardData.Factories;
 ///   you can't afford), and <c>additionalCostPayer</c> pays 1 life
 ///   (CR 118.4).
 /// - The anthem is the non-targeted +1/+1-until-EOT one-shot pump
-///   (<see cref="RestlessPrairieFactory"/>): on resolution it snapshots the
+///   (<c>RestlessPrairieFactory</c>): on resolution it snapshots the
 ///   controller's battlefield creatures (CR 608.2) and registers a +1/+1
 ///   <see cref="Majik.Core.Effects.PtEffects.PumpUntilEndOfTurn"/> (Layer 7c, CR 613.7c, expires in
 ///   the cleanup step — CR 514.2) on each.

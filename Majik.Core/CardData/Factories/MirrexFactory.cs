@@ -26,7 +26,7 @@ namespace Majik.Core.CardData.Factories;
 ///
 /// Composition mirrors the suggested analogues:
 /// <list type="bullet">
-/// <item><see cref="RestlessPrairieFactory"/> — the base shape (plain nonbasic
+/// <item><c>RestlessPrairieFactory</c> — the base shape (plain nonbasic
 ///   Land, the Sphere subtype, and the <b>{T}: Add {C}</b> mana ability) is
 ///   materialised from the embedded JSON definition (<c>mirrex.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +

@@ -56,7 +56,7 @@ namespace Majik.Core.CardData.Factories;
 ///     - Layer 7b (<see cref="CaveOfTheFrostDragonBecomesPTEffect"/>) —
 ///       set-base P/T 3/4 (CR 613.7b). Same "Land runtime instance" shim
 ///       posture as <see cref="HiveOfTheEyeTyrantBecomesPTEffect"/> /
-///       <see cref="MutavaultBecomesPTEffect"/>.
+///       <c>MutavaultBecomesPTEffect</c>.
 ///   Both effects carry <see cref="ContinuousEffect.ExpiresAtEndOfTurn"/>
 ///   = true so the cleanup-step expiry (CR 514.2) lifts the animation.
 ///
@@ -233,7 +233,7 @@ public sealed class CaveOfTheFrostDragonAnimateEffect : ContinuousEffect
 /// set-base P/T effect recording the 3/4 the manland turns into. Same
 /// "Land runtime instance" shim posture as
 /// <see cref="HiveOfTheEyeTyrantBecomesPTEffect"/> and
-/// <see cref="MutavaultBecomesPTEffect"/>:
+/// <c>MutavaultBecomesPTEffect</c>:
 /// <see cref="ContinuousEffectsService.Compute(Permanent)"/> seeds a plain
 /// <see cref="PermanentCharacteristics"/> with no P/T fields, so the effect
 /// is registered for layer-system correctness and exposes

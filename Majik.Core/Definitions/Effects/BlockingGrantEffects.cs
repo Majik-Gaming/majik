@@ -80,7 +80,8 @@ public abstract partial record EffectDef
     /// preserves all existing card types, supertypes and noncreature subtypes. ReplaceCreatureSubtypes is
     /// for "[creature types] artifact creature" only: any other wording keeps the creature types too.</summary>
     public sealed record AnimateSelf(int Power, int Toughness, Seq<CardSubtype> Subtypes, Seq<ManaColor> Colors,
-        Seq<string> Keywords, Seq<CardType> AddedTypes, bool ReplaceCreatureSubtypes, CardType? RetainedType = null) : EffectDef
+        Seq<string> Keywords, Seq<CardType> AddedTypes, bool ReplaceCreatureSubtypes, CardType? RetainedType = null,
+        bool DurationLast = false, bool AllCreatureTypes = false) : EffectDef
     {
         internal override ValueTask Resolve(EffectContext context)
         {
@@ -89,8 +90,10 @@ public abstract partial record EffectDef
                 return ValueTask.CompletedTask;
 
             using var change = Fx.ChangeTogether(effects);
-            effects.Register(TypeEffects.Animation(source, Subtypes, Keywords,
-                extraTypes: AddedTypes, replaceCreatureSubtypes: ReplaceCreatureSubtypes));
+            effects.Register(AllCreatureTypes
+                ? TypeEffects.AnimationOfEveryCreatureType(source, Keywords)
+                : TypeEffects.Animation(source, Subtypes, Keywords,
+                    extraTypes: AddedTypes, replaceCreatureSubtypes: ReplaceCreatureSubtypes));
             if (Colors.Count != 0)
                 effects.Register(ColorEffects.BecomesColors(source, Colors));
             effects.Register(PtEffects.AnimatedBasePt(source, Power, Toughness));

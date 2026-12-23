@@ -484,7 +484,7 @@ public sealed class TreasureManaInAGameTests
         using var game = new TestGame();
         game.Enter(game.Bob, card);
         var land = (Permanent)game.Place(game.Alice, "Mutavault");
-        game.Services.Effects.Register(new Majik.Core.CardData.Factories.MutavaultAnimateEffect(land));
+        game.Services.Effects.Register(Majik.Core.Effects.TypeEffects.Animation(land, Majik.Core.Effects.CreatureTypes.AllSubtypes));
         Majik.Core.Payments.ManaPaymentState.HasTypeEffects(game.Alice).Should().BeTrue();
         Majik.Core.Payments.ManaPaymentState.TreasuresCanChange(game.Alice).Should().BeFalse();
 

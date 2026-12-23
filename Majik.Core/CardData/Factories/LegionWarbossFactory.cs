@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (<c>legion-warboss.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> (same posture as
-///   <see cref="FirebrandArcherFactory"/> / <see cref="RestlessBivouacFactory"/>).
+///   <see cref="FirebrandArcherFactory"/> / <c>RestlessBivouacFactory</c>).
 /// - <b>Mentor (CR 702.134)</b> — "Whenever this creature attacks, put a
 ///   +1/+1 counter on target attacking creature with lesser power." Wired as
 ///   a <see cref="TriggeredAbility"/> over
@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   (CR 608.2b — must still be an attacking creature on the battlefield whose
 ///   power is strictly less than Warboss's current power) before one
 ///   <see cref="CounterType.PlusOnePlusOne"/> counter is placed (mirrors
-///   <see cref="RestlessBivouacFactory"/>'s targeted-counter attack trigger).
+///   <c>RestlessBivouacFactory</c>'s targeted-counter attack trigger).
 ///   The token Warboss just made at beginning of combat IS an attacking
 ///   creature with lesser power (1 &lt; 2), so it is a legal Mentor target —
 ///   the canonical line ("the token enters before attackers are declared, so
