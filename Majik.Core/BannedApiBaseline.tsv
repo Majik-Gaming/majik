@@ -1585,8 +1585,6 @@ ICard.HasSubtype(CardSubtype)	CardData/Factories/LathlissDragonQueenFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/LathlissDragonQueenFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/LathlissDragonQueenFactory.cs	1
 non-static card lambda	CardData/Factories/LathlissDragonQueenFactory.cs	3
-CardDef.Sorcery(string, string)	CardData/Factories/LavaAxeFactory.cs	1
-non-static card lambda	CardData/Factories/LavaAxeFactory.cs	2
 class test: Creature	CardData/Factories/LavaCoilFactory.cs	1
 non-static card lambda	CardData/Factories/LavaCoilFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/LavaDartFactory.cs	1
@@ -2347,7 +2345,6 @@ ICard.HasType(CardType)	CardData/Factories/RiveteersOverlookFactory.cs	1
 non-static card lambda	CardData/Factories/RiveteersOverlookFactory.cs	4
 ICard.HasType(CardType)	CardData/Factories/RoadsideReliquaryFactory.cs	2
 non-static card lambda	CardData/Factories/RoadsideReliquaryFactory.cs	1
-non-static card lambda	CardData/Factories/RoastFactory.cs	2
 non-static card lambda	CardData/Factories/RobberOfTheRichFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/RockfallValeFactory.cs	1
 non-static card lambda	CardData/Factories/RockfallValeFactory.cs	1
@@ -2814,7 +2811,6 @@ non-static card lambda	CardData/Factories/SungoldSentinelFactory.cs	2
 non-static card lambda	CardData/Factories/SunkenCitadelFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/SunkenHollowFactory.cs	1
 non-static card lambda	CardData/Factories/SunkenHollowFactory.cs	2
-non-static card lambda	CardData/Factories/SunlanceFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/SunpearlKirinFactory.cs	2
 non-static card lambda	CardData/Factories/SunpearlKirinFactory.cs	1
 non-static card lambda	CardData/Factories/SunscorchedDesertFactory.cs	1

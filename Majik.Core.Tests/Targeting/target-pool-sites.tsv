@@ -123,7 +123,6 @@ custom	CardData/Factories/RepealFactory.cs	1
 custom	CardData/Factories/RepelCalamityFactory.cs	1
 custom	CardData/Factories/ReprisalFactory.cs	1
 custom	CardData/Factories/RipApartFactory.cs	2
-custom	CardData/Factories/RoastFactory.cs	1
 custom	CardData/Factories/ScorchingDragonfireFactory.cs	1
 custom	CardData/Factories/SealOfCleansingFactory.cs	1
 custom	CardData/Factories/SejiriShelterFactory.cs	1
@@ -144,7 +143,6 @@ custom	CardData/Factories/SternScoldingFactory.cs	1
 custom	CardData/Factories/StockpilingCelebrantFactory.cs	1
 custom	CardData/Factories/StrokeOfMidnightFactory.cs	1
 custom	CardData/Factories/SunderingEruptionFactory.cs	1
-custom	CardData/Factories/SunlanceFactory.cs	1
 custom	CardData/Factories/SunpearlKirinFactory.cs	1
 custom	CardData/Factories/SurgicalExtractionFactory.cs	1
 custom	CardData/Factories/TakeOutTheTrashFactory.cs	1

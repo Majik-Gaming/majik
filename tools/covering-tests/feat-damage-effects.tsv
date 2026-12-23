@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/TargetedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.SpellDamageRecipientsInAGameTests	-	Damage spells with wider recipients and X, adversarial cases in real games
+Majik.Core/CardText/Families/TargetedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.SpellDamageEveryLineInAGameTests	-	Every printed line of each card the family newly makes playable
+Majik.Core/CardText/Families/FixedDamagePhrase.cs	Majik.Core.Api.Tests	class	Families.SpellDamageRecipientsInAGameTests	-	The X amount word

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Flame Jet	hash	bc656bc7224dec08	
+Flame Jet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Flame Jet	1	family:targeted-damage(spell;3;player-or-planeswalker)	Flame Jet deals 3 damage to target player or planeswalker.
+Flame Jet	2	family:cycling({2})	Cycling {2}

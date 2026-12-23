@@ -46,8 +46,13 @@ public sealed class TargetedDamageLinesInAGameTests
     private static readonly PaidGraveyardReturnTriggerFamily GraveyardReturn = new();
 
     private static CyclingDef? SiblingCycling(CardEntity card, PrintedLine spellLine) =>
-        SiblingOfDefinedCard(card, spellLine) is { } other && ZoneFamily.Read(card, other.RecordText) is { } read
-            && ZoneFamily.Define(read) is { } abilities && abilities is [CyclingDef cycling] ? cycling : null;
+        SiblingOfDefinedCard(card, spellLine) is { } other
+            && (CyclingOf(ZoneFamily, card, other) ?? CyclingOf(PlainCyclingFamily, card, other)) is { } cycling ? cycling : null;
+
+    private static CyclingDef? CyclingOf(WholeLineFamily family, CardEntity card, PrintedLine line) =>
+        family.Read(card, line.RecordText) is { } read && family.Define(read) is [CyclingDef cycling] ? cycling : null;
+
+    private static readonly CyclingFamily PlainCyclingFamily = new();
 
     private static PrintedLine? SiblingOfDefinedCard(CardEntity card, PrintedLine spellLine) =>
         NamedCardFactory.DeclaredDefinitionOf(card.Name) is not null
@@ -65,7 +70,7 @@ public sealed class TargetedDamageLinesInAGameTests
             {
                 if (Family.Read(card, line.RecordText) is not { } reading
                     || Family.DefineSpell(reading)?.Effect is not EffectDef.DealDamage { Amount: QuantityDef.Fixed damage }
-                    || SiblingCycling(card, line)?.Price is not CostDef.Mana price) continue;
+                    || SiblingCycling(card, line) is not { Quality.Count: > 0, Price: CostDef.Mana price }) continue;
                 data.Add(card.Name, damage.Value, card.ManaCost!, LineText.IsA(card, "Instant"), price.Cost);
             }
         }
@@ -91,10 +96,50 @@ public sealed class TargetedDamageLinesInAGameTests
         { "Spit Flame", 4, "{2}{R}", true },
     };
 
+    /// <summary>Every other recipient, and an announced X.</summary>
+    public static TheoryData<string> OtherRecipients() =>
+    [
+        "Blaze", "Burning Fields", "Heat Ray", "Lava Axe", "Lava Spike", "Leaf Arrow", "Pierce the Sky", "Roast", "Sear",
+        "Searing Flesh", "Shredding Winds", "Strafe", "Strangle", "Sunlance", "Thundering Rebuke", "Volcanic Geyser",
+    ];
+
+    /// <summary>A damage spell with plain cycling beside it (CR 702.29a).</summary>
+    public static TheoryData<string> WithCycling() => ["Flame Jet", "Inferno Jet"];
+
+    [Theory]
+    [MemberData(nameof(OtherRecipients))]
+    [MemberData(nameof(WithCycling))]
+    public async Task TheSpellDamagesWhatItsWordsName(string name)
+    {
+        await RecipientDamageSpellGame.Plays(name, Variant.Plain);
+        await RecipientDamageSpellGame.Plays(name, Variant.ThreeSeats);
+    }
+
+    [Theory]
+    [MemberData(nameof(WithCycling))]
+    public async Task TheCardCyclesForACard(string name)
+    {
+        using var game = new TestGame(alice: new(Deck: [name, "Forest"]), carol: new());
+        var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == name);
+        game.Place(game.Alice, card, ZoneType.Hand);
+        var cycling = card.Abilities.OfType<ActivatedAbility>().Single(a => a.Definition is CyclingDef);
+        game.AddMana(game.Alice, SpellLines.Mana(((CostDef.Mana)((CyclingDef)cycling.Definition!).Price).Cost));
+        var hits = game.Record<DamageDealtEvent>();
+
+        (await game.ActivateAsync(game.Alice, cycling)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Alice.Zones.Hand.GetCards().Should().ContainSingle().Which.Name.Should().Be("Forest");
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        hits.Should().BeEmpty();
+    }
+
     [Fact]
     public void TheClaimedCardsAreExactlyThoseWithGames() =>
         Family.PlayedCards().Should().BeEquivalentTo(WithoutCycling().Select(row => (string)row[0])
             .Concat(WithTypecycling().Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)OtherRecipients()).Select(row => (string)row[0]))
+            .Concat(((IEnumerable<object[]>)WithCycling()).Select(row => (string)row[0]))
             .Concat(CombatInstants().Select(row => (string)row[0])));
 
     public static TheoryData<string, int, string> CombatInstants() => new()
