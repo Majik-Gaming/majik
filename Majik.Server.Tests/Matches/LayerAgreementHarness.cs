@@ -151,7 +151,7 @@ public sealed class LayerAgreementHarness : IDisposable
                 .Distinct(StringComparer.OrdinalIgnoreCase))
             {
                 if (repo.GetByName(card) != null) continue;
-                repo.Add(card, "");
+                repo.Add(card, "Card");
             }
         }
         return repo;

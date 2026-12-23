@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -12,6 +13,8 @@ using Majik.Core.Random;
 using Majik.Core.Simulation;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -79,6 +82,61 @@ public sealed class SpellDamageRecipientsInAGameTests
         game.Script(game.Alice).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.Should().NotContain(walker,
             "a red spell cannot target a creature with protection from red (CR 702.16b)");
         game.Bob.LifeTotal.Should().Be(18);
+    }
+
+    /// <summary>A creature that no longer fits the printed restriction as the spell resolves is an illegal target, and the
+    /// spell does not resolve (CR 608.2b).</summary>
+    [Theory]
+    [InlineData("Roast", "{1}{R}")]
+    [InlineData("Strafe", "{R}")]
+    [InlineData("Sunlance", "{W}")]
+    public async Task ACreatureThatStopsFittingTheRestriction_TakesNoDamage(string name, string mana)
+    {
+        using var game = new TestGame(carol: new());
+        var creature = (Permanent)game.Place(game.Carol, "Grizzly Bears");
+        var card = game.Place(game.Alice, name, ZoneType.Hand);
+        game.AddMana(game.Alice, mana);
+        var hits = game.Record<DamageDealtEvent>();
+        (await game.CastAsync(game.Alice, card, creature)).Should().BeTrue();
+
+        if (name == "Roast") creature.AddAbility(new KeywordAbility("Flying", creature, game.Carol));
+        else game.Services.Effects.Register(ColorEffects.SetColors(creature, Selector.Source,
+            [name == "Strafe" ? ManaColor.Red : ManaColor.White]));
+        await game.ResolveAsync();
+
+        hits.Should().BeEmpty();
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    public async Task ACopyWithANewTarget_KeepsX()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        await CastBlaze(game, 4, game.Bob);
+        var reverberate = game.Place(game.Bob, "Reverberate", ZoneType.Hand);
+        game.AddMana(game.Bob, "{R}{R}");
+
+        (await game.CastAsync(game.Bob, reverberate, game.Services.Stack.GetAll().Single(), game.Carol)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Players.Select(p => p.LifeTotal).Should().Equal([20, 16, 16, 20], "a copy has the X of its original (CR 707.10)");
+    }
+
+    [Fact]
+    public async Task DamageThatCannotBePrevented_IsDealtThroughAShield()
+    {
+        using var game = new TestGame();
+        var skullcrack = game.Place(game.Alice, "Skullcrack", ZoneType.Hand);
+        game.AddMana(game.Alice, "{1}{R}");
+        (await game.CastAsync(game.Alice, skullcrack, game.Alice)).Should().BeTrue();
+        await game.ResolveAsync();
+        game.Services.Replacements.Register(new PreventNextNDamageToAnyTargetShield(2));
+        var (_, hits) = await CastBlaze(game, 5, game.Bob);
+
+        await game.ResolveAsync();
+
+        hits.Should().ContainSingle().Which.Amount.Should().Be(5, "CR 615.12");
     }
 
     [Theory]
