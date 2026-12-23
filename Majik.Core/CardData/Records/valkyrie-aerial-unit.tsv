@@ -1,0 +1,6 @@
+card	line	proved by	text
+Valkyrie Aerial Unit	hash	81af52e46b38422f	
+Valkyrie Aerial Unit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{U}{U} Artifact Creature — Construct 5/4
+Valkyrie Aerial Unit	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Valkyrie Aerial Unit	2	family:combat-keyword(flying)	Flying
+Valkyrie Aerial Unit	3	family:surveil(you;2;this enters)	When this creature enters, surveil 2.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Memory Guardian	hash	5e955acb7613abfe	
+Memory Guardian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Artifact Creature — Robot Artificer 3/4
+Memory Guardian	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Memory Guardian	2	family:combat-keyword(flying)	Flying

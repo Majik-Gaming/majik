@@ -2810,7 +2810,6 @@ non-static card lambda	CardData/Factories/ThornOfAmethystFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/ThoughtKnotSeerFactory.cs	1
 non-static card lambda	CardData/Factories/ThoughtKnotSeerFactory.cs	4
 non-static card lambda	CardData/Factories/ThoughtScourFactory.cs	2
-non-static card lambda	CardData/Factories/ThoughtcastFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/ThoughtseizeFactory.cs	1
 non-static card lambda	CardData/Factories/ThoughtseizeFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/ThrabenCharmFactory.cs	1
