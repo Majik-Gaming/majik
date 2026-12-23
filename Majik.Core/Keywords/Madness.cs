@@ -26,7 +26,7 @@ internal static class Madness
     {
         if (player.Game?.Services.Triggers is not { } triggers) return;
         var program = new TriggerProgram.MadnessProgram(
-            $"Madness: cast {card.Name} for {cost} or put it into your graveyard", cost);
+            $"Madness: cast {card.Name} for {cost.ToBraceString()} or put it into your graveyard", cost);
         var operands = new DelayedObjectOperands(card, About.Objects(card), (card.Ref, card.MdfcState?.TransformCount),
             ExpiresAtCleanup: false);
         triggers.EnqueuePending(program.Build(operands, player, identity: null));

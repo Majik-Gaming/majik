@@ -241,12 +241,14 @@ internal static class CastOptions
         }
     }
 
-    /// <summary>CR 712.11a — the one way to cast <paramref name="card"/> transformed: its back
-    /// face, if it is a transforming double-faced card.</summary>
+    /// <summary>CR 118.9 — the one way an effect that names its own price casts
+    /// <paramref name="card"/> (madness, CR 702.35a).</summary>
     internal static CastOption ForPrice(ICard card, IAlternativeCost price) =>
         new("cast-for-price", card, card.Zone, AlternativeKind, price.AlternativeManaCost,
             $"Cast {card.Name} for {price.Description}", price, Additional: null);
 
+    /// <summary>CR 712.11a — the one way to cast <paramref name="card"/> transformed: its back
+    /// face, if it is a transforming double-faced card.</summary>
     internal static IEnumerable<CastOption> Transformed(ICard card)
     {
         if (card is not Card { PrintedDefinition: { Layout: Definitions.Layout.Transform, Faces.Count: 2 } print }) yield break;

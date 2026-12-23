@@ -76,15 +76,15 @@ public partial class Card : ICard
     /// is matched before its source moves and counted after (CR 603.10a).</summary>
     internal ObjectState TurnLedger => CurrentObject;
 
-    /// <summary>CR 508.1k — this object was declared as an attacker on turn
-    /// <paramref name="turn"/>. One put onto the battlefield attacking never
-    /// attacked (CR 508.4), and a new object has not (CR 400.7).</summary>
     /// <summary>CR 400.7k — the object this one was when its madness ability put
     /// it here, or null.</summary>
     internal ObjectRef? ReachedByMadnessFrom => _object?.ReachedByMadnessFrom;
 
     internal void NoteReachedByMadness(ObjectRef exiled) => CurrentObject.ReachedByMadnessFrom = exiled;
 
+    /// <summary>CR 508.1k — this object was declared as an attacker on turn
+    /// <paramref name="turn"/>. One put onto the battlefield attacking never
+    /// attacked (CR 508.4), and a new object has not (CR 400.7).</summary>
     internal bool AttackedOnTurn(int turn) => _object?.AttackedOnTurn == turn;
 
     internal void NoteAttackedOnTurn(int turn) => CurrentObject.AttackedOnTurn = turn;

@@ -72,7 +72,7 @@ public sealed class MadnessInAGameTests
         // CR 514.3a — the trigger is on the stack and each player gets priority with it, then another cleanup.
         Assert.Equal(seats, windows.Count(w => w.Step == StepStateType.Cleanup && w.Stack == 1));
         Assert.True(cleanups >= 2);
-        Assert.Single(CastOffers(table));
+        Assert.Equal("Cast Blazing Rootwalla for Madness {0}", Assert.Single(CastOffers(table)).ModeOptions![0].Text);
         Assert.Equal(ZoneType.Graveyard, atTheNextTurn);
     }
 
