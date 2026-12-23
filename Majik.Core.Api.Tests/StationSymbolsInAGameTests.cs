@@ -253,6 +253,136 @@ public sealed class StationSymbolsInAGameTests
         Size(ship).Should().Be((3, 3));
     }
 
+    /// <summary>The layer engine's view reads the same board as the game does, whichever came first: the creature
+    /// symbol's abilities started in layer 4 (CR 613.6).</summary>
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void Rule613_6_TheLayerViewAgreesWithTheGame(bool lostEarlier)
+    {
+        using var game = new TestGame();
+        if (lostEarlier) SilenceCreatures(game, Silencer(game));
+        var ship = Put(game, Definition((2, null, [Anthem]), (5, new StationCreature(4, 4), [Anthem, new AbilityDef.Keyword("Flying")])));
+        var bears = Bears(game);
+
+        foreach (var counters in new[] { 0, 2, 5, 4, 5 })
+        {
+            Charge(ship, counters);
+            LayerShadow.Compare(game.Game).Should().BeEmpty($"{counters} counters");
+        }
+        Read(game, ship).Should().Be((true, (int?)4, (int?)4, true));
+        Size(bears).Should().Be(lostEarlier ? (3, 3) : (4, 4));
+
+        SilenceCreatures(game, Silencer(game));
+        LayerShadow.Compare(game.Game).Should().BeEmpty();
+        Read(game, ship).Should().Be((true, (int?)4, (int?)4, false));
+        Size(bears).Should().Be((2, 2));
+    }
+
+    [Fact]
+    public void Rule613_8_AnEffectOnNoncreatureArtifactsLeavesTheCreatureAlone()
+    {
+        using var game = new TestGame();
+        var ship = Put(game, Standard());
+        Put(game, CardDefinition.Enchantment("Animator Fixture", "{2}").WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(
+            Selector.Permanents(ObjectFilter.Is(CardType.Artifact) & !ObjectFilter.Is(CardType.Creature)),
+            new LayerPart.Type(TypeChange.Add(types: [CardType.Creature])), new LayerPart.PtSet(PtFormula.Of(3, 3))))).Build());
+
+        Charge(ship, 4);
+        Read(game, ship).Should().Be((true, (int?)3, (int?)3, false));
+        Charge(ship, 5);
+        Read(game, ship).Should().Be((true, (int?)4, (int?)4, true), "it was a creature before that effect looked (CR 613.8)");
+    }
+
+    // ── Combat, entering and leaving ──
+
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(2, true)]
+    [InlineData(4, false)]
+    [InlineData(4, true)]
+    public async Task Rule506_4_AnAttackingShipThatLosesItsCountersLeavesCombat(int seats, bool removed)
+    {
+        var bob = new Seat(Battlefield: ["Vampire Hexmage"]);
+        var table = seats == 2 ? LiveTable.Create(new Seat(), bob) : LiveTable.Create(new Seat(), bob, new Seat(), new Seat());
+        using var live = table.Facade;
+        var ship = (Permanent)DefinitionBuild.Build(Standard(), table.Alice);
+        table.PlaceBuilt(table.Alice, ship);
+        ship.Counters.Add(CounterType.Charge, 5);
+        table.Attack.Add(ship.InstanceId);
+        var hexmage = table.In(table.Bob, ZoneType.Battlefield, "Vampire Hexmage");
+        var (attacked, activated, attacking) = (false, false, false);
+
+        await table.RunAsync(_ => null, prompt =>
+        {
+            if (live.CurrentPhase != StepStateType.DeclareAttackers || live.Game.Combat is not { } combat) return null;
+            attacking = combat.IsAttacking(ship);
+            attacked |= attacking;
+            if (!removed || activated) return null;
+            activated = true;
+            table.TargetOrder.Enqueue(ship.InstanceId);
+            return new ActivateAbilityCommand(hexmage.InstanceId,
+                prompt.LegalActions!.ActivatableAbilities.First(a => a.PermanentInstanceId == hexmage.InstanceId).AbilityId);
+        });
+
+        table.Problems.Should().BeEmpty();
+        attacked.Should().BeTrue();
+        attacking.Should().Be(!removed);
+        live.Seats.Sum(player => player.LifeTotal).Should().Be(20 * seats - (removed ? 0 : 4));
+    }
+
+    [Fact]
+    public async Task Rule302_6_AShipThatCameThisTurnCannotAttackAsACreature()
+    {
+        var table = LiveTable.Create(new Seat(), new Seat());
+        using var live = table.Facade;
+        var ship = (Permanent)DefinitionBuild.Build(Standard(), table.Alice);
+        table.PlaceBuilt(table.Alice, ship);
+        ship.Counters.Add(CounterType.Charge, 5);
+        table.Attack.Add(ship.InstanceId);
+
+        await table.RunAsync(_ =>
+        {
+            if (live.CurrentPhase == StepStateType.PreCombatMain) ship.HasSummoningSickness = true;
+            return null;
+        });
+
+        table.Problems.Should().BeEmpty();
+        ship.IsEffectivelyCreature().Should().BeTrue();
+        table.Bob.LifeTotal.Should().Be(20);
+    }
+
+    [Theory]
+    [InlineData(3, true, 22)]
+    [InlineData(3, false, 22)]
+    [InlineData(2, true, 20)]
+    public async Task Rule603_10a_ALeavesTriggerUnderASymbolLooksBack(int counters, bool creature, int life)
+    {
+        using var game = new TestGame();
+        var ship = Put(game, Definition((3, creature ? new StationCreature(4, 4) : null,
+            [new TriggeredAbilityDef(new TriggerDef.LeavesSelf(), new EffectDef.GainLife(new QuantityDef.Fixed(2)))])));
+        Charge(ship, counters);
+
+        game.Leave(ship, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(life);
+    }
+
+    [Fact]
+    public async Task Rule603_6a_AShipThatEntersWithItsCountersEntersAsACreature()
+    {
+        using var game = new TestGame();
+        game.Place(game.Alice, "Soul Warden");
+        var ship = DefinitionBuild.Build(Standard(), game.Alice);
+        game.Services.Replacements.Register(new EntersWithCountersReplacement(ship, CounterType.Charge, 5));
+
+        game.Enter(game.Alice, ship);
+        await game.ResolveAsync();
+
+        game.Alice.LifeTotal.Should().Be(21);
+    }
+
     // ── Plan tests 24 to 30: copies and other zones ──
 
     [Fact]
