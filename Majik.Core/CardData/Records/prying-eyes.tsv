@@ -1,0 +1,4 @@
+card	line	proved by	text
+Prying Eyes	hash	ed66be876dd0c1a4	
+Prying Eyes	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Prying Eyes	1	family:spell-instruction(draw-discard;draw four cards%2C then discard two cards)	Draw four cards, then discard two cards.

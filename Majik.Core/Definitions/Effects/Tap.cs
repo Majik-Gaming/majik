@@ -10,6 +10,8 @@ public abstract partial record EffectDef
     internal sealed record Tap(Affected Who) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Removal;
+
+        public override CastMoment? DescribeCastMoment() => new(CastNeed.OpposingUntapped, Who);
         internal override IEnumerable<LinkDef> Links => Who.Links;
 
         internal override string? SelfWords => Who.SelfWords;

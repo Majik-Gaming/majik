@@ -1,0 +1,127 @@
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The cells of the rows of <see cref="InstructionSpellFamily"/> that play on a board (<see cref="BoardSpellGame"/>),
+/// each a real game.</summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+public sealed class InstructionRowProofTests(ITestOutputHelper output)
+{
+    private const string F = "line." + InstructionSpellFamily.FamilyName;
+    private const string GainLife = "gain-life";
+    private const string DrawDiscard = "draw-discard";
+    private const string ReturnToHand = "return-to-hand";
+    private const string Tap = "tap";
+    private const string Regenerate = "regenerate";
+    private const string Fog = "prevent-combat-damage";
+    private const string TargetDraws = "target-draws";
+
+    private static BoardSpellGame Game(string row) => (BoardSpellGame)SpellRowGame.For(row);
+
+    private static Task Baseline(string row) => ProofRunner.For(new InstructionSpellProof()).Baseline(
+        new LineReading(InstructionSpellFamily.FamilyName, $"{row};{Game(row).Words}"));
+
+    private Task Sweep(string row, Variant variant) => new InstructionSpellProof().Sweep(row, variant, (name, variant) => Game(row).PlayCard(name, variant), output);
+
+    private Task Countered(string row) =>
+        new InstructionSpellProof().Sweep(row, Variant.Plain, Game(row).CounteredThenCastAgain, output);
+
+    private Task RestInPeace(string row) => new InstructionSpellProof().Sweep(row, Variant.Plain,
+        (name, variant) => Game(row).Play(name, variant, 2, restInPeace: true), output);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = GainLife)]
+    public Task GainLife_Baseline() => Baseline(GainLife);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = GainLife)]
+    public Task GainLife_ControlChange() => Sweep(GainLife, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = GainLife)]
+    public Task GainLife_ThreeSeats() => Sweep(GainLife, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = GainLife)]
+    public Task GainLife_Copy() => Sweep(GainLife, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = GainLife)]
+    public Task GainLife_Countered() => Countered(GainLife);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = GainLife)]
+    public Task GainLife_RestInPeace() => RestInPeace(GainLife);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = DrawDiscard)]
+    public Task DrawDiscard_Baseline() => Baseline(DrawDiscard);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = DrawDiscard)]
+    public Task DrawDiscard_ControlChange() => Sweep(DrawDiscard, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = DrawDiscard)]
+    public Task DrawDiscard_ThreeSeats() => Sweep(DrawDiscard, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = DrawDiscard)]
+    public Task DrawDiscard_Copy() => Sweep(DrawDiscard, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = DrawDiscard)]
+    public Task DrawDiscard_Countered() => Countered(DrawDiscard);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = DrawDiscard)]
+    public Task DrawDiscard_RestInPeace() => RestInPeace(DrawDiscard);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = ReturnToHand)]
+    public Task ReturnToHand_Baseline() => Baseline(ReturnToHand);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = ReturnToHand)]
+    public Task ReturnToHand_ControlChange() => Sweep(ReturnToHand, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = ReturnToHand)]
+    public Task ReturnToHand_ThreeSeats() => Sweep(ReturnToHand, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = ReturnToHand)]
+    public Task ReturnToHand_Copy() => Sweep(ReturnToHand, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = ReturnToHand)]
+    public Task ReturnToHand_Countered() => Countered(ReturnToHand);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = ReturnToHand)]
+    public Task ReturnToHand_RestInPeace() => RestInPeace(ReturnToHand);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Tap)]
+    public Task Tap_Baseline() => Baseline(Tap);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Tap)]
+    public Task Tap_ControlChange() => Sweep(Tap, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = Tap)]
+    public Task Tap_ThreeSeats() => Sweep(Tap, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = Tap)]
+    public Task Tap_Copy() => Sweep(Tap, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = Tap)]
+    public Task Tap_Countered() => Countered(Tap);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Tap)]
+    public Task Tap_RestInPeace() => RestInPeace(Tap);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Regenerate)]
+    public Task Regenerate_Baseline() => Baseline(Regenerate);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Regenerate)]
+    public Task Regenerate_ControlChange() => Sweep(Regenerate, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = Regenerate)]
+    public Task Regenerate_ThreeSeats() => Sweep(Regenerate, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = Regenerate)]
+    public Task Regenerate_Copy() => Sweep(Regenerate, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = Regenerate)]
+    public Task Regenerate_Countered() => Countered(Regenerate);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Regenerate)]
+    public Task Regenerate_RestInPeace() => RestInPeace(Regenerate);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = Fog)]
+    public Task Fog_Baseline() => Baseline(Fog);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = Fog)]
+    public Task Fog_ControlChange() => Sweep(Fog, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = Fog)]
+    public Task Fog_ThreeSeats() => Sweep(Fog, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = Fog)]
+    public Task Fog_Copy() => Sweep(Fog, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = Fog)]
+    public Task Fog_Countered() => Countered(Fog);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = Fog)]
+    public Task Fog_RestInPeace() => RestInPeace(Fog);
+
+    [Fact, ProvesFamily(F, Scenario.Baseline, Partition = TargetDraws)]
+    public Task TargetDraws_Baseline() => Baseline(TargetDraws);
+    [Fact, ProvesFamily(F, Scenario.ControlChange, Partition = TargetDraws)]
+    public Task TargetDraws_ControlChange() => Sweep(TargetDraws, Variant.ControlChange);
+    [Fact, ProvesFamily(F, Scenario.ThreeSeats, Partition = TargetDraws)]
+    public Task TargetDraws_ThreeSeats() => Sweep(TargetDraws, Variant.ThreeSeats);
+    [Fact, ProvesFamily(F, Scenario.Copy, Partition = TargetDraws)]
+    public Task TargetDraws_Copy() => Sweep(TargetDraws, Variant.Copy);
+    [Fact, ProvesFamily(F, Scenario.LastKnownInformation, Partition = TargetDraws)]
+    public Task TargetDraws_Countered() => Countered(TargetDraws);
+    [Fact, ProvesFamily(F, Scenario.Replacement, Partition = TargetDraws)]
+    public Task TargetDraws_RestInPeace() => RestInPeace(TargetDraws);
+}

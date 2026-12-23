@@ -1,0 +1,5 @@
+card	line	proved by	text
+Repel the Darkness	hash	bc312c41b091a32a	
+Repel the Darkness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Repel the Darkness	1	family:spell-instruction(tap;tap up to two target creatures)	Tap up to two target creatures.
+Repel the Darkness	2	family:draw-cards(1)	Draw a card.

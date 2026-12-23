@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unexpected Assistance	hash	f9d11fc1e5273e74	
+Unexpected Assistance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Instant
+Unexpected Assistance	1	family:convoke(convoke)	Convoke
+Unexpected Assistance	2	family:spell-instruction(draw-discard;draw three cards%2C then discard a card)	Draw three cards, then discard a card.

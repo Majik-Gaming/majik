@@ -255,7 +255,6 @@ Skyhunter Strike Force: line 3
 Sleep: line 1
 Smash to Smithereens: line 1
 Snakeskin Veil: line 1
-Snapback: line 2
 Sneak Attack: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2

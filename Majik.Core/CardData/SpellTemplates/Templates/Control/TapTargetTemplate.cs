@@ -15,11 +15,12 @@ public sealed class TapTargetTemplate : ISpellTemplate
     //   "tap one or two target <noun>s" (Broken Dam, Succumb to the Cold)
     // Optional modifier word before the noun (untapped/attacking/etc).
     //
+    // "without flying" is not bound: the stub's target request cannot say it.
     // v1 stub taps ONE chosen target regardless of "up to N" wording —
     // multi-target lossy. The bound spell still resolves with the
     // load-bearing tap effect.
     private static readonly Regex Pattern = new(
-        @"\btap\s+(?:(?:up\s+to\s+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|x)\s+|one\s+or\s+two\s+)?target\s+(?:[\w-]+\s+)?(?<kind>permanent|creature|artifact|land|enchantment|planeswalker)s?\b",
+        @"\btap\s+(?:(?:up\s+to\s+)?(?:one|two|three|four|five|six|seven|eight|nine|ten|x)\s+|one\s+or\s+two\s+)?target\s+(?:[\w-]+\s+)?(?<kind>permanent|creature|artifact|land|enchantment|planeswalker)s?\b(?!\s+without\s+flying)",
         RegexOptions.IgnoreCase);
 
     public int Priority => 50;

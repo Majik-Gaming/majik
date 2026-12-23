@@ -1,0 +1,4 @@
+card	line	proved by	text
+Opportunity	hash	ab75a2acd5b70321	
+Opportunity	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U}{U} Instant
+Opportunity	1	family:spell-instruction(target-draws;target player draws four cards)	Target player draws four cards.

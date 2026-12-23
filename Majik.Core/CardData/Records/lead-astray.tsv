@@ -1,0 +1,4 @@
+card	line	proved by	text
+Lead Astray	hash	4b6d8986a79ab739	
+Lead Astray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Lead Astray	1	family:spell-instruction(tap;tap up to two target creatures)	Tap up to two target creatures.
