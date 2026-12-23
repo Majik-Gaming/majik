@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Bot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -25,6 +26,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// (CR 903.9a), and when each bot uses such an ability.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[OwnCardRows("whether each source may be activated on the turn it enters (CR 302.6), which WholeCards does not ask")]
 public sealed class GroupRemovalRulesInAGameTests
 {
     private const string Disk = "Nevinyrral's Disk";
