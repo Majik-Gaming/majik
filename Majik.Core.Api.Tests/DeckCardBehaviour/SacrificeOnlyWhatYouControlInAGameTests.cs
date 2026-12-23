@@ -79,6 +79,7 @@ public sealed class SacrificeOnlyWhatYouControlInAGameTests
     [Theory]
     [InlineData("Rupture Spire", 2, false), InlineData("Rupture Spire", 4, true)]
     [InlineData("Transguild Promenade", 4, false), InlineData("Transguild Promenade", 2, true)]
+    [InlineData("Gateway Plaza", 2, false)]
     public async Task SacrificeUnlessYouPay(string name, int seats, bool takenBack)
     {
         using var t = Seats(seats);
@@ -125,5 +126,65 @@ public sealed class SacrificeOnlyWhatYouControlInAGameTests
         await t.BeginStepAsync(StepStateType.End);
         Stayed(t, giant, takenBack);
         sacrificed.Should().HaveCount(takenBack ? 1 : 0);
+    }
+
+    [Theory, InlineData(2, false), InlineData(4, true)]
+    public async Task PhantasmalBear_BecomesATarget(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        var bear = t.Place(t.Alice, "Phantasmal Bear");
+        TakeInResponse(t, () => bear, () => bear, takenBack);
+        var growth = t.Place(t.Alice, "Giant Growth", ZoneType.Hand);
+        t.AddMana(t.Alice, "G");
+        (await t.CastAsync(t.Alice, growth, bear)).Should().BeTrue();
+        await t.ResolveAsync();
+        Stayed(t, bear, takenBack);
+    }
+
+    /// <summary>"Sacrifice it unless it escaped" and "sacrifice this creature" after an opponent took the damage.</summary>
+    [Theory, InlineData(2, false), InlineData(4, true)]
+    public async Task VexingDevil_AnOpponentTakesTheDamage(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        Card devil = null!;
+        TakeInResponse(t, () => devil, () => devil, takenBack);
+        foreach (var opponent in t.Players.Where(p => p != t.Alice)) t.Script(opponent).QueueYesNo(true);
+        devil = (Card)t.Game.CreateCard(t.Alice, "Vexing Devil");
+        t.Enter(t.Alice, devil);
+        await t.ResolveAsync();
+        // Bob controls the Devil, not the ability: a player who takes the damage is one of Alice's opponents.
+        Stayed(t, devil, takenBack);
+    }
+
+    [Theory, InlineData(2, false), InlineData(4, true)]
+    public async Task SolitaryConfinement_AtTheUpkeepWithNoCards(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice, StepStateType.Upkeep);
+        var confinement = t.Place(t.Alice, "Solitary Confinement");
+        TakeInResponse(t, () => confinement, () => confinement, takenBack);
+        await t.BeginStepAsync(StepStateType.Upkeep);
+        Stayed(t, confinement, takenBack);
+    }
+
+    /// <summary>Kiki-Jiki's token: "sacrifice it at the beginning of the next end step".</summary>
+    [Theory, InlineData(2, false), InlineData(2, true), InlineData(4, false)]
+    public async Task KikiJikisToken_IsSacrificedOnlyByWhoMadeIt(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        var kiki = (Permanent)t.Place(t.Alice, "Kiki-Jiki, Mirror Breaker");
+        kiki.ClearSummoningSickness();
+        var bears = t.Place(t.Alice, "Grizzly Bears");
+        (await t.ActivateAsync(t.Alice, kiki.Abilities.OfType<IActivatedAbility>().First(), bears)).Should().BeTrue();
+        await t.ResolveAsync();
+        var token = (Card)t.Alice.Zones.Battlefield.GetCards().Single(c => c.Name == "Grizzly Bears" && c != bears);
+        token.ChangeController(t.Bob);
+        if (takenBack) token.ChangeController(t.Alice);
+        await t.BeginStepAsync(StepStateType.End);
+        if (takenBack) token.Zone.Should().NotBe(ZoneType.Battlefield);
+        else token.Controller.Should().BeSameAs(t.Bob);
+        t.Bob.Zones.Battlefield.GetCards().Contains(token).Should().Be(!takenBack);
     }
 }
