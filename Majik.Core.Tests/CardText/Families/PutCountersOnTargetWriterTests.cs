@@ -210,7 +210,8 @@ public sealed class PutCountersOnTargetWriterTests
         refused.Should().ContainSingle().Which.Should().Contain("line 1 is not read whole by any family");
     }
 
-    // "An opponent controls" is the triggered frame's to prove, wherever the words stand in the target phrase.
+    // "An opponent controls" is the triggered frame's to prove, wherever the words stand in the target phrase. No game of
+    // the frame puts counters on a death, so that pair is nobody's (#352971238): the type alone is not a proof.
     [Theory]
     [InlineData("target creature an opponent controls")]
     [InlineData("target creature an opponent controls with power 3 or less")]
@@ -218,7 +219,7 @@ public sealed class PutCountersOnTargetWriterTests
     [InlineData("up to one target creature an opponent controls")]
     public void AnOpponentsTarget_IsNotTheCountersFamilys_AndTheTriggeredFrameReadsIt(string target)
     {
-        foreach (var trigger in new[] { "When this creature enters", "When this creature dies", "Whenever this creature attacks" })
+        foreach (var trigger in new[] { "When this creature enters", "Whenever this creature attacks" })
         {
             var line = $"{trigger}, put a -1/-1 counter on {target}.";
             var row = Row("Zz Fixture Counter", text: line);
@@ -226,6 +227,9 @@ public sealed class PutCountersOnTargetWriterTests
             new PutCountersOnTargetFamily().Read(row, line).Should().BeNull(line);
             new TriggeredLineFamily().Read(row, line).Should().NotBeNull(line);
         }
+
+        var dies = $"When this creature dies, put a -1/-1 counter on {target}.";
+        new TriggeredLineFamily().Read(Row("Zz Fixture Counter", text: dies), dies).Should().BeNull(dies);
     }
 
     [Fact]

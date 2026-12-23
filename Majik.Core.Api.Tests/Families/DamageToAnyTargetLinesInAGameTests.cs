@@ -1,4 +1,5 @@
 using System.Globalization;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -246,6 +247,9 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         var hit = hits.Should().ContainSingle().Subject;
         (hit.SourceInstanceId, hit.TargetInstanceId, hit.Amount).Should().Be((replayedCard.InstanceId, wall.InstanceId, 2));
     }
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new DamageToAnyTargetLinesInAGameTests().EveryDamageToAnyTargetLine_DealsItsDamageToThePlayerCreatureOrPlaneswalkerTargeted(name),
+        _ => true, containedFaults: true);
 
     [Theory]
     [MemberData(nameof(Cards))]

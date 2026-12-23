@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.Catalog;
@@ -108,6 +109,8 @@ public sealed class ConvokeProof : WholeLineProof<ConvokeKeywordFamily>
 [PlaysFamily("convoke")]
 public sealed class ConvokeProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => CastByName(name, Variant.Plain));
+
     private const string FamilyId = "line.convoke";
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("convoke");
 

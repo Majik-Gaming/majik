@@ -1,4 +1,5 @@
 using System.Globalization;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -60,6 +61,8 @@ public sealed class CyclingLinesInAGameTests
     public static bool Plays(CardEntity card, PrintedLine line) => ZoneKeywordLinesInAGameTests.Plays(card, line);
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new CyclingLinesInAGameTests().EveryCyclingLine_IsPaidFromTheHand_DiscardsTheCard_AndDrawsOne(name));
 
     private static readonly string[] Library = ["Memnite", "Forest", "Island"];
 

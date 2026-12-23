@@ -1,0 +1,16 @@
+Majik.Core/Combat/AttackRestriction.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackTaxLinesInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Combat/AttackRestriction.cs	Majik.Core.Api.Tests	class	AttackTaxInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Combat/AttackRequest.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackTaxLinesInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Combat/AttackRequest.cs	Majik.Core.Api.Tests	class	AttackTaxInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Definitions/Frames/AttackTaxDef.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackTaxLinesInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Definitions/Frames/AttackTaxDef.cs	Majik.Core.Api.Tests	class	AttackTaxInAGameTests	-	Project 352985273: attack tax
+Majik.Core/CardText/Families/AttackTaxFamily.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackTaxLinesInAGameTests	-	Project 352985273: attack tax
+Majik.Core/CardText/Families/AttackTaxFamily.cs	Majik.Core.Api.Tests	class	AttackTaxInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.AttackTaxLinesInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Definitions/FrameBuildContext.cs	Majik.Core.Api.Tests	class	AttackTaxInAGameTests	-	Project 352985273: attack tax
+Majik.Core/Combat/AttackRestriction.cs	Majik.Core.Tests	class	Combat.AttackTaxPaywallTests	-	Project 352985273: attack tax
+Majik.Core/Combat/AttackRestriction.cs	Majik.Core.Api.Tests	class	Families.AttackEachCombatInAGameTests	-	Project 352985273: attack tax changes the cost a requirement sees
+Majik.Core/Combat/AttackRequest.cs	Majik.Core.Tests	class	Combat.AttackTaxPaywallTests	-	Project 352985273: attack tax
+Majik.Core/Combat/AttackRequest.cs	Majik.Core.Api.Tests	class	Families.AttackEachCombatInAGameTests	-	Project 352985273: attack tax changes the cost a requirement sees
+Majik.Core/Definitions/Frames/AttackTaxDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameBuildGuardTests	-	Project 352985273: attack tax: a new definition record
+Majik.Core/CardText/Families/AttackTaxFamily.cs	Majik.Core.Tests	class	CardText.Families.AttackTaxWriterTests	-	Project 352985273: attack tax

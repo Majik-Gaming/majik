@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -17,6 +18,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("partner")]
 public sealed class PartnerLinesInAGameTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PartnerGame.Plays(name, Variant.Plain));
+
     private const string FamilyId = "line.partner";
 
     /// <summary>Cards whose line does not hold yet in these games.</summary>
