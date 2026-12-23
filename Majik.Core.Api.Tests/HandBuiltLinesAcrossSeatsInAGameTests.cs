@@ -69,21 +69,15 @@ public sealed class HandBuiltLinesAcrossSeatsInAGameTests
         t.AddMana(t.Alice, mana + "RR");
         if (name == "Cathartic Reunion") t.Script(t.Alice).QueueChoice(_ => new object[] { a, b });
         else { t.Script(t.Alice).QueueFromHand(a); t.Script(t.Alice).QueueFromHand(b); }
+        // Each card's own madness ability asks as it resolves: cast it.
+        t.Script(t.Alice).QueueMode(0);
+        t.Script(t.Alice).QueueMode(0);
         t.Script(t.Alice).QueueYesNo(true);
         t.Script(t.Alice).QueueYesNo(true);
         t.Script(t.Alice).QueueTargets([t.Bob]);
         t.Script(t.Alice).QueueTargets([t.Carol]);
         (await t.CastAsync(t.Alice, spell)).Should().BeTrue();
         (a.Zone).Should().Be(name == "Cathartic Reunion" ? Exile : ZoneType.Hand);
-        await t.ResolveAsync();
-        foreach (var (card, target) in new[] { (a, t.Bob), (b, t.Carol) })
-        {
-            card.Zone.Should().Be(Exile);
-            card.RuntimeExileCastIsMadness.Should().BeTrue();
-            t.AddMana(t.Alice, "R");
-            t.Script(t.Alice).QueueTargets([target]);
-            (await t.ActAsync(t.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: new Majik.Core.Costs.ExileCastAlternativeCost("Madness", card.RuntimeExileCastCost!)))).Should().BeTrue();
-        }
         await t.ResolveAsync();
         (t.Bob.LifeTotal, t.Carol.LifeTotal).Should().Be((17, 17));
         (a.Zone, b.Zone).Should().Be((Graveyard, Graveyard));

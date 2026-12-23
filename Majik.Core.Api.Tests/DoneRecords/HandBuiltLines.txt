@@ -266,7 +266,6 @@ Smash to Smithereens: line 1
 Snakeskin Veil: line 1
 Snapback: line 2
 Sneak Attack: line 1
-Snuff Out: line 2
 Sojourner's Companion: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
