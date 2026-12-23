@@ -21,7 +21,9 @@ namespace Majik.Core.Players.Agents;
 ///   <item>One that costs only mana or a tap waits until it matters in combat: evasion for a creature that can
 ///   attack, haste for one that arrived this turn, everything else once blocks are declared (CR 509.1h).</item>
 /// </list>
-/// A cost that taps other permanents is judged by <see cref="TapCostPolicy"/>.
+/// A cost that taps other permanents is judged by <see cref="TapCostPolicy"/>, and one that sacrifices a chosen
+/// permanent by <see cref="CreatureSacrificeActivationPolicy"/>: that one does pay for a change that wins, or with
+/// what is leaving anyway.
 /// </summary>
 public static class TurnChangePolicy
 {
@@ -30,7 +32,8 @@ public static class TurnChangePolicy
     /// <summary>Whether this policy judges <paramref name="ability"/>.</summary>
     public static bool Judges(IActivatedAbility ability) =>
         ability is ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent }
-        && !TapCostPolicy.HasCountedTap(ability) && TurnChangeRows.Of(frame.Effect) is not null;
+        && !TapCostPolicy.HasCountedTap(ability) && !ability.Costs.OfType<ISacrificeChoiceCost>().Any()
+        && TurnChangeRows.Of(frame.Effect) is not null;
 
     /// <summary>False when <paramref name="ability"/> is judged here and is not worth activating now.</summary>
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
@@ -42,7 +45,7 @@ public static class TurnChangePolicy
         var source = (Permanent)activation.Source;
         var change = TurnChangeRows.Of(frame.Effect)!;
         var shrinks = change is { Power: <= 0, Toughness: < 0, Keywords.Length: 0 };
-        var givenUp = GivenUp(activation, frame, source, game.Self);
+        var givenUp = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
         if (!shrinks && givenUp > 0) return false;
 
         var effects = game.Self.Game?.Services.Effects;
@@ -81,16 +84,5 @@ public static class TurnChangePolicy
         return CombatDeclarationRules.AttackerReason(creature, game.Self, effects) is null
             // A sorcery-speed activation has no later moment.
             && (frame.Timing.SorcerySpeed || gained.Contains("Vigilance"));
-    }
-
-    /// <summary>What the costs take from <paramref name="self"/> for good, in <see cref="SacrificeTradePolicy.Value"/> points.</summary>
-    private static int GivenUp(ActivatedAbility activation, ActivatedAbilityDef frame, Permanent source, Player self)
-    {
-        var total = frame.Costs.Sum(cost => cost.PointsGivenUp(source));
-        foreach (var cost in activation.Costs.OfType<ISacrificeChoiceCost>())
-            total += SacrificeTradePolicy.LeastValuableFirst(cost.EligiblePermanents(self), source)
-                .Take(cost.SacrificeCount)
-                .Sum(p => CreatureSacrificeActivationPolicy.ReturnsWhenItDies(p) ? 0 : Math.Max(1, SacrificeTradePolicy.GiveUpValue(p)));
-        return total;
     }
 }

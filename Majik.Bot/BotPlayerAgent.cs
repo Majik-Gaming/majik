@@ -29,6 +29,8 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
     /// costs are paid (CR 602.2b, 601.2c), so the bot keeps them out of its
     /// picks while another legal target exists.</summary>
     private IReadOnlyList<Permanent> _sacrificedByActivation = Array.Empty<Permanent>();
+    // What the sacrifice last chosen was judged by, until its target is asked for.
+    private object? _aim;
 
     public BotPlayerAgent(Player self, BotConfig config, Action<bool>? onThinking = null)
     {
@@ -147,8 +149,9 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         {
             var action = _strategy.PickPriorityAction(ctx, _self);
             _sacrificedByActivation = action is PriorityAction.ActivateAbility a
-                ? TargetPoolDefaults.SacrificedByCosts(a.Ability, _self)
+                ? [.. TargetPoolDefaults.SacrificedByCosts(a.Ability, _self), .. CreatureSacrificeActivationPolicy.NoTargetFor(a.Ability, ctx)]
                 : Array.Empty<Permanent>();
+            _aim = CreatureSacrificeActivationPolicy.AimOf(action, ctx);
             return action;
         }, ct);
 
@@ -159,8 +162,14 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
         => WrapAsync(() => _strategy.PickCardsToBottom(hand, countToBottom), ct);
 
     public Task<IReadOnlyList<object>> ChooseTargetsAsync(GameContext ctx, TargetRequest request, CancellationToken ct = default)
-        => WrapAsync(() => _strategy.PickTargets(ctx, _self,
-            TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation)), ct);
+        => WrapAsync(() =>
+        {
+            var asked = TargetPoolDefaults.WithoutSacrificed(request, _sacrificedByActivation);
+            if (!CreatureSacrificeActivationPolicy.TryAim(asked, _aim, out var aimed))
+                return _strategy.PickTargets(ctx, _self, asked);
+            _aim = null;
+            return aimed;
+        }, ct);
 
     public Task<int> ChooseXAsync(GameContext ctx, ICard source, CancellationToken ct = default)
         => WrapAsync(() => ctx.SuggestedActivationX ?? PickXForSource(ctx, source), ct);

@@ -63,6 +63,8 @@ internal static class LegalActionEnumerator
         {
             // #3925 — the bot does not pay its last life (CR 119.4 allows it).
             if (Majik.Core.Players.Agents.BotLifePolicy.Refuses(action, self, ctx.AllPlayers, ctx.ActivePlayer)) continue;
+            // CR 701.21a — nor a sacrifice that buys less than it gives up.
+            if (Majik.Core.Players.Agents.CreatureSacrificeActivationPolicy.Refuses(action, ctx)) continue;
             switch (action)
             {
                 case PriorityAction.PlayLand:
@@ -109,7 +111,7 @@ internal static class LegalActionEnumerator
                     when ProliferateActivationPolicy.OnlyProliferates(proliferating)
                         && !ProliferateActivationPolicy.WorthActivating(proliferating, self, ctx.AllPlayers):
                     continue;
-                // No mill, and no scry or surveil that costs more than it shows.
+                // No mill, and no scry or surveil of an empty library.
                 case PriorityAction.ActivateAbility { Ability: var look }
                     when !LibraryActivationPolicy.WorthActivating(look, self):
                     continue;
@@ -149,7 +151,7 @@ internal static class LegalActionEnumerator
         EmptySpellRule.TargetPools pools) =>
         cast.AlternativeCost is not Majik.Core.Costs.SuspendAlternativeCost
         && EmptySpellRule.DoesNothing(ctx, self, cast.Card, free: cast.AlternativeCost is not null,
-            // CR 107.3b � an alternative cost whose exiled card defines X (a Shoal).
+            // CR 107.3b — an alternative cost whose exiled card defines X (a Shoal).
             freeX: cast.AlternativeCost is Majik.Core.Costs.PrintedAlternativeCost printed
                 ? Majik.Core.Players.Agents.AlternativeCostXPolicy.XFor(
                     printed, cast.Card, ctx.SpellDefinitions?.Invoke(cast.Card, self), ctx, self)

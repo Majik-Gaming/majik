@@ -91,22 +91,14 @@ public static class ActivatedAbilityPolicy
         if (IsCardSelectionManaSink(ability) && !AtOpponentsEndStep(ctx, self))
             return 0;
 
-        // CR 701.21a — a cost that sacrifices a permanent the bot chooses is
-        // not paid for a trivial gain (Claws of Gix's 1 life): the shared
-        // trade policy weighs what would be given up. Pass wins.
-        if (!SacrificeTradePolicy.WorthActivating(ability, self))
-        {
-            return -(weights.ManaSources + weights.KeyCardInPlay);
-        }
-
-        // #4145 — a cost that sacrifices a creature the bot chooses is weighed
-        // by the creature it would give up against what the effect gains
+        // CR 701.21a — a cost that sacrifices permanents the bot chooses is
+        // weighed by what it gives up against what it buys
         // (CreatureSacrificeActivationPolicy, shared with the engine's bot).
         // A card's worth in points is a card in hand in the eval.
-        if (CreatureSacrificeActivationPolicy.Net(ability, self, ctx.AllPlayers) is { } net)
+        if (CreatureSacrificeActivationPolicy.Worth(ability, self, ctx.AllPlayers) is { } worth)
         {
-            return net > 0
-                ? weights.HandSize * net / CreatureSacrificeActivationPolicy.PointsPerCard
+            return worth > 0
+                ? weights.HandSize * worth / CreatureSacrificeActivationPolicy.PointsPerCard
                 : -(weights.ManaSources + weights.KeyCardInPlay);
         }
 

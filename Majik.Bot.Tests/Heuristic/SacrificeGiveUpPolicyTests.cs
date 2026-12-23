@@ -20,7 +20,7 @@ namespace Majik.Bot.Tests.Heuristic;
 /// <list type="bullet">
 ///   <item>a land or a permanent with a mana ability (CR 605.1a), and a Saga,
 ///   is given up only after a token or a cheap nonland card;</item>
-///   <item>an activation whose only effect is a trivial gain is not paid for
+///   <item>an activation that buys less than it gives up is not paid for
 ///   with a permanent: Claws of Gix ("{1}, Sacrifice a permanent: You gain 1
 ///   life") is not activated (the gate's Affinity regression: it paid with
 ///   Islands and Urza's Saga every turn).</item>
@@ -62,7 +62,7 @@ public class SacrificeGiveUpPolicyTests
     }
 
     [Fact]
-    public void ClawsOfGix_IsNotWorthActivating_ForOneLife_ButAGainThatIsNotTrivial_IsLeftToTheBotsScoring()
+    public void ClawsOfGix_IsNotWorthActivating_ForOneLife()
     {
         var s = new BotTestScenario();
         var claws = Put(s.Self, ClawsOfGixFactory.Create(s.Self));
@@ -70,8 +70,7 @@ public class SacrificeGiveUpPolicyTests
         Put(s.Self, new Artifact("Mishra's Bauble", "{0}"));
         var ability = claws.Abilities.OfType<IActivatedAbility>().Single();
 
-        SacrificeTradePolicy.TrivialGain(ability).Should().Be(1);
-        SacrificeTradePolicy.WorthActivating(ability, s.Self).Should().BeFalse(
+        CreatureSacrificeActivationPolicy.WorthActivating(ability, s.Self, s.Game.Players).Should().BeFalse(
             "1 life is worth less than the cheapest permanent it would give up (Mishra's Bauble, Claws itself, an Island)");
         ActivatedAbilityPolicy.ProjectActivateDelta(ability, s.Context, s.Self, ArchetypeWeights.Default)
             .Should().BeNegative("so passing beats activating");
