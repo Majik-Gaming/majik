@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Runs test selections on GitHub's runners instead of this machine, with the
 # argument shape of test-slot.sh (workflow .github/workflows/remote-tests.yml).
-#   tools/test-remote.sh -- dotnet test <project> [--no-build] --filter "..." [--configuration Release]
+#   tools/test-remote.sh -- dotnet test <project> [--no-build] --filter "..." [--configuration Debug]   (default Release, as CI)
 #   tools/covering-tests.sh | tools/test-remote.sh --lines -      every covering line, in parallel
 #   tools/test-remote.sh --shard card-data --shard engine -- dotnet test Majik.Core.Tests
 #   -Timeout <n>[s|m|h]  how long to wait for the run, queue included (default 90m)
