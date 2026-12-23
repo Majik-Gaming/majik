@@ -21,5 +21,8 @@ internal static class Station
 
     internal static ActivatedAbilityDef Frame() => Ability;
 
-    internal static bool Is(AbilityDef ability) => Ability.Equals(ability);
+    // The effect is asked first: comparing two records walks their costs, and every activated ability is asked.
+    internal static bool Is(AbilityDef ability) =>
+        ability is ActivatedAbilityDef { Effect: EffectDef.PutCountedCounters { Count: QuantityDef.TappedCreaturePower } }
+        && Ability.Equals(ability);
 }
