@@ -1,0 +1,4 @@
+card	line	proved by	text
+Uktabi Orangutan	hash	02a17a103b4f7f24	
+Uktabi Orangutan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Ape 2/2
+Uktabi Orangutan	1	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reliquary Monk	hash	d49d7ea437919668	
+Reliquary Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Monk Cleric 2/2
+Reliquary Monk	1	family:triggered(watched-event;When ~ dies^ destroy target artifact or enchantment.)	When this creature dies, destroy target artifact or enchantment.

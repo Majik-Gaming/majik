@@ -1,0 +1,5 @@
+card	line	proved by	text
+Destructor Dragon	hash	3c71fca57e7a83a0	
+Destructor Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Dragon 4/4
+Destructor Dragon	1	family:combat-keyword(flying)	Flying
+Destructor Dragon	2	family:triggered(watched-event;When ~ dies^ destroy target noncreature permanent.)	When this creature dies, destroy target noncreature permanent.

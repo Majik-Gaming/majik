@@ -36,6 +36,9 @@ public sealed class ArtifactEntryDestroyPermanentFamily : WholeLineFamily, IAbil
 
     string? IAbilitySourceWriter.TryPrintAbility(AbilityDef ability) => ability == Frame ? Wording : null;
 
+    /// <summary>The frame this family writes, which the triggered family leaves to it.</summary>
+    internal static bool Owns(TriggeredAbilityDef frame) => frame == Frame;
+
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName) =>
         ability == Frame ? WriteFrame(Frame, cardName) : null;
 

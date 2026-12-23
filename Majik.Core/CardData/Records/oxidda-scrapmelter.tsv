@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oxidda Scrapmelter	hash	c053342a3fed84ec	
+Oxidda Scrapmelter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Beast 3/3
+Oxidda Scrapmelter	1	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.

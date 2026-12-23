@@ -12,6 +12,10 @@ public interface IPlaysLine
     /// <summary>Whether the games declare what the rules refuse, or answer a question that faults, and assert it.</summary>
     bool ExpectsContainedFaults { get; }
 
+    /// <summary>Whether the games can play the family's line on <paramref name="card"/>: a game written for one reading of a
+    /// family cannot play the others, whose cards stay on the list of the cards not played.</summary>
+    bool CanPlay(string card) => true;
+
     /// <summary>Plays every one of <paramref name="lines"/>, the family's lines on <paramref name="card"/>, and fails when
     /// one does not do what it says. The lines are given together so that a game may show them on one object.</summary>
     Task Play(string card, IReadOnlyList<FoundLine> lines);
@@ -22,12 +26,17 @@ public sealed class CardLineGame : IPlaysLine
 {
     private readonly Func<string, IReadOnlyList<FoundLine>, Task> _play;
 
-    public CardLineGame(Func<string, IReadOnlyList<FoundLine>, Task> play, bool containedFaults = false) =>
-        (_play, ExpectsContainedFaults) = (play, containedFaults);
+    private readonly Func<string, bool>? _canPlay;
+
+    public CardLineGame(Func<string, IReadOnlyList<FoundLine>, Task> play, bool containedFaults = false,
+        Func<string, bool>? canPlay = null) =>
+        (_play, ExpectsContainedFaults, _canPlay) = (play, containedFaults, canPlay);
 
     /// <summary>A game of one card that plays all the family's lines on it.</summary>
-    public static CardLineGame OfCard(Func<string, Task> play, bool containedFaults = false) =>
-        new((card, _) => play(card), containedFaults);
+    public static CardLineGame OfCard(Func<string, Task> play, bool containedFaults = false, Func<string, bool>? canPlay = null) =>
+        new((card, _) => play(card), containedFaults, canPlay);
+
+    public bool CanPlay(string card) => _canPlay?.Invoke(card) ?? true;
 
     public bool ExpectsContainedFaults { get; }
 

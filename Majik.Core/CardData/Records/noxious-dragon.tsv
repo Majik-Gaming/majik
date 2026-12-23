@@ -1,0 +1,5 @@
+card	line	proved by	text
+Noxious Dragon	hash	c7e69e203778bfe1	
+Noxious Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Dragon 4/4
+Noxious Dragon	1	family:combat-keyword(flying)	Flying
+Noxious Dragon	2	family:triggered(watched-event;When ~ dies^ you may destroy target creature with mana value 3 or less.)	When this creature dies, you may destroy target creature with mana value 3 or less.

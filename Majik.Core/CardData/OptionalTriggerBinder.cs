@@ -110,8 +110,15 @@ public static class OptionalTriggerBinder
             : PromptFor(cardName, line);
     }
 
-    internal static OptionalTriggerPrompt PromptFor(string cardName, string line) =>
-        PromptForEffect(cardName, OptionalLine.Match(line).Groups["rest"].Value.Trim());
+    internal static OptionalTriggerPrompt PromptFor(string cardName, string line)
+    {
+        var rest = OptionalLine.Match(line).Groups["rest"];
+        // Reminder text (CR 207.2a) is not part of the instruction.
+        var after = ReminderText.Replace(line[(rest.Index + rest.Length)..], "").Trim();
+        return PromptForEffect(cardName, rest.Value.Trim()) with { LineContinues = after is not ("" or ".") };
+    }
+
+    private static readonly Regex ReminderText = new(@"\([^)]*\)", RegexOptions.Compiled);
 
     internal static OptionalTriggerPrompt PromptForEffect(string cardName, string rest)
     {

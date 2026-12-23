@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nine-Tail White Fox	hash	9ba00f0c1c0c583c	
+Nine-Tail White Fox	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Fox Spirit 2/2
+Nine-Tail White Fox	1	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

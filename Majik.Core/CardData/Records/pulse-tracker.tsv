@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pulse Tracker	hash	9133f39390919371	
+Pulse Tracker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Rogue 1/1
+Pulse Tracker	1	family:triggered(watched-event;Whenever ~ attacks^ each opponent loses 1 life.)	Whenever this creature attacks, each opponent loses 1 life.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rambunctious Mutt	hash	7dae95ccd18c4cb5	
+Rambunctious Mutt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Dog 3/4
+Rambunctious Mutt	1	family:triggered(watched-event;When ~ enters^ destroy target artifact or enchantment an opponent controls.)	When this creature enters, destroy target artifact or enchantment an opponent controls.

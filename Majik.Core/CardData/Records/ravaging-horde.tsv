@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ravaging Horde	hash	543dda73d0522480	
+Ravaging Horde	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Creature — Human Soldier 3/3
+Ravaging Horde	1	family:triggered(watched-event;When ~ enters^ destroy target land.)	When this creature enters, destroy target land.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Vampiric Spirit	hash	9f67809819c42ac5	
+Vampiric Spirit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Spirit 4/3
+Vampiric Spirit	1	family:combat-keyword(flying)	Flying
+Vampiric Spirit	2	family:triggered(watched-event;When ~ enters^ you lose 4 life.)	When this creature enters, you lose 4 life.

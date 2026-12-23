@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sure-Footed Infiltrator	hash	3e582b3954035690	
+Sure-Footed Infiltrator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Merfolk Rogue 2/3
+Sure-Footed Infiltrator	1	family:combat-restriction-this-turn(activated;Tap another untapped Rogue you control;this;can't be blocked)	Tap another untapped Rogue you control: This creature can't be blocked this turn.
+Sure-Footed Infiltrator	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

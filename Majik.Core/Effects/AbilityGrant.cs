@@ -273,6 +273,7 @@ internal sealed class AbilityGrant
         foreach (var ability in abilities)
         {
             bearer.AddAbility(ability);
+            if (ability is TriggeredAbility given) given.IsGranted = true;
             // CR 603.2 — a granted triggered ability triggers like any other: the
             // bearer changes no zone as it gains it, so the trigger manager's
             // binding by zone never sees it (#4942).

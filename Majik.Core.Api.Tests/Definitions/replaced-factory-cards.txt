@@ -76,6 +76,7 @@ Dragonlord's Servant
 Druid of the Cowl
 Dryad Arbor
 Dusk Imp
+Dusk Legion Zealot
 Earth Elemental
 Eerie Interlude
 Eldrazi Devastator
@@ -179,6 +180,7 @@ Maritime Guard
 Master Decoy
 Memnite
 Merchant of Secrets
+Meteor Golem
 Mind Stone
 Mistral Charger
 Mogg Flunkies
@@ -204,6 +206,8 @@ Palladium Myr
 Pearl Medallion
 Phantom Warrior
 Pharika's Chosen
+Phyrexian Arena
+Phyrexian Rager
 Phyrexian Walker
 Pillarfield Ox
 Pitiless Gorgon
@@ -218,8 +222,10 @@ Rakdos Guildgate
 Rakdos Signet
 Raugrin Crystal
 Raugrin Triome
+Ravenous Chupacabra
 Razorfoot Griffin
 Razortooth Rats
+Reclamation Sage
 Remote Isle
 Renegade Map
 River Boa
@@ -228,6 +234,7 @@ Rugged Highlands
 Rumbling Baloth
 Sanctuary Cat
 Sandsteppe Citadel
+Sanguine Syphoner
 Savage Lands
 Savannah Lions
 Scathe Zombies

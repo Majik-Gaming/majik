@@ -155,14 +155,12 @@ public sealed class PredefinedTokensEffectFamilyTests
     }
 
     [Fact]
-    public void ALineNoWholeLineFamilyReads_IsNotClaimedBeforeItsGamesPlayTheTokens()
+    public void AnAttackThatMakesATokenIsClaimedByTheTriggeredFamily_WhoseProductGamesSeeTheToken()
     {
-        // The triggered line family's games compare power, toughness, keywords and counters, and see no token made (#6569).
         const string line = "Whenever this creature attacks, create a Treasure token.";
         var card = Source();
         card.OracleText = line;
-        new TriggeredLineFamily().Read(card, line)
-            .Should().BeNull();
+        new TriggeredLineFamily().Read(card, line).Should().NotBeNull();
     }
 
     [Fact]
