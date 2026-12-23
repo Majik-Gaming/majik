@@ -106,7 +106,7 @@ public static class DeckCardBuilder
         var services = game.Services;
         var built = BuildFromShell(shell, owner, services.Cards, services.Replacements, services.Effects,
             game.Options.RouteThroughNamedFactories, services.Triggers, services.Zones, services.EventBus,
-            services, game.Options.LandsBuiltFromText);
+            services, game.Options.LandsBuiltFromText, game.Options.DefinitionOverrides);
         // A definition card's casting options are data: nothing is recorded from its text.
         if (built is not Majik.Core.Cards.Card { Definition: not null })
             PrintedCastOptions.Record(built, BuildName(shell), services.Cards, services.Triggers);
@@ -125,10 +125,14 @@ public static class DeckCardBuilder
         ZoneService? zones,
         IEventBus? eventBus,
         GameServices? services,
-        IReadOnlySet<string> landsBuiltFromText)
+        IReadOnlySet<string> landsBuiltFromText,
+        IReadOnlyDictionary<string, Majik.Core.Definitions.CardDefinition>? overrides = null)
     {
         var entity = cardRepo?.GetByName(BuildName(shell));
         var print = (shell as Card)?.PrintedDefinition ?? entity?.Print;
+        if (overrides?.GetValueOrDefault(BuildName(shell)) is { } replacement)
+            return Majik.Core.Definitions.DefinitionBuild.Build(replacement, new CardBuildContext(owner, entity,
+                services ?? GameBuilder.BuildDetached().Services));
         // A definition card has one route. No binder or printed-text overlay runs.
         if (NamedCardFactory.DeclaredDefinitionOf(BuildName(shell)) is { } definition)
             // A row with no card type holds no printed card (a stand-in repository): the definition is the card.

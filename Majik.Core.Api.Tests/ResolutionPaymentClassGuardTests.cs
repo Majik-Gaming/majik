@@ -65,7 +65,6 @@ public sealed class ResolutionPaymentClassGuardTests
         ["Majik.Core/CardData/Factories/CabalStrongholdFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/CascadingCataractsFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/CastleGarenbrigFactory.cs"] = (1, ItsOwnCost),
-        ["Majik.Core/CardData/Factories/CaveOfTemptationFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/CryptOfAgadeemFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/DimirSignetFactory.cs"] = (1, ItsOwnCost),
         ["Majik.Core/CardData/Factories/EnergyRefractorFactory.cs"] = (1, ItsOwnCost),

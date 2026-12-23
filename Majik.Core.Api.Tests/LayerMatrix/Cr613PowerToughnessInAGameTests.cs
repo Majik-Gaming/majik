@@ -73,13 +73,10 @@ public sealed class Cr613PowerToughnessInAGameTests
         turn1.Should().NotBeNull("the first animation and Steel Overseer resolved");
         turn3.Should().NotBeNull("Inkmoth was animated again on Alice's next turn");
         between!.Types.Should().NotContain("Creature");
-        // Today Steel Overseer does not see animated Inkmoth as an artifact creature (class read, #4317).
-        ExpectedFailure.Because(LayerIssues.CreatureByClass, () =>
-        {
-            (turn1!.Power, turn1.Toughness).Should().Be((2, 2));
-            between.Counters.Should().ContainKey("+1/+1");
-            (turn3!.Power, turn3.Toughness).Should().Be((2, 2), "1/1 from the animation plus the counter");
-        });
+        // The generated Steel Overseer reads current types, so it sees the animated land (CR 613.1d).
+        (turn1!.Power, turn1.Toughness).Should().Be((2, 2));
+        between.Counters.Should().ContainKey("+1/+1");
+        (turn3!.Power, turn3.Toughness).Should().Be((2, 2), "1/1 from the animation plus the counter");
     }
 
     /// <summary>Bonesplitter on animated Mutavault: when the animation ends the land
