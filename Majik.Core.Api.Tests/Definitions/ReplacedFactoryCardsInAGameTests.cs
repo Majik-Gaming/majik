@@ -175,6 +175,7 @@ public sealed class ReplacedFactoryCardsInAGameTests
     {
         var (game, source) = Stolen("Cave of Temptation");
         using var disposing = game;
+        var first = game.Place(game.Alice, "Grizzly Bears");
         var mine = game.Place(game.Alice, "Grizzly Bears");
         game.SetTurn(game.Bob, StepStateType.Upkeep);
         (await game.ActivateAsync(game.Bob, Ability(source), mine)).Should().BeFalse("it is activated only as a sorcery (CR 307.5)");
@@ -184,6 +185,7 @@ public sealed class ReplacedFactoryCardsInAGameTests
         await ActivateAndResolve(game, game.Bob, source, mine);
 
         Counters(mine).Should().Be(2);
+        Counters(first).Should().Be(0, "only the chosen target gets counters");
         source.Zone.Should().Be(ZoneType.Graveyard);
     }
 
