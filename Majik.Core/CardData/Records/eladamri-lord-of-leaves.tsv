@@ -1,0 +1,5 @@
+card	line	proved by	text
+Eladamri, Lord of Leaves	hash	8bb7f2a7370a7116	
+Eladamri, Lord of Leaves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Legendary Creature — Elf Warrior 2/2
+Eladamri, Lord of Leaves	1	family:static-bonus(of other_Elf_creatures forestwalk)	Other Elf creatures have forestwalk.
+Eladamri, Lord of Leaves	2	family:static-bonus(of other_Elves shroud)	Other Elves have shroud.

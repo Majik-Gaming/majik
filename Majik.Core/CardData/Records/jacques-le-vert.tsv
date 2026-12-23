@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jacques le Vert	hash	71f153e1df69fc7d	
+Jacques le Vert	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{G}{W} Legendary Creature — Human Warrior 3/2
+Jacques le Vert	1	family:static-bonus(of green_creatures_you_control +0/+2)	Green creatures you control get +0/+2.

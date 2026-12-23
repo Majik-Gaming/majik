@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stronghold Taskmaster	hash	e378217f318fdb51	
+Stronghold Taskmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Giant Minion 4/3
+Stronghold Taskmaster	1	family:static-bonus(of other_black_creatures -1/-1)	Other black creatures get -1/-1.

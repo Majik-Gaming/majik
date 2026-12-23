@@ -52,6 +52,21 @@ public sealed class DefinitionGeneratorTests
         Refused(row).Should().ContainSingle().Which.Should().Contain("line 1").And.Contain("not read whole");
     }
 
+    // CR 205.4f, 704.5k: its lines are read, but nothing puts the older world permanent into the graveyard.
+    [Fact]
+    public void AWorldPermanentIsRefusedUntilTheWorldRuleIsPerformed()
+    {
+        const string text = "Creatures with flying get +1/+1.";
+        Refused(Row("Zz Fixture Aviary", "World Enchantment", text, power: null, toughness: null))
+            .Should().ContainSingle().Which.Should().Contain("704.5k");
+        DefinitionGenerator.Generate(Row("Zz Fixture Aviary", "Enchantment", text, power: null, toughness: null))
+            .Card.Should().NotBeNull();
+
+        var worlds = EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+            .Where(row => row.TypeLine.StartsWith("World ", StringComparison.Ordinal)).Select(row => row.Name).ToList();
+        worlds.Should().NotBeEmpty().And.OnlyContain(name => CardImplementation.RefusalOf(name) != null);
+    }
+
     [Fact]
     public void ANewCardWithOneUnreadLineGetsNoDefinition()
     {
