@@ -166,7 +166,9 @@ public sealed class TargetedDamageWriterTests
     {
         const string damage = "Zz Fixture Flame deals 4 damage to target creature.";
         Refused(Spell(damage + "\nZz unread rules line.")).Should().Equal("line 2 is not read whole by any family");
-        Refused(Spell(damage + "\nDraw a card.")).Should().ContainSingle().Which.Should().Contain("second spell ability");
+        var composed = Written(Spell(damage + "\nDraw a card.")).Definition.Faces[0].Spell!;
+        composed.Targets.Should().ContainSingle("the two paragraphs are one spell (CR 608.2c)");
+        composed.Effect.Should().BeOfType<EffectDef.Instructions>().Which.Steps.Should().HaveCount(2);
         Refused(Spell(damage, "Creature")).Should().Contain("line 1 is not read whole by any family");
         Refused(Pool("Cut // Ribbons")).Should().ContainSingle().Which.Should().Contain("layout split");
     }

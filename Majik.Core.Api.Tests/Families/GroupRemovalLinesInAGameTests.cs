@@ -121,7 +121,8 @@ public sealed class GroupRemovalLinesInAGameTests
         var exiles = line.Text.StartsWith("Exile ", StringComparison.Ordinal);
         var noRegeneration = line.Text.EndsWith("can't be regenerated.", StringComparison.Ordinal);
 
-        using var game = new TestGame(carol: new());
+        // A card may go on to draw (CR 704.5b: from an empty library its controller would lose).
+        using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), carol: new());
         var board = new List<(Player Seat, Member Member, Permanent Permanent)>();
         foreach (var seat in game.Players)
         {
