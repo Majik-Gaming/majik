@@ -2852,7 +2852,6 @@ class test: Creature	CardData/Factories/TarriansSoulcleaverFactory.cs	1
 non-static card lambda	CardData/Factories/TarriansSoulcleaverFactory.cs	2
 ICard.HasType(CardType)	CardData/Factories/TasigurTheGoldenFangFactory.cs	1
 non-static card lambda	CardData/Factories/TasigurTheGoldenFangFactory.cs	1
-non-static card lambda	CardData/Factories/TatyovaBenthicDruidFactory.cs	1
 non-static card lambda	CardData/Factories/TaureanMaulerFactory.cs	2
 Card.HasType(CardType)	CardData/Factories/TearAsunderFactory.cs	3
 ICard.HasType(CardType)	CardData/Factories/TearAsunderFactory.cs	3
