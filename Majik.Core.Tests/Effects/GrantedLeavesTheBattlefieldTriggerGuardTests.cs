@@ -152,7 +152,9 @@ public sealed class GrantedLeavesTheBattlefieldTriggerGuardTests : IDisposable
     /// such an ability give the token its own, and are not a grant.</summary>
     private static readonly Dictionary<string, string> Granting = new(StringComparer.Ordinal)
     {
+        ["Eternal Thirst"] = "AttachedGrantedDeathTriggerTests",
         ["Fake Your Own Death"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
+        ["Infernal Scarring"] = "AttachedGrantedTriggerInAGameTests",
         ["Malakir Rebirth"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
         ["Undying Malice"] = "GrantedLeavesTheBattlefieldTriggersInAGameTests",
     };

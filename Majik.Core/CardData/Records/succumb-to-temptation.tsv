@@ -1,0 +1,4 @@
+card	line	proved by	text
+Succumb to Temptation	hash	8c3ef29f9b16d279	
+Succumb to Temptation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Instant
+Succumb to Temptation	1	family:ordered-steps-spell(you draw two cards and you lose 2 life)	You draw two cards and you lose 2 life.

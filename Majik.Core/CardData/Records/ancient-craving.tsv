@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ancient Craving	hash	5bce940f78a54c41	
+Ancient Craving	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Ancient Craving	1	family:ordered-steps-spell(you draw three cards and you lose 3 life)	You draw three cards and you lose 3 life.

@@ -703,8 +703,6 @@ non-static card lambda	CardData/Factories/DevotedDruidFactory.cs	1
 non-static card lambda	CardData/Factories/DevourerOfDestinyFactory.cs	2
 non-static card lambda	CardData/Factories/DiabolicEdictFactory.cs	2
 non-static card lambda	CardData/Factories/DiamondMareFactory.cs	2
-class test: Artifact	CardData/Factories/DiamondPickAxeFactory.cs	1
-non-static card lambda	CardData/Factories/DiamondPickAxeFactory.cs	2
 non-static card lambda	CardData/Factories/DigThroughTimeFactory.cs	1
 non-static card lambda	CardData/Factories/DiscipleOfTheVaultFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/DisdainfulStrokeFactory.cs	1

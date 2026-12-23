@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -8,6 +9,9 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
+using Majik.Core.Services;
+using Majik.Core.StateMachine;
+using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -15,8 +19,8 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// The per-card games of <see cref="StaticGrantFamily"/>: every card with a definition whose line the family reads gives a
-/// permanent of the group that you control the quoted trigger, which does what is printed for its controller, and no other
+/// The per-card games of <see cref="StaticGrantFamily"/>: every card with a definition whose line the family reads gives the
+/// creature it is attached to (CR 301.5, 303.4), or a permanent of the group that you control the quoted trigger, which does what is printed for its controller, and no other
 /// player's permanent has it. The card leaving takes the trigger away (CR 611.3a). The scenarios seat the same game with a
 /// controller who does not own the card, at three seats, and with a token copy.
 /// </summary>
@@ -38,11 +42,65 @@ public sealed class StaticGrantLinesInAGameTests
     [MemberData(nameof(Cards))]
     public Task EveryLine_GivesTheGroupItsQuotedTrigger(string name) => Play(name, Variant.Plain);
 
+    /// <summary>An Aura that prints "Enchant creature" and one attached grant: its enchant line is proved here
+    /// (<see cref="AttachedCombatRestrictionInAGameTests"/> claims it).</summary>
+    internal static bool SelectsAura(CardEntity card)
+    {
+        if (!card.TypeLine.Contains("Aura", StringComparison.Ordinal)
+            || NamedCardFactory.DeclaredDefinitionOf(card.Name) is null) return false;
+        var printed = PrintedLines.Of(card);
+        // Line 0, "Flash" or nothing, "Enchant creature" and the grant.
+        return printed.Count >= 3 && (printed.Count == 3 || printed.Count == 4 && printed[1] is { Face: null, Text: "Flash" })
+            && printed[^2] is { Face: null } enchant && new EnchantCreatureFamily().Read(card, enchant) is not null
+            && printed[^1] is { Face: null } grant && Family.Read(card, grant) is { } reading
+            && StaticGrantFamily.PartitionOf(reading) == StaticGrantFamily.AttachedTrigger;
+    }
+
+    public static TheoryData<string, int> Auras()
+    {
+        var data = new TheoryData<string, int>();
+        foreach (var card in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue).Where(SelectsAura))
+        {
+            data.Add(card.Name, 2);
+            data.Add(card.Name, 4);
+        }
+        return data;
+    }
+
+    // CR 303.4a, 702.5a: cast from hand, it can target a creature of either player and nothing else, and enters attached.
+    [Theory]
+    [MemberData(nameof(Auras))]
+    public async Task TheAuraCastsOnACreatureAndEntersAttached(string name, int seats)
+    {
+        using var game = Table.New(atLeast: seats);
+        var table = Table.Of(game);
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        var aura = (Permanent)game.Place(table.You, name, ZoneType.Hand);
+        var mine = (Permanent)game.Place(table.You, "Metallic Sliver");
+        var theirs = (Permanent)game.Place(table.Foe, "Metallic Sliver");
+        game.Place(table.Foe, "Forest");
+        KeywordLines.Give(game, table.You, KeywordLines.Mana(row.ManaCost));
+
+        var targets = await KeywordLines.TargetsOffered(game, () => game.CastAsync(table.You, aura, theirs));
+        targets.Should().BeEquivalentTo(new object[] { mine, theirs }, $"{name} enchants a creature");
+        await game.ResolveAsync();
+
+        aura.Zone.Should().Be(ZoneType.Battlefield);
+        aura.AttachedTo.Should().BeSameAs(theirs);
+        theirs.Abilities.OfType<ITriggeredAbility>().Should().ContainSingle();
+        mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty();
+    }
+
     internal static async Task Play(string name, Variant variant)
     {
         foreach (var line in Family.LinesOf(name))
         {
             var parts = StaticGrantFamily.Parse(line.Parameters)!;
+            if (StaticGrantFamily.IsAttached(parts.Subject))
+            {
+                await PlayAttached(name, variant, parts);
+                continue;
+            }
             var quote = parts.Quote;
             var yoursOnly = parts.Subject.EndsWith("you control", StringComparison.Ordinal);
             using var game = Table.New(variant);
@@ -65,6 +123,147 @@ public sealed class StaticGrantLinesInAGameTests
             game.CheckStateBasedActions();
             mine.Abilities.OfType<ITriggeredAbility>().Should().BeEmpty($"{name}: the grant ends with its source (CR 611.3a)");
         }
+    }
+
+    // CR 301.5, 303.4, 611.3a: nothing until the card is attached; then only the creature it is on has the printed change,
+    // keywords and one quoted trigger. An Equipment moves to another creature through its equip ability and the grant moves
+    // with it (CR 301.5c). The card leaving takes all of it away.
+    private static async Task PlayAttached(string name, Variant variant, StaticGrantFamily.Parts parts)
+    {
+        using var game = Table.New(variant);
+        var table = Table.Of(game);
+        for (var i = 0; i < 6; i++) game.Place(table.You, "Forest", ZoneType.Library);
+        var first = (Permanent)game.Place(table.You, "Metallic Sliver");
+        var second = (Permanent)game.Place(table.You, "Metallic Sliver");
+        var theirs = (Permanent)game.Place(table.Foe, "Metallic Sliver");
+        var equipment = parts.Subject.StartsWith("Equipped", StringComparison.Ordinal);
+        Permanent card;
+        if (equipment)
+        {
+            card = table.Arrive(name);
+            await game.ResolveAsync();
+        }
+        else
+        {
+            var aura = (Permanent)game.Place(table.Owner, name, ZoneType.Hand);
+            game.Services.Zones.MoveCard(aura, ZoneType.Hand, ZoneType.Battlefield, table.Owner, auraEntry: AuraEntry.AttachedTo(first));
+            if (table.Variant == Variant.Copy)
+            {
+                var token = TokenFactory.CreateCopies(aura, table.You, 1, game.Services.Zones, auraEntry: AuraEntry.AttachedTo(first)).Single();
+                ScenarioKit.Leave(game, aura);
+                aura = token;
+            }
+            else if (table.Variant == Variant.ControlChange) aura.ChangeController(table.You);
+            card = aura;
+        }
+        game.CheckStateBasedActions();
+        card.Controller.Should().BeSameAs(table.You);
+        if (equipment)
+        {
+            Expect(first, parts, false, $"{name}: nothing is equipped yet (CR 301.5)");
+            await EquippedCreatureGetsLinesInAGameTests.Attach(game, table, card, first);
+        }
+        Expect(first, parts, true, $"{name}: the attached creature has the line");
+        Expect(second, parts, false, $"{name}: only the attached creature");
+        Expect(theirs, parts, false, $"{name}: only the attached creature");
+
+        var host = first;
+        if (equipment)
+        {
+            await EquippedCreatureGetsLinesInAGameTests.Attach(game, table, card, second);
+            Expect(first, parts, false, $"{name}: the grant leaves the old host (CR 301.5c)");
+            Expect(second, parts, true, $"{name}: and the new host has it");
+            host = second;
+        }
+
+        (await Fire(game, table, host, parts.Quote)).Should().Be(Expected(parts), $"{name}: the quoted trigger does what is printed");
+
+        if (host.Zone == ZoneType.Battlefield)
+        {
+            ScenarioKit.Leave(game, card);
+            game.CheckStateBasedActions();
+            Expect(host, parts, false, $"{name}: the grant ends with its source (CR 611.3a)");
+        }
+    }
+
+    internal static void Expect(Permanent creature, StaticGrantFamily.Parts parts, bool has, string because)
+    {
+        var (power, toughness) = has ? parts.Change ?? (0, 0) : (0, 0);
+        // A +1/+1 counter the granted trigger put there stays after the grant ends (CR 122.1a).
+        var counters = creature.Counters.Count(CounterType.PlusOnePlusOne);
+        StaticBonusProof.Stats(creature).Should().Be((1 + power + counters, 1 + toughness + counters), because);
+        StaticBonusProof.Keywords(creature).Should().Equal(
+            has ? parts.Keywords.Select(k => k.ToLowerInvariant()).Order(StringComparer.Ordinal) : [], because);
+        creature.Abilities.OfType<ITriggeredAbility>().Should().HaveCount(has ? 1 : 0, because);
+    }
+
+    /// <summary>What happened for the bearer's controller when the granted trigger resolved.</summary>
+    internal sealed record Outcome(int Drawn, int Countered, int Life, int Exiled, string Token, bool Indestructible, int Pumped);
+
+    /// <summary>What the printed quote says happens. A lifelink bearer also gains the 1 damage that makes a combat damage
+    /// trigger fire (CR 702.15b).</summary>
+    internal static Outcome Expected(StaticGrantFamily.Parts parts)
+    {
+        var quote = parts.Quote;
+        var linked = parts.Keywords.Contains("lifelink") && quote.StartsWith("Whenever this creature deals combat damage", StringComparison.Ordinal);
+        bool Says(string words) => quote.Contains(words, StringComparison.Ordinal);
+        var token = Says("investigate") ? "Clue" : Says("Food token") ? "Food" : Says("Treasure token") ? "Treasure"
+            : Says("Soldier creature token") ? "Soldier" : Says("Human creature token") ? "Human"
+            : Says("Saproling creature token") ? "Saproling" : "";
+        return new(Says("draw a card") && token != "Clue" ? 1 : 0, Says("+1/+1 counter") ? 1 : 0,
+            (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
+            Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0);
+    }
+
+    // Makes the printed quote trigger on its bearer and resolves it.
+    internal static async Task<Outcome> Fire(TestGame game, Table table, Permanent bearer, string quote)
+    {
+        var (you, foe) = (table.You, table.Foe);
+        var library = you.Zones.Library.Count;
+        var (hand, life, counters) = (you.Zones.Hand.Count, you.LifeTotal, bearer.Counters.Count(CounterType.PlusOnePlusOne));
+        var power = bearer.GetEffectivePower();
+        var tokens = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken).ToHashSet();
+        var other = quote.Contains("another target attacking creature", StringComparison.Ordinal)
+            ? (Permanent)game.Place(you, "Metallic Sliver")
+            : null;
+        bool Starts(string words) => quote.StartsWith(words, StringComparison.Ordinal);
+
+        if (Starts("Whenever this creature deals combat damage"))
+        {
+            game.Script(you).QueueYesNo(true);
+            DamageFunnel.Deal(foe, 1, bearer, combat: true, events: game.Services.EventBus);
+        }
+        else if (Starts("Whenever this creature attacks"))
+        {
+            if (other is not null)
+            {
+                game.Script(you).QueueTargets([other]);
+                LiveAttack.Declare(you, foe, bearer, other);
+            }
+            game.Services.EventBus.Publish(new CreatureAttacksEvent((Creature)bearer, foe));
+        }
+        else if (Starts("Whenever a creature an opponent controls dies"))
+            game.Leave((Permanent)game.Place(foe, "Metallic Sliver"), ZoneType.Graveyard);
+        else if (Starts("Whenever another creature dies"))
+            game.Leave((Permanent)game.Place(you, "Metallic Sliver"), ZoneType.Graveyard);
+        else if (Starts("Whenever a creature you control enters")) game.Enter(you, "Metallic Sliver");
+        else if (Starts("When this creature dies")) game.Leave(bearer, ZoneType.Graveyard);
+        else if (Starts("At the beginning of"))
+        {
+            game.SetTurn(you);
+            await game.BeginStepAsync(quote.Contains("end step", StringComparison.Ordinal) ? StepStateType.End : StepStateType.Upkeep);
+        }
+        else throw new NotSupportedException($"A quote these games do not know: {quote}");
+        await game.ResolveAsync();
+
+        var made = you.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken && !tokens.Contains(p))
+            .Select(p => p.Name.Replace(" Token", "", StringComparison.Ordinal).Split(' ')[^1]).ToArray();
+        var drawn = you.Zones.Hand.Count - hand;
+        var grown = bearer.Counters.Count(CounterType.PlusOnePlusOne) - counters;
+        var pumped = bearer.Zone == ZoneType.Battlefield ? bearer.GetEffectivePower() - power - grown : 0;
+        return new(drawn, grown, you.LifeTotal - life,
+            library - you.Zones.Library.Count - drawn, string.Join(',', made),
+            other?.HasEffectiveKeyword("indestructible") ?? false, pumped);
     }
 
     internal static bool IsAttackFight(string quote) =>

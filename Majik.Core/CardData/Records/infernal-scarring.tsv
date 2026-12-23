@@ -1,0 +1,5 @@
+card	line	proved by	text
+Infernal Scarring	hash	52e69fdb182ab8dc	
+Infernal Scarring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Enchantment — Aura
+Infernal Scarring	1	family:enchant-creature(creature)	Enchant creature
+Infernal Scarring	2	family:static-grant(Enchanted creature;+2/+0;;When this creature dies%2C draw a card.)	Enchanted creature gets +2/+0 and has "When this creature dies, draw a card."

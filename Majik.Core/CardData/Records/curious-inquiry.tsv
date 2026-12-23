@@ -1,0 +1,5 @@
+card	line	proved by	text
+Curious Inquiry	hash	a76ff4dbd5fee815	
+Curious Inquiry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
+Curious Inquiry	1	family:enchant-creature(creature)	Enchant creature
+Curious Inquiry	2	family:static-grant(Enchanted creature;+1/+1;;Whenever this creature deals combat damage to a player%2C investigate.)	Enchanted creature gets +1/+1 and has "Whenever this creature deals combat damage to a player, investigate."
