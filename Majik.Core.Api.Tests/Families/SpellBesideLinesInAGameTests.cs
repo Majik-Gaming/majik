@@ -117,6 +117,35 @@ public sealed partial class SpellBesideLinesInAGameTests
         }
     }
 
+    // Built from its text, so no definition puts it in the sweep above. CR 608.2c, 701.25a: the creature returns, then its
+    // caster surveils one.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task UnexplainedDisappearance_ReturnsThenSurveils(int seats)
+    {
+        const string name = "Unexplained Disappearance";
+        using var game = PlayersGame(seats, name, "Forest", "Island");
+        var you = game.Alice;
+        game.SetTurn(you);
+        var card = you.Zones.Library.GetCards().OfType<Card>().Single(c => c.Name == name);
+        game.Place(you, card, ZoneType.Hand);
+        var creature = (Card)game.Place(game.Players[^1], "Grizzly Bears");
+        var top = you.Zones.Library.GetCards().Take(1).ToList();
+        var returnedAtSurveil = new List<ZoneType>();
+        game.Services.EventBus.Subscribe<Majik.Core.Events.KeywordActionEvent>(_ => returnedAtSurveil.Add(creature.Zone));
+        game.Script(you).QueueSurveilDecision(new Majik.Core.Keywords.SurveilAction.SurveilDecision(top, []));
+        game.AddMana(you, SpellLines.Mana(EmbeddedCardRepository.Shared.GetByName(name)!.ManaCost));
+
+        (await game.CastAsync(you, card, creature)).Should().BeTrue($"{name} is cast");
+        await game.ResolveAsync();
+
+        creature.Zone.Should().Be(ZoneType.Hand);
+        top[0].Zone.Should().Be(ZoneType.Graveyard);
+        returnedAtSurveil.Should().Equal(ZoneType.Hand);
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
     private static Func<TestGame, IReadOnlyList<Player>, Player, BoardSpellGame.Board>? RowLine(CardEntity row) =>
         Lines(row.Name).Select(line => BoardSpellGame.Of(row, line.Text)).FirstOrDefault(arrange => arrange is not null);
 
