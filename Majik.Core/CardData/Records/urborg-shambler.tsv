@@ -1,0 +1,4 @@
+card	line	proved by	text
+Urborg Shambler	hash	671f632354ae38e0	
+Urborg Shambler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Horror 4/3
+Urborg Shambler	1	family:static-bonus(of other_black_creatures -1/-1)	Other black creatures get -1/-1.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spidersilk Armor	hash	830b164390224c85	
+Spidersilk Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Enchantment
+Spidersilk Armor	1	family:static-bonus(of creatures_you_control +0/+1 reach)	Creatures you control get +0/+1 and have reach.

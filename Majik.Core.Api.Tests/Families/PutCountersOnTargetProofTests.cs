@@ -74,7 +74,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     [
         "Backup Agent", Beetle, Moogle, "Cold-Blooded Crew", "Dauntless Survivor", "Guardian Gladewalker", Bully,
         "Dueling Coach", "Ironpaw Aspirant", "Ironshell Beetle", "Jeong Jeong's Deserters", "Satyr Grovedancer", "Supply-Line Cranes",
-        "Timberland Guide", "Vinelasher Adept",
+        "Timberland Guide", "Vinelasher Adept", "Dominion Supervisor",
     ];
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
@@ -82,7 +82,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
     // Each card has another printed line that still needs proof or a definition, including Blitz (#4859) and Warp (#4162).
     internal static readonly string[] Refused =
     [
-        "Caldaia Strongarm", "Dominion Supervisor", "Drix Fatemaker", "Duskshell Crawler",
+        "Caldaia Strongarm", "Drix Fatemaker", "Duskshell Crawler",
         "Duskwatch Hunter", "Kinsbaile Courier", "Obsessive Skinner", "Sage of the Fang", "SP//dr, Piloted by Peni",
         "Tenured Inkcaster", "Urdnan, Dromoka Warrior",
     ];

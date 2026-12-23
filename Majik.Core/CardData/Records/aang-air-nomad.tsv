@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aang, Air Nomad	hash	bceace6abc9db932	
+Aang, Air Nomad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Legendary Creature — Human Avatar Ally 5/4
+Aang, Air Nomad	1	family:combat-keyword(flying)	Flying
+Aang, Air Nomad	2	family:combat-keyword(vigilance)	Vigilance
+Aang, Air Nomad	3	family:static-bonus(other-creatures-you-control vigilance)	Other creatures you control have vigilance.
