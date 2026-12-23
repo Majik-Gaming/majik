@@ -239,6 +239,11 @@ public static class DefinitionBuild
                         || abilities.Count(a => a is FrameDef { DefinesPowerToughness: true }) != 1):
                     throw new NotSupportedException($"{definition.Name}: this characteristic-defining ability needs a normal creature with "
                         + (defining.DefinesToughness ? "two stars." : "a printed star for its power."));
+                // CR 702.41a, 702.125a. A cost line printed as a keyword keeps the keyword on the card.
+                case CostModifierDef { PrintedKeyword: not CostKeyword.None } reduction:
+                    if (markers) frames.Add(new KeywordAbility(reduction.PrintedKeyword.ToString(), card, owner));
+                    reduction.Materialize(frames);
+                    break;
                 case FrameDef frame:
                     frame.Materialize(frames);
                     break;

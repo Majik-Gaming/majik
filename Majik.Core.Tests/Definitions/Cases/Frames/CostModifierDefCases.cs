@@ -1,3 +1,4 @@
+using Majik.Core.Abilities;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 
@@ -15,8 +16,15 @@ internal static class CostModifierDefCases
         private static readonly CopyReading OwnCostModifiers = new("its own cost modifiers",
             (copy, _) => copy.Abilities.OfType<CostModifierAbility>().Select(ability => (object?)ability.Definition));
 
-        protected override Shown<BuiltAbility> Built(CostModifierDef frame) =>
-            Shown<BuiltAbility>.Of(BuiltAbility.Of<CostModifierAbility>(ability => ability.Definition, frame));
+        // CR 702.41a, 702.125a: a cost line printed as a keyword has that keyword beside it.
+        protected override Shown<BuiltAbility> Built(CostModifierDef frame)
+        {
+            var modifier = BuiltAbility.Of<CostModifierAbility>(ability => ability.Definition, frame);
+            return frame.PrintedKeyword == CostKeyword.None
+                ? Shown<BuiltAbility>.Of(modifier)
+                : Shown<BuiltAbility>.Of(
+                    BuiltAbility.Of<KeywordAbility>(keyword => keyword.Keyword, frame.PrintedKeyword.ToString()), modifier);
+        }
 
         protected override Shown<CopySighting> OnACopy(CostModifierDef frame) =>
             Shown<CopySighting>.Of(new CopySighting(OwnCostModifiers, frame));

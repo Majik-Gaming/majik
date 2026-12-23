@@ -126,8 +126,6 @@ public static class BallLightningFactory
             $"{CardName}: sacrifice this creature at the beginning of the end step",
             async rc =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(rc, null);
-                var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
                 if (!rc.SourceIsStillThatPermanent(abilitySource)) return;
 
                 // CR 701.16 — sacrifice (battlefield → owner's graveyard,
@@ -137,19 +135,7 @@ public static class BallLightningFactory
                 // PermanentSacrificedEvent fires (CR 701.16a) crediting the
                 // controller as the sacrificing player — the seam aristocrat
                 // payoffs read.
-                if (eventBusInPlay != null)
-                {
-                    await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
-                }
-                else if (zoneServiceInPlay != null)
-                {
-                    await zoneServiceInPlay.MoveCardAsync(
-                        abilitySource, ZoneType.Battlefield, ZoneType.Graveyard, rc, rc.You(abilitySource)).ConfigureAwait(false);
-                }
-                else
-                {
-                    await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
-                }
+                await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
             });
 
         var endStepTrigger = new TriggeredAbility(

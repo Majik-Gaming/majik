@@ -1,0 +1,5 @@
+card	line	proved by	text
+Leonardo, Worldly Warrior	hash	487d627f6e278ed4	
+Leonardo, Worldly Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{W} Legendary Creature — Mutant Ninja Turtle 5/5
+Leonardo, Worldly Warrior	1	family:self-cost-reduction(affinity;creature)	Affinity for creatures
+Leonardo, Worldly Warrior	2	family:combat-keyword(double strike)	Double strike

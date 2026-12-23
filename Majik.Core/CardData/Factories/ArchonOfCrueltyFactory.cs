@@ -223,7 +223,7 @@ public static class ArchonOfCrueltyFactory
         // PermanentSacrificedEvent so "whenever an opponent sacrifices …"
         // payoffs (It That Betrays, Mayhem Devil) observe it; without one,
         // fall back to the bare publish-nothing overload (legacy posture).
-        await Fx.SacrificeAsync(sacPick, rc).ConfigureAwait(false);
+        await Fx.SacrificeIfYouControlAsync(sacPick, opponent, rc).ConfigureAwait(false);
     }
 
     private static async ValueTask<ICard> PickSacrificeTargetAsync(

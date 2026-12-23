@@ -144,7 +144,7 @@ public static class DiabolicEdictFactory
                         // controller is the sacrificing player) so aristocrat
                         // payoffs fire; without one, the bare publish-nothing
                         // overload preserves legacy posture.
-                        await Fx.SacrificeAsync(pick, _).ConfigureAwait(false);
+                        await Fx.SacrificeIfYouControlAsync(pick, victim, _).ConfigureAwait(false);
                     }),
                 };
             });

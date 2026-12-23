@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dross Golem	hash	83481c0f99f41724	
+Dross Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact Creature — Golem 3/2
+Dross Golem	1	family:self-cost-reduction(affinity;Swamp)	Affinity for Swamps
+Dross Golem	2	family:color-evasion(fear)	Fear
