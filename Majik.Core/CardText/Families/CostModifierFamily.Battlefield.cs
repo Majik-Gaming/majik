@@ -64,7 +64,7 @@ public sealed partial class CostModifierFamily
         return ParseIntersection(noun[..split] + singular, colorsOnly: false);
     }
 
-    private static string RenderSpellReduction(CostModifierDef node, CostZoneAmount amount)
+    internal static string RenderSpellReduction(CostModifierDef node, CostZoneAmount amount)
     {
         if (node.PrintedKeyword == CostKeyword.Undaunted) return "Undaunted";
         var noun = Print(amount.Filter!);

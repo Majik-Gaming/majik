@@ -1,5 +1,5 @@
 card	line	proved by	text
 Vanquish the Horde	hash	1f8f5d3ea3f23dd8	
 Vanquish the Horde	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W} Sorcery
-Vanquish the Horde	1	FactorySpellsInAGameTests.BattlefieldAmount_WipesCreaturesOnBothSides	This spell costs {1} less to cast for each creature on the battlefield.
+Vanquish the Horde	1	FactorySpellsInAGameTests.BattlefieldAmount_WipesCreaturesOnBothSides, family:self-cost-reduction(per-permanent;1;creature;all)	This spell costs {1} less to cast for each creature on the battlefield.
 Vanquish the Horde	2	family:group-removal(destroy;all creatures)	Destroy all creatures.

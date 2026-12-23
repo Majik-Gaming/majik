@@ -1,0 +1,8 @@
+Majik.Core/Services/ZoneService.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SacrificeOnlyWhatYouControlInAGameTests	-	Project 353384991: only the player named sacrifices, and only what they control
+Majik.Core/Services/ZoneService.cs	Majik.Core.Tests	class	Analyzers.UncheckedSacrificeGuardTests	-	Project 353384991: no way round the control check
+Majik.Core/Primitives/Fx.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SacrificeOnlyWhatYouControlInAGameTests	-	Project 353384991: only the player named sacrifices, and only what they control
+Majik.Core/Primitives/Fx.cs	Majik.Core.Tests	class	Analyzers.UncheckedSacrificeGuardTests	-	Project 353384991: no way round the control check
+Majik.Core/CardData/OracleSpellBinder.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SacrificeOnlyWhatYouControlInAGameTests	-	Project 353384991: only the player named sacrifices, and only what they control
+Majik.Core/CardData/OracleSpellBinder.cs	Majik.Core.Tests	class	Analyzers.UncheckedSacrificeGuardTests	-	Project 353384991: no way round the control check
+Majik.Core/Primitives/EachPlayer.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.SacrificeOnlyWhatYouControlInAGameTests	-	Project 353384991: only the player named sacrifices, and only what they control
+Majik.Core/Primitives/EachPlayer.cs	Majik.Core.Tests	class	Analyzers.UncheckedSacrificeGuardTests	-	Project 353384991: no way round the control check

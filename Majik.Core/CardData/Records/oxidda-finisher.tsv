@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oxidda Finisher	hash	2b88e37f98b3da54	
+Oxidda Finisher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R}{R} Creature — Ogre Rebel 7/5
+Oxidda Finisher	1	family:self-cost-reduction(affinity;Equipment)	Affinity for Equipment
+Oxidda Finisher	2	family:combat-keyword(trample)	Trample

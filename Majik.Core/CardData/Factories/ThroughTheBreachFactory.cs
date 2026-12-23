@@ -257,25 +257,8 @@ public static class ThroughTheBreachFactory
             $"Through the Breach: sacrifice {pick.Name} at next end step",
             async rc =>
             {
-                var zoneServiceInPlay = ResolvingGame.Zones(rc, zoneService);
-                if (pick.Zone != ZoneType.Battlefield) return;
-                var battlefield = pick.Controller?.Zones.Battlefield;
-                if (battlefield == null) return;
-                if (!battlefield.GetCards().Contains(pick)) return;
-
-                // CR 701.16 — sacrifice: controller's battlefield → owner's
-                // graveyard. ZoneService routes the publish when supplied.
-                var bfPlayer = pick.Controller!;
-                var graveyardOwner = pick.Owner ?? caster;
-                if (zoneServiceInPlay != null)
-                {
-                    await zoneServiceInPlay.MoveCardAsync(
-                        pick, ZoneType.Battlefield, ZoneType.Graveyard, rc, bfPlayer).ConfigureAwait(false);
-                }
-                else
-                {
+                    // CR 701.21a - "sacrifice it": only while the ability's controller controls it.
                     await Majik.Core.Primitives.Fx.SacrificeAsync(pick, rc).ConfigureAwait(false);
-                }
             });
 
         var delayed = new DelayedTriggeredAbility(

@@ -25,7 +25,7 @@ namespace Majik.Core.Api.Tests.Families;
 public sealed partial class OrderedStepsSpellInAGameTests
 {
     private const string FamilyName = "ordered-steps-spell";
-    private const string Mana = "BBBBBBBBBBBB";
+    private const string Mana = "BBBBBBBBBBWU";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
@@ -36,7 +36,7 @@ public sealed partial class OrderedStepsSpellInAGameTests
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
         ["Absorb Vis", "Ambition's Cost", "Ancient Craving", "Night's Whisper", "Soul Feast", "Sovereign's Bite",
-            "Succumb to Temptation", "Tendrils of Agony"]);
+            "Succumb to Temptation", "Tendrils of Agony", "Voyage Home"]);
 
     [GeneratedRegex(@"^(?<you>you )?(?:draw (?<d>a|two|three) cards?|(?<v>gain|lose) (?<n>\d) life)$|^(?<t>target|each) (?:player|opponent) loses (?<l>\d) life$")]
     private static partial Regex Clause();

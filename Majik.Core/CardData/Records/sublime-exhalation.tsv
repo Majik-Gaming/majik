@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sublime Exhalation	hash	f58073edd71182ea	
+Sublime Exhalation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W} Sorcery
+Sublime Exhalation	1	family:self-cost-reduction(undaunted)	Undaunted
+Sublime Exhalation	2	family:group-removal(destroy;all creatures)	Destroy all creatures.

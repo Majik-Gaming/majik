@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tangle Golem	hash	0dbbbfb9830d42d0	
+Tangle Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7} Artifact Creature — Golem 5/4
+Tangle Golem	1	family:self-cost-reduction(affinity;Forest)	Affinity for Forests

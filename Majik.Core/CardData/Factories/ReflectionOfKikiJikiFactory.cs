@@ -253,7 +253,7 @@ public static class ReflectionOfKikiJikiFactory
         var resolvedAt = Majik.Core.Game.LogicalClockScope.Current.NextTimestamp();
         var sacEffect = new Effect(
             $"{CardName}: sacrifice token at next end step",
-            async rc => await SacrificeTokenAsync(token, controller, ResolvingGame.Zones(rc, zoneService), rc).ConfigureAwait(false));
+            async rc => await Majik.Core.Primitives.Fx.SacrificeAsync(token, rc).ConfigureAwait(false));
 
         var delayed = new DelayedTriggeredAbility(
             // Anchor the delayed sacrifice to the LIVE source (= the bearer
@@ -266,20 +266,5 @@ public static class ReflectionOfKikiJikiFactory
             effects: new IEffect[] { sacEffect });
 
         triggers.RegisterDelayed(delayed);
-    }
-
-    private static async ValueTask SacrificeTokenAsync(Permanent token, Player controller, ZoneService? zoneService, ResolutionContext rc)
-    {
-        if (token.Zone != ZoneType.Battlefield) return;
-        if (!controller.Zones.Battlefield.GetCards().Contains(token)) return;
-
-        if (zoneService != null)
-        {
-            await zoneService.MoveCardAsync(token, ZoneType.Battlefield, ZoneType.Graveyard, rc, controller).ConfigureAwait(false);
-        }
-        else
-        {
-            await Majik.Core.Primitives.Fx.SacrificeAsync(token, rc).ConfigureAwait(false);
-        }
     }
 }
