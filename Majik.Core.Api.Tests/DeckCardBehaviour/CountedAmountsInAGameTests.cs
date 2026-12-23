@@ -69,6 +69,7 @@ public sealed class CountedAmountsInAGameTests
         ["Adeline, Resplendent Cathar"] = (8, 4),   // eight creatures with itself
         ["Aura Gnarlid"] = (2, 2),                  // no Aura on the battlefield
         ["Borderland Behemoth"] = (4, 4),           // no other Giant
+        ["Broodstar"] = (2, 2),                  // two artifacts
         ["Burrowguard Mentor"] = (8, 8),
         ["Cephalopod Sentry"] = (3, 5),             // two artifacts and itself
         ["Champion of the Flame"] = (1, 1),         // nothing attached

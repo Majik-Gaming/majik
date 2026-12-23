@@ -267,7 +267,8 @@ internal static class TargetedRemovalSpellGame
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
             game.Script(you).QueueTargets([original]);
-            game.Script(you).QueueTargets([.. others]);
+            // The copy asks for a new target one at a time (CR 707.10c).
+            foreach (var other in others) game.Script(you).QueueTargets([other]);
             (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
             await game.ResolveAsync();
             foreach (var removed in others.Concat(targets)) Removed(game, removed, reading);
