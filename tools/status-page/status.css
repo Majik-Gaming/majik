@@ -158,6 +158,13 @@ p { color: var(--muted); }
 .finished-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; overflow-wrap: anywhere; }
 .finished-list li { border-left: 3px solid var(--proved); padding-left: 10px; }
 .measurements { display: grid; gap: 2px; }
+.next-done { border-color: var(--proved); }
+.next-done .next-left strong { color: var(--positive); font-size: 1.7rem; }
+.next-done .chart-track > span { background: var(--proved); }
+.likely-title { margin: 20px 0 8px; font-size: 1rem; }
+.likely-list { display: flex; flex-wrap: wrap; gap: 8px; padding: 0; margin: 0; list-style: none; font-size: .84rem; }
+.likely-list li { max-width: 100%; padding: 6px 11px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); overflow-wrap: anywhere; }
+.likely-list span { color: var(--muted); }
 .deck-size { display: block; margin-top: 3px; color: var(--muted); font-size: .76rem; font-weight: 450; }
 .chart-track, .bar {
   display: flex; height: 9px; overflow: hidden; border-radius: 999px; background: var(--track);

@@ -1,7 +1,7 @@
 export const priorityNames = ['Tramplesaurus Rex', 'Animated Army', 'Reign of Dragons', 'Temur Roar'];
 export const targetGames = 18;
-/** How many unfinished decks lead the page. */
-export const nextCount = 4;
+/** How many decks a group holds, and how many lead the page without one. */
+export const groupSize = 4;
 const admitted = ({ refusedCards, deckProblems }) => refusedCards === 0 && deckProblems === 0;
 const ready = deck => admitted(deck.twoSeats) && admitted(deck.fourSeats);
 const escape = value => value.replace(/[&<>"']/g, char => ({
@@ -117,18 +117,51 @@ const plural = (count, one, many) => `${number.format(count)} ${count === 1 ? on
 const cardsLeft = deck => Math.max(deck.twoSeats.refusedCards, deck.fourSeats.refusedCards);
 const byName = (a, b) => a.name.localeCompare(b.name, 'en-US');
 
+const unfinishedFirst = (a, b) => a.left - b.left || byName(a, b);
+
 /**
- * All 40 decks as the page shows them: the finished ones (the first four ahead), then the unfinished ones by
- * cards left and name, of which the first lead the page. A deck of the first four that is unfinished has
- * fallen back: all four were finished before.
+ * The group of decks the work goes to (focus-decks.json), or null when there is no file or it is empty. It is
+ * decided by hand and changed by a pull request, so a name the figures do not publish fails the build.
  */
-function arrange(progress) {
+export function parseFocus(text, progress) {
+  if (!text?.trim()) return null;
+  const focus = JSON.parse(text);
+  requireFields(focus, ['started', 'decks'], 'focus decks');
+  const { started, decks } = focus;
+  if (Array.isArray(decks) && !decks.length) return null;
+  if (!isMeasured(started)) throw new Error('Invalid focus start date');
+  if (!Array.isArray(decks) || decks.length !== groupSize) throw new Error(`Expected ${groupSize} focus decks`);
+  const names = new Set([...progress.priority.decks, ...progress.other.decks].map(deck => deck.name));
+  const unknown = decks.find(name => !names.has(name));
+  if (unknown !== undefined) throw new Error(`Unknown focus deck: ${unknown}`);
+  if (new Set(decks).size !== decks.length) throw new Error('A focus deck is named twice');
+  return focus;
+}
+
+export const leadTitle = focus => focus ? 'Current group' : 'Closest to playable';
+
+/**
+ * All 40 decks as the page shows them: the lead (the current group, finished or not; without one, the closest
+ * unfinished decks), the decks likely to follow a group, the other finished ones (the first four ahead) and the
+ * rest. A deck of the first four that is unfinished has fallen back: all four were finished before.
+ */
+function arrange(progress, focus) {
   const decks = ['priority', 'other'].flatMap(group => progress[group].decks.map(deck =>
     ({ ...deck, group, left: cardsLeft(deck), fellBack: group === 'priority' && !ready(deck) })));
+  const inFocus = deck => Boolean(focus?.decks.includes(deck.name));
+  const current = focus ? focus.decks.map(name => decks.find(deck => deck.name === name)).sort(unfinishedFirst) : [];
+  const others = decks.filter(deck => !ready(deck) && !inFocus(deck)).sort(unfinishedFirst);
+  const closest = others.slice(0, groupSize);
   const finished = decks.filter(ready)
     .sort((a, b) => Number(b.group === 'priority') - Number(a.group === 'priority') || byName(a, b));
-  const unfinished = decks.filter(deck => !ready(deck)).sort((a, b) => a.left - b.left || byName(a, b));
-  return { total: decks.length, finished, next: unfinished.slice(0, nextCount), rest: unfinished.slice(nextCount) };
+  return {
+    total: decks.length,
+    finished,
+    listed: finished.filter(deck => !inFocus(deck)),
+    lead: focus ? current : closest,
+    likely: focus ? closest : [],
+    rest: others.slice(groupSize),
+  };
 }
 
 /** The measurement line of each group these decks come from; of both when there are none. */
@@ -140,44 +173,72 @@ function measurements(progress, decks) {
 
 export function finishedSummary(progress) {
   validate(progress);
-  const { finished, total } = arrange(progress);
+  const { finished, total } = arrange(progress, null);
   return `${finished.length} of ${total} selected Commander precons ${finished.length === 1 ? 'is' : 'are'} finished.`;
 }
 
-function nextDecks(progress, { next, rest }) {
-  const unfinished = next.length + rest.length;
-  const chosen = !unfinished ? 'Every selected deck is finished, so there is no next deck.'
-    : `${unfinished < nextCount
-      ? `${unfinished === 1 ? 'This is the only unfinished deck' : `These are the only ${unfinished} unfinished decks`}.`
-      : 'These are the four unfinished decks with the fewest cards left.'
-    } Work goes by abilities that many decks share, so all decks move forward together.`;
-  const cards = next.map(deck => {
-    const playable = deck.distinctCards - deck.left;
-    const { twoSeats: two, fourSeats: four } = deck;
-    const notes = [
-      two.refusedCards === four.refusedCards ? ''
-        : `${number.format(two.refusedCards)} left at 2 seats, ${number.format(four.refusedCards)} at 4 seats`,
-      seatIssues(deck),
-      deck.fellBack ? 'Finished before, back again' : '',
-    ].filter(Boolean);
-    return `<li class="panel next-deck">
+/** What the recorded games say about one finished deck: only the first four have any. */
+const fullGames = (progress, deck) => {
+  const outcome = deck.group === 'priority' ? progress.priority.games.outcome : null;
+  return outcome === 'Verified' ? 'full games verified'
+    : outcome === 'GameplayFailed' ? 'full games did not pass' : 'full games not yet checked';
+};
+
+function leadCard(progress, deck) {
+  const playable = deck.distinctCards - deck.left;
+  const { twoSeats: two, fourSeats: four } = deck;
+  const done = ready(deck);
+  const notes = done ? [`All cards playable, ${fullGames(progress, deck)}`] : [
+    two.refusedCards === four.refusedCards ? ''
+      : `${number.format(two.refusedCards)} left at 2 seats, ${number.format(four.refusedCards)} at 4 seats`,
+    seatIssues(deck),
+    deck.fellBack ? 'Finished before, back again' : '',
+  ].filter(Boolean);
+  return `<li class="panel next-deck${done ? ' next-done' : ''}">
       <h3>${escape(deck.name)}</h3>
-      <p class="next-left"><strong>${number.format(deck.left)}</strong> ${deck.left === 1 ? 'card' : 'cards'} left</p>
+      <p class="next-left">${done ? '<strong>Finished</strong>'
+        : `<strong>${number.format(deck.left)}</strong> ${deck.left === 1 ? 'card' : 'cards'} left`}</p>
       <p class="next-playable">${number.format(playable)} of ${number.format(deck.distinctCards)} distinct cards playable</p>
       <span class="chart-track" aria-hidden="true"><span style="width:${(100 * playable / deck.distinctCards).toFixed(1)}%"></span></span>
       ${notes.map(note => `<p class="deck-size">${note}</p>`).join('')}
     </li>`;
-  }).join('\n');
+}
 
+function leadSentence(focus, { lead, rest }) {
+  if (focus) {
+    const started = `Started <time datetime="${focus.started}">${focus.started}</time>.`;
+    return lead.every(ready)
+      ? `${started} All ${lead.length} decks of this group are finished. The next group is being chosen.`
+      : `${started} Work goes to these four decks first, and one group is finished before the next. The abilities they share with other decks move those forward too.`;
+  }
+  const unfinished = lead.length + rest.length;
+  if (!unfinished) return 'Every selected deck is finished.';
+  const chosen = unfinished < groupSize
+    ? `${unfinished === 1 ? 'This is the only unfinished deck' : `These are the only ${unfinished} unfinished decks`}.`
+    : 'These are the four unfinished decks with the fewest cards left.';
+  return `${chosen} Work goes by abilities that many decks share, so all decks move forward together.`;
+}
+
+function likelyNext({ likely }) {
+  if (!likely.length) return '';
+  const items = likely.map(deck =>
+    `<li><strong>${escape(deck.name)}</strong> <span>${plural(deck.left, 'card', 'cards')} left${seatIssues(deck) ? ` · ${seatIssues(deck)}` : ''}</span></li>`).join('\n');
+  return `<h3 id="likely-title" class="likely-title">Likely next</h3>
+    <ul class="likely-list" aria-labelledby="likely-title">${items}</ul>`;
+}
+
+function leadSection(progress, focus, decks) {
+  const { lead, likely } = decks;
   return `<section id="commander" class="section commander" aria-labelledby="next-precons-title">
     <div class="section-heading">
       <div>
-        <h2 id="next-precons-title">Next decks</h2>
-        <p class="section-copy">${chosen}</p>
+        <h2 id="next-precons-title">${leadTitle(focus)}</h2>
+        <p class="section-copy">${leadSentence(focus, decks)}</p>
       </div>
-      ${measurements(progress, next)}
+      ${measurements(progress, [...lead, ...likely])}
     </div>
-    ${next.length ? `<ul class="next-grid">${cards}</ul>` : ''}
+    ${lead.length ? `<ul class="next-grid">${lead.map(deck => leadCard(progress, deck)).join('\n')}</ul>` : ''}
+    ${likelyNext(decks)}
   </section>`;
 }
 
@@ -189,35 +250,36 @@ function fallBackNotice(deck) {
   return `<p class="notice">${escape(deck.name)} is no longer finished: ${reasons}. It is back with the unfinished decks.</p>`;
 }
 
-function finishedDecks(progress, { finished, next, rest, total }) {
+function finishedDecks(progress, { finished, listed, lead, likely, rest, total }) {
   const { games } = progress.priority;
   const state = {
-    AdmissionBlocked: { heading: 'First four decks: waiting for deck validation', detail: 'All four must pass at both table sizes before their full games count.', deck: 'full games not yet checked' },
-    AwaitingGames: { heading: 'First four decks: waiting for recorded games', detail: 'All four pass validation. The full games are still to be recorded.', deck: 'full games not yet checked' },
-    GameplayFailed: { heading: 'First four decks: gameplay checks failed', detail: 'All games were recorded. The full-game gate did not pass.', deck: 'full games did not pass' },
-    Verified: { heading: 'First four decks: gameplay verified', detail: 'All required games passed.', deck: 'full games verified' },
+    AdmissionBlocked: { heading: 'waiting for deck validation', detail: 'All four must pass at both table sizes before their full games count.' },
+    AwaitingGames: { heading: 'waiting for recorded games', detail: 'All four pass validation. The full games are still to be recorded.' },
+    GameplayFailed: { heading: 'gameplay checks failed', detail: 'All games were recorded. The full-game gate did not pass.' },
+    Verified: { heading: 'gameplay verified', detail: 'All required games passed.' },
   }[games.outcome];
-  const items = finished.map(deck => `<li>
+  const items = listed.map(deck => `<li>
       <strong>${escape(deck.name)}</strong>
-      <span class="deck-size">All ${number.format(deck.distinctCards)} distinct cards playable, ${deck.group === 'priority' ? state.deck : 'full games not yet checked'}</span>
+      <span class="deck-size">All ${number.format(deck.distinctCards)} distinct cards playable, ${fullGames(progress, deck)}</span>
     </li>`).join('\n');
-  const fallen = [...next, ...rest].filter(deck => deck.fellBack);
-  // The game result below belongs to the first four, so their measurement shows even if none is finished.
-  const shown = [{ group: 'priority' }, ...finished];
+  const fallen = [...lead, ...likely, ...rest].filter(deck => deck.fellBack);
+  // The game result below belongs to the first four, so their measurement shows even if none is listed.
+  const shown = [{ group: 'priority' }, ...listed];
+  const above = finished.length > listed.length ? ' Those of the current group are shown above.' : '';
 
   return `<section id="finished" class="section" aria-labelledby="finished-title">
     <div class="section-heading">
       <div>
         <h2 id="finished-title">Finished decks</h2>
-        <p class="section-copy">${finished.length} of ${total} decks are finished: every card is accepted and the list passes format checks at 2 and 4 seats. ${separately}</p>
+        <p class="section-copy">${finished.length} of ${total} decks are finished: every card is accepted and the list passes format checks at 2 and 4 seats.${above} ${separately}</p>
       </div>
       ${measurements(progress, shown)}
     </div>
     ${fallen.map(fallBackNotice).join('')}
     <div class="panel finished-panel">
-      ${finished.length ? `<ul class="finished-list">${items}</ul>` : '<p>No deck is finished right now.</p>'}
+      ${listed.length ? `<ul class="finished-list">${items}</ul>` : finished.length ? '' : '<p>No deck is finished right now.</p>'}
       <div class="gate-status" data-outcome="${games.outcome}">
-        <strong>${state.heading}</strong>
+        <strong>First four decks: ${state.heading}</strong>
         <p>${state.detail} ${games.observedGames} of ${targetGames} required games recorded.</p>
       </div>
       <details>
@@ -274,7 +336,7 @@ function explorer(progress, { rest }) {
           <thead><tr><th scope="col">Deck</th>${headings}${issueHeading}</tr></thead>
           <tbody>
             ${rows}
-            <tr id="deck-empty" hidden><td colspan="${1 + (same ? 1 : 2) + Number(hasIssues)}">No matching decks here. Next and finished decks are listed above.</td></tr>
+            <tr id="deck-empty" hidden><td colspan="${1 + (same ? 1 : 2) + Number(hasIssues)}">No matching decks here. Other decks are listed above.</td></tr>
           </tbody>
         </table>
       </div>
@@ -288,10 +350,10 @@ function explorer(progress, { rest }) {
   </section>`;
 }
 
-export function renderCommanderProgress(progress) {
+export function renderCommanderProgress(progress, focus = null) {
   validate(progress);
-  const decks = arrange(progress);
-  return `${nextDecks(progress, decks)}
+  const decks = arrange(progress, focus);
+  return `${leadSection(progress, focus, decks)}
   ${finishedDecks(progress, decks)}
   ${explorer(progress, decks)}`;
 }

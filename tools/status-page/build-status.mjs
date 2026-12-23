@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFigures } from './commander-data.mjs';
-import { finishedSummary, renderCommanderProgress } from './commander-progress.mjs';
+import { finishedSummary, leadTitle, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
 
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
 const [out, dir] = process.argv.slice(2);
@@ -131,6 +131,8 @@ const tiles = headlines.map(([key, label, note]) => {
 const data = { summary, kinds, shared, families, next, commit };
 let commander;
 let finished;
+let lead;
+let reading = 'commander-progress.json';
 try {
   const progress = JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
   const { COMMANDER_DATA_REF: ref, COMMANDER_MAIN_REF: mainRef = 'HEAD' } = process.env;
@@ -140,14 +142,18 @@ try {
   }) : { progress };
   if (published.bad)
     console.log('::warning::The newest published Commander figures failed the strict check; older ones are shown.');
-  commander = renderCommanderProgress(published.progress);
+  reading = 'focus-decks.json';
+  const file = new URL(reading, import.meta.url);
+  const focus = parseFocus(fs.existsSync(file) ? fs.readFileSync(file, 'utf8') : '', published.progress);
+  commander = renderCommanderProgress(published.progress, focus);
+  lead = leadTitle(focus);
   finished = finishedSummary(published.progress);
 } catch (error) {
-  fail(`commander-progress.json: ${error.message}`);
+  fail(`${reading}: ${error.message}`);
 }
 const source = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
 const slots = {
-  commit, short: commit.slice(0, 9), date, tiles, commander, finished,
+  commit, short: commit.slice(0, 9), date, tiles, commander, finished, lead,
   data: JSON.stringify(data).replace(/</g, '\\u003c'),
   styles: source('status.css'),
   client: source('status-client.js'),

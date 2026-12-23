@@ -7,7 +7,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { finishedSummary, renderCommanderProgress } from './commander-progress.mjs';
+import { finishedSummary, parseFocus, renderCommanderProgress } from './commander-progress.mjs';
 
 const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'build-status.mjs');
 const progress = () => JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
@@ -39,13 +39,15 @@ const tables = () => ({
   ],
 });
 
+const focusFile = () => fs.readFileSync(new URL('focus-decks.json', import.meta.url), 'utf8');
+
 /** Writes the tables to a new folder and runs the generator on them. */
-function build(catalog, sha = '0123456789abcdef0123456789abcdef01234567') {
+function build(catalog, sha = '0123456789abcdef0123456789abcdef01234567', tool = script) {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'status-page-'));
   for (const [file, rows] of Object.entries(catalog))
     fs.writeFileSync(path.join(dir, file), rows.map(r => r.join('\t')).join('\n') + '\n');
   const out = path.join(dir, 'site', 'index.html');
-  const run = spawnSync(process.execPath, [script, out, dir], {
+  const run = spawnSync(process.execPath, [tool, out, dir], {
     encoding: 'utf8',
     env: { ...process.env, GITHUB_SHA: sha },
   });
@@ -94,8 +96,8 @@ function settled() {
   return data;
 }
 const between = (html, from, to) => html.slice(html.indexOf(from), to ? html.indexOf(to) : undefined);
-const parts = data => {
-  const html = renderCommanderProgress(data);
+const parts = (data, focus) => {
+  const html = renderCommanderProgress(data, focus);
   return {
     html,
     next: between(html, '<section id="commander"', '<section id="finished"'),
@@ -105,7 +107,7 @@ const parts = data => {
 };
 const nextNames = section => [...section.matchAll(/<h3>(.*?)<\/h3>/g)].map(m => m[1]);
 
-test('leads with the next decks, then the finished ones, the rest and the catalog', () => {
+test('leads with the current group, then the finished ones, the rest and the catalog', () => {
   const { html, status, stderr } = build(tables());
   assert.equal(status, 0, stderr);
   const at = ['commander', 'finished', 'other-precons', 'catalog'].map(id => html.indexOf(`<section id="${id}"`));
@@ -113,18 +115,22 @@ test('leads with the next decks, then the finished ones, the rest and the catalo
   const data = progress();
   assert.ok(html.includes(finishedSummary(data)), 'the opening line counts the finished decks');
   for (const id of ['commander', 'finished', 'other-precons']) assert.ok(html.includes(`<a href="#${id}">`), id);
-  const { next, finished, other } = parts(data);
+  const { next, finished, other } = parts(data, parseFocus(focusFile(), data));
   // Every deck is shown once.
   for (const { name } of [...data.priority.decks, ...data.other.decks]) {
     const escaped = name.replace(/&/g, '&amp;').replace(/'/g, '&#39;');
-    const shown = [next.includes(`<h3>${escaped}</h3>`), finished.includes(`<strong>${escaped}</strong>`),
+    const shown = [next.includes(`<h3>${escaped}</h3>`), next.includes(`<strong>${escaped}</strong>`), finished.includes(`<strong>${escaped}</strong>`),
       other.includes(`<th scope="row">${escaped}<`)].filter(Boolean);
     assert.equal(shown.length, 1, name);
   }
   assert.doesNotMatch(html, /catalog uses a different revision/);
+  // The checked-in group file names published decks, and the page leads with them.
+  assert.ok(parseFocus(focusFile(), data));
+  assert.match(html, /<a href="#commander">Current group<\/a>/);
+  assert.match(next, />Current group<\/h2>/);
 });
 
-test('the next decks have the fewest cards left, with the count in words and figures', () => {
+test('without a group the closest decks lead and have the fewest cards left, with the count in words and figures', () => {
   const data = settled();
   data.other.decks[20].distinctCards = 67;
   set(data.other.decks[20], seats(1));
@@ -211,7 +217,7 @@ test('with no unfinished deck the page says all are finished', () => {
   const data = settled();
   for (const deck of data.other.decks) set(deck, seats(0));
   const { html, next, finished } = parts(data);
-  assert.match(next, /Every selected deck is finished, so there is no next deck\./);
+  assert.match(next, /Every selected deck is finished\./);
   assert.doesNotMatch(next, /<ul|cards left/);
   assert.equal((finished.match(/<li>/g) ?? []).length, 40);
   assert.match(finishedSummary(data), /^40 of 40 /);
@@ -421,4 +427,99 @@ test('decks that pass with no recorded games wait for the games and show no refu
   data.priority.games.observedGames = 0;
   data.priority.decks[0].twoSeats = { refusedCards: 1, deckProblems: 0 };
   assert.throws(() => renderCommanderProgress(data), /game gate/);
+});
+
+const group = (...numbers) => ({ started: '2026-12-22', decks: numbers.map(n => `Deck ${String(n).padStart(2, '0')}`) });
+
+test('without a group the lead is labelled as the closest to playable, with no likely next', () => {
+  const { next } = parts(settled());
+  assert.match(next, />Closest to playable<\/h2>/);
+  assert.doesNotMatch(next, /Current group|Likely next/);
+});
+
+test('the current group leads, then the four closest decks outside it, each shown once', () => {
+  const { next, finished, other } = parts(settled(), group(20, 2, 30, 10));
+  assert.match(next, />Current group<\/h2>/);
+  assert.deepEqual(nextNames(next).filter(name => name !== 'Likely next'), ['Deck 02', 'Deck 10', 'Deck 20', 'Deck 30']);
+  assert.match(next, /Started <time datetime="2026-12-22">2026-12-22<\/time>\. Work goes to these four decks first/);
+  assert.match(next, /move those forward too/);
+  const likely = between(next, 'Likely next</h3>');
+  assert.deepEqual([...likely.matchAll(/<strong>(.*?)<\/strong> <span>(\d+) cards left/g)].map(m => [m[1], m[2]]),
+    [['Deck 01', '40'], ['Deck 03', '42'], ['Deck 04', '43'], ['Deck 05', '44']]);
+  assert.doesNotMatch(other, /<th scope="row">Deck (01|02|03|04|05|10|20|30)</);
+  assert.equal((other.match(/<tr data-deck /g) ?? []).length, 28);
+  assert.doesNotMatch(finished, /Deck (02|10|20|30)/);
+});
+
+test('a finished deck of the group stays in it, marked finished, until the group is', () => {
+  const data = settled();
+  set(data.other.decks[1], seats(0));
+  const { next, finished } = parts(data, group(1, 2, 3, 4));
+  assert.deepEqual(nextNames(next).slice(0, 4), ['Deck 02', 'Deck 01', 'Deck 03', 'Deck 04']);
+  assert.match(next, /next-done">\s*<h3>Deck 02<\/h3>\s*<p class="next-left"><strong>Finished<\/strong>/);
+  assert.match(next, /All cards playable, full games not yet checked/);
+  assert.match(next, /Work goes to these four decks first/);
+  assert.doesNotMatch(finished, /Deck 02/);
+  assert.match(finished, /5 of 40 decks are finished[^<]*Those of the current group are shown above\./);
+});
+
+test('a finished group is shown as done, and the next one as being chosen', () => {
+  const data = settled();
+  for (const deck of data.other.decks.slice(0, 4)) set(deck, seats(0));
+  const { next, finished } = parts(data, group(1, 2, 3, 4));
+  assert.match(next, /All 4 decks of this group are finished\. The next group is being chosen\./);
+  assert.equal((next.match(/<strong>Finished<\/strong>/g) ?? []).length, 4);
+  assert.doesNotMatch(next, /Work goes to these four/);
+  assert.match(next, /Likely next[\s\S]+Deck 05/);
+  assert.doesNotMatch(finished, /Deck 0[1-4]/);
+});
+
+test('a group of the first four keeps their verified games and lists none of them twice', () => {
+  const data = settled();
+  const { next, finished } = parts(data, { started: '2026-12-01', decks: data.priority.decks.map(d => d.name) });
+  assert.equal((next.match(/All cards playable, full games verified/g) ?? []).length, 4);
+  assert.doesNotMatch(finished, /<li>|No deck is finished/);
+  assert.match(finished, /18 of 18 required games recorded/);
+});
+
+test('a missing or empty group file means no group', () => {
+  const data = settled();
+  for (const text of [undefined, '', ' \n', '{"started":"2026-12-22","decks":[]}'])
+    assert.equal(parseFocus(text, data), null);
+});
+
+test('a group file with an unknown, repeated or missing name is refused', () => {
+  const data = settled();
+  const refuse = (value, reason) => assert.throws(() => parseFocus(JSON.stringify(value), data), reason);
+  refuse(group(1, 2, 3, 99), /Unknown focus deck: Deck 99/);
+  refuse(group(1, 2, 3, 1), /named twice/);
+  refuse(group(1, 2, 3), /Expected 4 focus decks/);
+  refuse(group(1, 2, 3, 4, 5), /Expected 4 focus decks/);
+  refuse({ ...group(1, 2, 3, 4), started: 'soon' }, /start date/);
+  refuse({ decks: group(1, 2, 3, 4).decks }, /Unexpected fields/);
+  assert.throws(() => parseFocus('{', data), SyntaxError);
+});
+
+test('the page build fails on a bad group file and leads with the closest decks without one', () => {
+  const tool = fs.mkdtempSync(path.join(path.dirname(path.dirname(script)), '.status-copy-'));
+  try {
+    fs.cpSync(path.dirname(script), tool, { recursive: true });
+    const run = () => build(tables(), '0123456789abcdef0123456789abcdef01234567', path.join(tool, 'build-status.mjs'));
+    for (const [decks, reason] of [
+      [['Keen Engineering', 'Klingon Fury', 'Jeskai Striker', 'No Such Deck'], /focus-decks\.json: Unknown focus deck/],
+      [['Keen Engineering', 'Keen Engineering', 'Jeskai Striker', 'Landing Party'], /focus-decks\.json: A focus deck is named twice/],
+    ]) {
+      fs.writeFileSync(path.join(tool, 'focus-decks.json'), JSON.stringify({ started: '2026-12-22', decks }));
+      const { status, stderr, html } = run();
+      assert.equal(status, 1);
+      assert.match(stderr, reason);
+      assert.equal(html, null);
+    }
+    fs.rmSync(path.join(tool, 'focus-decks.json'));
+    const { status, stderr, html } = run();
+    assert.equal(status, 0, stderr);
+    assert.match(html, /<a href="#commander">Closest to playable<\/a>/);
+  } finally {
+    fs.rmSync(tool, { recursive: true, force: true });
+  }
 });
