@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
@@ -28,6 +29,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("prowess")]
 public sealed class ProwessLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), containedFaults: true);
+
     /// <summary>Cards whose line does not hold yet in these games, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);

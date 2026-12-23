@@ -68,7 +68,7 @@ public static class WholeCards
             else if (line.Family is not { } family) continue;
             else if (!games.ContainsKey(family.Name))
                 yield return $"{card}, line {line.Number} ({family.Name}): the family's test class gives no LineGame.";
-            else if (family.LinesOf(card).All(found => found.Line != line.Number))
+            else if (!games[family.Name].CanPlay(card) || family.LinesOf(card).All(found => found.Line != line.Number))
                 yield return $"{card}, line {line.Number} ({family.Name}): the family's games do not play this card's line.";
         }
     }
