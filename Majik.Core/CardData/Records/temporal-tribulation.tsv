@@ -1,0 +1,5 @@
+card	line	proved by	text
+Temporal Tribulation	hash	9f0905999b0f9f7e	
+Temporal Tribulation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Temporal Tribulation	1	family:spell-instruction(exile-return;exile two target permanents you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step)	Exile two target permanents you control. Return those cards to the battlefield under their owner's control at the beginning of the next end step.
+Temporal Tribulation	2	family:flashback-keyword({5}{U})	Flashback {5}{U}

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Illusionist's Stratagem	hash	3f45fdf13963775c	
+Illusionist's Stratagem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Illusionist's Stratagem	1	family:spell-instruction(exile-return;exile up to two target creatures you control%2C then return those cards to the battlefield under their owner's control)	Exile up to two target creatures you control, then return those cards to the battlefield under their owner's control.
+Illusionist's Stratagem	2	family:draw-cards(1)	Draw a card.
