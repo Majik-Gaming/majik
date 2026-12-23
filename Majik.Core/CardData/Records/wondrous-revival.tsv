@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wondrous Revival	hash	41a7357c2d945bd2	
+Wondrous Revival	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Sorcery
+Wondrous Revival	1	family:graveyard-return-spell(battlefield;up to three target Hero creature cards)	Return up to three target Hero creature cards from your graveyard to the battlefield.

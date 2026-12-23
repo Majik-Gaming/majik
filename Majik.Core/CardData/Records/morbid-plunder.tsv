@@ -1,0 +1,4 @@
+card	line	proved by	text
+Morbid Plunder	hash	54b300187e1d18fa	
+Morbid Plunder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B}{B} Sorcery
+Morbid Plunder	1	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.

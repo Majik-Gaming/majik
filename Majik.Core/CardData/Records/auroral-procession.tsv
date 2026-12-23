@@ -1,0 +1,4 @@
+card	line	proved by	text
+Auroral Procession	hash	57d5c9b8b524d7b6	
+Auroral Procession	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{U} Instant
+Auroral Procession	1	family:graveyard-return-spell(hand;target card)	Return target card from your graveyard to your hand.

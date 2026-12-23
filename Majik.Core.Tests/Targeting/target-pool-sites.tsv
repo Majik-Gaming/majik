@@ -234,7 +234,6 @@ own-pool	CardData/Factories/GraveScrabblerFactory.cs	1
 own-pool	CardData/Factories/GrimLavamancerFactory.cs	1
 own-pool	CardData/Factories/HagraMaulingFactory.cs	1
 own-pool	CardData/Factories/HanweirBattlementsFactory.cs	1
-own-pool	CardData/Factories/HelpingHandFactory.cs	1
 own-pool	CardData/Factories/HivespineWolverineFactory.cs	1
 own-pool	CardData/Factories/IceFactory.cs	1
 own-pool	CardData/Factories/InfernalGraspFactory.cs	1
@@ -268,7 +267,6 @@ own-pool	CardData/Factories/RazorgrassAmbushFactory.cs	1
 own-pool	CardData/Factories/ReclamationSageFactory.cs	1
 own-pool	CardData/Factories/RedElementalBlastFactory.cs	2
 own-pool	CardData/Factories/ReflectorMageFactory.cs	1
-own-pool	CardData/Factories/RegrowthFactory.cs	1
 own-pool	CardData/Factories/RestorationAngelFactory.cs	1
 own-pool	CardData/Factories/RevolutionistFactory.cs	1
 own-pool	CardData/Factories/RiftwingCloudskateFactory.cs	1

@@ -39,7 +39,7 @@ internal static class TargetSpecSource
         {
             if (selector.IsOwnedGraveyard)
                 return GraveyardTargetPhrase.Print(spec) is { } printed && printed == spec.Description
-                    ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), 1, 1, new TargetRules()))"
+                    ? $"GraveyardTargetPhrase.Describe(new TargetSpec(Selector.CardsIn(ZoneType.Graveyard, {filter}), {DefinitionLiterals.Number(spec.Min)}, {DefinitionLiterals.Number(spec.Max)}, new TargetRules()))"
                     : null;
             if (TargetPhraseFamily.Print(spec) != spec.Description) return null;
         }
@@ -96,6 +96,8 @@ internal static class TargetSpecSource
             + $"({DefinitionLiterals.Number(value)})",
         ObjectFilter.ToughnessCompared { Value: var value, AtLeast: var atLeast } =>
             $"ObjectFilter.ToughnessAt{(atLeast ? "Least" : "Most")}({DefinitionLiterals.Number(value)})",
+        ObjectFilter.CardManaValue { Value: var value } =>
+            $"ObjectFilter.CardManaValueAtMost({DefinitionLiterals.Number(value)})",
         ObjectFilter.ColorsCounted { Several: var several } => several ? "ObjectFilter.Multicolored" : "ObjectFilter.Monocolored",
         ObjectFilter.Not { A: ObjectFilter.HasCardType type } => $"!{WriteFilter(type)}",
         ObjectFilter.Not { A: ObjectFilter.HasCardSupertype supertype } => $"!{WriteFilter(supertype)}",

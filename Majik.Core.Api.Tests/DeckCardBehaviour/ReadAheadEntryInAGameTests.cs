@@ -80,6 +80,7 @@ public sealed class ReadAheadEntryInAGameTests
     [InlineData("Matter Reshaper")]
     [InlineData("Tameshi, Reality Architect")]
     [InlineData("Sheltered by Ghosts")]
+    [InlineData("Obzedat's Aid")]
     public async Task ASagaPutInByARouteAsksForItsChapter(string route)
     {
         var sagas = Enumerable.Repeat(route is "Matter Reshaper" ? Founding : War, 12).ToArray();
@@ -90,6 +91,7 @@ public sealed class ReadAheadEntryInAGameTests
             "Chaos Warp" => Table(new Seat(Hand: [route], Battlefield: Mountains, Library: sagas, Wastes: 0)),
             "Matter Reshaper" => Table(new Seat(Hand: ["Lightning Bolt"], Battlefield: [route, "Mountain"], Library: sagas, Wastes: 0)),
             "Tameshi, Reality Architect" => Table(new Seat(Battlefield: [route, "Plains", "Plains", "Plains", "Plains"], Graveyard: [Founding])),
+            "Obzedat's Aid" => Table(new Seat(Hand: [route], Battlefield: ["Plains", "Swamp", .. Mountains], Graveyard: [War])),
             _ => LiveTable.Create(
                 new Seat(Hand: [route, "Lightning Bolt"], Battlefield: ["Grizzly Bears", "Plains", "Plains", "Mountain"]),
                 new Seat(Battlefield: [War])),
@@ -120,6 +122,10 @@ public sealed class ReadAheadEntryInAGameTests
                 table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, Founding).InstanceId);
                 await table.RunAsync(table.InMain(() => step++ > 0 ? null
                     : new ActivateAbilityCommand(tameshi.InstanceId, tameshi.Abilities.OfType<ActivatedAbility>().Single().Id)));
+                break;
+            case "Obzedat's Aid":
+                table.PreferTargets.Add(table.In(table.Alice, ZoneType.Graveyard, War).InstanceId);
+                await table.RunAsync(table.InMain(() => Cast(table, route)));
                 break;
             default:
                 var war = table.In(table.Bob, ZoneType.Battlefield, War);

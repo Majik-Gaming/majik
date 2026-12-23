@@ -220,7 +220,17 @@ internal sealed record AttachedToSelector(ObjectFilter Filter) : ViewSelector
 internal sealed record ZoneSelector(ZoneType Zone, ObjectFilter Filter) : ViewSelector
 {
     internal bool IsOwnedGraveyard => Zone == ZoneType.Graveyard
-        && Filter is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var noun } && IsCardNoun(noun);
+        && Filter is ObjectFilter.And { A: ObjectFilter.OwnedByTheController, B: var described } && IsCardDescription(described);
+
+    /// <summary>What a card in a graveyard can be described by as a target: its types, colours and mana value.</summary>
+    private static bool IsCardDescription(ObjectFilter filter) => filter switch
+    {
+        ObjectFilter.AnyObject or ObjectFilter.HasColor or ObjectFilter.ColorsCounted or ObjectFilter.CardManaValue => true,
+        ObjectFilter.Not(ObjectFilter.HasCardType) => true,
+        ObjectFilter.And(var a, var b) => IsCardDescription(a) && IsCardDescription(b),
+        ObjectFilter.Or(var a, var b) => IsCardDescription(a) && IsCardDescription(b),
+        _ => IsCardNoun(filter),
+    };
 
     internal static bool IsCardNoun(ObjectFilter filter) => filter switch
     {
