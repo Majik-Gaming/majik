@@ -47,11 +47,13 @@ internal static partial class OrderedSteps
     /// <summary>The instructions of <paramref name="phrase"/>, a sentence or sentences without the last period and with a
     /// lower case first letter, their targets declared in <paramref name="grammar"/> in printed order (CR 601.2c); null
     /// when it is not wholly two or more of them. A frame of any kind calls it with its own phrase, whose card and referent
-    /// each instruction is read with, and prints the result with <see cref="Render"/>. <paramref name="joins"/> says which
-    /// instructions the frame has games for as a step; without it, those of <see cref="Independent"/>.</summary>
-    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar, Func<EffectDef, bool>? joins = null)
+    /// each instruction is read with, and prints the result with <see cref="Render"/>.</summary>
+    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar) => Read(phrase, grammar, Independent);
+
+    /// <summary>As above, for a frame with games for other steps than <see cref="Independent"/>'s: <paramref name="joins"/>
+    /// says which.</summary>
+    internal static EffectDef.Instructions? Read(Phrase phrase, IGrammar grammar, Func<EffectDef, bool> joins)
     {
-        joins ??= Independent;
         var (text, card) = (phrase.Text, phrase.Card);
         if (text.Contains('"', StringComparison.Ordinal) || text.Contains('(', StringComparison.Ordinal)) return null;
         var cuts = Joiners().Matches(text);
@@ -99,7 +101,8 @@ internal static partial class OrderedSteps
         var lastYours = false;
         foreach (var (from, to) in found[0])
         {
-            var read = ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours, joins)!.Value;
+            // A step that is one only with the first target slot is none after another target.
+            if (ReadStep(phrase with { Text = Piece(from, to) }, grammar, lastYours, joins) is not { } read) return null;
             if (from > 0) between.Add(JoinOf(cuts[from - 1].Value));
             steps.Add(read.Step);
             subjects.Add(read.Subject);

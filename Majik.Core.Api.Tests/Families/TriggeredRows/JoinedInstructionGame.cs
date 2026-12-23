@@ -5,7 +5,8 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Two instructions of one sentence or two, done in printed order (CR 608.2c): draws, and life gained and lost.
+/// <summary>Two instructions of one sentence or two, done in printed order (CR 608.2c): draws, life gained and lost, and one
+/// step with a target before or after them.
 /// The numbers are written out beside each wording and read by nothing of the engine.</summary>
 internal sealed class JoinedInstructionGame : TriggerInstructionGame
 {
@@ -20,11 +21,20 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         ["draw a card. You gain 2 life"] = (1, 2, 0),
         ["you gain 2 life, and each opponent loses 2 life"] = (0, 2, -2),
         ["each opponent loses 1 life and you gain 1 life"] = (0, 1, -1),
+        ["destroy target artifact and you gain 2 life"] = (0, 2, 0),
+        ["destroy up to one target creature. You gain 1 life"] = (0, 1, 0),
+        ["draw a card, then destroy another target artifact"] = (1, 0, 0),
     };
+
+    private readonly Dictionary<TestGame, Permanent[]> _victims = [];
 
     internal override string Id => "joined";
 
     internal override IReadOnlyList<string> Words => [.. Wordings.Keys];
+
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+        _victims[game] = words.Contains("destroy ", StringComparison.Ordinal)
+            ? DestroyTargetInstructionGame.Victims(game, you, head, words) : [];
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
     {
@@ -35,6 +45,7 @@ internal sealed class JoinedInstructionGame : TriggerInstructionGame
         {
             foreach (var (seat, hand) in hands) Assert.Equal(hand + (seat == you ? times * draws : 0), seat.Zones.Hand.GetCards().Count());
             lives(times);
+            DestroyTargetInstructionGame.Destroyed(_victims[game], _victims[game].Length == 0 ? 0 : times);
         };
     }
 }

@@ -16,7 +16,7 @@ internal sealed class DestroyTargetRow : TriggerInstructionRow
     internal override bool Records(EffectDef effect) => effect is EffectDef.Destroy;
 
     internal override bool Matches(EffectDef effect) => effect is EffectDef.Destroy
-        { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null }, CantBeRegenerated: false };
+        { Who: Affected.Target { Distributive: false, JoinedSource: null }, CantBeRegenerated: false };
 
     internal override bool Takes(EffectDef effect, IReadOnlyList<TargetSpec> targets) => One(targets, ZoneType.Battlefield);
 

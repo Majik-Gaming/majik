@@ -72,7 +72,8 @@ internal abstract class TriggerInstructionRow : ITriggeredPartition
     /// <summary>Whether the effect is this row's record, whatever its values.</summary>
     internal abstract bool Records(EffectDef effect);
 
-    /// <summary>Whether the effect is one the row's games play.</summary>
+    /// <summary>Whether the effect is one the row's games play. A target's slot is not asked: <see cref="Takes"/> says how
+    /// many targets there are.</summary>
     internal abstract bool Matches(EffectDef effect);
 
     /// <summary>Whether these are the targets of <paramref name="effect"/> the row's games choose (CR 603.3d). A row without

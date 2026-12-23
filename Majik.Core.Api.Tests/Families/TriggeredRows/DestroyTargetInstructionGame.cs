@@ -24,7 +24,11 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         "destroy another target artifact", "destroy target artifact an opponent controls", "you may destroy target creature",
     ];
 
-    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words)
+    internal override void Arrange(TestGame game, Player you, Permanent source, string head, string words) =>
+        _victims[game] = Victims(game, you, head, words);
+
+    /// <summary>What the words may name, each queued as the choice of one trigger.</summary>
+    internal static Permanent[] Victims(TestGame game, Player you, string head, string words)
     {
         // "an opponent controls" in the head is the only side watched beside yours; the victims take the other one.
         var owner = words.EndsWith("opponent controls", StringComparison.Ordinal)
@@ -32,8 +36,8 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
             ? game.Players.First(seat => seat != you) : you;
         var victims = Enumerable.Range(0, Spares).Select(_ => words.Contains("creature", StringComparison.Ordinal)
             ? TriggerEventGame.Creature(game, owner) : Trinket(game, owner)).ToArray();
-        _victims[game] = victims;
         foreach (var victim in victims) game.Script(you).QueueTargets([victim]);
+        return victims;
     }
 
     internal override Action<int> Watch(TestGame game, Player you, Permanent source, string words)
@@ -41,10 +45,15 @@ internal sealed class DestroyTargetInstructionGame : TriggerInstructionGame
         var victims = _victims[game];
         return times =>
         {
-            Assert.All(victims.Take(times), victim => Assert.Equal(ZoneType.Graveyard, victim.Zone));
-            Assert.All(victims.Skip(times), victim => Assert.Equal(ZoneType.Battlefield, victim.Zone));
+            Destroyed(victims, times);
             Assert.Equal(ZoneType.Battlefield, source.Zone);
         };
+    }
+
+    internal static void Destroyed(IReadOnlyList<Permanent> victims, int times)
+    {
+        Assert.All(victims.Take(times), victim => Assert.Equal(ZoneType.Graveyard, victim.Zone));
+        Assert.All(victims.Skip(times), victim => Assert.Equal(ZoneType.Battlefield, victim.Zone));
     }
 
     internal static Permanent Trinket(TestGame game, Player owner) => (Permanent)game.Place(owner,

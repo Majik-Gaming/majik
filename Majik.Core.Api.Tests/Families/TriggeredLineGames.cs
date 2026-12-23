@@ -354,27 +354,29 @@ internal static partial class TriggeredLineGames
 
     private static bool IsHost(string subject) => subject is "enchanted creature" or "equipped creature";
 
+    // How many targets the subject has, and the words that pick them.
+    private static (int Count, string Filter) TargetNoun(string subject)
+    {
+        var at = Regex.Match(subject, @"\btargets?\b ?");
+        var before = subject[..at.Index];
+        return (Regex.IsMatch(before, @"\bthree\b") ? 3 : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1,
+            $"{(Regex.IsMatch(before, @"\b(other|another)\b") ? "other " : "")}{subject[(at.Index + at.Length)..]}".Trim());
+    }
+
     /// <summary>The objects the ability is to target: of yours when the words say so or need an attacker, else of the
     /// other player's, which shows the words reach across the table. Null for a line with no target.</summary>
     private static Permanent[]? Chosen(TriggeredWords words, Board board, Permanent? source, Player you)
     {
         var subject = words.Subject;
         if (!IsTargeted(subject)) return null;
-        var at = Regex.Match(subject, @"\btargets?\b ?");
-        var before = subject[..at.Index];
-        var count = Regex.IsMatch(before, @"\bthree\b") ? 3 : Regex.IsMatch(before, @"\btwo\b") ? 2 : 1;
-        var filter = $"{(Regex.IsMatch(before, @"\b(other|another)\b") ? "other " : "")}{subject[(at.Index + at.Length)..]}".Trim();
+        var (count, filter) = TargetNoun(subject);
         // A doubled count is seen only on the doubler's own permanent.
         var yours = Regex.IsMatch(filter, @"\byou control\b|\battacking\b")
             || words.Doubler == you && !filter.EndsWith(" an opponent controls", StringComparison.Ordinal);
         var pool = yours ? board.Yours : board.Theirs;
         // One the change leaves on the battlefield where there is one, so that its power is seen.
         var picked = pool.Where(p => p.Zone == ZoneType.Battlefield && Picks(filter, p, source, you, pool.ToArray()))
-            // A destroy takes what a narrower reading would refuse: no creature for "permanent", no artifact for
-            // "artifact or enchantment".
-            .OrderBy(p => words.Destroys && (p.HasType(CardType.Creature) && filter == "permanent"
-                || p.HasType(CardType.Artifact) && filter == "artifact or enchantment"))
-            .ThenBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
+            .OrderBy(p => p.GetEffectiveToughness() + words.Toughness <= 0).Take(count).ToArray();
         picked.Should().HaveCount(count, $"the board holds what '{subject}' can name");
         return picked;
     }
