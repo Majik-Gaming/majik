@@ -16,6 +16,7 @@ namespace Majik.Core.Api.Tests;
 /// to every player while it is still in the library, and the player chooses it. One row for each card, at two and at
 /// four seats, in a real game.
 /// </summary>
+[Trait("NotAGuard", "plays named cards; the pool is only asked whether the refused ones are playable")]
 public sealed class LibraryRevealInAGameTests
 {
     private const string Mana = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}{C}{C}{C}{C}";

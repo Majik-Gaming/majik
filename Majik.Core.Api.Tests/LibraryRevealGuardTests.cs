@@ -18,6 +18,7 @@ namespace Majik.Core.Api.Tests;
 /// in <see cref="ProvedElsewhere"/>.
 /// </summary>
 [Trait("Category", "Guard")]
+[WholeCards.OwnCardRows("that no card leaves a library unrevealed (Rule 701.20a)")]
 public sealed partial class LibraryRevealGuardTests
 {
     // What every tutor of the pool may look for.
