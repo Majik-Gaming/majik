@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skyclave Shadowcat	hash	3fb347da73b1e237	
+Skyclave Shadowcat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Cat Horror 3/3
+Skyclave Shadowcat	1	family:put-counters-activation({1}{B}%2C Sacrifice another creature;1;this)	{1}{B}, Sacrifice another creature: Put a +1/+1 counter on this creature.
+Skyclave Shadowcat	2	family:triggered(watched-event;Whenever a creature you control with a +1/+1 counter on it dies^ draw a card.)	Whenever a creature you control with a +1/+1 counter on it dies, draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gobbling Ooze	hash	22441482905e58dc	
+Gobbling Ooze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Ooze 3/3
+Gobbling Ooze	1	family:put-counters-activation({G}%2C Sacrifice another creature;1;this)	{G}, Sacrifice another creature: Put a +1/+1 counter on this creature.

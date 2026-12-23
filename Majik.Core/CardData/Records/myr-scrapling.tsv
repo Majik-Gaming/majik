@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Scrapling	hash	85d2023731ba4d6e	
+Myr Scrapling	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Myr 1/1
+Myr Scrapling	1	family:put-counters-activation(Sacrifice this creature;1;target creature)	Sacrifice this creature: Put a +1/+1 counter on target creature.

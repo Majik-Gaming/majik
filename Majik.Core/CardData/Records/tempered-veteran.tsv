@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tempered Veteran	hash	fe15cc85c20179dc	
+Tempered Veteran	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 1/2
+Tempered Veteran	1	family:put-counters-activation({W}%2C {T};1;target creature with a +1/+1 counter on it)	{W}, {T}: Put a +1/+1 counter on target creature with a +1/+1 counter on it.
+Tempered Veteran	2	family:put-counters-activation({4}{W}{W}%2C {T};1;target creature)	{4}{W}{W}, {T}: Put a +1/+1 counter on target creature.

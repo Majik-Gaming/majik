@@ -1,0 +1,5 @@
+card	line	proved by	text
+Indulgent Aristocrat	hash	1792004e6aa2e75a	
+Indulgent Aristocrat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Vampire Noble 1/1
+Indulgent Aristocrat	1	family:combat-keyword(lifelink)	Lifelink
+Indulgent Aristocrat	2	family:put-counters-activation({2}%2C Sacrifice a creature;1;each Vampire you control)	{2}, Sacrifice a creature: Put a +1/+1 counter on each Vampire you control.

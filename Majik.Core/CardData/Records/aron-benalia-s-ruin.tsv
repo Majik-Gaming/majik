@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aron, Benalia's Ruin	hash	d46ffb74e1378aa7	
+Aron, Benalia's Ruin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W}{B} Legendary Creature — Phyrexian Human 3/3
+Aron, Benalia's Ruin	1	family:combat-keyword(menace)	Menace
+Aron, Benalia's Ruin	2	family:put-counters-activation({W}{B}%2C {T}%2C Sacrifice another creature;1;each creature you control)	{W}{B}, {T}, Sacrifice another creature: Put a +1/+1 counter on each creature you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dueling Coach	hash	d864716cd6c13b5b	
+Dueling Coach	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Monk 2/2
+Dueling Coach	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
+Dueling Coach	2	family:put-counters-activation({4}{W}%2C {T};1;each creature you control with a +1/+1 counter on it)	{4}{W}, {T}: Put a +1/+1 counter on each creature you control with a +1/+1 counter on it.
