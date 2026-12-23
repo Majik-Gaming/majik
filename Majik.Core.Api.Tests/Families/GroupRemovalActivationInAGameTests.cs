@@ -34,7 +34,6 @@ namespace Majik.Core.Api.Tests.Families;
 /// replacements, the source leaving, a copy, a concession and a saved game.
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
-[OwnCardRows("each card is played whole with its own board and expected group; the families' own kits play each row")]
 public sealed class GroupRemovalActivationInAGameTests
 {
     private const string Disk = "Nevinyrral's Disk";

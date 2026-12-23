@@ -49,7 +49,8 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // Voyage Home and Lens Flare have a generated definition (-2).
     // Execute, Slay and True Love's Kiss declare their definition of both ordered paragraphs (-3).
     // #4625 flashback: Strangling Soot has a generated definition (-1).
-    private const int UnimplementedCount = 2227;
+    // Plague Wind and Shatterstorm are read whole by the group removal families (-2).
+    private const int UnimplementedCount = 2225;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).
