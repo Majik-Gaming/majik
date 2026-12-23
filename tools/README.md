@@ -363,11 +363,13 @@ or a timeout, the watcher reads that queue run. It enqueues the same head once m
 
 - every job that failed or was cancelled (`build-test` aside) has the time-limit annotation
   (GitHub's, or a guards leg's own deadline), and no other step of a cancelled job failed;
-- each such job's log was read, is not empty and names no failed or unfinished test (an xunit
-  failure, `Test Run Aborted`, `UNFINISHED-RUN`, or a `FAIL` / `not ok` line of a script suite);
+- each such job's log was read as far as the line that ended the job (the runner's cancellation,
+  or a guards leg's deadline) and names no failed or unfinished test (an xunit failure,
+  `Test Run Aborted`, `UNFINISHED-RUN`, or a `FAIL` / `not ok` line of a script suite);
 - no other workflow of that queue entry failed;
-- the head, the approval and the labels are as an enqueue needs them, it is the first drop of
-  that head, and the removal is less than 6 hours old.
+- the head, the approval and the labels are as an enqueue needs them, the removal is less than 6
+  hours old, and it is the first drop of that head: by the state file and by GitHub's list of
+  removals since the head commit, so a lost state file does not allow another try.
 
 Anything else is `NOT-ENQUEUED` with what was found (`not enqueued again: ...`), judged once
 for the removal. A head is enqueued again once only: the next drop is reported. Check the

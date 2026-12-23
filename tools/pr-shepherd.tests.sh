@@ -260,6 +260,7 @@ for p in json.load(sys.stdin):
                          'isMinimized': False})
     event = p.get('event')
     events = []
+    removals = [{'createdAt': iso(ago)} for ago in p.get('removed_before', [])]
     if event and event[0] == 'REMOVED':
         events = [{'__typename': 'RemovedFromMergeQueueEvent', 'reason': event[1], 'createdAt': iso(event[2])}]
     elif event:
@@ -280,6 +281,7 @@ for p in json.load(sys.stdin):
         'body': p.get('body',''), 'builderCommits': {'nodes': []},
         'files': {'pageInfo': {'hasNextPage': False}, 'nodes': [{'path': 'README.md', 'changeType': 'MODIFIED'}]},
         'timelineItems': {'nodes': events},
+        'removals': {'nodes': (removals + [{'createdAt': iso(event[2])}] if event and event[0] == 'REMOVED' else removals)[-2:]},
         'drafted': {'nodes': [{'createdAt': iso(p['drafted'])}] if 'drafted' in p else []},
         'commits': {'nodes': [{'commit': {'oid': p.get('check_sha', p.get('sha', '%040d' % p['n'])), 'committedDate': iso(p.get('committed', 100000)), 'pushedDate': None,
             'statusCheckRollup': {'contexts': {'nodes': contexts, 'pageInfo': {'hasNextPage': p.get('more_checks', False)}}} if contexts else None}}]},
@@ -5055,6 +5057,7 @@ rm -rf "$T/fixtures"
 SLOW_T0=1800000000
 HOSTED='The job has exceeded the maximum execution time of 12m0s'
 PASSED_LOG='2026-12-23T09:00:00.0Z   ok    a suite line that passed'
+CANCELED_LINE='2026-12-23T09:09:00.0Z ##[error]The operation was canceled.'
 SLOW_ENQUEUED="ENQUEUED 340 approved head 0000000 is green: enqueued, hold removed"
 # queue_run <log line> [annotation] [conclusion of the job] — the queue run 700 of pull
 # request 340: one cut script leg (job 911) and the build-test that follows from it.
@@ -5066,7 +5069,7 @@ queue_run() {
         $((SLOW_T0 + 500)) queue0 690 failure ci.yml >"$FAKE_GH/get/actions-runs"
     printf '911\tscript-suites (windows-slots-1)\t%s\tfalse\n912\tbuild-test\tfailure\ttrue\n' "${3-cancelled}" >"$FAKE_GH/get/700-jobs"
     printf '%s\n' "${2-$HOSTED}" >"$FAKE_GH/get/911-annotations"
-    printf '%b\n' "$1" >"$FAKE_GH/get/911-logs"
+    printf '%b\n' "$1" "${LOG_TAIL-$CANCELED_LINE}" >"$FAKE_GH/get/911-logs"
 }
 # enqueued_then_dropped [reason] — the watcher enqueues 340; 2000 s later the queue has removed it
 enqueued_then_dropped() {
@@ -5123,6 +5126,7 @@ not_again() {
     check "$1: with the reason" grep -qF "$2" "$T/dir/events"
     check "$1: judged once" test "$(runs_read)" == 1
 }
+case_number=0
 for failed in \
     '  Failed Engine.Tests.Activates [3 s]' \
     'Test Run Aborted.' \
@@ -5132,7 +5136,8 @@ for failed in \
     'ci-job-summary: UNFINISHED-RUN The testhost stopped'; do
     enqueued_then_dropped
     queue_run "2026-12-23T09:00:00.0Z $failed"
-    not_again "a log with '$failed'" 'a test failed before the time limit'
+    case_number=$((case_number + 1))
+    not_again "failure line $case_number" 'a test failed before the time limit'
 done
 enqueued_then_dropped
 queue_run "$PASSED_LOG"
@@ -5142,6 +5147,9 @@ enqueued_then_dropped
 queue_run "$PASSED_LOG"
 : >"$FAKE_GH/get/911-logs"
 not_again "an empty log" 'log not read'
+enqueued_then_dropped
+LOG_TAIL='2026-12-23T09:05:00.0Z   ok    the last line that arrived' queue_run "$PASSED_LOG"
+not_again "a log cut short" 'log not read'
 enqueued_then_dropped
 queue_run "$PASSED_LOG"
 rm "$FAKE_GH/get/911-annotations"
@@ -5173,11 +5181,33 @@ queue_run "$PASSED_LOG"
 : >"$FAKE_GH/get/actions-runs"
 not_again "no run of the entry" 'no CI run of its queue entry was found'
 
+# The state file is lost, or holds half a line, after a drop: GitHub still shows
+# the earlier removal, so the next one is not the first.
+for state in lost torn; do
+    fresh
+    NOW=$((SLOW_T0 + 4000))
+    queue_run "$PASSED_LOG"
+    [[ $state == lost ]] || printf 'requeued:340:%s' "$(sha_of 340 | head -c 12)" >"$T/state"
+    world "$(apr 340 '"labels":[],"removed_before":[2600],"event":["REMOVED","failed_checks",600]')"
+    loop 2
+    check "state $state after a second drop: not enqueued" no_merge
+    check "state $state after a second drop: no run is read" uncalled "actions/runs"
+    check "state $state after a second drop: reported" test "$(event_count 'NOT-ENQUEUED 340 ')" == 1
+done
+# A removal older than the head commit was another head's.
+fresh
+NOW=$((SLOW_T0 + 2000))
+queue_run "$PASSED_LOG"
+world "$(apr 340 '"labels":[],"removed_before":[250000],"event":["REMOVED","failed_checks",600]')"
+loop 1
+check "an earlier head's removal does not count" test "$(merged_calls)" == 1
+
 # A guards leg at its own deadline is a time limit too.
 enqueued_then_dropped
 queue_run "$PASSED_LOG"
 printf '911\tbot-server-gate (guards-core)\tfailure\ttrue\n' >"$FAKE_GH/get/700-jobs"
 printf '%s\n' 'guards-core exceeded the build and test deadline. This is a timeout, not a test failure.' >"$FAKE_GH/get/911-annotations"
+printf '%s\n' "$PASSED_LOG" '2026-12-23T09:09:00.0Z ##[error]guards-core exceeded the build and test deadline.' >"$FAKE_GH/get/911-logs"
 loop 1
 check "a guards leg at its deadline: enqueued again" test "$(merged_calls)" == 2
 

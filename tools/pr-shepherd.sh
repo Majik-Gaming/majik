@@ -1359,6 +1359,9 @@ for pr in (node for page in prs for node in page['nodes']):
                 and not (held and (any(h['label']['name'] == hold_label for h in holds) or len(holds) == HOLDS_READ))
                 and not (changes and epoch(changes[0]['createdAt']) > removed_at)
                 and commit and commit['oid'] == sha and approved_at >= epoch(commit['committedDate'])
+                # GitHub's own removals since the head commit: a lost or half-written
+                # state file does not make a second drop look like the first.
+                and not any(epoch(commit['committedDate']) <= epoch(r['createdAt']) < removed_at for r in pr['removals']['nodes'])
                 and not any(judge(n)[2] for n in nodes)):
             if (mergeable and check_verdict == 'ready'
                     and {'build-test', 'dco'} <= {n.get('name') for n in nodes if n.get('conclusion') == 'SUCCESS'}
@@ -2128,7 +2131,7 @@ time_limits() {
             ! gh api -X GET "repos/$REPO/actions/jobs/$id/logs" </dev/null >"$log" 2>"$ERR"; then
             refused job-log core 1 "$ERR" - && return 4
             unread+=("$name")
-        elif [[ ! -s $log ]]; then
+        elif [[ ! -s $log ]] || { [[ -n ${LOG_END-} ]] && ! grep -aqE "$LOG_END" "$log"; }; then
             unread+=("$name")
         elif sed $'s/\x1b\\[[0-9;]*m//g; s/\r$//' "$log" | grep -E "$TEST_FAILED_IN_LOG" >/dev/null; then
             tested+=("$name")
@@ -2711,6 +2714,9 @@ drafts_drain() {
 queue_drop_judge() {
     local pr=$1 after=$2 before=$3 runs jobs created commit id status conclusion path
     local group='' run='' name failed_step suspects='' total=0
+    # A log that stops before the runner or the leg ended the job may have lost a
+    # failure (read by time_limits).
+    local LOG_END='##\[error\](The operation was canceled|guards-[[:alnum:]-]+ exceeded the build and test deadline)'
     DROP_WHY='the queue runs could not be read'
     if ! runs=$(gh api -X GET "repos/$REPO/actions/runs?event=merge_group&per_page=100" --jq ".workflow_runs[] | select(.head_branch | startswith(\"gh-readonly-queue/main/pr-$pr-\")) | [(.created_at | fromdateiso8601), .head_sha, .id, .status, .conclusion // \"-\", .path] | @tsv" </dev/null 2>"$ERR"); then
         refused queue-runs core 1 "$ERR" - && return 4
@@ -2752,7 +2758,7 @@ queue_drop_judge() {
     ((total)) || { DROP_WHY="no job of run $run ended at a time limit"; return 1; }
     time_limits "$suspects" || return $?
     DROP_WHY="run $run$LIMIT_NOTE"
-    ((!LIMIT_UNREAD)) || { DROP_WHY+='; not everything could be read'; return 1; }
+    ((!LIMIT_UNREAD)) || { DROP_WHY+='; not everything could be read in full'; return 1; }
     ((LIMITED == total)) || { DROP_WHY+="; $LIMITED of $total failed or cancelled jobs ended at a time limit alone"; return 1; }
 }
 
@@ -2923,6 +2929,9 @@ pass() {
                 comments(last: 100) { pageInfo { hasPreviousPage } nodes { id body createdAt updatedAt authorAssociation lastEditedAt isMinimized author { login } } }
                 timelineItems(last: 1, itemTypes: [ADDED_TO_MERGE_QUEUE_EVENT, REMOVED_FROM_MERGE_QUEUE_EVENT]) {
                   nodes { __typename ... on RemovedFromMergeQueueEvent { reason createdAt } }
+                }
+                removals: timelineItems(last: 2, itemTypes: [REMOVED_FROM_MERGE_QUEUE_EVENT]) {
+                  nodes { ... on RemovedFromMergeQueueEvent { createdAt } }
                 }
                 drafted: timelineItems(last: 1, itemTypes: [CONVERT_TO_DRAFT_EVENT]) {
                   nodes { ... on ConvertToDraftEvent { createdAt } }
