@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dream Twist	hash	131ea63678396c73	
+Dream Twist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Dream Twist	1	family:mill(target player;3)	Target player mills three cards.
+Dream Twist	2	family:flashback-keyword({1}{U})	Flashback {1}{U}

@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<c>pawpatch-formation.json</c>) via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource(string)"/> +
 /// <see cref="CardDefinitionFactory.Build"/> — same data-only posture as
-/// <see cref="AncientGrudgeFactory"/>.
+/// Ancient Grudge.
 ///
 /// Unlike the bespoke charm factories (Boros / Bant / Izzet), Pawpatch
 /// Formation needs NO hand-written <c>BuildDefinition</c>: every one of its

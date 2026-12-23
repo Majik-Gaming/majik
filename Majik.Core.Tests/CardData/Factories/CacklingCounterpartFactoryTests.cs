@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Flashback {5}{U}{U} (You may cast this card from your graveyard for its
 ///    flashback cost. Then exile it.)"
 ///
-/// Mirrors <see cref="FireboltFactory"/> (flashback spell whose printed
+/// Mirrors Firebolt (flashback spell whose printed
 /// flashback cost is an all-mana cost) but the resolve body creates a TOKEN
 /// COPY of the target creature — same mechanism as
 /// <see cref="Majik.Core.CardData.SpellTemplates.Templates.Tokens.CreateCopyTokenTemplate"/>

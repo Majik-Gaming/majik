@@ -1,0 +1,5 @@
+card	line	proved by	text
+Duel Tactics	hash	7163f2e9803a9357	
+Duel Tactics	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Duel Tactics	1	family:combat-restriction-this-turn(beside;spell;Duel Tactics deals 1 damage to target creature. It can't block this turn.)	Duel Tactics deals 1 damage to target creature. It can't block this turn.
+Duel Tactics	2	family:flashback-keyword({1}{R})	Flashback {1}{R}

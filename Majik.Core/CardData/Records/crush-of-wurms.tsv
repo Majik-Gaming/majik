@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crush of Wurms	hash	a130f6c7efbf83c9	
+Crush of Wurms	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{G}{G}{G} Sorcery
+Crush of Wurms	1	family:fixed-creature-token-spell(Create three 6/6 green Wurm creature tokens.)	Create three 6/6 green Wurm creature tokens.
+Crush of Wurms	2	family:flashback-keyword({9}{G}{G}{G})	Flashback {9}{G}{G}{G}

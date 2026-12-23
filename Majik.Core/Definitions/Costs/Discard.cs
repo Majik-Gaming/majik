@@ -29,5 +29,8 @@ public abstract partial record CostDef
             Filter is null && Group is null
                 ? Count == 1 ? new DiscardACardCost() : new DiscardCardsCost(Count)
                 : new DiscardFilteredCost(Filter ?? ObjectFilter.Any, Count, source: context.Card, group: Group);
+
+        internal override IAdditionalCost AsAdditionalCost() =>
+            this is { Count: 1, Filter: null, Group: null } ? new DiscardACardAdditionalCost() : base.AsAdditionalCost();
     }
 }

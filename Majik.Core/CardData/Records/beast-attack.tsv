@@ -1,0 +1,5 @@
+card	line	proved by	text
+Beast Attack	hash	3368806f298841c5	
+Beast Attack	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G} Instant
+Beast Attack	1	family:fixed-creature-token-spell(Create a 4/4 green Beast creature token.)	Create a 4/4 green Beast creature token.
+Beast Attack	2	family:flashback-keyword({2}{G}{G}{G})	Flashback {2}{G}{G}{G}

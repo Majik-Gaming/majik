@@ -32,5 +32,8 @@ public abstract partial record CostDef
 
         internal override ICost Bind(CostContext context) =>
             new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}", context.Card, Group);
+
+        internal override IAdditionalCost AsAdditionalCost() =>
+            Group is null ? new SacrificeFilteredCost(Filter, Count, $"sacrifice {Noun}") : base.AsAdditionalCost();
     }
 }
