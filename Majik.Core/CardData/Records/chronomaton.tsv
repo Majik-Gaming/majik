@@ -1,0 +1,4 @@
+card	line	proved by	text
+Chronomaton	hash	0bb0344aa4ed1c00	
+Chronomaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Golem 1/1
+Chronomaton	1	family:put-counters-activation({1}%2C {T};1;this)	{1}, {T}: Put a +1/+1 counter on this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hammerhead, Maggia Boss	hash	0a2146415163a94c	
+Hammerhead, Maggia Boss	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Legendary Creature — Human Rogue Villain 2/1
+Hammerhead, Maggia Boss	1	family:put-counters-activation(Sacrifice another creature or artifact;1;this)	Sacrifice another creature or artifact: Put a +1/+1 counter on Hammerhead.

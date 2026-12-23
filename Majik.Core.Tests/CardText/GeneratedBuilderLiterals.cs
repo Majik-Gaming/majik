@@ -357,7 +357,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     private static bool IsProtection(string value) => value.StartsWith(KeywordNames.ProtectionPrefix, StringComparison.Ordinal)
         && ProtectionQuality.Parse(value) is { Count: > 0 } qualities && qualities.All(quality => quality.IsKnown);
 
-    [GeneratedRegex("^(an?|another) [A-Za-z]+( or [A-Za-z]+)?$")]
+    [GeneratedRegex("^(?:an?|another) [A-Za-z]+(?: or [A-Za-z]+)?$")]
     private static partial Regex SacrificeNoun();
 
     [GeneratedRegex(@"^(?:\{[WUBRGC]\})+\z")]
