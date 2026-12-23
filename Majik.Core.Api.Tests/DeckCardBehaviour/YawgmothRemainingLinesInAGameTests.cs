@@ -554,7 +554,6 @@ public sealed class YawgmothRemainingLinesInAGameTests
     [InlineData("Grim Lavamancer", false)]
     [InlineData("Viscera Seer", false)]
     [InlineData("Llanowar Elves", true)]
-    [Validates("Agatha's Soul Cauldron", 2)]
     public async Task Cauldron_ACreatureWithAPlusOneCounter_HasTheActivatedAbilitiesOfTheExiledCreatureCard_OneWithoutDoesNot(
         string exiled, bool isManaAbility)
     {
@@ -578,7 +577,6 @@ public sealed class YawgmothRemainingLinesInAGameTests
     }
 
     [Fact]
-    [Validates("Agatha's Soul Cauldron", 2)]
     public async Task Cauldron_CastInTheGame_GrantsTheSameWay()
     {
         var t = LiveTable.Create(
@@ -596,7 +594,6 @@ public sealed class YawgmothRemainingLinesInAGameTests
     }
 
     [Fact]
-    [Validates("Agatha's Soul Cauldron", 2)]
     public async Task Cauldron_TheGrantIsLost_WhenTheCounterIsRemoved_OrTheCauldronLeaves()
     {
         var t = LiveTable.Create(
@@ -624,7 +621,6 @@ public sealed class YawgmothRemainingLinesInAGameTests
 
     [Fact]
     [Validates("Agatha's Soul Cauldron", 1)]
-    [Validates("Agatha's Soul Cauldron", 2)]
     public async Task Cauldron_ACreatureWithACounterActivatesTheExiledLavamancersAbility_PayingWithAnyColour()
     {
         // #3825: the two lines together. The Forest pays {R} (line 1) for the
