@@ -224,13 +224,113 @@ public sealed class TargetedTriggerRowInAGameTests
     [InlineData("you may destroy target creature and draw a card")]
     [InlineData("destroy target creature. Its controller loses 2 life")]
     [InlineData("destroy two target artifacts")]
-    [InlineData("destroy target creature. It can't be regenerated")]
+    [InlineData("destroy up to three target creatures")]
+    [InlineData("exile target creature. Its controller loses 2 life")]
+    [InlineData("exile target artifact that player controls")]
+    [InlineData("exile any number of target creatures")]
+    [InlineData("exile up to two target creatures of an opponent's choice")]
     public void WordsOutsideTheRowsAreNotClaimed(string words)
     {
         var frame = Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(
             $"{Head}, {words}.", TriggeredLineFamily.Host("this creature"), out _);
 
         Assert.True(frame is null || TriggeredLineFamily.ProofOf(frame) is null, words);
+    }
+
+    // The exact set offered for each words, with a permanent of each kind on each side (CR 115.1, 601.2c).
+    [Theory]
+    [InlineData("exile up to one target creature", "their creature, your creature")]
+    [InlineData("exile up to two target creatures", "their creature, your creature")]
+    [InlineData("destroy up to two target creatures. They can't be regenerated", "their creature, your creature")]
+    [InlineData("exile up to one target artifact", "their artifact, your artifact")]
+    [InlineData("exile up to one target artifact an opponent controls", "their artifact")]
+    [InlineData("exile up to one other target creature", "their creature, your creature")]
+    public async Task TheTargetsOfferedAreTheOnesTheWordsName(string words, string expected)
+    {
+        using var game = Four();
+        var named = new (string Name, Permanent It)[]
+        {
+            ("their artifact", Trinket(game, game.Bob)), ("your artifact", Trinket(game, game.Alice)),
+            ("their creature", TriggerEventGame.Creature(game, game.Bob)),
+            ("your creature", TriggerEventGame.Creature(game, game.Alice)),
+        };
+        IReadOnlyList<object>? seen = null;
+        game.Script(game.Alice).OtherTargets = request => { seen = request.LegalCandidates; return []; };
+
+        var source = await Trigger(game, words);
+
+        var offered = named.Where(one => seen!.Contains(one.It)).Select(one => one.Name).Order().ToList();
+        Assert.Equal(expected.Split(", "), offered);
+        // The source and the creature whose entry this was are creatures too: "other" leaves only the source out (CR 115.1).
+        if (words.Contains("creature", StringComparison.Ordinal))
+            Assert.Equal(!words.Contains("other", StringComparison.Ordinal), seen!.Contains(source));
+    }
+
+    // CR 608.2b: one of two targets left, so the other is still exiled.
+    [Theory]
+    [InlineData("exile two target creatures", ZoneType.Exile)]
+    [InlineData("destroy up to two target creatures", ZoneType.Graveyard)]
+    public async Task OneOfTwoTargetsGoneTheOtherStillMoves(string words, ZoneType to)
+    {
+        using var game = Four();
+        var (gone, stays) = (TriggerEventGame.Creature(game, game.Bob), TriggerEventGame.Creature(game, game.Carol));
+        game.Script(game.Alice).QueueTargets([gone, stays]);
+        await Trigger(game, words);
+
+        game.Leave(gone, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        Assert.Equal((ZoneType.Hand, to), (gone.Zone, stays.Zone));
+    }
+
+    // CR 702.12b, 701.13a: indestructible is destroyed by nothing and exiled all the same.
+    [Theory]
+    [InlineData("destroy target artifact", ZoneType.Battlefield)]
+    [InlineData("exile target artifact", ZoneType.Exile)]
+    public async Task IndestructibleStopsDestructionAndNotExile(string words, ZoneType ends)
+    {
+        using var game = Four();
+        var citadel = game.Place(game.Bob, "Darksteel Citadel");
+        game.Script(game.Alice).QueueTargets([citadel]);
+        await Trigger(game, words);
+
+        await game.ResolveAsync();
+
+        Assert.Equal(ends, citadel.Zone);
+    }
+
+    // CR 701.19a, 701.19c: a shield saves the creature from "destroy", and not when it can't be regenerated.
+    [Theory]
+    [InlineData("destroy target creature", ZoneType.Battlefield, 0)]
+    [InlineData("destroy target creature. It can't be regenerated", ZoneType.Graveyard, 1)]
+    public async Task ARegenerationShieldSavesOnlyWhereRegenerationIsAllowed(string words, ZoneType ends, int shields)
+    {
+        using var game = Four();
+        var creature = TriggerEventGame.Creature(game, game.Bob);
+        game.Script(game.Alice).QueueTargets([creature]);
+        await Trigger(game, words);
+        creature.AddRegenerationShield();
+
+        await game.ResolveAsync();
+
+        Assert.Equal((ends, shields), (creature.Zone, creature.RegenerationShieldCount));
+    }
+
+    // CR 603.10a: two destroyed together each see the other die.
+    [Fact]
+    public async Task TwoTargetsDieTogetherAndSeeEachOther()
+    {
+        using var game = Four();
+        var watcher = CardDefinition.Creature("Fixture Mourner", "", 1, 4)
+            .WithAbility(TriggerProductGame.Frame("Whenever another creature you control dies", "you gain 1 life"));
+        var victims = Enumerable.Range(0, 2)
+            .Select(_ => (Permanent)game.Place(game.Bob, (Card)DefinitionBuild.Build(watcher.Build(), game.Bob))).ToArray();
+        game.Script(game.Alice).QueueTargets([.. victims]);
+        await Trigger(game, "destroy two target creatures");
+
+        await game.ResolveAsync();
+
+        Assert.Equal(22, game.Bob.LifeTotal);
     }
 
     private static TestGame Four() => new(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),

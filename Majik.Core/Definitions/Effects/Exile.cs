@@ -14,6 +14,9 @@ public abstract partial record EffectDef
         internal override string? SelfWords => Who.SelfWords;
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Who.SourceIn(writer) is { } who ? $"new EffectDef.Exile({who})" : null;
+        internal override string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) =>
+            Who is Affected.Target && targets is [var target] ? "exile " + target.Description : null;
+
         internal override IEnumerable<LinkDef> Links => Who.Links;
         internal override Affected.Each? Removes => Who as Affected.Each;
         internal override BotIntent Intent => Who is Affected.Each ? BotIntent.Wrath : BotIntent.Removal;
