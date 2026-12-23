@@ -32,5 +32,5 @@ jobs:
         env:
           # A user token lets the PR trigger CI and DCO. The merge queue has
           # no bypass, so this token only pushes a maintenance branch.
-          GH_TOKEN: ${{ secrets.AUTOFIX_GH_PAT }}
+          GH_TOKEN: ${{ secrets.PR_REFRESH_TOKEN }}
         run: bash tools/publish-ratchet-pr.sh

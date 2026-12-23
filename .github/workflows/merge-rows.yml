@@ -14,9 +14,9 @@ name: Merge generated tables into pull requests
 #
 # The push needs a user token: one made with GITHUB_TOKEN starts no CI or DCO run,
 # which would leave the pull request without its required checks. Repository secret
-# PR_REFRESH_TOKEN (else AUTOFIX_GH_PAT): a fine-grained token on this repository
-# with Contents read and write, and Workflows read and write (main's workflow
-# changes come in with the merge). A refused push fails this run.
+# PR_REFRESH_TOKEN: a fine-grained token on this repository with Contents and
+# Workflows read and write (main's workflow changes come in with the merge).
+# A refused push fails this run.
 on:
   push:
     branches: [main]
@@ -42,7 +42,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0 # the merge bases of every open pull request
-          token: ${{ secrets.PR_REFRESH_TOKEN || secrets.AUTOFIX_GH_PAT }}
+          token: ${{ secrets.PR_REFRESH_TOKEN }}
 
       - name: Merge main into pull requests that conflict only in generated tables
         env:
