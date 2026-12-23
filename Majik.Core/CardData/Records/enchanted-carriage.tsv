@@ -1,0 +1,5 @@
+card	line	proved by	text
+Enchanted Carriage	hash	504a75ba5753ea86	
+Enchanted Carriage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Vehicle 4/4
+Enchanted Carriage	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 white Mouse creature tokens.)	When this Vehicle enters, create two 1/1 white Mouse creature tokens.
+Enchanted Carriage	2	family:crew(2)	Crew 2

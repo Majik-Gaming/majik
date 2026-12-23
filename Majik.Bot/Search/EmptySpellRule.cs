@@ -50,7 +50,9 @@ internal static class EmptySpellRule
             if (!definition.WouldChange(new SpellEmptinessProbe(ctx, self, x))) return !HasProwess(self);
         }
 
-        if (definition.Effect is not { } effect || definition.Modes.Count > 0 || definition.HasVariableX
+        // An announced X may size what another effect acts on. Damage has the same recipients for every X above 0.
+        if (definition.Effect is not { } effect || definition.Modes.Count > 0
+            || (definition.HasVariableX && effect is not EffectDef.DealDamage)
             || definition.AdditionalCostsOrEmpty.Count > 0) return false;
         var impact = new SpellImpact(ctx, self, card, definition, pools).Effect(effect);
         if ((impact & Impact.CouldHelp) != 0) return false;

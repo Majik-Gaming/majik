@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pierce the Sky	hash	b070e6095525c70a	
+Pierce the Sky	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Pierce the Sky	1	family:targeted-damage(spell;7;creature-with-flying)	Pierce the Sky deals 7 damage to target creature with flying.

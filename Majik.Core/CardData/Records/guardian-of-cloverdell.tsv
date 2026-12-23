@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian of Cloverdell	hash	c607a5638a585084	
+Guardian of Cloverdell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Treefolk Shaman 4/5
+Guardian of Cloverdell	1	family:triggered(self-trigger-creature-token;When ~ enters^ create three 1/1 white Kithkin Soldier creature tokens.)	When this creature enters, create three 1/1 white Kithkin Soldier creature tokens.
+Guardian of Cloverdell	2	family:simple-activation(gain-life;{G}%2C Sacrifice a Kithkin: You gain 1 life.)	{G}, Sacrifice a Kithkin: You gain 1 life.

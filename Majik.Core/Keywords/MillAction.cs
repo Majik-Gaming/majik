@@ -24,13 +24,39 @@ public static class MillAction
         if (player == null) throw new ArgumentNullException(nameof(player));
         if (count <= 0) return Array.Empty<ICard>();
 
-        var library = player.Zones.Library;
-        var graveyard = player.Zones.Graveyard;
-
-        var toMill = library.GetCards().Take(count).ToList();
+        var toMill = player.Zones.Library.GetCards().Take(count).ToList();
         Services.ZoneService.MoveNonbattlefieldCards(toMill, ZoneType.Graveyard);
-        // CR 701.13a, 614.6. A card exiled instead was not milled.
-        var milled = toMill.Where(graveyard.ContainsCard).ToList();
+        return Announce(player, count, toMill);
+    }
+
+    /// <summary>
+    /// CR 701.17, 101.4 — each of <paramref name="players"/> mills
+    /// <paramref name="count"/> cards, and all the cards move as one event, so
+    /// that what watches for "one or more cards" sees them together
+    /// (CR 603.2c). Name the players in APNAP order. Each player's mill is then
+    /// reported on its own.
+    /// </summary>
+    public static void ApplyAll(IReadOnlyList<Player> players, int count)
+    {
+        ArgumentNullException.ThrowIfNull(players);
+        if (count <= 0 || players.Count == 0) return;
+        var taken = new List<ICard>[players.Count];
+        var all = new List<ICard>(players.Count * count);
+        for (var i = 0; i < players.Count; i++)
+        {
+            taken[i] = players[i].Zones.Library.GetCards().Take(count).ToList();
+            all.AddRange(taken[i]);
+        }
+
+        Services.ZoneService.MoveNonbattlefieldCards(all, ZoneType.Graveyard);
+        for (var i = 0; i < players.Count; i++) Announce(players[i], count, taken[i]);
+    }
+
+    private static IReadOnlyList<ICard> Announce(Player player, int count, List<ICard> taken)
+    {
+        // CR 701.17a, 614.6. A card exiled instead was not milled.
+        var graveyard = player.Zones.Graveyard;
+        var milled = taken.Where(graveyard.ContainsCard).ToList();
 
         // CR 701.17b — told to mill more than the library holds, the player
         // mills what is there; the instruction's number is the event's.

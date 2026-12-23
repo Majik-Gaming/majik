@@ -1,0 +1,4 @@
+card	line	proved by	text
+Assembly Specialist	hash	e705558b811c5f07	
+Assembly Specialist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Artifact Creature — Borg 1/1
+Assembly Specialist	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Borg artifact creature token.)	When this creature enters, create a 1/1 colorless Borg artifact creature token.

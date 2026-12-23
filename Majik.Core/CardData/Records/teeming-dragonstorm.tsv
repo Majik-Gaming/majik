@@ -1,0 +1,5 @@
+card	line	proved by	text
+Teeming Dragonstorm	hash	a246d512591974fd	
+Teeming Dragonstorm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Enchantment
+Teeming Dragonstorm	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 2/2 white Soldier creature tokens.)	When this enchantment enters, create two 2/2 white Soldier creature tokens.
+Teeming Dragonstorm	2	family:triggered(dragon-entry-return;When a Dragon you control enters^ return ~ to its owner's hand.)	When a Dragon you control enters, return this enchantment to its owner's hand.

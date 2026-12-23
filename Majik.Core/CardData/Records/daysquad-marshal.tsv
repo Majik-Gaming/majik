@@ -1,0 +1,4 @@
+card	line	proved by	text
+Daysquad Marshal	hash	1b7636bb15d94b23	
+Daysquad Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 3/3
+Daysquad Marshal	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Human Soldier creature token.)	When this creature enters, create a 1/1 white Human Soldier creature token.

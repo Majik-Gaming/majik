@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghoulcaller's Bell	hash	df3471bdc904d721	
+Ghoulcaller's Bell	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Ghoulcaller's Bell	1	family:simple-activation(each-player-mills;{T}: Each player mills a card.)	{T}: Each player mills a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thundering Rebuke	hash	5c812867c170038e	
+Thundering Rebuke	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Thundering Rebuke	1	family:targeted-damage(spell;4;creature-or-planeswalker)	Thundering Rebuke deals 4 damage to target creature or planeswalker.

@@ -56,6 +56,9 @@ public sealed class TargetedDamageWriterTests
             var expected = exact.Success && exact.Groups[1].Value == name
                 && (line.Face is null ? IsSpellType(row.TypeLine) : row.Faces.Any(f => f.Name == line.Face && IsSpellType(f.TypeLine)));
             var reading = Family.Read(row, line.RecordText);
+            // The other recipients and X are the Api proof's pool check.
+            if (!expected && reading is not null && reading.Parameters.Split(';') is var parts
+                && (parts[1] == "X" || parts[2] is not ("creature" or "attacking-or-blocking-creature"))) continue;
             if (!expected)
             {
                 reading.Should().BeNull($"{row.Name} line {line.Number} is outside the surveyed wording");
@@ -95,11 +98,12 @@ public sealed class TargetedDamageWriterTests
     [InlineData("Zz Fixture Flame deals 04 damage to target creature.")]
     [InlineData("Zz Fixture Flame deals 2147483648 damage to target creature.")]
     [InlineData("Zz Fixture Flame deals 0 damage to target creature.")]
-    [InlineData("Zz Fixture Flame deals X damage to target creature.")]
+    [InlineData("Zz Fixture Flame deals X damage to target creature.")] // no {X} in the cost
+    [InlineData("Zz Fixture Flame deals 4 damage to any target.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target creature with toxic.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to target creature or player.")]
+    [InlineData("Zz Fixture Flame deals 4 damage to up to two target creatures or planeswalkers.")]
     [InlineData("Zz Fixture Flame deals 4 damage to up to one target creature.")]
-    [InlineData("Zz Fixture Flame deals 4 damage to target creature or planeswalker.")]
-    [InlineData("Zz Fixture Flame deals 4 damage to target creature with flying.")]
-    [InlineData("Zz Fixture Flame deals 4 damage to target player or planeswalker.")]
     [InlineData("Zz Fixture Flame deals 4 damage to target creature. Exile it.")]
     [InlineData("Zz Fixture Flame deals 4 damage to target creature, then draw a card.")]
     [InlineData("Zz Fixture Flame deals X damage to target attacking or blocking creature.")]
@@ -116,6 +120,45 @@ public sealed class TargetedDamageWriterTests
         foreach (var line in PrintedLines.Of(card).Where(l => l.Number > 0))
             Family.Read(card, line.RecordText).Should().BeNull();
         Family.Read(card, "Zz Fixture Flame deals 4 damage to target creature.").Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("creature or planeswalker", "creature-or-planeswalker")]
+    [InlineData("creature with flying", "creature-with-flying")]
+    [InlineData("creature without flying", "creature-without-flying")]
+    [InlineData("nonred creature", "nonred-creature")]
+    [InlineData("nonwhite creature", "nonwhite-creature")]
+    [InlineData("white or blue creature", "white-or-blue-creature")]
+    [InlineData("player or planeswalker", "player-or-planeswalker")]
+    [InlineData("opponent or planeswalker", "opponent-or-planeswalker")]
+    public void EachWiderRecipient_IsReadAndWrittenWithItsOwnTarget(string words, string kind)
+    {
+        var card = Spell($"Zz Fixture Flame deals 4 damage to target {words}.");
+        var reading = Family.Read(card, PrintedLines.Of(card)[1].RecordText);
+
+        reading!.Parameters.Should().Be($"spell;4;{kind}");
+        var spell = Family.DefineSpell(reading)!;
+        spell.Targets.Should().ContainSingle().Which.Description.Should().Be("target " + words);
+        ((IAbilitySourceWriter)Family).TryWriteSpell(spell, "One")!.Should().NotBeNull();
+        ((IAbilitySourceWriter)Family).TryWriteSpell(
+            new SpellDef(spell.Targets.Count == 1 ? Seq.Of(spell.Targets[0] with { Min = 0 }) : spell.Targets, spell.Effect), "One")
+            .Should().BeNull("an optional target is another line");
+    }
+
+    [Theory]
+    [InlineData("any target", "any-target")]
+    [InlineData("target creature", "creature")]
+    public void AnnouncedX_IsReadOnlyWithAnXInTheCost(string words, string kind)
+    {
+        var text = $"Zz Fixture Flame deals X damage to {words}.";
+        var card = Row("Zz Fixture Flame", "Sorcery", text, cost: "{X}{R}", power: null, toughness: null);
+
+        var reading = Family.Read(card, text);
+
+        reading!.Parameters.Should().Be($"spell;X;{kind}");
+        Family.DefineSpell(reading)!.Effect.Should().Be(
+            new EffectDef.DealDamage(new Affected.Target(0), QuantityDef.AnnouncedX));
+        Family.Read(Spell(text), text).Should().BeNull("a cost without X announces none (CR 601.2b)");
     }
 
     [Fact]
@@ -185,7 +228,6 @@ public sealed class TargetedDamageWriterTests
                 spell.Effect), "Fixture").Should().BeNull();
 
         foreach (var effect in new EffectDef[] { Damage(0).Effect, Damage(-1).Effect,
-                     new EffectDef.DealDamage(new Affected.Target(0), new QuantityDef.X()),
                      new EffectDef.DealDamage(new Affected.Target(1), new QuantityDef.Fixed(4)),
                      new EffectDef.DealDamage(new Affected.Target(0, Distributive: true), new QuantityDef.Fixed(4)),
                      new EffectDef.Sequence(Seq.Of(spell.Effect, new EffectDef.Draw(new QuantityDef.Fixed(1)))) })

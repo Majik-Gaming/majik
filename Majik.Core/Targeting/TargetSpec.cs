@@ -80,6 +80,10 @@ public sealed record TargetSpec(Selector Filter, int Min, int Max, TargetRules R
     public static TargetSpec Player() => Target("target player");
     /// <summary>"target opponent".</summary>
     public static TargetSpec Opponent() => Target("target opponent");
+    /// <summary>"target player or planeswalker".</summary>
+    public static TargetSpec PlayerOrPlaneswalker() => Target("target player or planeswalker");
+    /// <summary>"target opponent or planeswalker".</summary>
+    public static TargetSpec OpponentOrPlaneswalker() => Target("target opponent or planeswalker");
     /// <summary>"target planeswalker".</summary>
     public static TargetSpec Planeswalker() => Target("target planeswalker");
     /// <summary>"target creature or planeswalker".</summary>

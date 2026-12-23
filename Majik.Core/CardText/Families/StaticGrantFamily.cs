@@ -185,7 +185,10 @@ public sealed partial class StaticGrantFamily : WholeLineFamily, IAbilitySourceW
     /// <summary>The ability a marked quote gives: a triggered ability that uses its granter exactly when the quote names it
     /// (CR 201.5a), or null.</summary>
     internal static TriggeredAbilityDef? Granted(string marked, FrameDef? read) =>
-        read is TriggeredAbilityDef trigger && QuotedAbility.UsesGranterAsPrinted(marked, trigger) ? trigger : null;
+        // The games of a granted trigger do not check the wider token shapes a permanent's own trigger is proved with.
+        read is TriggeredAbilityDef trigger
+            && !(trigger.Effect is EffectDef.CreateCreatureTokens made && !CreatureTokenEffectFamily.IsTriggeredToken(made))
+            && QuotedAbility.UsesGranterAsPrinted(marked, trigger) ? trigger : null;
 
     // CR 201.5: what the quote calls its bearer. A card of the group's types and creature types; every permanent is also
     // "this permanent".

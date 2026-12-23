@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sear	hash	ce7d9ce014bfd7a5	
+Sear	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Instant
+Sear	1	family:targeted-damage(spell;4;creature-or-planeswalker)	Sear deals 4 damage to target creature or planeswalker.

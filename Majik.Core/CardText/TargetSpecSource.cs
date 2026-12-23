@@ -22,6 +22,8 @@ internal static class TargetSpecSource
         if (spec == TargetSpec.AnyTarget()) return "TargetSpec.AnyTarget()";
         if (spec == TargetSpec.Player()) return "TargetSpec.Player()";
         if (spec == TargetSpec.Opponent()) return "TargetSpec.Opponent()";
+        if (spec == TargetSpec.PlayerOrPlaneswalker()) return "TargetSpec.PlayerOrPlaneswalker()";
+        if (spec == TargetSpec.OpponentOrPlaneswalker()) return "TargetSpec.OpponentOrPlaneswalker()";
         if (spec == TargetSpec.CreaturePermanentYouDontControl) return "TargetSpec.CreaturePermanentYouDontControl";
         if (spec == TargetSpec.CreatureOrPlaneswalkerYouDontControl) return "TargetSpec.CreatureOrPlaneswalkerYouDontControl";
         if (spec == TargetSpec.AnyNumberOfCreaturesOrPlaneswalkersOpponentsControl)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Skull Prophet	hash	c99e84869bb1da7a	
+Skull Prophet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Human Druid 3/1
+Skull Prophet	1	family:tap-for-mana(B or G)	{T}: Add {B} or {G}.
+Skull Prophet	2	family:simple-activation(mill;{T}: Mill two cards.)	{T}: Mill two cards.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rune-Sealed Wall	hash	dcf62cbf9614315a	
+Rune-Sealed Wall	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Artifact Creature — Wall 0/6
+Rune-Sealed Wall	1	family:combat-keyword(defender)	Defender
+Rune-Sealed Wall	2	family:simple-activation(surveil;{T}: Surveil 1.)	{T}: Surveil 1.

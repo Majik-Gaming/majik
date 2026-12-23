@@ -15,13 +15,17 @@ public sealed class PayAndTapToSurveilFamily() : WholeLineFamily("pay-and-tap-to
 
     private static readonly Regex Parameters = new(@"^([0-9WUBRG]+);([1-9][0-9]?)$", RegexOptions.CultureInvariant);
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
-    {
-        if (card is null || !LineText.BeforeDash(card.TypeLine).Contains("Land", StringComparison.Ordinal)) return null;
-        if (Shape.Match(text) is not { Success: true } m) return null;
-        if (int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) > KeywordActionFamilies.Get(KeywordActionFamilies.Surveil).MaxAmount) return null;
-        return new LineReading(Name, LineText.Letters(m.Groups[1].Value) + ";" + m.Groups[2].Value);
-    }
+    protected override LineReading? ReadLine(string text, CardEntity? card) =>
+        Matched(text, card) is { } m ? new LineReading(Name, LineText.Letters(m.Groups[1].Value) + ";" + m.Groups[2].Value) : null;
+
+    /// <summary>Whether this family claims these words on this card, wherever they stand on it.</summary>
+    internal static bool Claims(CardEntity card, string text) => Matched(text, card) is not null;
+
+    private static Match? Matched(string text, CardEntity? card) =>
+        card is not null && LineText.BeforeDash(card.TypeLine).Contains("Land", StringComparison.Ordinal)
+        && Shape.Match(text) is { Success: true } m
+        && int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) <= KeywordActionFamilies.Get(KeywordActionFamilies.Surveil).MaxAmount
+            ? m : null;
 
     protected override string? PrintLine(LineReading reading) =>
         Parameters.Match(reading.Parameters) is { Success: true } m

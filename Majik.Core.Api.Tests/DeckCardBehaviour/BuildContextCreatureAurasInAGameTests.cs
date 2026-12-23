@@ -103,7 +103,7 @@ public sealed class BuildContextCreatureAurasInAGameTests
         AssertPrinted(Cartouche, carols);
         var token = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Should()
             .ContainSingle(p => p.IsToken).Subject;
-        token.Name.Should().Be("Warrior");
+        token.Name.Should().Be("Warrior Token", "CR 111.4");
         (token.GetEffectivePower(), token.GetEffectiveToughness()).Should().Be((1, 1));
         CurrentTypes.HasSubtype(token, CardSubtype.Warrior).Should().BeTrue();
         CombatAbilities.HasKeyword(token, "Vigilance").Should().BeTrue();
