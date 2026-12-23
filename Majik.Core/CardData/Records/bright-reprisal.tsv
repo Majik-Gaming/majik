@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bright Reprisal	hash	6f1cbebbcf1b772e	
+Bright Reprisal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Instant
+Bright Reprisal	1	family:targeted-removal-spell(destroy;target attacking creature)	Destroy target attacking creature.
+Bright Reprisal	2	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Draw a card.

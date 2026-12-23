@@ -22,7 +22,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>A spell paragraph read beside the card's other lines (<see cref="SpellLineFamily"/>): every printed line of each
 /// such card has its effect in a player's game, one that refuses unproved cards. The cards are the ones the removal and
 /// graveyard families read that print more than that line and that a player can play, so a new one is played without a new
-/// test. A line this class does not know how to play fails, so a card with more text cannot pass unnoticed.</summary>
+/// test. A line this class does not know how to play fails, so a card with more text cannot pass unnoticed. A card whose
+/// paragraphs make one spell is played whole by <see cref="SpellParagraphsInAGameTests"/>.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed partial class SpellBesideLinesInAGameTests
@@ -55,7 +56,7 @@ public sealed partial class SpellBesideLinesInAGameTests
 
     private static IEnumerable<string> Names() =>
         FamilyNames.SelectMany(f => FamilyRegistry.LineFamily(f).PlayedCards()).Distinct()
-            .Where(name => Lines(name).Count > 1 && Proved(name)).Order(StringComparer.Ordinal);
+            .Where(name => Lines(name).Count > 1 && Proved(name) && !SpellParagraphsInAGameTests.Composes(name)).Order(StringComparer.Ordinal);
 
     // A card whose record proves every line is one a player's game deals (#4884).
     private static bool Proved(string name) =>

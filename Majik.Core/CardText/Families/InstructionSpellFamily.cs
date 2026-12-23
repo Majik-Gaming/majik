@@ -1,0 +1,51 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>
+/// A spell paragraph that is one instruction with no older family of its own, read by <see cref="SpellLineFamily"/> through a
+/// closed list of rows (<see cref="SpellInstructionRow"/>): an instruction in no row is refused. A new instruction of a spell
+/// is a row here, never a family. It also writes the spell that several paragraphs make (<see cref="SpellParagraphs"/>).
+/// The citation is <c>partition;words</c>, the partition being the row.
+/// </summary>
+public sealed class InstructionSpellFamily : SpellLineFamily
+{
+    public const string FamilyName = "spell-instruction";
+
+    public InstructionSpellFamily() : base(FamilyName, "CR 107.3a", "CR 113.3a", "CR 121.1", "CR 121.2", "CR 601.2b",
+        "CR 608.2c") => Info = Info with
+    {
+        Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352971581",
+        Form = ProofForm.Scenarios,
+        Partitions = [.. SpellInstructionRow.All.Select(row => row.Id)],
+    };
+
+    /// <summary>The partition of a reading: its row.</summary>
+    public static string PartitionOf(LineReading reading) => Head(reading);
+
+    private protected override bool Candidate(string paragraph)
+    {
+        foreach (var row in SpellInstructionRow.All)
+            if (row.Candidate(paragraph)) return true;
+        return false;
+    }
+
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar)
+    {
+        foreach (var row in SpellInstructionRow.All)
+            if (row.Read(words, grammar) is { } effect) return effect;
+        return null;
+    }
+
+    private static SpellInstructionRow? RowOf(SpellDef spell) =>
+        SpellInstructionRow.All.Where(row => row.Accepts(spell)).Take(2).ToArray() is [var one] ? one : null;
+
+    private protected override bool Accepts(SpellDef spell) => RowOf(spell) is not null;
+
+    private protected override string PartitionOfFrame(SpellDef spell) => RowOf(spell)!.Id;
+
+    private protected override string? Render(SpellDef spell, string self) => RowOf(spell)?.Render(spell);
+
+    private protected override bool Writes(SpellDef spell, string cardName) =>
+        SpellParagraphs.IsComposed(spell) || base.Writes(spell, cardName);
+}

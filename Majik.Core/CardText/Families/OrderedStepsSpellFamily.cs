@@ -47,7 +47,8 @@ public sealed class OrderedStepsSpellFamily : WholeLineFamily, IAbilitySourceWri
         Spell(reading) is { } spell && Source(spell) is not null ? spell : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
-        spell.Effect is EffectDef.Instructions steps && steps.Steps.All(OrderedSteps.Independent)
+        spell.Effect is EffectDef.Instructions steps && !SpellParagraphs.IsComposed(spell)
+        && steps.Steps.All(OrderedSteps.Independent)
             ? Source(spell) : null;
 
     private static AbilitySourceCall? Source(SpellDef spell)

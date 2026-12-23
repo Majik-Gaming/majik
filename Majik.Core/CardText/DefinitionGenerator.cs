@@ -134,7 +134,7 @@ public static class DefinitionGenerator
             : [(Row: row, Lines: lines.Select(l => l.Line).ToList())];
         var built = new List<CardDefinition>();
         foreach (var (faceRow, faceLines) in faces)
-            if (Face(faceRow, faceLines, reasons) is { } face) built.Add(face);
+            if (Face(faceRow, faceLines, families, reasons) is { } face) built.Add(face);
         if (reasons.Count > 0) return new(null, reasons);
         if (adventurer && built[1].Faces[0].Spell is null)
             return Refuse($"the inset {row.Faces[1].Name} has no spell ability");
@@ -153,14 +153,16 @@ public static class DefinitionGenerator
     }
 
     // One face: its characteristics, its abilities in printed order and its spell ability; null, with the reason added.
-    private static CardDefinition? Face(CardEntity row, IReadOnlyList<GeneratedLine> lines, List<string> reasons)
+    private static CardDefinition? Face(
+        CardEntity row, IReadOnlyList<GeneratedLine> lines, IReadOnlyList<WholeLineFamily> families, List<string> reasons)
     {
-        // A face has one spell ability. Additional paragraphs compose only when their ordered effects are supported (CR 608.2c).
+        // A face has one spell ability: its paragraphs, in printed order (CR 608.2c).
         var spells = lines.Where(l => l.Spell is not null).ToList();
         var spell = spells.Count == 1 ? spells[0].Spell : null;
         if (spells.Count > 1)
         {
-            spell = lines is [var first, var second] ? ComposeSpellParagraphs(first.Spell, second.Spell) : null;
+            spell = (lines is [var first, var second] ? ComposeSpellParagraphs(first.Spell, second.Spell) : null)
+                ?? SpellParagraphs.Compose(row, [.. spells.Select(line => (line.Reading, line.Spell!))], families);
             if (spell is null)
                 reasons.Add($"line {spells[1].Line}: a second spell ability, after line {spells[0].Line}'s, is not composed in printed order yet");
         }

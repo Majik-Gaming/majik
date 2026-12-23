@@ -19,7 +19,7 @@ namespace Majik.Core.CardText.Families;
 /// <para>Citation: <c>partition;words</c>, the commas written <c>%2C</c>, since card records separate citations with commas.
 /// A family that keeps an older citation overrides <see cref="Parameters"/> and <see cref="Instruction"/>.</para>
 /// </remarks>
-public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
+public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter, ISpellParagraph
 {
     // A fixture for reading a citation back without its card: a spell whose cost has an X, so that "X damage" reads back.
     private const string Fixture = "Fixture";
@@ -95,7 +95,7 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
             ? words : SliceInfo.Lower(words);
     }
 
-    private static bool LeansOnAnother(string paragraph)
+    internal static bool LeansOnAnother(string paragraph)
     {
         foreach (var words in Leaning)
             if (paragraph.Contains(words, StringComparison.OrdinalIgnoreCase)) return true;
@@ -141,13 +141,22 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
 
     public override string Cite(LineReading node) => base.Cite(node).Replace(",", "%2C", StringComparison.Ordinal);
 
+    EffectDef? ISpellParagraph.ReadIn(LineReading reading, CardEntity face, IGrammar session) =>
+        SpellOf(reading) is { } alone && Instruction(reading) is { } words
+            ? ReadInstruction(new Phrase(words, reading.Self is null ? face
+                : new CardEntity { Name = reading.Self, TypeLine = face.TypeLine, ManaCost = face.ManaCost }), session)
+            : null;
+
     public sealed override SpellDef? DefineSpell(LineReading reading) =>
         SpellOf(reading) is { } spell && Write(spell, reading.Self ?? "") is not null ? spell : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
+        Writes(spell, cardName) ? Write(spell, cardName) : null;
+
+    /// <summary>Whether this family writes <paramref name="spell"/> into a definition.</summary>
+    private protected virtual bool Writes(SpellDef spell, string cardName) =>
         Accepts(spell)
-        && !Earlier.OfType<IAbilitySourceWriter>().Any(writer => writer.TryWriteSpell(spell, cardName) is not null) && Cites(spell)
-            ? Write(spell, cardName) : null;
+        && !Earlier.OfType<IAbilitySourceWriter>().Any(writer => writer.TryWriteSpell(spell, cardName) is not null) && Cites(spell);
 
     // A spell whose citation would not read back as itself is never written: no record could cite it.
     private bool Cites(SpellDef spell) =>

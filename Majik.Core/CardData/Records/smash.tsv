@@ -1,0 +1,5 @@
+card	line	proved by	text
+Smash	hash	10530e54d0e5359e	
+Smash	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Smash	1	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Destroy target artifact.
+Smash	2	SpellParagraphsInAGameTests.EveryPrintedLineHasItsEffect_InPrintedOrder	Draw a card.
