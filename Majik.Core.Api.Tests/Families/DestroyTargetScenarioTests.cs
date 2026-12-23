@@ -86,7 +86,9 @@ public sealed class DestroyTargetScenarioTests(ITestOutputHelper output)
         var line = family.LinesOf(name).Should().ContainSingle().Which;
         var activation = DestroyTargetProof.IsActivation(line.Reading);
         var kind = activation ? "artifact" : DestroyTargetLinesInAGameTests.Kinds(line.Text["Destroy target ".Length..^1])![0];
-        using var game = new TestGame(carol: scenario == Scenario.ThreeSeats ? new TestSeat() : null);
+        // A card that draws after destroying needs cards to draw, at whichever seat resolves it.
+        var seat = new TestSeat(Deck: ScenarioKit.Library);
+        using var game = new TestGame(seat, seat, scenario == Scenario.ThreeSeats ? seat : null);
         var you = scenario == Scenario.ThreeSeats ? game.Carol : game.Alice;
         // A sorcery needs its caster's main phase (CR 307.1). An instant or activation can use another seat's turn.
         game.SetTurn(activation || LineText.IsA(EmbeddedCardRepository.Shared.GetByName(name)!, "Instant") ? game.Bob : you);
