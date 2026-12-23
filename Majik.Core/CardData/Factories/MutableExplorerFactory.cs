@@ -117,15 +117,18 @@ public static class MutableExplorerFactory
         // ----------------------------------------------------------------
         var etbCondition = Triggers.OnEnterBattlefieldSelf(card);
 
-        var etbEffect = Effect.WithContext(
+        var etbEffect = new Effect(
             $"{CardName}: create a tapped Mutavault token (when this creature enters)",
-            rc =>
+            async rc =>
             {
                 var controller = rc.You(abilitySource);
                 var token = Defined.Generated.Mutavault.Create(controller);
                 token.MarkAsToken();
-                // CR 111.1-2, 110.5b: a new object, put onto the battlefield tapped by the zone service (#3933).
-                ZoneService.PutNewObjectOntoBattlefield(token, controller, ResolvingGame.Zones(rc, zones), entersTapped: true);
+                // CR 111.1-2, 110.5b, 614.12: a new object, put onto the battlefield tapped by the zone service (#3933).
+                var service = ResolvingGame.Zones(rc, zones) ?? ZoneServiceRegistry.Get(controller)
+                    ?? Game.GameBuilder.BuildDetached().Services.Zones;
+                await service.PutNewObjectOntoBattlefieldAsync(token, controller, rc, ZoneType.None,
+                    entersTapped: true, auraEntry: null, onEntered: static _ => { }).ConfigureAwait(false);
             });
 
         var etbTrigger = new TriggeredAbility(
