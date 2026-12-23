@@ -1,4 +1,5 @@
 using System.Globalization;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Threading.Channels;
@@ -57,6 +58,8 @@ namespace Majik.Core.Api.Tests.Families;
     "row:1ddf2069ee98", "row:fb12eea29fc2", "row:55c0a416c9d2")]
 public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain), containedFaults: true);
+
     private const string FamilyId = "line." + PutCountersOnTargetFamily.FamilyName;
     private const string Enters = PutCountersOnTargetFamily.Enters;
     private const string Filtered = PutCountersOnTargetFamily.EntersFiltered;

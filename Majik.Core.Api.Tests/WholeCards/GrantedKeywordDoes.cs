@@ -1,0 +1,128 @@
+using FluentAssertions;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Layers;
+using Majik.Core.Rules;
+using Majik.Core.Players;
+using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.WholeCards;
+
+/// <summary>
+/// A keyword a group line gives does what it does on a permanent that holds it (CR 702), in a real combat (CR 508–510) or
+/// targeting check. The permanent is one of the line's own world (<see cref="StaticBonusGroupWorld"/>): nothing names a
+/// card or a creature type. A keyword with no check here fails.
+/// </summary>
+internal static class GrantedKeywordDoes
+{
+    internal static async Task Check(string card, IReadOnlyList<FoundLine> lines, string keyword)
+    {
+        using var game = new TestGame(new TestSeat(Deck: ScenarioKit.Library), new TestSeat(Deck: ScenarioKit.Library));
+        var table = Table.Of(game);
+        var world = new StaticBonusGroupWorld(game, table.You, table.Foe, [.. lines.Select(line =>
+        {
+            var parts = StaticBonusFamily.Parse(line.Parameters)!;
+            var defined = (AbilityDef.Static)StaticBonusLinesInAGameTests.Family
+                .Define(new LineReading(StaticBonusLinesInAGameTests.Family.Name, line.Parameters))!.Value.Single();
+            return new StaticBonusGroupWorld.Line((ZoneSelector)defined.Effect.Affects, parts.Change, parts.Keywords);
+        })]);
+        table.Arrive(card);
+        var holder = world.Holder(keyword);
+        holder.Should().NotBeNull($"{card} gives {keyword} to some permanent");
+        holder!.ClearSummoningSickness();
+        await Does(game, holder, keyword, card);
+    }
+
+    private static async Task Does(TestGame game, Permanent holder, string keyword, string card)
+    {
+        var controller = holder.Controller!;
+        var other = controller == game.Alice ? game.Bob : game.Alice;
+        var why = $"{card}: {keyword} on {holder.Name}";
+        Creature Blocker(string name) => (Creature)game.Place(other, name);
+        // Another line of the card may ask its controller for a target as the combat starts: the permanent used.
+        game.Script(controller).QueueTargets([holder]);
+        switch (keyword)
+        {
+            case "haste":
+                game.SetTurn(controller);
+                holder.HasSummoningSickness = true;
+                ConditionalCombatRestrictionInAGameTests.CanAttack(game, (Creature)holder).Should().BeTrue($"{why} (CR 702.10b)");
+                break;
+            case "flying":
+            case "menace":
+            case "fear":
+                var lone = Blocker(keyword == "fear" ? "Hill Giant" : "Grizzly Bears");
+                var evaded = await KeywordLines.Fight(game, controller, [holder], (lone, holder));
+                evaded.Attacked(holder).Should().BeTrue(why);
+                evaded.Blocked(lone, holder).Should().BeFalse($"{why} (CR 702.9b, 702.36b, 702.111b)");
+                break;
+            case "intimidate":
+                // A creature that is no artifact and shares no colour with it (CR 702.13b).
+                var colourless = Blocker(holder.GetEffectiveColors().Contains(ManaColor.Green) ? "Hill Giant" : "Grizzly Bears");
+                var feared = await KeywordLines.Fight(game, controller, [holder], (colourless, holder));
+                feared.Attacked(holder).Should().BeTrue(why);
+                feared.Blocked(colourless, holder).Should().BeFalse($"{why} (CR 702.13b)");
+                break;
+            case "vigilance":
+                (await Attack(game, holder)).Attacked(holder).Should().BeTrue(why);
+                holder.IsTapped.Should().BeFalse($"{why} (CR 702.20b)");
+                break;
+            case "trample":
+                var chump = Blocker("Memnite");
+                var trampled = await KeywordLines.Fight(game, controller, [holder], (chump, holder));
+                trampled.Blocked(chump, holder).Should().BeTrue(why);
+                trampled.DealtBy(holder, other).Should().BePositive($"{why} (CR 702.19b)");
+                break;
+            case "first strike":
+                var struck = Blocker("Memnite");
+                var fought = await KeywordLines.Fight(game, controller, [holder], (struck, holder));
+                struck.Zone.Should().Be(ZoneType.Graveyard, why);
+                fought.DealtBy(struck, holder).Should().Be(0, $"{why} (CR 702.7b)");
+                break;
+            case "double strike":
+                var twice = await Attack(game, holder);
+                twice.Damage.Count(d => ReferenceEquals(d.Source, holder)).Should().Be(2, $"{why} (CR 702.4b)");
+                break;
+            case "lifelink":
+                var life = controller.LifeTotal;
+                var linked = await Attack(game, holder);
+                controller.LifeTotal.Should().Be(life + linked.DealtBy(holder, other), $"{why} (CR 702.15b)");
+                break;
+            case "reach":
+                var flyer = Blocker("Storm Crow");
+                flyer.ClearSummoningSickness();
+                var blocked = await KeywordLines.Fight(game, other, controller, [flyer], (holder, flyer));
+                blocked.Blocked(holder, flyer).Should().BeTrue($"{why} (CR 702.17b)");
+                break;
+            case "hexproof":
+            case "shroud":
+                var theirs = game.Place(other, "Lightning Bolt", ZoneType.Hand);
+                var own = game.Place(controller, "Lightning Bolt", ZoneType.Hand);
+                Targetability.CanTarget(holder, other, theirs).Should().BeFalse($"{why} (CR 702.11b, 702.18a)");
+                Targetability.CanTarget(holder, controller, own).Should().Be(keyword == "hexproof", $"{why} (CR 702.18a)");
+                break;
+            default:
+                // CR 702.14c: unblockable while the defender controls a land of the type.
+                if (!keyword.EndsWith("walk", StringComparison.Ordinal))
+                    throw new NotSupportedException($"{card}: no game is made for a granted {keyword}");
+                var ground = Blocker("Ornithopter");
+                ColorEvasionProof.CheckOffer(game, other, holder, ground).Should().BeTrue($"{why}, and the defender has no such land");
+                game.Place(other, SliceInfo.Sentence(keyword[..^"walk".Length]));
+                var walked = await KeywordLines.Fight(game, controller, [holder], (ground, holder));
+                walked.Attacked(holder).Should().BeTrue(why);
+                walked.Blocked(ground, holder).Should().BeFalse($"{why} (CR 702.14c)");
+                break;
+        }
+
+        Task<KeywordLines.Fought> Attack(TestGame g, Permanent attacker) => KeywordLines.Fight(g, controller, [attacker]);
+    }
+}

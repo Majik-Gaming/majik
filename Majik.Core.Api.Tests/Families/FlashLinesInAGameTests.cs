@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -41,6 +42,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("flash")]
 public sealed class FlashLinesInAGameTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new FlashLinesInAGameTests(new NoOutput()).EveryFlashLine_LetsItsCardBeCastWhenAnInstantCouldBe(name));
+
     private const string FamilyId = "line.flash";
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by

@@ -51,7 +51,7 @@ public sealed class ConditionalCombatRestrictionProofTests(ITestOutputHelper out
             (card, cell) => Plays(card, cell, omitLine: true));
 
     // The card itself in each board state.
-    private static Task Plays(string name, Variant variant, bool omitLine = false)
+    internal static Task Plays(string name, Variant variant, bool omitLine = false)
     {
         // A card may print two of these rules: what either forbids is forbidden (CR 508.1c, 509.1b).
         var readings = Family.LinesOf(name).Select(line => line.Reading).ToArray();

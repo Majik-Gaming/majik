@@ -178,6 +178,13 @@ internal sealed class StaticBonusGroupWorld
         }
     }
 
+    /// <summary>A creature of the world whose groups give it <paramref name="keyword"/> and which did not have it before the
+    /// source, the source's controller's where there is one; null when no group of the lines gives it to one.</summary>
+    internal Permanent? Holder(string keyword) => _members
+        .Where(m => m.Permanent.IsEffectivelyCreature() && !m.Keywords.Contains(keyword) && Given(m.Terms).Keywords.Contains(keyword))
+        .OrderBy(m => m.Permanent.Controller == _you ? 0 : 1)
+        .Select(m => m.Permanent).FirstOrDefault();
+
     /// <summary>A permanent with every term that comes after the source has the bonus too (CR 611.3a).</summary>
     internal void Later(string because)
     {
