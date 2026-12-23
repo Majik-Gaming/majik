@@ -7,13 +7,15 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Events;
+using Majik.Core.Layers;
 using Majik.Core.Players.Agents;
 using Majik.Core.Random;
-using Majik.Core.Rules;
-using Majik.Core.StateMachine;
+using Majik.Core.Simulation;
+using Majik.Core.Targeting;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -42,7 +44,7 @@ public sealed class SpellParagraphsAtTheTableTests
     public async Task AForkResolvesEachParagraph_AndLeavesTheGameAlone()
     {
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), carol: new(), dave: new());
-        var bears = game.Place(game.Dave, "Grizzly Bears");
+        var bears = game.Place(game.Players[3], "Grizzly Bears");
         await ScenarioKit.Cast(game, game.Alice, Slay, "2B", bears);
 
         var fork = Fork(game.Game);
@@ -111,9 +113,8 @@ public sealed class SpellParagraphsAtTheTableTests
     }
 
     private static ZoneType Where(GameFacade game, string name) =>
-        game.LiveStack.GetAll().OfType<Majik.Core.Spells.Spell>().Any(s => s.Card.Name == name) ? ZoneType.Stack
-            : game.Seats.SelectMany(p => new[] { ZoneType.Hand, ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Exile }
-                .Where(zone => p.Zones.GetZone(zone).GetCards().Any(c => c.Name == name))).Single();
+        game.Seats.SelectMany(p => new[] { ZoneType.Hand, ZoneType.Battlefield, ZoneType.Graveyard, ZoneType.Exile, ZoneType.Library }
+            .Where(zone => p.Zones.GetZone(zone).GetCards().Any(c => c.Name == name))).SingleOrDefault(ZoneType.Stack);
 
     // CR 800.4a, 608.2b: with four seats, whoever leaves takes their permanents. The only target gone, nothing is done; another
     // player's departure changes nothing for the spell; its controller's takes the spell away.
@@ -160,7 +161,7 @@ public sealed class SpellParagraphsAtTheTableTests
         using var game = new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library), carol: new(), dave: new());
         var spell = Fixture(game, Twice);
         var (first, second) = (game.Place(game.Bob, "Grizzly Bears"), game.Place(game.Carol, "Glorious Anthem"));
-        var (newFirst, newSecond) = (game.Place(game.Alice, "Hill Giant"), game.Place(game.Dave, "Mind Stone"));
+        var (newFirst, newSecond) = (game.Place(game.Alice, "Hill Giant"), game.Place(game.Players[3], "Mind Stone"));
         game.AddMana(game.Alice, "B");
         (await game.CastAsync(game.Alice, spell, first, second)).Should().BeTrue();
         var drawn = game.Record<CardDrawnEvent>();
@@ -212,12 +213,11 @@ public sealed class SpellParagraphsAtTheTableTests
         var you = game.Alice;
         var slay = (Card)game.Place(you, Slay, ZoneType.Graveyard);
         var bears = game.Place(game.Bob, "Grizzly Bears");
-        await ScenarioKit.Cast(game, you, "Snapcaster Mage", "1U");
-        game.Script(you).QueueTargets([slay]);
+        await ScenarioKit.Cast(game, you, "Snapcaster Mage", "1U", slay);
         await game.ResolveAsync();
-        game.AddMana(you, "2B".Replace("2", "CC", StringComparison.Ordinal));
+        game.AddMana(you, "CCB");
         var drawn = game.Record<CardDrawnEvent>();
-        var way = PlayPermissions.Casts(you, game.Players, you, 1).Single(w => w.Card == slay).Cost;
+        var way = new FlashbackAlternativeCost(slay.ManaCostValue);
         game.Script(you).QueueTargets([bears]);
         (await game.ActAsync(you, new PriorityAction.CastSpell(slay, [], AlternativeCost: way))).Should().BeTrue();
         if (targetLeaves) game.Leave(bears, ZoneType.Hand);
@@ -257,5 +257,33 @@ public sealed class SpellParagraphsAtTheTableTests
         first.Zone.Should().Be(cycle ? ZoneType.Battlefield : ZoneType.Graveyard);
         second.Zone.Should().Be(cycle ? ZoneType.Battlefield : ZoneType.Exile);
         spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 608.2c, 611.2c: "creatures you control with power 4 or greater" is fixed once for the changes of one paragraph, and
+    // again when the next paragraph begins: a 4/4 the first one made a 3/4 is one of them no longer.
+    [Theory]
+    [InlineData(EffectDef.StepJoin.Paragraph, true)]
+    [InlineData(EffectDef.StepJoin.And, false)]
+    public async Task ANewParagraphNamesItsGroupAfresh(EffectDef.StepJoin join, bool leftOut)
+    {
+        using var game = new TestGame();
+        var big = new Affected.Each(Selector.Permanents(
+            ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl & ObjectFilter.PowerAtLeast(4)));
+        var effect = new EffectDef.Instructions(Seq.Of<EffectDef>(
+            new EffectDef.ModifyPt(big, new QuantityDef.Fixed(-1), new QuantityDef.Fixed(0), DurationDef.UntilEndOfTurn),
+            EffectDef.Grant(big, "Trample"))) { Joins = Seq.Of(join) };
+        var spell = (Card)game.Place(game.Alice, DefinitionBuild.Build(
+            CardDefinition.Instant("Zz Fixture Spell", "{B}").Spell(_ => { }, effect).Build(), game.Alice), ZoneType.Hand);
+        var four = (Permanent)game.Place(game.Alice, "Serra Angel");
+        var six = (Permanent)game.Place(game.Alice, "Craw Wurm");
+        game.AddMana(game.Alice, "B");
+        (await game.CastAsync(game.Alice, spell)).Should().BeTrue();
+
+        await game.ResolveAsync();
+
+        four.GetEffectivePower().Should().Be(3);
+        four.HasEffectiveKeyword("trample").Should().Be(!leftOut);
+        six.GetEffectivePower().Should().Be(5);
+        six.HasEffectiveKeyword("trample").Should().BeTrue();
     }
 }

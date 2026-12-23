@@ -22,8 +22,8 @@ internal abstract class SpellInstructionRow
     /// <summary>Whether the spell's effect and targets are the row's.</summary>
     internal abstract bool Accepts(SpellDef spell);
 
-    /// <summary>The words of a spell the row accepts, written from its records.</summary>
-    internal abstract string Render(SpellDef spell);
+    /// <summary>The words of a spell the row accepts, written from its records, or null for the grammar to write them.</summary>
+    internal virtual string? Render(SpellDef spell) => null;
 
     internal static ImmutableArray<SpellInstructionRow> All { get; } = Discover();
 

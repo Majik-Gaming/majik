@@ -44,7 +44,8 @@ public sealed class InstructionSpellFamily : SpellLineFamily
 
     private protected override string PartitionOfFrame(SpellDef spell) => RowOf(spell)!.Id;
 
-    private protected override string? Render(SpellDef spell, string self) => RowOf(spell)?.Render(spell);
+    private protected override string? Render(SpellDef spell, string self) =>
+        RowOf(spell) is { } row ? row.Render(spell) ?? base.Render(spell, self) : null;
 
     private protected override bool Writes(SpellDef spell, string cardName) =>
         SpellParagraphs.IsComposed(spell) || base.Writes(spell, cardName);

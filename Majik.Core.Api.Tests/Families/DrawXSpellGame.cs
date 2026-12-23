@@ -4,6 +4,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
+using Majik.Core.Definitions;
 using Majik.Core.Events;
 using Majik.Core.Keywords;
 using Majik.Core.Players;
@@ -19,13 +20,39 @@ namespace Majik.Core.Api.Tests.Families;
 /// seating a scenario says. Whoever controls the spell draws X cards from the top of their own library as it resolves and
 /// nobody else does (CR 107.3a, 109.5, 121.1, 121.2). A copy keeps the X of the spell (CR 707.10).
 /// </summary>
-internal static class InstructionSpellGame
+internal sealed class DrawXSpellGame : SpellRowGame
 {
+    private const string Fixture = "Instruction Fixture";
     private const int X = 3;
+
+    internal override string Row => "draw";
+
+    internal override async Task PlaySpell(SpellDef? spell, Scene scene)
+    {
+        var (game, you) = (scene.Game, scene.You);
+        var definition = CardDefinition.Instant(Fixture, "{X}");
+        if (spell is not null) definition.Spell(_ => { }, spell.Effect);
+        var card = game.Place(you, DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
+        game.AddMana(you, new string('C', X));
+        game.Script(you).QueueX(X);
+        (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
+        await game.ResolveAsync();
+    }
+
+    internal override void Check(Snapshot before, Snapshot after)
+    {
+        after[0].Hand.Should().Equal(ScenarioKit.Library.Take(X));
+        after[0].Library.Should().Be(before[0].Library - X);
+        ScenarioKit.Unchanged(before, after, Enumerable.Range(1, after.Seats.Count - 1).ToArray());
+    }
+
+    internal override IEnumerable<string> OtherWords => ["draw a card", "draw X card"];
 
     // The printed cost with no {X}, and X generic mana for it.
     private static string Mana(CardEntity row) =>
         SpellLines.Mana(row.ManaCost).Replace("X", "", StringComparison.Ordinal) + new string('C', X);
+
+    internal override Task PlayCard(string name, Variant variant) => Plays(name, variant);
 
     internal static async Task Plays(string name, Variant variant)
     {

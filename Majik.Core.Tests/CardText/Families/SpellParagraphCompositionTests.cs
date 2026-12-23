@@ -91,6 +91,6 @@ public sealed class SpellParagraphCompositionTests
         new InstructionSpellFamily().Read(Spell(line, cost), line).Should().BeNull();
 
     [Fact]
-    public void EachRow_IsFoundByItsOwnFile_AndHasItsOwnId() =>
-        SpellInstructionRow.All.Select(row => row.Id).Should().Equal("draw");
+    public void EachRow_IsFoundByReflection_AndHasItsOwnId() =>
+        SpellInstructionRow.All.Select(row => row.Id).Should().OnlyHaveUniqueItems().And.Contain("draw");
 }

@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Majik.Core.Api.Tests.Families;
 
-/// <summary>Every card <see cref="InstructionSpellFamily"/> claims is cast for X in a game.</summary>
+/// <summary>Every card <see cref="InstructionSpellFamily"/> claims is played by the games of its row.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 [PlaysFamily(InstructionSpellFamily.FamilyName)]
@@ -21,5 +21,9 @@ public sealed class InstructionSpellInAGameTests
 
     [Theory]
     [MemberData(nameof(Cards))]
-    public Task EveryLine_DrawsTheAnnouncedX(string name) => InstructionSpellGame.Plays(name, Variant.Plain);
+    public async Task EveryLine_DoesWhatItsRowSays(string name)
+    {
+        foreach (var line in Family.LinesOf(name))
+            await SpellRowGame.For(InstructionSpellFamily.PartitionOf(line.Reading)).PlayCard(name, Variant.Plain);
+    }
 }
