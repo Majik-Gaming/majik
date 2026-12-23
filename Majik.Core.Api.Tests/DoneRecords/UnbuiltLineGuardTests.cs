@@ -478,7 +478,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
             && BlockingPairInAGameTests.Allowed(game, attacker, (Creature)game.Place(game.Bob, "Hill Giant"));
     }
 
-    [GeneratedRegex(@"^(?:Destroy target [a-z, ]+\.|Draw (?:a card|\w+ cards)\.|\{T\}: Add (?:\{\w\}|, |or )+\.)$")]
+    [GeneratedRegex(@"^(?:Destroy target [a-z, ]+\.|Draw (?:a card|\w+ cards)\.|\{T\}: Add (?:\{\w\}|, |or )+\.|Return target [a-zA-Z0-9 ]+ from your graveyard to (?:your hand|the battlefield(?: tapped)?)\.)$")]
     private static partial Regex PlayedByFamily();
 
     [GeneratedRegex(@"^Target creature gets \+(\d+)/\+(\d+) and gains ([a-z ]+) until end of turn\.$")]
@@ -486,7 +486,8 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
 
     /// <summary>The cards the theories of these families play one by one.</summary>
     private static readonly Lazy<HashSet<string>> PlayedByTheirFamily = new(() => new[]
-        { DestroyTargetLinesInAGameTests.Cards(), DrawCardsLinesInAGameTests.Cards(), TapForManaLinesInAGameTests.Cards() }
+        { DestroyTargetLinesInAGameTests.Cards(), DrawCardsLinesInAGameTests.Cards(), TapForManaLinesInAGameTests.Cards(),
+            GraveyardReturnSpellInAGameTests.Cards() }
         .SelectMany(cards => ((IEnumerable<object[]>)cards).Select(card => (string)card[0])).ToHashSet(StringComparer.Ordinal));
 
     private static IEnumerable<WholeLineFamily> FamiliesOf(string citation) =>

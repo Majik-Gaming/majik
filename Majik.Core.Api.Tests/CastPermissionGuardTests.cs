@@ -142,11 +142,11 @@ public sealed class CastPermissionGuardTests
     public void SuchAPrice_IsWhatTheGuardFinds(string call) =>
         Regex.IsMatch(call, PricedFromTheManaValue).Should().BeTrue();
 
-    /// <summary>CR 702.35b — the madness window names a price of its own, an
-    /// alternative cost, so only the discard that opens it does.</summary>
+    /// <summary>CR 702.35a — madness's price is an alternative cost of its own,
+    /// so only its triggered ability offers it.</summary>
     [Fact]
-    public void OnlyTheDiscardFunnel_OpensAMadnessCast() =>
-        Uses(@"\.GrantMadnessCast\(").Should().Equal("Majik.Core/Primitives/Fx.cs");
+    public void OnlyTheMadnessAbility_OffersTheMadnessCost() =>
+        Uses(@"EffectCast\.ForMadness\(").Should().Equal("Majik.Core/Keywords/Madness.cs");
 
     /// <summary>#5857 — CR 118.6: whether the cast rules can ask for a card's
     /// mana cost when it has none is <c>UnpayableCost</c>'s question, asked

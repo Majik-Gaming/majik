@@ -113,8 +113,7 @@ public sealed class DiscardTriggersInAGameTests
         await game.EnterAsync(game.Alice, "Fear of Missing Out");
         await game.ResolveAsync();
 
-        temper.Zone.Should().Be(ZoneType.Exile);
-        temper.RuntimeExileCastIsMadness.Should().BeTrue();
+        temper.ReachedByMadnessFrom.Should().NotBeNull();
         triggers.Should().ContainSingle(t => t == Inti);
         var exiled = game.Alice.Zones.Exile.GetCards().Where(c => c != temper).Should().ContainSingle().Subject;
         ((Card)exiled).RuntimeExileCastAllowedCaster.Should().BeSameAs(game.Alice);
@@ -132,8 +131,7 @@ public sealed class DiscardTriggersInAGameTests
 
         triggers.Should().ContainSingle(t => t == Mako);
         mako.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2);
-        temper.Zone.Should().Be(ZoneType.Exile);
-        temper.RuntimeExileCastIsMadness.Should().BeTrue();
+        temper.ReachedByMadnessFrom.Should().NotBeNull();
         memnite.Zone.Should().Be(ZoneType.Graveyard);
     }
 

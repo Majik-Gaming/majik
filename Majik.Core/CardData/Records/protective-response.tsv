@@ -1,0 +1,5 @@
+card	line	proved by	text
+Protective Response	hash	13005a655c8cfe08	
+Protective Response	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Protective Response	1	family:convoke(convoke)	Convoke
+Protective Response	2	family:targeted-removal-spell(destroy;target attacking or blocking creature)	Destroy target attacking or blocking creature.

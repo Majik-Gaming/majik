@@ -37,6 +37,10 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// <summary>Fallback for an optional action with no queued answer. Null keeps the question strict.</summary>
     internal Func<bool?>? OtherOptionalAnswer { get; set; }
 
+    /// <summary>The mode, or the listed option, taken when none is queued: a game whose
+    /// subject asks for one the test is not about. Null: it throws.</summary>
+    public int? OtherMode { get; set; }
+
     /// <summary>Opt-in answer for a recognized declarative yes/no prompt without a queued answer.</summary>
     internal Func<string, bool?>? OtherDeclarativeYesNoAnswer { get; set; }
 
@@ -46,7 +50,7 @@ public sealed class ScriptedAgent : IPlayerAgent
     private readonly Queue<int> _xValues = new();
     private readonly Queue<int> _modes = new();
     private readonly Queue<IReadOnlyList<int>> _modeSets = new();
-    private readonly Queue<IReadOnlyList<ITriggeredAbility>> _triggerOrders = new();
+    private readonly Queue<Func<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>>> _triggerOrders = new();
     private readonly Queue<Func<Majik.Core.Payments.PaymentRequest, Majik.Core.Payments.PaymentAnswer>> _manaPayments = new();
     private readonly Queue<Func<IReadOnlyList<Permanent>, CombatPlan>> _attackPlans = new();
     private readonly Queue<BlockPlan> _blockPlans = new();
@@ -103,7 +107,10 @@ public sealed class ScriptedAgent : IPlayerAgent
     /// <see cref="ChooseModesAsync"/>. The order is preserved (the first
     /// entry is the free mode; the rest pay escalate per CR 702.121).</summary>
     public void QueueModes(params int[] modes) => _modeSets.Enqueue(modes.ToList());
-    public void QueueTriggerOrder(IReadOnlyList<ITriggeredAbility> order) => _triggerOrders.Enqueue(order);
+    public void QueueTriggerOrder(IReadOnlyList<ITriggeredAbility> order) => _triggerOrders.Enqueue(_ => order);
+    /// <summary>The order is made from the abilities waiting when it is asked for.</summary>
+    public void QueueTriggerOrder(Func<IReadOnlyList<ITriggeredAbility>, IReadOnlyList<ITriggeredAbility>> order) =>
+        _triggerOrders.Enqueue(order);
     /// <summary>The answer to the next payment prompt (CR 601.2g-h).</summary>
     public void QueueMana(Majik.Core.Payments.PaymentAnswer answer) => _manaPayments.Enqueue(_ => answer);
 
@@ -305,7 +312,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         IReadOnlyList<string> modes,
         IReadOnlyList<BotIntent>? modeIntents = null,
         CancellationToken ct = default)
-        => Task.FromResult(Pop(_modes, "mode"));
+        => Task.FromResult(_modes.Count == 0 && OtherMode is { } other ? other : Pop(_modes, "mode"));
 
     public Task<IReadOnlyList<int>> ChooseModesAsync(
         GameContext ctx,
@@ -317,7 +324,7 @@ public sealed class ScriptedAgent : IPlayerAgent
         => Task.FromResult(Pop(_modeSets, "modes"));
 
     public Task<IReadOnlyList<ITriggeredAbility>> OrderTriggersAsync(GameContext ctx, IReadOnlyList<ITriggeredAbility> mine, CancellationToken ct = default)
-        => Task.FromResult(PopOr(_triggerOrders, "trigger order", () => mine));
+        => Task.FromResult(PopOr(_triggerOrders, "trigger order", () => waiting => waiting)(mine));
 
     public Task<Majik.Core.Payments.PaymentAnswer> ChoosePaymentAsync(
         GameContext ctx, Majik.Core.Payments.PaymentRequest request, CancellationToken ct = default)

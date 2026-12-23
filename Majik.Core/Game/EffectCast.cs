@@ -23,6 +23,15 @@ public sealed record EffectCast
     /// <summary>The cast suspend gives (CR 702.62a).</summary>
     public static EffectCast FromSuspend => new() { WithoutPayingManaCost = true, Suspend = true };
 
+    /// <summary>"Its owner may cast it by paying [cost] rather than paying its mana
+    /// cost" (madness, CR 702.35a, 118.9).</summary>
+    internal static EffectCast ForMadness(ValueObjects.ManaCost cost) =>
+        new() { Price = new Costs.MadnessAlternativeCost(cost) };
+
+    /// <summary>The alternative cost the effect offers, and the only way it casts
+    /// the card; null when the effect names none.</summary>
+    internal Costs.IAlternativeCost? Price { get; private init; }
+
     /// <summary>"You may cast it transformed without paying its mana cost" (CR 310.11b,
     /// 712.11a): only the back face is offered.</summary>
     public static EffectCast TransformedWithoutPaying => new() { WithoutPayingManaCost = true, Transformed = true };

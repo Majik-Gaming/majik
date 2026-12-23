@@ -2,4 +2,4 @@ card	line	proved by	text
 Eaten Alive	hash	29ac80aa0c635ffc	
 Eaten Alive	0	-	{B} Sorcery
 Eaten Alive	1	-	As an additional cost to cast this spell, sacrifice a creature or pay {3}{B}.
-Eaten Alive	2	-	Exile target creature or planeswalker.
+Eaten Alive	2	family:targeted-removal-spell(exile;target creature or planeswalker)	Exile target creature or planeswalker.

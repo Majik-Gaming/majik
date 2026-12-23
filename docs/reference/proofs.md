@@ -66,6 +66,8 @@ The comparisons run by ascending `Order`, with ties sorted by fully qualified ty
 
 Fix the card or refuse it. Its lists hold words the engine takes into account another way, and factory lines with a phrase read from the text, each with the reason or the game that plays it; a part with no effect is never listed, and an entry no longer needed fails.
 
+The guard compares fingerprints of two builds (`BuiltFingerprint`). Some objects are shared by every game of the process, so none of them may change once made: a value one keeps on first use would make the second build differ. `BuiltFingerprintTests` checks this for the pool. A mana cost, which keeps the plain costs it can be paid as, is noted by its symbols.
+
 It does not see a flag that is set and enforced nowhere, or a part missing from a line built in code whose own `[Validates]` game does not assert that part: assert every part of the line in that game.
 
 ### Stock Commander admission audit
