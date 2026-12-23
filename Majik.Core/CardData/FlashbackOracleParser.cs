@@ -20,7 +20,7 @@ public static class FlashbackOracleParser
     private static readonly Regex ManaCostPattern = new(
         @"\{[^}]+\}", RegexOptions.Compiled);
 
-    private static readonly CardEntity Sorcery = new() { Name = "Flashback", TypeLine = "Sorcery", Layout = "normal" };
+    private static CardEntity Sorcery => new() { Name = "Flashback", TypeLine = "Sorcery", Layout = "normal" };
 
     public static FlashbackDescriptor? TryParse(string? oracleText)
     {

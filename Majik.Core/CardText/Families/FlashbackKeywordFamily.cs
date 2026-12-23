@@ -82,7 +82,7 @@ public sealed class FlashbackKeywordFamily : WholeLineFamily, IAbilitySourceWrit
     private static string Line(Seq<CostDef> costs) =>
         costs.Count == 1 && costs[0] is CostDef.Mana mana ? Spaced + mana.Cost : Dashed + Print(costs) + ".";
 
-    private static CardEntity Sorcery { get; } = new() { Name = "Flashback", TypeLine = "Sorcery", Layout = "normal" };
+    private static CardEntity Sorcery => new() { Name = "Flashback", TypeLine = "Sorcery", Layout = "normal" };
 
     protected override string? PrintLine(LineReading reading) =>
         reading.Self is null && reading.Rest is null && ReadCosts(reading.Parameters, Sorcery) is { } costs
@@ -104,23 +104,20 @@ public sealed class FlashbackKeywordFamily : WholeLineFamily, IAbilitySourceWrit
     {
         if (ability is not FlashbackDef flashback) return null;
         var namespaces = new SortedSet<string>(StringComparer.Ordinal);
-        var costs = new List<string>();
-        foreach (var cost in flashback.Costs)
-        {
-            string? source;
-            if (cost is CostDef.Sacrifice { Count: > 1 } several)
-            {
-                if (TargetSpecSource.WriteFilter(several.Filter) is not { } filter) return null;
-                namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
-                source = $"new CostDef.Sacrifice({filter}, {DefinitionLiterals.Number(several.Count)}, "
-                    + $"{DefinitionLiterals.Literal(several.Noun)})";
-            }
-            else source = Families.ActivationCostSource.Write(cost, cardName, namespaces);
-            if (source is null) return null;
-            costs.Add(source);
-        }
+        var costs = flashback.Costs.Select(cost => Write(cost, cardName, namespaces)).ToList();
+        if (costs.Contains(null)) return null;
 
         return AbilitySourceCall.Needing(
             $"WithAbility(new FlashbackDef(Seq.Of<CostDef>({string.Join(", ", costs)})))", [.. namespaces]);
+    }
+
+    private static string? Write(CostDef cost, string cardName, SortedSet<string> namespaces)
+    {
+        if (cost is not CostDef.Sacrifice { Count: > 1 } several)
+            return Families.ActivationCostSource.Write(cost, cardName, namespaces);
+        if (TargetSpecSource.WriteFilter(several.Filter) is not { } filter) return null;
+        namespaces.UnionWith(["Majik.Core.Targeting", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(filter)]);
+        return $"new CostDef.Sacrifice({filter}, {DefinitionLiterals.Number(several.Count)}, "
+            + $"{DefinitionLiterals.Literal(several.Noun)})";
     }
 }
