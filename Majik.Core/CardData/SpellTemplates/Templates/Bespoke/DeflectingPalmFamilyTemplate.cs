@@ -141,7 +141,7 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
                 .Where(c => !ReferenceEquals(c, spellSource))
                 .Distinct()
                 .OrderBy(c => ReferenceEquals(c.Controller, you) ? 2 : c.Zone == Majik.Core.Zones.ZoneType.Battlefield ? 1 : 0)
-                .ThenBy(c => c.Zone == Majik.Core.Zones.ZoneType.Stack ? 0 : c is Creature ? 1 : 2)
+                .ThenBy(c => c.Zone == Majik.Core.Zones.ZoneType.Stack ? 0 : CurrentTypes.IsCreature(c) ? 1 : 2)
                 .ToList();
             if (candidates.Count == 0) return;
             chosen = rc.Decisions.IsSeated(you)
