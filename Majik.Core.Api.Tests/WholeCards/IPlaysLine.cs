@@ -9,10 +9,6 @@ namespace Majik.Core.Api.Tests.WholeCards;
 /// </summary>
 public interface IPlaysLine
 {
-    /// <summary>Whether a card with this line is one the kit plays whole. A card is played when any of its lines says so,
-    /// and then every line of it is played.</summary>
-    bool SelectsCard(FoundLine line);
-
     /// <summary>Whether the games declare what the rules refuse, or answer a question that faults, and assert it.</summary>
     bool ExpectsContainedFaults { get; }
 
@@ -25,19 +21,15 @@ public interface IPlaysLine
 public sealed class CardLineGame : IPlaysLine
 {
     private readonly Func<string, IReadOnlyList<FoundLine>, Task> _play;
-    private readonly Func<FoundLine, bool> _selects;
 
-    public CardLineGame(Func<string, IReadOnlyList<FoundLine>, Task> play, Func<FoundLine, bool>? selects = null,
-        bool containedFaults = false) =>
-        (_play, _selects, ExpectsContainedFaults) = (play, selects ?? (_ => false), containedFaults);
+    public CardLineGame(Func<string, IReadOnlyList<FoundLine>, Task> play, bool containedFaults = false) =>
+        (_play, ExpectsContainedFaults) = (play, containedFaults);
 
     /// <summary>A game of one card that plays all the family's lines on it.</summary>
-    public static CardLineGame OfCard(Func<string, Task> play, Func<FoundLine, bool>? selects = null, bool containedFaults = false) =>
-        new((card, _) => play(card), selects, containedFaults);
+    public static CardLineGame OfCard(Func<string, Task> play, bool containedFaults = false) =>
+        new((card, _) => play(card), containedFaults);
 
     public bool ExpectsContainedFaults { get; }
-
-    public bool SelectsCard(FoundLine line) => _selects(line);
 
     public Task Play(string card, IReadOnlyList<FoundLine> lines) => _play(card, lines);
 }

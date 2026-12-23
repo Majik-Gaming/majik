@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -14,6 +15,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(GraveyardReturnSpellFamily.FamilyName)]
 public sealed class GraveyardReturnSpellInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => GraveyardReturnSpellGame.Plays(name, Variant.Plain));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
     };

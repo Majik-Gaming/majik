@@ -358,11 +358,16 @@ Start-Sleep -Seconds 1
             '-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$interruptScript`"", $Process.Id)
     }
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'ctrlc'
+    # How long a wrapper takes from its start to its command on this machine. A
+    # hosted runner can be several times slower than usual, and the waits below
+    # that cannot watch for a state of their own scale with it.
+    $startup = [Diagnostics.Stopwatch]::StartNew()
     $i = Start-InConsole 'i' $treeScript
-    Assert (Wait-Until { Test-Running 'i' }) 'one runs'
+    Assert (Wait-Until { Test-Running 'i' } 90) 'one runs'
+    $startSeconds = [int][Math]::Ceiling($startup.Elapsed.TotalSeconds)
     $grandchild = Get-Id 'i.grandchild'
     $j = Start-InConsole 'j'
-    Start-Sleep -Seconds 4
+    Start-Sleep -Seconds ([Math]::Max(4, $startSeconds))   # its waiting line is in its own console
     Send-CtrlC $j
     Assert ($j.WaitForExit(30000) -and $j.ExitCode -eq 130 -and -not (Test-Running 'j')) 'while waiting: 130, never ran'
     Send-CtrlC $i
@@ -379,15 +384,17 @@ Start-Sleep -Seconds 1
 
     Write-Host 'A run over its time limit (#5795)'
     $env:MAJIK_TEST_SLOT_DIR = Join-Path $work 'limit'
-    $limited = Start-Holder 'l' @('-Slots', '1', '-Timeout', '8s') $treeScript
+    # The next run has to be up and waiting before the limit ends this one.
+    $limitSeconds = [Math]::Min(50, [Math]::Max(8, 2 * $startSeconds))
+    $limited = Start-Holder 'l' @('-Slots', '1', '-Timeout', "${limitSeconds}s") $treeScript
     Assert (Wait-Until { Test-Running 'l' }) 'it runs'
     $grandchild = Get-Id 'l.grandchild'
     $command = Get-CommandId 'l'
     $after = Start-Holder 'm' @('-Slots', '1', '-Timeout', '1m')
     Assert ((Wait-Until { (Get-Waiting 'm').Count -gt 0 }) -and -not (Test-Running 'm')) 'the next one waits for the slot'
-    Assert ($limited.WaitForExit(30000) -and $limited.ExitCode -eq 124) "exit code 124 (got $(if ($limited.HasExited) { $limited.ExitCode }))"
+    Assert ($limited.WaitForExit(($limitSeconds + 22) * 1000) -and $limited.ExitCode -eq 124) "exit code 124 (got $(if ($limited.HasExited) { $limited.ExitCode }))"
     $said = @(Get-Content (Join-Path $work 'l.err') -ErrorAction SilentlyContinue) -join "`n"
-    Assert ($said -match 'test-slot: time limit of 8 s exceeded' -and $said -match 'tree\.ps1') "a line names the limit and the command: $said"
+    Assert ($said -match "test-slot: time limit of $limitSeconds s exceeded" -and $said -match 'tree\.ps1') "a line names the limit and the command: $said"
     Assert (-not (Test-Alive $command) -and -not (Test-Alive $grandchild)) 'the command and its grandchild are gone'
     Assert (Wait-Until { Test-Running 'm' } 15) 'and the slot is free for the next run'
     Release 'm'

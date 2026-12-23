@@ -173,6 +173,23 @@ public static class DefinitionBuild
         FrameBuildContext frames, Player owner, bool markers)
     {
         var card = frames.Card;
+        var face = frames.Face;
+        frames.Face = (definition, printed);
+        MaterializeEach(definition, printed, abilities, frames, owner, markers);
+        frames.Face = face;
+
+        // CR 305.6: a land has the intrinsic mana ability of each basic land type it prints. A copy of the card
+        // gets them too, as it gets every printed line (CR 707.2).
+        if (printed.Types.Contains(CardType.Land) && card is Permanent land)
+            foreach (var landType in printed.Subtypes.Where(Majik.Core.Rules.Domain.BasicLandTypes.Contains).Distinct())
+                frames.Add(EffectiveManaAbilities.BuildBasicMana(land, owner, landType));
+    }
+
+    // The abilities alone, for a face and for the abilities a frame carries (a station symbol's, CR 721.2).
+    internal static void MaterializeEach(CardDefinition definition, PrintedFace printed, Seq<AbilityDef> abilities,
+        FrameBuildContext frames, Player owner, bool markers)
+    {
+        var card = frames.Card;
         for (var i = 0; i < abilities.Count; i++)
         {
             var ability = abilities[i];
@@ -251,11 +268,5 @@ public static class DefinitionBuild
                     throw new NotSupportedException($"{definition.Name}: {ability.GetType().Name} has no frame.");
             }
         }
-
-        // CR 305.6 — a land has the intrinsic mana ability of each basic land type it prints. A copy of the card
-        // gets them too, as it gets every printed line (CR 707.2).
-        if (printed.Types.Contains(CardType.Land) && card is Permanent land)
-            foreach (var landType in printed.Subtypes.Where(Majik.Core.Rules.Domain.BasicLandTypes.Contains).Distinct())
-                frames.Add(EffectiveManaAbilities.BuildBasicMana(land, owner, landType));
     }
 }

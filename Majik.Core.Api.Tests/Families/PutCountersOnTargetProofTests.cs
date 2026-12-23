@@ -838,6 +838,9 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         var frame = PutCountersOnTargetFamily.Frame(reading)!;
         var put = (EffectDef.PutCounters)frame.Effect;
         var targets = PutCountersOnTargetProof.ArrangeTargets(game, table.You, frame.Targets[0]);
+        // Your ordinary creature of other types: offered only when the printed words take it (CR 115.1, 601.2c).
+        var human = (Permanent)game.Place(table.You, "Elite Vanguard");
+        var humanIsLegal = TargetEvaluator.Candidates(frame.Targets[0], game.Context(table.You), new TargetChooser(table.You)).Contains(human);
         var firings = game.Record<StackObjectAddedEvent>();
         // Whose it is as it goes on the stack: a source that has since died has no controller to ask (CR 603.3a, 603.10a).
         var controllers = new List<Player?>();
@@ -901,6 +904,14 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         controllers.Should().HaveCount(stacked.Length).And.OnlyContain(c => ReferenceEquals(c, table.You));
         game.Script(table.You).TargetRequestsSeen.Should().HaveCount(stacked.Length)
             .And.OnlyContain(request => targets.All(target => request.LegalCandidates.Contains(target)));
+        if (variant == Variant.Plain && PutCountersOnTargetProof.IsOnlyEntering(partition))
+            foreach (var request in game.Script(table.You).TargetRequestsSeen)
+            {
+                request.LegalCandidates.Contains(human).Should().Be(humanIsLegal, $"{name} prints {frame.Targets[0]}");
+                if (frame.Targets[0].Rules.NotItsSource)
+                    request.LegalCandidates.Should().NotContain(entered, $"{name} says \"another\"");
+                request.MaxTargets.Should().Be(frame.Targets[0].Max);
+            }
         targets.Should().OnlyContain(target => target.Counters.Count(put.Counter) == expected);
         if (PutCountersEffectFamily.IsKeyword(put.Counter))
             targets.Should().OnlyContain(target => Majik.Core.Combat.CombatAbilities.HasKeyword(target, put.Counter.Name));

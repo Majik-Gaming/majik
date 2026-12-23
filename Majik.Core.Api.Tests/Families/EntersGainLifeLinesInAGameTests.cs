@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.Catalog;
 using System.Globalization;
 using FluentAssertions;
@@ -26,6 +27,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("enters-gain-life")]
 public sealed class EntersGainLifeLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily("enters-gain-life");

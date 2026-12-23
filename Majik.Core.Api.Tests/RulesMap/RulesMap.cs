@@ -185,7 +185,8 @@ public static partial class RulesMap
     /// tests play through the facade, or it builds a game with the test harness.
     /// </summary>
     public static bool PlaysAGame(string path, string text) =>
-        (text.Contains("[Fact", StringComparison.Ordinal) || text.Contains("[Theory", StringComparison.Ordinal))
+        (text.Contains("[Fact", StringComparison.Ordinal) || text.Contains("[Theory", StringComparison.Ordinal)
+            || text.Contains("[SlicedTheory", StringComparison.Ordinal))
         && (path.StartsWith("Majik.Core.Api.Tests/", StringComparison.Ordinal)
             || text.Contains("TestGame", StringComparison.Ordinal)
             || text.Contains("GameBuilder", StringComparison.Ordinal)

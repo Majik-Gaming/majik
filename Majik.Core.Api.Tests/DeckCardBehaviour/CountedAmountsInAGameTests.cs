@@ -37,7 +37,7 @@ public sealed class CountedAmountsInAGameTests
         ["Outcaster Greenblade"] = "#6936: the factory installs no StaticAbility for the line",
     };
 
-    public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play, _ => true);
+    public static IPlaysLine LineGame => new CardLineGame(CountedSizeGame.Play);
 
     // Each card's size on the board of Board(), worked out by hand from that board and the card's printed line.
     private static readonly Dictionary<string, (int Power, int Toughness)> Sizes = new(StringComparer.Ordinal)

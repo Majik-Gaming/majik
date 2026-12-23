@@ -254,7 +254,7 @@ public static class DefinitionGenerator
             && primary == CardType.Creature && defining is [{ DefinesToughness: true }];
         var hasDefinedPower = printed is { PrintedPower: "*", Power: null, Toughness: not null, Loyalty: null }
             && primary == CardType.Creature && defining is [{ DefinesToughness: false }];
-        if (!hasTwoDefinedStars && !hasDefinedPower
+        if (!hasTwoDefinedStars && !hasDefinedPower && !PrintedLines.IsStation(row.OracleText)
             && (row.Power is not null && printed.Power is null || row.Toughness is not null && printed.Toughness is null))
         {
             reasons.Add("its power and toughness are not numbers");

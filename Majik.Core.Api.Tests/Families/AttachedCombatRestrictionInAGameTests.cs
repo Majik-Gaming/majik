@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -29,6 +30,20 @@ namespace Majik.Core.Api.Tests.Families;
 [CatalogOwner(typeof(EnchantCreatureFamily))]
 public sealed class AttachedCombatRestrictionInAGameTests
 {
+    /// <summary>The enchant line of a card is played by whichever class casts that Aura.</summary>
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName(name)!;
+        if (IsProvedHere(name)) return PlayReading(name, Variant.Plain);
+        if (AttachedLayerTransformationInAGameTests.Selects(row))
+            return new AttachedLayerTransformationInAGameTests().TheAuraDrawsOnceAndChangesTheCurrentHost(2);
+        if (PutCountersActivationTimingTests.SelectsEnchant(row))
+            return new PutCountersActivationTimingTests().DailyRegimen_IsCastOntoACreature_AndNothingElse();
+        return StaticGrantLinesInAGameTests.SelectsAura(row)
+            ? new StaticGrantLinesInAGameTests().TheAuraCastsOnACreatureAndEntersAttached(name, 2)
+            : new OrdinaryCreatureAuraInAGameTests().TheDeckBuiltAuraCastsAndChangesOnlyItsCurrentBearer(name, 2);
+    });
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
