@@ -1,5 +1,6 @@
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Decisions;
 using Majik.Core.Combat;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
@@ -178,7 +179,8 @@ public sealed partial class GoadTests
 
         Observe(new EventTriggerCondition<AttackersDeclaredEvent>((e, _) =>
                 victims.Count(attacker => e.Combat.IsAttacking(attacker) && RulesGame.GoadersOf(attacker) != 0) == count),
-            new Effect("sacrifice together", async context => await Fx.SacrificeAsync([source, .. victims, ungoaded], context)));
+            new Effect("sacrifice together", async context => await EachPlayer.SacrificeAsync(context,
+                new[] { source }.Concat(victims).Append(ungoaded).Select(card => new Answered<ICard?>(card.Controller!, card)))));
         var judge = Request(table.Game, a, victims);
         Assert.Equal(2 * count, judge.RequirementsToObey);
         Assert.NotNull(judge.Check(CombatPlan.None));

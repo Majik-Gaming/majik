@@ -401,16 +401,9 @@ public static class OracleSpellBinder
     {
         ArgumentNullException.ThrowIfNull(named);
         ArgumentNullException.ThrowIfNull(ctx);
-        if (GameZones(named.Select(n => n.Card).ToArray(), ctx) is { } zones) return zones.SacrificeAsync(named, ctx);
-        // Cards made outside a game are moved directly, under the same rule.
-        var any = false;
-        foreach (var (by, card) in named)
-        {
-            if (!Primitives.SacrificeChoice.CanSacrifice(by, card, default)) continue;
-            MoveToGraveyard(card, ZoneMoveReason.Sacrifice);
-            any = true;
-        }
-        return ValueTask.FromResult(any);
+        // Cards made outside a game are moved by a game of no players, under the same rule.
+        var zones = GameZones(named.Select(n => n.Card).ToArray(), ctx) ?? GameBuilder.BuildDetached().Services.Zones;
+        return zones.SacrificeAsync(named, ctx);
     }
 
     /// <summary>The same for one permanent.</summary>
