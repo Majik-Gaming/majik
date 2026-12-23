@@ -64,19 +64,14 @@ public static class ReturnToHandActivationPolicy
     // Whether the bot's own waiting object returns the permanent to hand.
     private static bool Returns(GameContext ctx, IStackObject waiting, Permanent permanent)
     {
-        var effect = waiting switch
-        {
-            ActivatedAbility activation => EffectOf(activation),
-            Spells.Spell spell => EffectOf(ctx, spell),
-            _ => null,
-        };
-        return effect switch
-        {
-            EffectDef.ReturnSelfToOwnersHand => waiting is ActivatedAbility own && ReferenceEquals(own.Source, permanent),
-            EffectDef.ReturnToOwnersHand { Who: Affected.Each group } => group.Includes(permanent, waiting.Controller),
-            EffectDef.ReturnToOwnersHand => OntoTheStack.TargetsOf(waiting).Contains(permanent),
-            _ => false,
-        };
+        var effect = waiting is ActivatedAbility activation ? EffectOf(activation)
+            : waiting is Spells.Spell spell ? EffectOf(ctx, spell) : null;
+        if (effect is EffectDef.ReturnSelfToOwnersHand)
+            return waiting is ActivatedAbility own && ReferenceEquals(own.Source, permanent);
+        if (effect is not EffectDef.ReturnToOwnersHand { Who: var who }) return false;
+        return who is Affected.Each group
+            ? group.Includes(permanent, waiting.Controller)
+            : OntoTheStack.TargetsOf(waiting).Contains(permanent);
     }
 
     // An activation on the stack names the ability it came from; the record is that ability's.
