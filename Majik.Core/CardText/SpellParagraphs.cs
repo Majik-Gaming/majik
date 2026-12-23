@@ -1,0 +1,57 @@
+using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText;
+
+/// <summary>A family whose spell paragraph can be read again after other paragraphs of the same spell, so its target slots
+/// follow theirs (CR 601.2c).</summary>
+internal interface ISpellParagraph
+{
+    /// <summary>The instruction of <paramref name="reading"/> on <paramref name="face"/>, its targets declared in
+    /// <paramref name="session"/> after those already there, or null.</summary>
+    EffectDef? ReadIn(LineReading reading, CardEntity face, IGrammar session);
+}
+
+/// <summary>
+/// The one spell ability of a card that prints several spell paragraphs: they are followed in printed order as the spell
+/// resolves (CR 608.2c), with one list of targets (CR 601.2c, 608.2b). Each paragraph was read and is proved on its own. One
+/// that declares targets composes only through <see cref="ISpellParagraph"/>; one that declares none composes as it is read.
+/// A paragraph that leans on another one is not composed.
+/// </summary>
+internal static class SpellParagraphs
+{
+    /// <summary>The spell of <paramref name="paragraphs"/>, in printed order, or null when one of them cannot be composed.</summary>
+    internal static SpellDef? Compose(
+        CardEntity face, IReadOnlyList<(LineReading Reading, SpellDef Spell)> paragraphs, IReadOnlyList<WholeLineFamily> families)
+    {
+        if (paragraphs.Count < 2) return null;
+        var session = Grammar.Engine.Start(face);
+        var steps = new List<EffectDef>(paragraphs.Count);
+        foreach (var (reading, spell) in paragraphs)
+        {
+            var family = families.FirstOrDefault(f => f.Name == reading.Family)
+                ?? families.FirstOrDefault(f => f.CitationNames.Contains(reading.Family));
+            // A sequence inside a sequence would hide its own steps' paragraphs.
+            if (family?.TryRender(reading) is not { } words || SpellLineFamily.LeansOnAnother(words)
+                || spell.Effect is EffectDef.Sequence
+                // "Another target creature" is one no earlier paragraph chose (CR 601.2c), which no target slot says; on a
+                // permanent's ability the same words leave out only its source.
+                || spell.Targets.Any(target => target.Rules.NotItsSource)) return null;
+            var step = spell.Targets.Count == 0 ? spell.Effect : (family as ISpellParagraph)?.ReadIn(reading, face, session);
+            if (step is null) return null;
+            steps.Add(step);
+        }
+
+        return new SpellDef(new Seq<TargetSpec>(session.Targets), new EffectDef.Instructions(new Seq<EffectDef>(steps))
+        {
+            Joins = new Seq<EffectDef.StepJoin>(Enumerable.Repeat(EffectDef.StepJoin.Paragraph, steps.Count - 1)),
+        });
+    }
+
+    /// <summary>Whether <paramref name="spell"/> is one <see cref="Compose"/> makes.</summary>
+    internal static bool IsComposed(SpellDef spell) =>
+        spell.Effect is EffectDef.Instructions steps
+        && steps.Joins.All(join => join == EffectDef.StepJoin.Paragraph);
+}

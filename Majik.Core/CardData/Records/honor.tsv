@@ -1,0 +1,5 @@
+card	line	proved by	text
+Honor	hash	3c1b43235606375c	
+Honor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Sorcery
+Honor	1	family:put-counters-spell(1;target creature)	Put a +1/+1 counter on target creature.
+Honor	2	family:draw-cards(1)	Draw a card.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Playful Shove	hash	19807cb57add0ef7	
+Playful Shove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Playful Shove	1	family:damage-to-any-target(1)	Playful Shove deals 1 damage to any target.
+Playful Shove	2	family:draw-cards(1)	Draw a card.

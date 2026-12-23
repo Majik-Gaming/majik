@@ -23,7 +23,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>A spell paragraph read beside the card's other lines (<see cref="SpellLineFamily"/>): every printed line of each
 /// such card has its effect in a player's game, one that refuses unproved cards. The cards are the ones the removal,
 /// graveyard, token, counter and any-target damage families read that print more than that line and that a player can play, so a new one is played without a new
-/// test. A line this class does not know how to play fails, so a card with more text cannot pass unnoticed.</summary>
+/// test. A line this class does not know how to play fails, so a card with more text cannot pass unnoticed. A card whose
+/// paragraphs make one spell is played whole by <see cref="SpellParagraphsInAGameTests"/>.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed partial class SpellBesideLinesInAGameTests
@@ -67,7 +68,8 @@ public sealed partial class SpellBesideLinesInAGameTests
         FamilyNames.SelectMany(f => FamilyRegistry.LineFamily(f).PlayedCards()).Distinct()
             // Every clause of a flashback card is played from hand and graveyard by FlashbackCardsInAGameTests.
             .Where(name => !Lines(name).Any(line => line.Text.StartsWith("Flashback", StringComparison.Ordinal)))
-            .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)).Order(StringComparer.Ordinal);
+            .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)
+                && !SpellParagraphsInAGameTests.Composes(name)).Order(StringComparer.Ordinal);
 
     // A hand-written card and a card of two faces have games of their own.
     private static bool IsDefinedOnOneFace(string name) => NamedCardFactory.DefinitionOf(name) is { Faces.Count: 1 };

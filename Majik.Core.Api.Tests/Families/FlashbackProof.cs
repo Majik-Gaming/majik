@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -152,6 +153,9 @@ public sealed class FlashbackProofTests(ITestOutputHelper output)
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     public static TheoryData<string> Cards() => Family.Cards();
+
+    /// <summary>The flashback line of a card played whole: cast from the graveyard for its flashback cost.</summary>
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => CastByName(name, Variant.Plain));
 
     [Fact]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = FlashbackKeywordFamily.ManaOnly)]

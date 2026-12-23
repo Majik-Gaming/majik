@@ -37,6 +37,7 @@ internal static partial class OrderedSteps
         EffectDef.StepJoin.SentenceThen => ". Then ",
         EffectDef.StepJoin.Comma => ", ",
         EffectDef.StepJoin.CommaAnd => ", and ",
+        EffectDef.StepJoin.Paragraph => "\n",
         _ => throw new ArgumentOutOfRangeException(nameof(join), join, null),
     };
 

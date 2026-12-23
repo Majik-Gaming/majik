@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckValidation;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -21,6 +22,7 @@ namespace Majik.Core.Api.Tests;
 /// CR 702.34a: every card whose flashback definition is generated, played for its printed cost from the hand and for its
 /// flashback cost from the graveyard, at two and four seats. Each printed clause of each card is asserted.
 /// </summary>
+[OwnCardRows("each card cast from hand and from the graveyard at two and four seats, its whole cost paid and where it goes")]
 public sealed class FlashbackCardsInAGameTests
 {
     /// <summary>Arranges a game, queues the choices of the cast and returns the checks run after it resolved.</summary>
