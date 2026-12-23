@@ -41,7 +41,7 @@ public class IndathaCrystalFactoryTests
     [Fact]
     public void IndathaCrystal_IsArtifact_ThreeCost()
     {
-        var crystal = IndathaCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Indatha Crystal", _alice);
 
         crystal.Name.Should().Be("Indatha Crystal");
         crystal.HasType(CardType.Artifact).Should().BeTrue();
@@ -107,7 +107,7 @@ public class IndathaCrystalFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var crystal = IndathaCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Indatha Crystal", _alice);
         _alice.Zones.Hand.AddCard(crystal);
         crystal.SetZone(ZoneType.Hand);
 

@@ -33,7 +33,7 @@ public class GoldmeadowHarrierFactoryTests
     [Fact]
     public void GoldmeadowHarrier_Identity()
     {
-        var harrier = GoldmeadowHarrierFactory.Create(_alice);
+        var harrier = (Creature)NamedCardFactory.Create("Goldmeadow Harrier", _alice);
 
         harrier.Name.Should().Be("Goldmeadow Harrier");
         harrier.ManaCost.Should().Be("{W}");
@@ -48,7 +48,7 @@ public class GoldmeadowHarrierFactoryTests
     [Fact]
     public void GoldmeadowHarrier_HasSingleTapActivatedAbility_WithManaAndTapCost()
     {
-        var harrier = GoldmeadowHarrierFactory.Create(_alice);
+        var harrier = (Creature)NamedCardFactory.Create("Goldmeadow Harrier", _alice);
         var activated = harrier.Abilities.OfType<ActivatedAbility>().ToList();
 
         activated.Should().ContainSingle("{W}, {T}: Tap target creature");
@@ -70,7 +70,7 @@ public class GoldmeadowHarrierFactoryTests
     [Fact]
     public void GoldmeadowHarrier_TapAbility_TapsChosenCreature()
     {
-        var harrier = GoldmeadowHarrierFactory.Create(_alice);
+        var harrier = (Creature)NamedCardFactory.Create("Goldmeadow Harrier", _alice);
         _alice.Zones.Battlefield.AddCard(harrier);
         harrier.SetZone(ZoneType.Battlefield);
 
@@ -96,7 +96,7 @@ public class GoldmeadowHarrierFactoryTests
     [Fact]
     public void GoldmeadowHarrier_TapAbility_NoOpOnNonBattlefieldTarget()
     {
-        var harrier = GoldmeadowHarrierFactory.Create(_alice);
+        var harrier = (Creature)NamedCardFactory.Create("Goldmeadow Harrier", _alice);
 
         var grizzly = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         grizzly.SetOwner(_bob);

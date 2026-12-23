@@ -4,7 +4,6 @@
 AbbotOfKeralKeepFactory
 AbhorrentOculusFactory
 AbolethSpawnFactory
-AbradedBluffsFactory
 AbueloAncestralEchoFactory
 AcidicSlimeFactory
 AdelineResplendentCatharFactory
@@ -16,7 +15,6 @@ AgadeemTheUndercryptFactory
 AgathasSoulCauldronFactory
 AjaniCallerOfThePrideFactory
 AjaniPridemateFactory
-AkoumHellhoundFactory
 AkoumTeethFactory
 AkroanCrusaderFactory
 AlmsOfTheVeinFactory
@@ -126,7 +124,6 @@ CinderBarrensFactory
 CindervinesFactory
 CivicWayfinderFactory
 CliffhavenVampireFactory
-CloudkinSeerFactory
 CoalitionRelicFactory
 CoastalTowerFactory
 CoilingOracleFactory
@@ -217,7 +214,6 @@ ExperimentalSynthesizerFactory
 ExquisiteBloodFactory
 FableOfTheMirrorBreakerFactory
 FableOfTheMirrorBreakerReflectionOfKikiJikiFactory
-FaerieConclaveFactory
 FaerieSeerFactory
 FalkenrathNobleFactory
 FallenShinobiFactory
@@ -242,7 +238,6 @@ FestivalOfEmbersFactory
 FetidPoolsFactory
 FierceEmpathFactory
 FieryTemperFactory
-FiligreeFamiliarFactory
 FirebrandArcherFactory
 FlamebladeAdeptFactory
 FlickerwispFactory
@@ -261,7 +256,6 @@ GenerousStrayFactory
 GenerousVisitorFactory
 GenesisChamberFactory
 GeralfsMessengerFactory
-GhituEncampmentFactory
 GibberingDescentFactory
 GildedGooseFactory
 GlaringFleshrakerFactory
@@ -441,7 +435,6 @@ MazemindTomeFactory
 MeanderingRiverFactory
 MemorialToGeniusFactory
 MentorOfTheMeekFactory
-MerchantOfSecretsFactory
 MerfolkBranchwalkerFactory
 MerrowReejereyFactory
 MetalworkColossusFactory
@@ -492,7 +485,6 @@ NihilSpellbombFactory
 NikoLightOfHopeFactory
 NimbleObstructionistFactory
 NivixCyclopsFactory
-NobleHierarchFactory
 NomadOutpostFactory
 NoviceInspectorFactory
 NullRodFactory
@@ -656,7 +648,6 @@ SkullcapSnailFactory
 SkullclampFactory
 SkyclaveApparitionFactory
 SkyclaveBasilicaFactory
-SkyscannerFactory
 SlagwoodsBridgeFactory
 SlickshotShowOffFactory
 SlingGangLieutenantFactory
@@ -695,7 +686,6 @@ SplashLasherFactory
 SplitskinDollFactory
 SpringbloomDruidFactory
 SpriteDragonFactory
-SpyglassSirenFactory
 SpymastersVaultFactory
 SqueeDubiousMonarchFactory
 SqueeGoblinNabobFactory
@@ -743,7 +733,6 @@ SwordOfTheMeekFactory
 SwordOfTruthAndJusticeFactory
 SwordOfWarAndPeaceFactory
 SythisHarvestsHandFactory
-TangledIsletFactory
 TanglepoolBridgeFactory
 TarriansSoulcleaverFactory
 TasigurTheGoldenFangFactory
@@ -791,7 +780,6 @@ TorporOrbFactory
 TouchTheSpiritRealmFactory
 TourachDreadCantorFactory
 TreasureVaultFactory
-TreetopVillageFactory
 TrespassersCurseFactory
 TributeMageFactory
 TrinketMageFactory
@@ -848,9 +836,7 @@ VoldarenEpicureFactory
 VoltaicBrawlerFactory
 VoraciousGreatsharkFactory
 WalkingBallistaFactory
-WallOfBlossomsFactory
 WallOfFrostFactory
-WallOfOmensFactory
 WanderingFumaroleFactory
 WardenOfTheInnerSkyFactory
 WarrenWarleaderFactory
@@ -886,5 +872,4 @@ YavimayaElderFactory
 YawgmothsBargainFactory
 YorionSkyNomadFactory
 YoungPyromancerFactory
-YoungWolfFactory
 ZulaportCutthroatFactory

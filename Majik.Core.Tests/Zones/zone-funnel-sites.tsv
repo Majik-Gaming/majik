@@ -36,7 +36,6 @@ hand-add	CardData/Factories/HeliodsPilgrimFactory.cs	1
 hand-add	CardData/Factories/HonestRutsteinFactory.cs	1
 hand-add	CardData/Factories/HorizonSpellbombFactory.cs	1
 hand-add	CardData/Factories/ImperialRecruiterFactory.cs	1
-hand-add	CardData/Factories/JourneyersKiteFactory.cs	1
 hand-add	CardData/Factories/KarnScionOfUrzaFactory.cs	1
 hand-add	CardData/Factories/KarnTheGreatCreatorFactory.cs	1
 hand-add	CardData/Factories/KnightErrantOfEosFactory.cs	1

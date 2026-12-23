@@ -32,7 +32,7 @@ public class BorealDruidFactoryTests
     [Fact]
     public void BorealDruid_IsElfDruid_AtG_OneOne()
     {
-        var c = BorealDruidFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Boreal Druid", _alice);
 
         c.Name.Should().Be("Boreal Druid");
         c.ManaCost.Should().Be("{G}");
@@ -47,7 +47,7 @@ public class BorealDruidFactoryTests
     [Fact]
     public void BorealDruid_HasSingleColorlessManaAbility()
     {
-        var c = BorealDruidFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Boreal Druid", _alice);
 
         var mana = c.Abilities.OfType<ManaAbility>().ToList();
         mana.Should().HaveCount(1, "Boreal Druid prints only {T}: Add {C}.");
@@ -65,7 +65,7 @@ public class BorealDruidFactoryTests
     [Fact]
     public void BorealDruid_Activate_ProducesColorlessMana_AndTapsItself()
     {
-        var c = BorealDruidFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Boreal Druid", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so this test exercises mana
         // production rather than the {T} sickness gate.
@@ -86,7 +86,7 @@ public class BorealDruidFactoryTests
     [Fact]
     public void BorealDruid_CannotActivate_WhileTapped()
     {
-        var c = BorealDruidFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Boreal Druid", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so we can activate and then
         // assert the !IsTapped re-activation gate specifically.

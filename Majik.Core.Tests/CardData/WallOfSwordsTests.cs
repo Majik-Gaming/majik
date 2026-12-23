@@ -41,7 +41,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_IsCreature()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.HasType(CardType.Creature).Should().BeTrue();
     }
@@ -49,7 +49,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_NameIsCorrect()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Name.Should().Be("Wall of Swords");
     }
@@ -57,7 +57,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasCorrectPrintedManaCost()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.ManaCost.Should().Be("{3}{W}");
     }
@@ -65,7 +65,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasCorrectPrintedPowerAndToughness()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.BasePower.Should().Be(3);
         card.BaseToughness.Should().Be(5);
@@ -74,7 +74,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_ManaValueIsFour()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.ManaCostValue.TotalValue.Should().Be(4,
             "{3}{W} = 3 generic + 1 white = MV 4 (CR 202.3)");
@@ -83,7 +83,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasWallSubtype()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Subtypes.Should().Contain(CardSubtype.Wall,
             "Wall of Swords is a Creature — Wall");
@@ -92,7 +92,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasOnlyWallSubtype()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Subtypes.Should().HaveCount(1,
             "the only printed subtype is Wall");
@@ -101,7 +101,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_OwnerAndControllerAreSet()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Owner.Should().BeSameAs(_alice);
         card.Controller.Should().BeSameAs(_alice);
@@ -114,7 +114,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_IsWhite()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         var colors = CardColors.GetColors(card);
 
@@ -131,7 +131,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasDefenderKeyword()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Defender",
@@ -146,7 +146,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasFlyingKeyword()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Flying",
@@ -157,7 +157,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_CanBlockFlying()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         // Flying creatures can block other flying creatures (CR 702.9b).
         CombatAbilities.CanBlockFlying(card).Should().BeTrue(
@@ -171,7 +171,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasNoActivatedAbilities()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Wall of Swords has no activated abilities");
@@ -180,7 +180,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasNoTriggeredAbilities()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Abilities.OfType<TriggeredAbility>().Should().BeEmpty(
             "Wall of Swords has no triggered abilities");
@@ -189,7 +189,7 @@ public class WallOfSwordsTests
     [Fact]
     public void WallOfSwords_HasExactlyTwoKeywordAbilities()
     {
-        var card = WallOfSwordsFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Swords", _alice);
 
         card.Abilities.OfType<KeywordAbility>().Should().HaveCount(2,
             "exactly Defender + Flying, no other keywords");

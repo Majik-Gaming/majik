@@ -5,6 +5,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -37,7 +38,7 @@ public class WornPowerstoneTests
     [Fact]
     public void WornPowerstone_Identity_IsArtifact_ThreeCost()
     {
-        var stone = WornPowerstoneFactory.Create(_alice);
+        var stone = (Artifact)NamedCardFactory.Create("Worn Powerstone", _alice);
 
         stone.Name.Should().Be("Worn Powerstone");
         stone.HasType(CardType.Artifact).Should().BeTrue();
@@ -53,7 +54,7 @@ public class WornPowerstoneTests
     [Fact]
     public void WornPowerstone_HasSingleManaAbility()
     {
-        var stone = WornPowerstoneFactory.Create(_alice);
+        var stone = (Artifact)NamedCardFactory.Create("Worn Powerstone", _alice);
 
         stone.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
         // No activated/triggered abilities — Worn Powerstone is a pure rock.
@@ -63,7 +64,7 @@ public class WornPowerstoneTests
     [Fact]
     public void TapForColorless_ProducesTwoGeneric()
     {
-        var stone = WornPowerstoneFactory.Create(_alice);
+        var stone = (Artifact)NamedCardFactory.Create("Worn Powerstone", _alice);
         var ma = stone.Abilities.OfType<ManaAbility>().Single();
 
         // {C}{C} folds into the generic bucket via ManaCost.Parse (CR 107.4c).

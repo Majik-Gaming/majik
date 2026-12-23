@@ -95,7 +95,7 @@ public class RaugrinTriomeFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var triome = RaugrinTriomeFactory.Create(_alice);
+        var triome = (Land)NamedCardFactory.Create("Raugrin Triome", _alice);
         _alice.Zones.Hand.AddCard(triome);
         triome.SetZone(ZoneType.Hand);
 

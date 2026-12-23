@@ -37,7 +37,7 @@ public class MasterDecoyFactoryTests
     [Fact]
     public void MasterDecoy_Identity()
     {
-        var decoy = MasterDecoyFactory.Create(_alice);
+        var decoy = (Creature)NamedCardFactory.Create("Master Decoy", _alice);
 
         decoy.Name.Should().Be("Master Decoy");
         decoy.ManaCost.Should().Be("{1}{W}");
@@ -53,7 +53,7 @@ public class MasterDecoyFactoryTests
     [Fact]
     public void MasterDecoy_HasSingleTapActivatedAbility_WithManaAndTapCost()
     {
-        var decoy = MasterDecoyFactory.Create(_alice);
+        var decoy = (Creature)NamedCardFactory.Create("Master Decoy", _alice);
         var activated = decoy.Abilities.OfType<ActivatedAbility>().ToList();
 
         activated.Should().ContainSingle("{W}, {T}: Tap target creature");
@@ -75,7 +75,7 @@ public class MasterDecoyFactoryTests
     [Fact]
     public void MasterDecoy_TapAbility_TapsChosenCreature()
     {
-        var decoy = MasterDecoyFactory.Create(_alice);
+        var decoy = (Creature)NamedCardFactory.Create("Master Decoy", _alice);
         _alice.Zones.Battlefield.AddCard(decoy);
         decoy.SetZone(ZoneType.Battlefield);
 
@@ -97,7 +97,7 @@ public class MasterDecoyFactoryTests
     [Fact]
     public void MasterDecoy_TapAbility_NoOpOnNonBattlefieldTarget()
     {
-        var decoy = MasterDecoyFactory.Create(_alice);
+        var decoy = (Creature)NamedCardFactory.Create("Master Decoy", _alice);
 
         var grizzly = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         grizzly.SetOwner(_bob);

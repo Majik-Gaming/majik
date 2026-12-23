@@ -5,6 +5,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData;
 
@@ -20,7 +21,7 @@ public class BirdsOfParadiseTests
     [Fact]
     public void BirdsOfParadise_ZeroOne()
     {
-        var bop = BirdsOfParadiseFactory.Create(_alice);
+        var bop = (Creature)NamedCardFactory.Create("Birds of Paradise", _alice);
 
         bop.Power.Should().Be(0);
         bop.Toughness.Should().Be(1);
@@ -34,7 +35,7 @@ public class BirdsOfParadiseTests
     [Fact]
     public void BirdsOfParadise_HasFiveManaAbilities_OnePerColor()
     {
-        var bop = BirdsOfParadiseFactory.Create(_alice);
+        var bop = (Creature)NamedCardFactory.Create("Birds of Paradise", _alice);
         var mas = bop.Abilities.OfType<ManaAbility>().ToList();
 
         mas.Should().HaveCount(5, "one ManaAbility per WUBRG colour");
@@ -47,7 +48,7 @@ public class BirdsOfParadiseTests
     [Fact]
     public void BirdsOfParadise_HasFlying()
     {
-        var bop = BirdsOfParadiseFactory.Create(_alice);
+        var bop = (Creature)NamedCardFactory.Create("Birds of Paradise", _alice);
 
         CombatAbilities.HasFlying(bop).Should().BeTrue("Birds of Paradise has Flying");
     }
@@ -59,7 +60,7 @@ public class BirdsOfParadiseTests
     [Fact]
     public void BirdsOfParadise_HasBirdSubtype()
     {
-        var bop = BirdsOfParadiseFactory.Create(_alice);
+        var bop = (Creature)NamedCardFactory.Create("Birds of Paradise", _alice);
 
         bop.HasSubtype(CardSubtype.Bird).Should().BeTrue("Birds of Paradise is a Bird");
     }
@@ -71,7 +72,7 @@ public class BirdsOfParadiseTests
     [Fact]
     public void BirdsOfParadise_OwnerAndControllerAreSet()
     {
-        var bop = BirdsOfParadiseFactory.Create(_alice);
+        var bop = (Creature)NamedCardFactory.Create("Birds of Paradise", _alice);
 
         bop.Owner.Should().BeSameAs(_alice);
         bop.Controller.Should().BeSameAs(_alice);
@@ -84,7 +85,7 @@ public class BirdsOfParadiseTests
     [Fact]
     public void BirdsOfParadise_ManaCostIsGreen()
     {
-        var bop = BirdsOfParadiseFactory.Create(_alice);
+        var bop = (Creature)NamedCardFactory.Create("Birds of Paradise", _alice);
 
         bop.ManaCost.Should().Be("{G}");
     }

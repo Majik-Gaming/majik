@@ -3740,8 +3740,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TatyovaBenthi
 new Player	CardData/Factories/TatyovaBenthicDruidTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TearAsunderFactoryTests.cs	3
 new Player	CardData/Factories/TearAsunderFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TeeteringPeaksTests.cs	2
-new ContinuousEffectsService	CardData/Factories/TeeteringPeaksTests.cs	2
 new Player	CardData/Factories/TeeteringPeaksTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/TeferiHeroOfDominariaFactoryTests.cs	9
 new EventBus	CardData/Factories/TeferiHeroOfDominariaFactoryTests.cs	3
@@ -4045,8 +4043,6 @@ new Player	CardData/Factories/VastwoodFortificationCombinedFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/VastwoodFortificationFactoryTests.cs	2
 new Player	CardData/Factories/VastwoodFortificationFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/VastwoodFortificationFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/VaultSkirgeFactoryTests.cs	2
-new Player	CardData/Factories/VaultSkirgeFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/VaultbornTyrantFactoryTests.cs	4
 new EventBus	CardData/Factories/VaultbornTyrantFactoryTests.cs	1
 new Player	CardData/Factories/VaultbornTyrantFactoryTests.cs	2
@@ -4938,8 +4934,8 @@ new EventBus	CardData/MishrasBaubleTests.cs	4
 new Player	CardData/MishrasBaubleTests.cs	2
 new Stack	CardData/MishrasBaubleTests.cs	4
 new TriggerManager	CardData/MishrasBaubleTests.cs	4
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MishrasFoundryTests.cs	6
-new ContinuousEffectsService	CardData/MishrasFoundryTests.cs	4
+CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MishrasFoundryTests.cs	5
+new ContinuousEffectsService	CardData/MishrasFoundryTests.cs	3
 new Player	CardData/MishrasFoundryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MishrasWorkshopTests.cs	1
 new Player	CardData/MishrasWorkshopTests.cs	1

@@ -7,6 +7,7 @@ using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -37,7 +38,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_Identity()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
 
         wheel.Name.Should().Be("Spinning Wheel");
         wheel.ManaCost.Should().Be("{3}");
@@ -53,7 +54,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_HasFiveManaAbilities_OnePerColor()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
 
         var manaAbilities = wheel.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(5);
@@ -76,7 +77,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_HasTapActivatedAbility_WithFiveManaAndSelfTapCost()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
         var activated = wheel.Abilities.OfType<ActivatedAbility>().ToList();
 
         activated.Should().ContainSingle("{5}, {T}: Tap target creature");
@@ -98,7 +99,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_TapAbility_TapsChosenCreature()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
         _alice.Zones.Battlefield.AddCard(wheel);
         wheel.SetZone(ZoneType.Battlefield);
 
@@ -123,7 +124,7 @@ public class SpinningWheelFactoryTests
     [Fact]
     public void SpinningWheel_TapAbility_NoOpOnNonBattlefieldTarget()
     {
-        var wheel = SpinningWheelFactory.Create(_alice);
+        var wheel = (Artifact)NamedCardFactory.Create("Spinning Wheel", _alice);
 
         var grizzly = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
         grizzly.SetOwner(_bob);

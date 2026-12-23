@@ -29,7 +29,7 @@ public class AvacynsPilgrimFactoryTests
     [Fact]
     public void AvacynsPilgrim_Identity()
     {
-        var c = AvacynsPilgrimFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Avacyn's Pilgrim", _alice);
 
         c.Name.Should().Be("Avacyn's Pilgrim");
         c.ManaCost.Should().Be("{G}");
@@ -44,7 +44,7 @@ public class AvacynsPilgrimFactoryTests
     [Fact]
     public void AvacynsPilgrim_HasWhiteManaAbility()
     {
-        var c = AvacynsPilgrimFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Avacyn's Pilgrim", _alice);
 
         var manaAbilities = c.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(1,
@@ -54,7 +54,7 @@ public class AvacynsPilgrimFactoryTests
     [Fact]
     public void AvacynsPilgrim_ManaAbility_ProducesWhiteMana_AndTaps()
     {
-        var c = AvacynsPilgrimFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Avacyn's Pilgrim", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so this test exercises mana
         // production rather than the {T} sickness gate.
@@ -74,7 +74,7 @@ public class AvacynsPilgrimFactoryTests
     [Fact]
     public void AvacynsPilgrim_CannotActivateWhileTapped()
     {
-        var c = AvacynsPilgrimFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Avacyn's Pilgrim", _alice);
         c.SetZone(ZoneType.Battlefield);
         c.Tap();
 

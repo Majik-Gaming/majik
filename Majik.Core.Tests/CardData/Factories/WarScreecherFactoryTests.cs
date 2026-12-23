@@ -7,6 +7,7 @@ using Majik.Core.Effects;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 using Creature = Majik.Core.Cards.Creature;
 
 namespace Majik.Core.Tests.CardData.Factories;
@@ -40,7 +41,7 @@ public class WarScreecherFactoryTests
     [Fact]
     public void WarScreecher_Identity()
     {
-        var s = WarScreecherFactory.Create(_alice);
+        var s = (Creature)NamedCardFactory.Create("War Screecher", _alice);
 
         s.Name.Should().Be("War Screecher");
         s.ManaCost.Should().Be("{1}{W}");
@@ -55,7 +56,7 @@ public class WarScreecherFactoryTests
     [Fact]
     public void WarScreecher_HasFlyingKeyword()
     {
-        var s = WarScreecherFactory.Create(_alice);
+        var s = (Creature)NamedCardFactory.Create("War Screecher", _alice);
 
         s.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Flying",
@@ -65,7 +66,7 @@ public class WarScreecherFactoryTests
     [Fact]
     public void WarScreecher_PumpAbility_HasManaAndTapCostAndNoTarget()
     {
-        var s = WarScreecherFactory.Create(_alice);
+        var s = (Creature)NamedCardFactory.Create("War Screecher", _alice);
         var ability = PumpAbility(s);
 
         ability.Costs.OfType<ManaCostCost>()
@@ -88,7 +89,7 @@ public class WarScreecherFactoryTests
         var effects = new ContinuousEffectsService(bus);
         var zones = new Majik.Core.Services.ZoneService(bus);
 
-        var screecher = WarScreecherFactory.Create(_alice);
+        var screecher = (Creature)NamedCardFactory.Create("War Screecher", _alice);
         Seat(screecher, _alice, effects, zones);
 
         var ally1 = Bear("Ally One", _alice, 2, 2);

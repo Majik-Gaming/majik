@@ -36,7 +36,7 @@ public class YoungWolfCauldronLoopTests
         alice.Zones.Graveyard.AddCard(ballista);
         ballista.SetZone(ZoneType.Graveyard);
 
-        var wolf = YoungWolfFactory.Create(alice);
+        var wolf = (Creature)NamedCardFactory.Create("Young Wolf", alice);
         wolf.ChangeController(alice);
         alice.Zones.Library.AddCard(wolf);
         zones.MoveCard(wolf, ZoneType.Library, ZoneType.Battlefield, alice);

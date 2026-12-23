@@ -12,6 +12,7 @@ using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -92,7 +93,7 @@ public class MapTokenCreaturesTests : IDisposable
     [Fact]
     public void SpyglassSiren_Identity_Flying()
     {
-        var c = SpyglassSirenFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spyglass Siren", _alice);
         c.Name.Should().Be("Spyglass Siren");
         c.BasePower.Should().Be(1);
         c.BaseToughness.Should().Be(1);
@@ -106,7 +107,7 @@ public class MapTokenCreaturesTests : IDisposable
     [Fact]
     public void SpyglassSiren_Etb_CreatesOneMapToken()
     {
-        var siren = SpyglassSirenFactory.Create(_alice);
+        var siren = (Creature)NamedCardFactory.Create("Spyglass Siren", _alice);
         ExecuteEtb(siren);
 
         var maps = _alice.Zones.Battlefield.GetCards()
