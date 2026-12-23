@@ -1,0 +1,6 @@
+card	line	proved by	text
+Academy Drake	hash	15db2634ccd72bd1	
+Academy Drake	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 2/2
+Academy Drake	1	family:kicker-keyword({4})	Kicker {4}
+Academy Drake	2	family:combat-keyword(flying)	Flying
+Academy Drake	3	family:kicked-entry-counters(2)	If this creature was kicked, it enters with two +1/+1 counters on it.

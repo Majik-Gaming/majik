@@ -1,0 +1,6 @@
+card	line	proved by	text
+Urborg Skeleton	hash	61e4bc03017dbcef	
+Urborg Skeleton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Skeleton 0/1
+Urborg Skeleton	1	family:kicker-keyword({3})	Kicker {3}
+Urborg Skeleton	2	family:regenerate-self({B})	{B}: Regenerate this creature.
+Urborg Skeleton	3	family:kicked-entry-counters(1)	If this creature was kicked, it enters with a +1/+1 counter on it.

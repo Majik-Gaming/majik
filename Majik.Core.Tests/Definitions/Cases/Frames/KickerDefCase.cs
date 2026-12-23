@@ -5,17 +5,17 @@ using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Tests.Definitions.Cases;
 
-internal sealed class FixedGenericKickerDefCase : FrameCase<FixedGenericKickerDef>
+internal sealed class KickerDefCase : FrameCase<KickerDef>
 {
     private static readonly CopyReading Marker = new("its kicker keyword",
         (copy, _) => copy.HasEffectiveKeyword("Kicker") ? ["Kicker"] : [], eachOnce: true);
 
-    protected override FixedGenericKickerDef Make() => new(3);
+    protected override KickerDef Make() => new("{3}");
 
-    protected override Shown<BuiltAbility> Built(FixedGenericKickerDef frame) =>
+    protected override Shown<BuiltAbility> Built(KickerDef frame) =>
         Shown<BuiltAbility>.Of(BuiltAbility.Of<KeywordAbility>(marker => (marker.Keyword, marker.Parameter), ("Kicker", "{3}")));
 
-    protected override Shown<CopySighting> OnACopy(FixedGenericKickerDef frame) =>
+    protected override Shown<CopySighting> OnACopy(KickerDef frame) =>
         Shown<CopySighting>.Of(new CopySighting(Marker, "Kicker"));
 }
 
