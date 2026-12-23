@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herald of the Pantheon	hash	e3df32829880d0ab	
+Herald of the Pantheon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Centaur Shaman 2/2
+Herald of the Pantheon	1	family:spell-cost-reduction(1;enchantment)	Enchantment spells you cast cost {1} less to cast.
+Herald of the Pantheon	2	family:triggered(watched-event;Whenever you cast an enchantment spell^ you gain 1 life.)	Whenever you cast an enchantment spell, you gain 1 life.

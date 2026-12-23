@@ -19,6 +19,9 @@ internal sealed class ConditionalSelfGrant(IAbility ability, Func<Permanent, boo
     internal Layers.Timestamp GainedAt { get; set; }
     internal GrantMutation Reads { get; init; } = GrantMutation.All;
 
+    /// <summary>The N of a station symbol (CR 721.2a); null for every other condition.</summary>
+    internal int? ChargeThreshold { get; init; }
+
     /// <summary>The layer the granting effect starts in (<see cref="AbilityCondition.StartsAt"/>).</summary>
     internal Layer StartsAt { get; init; } = Layer.Abilities;
 

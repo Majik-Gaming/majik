@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -33,6 +34,9 @@ public sealed class ProwessLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily("prowess");
+
+    // The flying game declares a block the rules refuse (CR 509.1b) and asserts the refusal.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), containedFaults: true);
 
     public static TheoryData<string> Cards() => Family.Cards();
 

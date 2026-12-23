@@ -1,0 +1,5 @@
+card	line	proved by	text
+Blessed Spirits	hash	203be1e4a7b432aa	
+Blessed Spirits	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Spirit 2/2
+Blessed Spirits	1	family:combat-keyword(flying)	Flying
+Blessed Spirits	2	family:triggered(watched-event;Whenever you cast an enchantment spell^ put a +1/+1 counter on ~.)	Whenever you cast an enchantment spell, put a +1/+1 counter on this creature.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Erebor Flamesmith	hash	64f7ecf257e5daca	
+Erebor Flamesmith	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Dwarf Artificer 2/1
+Erebor Flamesmith	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ deals 1 damage to each opponent.)	Whenever you cast an instant or sorcery spell, this creature deals 1 damage to each opponent.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seeker of the Way	hash	3f0182bbb4592b10	
+Seeker of the Way	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Warrior 2/2
+Seeker of the Way	1	family:prowess(prowess)	Prowess
+Seeker of the Way	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ gains lifelink until end of turn.)	Whenever you cast a noncreature spell, this creature gains lifelink until end of turn.

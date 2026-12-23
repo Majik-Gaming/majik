@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aven Wind Mage	hash	69f38f503ade9f47	
+Aven Wind Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Wizard 2/2
+Aven Wind Mage	1	family:combat-keyword(flying)	Flying
+Aven Wind Mage	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ ~ gets +1/+1 until end of turn.)	Whenever you cast an instant or sorcery spell, this creature gets +1/+1 until end of turn.

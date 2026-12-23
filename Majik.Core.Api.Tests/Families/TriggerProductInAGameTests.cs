@@ -42,7 +42,7 @@ public sealed class TriggerProductInAGameTests
     }
 
     // Each head is its row's shape, and each words its row's: a game of another shape proves nothing of the row.
-    [Theory]
+    [SlicedTheory]
     [MemberData(nameof(Pairs))]
     public void ThePairIsInTheProductAndClaimed(string on, string head, string then, string words)
     {
@@ -53,7 +53,7 @@ public sealed class TriggerProductInAGameTests
         Assert.NotNull(TriggeredLineFamily.ProofOf(frame));
     }
 
-    [Theory]
+    [SlicedTheory]
     [MemberData(nameof(Pairs))]
     public async Task EachEventMakesTheInstructionHappenOnce(string on, string head, string then, string words)
     {
@@ -65,7 +65,7 @@ public sealed class TriggerProductInAGameTests
     }
 
     // CR 108.3, 109.5: the source is Alice's card, Bob controls it; "you" is Bob for every event and instruction.
-    [Theory]
+    [SlicedTheory]
     [MemberData(nameof(Pairs))]
     public async Task TheControllerOfAStolenSourceGetsTheInstruction(string on, string head, string then, string words)
     {

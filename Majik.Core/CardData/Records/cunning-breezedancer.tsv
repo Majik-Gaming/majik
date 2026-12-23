@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cunning Breezedancer	hash	8b1c28fe66472b06	
+Cunning Breezedancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{U} Creature — Dragon 4/4
+Cunning Breezedancer	1	family:combat-keyword(flying)	Flying
+Cunning Breezedancer	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ gets +2/+2 until end of turn.)	Whenever you cast a noncreature spell, this creature gets +2/+2 until end of turn.

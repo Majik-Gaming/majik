@@ -1,0 +1,5 @@
+card	line	proved by	text
+Tome of the Guildpact	hash	7185366c7eb835ba	
+Tome of the Guildpact	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Book
+Tome of the Guildpact	1	family:triggered(watched-event;Whenever you cast a multicolored spell^ draw a card.)	Whenever you cast a multicolored spell, draw a card.
+Tome of the Guildpact	2	family:tap-for-mana(any color)	{T}: Add one mana of any color.

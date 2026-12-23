@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bontu's Monument	hash	5524606b69135c72	
+Bontu's Monument	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Legendary Artifact
+Bontu's Monument	1	family:spell-cost-reduction(1;black creature)	Black creature spells you cast cost {1} less to cast.
+Bontu's Monument	2	family:triggered(watched-event;Whenever you cast a creature spell^ each opponent loses 1 life and you gain 1 life.)	Whenever you cast a creature spell, each opponent loses 1 life and you gain 1 life.
