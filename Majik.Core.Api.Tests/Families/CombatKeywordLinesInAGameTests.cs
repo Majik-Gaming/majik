@@ -272,6 +272,7 @@ public sealed class CombatKeywordLinesInAGameTests
                 CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantBlockAloneKeyword)
                     ? [(card, crow), (Other(g, You(g), "Giant Spider"), crow)]
                     : [(card, crow)];
+            PayAnyAttackTax(g, Foe(g), crow);
             var fought = await Fight(g, Foe(g), [crow], blocks);
             if (subject.RemovedFlying || !subject.BlocksFlyers)
                 fought.AcknowledgeFlyingRefusal(You(g), name, crow.Name);
@@ -295,6 +296,15 @@ public sealed class CombatKeywordLinesInAGameTests
         return CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantAttackAloneKeyword)
             ? [card, Other(game, You(game), "Grizzly Bears")]
             : [card];
+    }
+
+    // CR 508.1g — a subject that taxes attacks (Windborn Muse) is paid, so the crow attacks and can be blocked.
+    private static void PayAnyAttackTax(TestGame game, Player attacker, Permanent creature)
+    {
+        var tax = game.Game.Services.AttackRestrictions.CostToAttack([new AttackerDeclaration(creature, You(game))]);
+        if (tax == 0) return;
+        for (var i = 0; i < tax; i++) Other(game, attacker, "Wastes");
+        game.Script(attacker).QueueYesNo(true);
     }
 
     /// <summary>CR 702.17b — it blocks a creature with flying.</summary>
