@@ -372,6 +372,7 @@ DROP_GRACE=60        # the queue entry clears a little before the state flips to
 DROP_MAX_AGE=21600   # a drop older than this was dealt with or left alone on purpose
 RETRY_AFTER=300      # between two tries of pr-refresh.sh on the same pull request and commit
 MAX_TRIES=3
+QUOTA_LOW=1000        # GraphQL points left (of 5,000 an hour) under which QUOTA is said
 KEEP_STATE=259200
 DISK_EVERY=3600      # a prune, and a DISK wake, at most this often
 COMMANDER_STALE=86400 # a timed Commander refresh with no success for longer is reported,
@@ -1941,7 +1942,9 @@ if not (error or by_headers or said):
             cost.append(int(v['data']['rateLimit']['cost']))
         except (KeyError, TypeError, ValueError):
             pass
-    print('OK', sum(cost) if cost else '-', len(blocks) or len(values))
+    last = blocks[-1][1] if blocks else {}
+    print('OK', sum(cost) if cost else '-', len(blocks) or len(values),
+          number(last, 'x-ratelimit-remaining'), number(last, 'x-ratelimit-reset'))
     sys.exit(0)
 
 status, headers = blocks[-1] if blocks else ('-', {})
@@ -1977,7 +1980,7 @@ PY
 # the headers out of the response file.
 refused() {
     local verdict word
-    REFUSAL_WAIT='' REFUSAL_RESOURCE=$2 REFUSAL_KIND=short READ_COST=- READ_PAGES=0
+    REFUSAL_WAIT='' REFUSAL_RESOURCE=$2 REFUSAL_KIND=short READ_COST=- READ_PAGES=0 READ_LEFT=- READ_RESET=-
     verdict=$("$PYTHON" -I -c "$REFUSAL_CODE" "$(now)" "$LOGS/rate-limit.log" "$1" "$2" "$3" "$4" "$5" "${@:6}" 2>/dev/null) || return 1
     verdict=${verdict%$'\r'}
     if [[ $verdict == REFUSED\ * ]]; then
@@ -1985,7 +1988,7 @@ refused() {
         [[ $REFUSAL_WAIT != - ]] || REFUSAL_WAIT=''
         return 0
     fi
-    read -r word READ_COST READ_PAGES <<<"$verdict"
+    read -r word READ_COST READ_PAGES READ_LEFT READ_RESET <<<"$verdict"
     return 1
 }
 
@@ -2967,6 +2970,10 @@ pass() {
     if refused open-list graphql "$failed" "$ERR" "$JSON"; then return 4; fi
     ((!failed)) || return 1
     local open_cost=$READ_COST open_pages=$READ_PAGES
+    # Every agent spends the same hourly quota: say it while there is time to stop.
+    if [[ $READ_LEFT$READ_RESET =~ ^[0-9]+$ ]] && ((READ_LEFT < QUOTA_LOW)); then
+        emit_once "quota:$READ_RESET" QUOTA "$READ_LEFT GraphQL points left until $(date -u -d "@$READ_RESET" +%H:%MZ): the watcher and every agent stop at 0"
+    fi
     local plan code=0 looping=0 named=("${NAMED[@]}")
     if [[ $MODE == loop ]]; then
         looping=1
