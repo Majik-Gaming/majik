@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.CardData;
@@ -24,6 +25,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(FamilyName)]
 public sealed partial class OrderedStepsSpellInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new OrderedStepsSpellInAGameTests().EveryCard_DoesItsInstructionsInThePrintedOrder(name));
+
     private const string FamilyName = "ordered-steps-spell";
     private const string Mana = "BBBBBBBBBBWU";
 

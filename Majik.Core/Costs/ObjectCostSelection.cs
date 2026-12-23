@@ -13,7 +13,7 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.Costs;
 
-public enum ObjectCostAction { Discard, Sacrifice }
+public enum ObjectCostAction { Discard, Sacrifice, Tap }
 
 public enum CostNames { Unrestricted, Same, Different }
 

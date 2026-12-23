@@ -57,30 +57,55 @@ public static class WholeCards
         })];
     }
 
-    private static readonly Lazy<IReadOnlyList<string>> Selected = new(() =>
-    [
-        .. CardRecords.All.Keys.Order(StringComparer.Ordinal).Where(card =>
+    /// <summary>What stops the kit playing the card whole, one sentence for each such line, naming card, line and family;
+    /// none when it can.</summary>
+    internal static IEnumerable<string> Blockers(string card, IReadOnlyList<Line> lines, IReadOnlyDictionary<string, IPlaysLine> games)
+    {
+        foreach (var line in lines)
         {
-            var lines = LinesOf(card);
-            return lines.Any(l => l.Family is { } family && LineGames.TryGetValue(family.Name, out var game)
-                    && family.LinesOf(card).Any(found => found.Line == l.Number && game.SelectsCard(found)))
-                && CardImplementation.RefusalOf(card) is null;
-        }),
+            if (!line.Proved)
+                yield return $"{card}, line {line.Number}: no family and no test of its own proves it, so nothing plays it.";
+            else if (line.Family is not { } family) continue;
+            else if (!games.ContainsKey(family.Name))
+                yield return $"{card}, line {line.Number} ({family.Name}): the family's test class gives no LineGame.";
+            else if (family.LinesOf(card).All(found => found.Line != line.Number))
+                yield return $"{card}, line {line.Number} ({family.Name}): the family's games do not play this card's line.";
+        }
+    }
+
+    // Every playable card with a printed line, with its lines.
+    private static readonly Lazy<IReadOnlyList<(string Card, IReadOnlyList<Line> Lines, IReadOnlyList<string> Blockers)>> Playable = new(() =>
+    [
+        .. CardRecords.All.Keys.Order(StringComparer.Ordinal)
+            .Where(card => CardImplementation.RefusalOf(card) is null)
+            .Select(card => (card, lines: LinesOf(card)))
+            .Where(c => c.lines.Count > 0)
+            .Select(c => (c.card, c.lines, (IReadOnlyList<string>)[.. Blockers(c.card, c.lines, LineGames)])),
     ]);
 
-    /// <summary>The playable cards the kit plays whole: those with a line whose family asks for it.</summary>
+    private static readonly Lazy<IReadOnlyList<string>> Selected = new(() =>
+        [.. Playable.Value.Where(c => c.Blockers.Count == 0 && c.Lines.Any(l => l.Family is not null)).Select(c => c.Card)]);
+
+    /// <summary>The playable cards the kit plays whole: every one with a line a family cites, all of whose lines can be
+    /// played. A card whose lines are all proved by its own tests has nothing for the kit to add.</summary>
     public static IReadOnlyList<string> Cards => Selected.Value;
+
+    /// <summary>The playable cards the kit cannot play whole, with what stops it. They are tracked by
+    /// <c>whole-card-not-played.tsv</c>, which only falls.</summary>
+    public static IReadOnlyDictionary<string, IReadOnlyList<string>> NotPlayed =>
+        Playable.Value.Where(c => c.Blockers.Count > 0).ToDictionary(c => c.Card, c => c.Blockers, StringComparer.Ordinal);
 
     /// <summary>Plays every printed line of the card. Fails on a line nobody can play, and on a game that built no such
     /// card: a line is never counted as played when nothing was.</summary>
     public static Task<Played> Play(string card) => Play(card, LineGames);
 
-    internal static async Task<Played> Play(string card, IReadOnlyDictionary<string, IPlaysLine> games)
+    /// <param name="made">Told of each such card as it is built for a game, before anything is played: a test takes an ability
+    /// off a card that has no definition to alter.</param>
+    internal static async Task<Played> Play(string card, IReadOnlyDictionary<string, IPlaysLine> games, Action<Card>? made = null)
     {
         var lines = LinesOf(card);
         if (lines.Count == 0) throw new WholeCardFailure($"{card} has no printed line to play.");
-        if (lines.FirstOrDefault(l => !l.Proved) is { } open)
-            throw new WholeCardFailure($"{card}, line {open.Number}: no family and no test of its own proves it, so nothing plays it.");
+        if (Blockers(card, lines, games).FirstOrDefault() is { } blocker) throw new WholeCardFailure(blocker);
         var own = lines.Count(l => l.Family is null);
         var played = 0;
         foreach (var group in lines.Where(l => l.Family is not null).GroupBy(l => l.Family!))
@@ -88,18 +113,20 @@ public static class WholeCards
             var family = group.Key;
             var numbers = string.Join(", ", group.Select(l => l.Number));
             var where = $"{card}, line {numbers} ({family.Name})";
-            if (!games.TryGetValue(family.Name, out var game))
-                throw new WholeCardFailure($"{where}: the family's test class gives no LineGame.");
+            var game = games[family.Name];
             var claimed = family.LinesOf(card);
-            var found = group.Select(l => claimed.FirstOrDefault(f => f.Line == l.Number)
-                ?? throw new WholeCardFailure($"{card}, line {l.Number} ({family.Name}): the family's games do not play this card's line."))
-                .ToList();
+            var found = group.Select(l => claimed.First(f => f.Line == l.Number)).ToList();
 
             var built = 0;
             using var faults = EngineDiagnostics.Collect();
             try
             {
-                using (ConstructionAudit.Begin(made => built += IsThe(card, made) ? 1 : 0))
+                using (ConstructionAudit.Begin(one =>
+                {
+                    if (!IsThe(card, one)) return;
+                    built++;
+                    if (one is Card it) made?.Invoke(it);
+                }))
                     await game.Play(card, found);
             }
             catch (Exception e) when (e is not OperationCanceledException)

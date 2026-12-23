@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
@@ -30,6 +31,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(F.Scry, F.Surveil, F.Mill, F.Fight, F.Investigate, F.Proliferate, F.Explore, F.Connive)]
 public sealed class KeywordActionLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new KeywordActionLinesInAGameTests().EveryFamilyLine_RunsItsActionWithThePrintedParameters(name), containedFaults: true);
+
     /// <summary>Cards whose line does not hold yet, sorted by name, each value
     /// starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)

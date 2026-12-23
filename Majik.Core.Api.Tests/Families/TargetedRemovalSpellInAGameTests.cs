@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -15,6 +16,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(TargetedRemovalSpellFamily.FamilyName)]
 public sealed class TargetedRemovalSpellInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => TargetedRemovalSpellGame.Plays(name, Variant.Plain));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
     };

@@ -223,8 +223,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
         return (game, table, table.Put(name));
     }
 
-    /// <summary>A scry, surveil or mill activation makes its card one the kit plays whole (CR 113.1).</summary>
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats), line => Proof.PartitionOf(line.Reading) is Scry or Surveil or Mill or EachMills);
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats));
 
     private static async Task PlayCard(string name, Variant variant)
     {

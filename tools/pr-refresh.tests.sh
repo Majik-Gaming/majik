@@ -681,6 +681,13 @@ run --rerun-flaky 7
 check "a failure in the timed-out job itself needs an agent" line "NEEDS-AGENT 7 failed:*RealTests.Breaks*"
 check "the job with the failed test is left alone" not_called
 
+pr OPEN pr-auto MERGEABLE - false -
+limit_run "$LIMIT_NOTE"
+printf '2026-01-01T00:00:00.0Z   FAIL  a check of a script suite\n' >"$FAKE_GH/log"
+run --rerun-flaky 7
+check "a FAIL line of a script suite in the timed-out job needs an agent" line "NEEDS-AGENT 7 failed:*core-tests (engine)*"
+check "and it is not re-run" not_called
+
 pr OPEN pr-auto MERGEABLE - true -
 limit_run "$LIMIT_NOTE"
 printf '111\tCI\tcompleted\tfailure\t3\t.github/workflows/ci.yml\n' >"$FAKE_GH/head-runs"

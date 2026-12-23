@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -22,6 +23,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(FixedCreatureTokenSpellFamily.FamilyName)]
 public sealed partial class FixedCreatureTokenSpellInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new FixedCreatureTokenSpellInAGameTests().EachCompiledSpellCreatesThePrintedTokenCohort(name));
+
     private static readonly IReadOnlyDictionary<string, string> Costs = new Dictionary<string, string>
     {
         ["Acorn Harvest"] = "3G",

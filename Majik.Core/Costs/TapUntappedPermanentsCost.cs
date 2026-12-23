@@ -1,10 +1,12 @@
+using System.Collections.Immutable;
 using Majik.Core.Cards;
 
 namespace Majik.Core.Costs;
 
 /// <summary>"Tap [N] untapped [noun] you control" as a cost (CR 602.2b).</summary>
-public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCost
+public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCost, IRecordsPaidObjects
 {
+    private ImmutableArray<PaidObject> _paid = [];
     private readonly PermanentNoun _noun;
     private readonly Permanent? _alreadyTapping;
     private readonly string? _printed;
@@ -23,6 +25,13 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
     }
 
     public override TapRequirement Requirement { get; }
+
+    ObjectCostAction IRecordsPaidObjects.PaidAction => ObjectCostAction.Tap;
+
+    ImmutableArray<PaidObject> IRecordsPaidObjects.PaidObjects => _paid;
+
+    private protected override void Paying(IReadOnlyList<Permanent> tapped) =>
+        _paid = [.. tapped.Select(p => new PaidObject(p.Ref, PaidObjectView.Of(p)))];
 
     public override string Description => _printed ?? $"tap {Requirement.Count} untapped {_noun.Text} you control";
 
