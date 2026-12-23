@@ -1,0 +1,5 @@
+card	line	proved by	text
+Filigree Attendant	hash	e668c164594fd240	
+Filigree Attendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Artifact Creature — Homunculus */3
+Filigree Attendant	1	family:combat-keyword(flying)	Flying
+Filigree Attendant	2	family:counted-size(power the number of artifacts you control)	Filigree Attendant's power is equal to the number of artifacts you control.

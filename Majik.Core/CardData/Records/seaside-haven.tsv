@@ -1,0 +1,5 @@
+card	line	proved by	text
+Seaside Haven	hash	bec59150498c1bbd	
+Seaside Haven	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Seaside Haven	1	family:tap-for-mana(C)	{T}: Add {C}.
+Seaside Haven	2	family:simple-activation(draw;{W}{U}%2C {T}%2C Sacrifice a Bird: Draw a card.)	{W}{U}, {T}, Sacrifice a Bird: Draw a card.

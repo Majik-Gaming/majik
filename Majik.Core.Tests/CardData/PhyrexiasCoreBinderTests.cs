@@ -29,7 +29,7 @@ namespace Majik.Core.Tests.CardData;
 /// chain</b> (<see cref="LandActivatedAbilityBinder"/>).
 ///
 /// <para>Lands are NEVER routed through their <c>[CardName]</c> factory in
-/// production (named-factory-vs-binder-chain): <see cref="PhyrexiasCoreFactory"/>
+/// production (named-factory-vs-binder-chain): the generated definition
 /// + its tests exercise the bespoke <see cref="SacrificeFilteredCost"/>, which
 /// is dead in real games. The Desert/subtype leg of this seam already had a
 /// live-path binder test (Ramunap Ruins, <see cref="LandSacrificeBusTests"/>);

@@ -77,6 +77,13 @@ public static class SacrificeGain
                 return CreatureSacrificeActivationPolicy.PointsPerCard * (draws - discards);
             }
 
+            // One fixed draw or life gain. A draw from an empty library loses the game (CR 704.5b).
+            if (definition.Effect is EffectDef.Draw { Count: QuantityDef.Fixed cards })
+                return cards.Value > self.Zones.Library.Count
+                    ? int.MinValue
+                    : CreatureSacrificeActivationPolicy.PointsPerCard * cards.Value;
+            if (definition.Effect is EffectDef.GainLife { Amount: QuantityDef.Fixed gained }) return gained.Value;
+
             if (definition.Effect is EffectDef.PutCounters put
                 && put.Counter == CounterType.PlusOnePlusOne
                 && Recipients(put.Who, source, self, fodder) is { } recipients)

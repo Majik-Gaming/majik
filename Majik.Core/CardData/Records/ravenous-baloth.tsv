@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ravenous Baloth	hash	6f92f252165e0602	
+Ravenous Baloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Beast 4/4
+Ravenous Baloth	1	family:simple-activation(gain-life;Sacrifice a Beast: You gain 4 life.)	Sacrifice a Beast: You gain 4 life.

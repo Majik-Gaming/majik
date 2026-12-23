@@ -86,6 +86,9 @@ public abstract record Quantity
     /// <summary>The number of card types among the objects <paramref name="selector"/> picks out (Tarmogoyf).</summary>
     public static Quantity CardTypesAmong(Selector selector) => new CardTypesOf(RequireViewSelector(selector));
 
+    /// <summary>The number of different basic land types among the objects <paramref name="selector"/> picks out (domain).</summary>
+    public static Quantity BasicLandTypesAmong(Selector selector) => new BasicLandTypesOf(RequireViewSelector(selector));
+
     /// <summary>"Your life total".</summary>
     public static Quantity YourLife { get; } = new LifeOfYou();
 
@@ -95,6 +98,9 @@ public abstract record Quantity
     public static Quantity operator +(Quantity a, Quantity b) => new Sum(a, b);
 
     public static Quantity operator -(Quantity a) => new Negated(a);
+
+    /// <summary>"+2/+2 for each": <paramref name="a"/>, <paramref name="times"/> times over.</summary>
+    public static Quantity operator *(Quantity a, int times) => new Product(a, times);
 
     public static Quantity operator -(Quantity a, Quantity b) => new Sum(a, new Negated(b));
 
@@ -190,6 +196,32 @@ public abstract record Quantity
 
         internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Types;
         internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
+    }
+
+    internal sealed record BasicLandTypesOf(Selector Selector) : Quantity
+    {
+        // CR 305.6 — Wastes is a basic land and no basic land type.
+        private static bool IsBasicLandType(CardSubtype type) => type is CardSubtype.Plains or CardSubtype.Island
+            or CardSubtype.Swamp or CardSubtype.Mountain or CardSubtype.Forest;
+
+        public override int Evaluate(EffectScope scope, ObjectRef affected)
+        {
+            var seen = new HashSet<CardSubtype>();
+            foreach (var obj in Selector.Select(scope))
+                foreach (var subtype in scope.View[obj].Subtypes)
+                    if (IsBasicLandType(subtype)) seen.Add(subtype);
+            return seen.Count;
+        }
+
+        internal override CharacteristicSet Reads => ReadsOf(Selector) | CharacteristicSet.Subtypes;
+        internal override bool CanProjectMana(BoardState board) => CanProject(Selector, board);
+    }
+
+    internal sealed record Product(Quantity A, int Times) : Quantity
+    {
+        public override int Evaluate(EffectScope scope, ObjectRef affected) => A.Evaluate(scope, affected) * Times;
+        internal override CharacteristicSet Reads => A.Reads;
+        internal override bool CanProjectMana(BoardState board) => A.CanProjectMana(board);
     }
 
     /// <summary>The unspent mana of one type, or of all types.</summary>

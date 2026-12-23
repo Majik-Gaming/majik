@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dakkon Blackblade	hash	f4287054e7a4b455	
+Dakkon Blackblade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{U}{U}{B} Legendary Creature — Human Warrior */*
+Dakkon Blackblade	1	family:counted-size(each the number of lands you control)	Dakkon Blackblade's power and toughness are each equal to the number of lands you control.

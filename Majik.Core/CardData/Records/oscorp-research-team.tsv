@@ -1,0 +1,4 @@
+card	line	proved by	text
+Oscorp Research Team	hash	217ae6e75bf5222b	
+Oscorp Research Team	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Scientist 1/5
+Oscorp Research Team	1	family:simple-activation(draw;{6}{U}: Draw two cards.)	{6}{U}: Draw two cards.

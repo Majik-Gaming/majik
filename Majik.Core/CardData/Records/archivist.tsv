@@ -1,0 +1,4 @@
+card	line	proved by	text
+Archivist	hash	16796dcbbdd0c833	
+Archivist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Human Wizard 1/1
+Archivist	1	family:simple-activation(draw;{T}: Draw a card.)	{T}: Draw a card.

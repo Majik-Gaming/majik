@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ripchain Razorkin	hash	0ce2304b86d943e5	
+Ripchain Razorkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Human Berserker 5/3
+Ripchain Razorkin	1	family:combat-keyword(reach)	Reach
+Ripchain Razorkin	2	family:simple-activation(draw;{2}{R}%2C Sacrifice a land: Draw a card.)	{2}{R}, Sacrifice a land: Draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Treasure Trove	hash	7a911f4071610ef6	
+Treasure Trove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Enchantment
+Treasure Trove	1	family:simple-activation(draw;{2}{U}{U}: Draw a card.)	{2}{U}{U}: Draw a card.

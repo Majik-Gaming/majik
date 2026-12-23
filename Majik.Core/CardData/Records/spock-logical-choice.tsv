@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spock, Logical Choice	hash	30503e3f2c96f377	
+Spock, Logical Choice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Legendary Creature — Vulcan Human Scientist 3/5
+Spock, Logical Choice	1	family:combat-keyword(vigilance)	Vigilance
+Spock, Logical Choice	2	family:simple-activation(draw;{T}: Draw a card.)	{T}: Draw a card.

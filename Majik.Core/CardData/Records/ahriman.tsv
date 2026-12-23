@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ahriman	hash	f966592bb08b98f0	
+Ahriman	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Eye Horror 2/2
+Ahriman	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Ahriman	2	family:simple-activation(draw;{3}%2C Sacrifice another creature or artifact: Draw a card.)	{3}, Sacrifice another creature or artifact: Draw a card.

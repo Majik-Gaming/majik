@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brindle Boar	hash	ffe99ae268774e46	
+Brindle Boar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Boar 2/2
+Brindle Boar	1	family:simple-activation(gain-life;Sacrifice this creature: You gain 4 life.)	Sacrifice this creature: You gain 4 life.

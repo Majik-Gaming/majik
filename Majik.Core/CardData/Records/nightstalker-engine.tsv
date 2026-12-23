@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nightstalker Engine	hash	b4599250cb193bf7	
+Nightstalker Engine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Nightstalker */3
+Nightstalker Engine	1	family:counted-size(power the number of creature cards in your graveyard)	Nightstalker Engine's power is equal to the number of creature cards in your graveyard.

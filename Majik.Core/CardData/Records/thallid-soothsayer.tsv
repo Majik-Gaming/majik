@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thallid Soothsayer	hash	99c9c0852a9094fc	
+Thallid Soothsayer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Fungus 2/3
+Thallid Soothsayer	1	family:simple-activation(draw;{2}%2C Sacrifice a creature: Draw a card.)	{2}, Sacrifice a creature: Draw a card.

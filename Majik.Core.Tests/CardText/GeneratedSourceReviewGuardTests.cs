@@ -136,10 +136,34 @@ public sealed class GeneratedSourceReviewGuardTests(ITestOutputHelper output)
     public void IntrinsicBlockingMarkersAreBuilderData(string marker) =>
         Assert.Empty(UnexpectedText($"CardDefinition.Creature(CardName, \"{{2}}\", 2, 2).WithKeyword(\"{marker}\");"));
 
-    [Fact]
-    public void TheNounOfASacrificeCostIsBuilderData() =>
-        Assert.All(["an artifact", "another creature", "another creature or planeswalker", "an artifact or creature"],
-            noun => Assert.Empty(UnexpectedText($"new CostDef.Sacrifice(filter, 1, \"{noun}\");")));
+    [Theory]
+    [InlineData("an artifact")]
+    [InlineData("an artifact or land")]
+    [InlineData("an artifact or creature")]
+    [InlineData("another creature")]
+    [InlineData("another creature or planeswalker")]
+    [InlineData("another creature or token")]
+    [InlineData("a creature with defender")]
+    public void TheNounOfASacrificeCostIsBuilderData(string noun) =>
+        Assert.Empty(UnexpectedText($"new CostDef.Sacrifice(filter, 1, \"{noun}\");"));
+
+    /// <summary>Near misses of a noun: words the cost grammar does not read back as the noun of one permanent.</summary>
+    [Theory]
+    [InlineData("creature")]
+    [InlineData("An artifact")]
+    [InlineData("two creatures")]
+    [InlineData("X creatures")]
+    [InlineData("this creature")]
+    [InlineData("target creature")]
+    [InlineData("an artifact and a land")]
+    [InlineData("an artifact, a land")]
+    [InlineData("an artifact: Draw a card")]
+    [InlineData("an artifact. Draw a card")]
+    [InlineData("a creature until end of turn")]
+    [InlineData("a frobnicator")]
+    [InlineData("a creature ")]
+    public void ANearMissOfASacrificeNounIsRefused(string noun) =>
+        Assert.NotEmpty(UnexpectedText($"new CostDef.Sacrifice(filter, 1, \"{noun}\");"));
 
     [Fact]
     public void TheNounOfATapCostIsBuilderData() =>

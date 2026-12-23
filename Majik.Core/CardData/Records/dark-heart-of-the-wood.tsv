@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Heart of the Wood	hash	f4078c6240d24ce2	
+Dark Heart of the Wood	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Enchantment
+Dark Heart of the Wood	1	family:simple-activation(gain-life;Sacrifice a Forest: You gain 3 life.)	Sacrifice a Forest: You gain 3 life.
