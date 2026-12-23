@@ -1,0 +1,6 @@
+card	line	proved by	text
+Archon of Absolution	hash	4285f6c55afda630	
+Archon of Absolution	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Archon 3/2
+Archon of Absolution	1	family:combat-keyword(flying)	Flying
+Archon of Absolution	2	family:intrinsic-color-protection(white)	Protection from white
+Archon of Absolution	3	family:attack-tax(Creatures;planeswalkers;1)	Creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.

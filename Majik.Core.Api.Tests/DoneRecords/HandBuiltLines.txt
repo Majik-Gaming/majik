@@ -89,7 +89,6 @@ Fatal Push: line 1
 Fatal Push: line 2
 Field of the Dead: line 3
 Fiery Hellhound: line 1
-Fireblast: line 2
 Flare of Denial: line 2
 Flare of Duplication: line 2
 Fledgling Imp: line 1

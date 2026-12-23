@@ -1,0 +1,5 @@
+card	line	proved by	text
+Baird, Steward of Argive	hash	29e69d82832a2ff5	
+Baird, Steward of Argive	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Creature — Human Soldier 2/4
+Baird, Steward of Argive	1	family:combat-keyword(vigilance)	Vigilance
+Baird, Steward of Argive	2	family:attack-tax(Creatures;planeswalkers;1)	Creatures can't attack you or planeswalkers you control unless their controller pays {1} for each of those creatures.

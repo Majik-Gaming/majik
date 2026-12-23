@@ -1,0 +1,164 @@
+using Majik.Core.CardText.Families;
+using Majik.Core.Counters;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>
+/// Project 352971238: the argument that a proved event and a proved instruction may be combined (line-shape proof design
+/// 4.8a), played. Every pair of the product is a game: the event rows say what happens and how often the ability triggers,
+/// the instruction rows what one trigger changes.
+/// </summary>
+[Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
+public sealed class TriggerProductInAGameTests
+{
+    public static TheoryData<string, string, string, string> Pairs()
+    {
+        var data = new TheoryData<string, string, string, string>();
+        foreach (var on in TriggerEventGame.All)
+        foreach (var head in on.Heads)
+        foreach (var then in TriggerInstructionGame.All)
+        foreach (var words in then.Words)
+            if (TriggerProductGame.Allowed(TriggerProductGame.Frame(head, words))) data.Add(on.Id, head, then.Id, words);
+        return data;
+    }
+
+    // A pair left out of the games is one the product refuses, and today there is none.
+    [Fact]
+    public void EveryPairOfTheRowsIsPlayed() =>
+        Assert.Equal(TriggerEventGame.All.Sum(on => on.Heads.Count) * TriggerInstructionGame.All.Sum(then => then.Words.Count),
+            Pairs().Count);
+
+    [Fact]
+    public void EveryRowHasAGameOfItsSide()
+    {
+        Assert.Equal(TriggerProduct.Events.Select(row => row.Id), TriggerEventGame.All.Select(game => game.Id));
+        Assert.Equal(TriggerProduct.Instructions.Select(row => row.Id), TriggerInstructionGame.All.Select(game => game.Id));
+    }
+
+    // Each head is its row's shape, and each words its row's: a game of another shape proves nothing of the row.
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public void ThePairIsInTheProductAndClaimed(string on, string head, string then, string words)
+    {
+        var frame = TriggerProductGame.Frame(head, words);
+
+        Assert.Equal(on, TriggerProduct.EventOf(frame.When)?.Id);
+        Assert.Equal(then, TriggerProduct.InstructionOf(frame.Effect)?.Id);
+        Assert.NotNull(TriggeredLineFamily.ProofOf(frame));
+    }
+
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public async Task EachEventMakesTheInstructionHappenOnce(string on, string head, string then, string words)
+    {
+        foreach (var seats in new[] { 2, 4 })
+        {
+            using var game = Seats(seats);
+            await Play(game, game.Alice, game.Alice, on, head, then, words);
+        }
+    }
+
+    // CR 108.3, 109.5: the source is Alice's card, Bob controls it; "you" is Bob for every event and instruction.
+    [Theory]
+    [MemberData(nameof(Pairs))]
+    public async Task TheControllerOfAStolenSourceGetsTheInstruction(string on, string head, string then, string words)
+    {
+        using var game = Seats(4);
+        await Play(game, game.Alice, game.Bob, on, head, then, words);
+    }
+
+    public static TheoryData<string, string, string, string> OptionalPairs()
+    {
+        var data = new TheoryData<string, string, string, string>();
+        foreach (var pair in Pairs())
+            if (pair is [string on, string head, string then, string words]
+                && words.StartsWith(TriggerProductGame.May, StringComparison.Ordinal)) data.Add(on, head, then, words);
+        return data;
+    }
+
+    // CR 603.5: the choice is made as the ability resolves, and declining it does nothing.
+    [Theory]
+    [MemberData(nameof(OptionalPairs))]
+    public async Task ADeclinedInstructionDoesNothing(string on, string head, string then, string words)
+    {
+        using var game = Seats(4);
+        await Play(game, game.Alice, game.Alice, on, head, then, words, accepts: false);
+    }
+
+    private sealed class NeedsAPlayer : TriggerInstructionRow
+    {
+        internal override string Id => "needs-a-player";
+        internal override TriggerOffer Needs(EffectDef effect) => TriggerOffer.Source | TriggerOffer.Player;
+        internal override bool Records(EffectDef effect) => false;
+        internal override bool Matches(EffectDef effect) => false;
+    }
+
+    private sealed class OffersTheSource(bool asAPermanent) : TriggerEventRow
+    {
+        internal override string Id => "offers-the-source";
+        internal override TriggerOffer Offers(TriggerDef trigger) =>
+            asAPermanent ? TriggerOffer.Source | TriggerOffer.SourcePermanent : TriggerOffer.Source;
+        internal override bool Matches(TriggerDef trigger) => false;
+    }
+
+    // CR 603.2: an instruction that reads "that player" has nothing to read after an event that names none.
+    [Fact]
+    public void APairIsAllowedOnlyWhenTheEventOffersAllTheInstructionNeeds()
+    {
+        var draw = TriggerProductGame.Frame("When this creature dies", "draw a card");
+
+        Assert.False(TriggerProduct.Allows(new OffersTheSource(asAPermanent: true), draw.When, new NeedsAPlayer(), draw.Effect));
+    }
+
+    // CR 113.7a, 400.7: a source that died still deals damage, and is no permanent to change.
+    [Theory]
+    [InlineData("this creature deals 1 damage to each opponent", true)]
+    [InlineData("put a +1/+1 counter on this creature", false)]
+    [InlineData("this creature gets +2/+1 until end of turn", false)]
+    [InlineData("this creature gains flying until end of turn", false)]
+    [InlineData("this creature gets +1/+1 and gains trample until end of turn", false)]
+    public void ASourceThatIsNoPermanentIsNotChanged(string words, bool allowed)
+    {
+        var frame = TriggerProductGame.Frame("Whenever another creature you control enters", words);
+        var then = TriggerProduct.InstructionOf(frame.Effect)!;
+
+        Assert.Equal(allowed, TriggerProduct.Allows(new OffersTheSource(asAPermanent: false), frame.When, then, frame.Effect));
+        Assert.True(TriggerProduct.Allows(new OffersTheSource(asAPermanent: true), frame.When, then, frame.Effect));
+    }
+
+    // CR 603.2: "it" is the source after the source's own event and another object after another's, whatever the row offers.
+    [Theory]
+    [InlineData("Whenever this creature attacks", true)]
+    [InlineData("Whenever another creature you control enters", false)]
+    [InlineData("Whenever another creature you control dies", false)]
+    public void ItIsTheSourceOnlyAfterTheSourcesOwnEvent(string head, bool allowed)
+    {
+        var when = TriggerProductGame.Frame(head, "draw a card").When;
+        var it = new Affected.ThisObject("it");
+        EffectDef[] effects =
+        [
+            new EffectDef.DealDamage(DamagedPlayers.Opponents, QuantityDef.Of(1)) { PrintedSource = "it" },
+            new EffectDef.PutCounters(it, CounterType.PlusOnePlusOne, 1),
+            new EffectDef.ModifyPt(it, QuantityDef.Of(1), QuantityDef.Of(1), DurationDef.UntilEndOfTurn),
+        ];
+
+        Assert.All(effects, effect => Assert.Equal(allowed, TriggerProduct.Allows(
+            new OffersTheSource(asAPermanent: true), when, TriggerProduct.InstructionOf(effect)!, effect)));
+    }
+
+    private static TestGame Seats(int seats) =>
+        seats == 2 ? new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library))
+            : new TestGame(alice: new(Deck: ScenarioKit.Library), bob: new(Deck: ScenarioKit.Library),
+                carol: new(Deck: ScenarioKit.Library), dave: new(Deck: ScenarioKit.Library));
+
+    private static Task Play(TestGame game, Majik.Core.Players.Player owner, Majik.Core.Players.Player you, string on, string head,
+        string then, string words, bool accepts = true) =>
+        TriggerProductGame.Play(game, owner, you, TriggerEventGame.All.Single(row => row.Id == on), head,
+            TriggerInstructionGame.All.Single(row => row.Id == then), words, accepts);
+}
