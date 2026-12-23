@@ -1,5 +1,5 @@
 card	line	proved by	text
 Voyage Home	hash	1ffc3cd0a676e9a9	
-Voyage Home	0	-	{5}{W}{U} Sorcery
-Voyage Home	1	-	Affinity for artifacts
-Voyage Home	2	-	You draw three cards and gain 3 life.
+Voyage Home	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{U} Sorcery
+Voyage Home	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Voyage Home	2	family:ordered-steps-spell(you draw three cards and gain 3 life)	You draw three cards and gain 3 life.

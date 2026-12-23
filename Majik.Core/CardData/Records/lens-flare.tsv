@@ -1,5 +1,5 @@
 card	line	proved by	text
 Lens Flare	hash	f7b1a8451737f074	
 Lens Flare	0	-	{4}{W} Instant
-Lens Flare	1	-	Affinity for artifacts
+Lens Flare	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
 Lens Flare	2	-	Lens Flare deals 5 damage to target attacking or blocking creature.
