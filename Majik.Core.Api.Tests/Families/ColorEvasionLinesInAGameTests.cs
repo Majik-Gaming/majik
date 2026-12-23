@@ -66,6 +66,7 @@ public sealed class ColorEvasionProof : WholeLineProof<ColorEvasionFamily>
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);
         var attacker = table.Put(name);
+        OtherLines.SilenceOwnEvents(game);
         var marker = MarkerOf(name);
         if (omitLine) FamilyAudit.RemoveKeyword(game, attacker, marker);
         else

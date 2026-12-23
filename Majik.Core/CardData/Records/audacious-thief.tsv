@@ -1,0 +1,4 @@
+card	line	proved by	text
+Audacious Thief	hash	04597bda0f7a2e65	
+Audacious Thief	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Human Rogue 2/2
+Audacious Thief	1	family:triggered(watched-event;Whenever ~ attacks^ you draw a card and you lose 1 life.)	Whenever this creature attacks, you draw a card and you lose 1 life.

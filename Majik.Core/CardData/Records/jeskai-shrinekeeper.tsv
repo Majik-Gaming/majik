@@ -1,0 +1,5 @@
+card	line	proved by	text
+Jeskai Shrinekeeper	hash	232875b172a9d841	
+Jeskai Shrinekeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{R}{W} Creature — Dragon 3/3
+Jeskai Shrinekeeper	1	family:combat-keyword(flying;haste)	Flying, haste
+Jeskai Shrinekeeper	2	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ you gain 1 life and draw a card.)	Whenever this creature deals combat damage to a player, you gain 1 life and draw a card.

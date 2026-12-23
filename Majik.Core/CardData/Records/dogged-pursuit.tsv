@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dogged Pursuit	hash	461106714c7504cb	
+Dogged Pursuit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Enchantment
+Dogged Pursuit	1	family:triggered(watched-event;At the beginning of your end step^ each opponent loses 1 life and you gain 1 life.)	At the beginning of your end step, each opponent loses 1 life and you gain 1 life.

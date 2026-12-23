@@ -1,0 +1,6 @@
+card	line	proved by	text
+Sturmgeist	hash	11fac286aa125117	
+Sturmgeist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{U} Creature — Spirit */*
+Sturmgeist	1	family:combat-keyword(flying)	Flying
+Sturmgeist	2	family:counted-size(each the number of cards in your hand)	Sturmgeist's power and toughness are each equal to the number of cards in your hand.
+Sturmgeist	3	family:triggered(watched-event;Whenever ~ deals combat damage to a player^ draw a card.)	Whenever this creature deals combat damage to a player, draw a card.

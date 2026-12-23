@@ -144,6 +144,7 @@ Orzhov Guildgate
 Palladium Myr
 Phantom Warrior
 Pharika's Chosen
+Phyrexian Arena
 Phyrexian Rager
 Phyrexian Walker
 Pillarfield Ox
@@ -164,6 +165,7 @@ Rugged Highlands
 Rumbling Baloth
 Sanctuary Cat
 Sandsteppe Citadel
+Sanguine Syphoner
 Savage Lands
 Savannah Lions
 Scathe Zombies

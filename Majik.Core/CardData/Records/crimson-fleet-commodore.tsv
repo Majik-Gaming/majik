@@ -1,5 +1,0 @@
-card	line	proved by	text
-Crimson Fleet Commodore	hash	2b584ebd2346c352	
-Crimson Fleet Commodore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Ogre Pirate 5/2
-Crimson Fleet Commodore	1	family:combat-keyword(trample)	Trample
-Crimson Fleet Commodore	2	family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.

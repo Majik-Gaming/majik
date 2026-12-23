@@ -1,6 +1,0 @@
-card	line	proved by	text
-Bugenhagen, Wise Elder	hash	09280b9c529cc566	
-Bugenhagen, Wise Elder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Legendary Creature — Human Shaman 1/3
-Bugenhagen, Wise Elder	1	family:combat-keyword(reach)	Reach
-Bugenhagen, Wise Elder	2	family:triggered(your-step+if-battlefield;At the beginning of your upkeep^ if you control a creature with power 7 or greater^ draw a card.)	At the beginning of your upkeep, if you control a creature with power 7 or greater, draw a card.
-Bugenhagen, Wise Elder	3	family:tap-for-mana(any color)	{T}: Add one mana of any color.

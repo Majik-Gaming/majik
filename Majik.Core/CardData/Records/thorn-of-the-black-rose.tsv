@@ -1,5 +1,0 @@
-card	line	proved by	text
-Thorn of the Black Rose	hash	746504401fa15444	
-Thorn of the Black Rose	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Assassin 1/3
-Thorn of the Black Rose	1	family:combat-keyword(deathtouch)	Deathtouch
-Thorn of the Black Rose	2	family:triggered(entry-become-monarch;When ~ enters^ you become the monarch.)	When this creature enters, you become the monarch.

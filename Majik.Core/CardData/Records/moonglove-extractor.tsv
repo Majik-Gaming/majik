@@ -1,0 +1,4 @@
+card	line	proved by	text
+Moonglove Extractor	hash	9c6ea57a83cc29cf	
+Moonglove Extractor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Elf Warlock 2/1
+Moonglove Extractor	1	family:triggered(watched-event;Whenever ~ attacks^ you draw a card and lose 1 life.)	Whenever this creature attacks, you draw a card and lose 1 life.

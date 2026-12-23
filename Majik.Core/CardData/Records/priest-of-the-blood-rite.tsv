@@ -1,0 +1,5 @@
+card	line	proved by	text
+Priest of the Blood Rite	hash	ba9b45b430a2fc7f	
+Priest of the Blood Rite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Human Cleric 2/2
+Priest of the Blood Rite	1	family:triggered(enters;When ~ enters^ create a 5/5 black Demon creature token with flying.)	When this creature enters, create a 5/5 black Demon creature token with flying.
+Priest of the Blood Rite	2	family:triggered(watched-event;At the beginning of your upkeep^ you lose 2 life.)	At the beginning of your upkeep, you lose 2 life.

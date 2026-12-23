@@ -666,6 +666,7 @@ internal static partial class TriggeredLineGames
         game.SetTurn(you);
         var targets = Chosen(words, board, source, you);
         if (targets is not null) game.Script(you).QueueTargets(targets);
+        if (words.Optional) game.Script(you).QueueYesNo(true);
         Moment? before = null;
         Snap? after = null;
         game.Script(you).QueuePriorityAt(step, _ =>
@@ -728,6 +729,7 @@ internal static partial class TriggeredLineGames
             attackers.AddRange((targets ?? board.Yours.ToArray()).Where(p => p.HasType(CardType.Creature)));
         game.SetTurn(you);
         if (targets is not null) game.Script(you).QueueTargets(targets);
+        if (words.Optional) game.Script(you).QueueYesNo(true);
         game.Script(you).QueueAttackers(new CombatPlan([.. attackers.Select(a => new AttackerDeclaration(a, foe))]));
         Moment? before = null;
         Snap? after = null;
@@ -795,7 +797,9 @@ internal static partial class TriggeredLineGames
             {
                 after.Should().ContainKey(permanent, label);
                 // CR 604.3. Its own size counts the creatures its controller has, the tokens it made among them.
-                var grown = permanent.Name != "Geist-Honored Monk" ? 0 : after.Keys.Count(p =>
+                // Sturmgeist counts its controller's hand, which the draw it triggers for adds to.
+                var grown = permanent.Name == "Sturmgeist" && permanent.Controller == you ? words.Draws * firings
+                    : permanent.Name != "Geist-Honored Monk" ? 0 : after.Keys.Count(p =>
                     !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && p.IsEffectivelyCreature());
                 after[permanent].Should().Be(was with { Power = was.Power + grown, Toughness = was.Toughness + grown }, label);
                 continue;

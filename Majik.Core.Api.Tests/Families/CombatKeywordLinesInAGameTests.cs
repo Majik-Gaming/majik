@@ -17,7 +17,6 @@ using Majik.Core.Game;
 using Majik.Core.Layers;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
-using Majik.Core.Simulation;
 using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -163,9 +162,7 @@ public sealed class CombatKeywordLinesInAGameTests
         // that arrived this turn is not given haste.
         internal static void AnswerOtherLines(TestGame game, Permanent subject)
         {
-            // The creature may die in these fights: what its own death does is that line's game (CR 603.2).
-            game.Services.Triggers.AddAbilitySuppression(typeof(CombatSubject), ability => ability is TriggeredAbility
-                { KeywordName: null, Program: TriggerProgram.FrameProgram { Frame.When: TriggerDef.DiesSelf } });
+            OtherLines.SilenceOwnEvents(game);
             foreach (var player in game.Players)
                 game.Script(player).OtherTargets = request =>
                     request.MinTargets == 0 ? []
