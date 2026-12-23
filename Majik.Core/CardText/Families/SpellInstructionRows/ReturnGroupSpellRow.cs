@@ -34,12 +34,10 @@ internal sealed class ReturnGroupSpellRow : SpellInstructionRow
     internal override bool Candidate(string paragraph) =>
         paragraph.StartsWith("Return all ", StringComparison.Ordinal);
 
-    internal override EffectDef? Read(Phrase words, IGrammar grammar)
-    {
-        foreach (var (printed, group) in List)
-            if (printed == words.Text) return new EffectDef.ReturnToOwnersHand(group);
-        return null;
-    }
+    internal override EffectDef? Read(Phrase words, IGrammar grammar) =>
+        List.FirstOrDefault(row => row.Words == words.Text).Group is { } group
+            ? new EffectDef.ReturnToOwnersHand(group)
+            : null;
 
     internal override bool Accepts(SpellDef spell) =>
         spell is { Targets.Count: 0, Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Each group } }
