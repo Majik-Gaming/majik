@@ -80,6 +80,7 @@ public sealed class ReplacedFactoryCardsInAGameTests
     [Theory]
     [InlineData("Renegade Map")]
     [InlineData("Traveler's Amulet")]
+    [InlineData("Journeyer's Kite")]
     public async Task AStolenMap_SearchesItsControllersLibrary_AndRevealsTheCard(string card)
     {
         var (game, source) = Stolen(card);

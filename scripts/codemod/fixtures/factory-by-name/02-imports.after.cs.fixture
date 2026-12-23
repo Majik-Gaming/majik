@@ -1,0 +1,12 @@
+using Majik.Core.CardData;
+using Majik.Core.Players;
+
+public class Tests
+{
+    public void Run(Player alice)
+    {
+        var a = (Majik.Core.Cards.Land)NamedCardFactory.Create("Test Land", alice);
+        var b = (Majik.Core.Cards.Creature)NamedCardFactory.Create("Wall of Test", alice);
+        var c = 3;
+    }
+}
