@@ -212,7 +212,7 @@ public sealed class StaticGrantLinesInAGameTests
             : Says("Saproling creature token") ? "Saproling" : "";
         return new(Says("draw a card") && token != "Clue" ? 1 : 0, Says("+1/+1 counter") ? 1 : 0,
             (Says("you gain 1 life") ? 1 : Says("you gain 2 life") ? 2 : 0) + (linked ? 1 : 0), Says("exile the top card") ? 1 : 0, token,
-            Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : 0);
+            Says("gains indestructible"), Says("gets +1/+1 until end of turn") ? 1 : Says("-1/-1 counter") ? -1 : 0);
     }
 
     // Makes the printed quote trigger on its bearer and resolves it.
