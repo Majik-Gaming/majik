@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rally the Peasants	hash	9f90e70d9c16ed48	
+Rally the Peasants	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Instant
+Rally the Peasants	1	family:pump-until-end-of-turn(spell-team;2;0)	Creatures you control get +2/+0 until end of turn.
+Rally the Peasants	2	family:flashback-keyword({2}{R})	Flashback {2}{R}

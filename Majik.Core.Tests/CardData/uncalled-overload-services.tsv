@@ -371,7 +371,6 @@ Ice-Fang Coatl	ContinuousEffectsService	Factory:owner/name/args	SultaiMidrange	-
 Ice-Fang Coatl	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Ichor Wellspring	TriggerManager	Factory:owner/name/args	-	-
 Ichorclaw Myr	TriggerManager	Factory:owner/name/args	-	-
-Ignoble Hierarch	TriggerManager	Factory:owner/name/args	-	-
 Imperial Recruiter	TriggerManager	Factory:owner/name/args	-	-
 Implement of Combustion	TriggerManager	Factory:effects	-	-
 Inferno Titan	TriggerManager	Factory:owner/name/args	-	-
@@ -865,7 +864,6 @@ Tarrian's Soulcleaver	ContinuousEffectsService	Factory:owner/name/args	-	effect:
 Tarrian's Soulcleaver	ReplacementBus	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tarrian's Soulcleaver	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Tasigur, the Golden Fang	Players	Factory:owner/name/args	DimirMidrange	-
-Tatyova, Benthic Druid	TriggerManager	Factory:owner/name/args	-	-
 Teferi, Hero of Dominaria	TriggerManager	Factory:owner/name/args	AzoriusControl	-
 Tenacious Underdog	TriggerManager	Factory:owner/name/args	-	-
 Tenacious Underdog	ZoneService	Factory:owner/name/args	-	-

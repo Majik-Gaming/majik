@@ -1,0 +1,5 @@
+card	line	proved by	text
+Ray of Revelation	hash	c4786771ab8e3721	
+Ray of Revelation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Ray of Revelation	1	FlashbackCardsInAGameTests.EveryPrintedClauseWorks	Destroy target enchantment.
+Ray of Revelation	2	family:flashback-keyword({G})	Flashback {G}

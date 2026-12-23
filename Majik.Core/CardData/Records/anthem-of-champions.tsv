@@ -1,4 +1,4 @@
 card	line	proved by	text
 Anthem of Champions	hash	eafb6fa49939d85c	
-Anthem of Champions	0	-	{G}{W} Enchantment
-Anthem of Champions	1	-	Creatures you control get +1/+1.
+Anthem of Champions	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Enchantment
+Anthem of Champions	1	family:static-bonus(creatures-you-control +1/+1)	Creatures you control get +1/+1.

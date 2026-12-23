@@ -116,6 +116,28 @@ public sealed class TriggerProductInAGameTests
         Assert.False(TriggerProduct.Allows(new OffersTheSource(asAPermanent: true), draw.When, new NeedsAPlayer(), draw.Effect));
     }
 
+    private sealed class OffersNothing : TriggerEventRow
+    {
+        internal override string Id => "offers-nothing";
+        internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.None;
+        internal override bool Matches(TriggerDef trigger) => false;
+    }
+
+    // CR 113.7a, 115.1: a target measured from the source needs an event that hands it over, in a joined instruction too.
+    [Theory]
+    [InlineData("destroy target artifact", true)]
+    [InlineData("destroy another target artifact", false)]
+    [InlineData("destroy target creature blocking this creature", false)]
+    [InlineData("draw a card, then destroy another target artifact", false)]
+    public void ATargetMeasuredFromTheSourceNeedsTheSource(string words, bool allowed)
+    {
+        var frame = TriggerProductGame.Frame("Whenever another creature you control enters", words);
+        var then = TriggerProduct.InstructionOf(frame.Effect)!;
+
+        Assert.Equal(allowed, TriggerProduct.Allows(new OffersNothing(), frame.When, then, frame.Effect, frame.Targets));
+        Assert.True(TriggerProduct.Allows(new OffersTheSource(asAPermanent: false), frame.When, then, frame.Effect, frame.Targets));
+    }
+
     // CR 113.7a, 400.7: a source that died still deals damage, and is no permanent to change.
     [Theory]
     [InlineData("this creature deals 1 damage to each opponent", true)]

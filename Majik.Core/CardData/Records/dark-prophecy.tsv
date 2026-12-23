@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dark Prophecy	hash	f31d4e9a22320210	
+Dark Prophecy	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{B}{B} Enchantment
+Dark Prophecy	1	family:triggered(watched-event;Whenever a creature you control dies^ you draw a card and you lose 1 life.)	Whenever a creature you control dies, you draw a card and you lose 1 life.

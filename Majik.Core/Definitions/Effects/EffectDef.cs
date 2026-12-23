@@ -63,6 +63,10 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
     internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
 
+    /// <summary>What "you may" before this instruction asks as a trigger resolves (CR 603.5), a verb phrase such as "destroy
+    /// target artifact"; null for an instruction no trigger offers.</summary>
+    internal virtual string? OptionalQuestion(IReadOnlyList<Targeting.TargetSpec> targets) => null;
+
     /// <summary>The printed words this names its source by (CR 201.5), or null for none.</summary>
     internal virtual string? SelfWords => null;
 

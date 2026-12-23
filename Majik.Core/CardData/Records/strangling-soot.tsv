@@ -1,0 +1,5 @@
+card	line	proved by	text
+Strangling Soot	hash	aa1b15905301e8d5	
+Strangling Soot	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Strangling Soot	1	family:targeted-removal-spell(destroy;target creature with toughness 3 or less)	Destroy target creature with toughness 3 or less.
+Strangling Soot	2	family:flashback-keyword({5}{R})	Flashback {5}{R}

@@ -70,6 +70,8 @@ public sealed partial class SpellBesideLinesInAGameTests
 
     private static IEnumerable<string> Names() =>
         FamilyNames.SelectMany(f => FamilyRegistry.LineFamily(f).PlayedCards()).Distinct()
+            // Every clause of a flashback card is played from hand and graveyard by FlashbackCardsInAGameTests.
+            .Where(name => !Lines(name).Any(line => line.Text.StartsWith("Flashback", StringComparison.Ordinal)))
             .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)
                 && !SpellParagraphsInAGameTests.PlaysWhole(name)).Order(StringComparer.Ordinal);
 

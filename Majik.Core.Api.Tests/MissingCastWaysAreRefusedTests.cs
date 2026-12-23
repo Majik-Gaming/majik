@@ -140,10 +140,10 @@ public class MissingCastWaysAreRefusedTests
         var game = new TestGame();
         var alice = game.Alice;
         var unpayable = game.Place(alice, "Lightning Bolt", ZoneType.Hand);
-        unpayable.SetPrintedFlashback(FlashbackOracleParser.TryParse("Flashback—{1}{U}, Pay 3 life."));
+        unpayable.SetPrintedFlashback(FlashbackOracleParser.TryParse("Flashback—{R}{R}, Discard X cards."));
         var payable = game.Place(alice, "Lightning Bolt", ZoneType.Hand);
         payable.SetPrintedFlashback(FlashbackOracleParser.TryParse("Flashback {2}{R}"));
-        unpayable.PrintedFlashback!.UnsupportedCost.Should().Be("Pay 3 life");
+        unpayable.PrintedFlashback!.UnsupportedCost.Should().Be("{R}{R}, Discard X cards");
         payable.PrintedFlashback!.UnsupportedCost.Should().BeNull();
         game.AddMana(alice, "RR");
         var cast = game.Record<SpellCastEvent>();
@@ -154,8 +154,8 @@ public class MissingCastWaysAreRefusedTests
         cast.Should().BeEmpty("a refused cast is not a cast");
         unpayable.Zone.Should().Be(ZoneType.Hand);
         CardImplementation.IsPlayable(unpayable, out var reason).Should().BeFalse();
-        reason.Should().Contain("flashback").And.Contain("Pay 3 life").And.Contain($"#{CardImplementation.FlashbackCostNotPayable}");
-        CardPlayability.Of(unpayable).Should().Be(new CardPlayability.Verdict(false, reason, "Its flashback cost is not supported yet: \"Pay 3 life\"."));
+        reason.Should().Contain("flashback").And.Contain("Discard X cards").And.Contain($"#{CardImplementation.FlashbackCostNotPayable}");
+        CardPlayability.Of(unpayable).Should().Be(new CardPlayability.Verdict(false, reason, "Its flashback cost is not supported yet: \"{R}{R}, Discard X cards\"."));
 
         (await game.CastAsync(alice, payable, game.Bob)).Should().BeTrue("a flashback cost the engine can pay does not refuse the card");
         cast.Should().ContainSingle().Which.Spell.Card.Should().BeSameAs(payable);
@@ -181,7 +181,7 @@ public class MissingCastWaysAreRefusedTests
             .Select(c => c.Name)
             .ToList();
 
-        unpayable.Should().Contain("Deep Analysis", "the pool has such cards (flashback—{1}{U}, pay 3 life)");
+        unpayable.Should().Contain("Conflagrate", "the pool has such cards (flashback—{R}{R}, discard X cards)");
         unpayable.Where(Repo.IsImplemented).Should().BeEmpty(
             "a card whose flashback is never offered is refused in a game, so the card pool must not report it as implemented");
     }

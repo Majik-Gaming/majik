@@ -3,10 +3,12 @@
 # signature, category (Defect, LegitimateNoOp, Undiagnosed), issue (- for a legitimate no-op), reason
 NoChange|Activation|Aether Vial	Undiagnosed	3661	not yet diagnosed
 NoChange|Activation|Artist's Talent	Undiagnosed	3661	not yet diagnosed
+NoChange|Activation|Boseiju, Who Endures	LegitimateNoOp	-	the targeted land is sacrificed in response, for the flashback cost of Lava Dart (CR 702.34a), so the ability has no legal target on resolution and does nothing (CR 608.2b)
 NoChange|Activation|Dalkovan Encampment	Defect	3897	a permission or 'this turn' trigger the gate does not see, or the engine does not register
 NoChange|Activation|Demolition Field	Defect	4292	the bot aims a second Demolition Field at the land its first one already targets; the second has no legal target on resolution (CR 608.2b)
 NoChange|Activation|Eldrazi Displacer	Defect	3860	a flickered token comes back from exile (CR 111.8), so displacing an untapped token ends where it began
 NoChange|Activation|Engineered Explosives	Defect	4036	the bot activates it at 0 charge counters when no nonland permanent has mana value 0
+NoChange|Activation|Fulminator Mage	LegitimateNoOp	-	the targeted land is sacrificed in response, for the flashback cost of Lava Dart (CR 702.34a), so the ability has no legal target on resolution and does nothing (CR 608.2b)
 NoChange|Activation|Ghost Quarter	LegitimateNoOp	-	the targeted land is sacrificed in response (an earthbent land fed to Yawgmoth), so the ability has no legal target on resolution and does nothing (CR 608.2b)
 NoChange|Activation|Mistrise Village	Defect	3897	a permission or 'this turn' trigger the gate does not see, or the engine does not register
 NoChange|Activation|Psychic Frog	Undiagnosed	3661	not yet diagnosed; no gate game reached it on 2026-12-08

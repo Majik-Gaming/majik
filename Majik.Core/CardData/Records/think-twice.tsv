@@ -1,0 +1,5 @@
+card	line	proved by	text
+Think Twice	hash	ac51050bbc40bee7	
+Think Twice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Think Twice	1	FlashbackCardsInAGameTests.EveryPrintedClauseWorks	Draw a card.
+Think Twice	2	family:flashback-keyword({2}{U})	Flashback {2}{U}

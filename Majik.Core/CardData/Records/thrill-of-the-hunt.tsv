@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thrill of the Hunt	hash	03739c2a09b3bac9	
+Thrill of the Hunt	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Thrill of the Hunt	1	family:target-creature-gets(+1/+2)	Target creature gets +1/+2 until end of turn.
+Thrill of the Hunt	2	family:flashback-keyword({W})	Flashback {W}

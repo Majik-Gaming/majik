@@ -36,6 +36,8 @@ internal sealed class Table
     private static readonly ConditionalWeakTable<TestGame, Table> Tables = new();
     private static readonly AsyncLocal<StrongBox<int>?> Opened = new();
 
+    private static readonly AsyncLocal<int> Floor = new();
+
     private readonly TestGame _game;
 
     private Table(TestGame game, Variant variant)
@@ -64,7 +66,7 @@ internal sealed class Table
     public static TestGame New(Variant variant = Variant.Plain, string[]? deck = null, int atLeast = 2,
         string[]?[]? commanders = null)
     {
-        var seats = Math.Max(atLeast, variant == Variant.ThreeSeats ? 3 : 2);
+        var seats = Math.Max(Math.Max(atLeast, commanders is null ? Floor.Value : 0), variant == Variant.ThreeSeats ? 3 : 2);
         TestSeat? Seat(int number) => seats >= number ? new TestSeat(Deck: deck, Commanders: CommandersOf(number)) : null;
         string[]? CommandersOf(int number) => commanders is not null && commanders.Length >= number ? commanders[number - 1] : null;
         var game = new TestGame(Seat(1), Seat(2), Seat(3), dave: Seat(4), erin: Seat(5),
@@ -75,6 +77,19 @@ internal sealed class Table
         if (!ReferenceEquals(table.Active, game.Alice)) game.SetTurn(table.Active);
         if (Opened.Value is { } count) count.Value++;
         return game;
+    }
+
+    /// <summary>Every game opened in this test until the result is disposed has at least this many seats, whatever a
+    /// line game asks for.</summary>
+    public static IDisposable SeatAtLeast(int seats)
+    {
+        Floor.Value = seats;
+        return new Unseat();
+    }
+
+    private sealed class Unseat : IDisposable
+    {
+        public void Dispose() => Floor.Value = 0;
     }
 
     public static Table Of(TestGame game) => Tables.GetValue(game, g => new Table(g, Variant.Plain));

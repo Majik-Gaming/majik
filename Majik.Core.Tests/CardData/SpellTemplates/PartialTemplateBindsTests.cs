@@ -48,7 +48,9 @@ public class PartialTemplateBindsTests(ITestOutputHelper output)
     // Pounce and Go for Blood declare their two-target fight (-2).
     // Voyage Home and Lens Flare have a generated definition (-2).
     // Execute, Slay and True Love's Kiss declare their definition of both ordered paragraphs (-3).
-    private const int UnimplementedCount = 2223;
+    // #4625 flashback: Strangling Soot has a generated definition (-1).
+    // The spell rows: Djeru's Renunciation, Downpour, Galestrike, Repel the Darkness and Terashi's Cry have one too (-5).
+    private const int UnimplementedCount = 2222;
     // #4006: Elspeth's Smite, Lava Coil, Magma Spray, Pillar of Flame,
     // Scorching Dragonfire and Torch the Tower declare their definition (their
     // exile rider on the game's bus); their damage takes #3991's funnel (-6).

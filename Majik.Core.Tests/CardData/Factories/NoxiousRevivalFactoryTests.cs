@@ -23,7 +23,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Card shape comes from the embedded JSON (<c>noxious-revival.json</c>) via
 /// <see cref="CardDefinitionLoader"/> + <see cref="CardDefinitionFactory"/>;
 /// the resolve-time "put target card on top of its owner's library" body is
-/// built by the factory (mirrors <see cref="AncientGrudgeFactory"/> for the
+/// built by the factory (mirrors Ancient Grudge/Unburial Rites for the
 /// data-only shape + resolver-bound effect, and
 /// <see cref="MysticalTutorFactory"/> for the index-0 top-of-library
 /// placement).
