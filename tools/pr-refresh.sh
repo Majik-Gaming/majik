@@ -49,8 +49,10 @@
 # A merge can prove the last open line of a card: each side proved another line, so
 # only the merged tree admits it. Such a card with no definition and no factory
 # gets its definition from generate-definitions after the records are written, and
-# the records and tables that list cards are written again. A card the generator
-# refuses is NEEDS-AGENT with the reason and nothing is pushed.
+# the records and tables that list cards are written again. A card left without a
+# definition (the generator refuses it) is kept only when UnbuiltLineGuardTests
+# shows the game builds every line from its text; else NEEDS-AGENT with the
+# reason, and nothing is pushed.
 #
 # The tables and their generators are listed in scripts/generated-tables.tsv. A
 # conflicted table is first merged by row, so a ban the branch adds keeps its
@@ -425,17 +427,22 @@ complete_record() {
 
 # has_definition <tree> <card> — whether a factory or a definition there declares
 # the card's name (the front face's, for a card of two faces): in [CardName("..")]
-# or as a constant some [CardName(..)] names.
+# or as a constant that a [CardName(..)] of the same file names. Most definitions
+# call theirs CardName, so another file's attribute says nothing.
 has_definition() {
-    local name id
+    local name id file
     for name in "$2" "${2%% // *}"; do
         name=${name//\\/\\\\}
         name=${name//\"/\\\"}
         ! git -C "$REPOSITORY" grep -qF -e "[CardName(\"$name\"" "$1" -- 'Majik.Core/*.cs' || return 0
-        while IFS= read -r id; do
-            [[ -z $id ]] || ! git -C "$REPOSITORY" grep -qF -e "[CardName($id)" -e "[CardName($id," "$1" -- 'Majik.Core/*.cs' || return 0
-        done < <(git -C "$REPOSITORY" grep -h -F -e "= \"$name\";" "$1" -- 'Majik.Core/*.cs' |
-            sed -nE 's/.*const string ([A-Za-z0-9_]+) = .*/\1/p' | sort -u)
+        while IFS= read -r file; do
+            [[ -n $file ]] || continue
+            file=${file#*:}
+            while IFS= read -r id; do
+                [[ -z $id ]] || ! git -C "$REPOSITORY" grep -qF -e "[CardName($id)" -e "[CardName($id," "$1" -- "$file" || return 0
+            done < <(git -C "$REPOSITORY" grep -h -F -e "= \"$name\";" "$1" -- "$file" |
+                sed -nE 's/.*const string ([A-Za-z0-9_]+) = .*/\1/p')
+        done < <(git -C "$REPOSITORY" grep -lF -e "= \"$name\";" "$1" -- 'Majik.Core/*.cs')
     done
     return 1
 }
@@ -467,22 +474,34 @@ merged_completions() {
 }
 
 # define_cards <worktree> <cards, one a line> — writes their definitions with
-# generate-definitions. Non-zero with REGEN_PROBLEM when it refuses one.
+# generate-definitions. Sets REFUSED to the cards it refuses, with the reasons;
+# non-zero with REGEN_PROBLEM when it did not run through.
 define_cards() {
-    local wt=$1 cards card out=$LOG.define status=0 refused args=()
+    local wt=$1 cards card out=$LOG.define status=0 args=()
     cards=$(paste -sd';' - <<<"$2")
     while IFS= read -r card; do args+=(--card "$card"); done <<<"$2"
     say "the merge completes $cards: generating"
     (cd "$wt" && dotnet run --project Majik.Console -- generate-definitions "${args[@]}") </dev/null >"$out" 2>&1 || status=1
     cat "$out" >>"$LOG"
-    refused=$(sed -nE 's/^refused\t([^\t]*)\t([^\r]*)\r?$/\1: \2/p' "$out" | head -4 | paste -sd'|' -)
+    REFUSED=$(sed -nE 's/^refused\t([^\t]*)\t([^\r]*)\r?$/\1: \2/p' "$out" | head -4 | paste -sd'|' -)
+    REFUSED=${REFUSED//|/ | }
     rm -f "$out"
-    if [[ -n $refused ]]; then
-        REGEN_PROBLEM="the merge completes $cards, and generate-definitions refuses: ${refused//|/ | }"
-    elif [[ $status != 0 ]]; then
-        REGEN_PROBLEM="the merge completes $cards, and generate-definitions failed"
-    fi
-    [[ -z $REGEN_PROBLEM ]]
+    [[ $status == 0 ]] || REGEN_PROBLEM="the merge completes $cards, and generate-definitions failed${REFUSED:+: $REFUSED}"
+    return $status
+}
+
+# built_from_text <worktree> <main commit> <cards, one a line> — a card with no
+# definition can still be whole: many are built from their printed text by the
+# binders. UnbuiltLineGuardTests judges that, over every playable card, as CI
+# does. Non-zero with REGEN_PROBLEM when it does not pass.
+built_from_text() {
+    local cards
+    cards=$(paste -sd';' - <<<"$3")
+    say "no definition for $cards: checking that the game builds every line"
+    test_run "$1" Majik.Core.Api.Tests 'FullyQualifiedName~.UnbuiltLineGuardTests.EveryLineOfAPlayableCard_IsBuilt' \
+        "MAJIK_RATCHET_BASE=$2" && return 0
+    REGEN_PROBLEM="the merge completes $cards, which has no definition (${REFUSED:-generate-definitions wrote none}), and UnbuiltLineGuardTests does not pass, so the game may not build every printed line ($REGEN_PROBLEM)"
+    return 1
 }
 
 # regenerate <worktree> <main commit> <name>... — rewrites those tables from the
@@ -492,7 +511,7 @@ regenerate() {
     local wt=$1 main=$2 before rsp='' status=0 path worse judged
     shift 2
     local wanted=" $* "
-    REGEN_FILES='' REGEN_PROBLEM=''
+    REGEN_FILES='' REGEN_PROBLEM='' REFUSED=''
     before=$(git -C "$wt" write-tree 2>>"$LOG") || { REGEN_PROBLEM="regeneration failed: the merge is not resolved"; return 1; }
 
     # One MSBuild node and no build server left behind holding the worktree.
@@ -537,8 +556,7 @@ regenerate() {
             [[ $wanted == *" definitions "* ]] || wanted+="definitions "
             write_tables "$wt" "$main" 1 " records " || { status=1; break; }
             completed=$(merged_completions "$wt" "$main") || { status=1; REGEN_PROBLEM="regeneration failed: could not read the merged records"; break; }
-            [[ -z $completed ]] ||
-                { status=1; REGEN_PROBLEM="the merge completes $(paste -sd';' - <<<"$completed"), and it has no definition after generate-definitions"; break; }
+            [[ -z $completed ]] || built_from_text "$wt" "$main" "$completed" || { status=1; break; }
         done
     fi
     [[ -z $rsp ]] || rm -f "$rsp"

@@ -175,6 +175,11 @@ fi
 [[ -z ${MAJIK_CATALOG_OUT:-}${MAJIK_CATALOG_EVIDENCE:-} ]] || exit 1
 switches=$(compgen -e | grep -E '^MAJIK_(UPDATE|REGEN)_' | sort | tr '\n' ' ')
 echo "${switches:-check }$*" >>"$FAKE_GH/dotnet-calls"
+# $FAKE_GH/unbuilt: UnbuiltLineGuardTests finds a line the game does not build.
+if [[ $* == *UnbuiltLineGuardTests* ]]; then
+    echo "unbuilt-guard" >>"$FAKE_GH/dotnet-calls"
+    [[ ! -f $FAKE_GH/unbuilt ]] || { echo "  Failed A.UnbuiltLineGuardTests.EveryLineOfAPlayableCard_IsBuilt [1 ms]"; exit 1; }
+fi
 case ${FAKE_DOTNET:-} in
     fail) echo "  Failed A.GeneratorTests.Writes [1 ms]"; echo "Failed!  - Failed:     1, Passed:     0"; exit 1 ;;
     definitionsfail) [[ -z ${MAJIK_UPDATE_DEFINITIONS:-} ]] || { echo "  Failed A.GeneratedDefinitionGuardTests.EveryGeneratedClass_HasItsFile_AndEveryFileItsClass [1 ms]"; exit 1; } ;;
@@ -2060,7 +2065,12 @@ card_record 'Refused Card' refused-card '' ''
 card_record 'Factory Card' factory-card '' ''
 card_record 'Half Card' half-card '' ''
 card_record 'Silent Card' silent-card '' ''
+card_record 'Text Card' text-card '' ''
+card_record 'Named Card' named-card '' ''
 mkdir -p Majik.Core/CardData/Factories
+# A constant of the card's name that declares nothing: another file's [CardName(CardName)] is not its definition.
+printf 'public const string CardName = "Named Card";\n' >Majik.Core/CardData/Factories/NamesACard.cs
+printf '[CardName(CardName)]\npublic const string CardName = "Other Card";\n' >Majik.Core/CardData/Factories/OtherCardFactory.cs
 # The name through a constant, as PayXLifeSpellsFactory declares it.
 printf 'public const string Factory = "Factory Card";\n[CardName(Factory)]\n' >Majik.Core/CardData/Factories/FactoryCardFactory.cs
 git add -A && git commit -qm 'partial records' && git push -q origin main
@@ -2073,11 +2083,15 @@ branch pr-silent "card_record 'Silent Card' silent-card family:a ''"
 branch pr-refused "card_record 'Refused Card' refused-card family:a ''"
 branch pr-factory "card_record 'Factory Card' factory-card family:a ''"
 branch pr-half "card_record 'Half Card' half-card family:a ''"
+branch pr-text-built "card_record 'Text Card' text-card family:a ''"
+branch pr-named "card_record 'Named Card' named-card family:a ''"
 apart_record '' family:b
 card_record 'Merge Card' merge-card '' family:b
 card_record 'Refused Card' refused-card '' family:b
 card_record 'Factory Card' factory-card '' family:b
 card_record 'Silent Card' silent-card '' family:b
+card_record 'Text Card' text-card '' family:b
+card_record 'Named Card' named-card '' family:b
 git add -A && git commit -qm 'main proves the other lines' && git push -q origin main
 generated() { git -C "$T/origin.git" ls-tree --name-only "$1" "$GENERATED/"; }
 asked() { grep '^generate ' "$FAKE_GH/dotnet-calls" 2>/dev/null | cut -c10- | paste -sd, -; }
@@ -2095,15 +2109,25 @@ check "and the enters inventory" enters_after_generate
 
 no_drift
 echo 'line 2: not read whole' >"$FAKE_GH/refuse"
+: >"$FAKE_GH/unbuilt"
 run --branch pr-refused
-rm -f "$FAKE_GH/refuse"
-check "a refused card needs an agent, with the reason" line "NEEDS-AGENT pr-refused *Refused Card: line 2: not read whole*"
+check "a refused card needs an agent, with the reason" line "NEEDS-AGENT pr-refused *Refused Card: line 2: not read whole*UnbuiltLineGuardTests does not pass*"
 check "and nothing is pushed" untouched pr-refused
+
+# The generator refuses it, but the binders build every line: nothing is missing.
+no_drift
+rm -f "$FAKE_GH/unbuilt"
+run --branch pr-text-built
+rm -f "$FAKE_GH/refuse"
+check "a refused card that is built from its text is refreshed" line "RE*ED pr-text-built*"
+check "after the guard judged it" grep -q '^unbuilt-guard' "$FAKE_GH/dotnet-calls"
+check "and no definition is pushed" test -z "$(generated pr-text-built)"
 
 no_drift
 : >"$FAKE_GH/generates-nothing"
+: >"$FAKE_GH/unbuilt"
 run --branch pr-silent
-rm -f "$FAKE_GH/generates-nothing"
+rm -f "$FAKE_GH/generates-nothing" "$FAKE_GH/unbuilt"
 check "a card left without a definition needs an agent" line "NEEDS-AGENT pr-silent *Silent Card*"
 check "and nothing is pushed" untouched pr-silent
 
@@ -2126,6 +2150,10 @@ no_drift
 run --branch pr-factory
 check "a card with a factory needs no definition" line "RE*ED pr-factory*"
 check "and none is asked for" test -z "$(asked)"
+
+no_drift
+run --branch pr-named
+check "a constant that only names the card is no definition" test "$(asked)" == 'Named Card'
 
 no_drift
 run --branch pr-half
