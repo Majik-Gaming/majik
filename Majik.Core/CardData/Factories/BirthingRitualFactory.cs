@@ -165,7 +165,7 @@ public static class BirthingRitualFactory
             controller: owner,
             condition: Triggers.OnStepBegin(owner, Majik.Core.StateMachine.StepStateType.End),
             effects: new IEffect[] { resolveEffect },
-            interveningIf: () => ControllerHasCreature(abilitySource.Controller ?? abilitySource.Owner!), // CR 603.3a (#4225)
+            interveningIfFor: fired => ControllerHasCreature(fired.Controller), // CR 603.3a (#4225)
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(endStepTrigger);

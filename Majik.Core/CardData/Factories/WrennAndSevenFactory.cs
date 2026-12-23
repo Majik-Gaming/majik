@@ -94,9 +94,9 @@ public static class WrennAndSevenFactory
         // revealed land → hand, every non-land → graveyard. Reveals as many
         // as the library holds when fewer than four remain.
         // -----------------------------------------------------------------
-        wrenn.AddAbility(new LoyaltyAbility(wrenn, +1, () =>
+        wrenn.AddAbility(new LoyaltyAbility(wrenn, +1, resolution =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = resolution.You(source);
             var top = controller.Zones.Library.GetCards().Take(4).ToList();
             foreach (var card in top)
             {
@@ -123,9 +123,9 @@ public static class WrennAndSevenFactory
         // lands enter tapped (CR 110.5 — a permanent enters tapped only if
         // an effect says so).
         // -----------------------------------------------------------------
-        wrenn.AddAbility(new LoyaltyAbility(wrenn, 0, () =>
+        wrenn.AddAbility(new LoyaltyAbility(wrenn, 0, resolution =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = resolution.You(source);
             var lands = controller.Zones.Hand.GetCards()
                 .Where(c => c.HasType(CardType.Land))
                 .ToList();
@@ -144,7 +144,7 @@ public static class WrennAndSevenFactory
         // -----------------------------------------------------------------
         wrenn.AddAbility(new LoyaltyAbility(wrenn, -3, rc =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = rc.You(source);
 
             // CR 111.4 / 604.3 — green Treefolk with reach whose own ability
             // sets its size.
@@ -170,9 +170,9 @@ public static class WrennAndSevenFactory
         // NOT permanent cards). CR 402.2 — the emblem's "no maximum hand
         // size" lasts the rest of the game.
         // -----------------------------------------------------------------
-        wrenn.AddAbility(new LoyaltyAbility(wrenn, -8, () =>
+        wrenn.AddAbility(new LoyaltyAbility(wrenn, -8, resolution =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = resolution.You(source);
 
             var permanentCards = controller.Zones.Graveyard.GetCards()
                 .Where(IsPermanentCard)

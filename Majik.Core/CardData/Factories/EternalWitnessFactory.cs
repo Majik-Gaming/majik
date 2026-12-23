@@ -117,7 +117,7 @@ public static class EternalWitnessFactory
 
         var etbEffect = Effect.WithContext(
             $"{CardName}: return target card from your graveyard to your hand",
-            rc => ResolveReturnToHand(abilitySource, owner, etb, ResolvingGame.Zones(rc, zoneService)));
+            rc => ResolveReturnToHand(rc.You(abilitySource), etb, ResolvingGame.Zones(rc, zoneService)));
 
         etb = new TriggeredAbility(
             source: card,
@@ -151,16 +151,13 @@ public static class EternalWitnessFactory
     /// when supplied; otherwise direct-zone mutation.
     /// </summary>
     private static void ResolveReturnToHand(
-        Permanent witness,
-        Player owner,
+        Player controller,
         TriggeredAbility? etb,
         ZoneService? zoneService)
     {
         // CR 110.2 — "your graveyard" is the controller's graveyard;
         // Witness's controller is the source of truth at resolve time
         // (handles control-change edge cases).
-        var controller = witness.Controller ?? owner;
-
         ICard? picked = null;
 
         // 1) Honour the agent-set target if present (production path).

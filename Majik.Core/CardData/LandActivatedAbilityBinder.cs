@@ -703,7 +703,7 @@ public static class LandActivatedAbilityBinder
                     // permanent, still an opponent's; else nothing happens.
                     if (FirstChosen(ability) is not Permanent target || target.Zone != ZoneType.Battlefield) return;
                     if (!IsBoseijuTarget(target)) return;
-                    if (ReferenceEquals(target.Controller, ability!.Controller)) return;
+                    if (ReferenceEquals(target.Controller, ctx.You(land))) return;
 
                     if (searchRider != null)
                         await searchRider.DestroyThenSearchAsync(ctx, target, land.Name).ConfigureAwait(false);
@@ -729,7 +729,7 @@ public static class LandActivatedAbilityBinder
                 {
                     if (FirstChosen(ability) is not ICard target) return;
                     if (target.Zone != ZoneType.Battlefield) return;
-                    await Fx.BounceToHandAsync(target, rc, ZoneServiceRegistry.Get(land.Controller ?? controller)).ConfigureAwait(false);
+                    await Fx.BounceToHandAsync(target, rc, ZoneServiceRegistry.Get(rc.You(land))).ConfigureAwait(false);
                 });
             targets = new[]
             {
@@ -777,7 +777,7 @@ public static class LandActivatedAbilityBinder
                 $"{land.Name} (Channel): mill three cards, then return a creature or planeswalker card from your graveyard to your hand",
                 async ctx =>
                 {
-                    var ctrl = land.Controller ?? controller;
+                    var ctrl = ctx.You(land);
                     Fx.Mill(ctrl, 3);
 
                     var eligible = ctrl.Zones.Graveyard.GetCards()
@@ -805,11 +805,11 @@ public static class LandActivatedAbilityBinder
                      @"^Create\s+two\s+1/1\s+colorless\s+Spirit\s+creature\s+tokens",
                      RegexOptions.IgnoreCase))
         {
-            effect = new Effect(
+            effect = Effect.WithContext(
                 $"{land.Name} (Channel): create two 1/1 colorless Spirit creature tokens with haste",
-                () =>
+                resolution =>
                 {
-                    var ctrl = land.Controller ?? controller;
+                    var ctrl = resolution.You(land);
                     var zones = ZoneServiceRegistry.Get(ctrl);
                     for (var i = 0; i < 2; i++)
                     {
@@ -1093,11 +1093,11 @@ public static class LandActivatedAbilityBinder
     private static void BindCounterEachYouControl(Permanent land, Player controller, string cost, IEventBus? eventBus = null)
     {
         var costs = BuildCosts(land, cost, out _, eventBus);
-        var effect = new Effect(
+        var effect = Effect.WithContext(
             $"{land.Name}: put a +1/+1 counter on each creature you control",
-            () =>
+            rc =>
             {
-                var ctrl = land.Controller ?? controller;
+                var ctrl = rc.You(land);
                 using var change = Fx.ChangeTogether(ctrl);
                 foreach (var c in ctrl.Zones.Battlefield.GetCards().Creatures().ToList())
                 {
@@ -1136,11 +1136,11 @@ public static class LandActivatedAbilityBinder
     {
         var costs = BuildCosts(land, cost, out _, eventBus);
         var label = string.Join(" and ", keywords).ToLowerInvariant();
-        var effect = new Effect(
+        var effect = Effect.WithContext(
             $"{land.Name}: creatures you control gain {label} until end of turn",
-            () =>
+            rc =>
             {
-                var ctrl = land.Controller ?? controller;
+                var ctrl = rc.You(land);
                 using var change = Fx.ChangeTogether(ctrl);
                 foreach (var creature in ctrl.Zones.Battlefield.GetCards()
                              .Creatures().ToList())
@@ -1245,7 +1245,7 @@ public static class LandActivatedAbilityBinder
                 // activator ("target land you control").
                 if (target.Zone != ZoneType.Battlefield) return;
                 if (!CurrentTypes.HasType(target, CardType.Land)) return;
-                var you = land.Controller ?? controller;
+                var you = rc.You(land);
                 if (!ReferenceEquals(target.Controller, you)) return;
 
                 // Snapshot the target's abilities so we can register ONLY the
@@ -1344,7 +1344,7 @@ public static class LandActivatedAbilityBinder
 
                 // Step 2 (optional, CR 613.1c "you may") — the controller chooses
                 // whether to animate.
-                var ctrl = land.Controller ?? controller;
+                var ctrl = ctx.You(land);
                 var decisions = ctx.DecisionsOf(ctrl);
                 var animate = decisions == null
                     || await Majik.Core.Decisions.EffectQuestions.MayAsync(
@@ -1393,7 +1393,7 @@ public static class LandActivatedAbilityBinder
             $"{land.Name}: deal {n} damage to each opponent" + (gain > 0 ? $"; gain {gain} life" : ""),
             ctx =>
             {
-                var ctrl = land.Controller ?? controller;
+                var ctrl = ctx.You(land);
                 using (Fx.ChangeTogether(ctx))
                 {
                     foreach (var opp in ContextOpponents.Of(ctx, ctrl))
@@ -1454,9 +1454,9 @@ public static class LandActivatedAbilityBinder
     private static void BindGainLife(Permanent land, Player controller, string cost, int n, IEventBus? eventBus = null)
     {
         var costs = BuildCosts(land, cost, out _, eventBus);
-        var effect = new Effect(
+        var effect = Effect.WithContext(
             $"{land.Name}: gain {n} life",
-            () => Fx.GainLife(land.Controller ?? controller, n));
+            rc => Fx.GainLife(rc.You(land), n));
 
         land.AddAbility(new ActivatedAbility(
             source: land, controller: controller, costs: costs, effects: new IEffect[] { effect }));
@@ -1478,7 +1478,7 @@ public static class LandActivatedAbilityBinder
                 if (FirstChosen(ability) is not ICard card) return;
                 if (!ctx.SourceIsStillThatCard(card, ZoneType.Graveyard)) return;
                 if (!CurrentTypes.HasType(card, CardType.Artifact)) return;
-                Fx.ReturnFromGraveyardToHand(card, ZoneServiceRegistry.Get(land.Controller ?? controller));
+                Fx.ReturnFromGraveyardToHand(card, ZoneServiceRegistry.Get(ctx.You(land)));
             });
 
         ability = new ActivatedAbility(
@@ -1513,7 +1513,7 @@ public static class LandActivatedAbilityBinder
                 if (FirstChosen(ability) is not Permanent perm) return;
                 if (perm.Zone != ZoneType.Battlefield) return;
                 if (!CurrentTypes.HasSubtype(perm, subtype)) return;
-                var you = land.Controller ?? controller;
+                var you = rc.You(land);
                 if (!ReferenceEquals(perm.Controller, you)) return;
                 await Fx.BounceToHandAsync(perm, rc, ZoneServiceRegistry.Get(you)).ConfigureAwait(false);
             });
@@ -1543,11 +1543,11 @@ public static class LandActivatedAbilityBinder
     private static void BindCreateToken(Permanent land, Player controller, string cost, TokenFactory.TokenSpec spec, IEventBus? eventBus = null)
     {
         var costs = BuildCosts(land, cost, out _, eventBus);
-        var effect = new Effect(
+        var effect = Effect.WithContext(
             $"{land.Name}: create a {spec.Power}/{spec.Toughness} {spec.Name} token",
-            () =>
+            rc =>
             {
-                var ctrl = land.Controller ?? controller;
+                var ctrl = rc.You(land);
                 TokenFactory.CreateOnBattlefield(spec, ctrl, ZoneServiceRegistry.Get(ctrl));
             });
 
@@ -1587,7 +1587,7 @@ public static class LandActivatedAbilityBinder
             $"{land.Name}: create X Treasure tokens",
             ctx =>
             {
-                var ctrl = land.Controller ?? controller;
+                var ctrl = ctx.You(land);
                 var x = ctx.ChosenX ?? 0;
                 var zones = ZoneServiceRegistry.Get(ctrl);
                 for (var i = 0; i < x; i++)
@@ -1624,11 +1624,11 @@ public static class LandActivatedAbilityBinder
         var cantBlock = m.Groups["cantblock"].Success
             && m.Groups["cantblock"].Value.Length > 0;
 
-        var effect = new Effect(
+        var effect = Effect.WithContext(
             $"{land.Name}: create a {power}/{toughness} colorless Phyrexian Mite artifact creature token",
-            () =>
+            rc =>
             {
-                var ctrl = land.Controller ?? controller;
+                var ctrl = rc.You(land);
                 var spec = new TokenFactory.TokenSpec(
                     Name: "Phyrexian Mite",
                     Power: power, Toughness: toughness,
@@ -1852,16 +1852,16 @@ public static class LandActivatedAbilityBinder
             label,
             async ctx =>
             {
+                var you = ctx.You(land); // CR 113.8: who activated it, not who the ability was built for
                 if (FirstChosen(ability) is not Permanent target
                     || target.Zone != ZoneType.Battlefield
                     || !CurrentTypes.HasType(target, CardType.Land)
                     || (nonbasicOnly && target.HasSupertype(CardSupertype.Basic))
-                    || (opponentOnly && ReferenceEquals(target.Controller, ability!.Controller)))
+                    || (opponentOnly && ReferenceEquals(target.Controller, you)))
                 {
                     return; // CR 608.2b
                 }
 
-                var you = ability!.Controller;
                 if (rider.Controller != null)
                     await rider.Controller.DestroyThenSearchAsync(ctx, target, land.Name).ConfigureAwait(false);
                 else
@@ -1918,7 +1918,7 @@ public static class LandActivatedAbilityBinder
             $"{land.Name}: sac self + tutor a basic {label} -> battlefield tapped, shuffle",
             async ctx =>
             {
-                var ctrl = land.Controller ?? controller;
+                var ctrl = ctx.You(land);
 
                 // Self-sacrifice first (CR 701.16) — before the search so the
                 // source is gone (mirrors OracleLandActivatedAbilityBinder).
@@ -1953,7 +1953,7 @@ public static class LandActivatedAbilityBinder
         var owner = self.Owner;
         if (owner == null) return;
         if (self.Zone != ZoneType.Battlefield) return;
-        var holder = self.Controller ?? owner;
+        var holder = rc.You(self);
         await Fx.SacrificeAsync(self, rc).ConfigureAwait(false);
     }
 

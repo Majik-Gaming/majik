@@ -253,7 +253,7 @@ public static class PlazaOfHeroesFactory
     {
         if (land.Zone != ZoneType.Battlefield) return;
 
-        var holder = land.Controller ?? owner;
+        var holder = rc.You(land);
         var ownerOfLand = land.Owner ?? owner;
         await Majik.Core.Primitives.Fx.MoveToExileAsync(land, rc).ConfigureAwait(false);
     }

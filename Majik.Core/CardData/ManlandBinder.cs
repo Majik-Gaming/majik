@@ -1450,7 +1450,7 @@ public static class ManlandBinder
             var condition = new Majik.Core.Abilities.EventTriggerCondition<
                 Majik.Core.Domain.DomainEvents.SpellCastEvent>((e, _) =>
             {
-                var caster = land.Controller ?? madeFor;
+                var caster = rc.You(land);
                 return ReferenceEquals(e.Spell.Controller, caster)
                     && (CurrentTypes.HasType(e.Spell.Card, CardType.Instant)
                         || CurrentTypes.HasType(e.Spell.Card, CardType.Sorcery));

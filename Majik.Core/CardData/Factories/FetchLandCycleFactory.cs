@@ -118,7 +118,7 @@ public static class FetchLandCycleFactory
             $"{cardName}: search library for {subtypeA} or {subtypeB}, put onto battlefield",
             async ctx =>
             {
-                var controller = abilitySource.Controller ?? abilitySource.Owner;
+                var controller = ctx.You(abilitySource);
                 if (controller == null) return;
 
                 await TutorLandToBattlefieldAsync(

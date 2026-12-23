@@ -1,4 +1,4 @@
 card	line	proved by	text
 Steel Overseer	hash	800e3c9d2076ddde	
-Steel Overseer	0	-	{2} Artifact Creature — Construct 1/1
-Steel Overseer	1	-	{T}: Put a +1/+1 counter on each artifact creature you control.
+Steel Overseer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Construct 1/1
+Steel Overseer	1	family:put-counters-activation({T};1;each artifact creature you control)	{T}: Put a +1/+1 counter on each artifact creature you control.

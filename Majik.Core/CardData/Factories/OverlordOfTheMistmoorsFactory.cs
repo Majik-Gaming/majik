@@ -141,7 +141,7 @@ public static class OverlordOfTheMistmoorsFactory
         // effect.
         // ----------------------------------------------------------------
         IEffect BuildTriggerEffect(string label) =>
-            new Effect(label, _ => CreateInsectTokensAsync(abilitySource));
+            new Effect(label, rc => CreateInsectTokensAsync(abilitySource, rc));
 
         // ETB trigger — CR 603.1.
         var etbTrigger = new TriggeredAbility(
@@ -171,12 +171,10 @@ public static class OverlordOfTheMistmoorsFactory
     /// controller's battlefield (CR 111). The controller is read off the
     /// Overlord at resolve time.
     /// </summary>
-    public static ValueTask CreateInsectTokensAsync(Permanent overlord)
+    public static ValueTask CreateInsectTokensAsync(Permanent overlord, ResolutionContext rc)
     {
         ArgumentNullException.ThrowIfNull(overlord);
-        var controller = overlord.Controller
-            ?? throw new InvalidOperationException("Overlord of the Mistmoors has no controller at resolve time.");
-        CreateInsectTokens(controller);
+        CreateInsectTokens(rc.You(overlord));
         return ValueTask.CompletedTask;
     }
 

@@ -134,9 +134,9 @@ public static class TyvarThePummelerFactory
     /// </summary>
     public static ActivatedAbility BuildTeamPumpAbility(Permanent card, Player owner)
     {
-        var pumpEffect = new Effect(
+        var pumpEffect = Effect.WithContext(
             $"{CardName}: creatures you control get +X/+X until end of turn (CR 608.2)",
-            () => ApplyTeamPump(card.Controller ?? owner));
+            rc => ApplyTeamPump(rc.You(card)));
 
         return new ActivatedAbility(
             source: card,

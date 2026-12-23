@@ -174,8 +174,8 @@ public static class FieldOfTheDeadFactory
             controller: owner,
             condition: Triggers.OnLandEntersUnderControl(owner),
             effects: new IEffect[] { spawnEffect },
-            interveningIf: () =>
-                CountDistinctlyNamedLands(abilitySource.Controller ?? owner)
+            interveningIfFor: fired =>
+                CountDistinctlyNamedLands(fired.Controller)
                     >= DistinctNameThreshold,
             activeZones: new[] { ZoneType.Battlefield });
 

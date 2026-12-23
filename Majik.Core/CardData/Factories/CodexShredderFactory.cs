@@ -124,11 +124,11 @@ public static class CodexShredderFactory
     {
         ActivatedAbility? ability = null;
 
-        var millEffect = new Effect(
+        var millEffect = Effect.WithContext(
             $"{CardName}: target player mills {MillCount} (CR 701.13)",
-            () =>
+            rc =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = rc.You(card);
 
                 // Resolve the target player from ChosenTargets (production
                 // path); fall back to the controller (single-arg dispatcher
@@ -178,7 +178,7 @@ public static class CodexShredderFactory
             $"{CardName}: sacrifice ~ and return target card from your graveyard to your hand",
             async rc =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = rc.You(card);
                 // CR 701.16 — pay the sacrifice as part of the effect body so
                 // behaviour is observable even when the generic
                 // AdditionalCost.Sacrifice payment is a no-op stub (same

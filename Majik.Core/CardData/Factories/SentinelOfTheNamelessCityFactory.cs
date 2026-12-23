@@ -67,11 +67,11 @@ public static class SentinelOfTheNamelessCityFactory
 
         // CR 111.10 — the shared "create a Map token" effect body (resolves the
         // controller live so blink / control-change mints for the right player).
-        IEffect MakeMapEffect(string when) => new Effect(
+        IEffect MakeMapEffect(string when) => Effect.WithContext(
             $"{CardName}: create a Map token ({when})",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 TokenFactory.CreateMap(controller);
             });
 

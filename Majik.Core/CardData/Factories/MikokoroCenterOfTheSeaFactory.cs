@@ -101,7 +101,7 @@ public static class MikokoroCenterOfTheSeaFactory
                 // player affected. Drawn in APNAP order
                 // (CR 101.4, 121.2c).
                 var players = ctx.Game?.AllPlayers
-                    ?? (IReadOnlyList<Player>)new[] { abilitySource.Controller ?? owner };
+                    ?? (IReadOnlyList<Player>)new[] { ctx.You(abilitySource) };
 
                 // CR 121.1 — each player draws one card.
                 foreach (var p in ApnapOrdering.PlayersThisTurn(players))

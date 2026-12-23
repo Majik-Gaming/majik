@@ -259,8 +259,7 @@ public sealed class RoleTokenFamilyInAGameTests
 
     /// <summary>The player who controlled the Wicked Role as it left controls
     /// its trigger (CR 603.3a, 603.10a): Alice takes Bob's Role, and its
-    /// creature is destroyed. Alice's opponent loses the life. Expected to
-    /// fail: every leaves-the-battlefield trigger is its owner's (#4007).</summary>
+    /// creature is destroyed. Alice's opponent loses the life.</summary>
     [Fact]
     public async Task AStolenWickedRole_DrainsTheOpponentsOfWhoControlledIt()
     {
@@ -285,11 +284,8 @@ public sealed class RoleTokenFamilyInAGameTests
         t.Problems.Should().BeEmpty();
         controller.Should().Be(t.Alice, "Zealous Conscripts gained control of the Role");
         bears.Zone.Should().Be(ZoneType.Graveyard);
-        ExpectedFailure.Because(4007, () =>
-        {
-            t.Alice.LifeTotal.Should().Be(20);
-            t.Bob.LifeTotal.Should().Be(19, "Bob is the opponent of the player who controlled the Role");
-        });
+        t.Alice.LifeTotal.Should().Be(20);
+        t.Bob.LifeTotal.Should().Be(19, "Bob is the opponent of the player who controlled the Role");
     }
 
     // ── one Role a player (CR 303.7a, 704.5y) ───────────────────────────

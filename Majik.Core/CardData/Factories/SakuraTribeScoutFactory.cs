@@ -120,7 +120,7 @@ public static class SakuraTribeScoutFactory
             async ctx =>
             {
                 var zoneServiceInPlay = ResolvingGame.Zones(ctx, zoneService);
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
 
                 // Candidate set: every land card in the controller's hand.
                 var candidates = controller.Zones.Hand.GetCards()

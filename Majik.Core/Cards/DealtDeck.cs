@@ -10,7 +10,7 @@ namespace Majik.Core.Cards;
 /// </summary>
 internal sealed class DealtDeck
 {
-    internal readonly record struct Entry(Guid Id, bool IsLand, int ManaValue, CardSubtype[] Subtypes)
+    internal readonly record struct Entry(Guid Id, bool IsLand, int ManaValue, CardSubtype[] Subtypes, IReadOnlyList<string> Names)
     {
         internal bool HasAny(IReadOnlyList<CardSubtype> subtypes)
         {
@@ -46,9 +46,9 @@ internal sealed class DealtDeck
     // What the card prints, not what an effect on the battlefield has made of it.
     private static Entry EntryFor(ICard card) => card is Card printed
         ? new(card.InstanceId, printed.TypesForPrintInspection.Contains(CardType.Land),
-            printed.ManaValueForPrintInspection, [.. printed.SubtypesForPrintInspection])
+            printed.ManaValueForPrintInspection, [.. printed.SubtypesForPrintInspection], CardNames.Printed(card).ToList())
         : new(card.InstanceId, CurrentTypes.HasType(card, CardType.Land),
-            Rules.SpellManaValue.Of(card), [.. CurrentTypes.Subtypes(card)]);
+            Rules.SpellManaValue.Of(card), [.. CurrentTypes.Subtypes(card)], CardNames.Printed(card).ToList());
 
     /// <summary>The same list for a copy of a game that renames its identities
     /// (<see cref="Simulation.SeatCanonicalForm"/>): each card by its new name, in an order that follows from

@@ -130,7 +130,7 @@ public static class ThermoAlchemistFactory
                 // NOT a captured resolver, which was null on the routed prod
                 // build and made the burn INERT in real games (resolver-null
                 // bug class; mirrors Stormbreath #2540 / Grist #2549).
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 using (Fx.ChangeTogether(ctx))
                 {
                     foreach (var opp in ContextOpponents.Of(ctx, controller))

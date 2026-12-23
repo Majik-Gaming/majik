@@ -260,7 +260,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         foreach (var self in new[] { false, true })
         {
             using var game = new TestGame();
-            var card = SpellLines.InHandWithItsMana(game, row);
+            var card = Held(game, row);
             var target = self ? game.Alice : game.Bob;
             var damage = game.Record<DamageDealtEvent>();
             (await game.CastAsync(game.Alice, card, target)).Should().BeTrue($"{name} is cast at a player ({CardImplementation.RefusalOf(card)?.Reason})");
@@ -279,7 +279,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         foreach (var creature in new[] { "Wall of Stone", "Grizzly Bears" })
         {
             using var game = new TestGame();
-            var card = SpellLines.InHandWithItsMana(game, row);
+            var card = Held(game, row);
             var target = (Permanent)game.Place(game.Bob, creature);
             var bystander = (Permanent)game.Place(game.Bob, "Hill Giant");
             var damage = game.Record<DamageDealtEvent>();
@@ -300,7 +300,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         // A planeswalker: that many loyalty counters are removed (CR 120.3c).
         using (var game = new TestGame())
         {
-            var card = SpellLines.InHandWithItsMana(game, row);
+            var card = Held(game, row);
             var walker = (Permanent)await game.EnterAsync(game.Bob, "Karn Liberated");
             var loyalty = walker.GetEffectiveLoyalty()!.Value;
             loyalty.Should().Be(6);
@@ -315,10 +315,24 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         foreach (var other in new[] { "Forest", "Lotus Petal" })
         {
             using var game = new TestGame();
-            var card = SpellLines.InHandWithItsMana(game, row);
+            var card = Held(game, row);
             var target = (Permanent)game.Place(game.Bob, other);
             SpellLines.WasRefused(game, card, await game.CastAsync(game.Alice, card, target), $"{other} is not a target for {name} (CR 115.4)");
             target.Zone.Should().Be(ZoneType.Battlefield);
         }
+    }
+
+    // The card in hand with its mana, and what its additional cost takes (CR 601.2b, 601.2h).
+    private static Card Held(TestGame game, CardEntity row)
+    {
+        var fodder = row.Name switch
+        {
+            "Goblin Grenade" => "Goblin Piker",
+            "Shard Volley" => "Mountain",
+            "Shrapnel Blast" => "Ornithopter",
+            _ => null,
+        };
+        if (fodder is not null) game.Place(game.Alice, fodder);
+        return SpellLines.InHandWithItsMana(game, row);
     }
 }

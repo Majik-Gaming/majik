@@ -74,3 +74,6 @@ process-wide-state	Majik.Core.Costs.ManaPaymentResolver.CoveredOutputsTried	0	1	
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.OutputBoundOff	0	1	AsyncLocal test switch: compare a named plan with and without the output bound (Project 351631397)
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.StateCap	0	1	AsyncLocal test switch: a state bound that fails stops the search instead of running without end (Project 351232545)
 process-wide-state	Majik.Core.Effects.StandingSource.t_current	0	1	Project 348886533: the permanent whose registration this thread is installing, restored on exit; it holds no game state
+awaited-entry	B2C8C8F004DD62289A2E016A0B9ECE0CF0886988917C942A7F28228B15B67DE2.1	0	1	#6956: not a new site; LumraBellowOfTheWoodsFactory.cs re-keyed from 148DE699316C8E57 when ResolveEtb took the player
+awaited-entry	23024C2F1B670027705FFCF878C9647CB1109C889013B976B21F52BC0B73EE32.1	0	1	#6956: not a new site; FountainportFactory.cs re-keyed from C23E674BD91C448A when "you" came from the resolution
+awaited-entry	8E96766FABBDBDFE03AB3F7B36C8981C9D77B4C4F8744D33A5BEA3D69F74E413.1	0	1	#6956: not a new site; OriginSpellbombFactory.cs re-keyed from E126009A34D84EA9 when CreateMyrToken took the player

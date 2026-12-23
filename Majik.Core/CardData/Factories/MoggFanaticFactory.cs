@@ -147,7 +147,7 @@ public static class MoggFanaticFactory
                     // CR 701.16a — route through the bus-aware Fx.Sacrifice
                     // overload in a game so PermanentSacrificedEvent
                     // fires crediting the controller; bus-less = move only.
-                    var controller = abilitySource.Controller ?? owner;
+                    var controller = rc.You(abilitySource);
                     await Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }
 

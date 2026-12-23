@@ -172,7 +172,7 @@ public static class ExperimentalSynthesizerFactory
             $"{CardName}: create a 2/2 white Samurai creature token with vigilance",
             ctx =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 CreateSamuraiToken(controller, ResolvingGame.Zones(ctx, zoneService));
             });
 

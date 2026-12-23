@@ -154,10 +154,10 @@ public static class BragoKingEternalFactory
         Player owner,
         ZoneService? zones, ResolutionContext rc)
     {
-        var target = ResolveLegalBlinkTarget(trigger, card, owner);
+        var target = ResolveLegalBlinkTarget(trigger, rc.You(card));
         if (target == null) return;
 
-        var targetOwner = target.Owner ?? card.Controller ?? owner;
+        var targetOwner = target.Owner ?? rc.You(card);
 
         // CR 701.21 — exile then CR 614 — return to battlefield under
         // owner's control in the same resolution. Mirrors Cloudshift.
@@ -168,8 +168,7 @@ public static class BragoKingEternalFactory
 
     private static Permanent? ResolveLegalBlinkTarget(
         TriggeredAbility? trigger,
-        Permanent card,
-        Player owner)
+        Player controller)
     {
         if (trigger == null) return null;
         if (trigger.ChosenTargets.Count == 0 || trigger.ChosenTargets[0].Count == 0) return null;
@@ -179,8 +178,7 @@ public static class BragoKingEternalFactory
         if (target.Zone != ZoneType.Battlefield) return null;
         if (target.HasType(CardType.Land)) return null;
 
-        var myController = card.Controller ?? owner;
-        if (!ReferenceEquals(target.Controller, myController)) return null;
+        if (!ReferenceEquals(target.Controller, controller)) return null;
         return target;
     }
 

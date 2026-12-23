@@ -159,7 +159,7 @@ public static class SunpearlKirinFactory
         // "If it was a token, draw a card." — the Kirin's controller.
         if (wasToken)
         {
-            var controller = card.Controller ?? owner;
+            var controller = rc.You(card);
             Fx.DrawCards(controller, 1);
         }
     }

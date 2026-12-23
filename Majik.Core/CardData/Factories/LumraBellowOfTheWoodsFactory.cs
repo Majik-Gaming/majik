@@ -105,7 +105,7 @@ public static class LumraBellowOfTheWoodsFactory
             $"{CardName}: mill {MillCount}, then return all land cards from your graveyard to the battlefield tapped",
             ctx =>
             {
-                ResolveEtb(abilitySource, owner);
+                ResolveEtb(ctx.You(abilitySource));
                 return ValueTask.CompletedTask;
             });
 
@@ -138,10 +138,8 @@ public static class LumraBellowOfTheWoodsFactory
     /// controller's graveyard to the battlefield tapped (CR 603.6a / 701.13).
     /// Exposed for tests; mirrors the closure baked into the live trigger.
     /// </summary>
-    public static void ResolveEtb(Permanent card, Player owner)
+    public static void ResolveEtb(Player controller)
     {
-        var controller = card.Controller ?? owner;
-
         // CR 701.13 — mill four (top four of controller's library to graveyard).
         Fx.Mill(controller, MillCount);
 

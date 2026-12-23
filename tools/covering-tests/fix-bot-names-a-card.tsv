@@ -1,0 +1,6 @@
+Majik.Core/CardData/CardNameChoice.cs	Majik.Bot.Tests	class	BotNamesACardInAGameTests	-	Project 352933038: the bot names a legal card
+Majik.Core/Players/Agents/BaselineAnswers.cs	Majik.Bot.Tests	class	BotNamesACardInAGameTests	-	Project 352933038: the bot names a legal card
+Majik.Core/Players/Agents/CardNameRequest.cs	Majik.Bot.Tests	class	BotNamesACardInAGameTests	-	Project 352933038: the bot names a legal card
+Majik.Bot/Heuristic/EntryDecisionPolicy.cs	Majik.Bot.Tests	class	BotNamesACardInAGameTests	-	Project 352933038: the bot names a legal card
+Majik.Core/CardData/Factories/PithingNeedleFactory.cs	Majik.Bot.Tests	class	BotNamesACardInAGameTests	-	Project 352933038: the bot names a legal card
+Majik.Core/CardData/Factories/TheStoneBrainFactory.cs	Majik.Bot.Tests	class	BotNamesACardInAGameTests	-	Project 352933038: the bot names a legal card

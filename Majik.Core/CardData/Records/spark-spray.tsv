@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spark Spray	hash	0e03ffac21b68ddf	
+Spark Spray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Instant
+Spark Spray	1	family:damage-to-any-target(1)	Spark Spray deals 1 damage to any target.
+Spark Spray	2	family:cycling({R})	Cycling {R}

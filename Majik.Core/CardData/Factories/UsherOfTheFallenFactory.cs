@@ -53,7 +53,7 @@ public static class UsherOfTheFallenFactory
         // creature token."
         var boastEffect = Effect.WithContext(
             $"{CardName}: Boast — create a 1/1 white Human Warrior creature token",
-            rc => CreateHumanWarriorToken(source.Controller ?? owner, ResolvingGame.Zones(rc, null)));
+            rc => CreateHumanWarriorToken(rc.You(source), ResolvingGame.Zones(rc, null)));
 
         card.AddAbility(BoastAbility.Build(card, BoastCost, new IEffect[] { boastEffect }));
 

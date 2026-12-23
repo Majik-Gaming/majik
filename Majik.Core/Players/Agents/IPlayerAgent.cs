@@ -274,7 +274,7 @@ public interface IPlayerAgent
     /// seats a person overrides it to let them name any card
     /// (<see cref="CardNameRequest.NonlandOnly"/> excludes land names);
     /// <see cref="CardNameRequest.Suggested"/> is the names this player has seen,
-    /// what a bot names.
+    /// what a bot names, else <see cref="CardNameRequest.BotDefault"/>.
     /// </summary>
     Task<string> ChooseCardNameAsync(
         GameContext? ctx,

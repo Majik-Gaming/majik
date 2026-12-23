@@ -216,7 +216,7 @@ public static class AbueloAncestralEchoFactory
         // "creature or artifact you control" — re-check the type + control
         // predicate at resolution (CR 608.2b / 109.5).
         if (target is not Creature && !target.HasType(CardType.Artifact)) return;
-        var controller = source.Controller ?? owner;
+        var controller = rc.You(source);
         if (!ReferenceEquals(target.Controller, controller)) return;
 
         var targetOwner = target.Owner ?? controller;

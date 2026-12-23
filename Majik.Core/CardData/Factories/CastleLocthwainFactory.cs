@@ -119,11 +119,11 @@ public static class CastleLocthwainFactory
         // controller tracking via land.Controller picks up control-change
         // effects at resolution time.
         // ----------------------------------------------------------------
-        var drawAndPayEffect = new Effect(
+        var drawAndPayEffect = Effect.WithContext(
             $"{CardName}: draw a card, then lose life equal to cards in hand",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 // Step 1: draw 1 (per "then", this happens first).
                 Fx.DrawCards(controller, 1);
                 // Step 2: life loss equals hand size AFTER the draw

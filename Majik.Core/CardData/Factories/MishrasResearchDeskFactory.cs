@@ -189,7 +189,7 @@ public static class MishrasResearchDeskFactory
     private static async ValueTask ResolveImpulseAsync(
         Permanent card, Player owner, IEventBus? eventBus, IPlayerAgent? agent, ResolutionContext ctx)
     {
-        var controller = card.Controller ?? owner;
+        var controller = ctx.You(card);
         var decisions = ctx.DecisionsOf(controller, agent);
 
         // CR 701.20 / CR 121.2 — exile the top two cards (or whatever's there

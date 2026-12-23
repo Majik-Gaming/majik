@@ -96,9 +96,9 @@ public static class GoblinCharbelcherFactory
         // cards on the bottom of your library in any order.
         // ----------------------------------------------------------------
         ActivatedAbility? belchAbility = null;
-        var belchEffect = new Effect(
+        var belchEffect = Effect.WithContext(
             "Goblin Charbelcher: reveal-until-land + nonland-damage + random-bottom",
-            () =>
+            rc =>
             {
                 object? target = null;
                 if (belchAbility != null
@@ -108,7 +108,7 @@ public static class GoblinCharbelcherFactory
                     target = belchAbility.ChosenTargets[0][0];
                 }
 
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 ResolveBelch(controller, target);
             });
 

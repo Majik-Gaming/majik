@@ -237,7 +237,7 @@ public class PlayerLevelProtectionTests : IDisposable
 
         // Choose "instants".
         var token = new object();
-        SerrasEmissaryFactory.Grant(emissary, token, CardType.Instant, continuous, replacements, bus);
+        SerrasEmissaryFactory.Grant(emissary, _alice, token, CardType.Instant, continuous, replacements, bus);
         continuous.Compute(bear); // reconcile group grant
 
         // Player half — Alice has protection from instants.

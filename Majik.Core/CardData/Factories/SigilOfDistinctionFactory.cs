@@ -140,11 +140,11 @@ public static class SigilOfDistinctionFactory
         // bearer → no-op), matching the rest of the equipment cycle.
         // --------------------------------------------------------------
         ActivatedAbility? equipAbility = null;
-        var equipEffect = new Effect(
+        var equipEffect = Effect.WithContext(
             $"{CardName}: equip — attach to target creature you control",
-            () =>
+            rc =>
             {
-                var ctrl = abilitySource.Controller ?? abilitySource.Owner ?? owner;
+                var ctrl = rc.You(abilitySource);
 
                 Creature? bearer = null;
                 if (equipAbility != null
