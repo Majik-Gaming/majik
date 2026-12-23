@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Threading.Channels;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
@@ -28,6 +29,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(LoyaltyLineFamily.FamilyName)]
 public sealed class LoyaltyLineInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => LoyaltyLineGame.Plays(name, Variant.Plain));
+
     private const string Arlinn = "Arlinn, Voice of the Pack";
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)

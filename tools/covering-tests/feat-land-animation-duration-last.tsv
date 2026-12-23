@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/AnimateArtifactEffectFamily.cs	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	3	duration-last land animations
+Majik.Core/CardText/Families/ArtifactAnimationFamily.cs	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	3	duration-last land animations
+Majik.Core/Effects/TypeEffects.cs	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	3	all creature types on a land
+Majik.Core/Definitions/Effects/BlockingGrantEffects.cs	Majik.Core.Api.Tests	class	Families.FixedLandAnimationInAGameTests	3	AnimateSelf resolution

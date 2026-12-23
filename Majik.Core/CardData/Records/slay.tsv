@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slay	hash	6ffb5af3befd0b13	
+Slay	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Instant
+Slay	1	family:targeted-removal-spell(destroy;target green creature;no-regeneration)	Destroy target green creature. It can't be regenerated.
+Slay	2	family:draw-cards(1)	Draw a card.

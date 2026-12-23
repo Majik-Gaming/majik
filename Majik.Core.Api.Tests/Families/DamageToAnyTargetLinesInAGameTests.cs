@@ -1,4 +1,5 @@
 using System.Globalization;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
@@ -247,6 +248,9 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         (hit.SourceInstanceId, hit.TargetInstanceId, hit.Amount).Should().Be((replayedCard.InstanceId, wall.InstanceId, 2));
     }
 
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new DamageToAnyTargetLinesInAGameTests().EveryDamageToAnyTargetLine_DealsItsDamageToThePlayerCreatureOrPlaneswalkerTargeted(name),
+        _ => true, containedFaults: true);
+
     [Theory]
     [MemberData(nameof(Cards))]
     [ExpectsRefusedAnswer(typeof(Majik.Core.Decisions.ChooseTargets))]
@@ -256,10 +260,10 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         var line = Family.LinesOf(name).Should().ContainSingle($"{name} prints the line once").Subject;
         var n = int.Parse(line.Parameters, CultureInfo.InvariantCulture);
 
-        // A player: the opponent, and the caster.
+        // A card may go on to draw, so its caster has a library. A player: the opponent, and the caster.
         foreach (var self in new[] { false, true })
         {
-            using var game = new TestGame();
+            using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
             var card = Held(game, row);
             var target = self ? game.Alice : game.Bob;
             var damage = game.Record<DamageDealtEvent>();
@@ -278,7 +282,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         // A creature: damage is marked on it (CR 120.3e); lethal damage destroys it (CR 704.5g).
         foreach (var creature in new[] { "Wall of Stone", "Grizzly Bears" })
         {
-            using var game = new TestGame();
+            using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
             var card = Held(game, row);
             var target = (Permanent)game.Place(game.Bob, creature);
             var bystander = (Permanent)game.Place(game.Bob, "Hill Giant");
@@ -298,7 +302,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         }
 
         // A planeswalker: that many loyalty counters are removed (CR 120.3c).
-        using (var game = new TestGame())
+        using (var game = new TestGame(alice: new(Deck: ScenarioKit.Library)))
         {
             var card = Held(game, row);
             var walker = (Permanent)await game.EnterAsync(game.Bob, "Karn Liberated");
@@ -314,7 +318,7 @@ public sealed class DamageToAnyTargetLinesInAGameTests
         // "Any target" is a creature, player, planeswalker or battle (CR 115.4): nothing else.
         foreach (var other in new[] { "Forest", "Lotus Petal" })
         {
-            using var game = new TestGame();
+            using var game = new TestGame(alice: new(Deck: ScenarioKit.Library));
             var card = Held(game, row);
             var target = (Permanent)game.Place(game.Bob, other);
             SpellLines.WasRefused(game, card, await game.CastAsync(game.Alice, card, target), $"{other} is not a target for {name} (CR 115.4)");

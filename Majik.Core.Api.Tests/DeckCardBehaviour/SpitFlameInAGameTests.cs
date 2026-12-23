@@ -1,4 +1,5 @@
 using System.Text.Json;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.Abilities;
@@ -25,6 +26,13 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 [PlaysFamily(PaidGraveyardReturnTriggerFamily.FamilyName)]
 public sealed class SpitFlameInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        // The family's one card: its return is written for the Dragon it names.
+        Assert.Equal("Spit Flame", name);
+        await new SpitFlameInAGameTests().ItDealsFourToItsTargetAndTheOwnersDragonCanReturnIt(false);
+    });
+
     private const string Flame = "Spit Flame";
     private const string Dragon = "Shivan Dragon";
 

@@ -1,11 +1,14 @@
 extern alias Commands;
 
+using System.Globalization;
 using System.Runtime.CompilerServices;
 using System.Text;
+using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Counters;
 using Majik.Core.Definitions;
 using Majik.Core.Layers;
 using Majik.Core.Targeting;
@@ -83,13 +86,29 @@ public sealed class GeneratedDefinitionGuardTests
     }
 
     // Check each top-level step against the corresponding printed paragraph. Keep any sequence inside a
-    // paragraph intact, and compare targets separately so a rider cannot produce a new target.
-    private static bool MatchesSpellParagraphs(SpellDef[] printed, SpellDef[] built) =>
-        printed is [var first, var second]
-            ? built is [{ Effect: EffectDef.Sequence { Steps: [var firstStep, var secondStep] } } composite]
-                && composite.Targets == first.Targets && second.Targets.Count == 0
-                && first.Effect == firstStep && second.Effect == secondStep
-            : printed.SequenceEqual(built);
+    // paragraph intact, and compare targets separately so a rider cannot produce a new target. The targets of
+    // all paragraphs are one list in printed order (CR 601.2c), so a paragraph's slots follow the earlier ones'.
+    private static bool MatchesSpellParagraphs(SpellDef[] printed, SpellDef[] built)
+    {
+        if (printed.Length < 2 || built is not [{ Effect: EffectDef.Sequence composite } spell]) return printed.SequenceEqual(built);
+        if (composite.Steps.Count != printed.Length || !spell.Targets.SequenceEqual(printed.SelectMany(p => p.Targets))) return false;
+        var first = 0;
+        for (var i = 0; i < printed.Length; first += printed[i++].Targets.Count)
+            if (!IsStepOf(printed[i], composite.Steps[i], first)) return false;
+        return true;
+    }
+
+    // A paragraph read alone numbers its targets from 0. A paragraph with targets whose text shows no slot fails:
+    // its slots could not be compared.
+    private static bool IsStepOf(SpellDef paragraph, EffectDef step, int first)
+    {
+        if (first == 0 || paragraph.Targets.Count == 0) return paragraph.Effect == step;
+        var alone = paragraph.Effect.ToString()!;
+        var shifted = Slot.Replace(alone, m => m.Groups[1].Value + (int.Parse(m.Groups[2].Value, CultureInfo.InvariantCulture) + first));
+        return shifted != alone && shifted == step.ToString();
+    }
+
+    private static readonly Regex Slot = new(@"(Slot = )(\d+)", RegexOptions.CultureInvariant);
 
     [Fact]
     public async Task EveryGeneratedClass_HasItsFile_AndEveryFileItsClass()
@@ -209,6 +228,27 @@ public sealed class GeneratedDefinitionGuardTests
             problems.Should().Contain(item => item.StartsWith("check 5", StringComparison.Ordinal)
                 && item.Contains("spell", StringComparison.Ordinal));
         }
+    }
+
+    [Fact]
+    public void EachPrintedParagraphWithTargets_KeepsItsOwnSlot()
+    {
+        var row = EmbeddedCardRepository.Shared.GetByName("Common Bond")!;
+        var file = DefinitionSource.WriteBytes(DefinitionGenerator.Generate(row).Card!);
+        static EffectDef Counter(int slot, int count = 1) =>
+            new EffectDef.PutCounters(new Affected.Target(slot), CounterType.PlusOnePlusOne, count);
+        IReadOnlyList<string> With(int targets, params EffectDef[] steps) => [.. Problems(row, CardDefinition.Instant(row.Name, row.ManaCost!)
+            .Spell(declared => { for (var i = 0; i < targets; i++) declared.Target(TargetSpec.CreaturePermanent); },
+                new EffectDef.Sequence(Seq.Of(steps))).Build(), file, _ => true)
+            .Where(problem => problem.StartsWith("check 5", StringComparison.Ordinal))];
+
+        With(2, Counter(0), Counter(1)).Should().BeEmpty();
+        With(2, Counter(0), Counter(0)).Should().ContainSingle("both paragraphs would use the first target");
+        With(2, Counter(1), Counter(0)).Should().ContainSingle("the targets are in printed order");
+        With(1, Counter(0), Counter(1)).Should().ContainSingle("a target is missing");
+        With(3, Counter(0), Counter(1)).Should().ContainSingle("no line prints a third target");
+        With(2, Counter(0), Counter(1, 2)).Should().ContainSingle("the second line prints one counter");
+        With(2, Counter(0), Counter(1), Counter(1)).Should().ContainSingle("no line prints a third instruction");
     }
 
     [Fact]

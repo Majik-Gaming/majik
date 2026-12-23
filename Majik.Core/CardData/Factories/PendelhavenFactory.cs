@@ -48,7 +48,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="TargetRequest"/> records the description, but candidate
 ///   filtering by current power/toughness is enforced at target-selection
 ///   time by the agent layer (same posture
-///   <see cref="BlinkmothNexusFactory"/> documents for "Blinkmoth creature"
+///   <c>BlinkmothNexusFactory</c> documents for "Blinkmoth creature"
 ///   and <see cref="ShadowspearFactory"/> for "target creature"). The pump
 ///   still defends in depth at resolution by gating on
 ///   <see cref="Majik.Core.Zones.ZoneType.Battlefield"/> + a live effects
@@ -73,7 +73,7 @@ public static class PendelhavenFactory
     /// pump ability are both attached so the card surface is complete; the
     /// pump resolution closure no-ops when no target creature carrying a
     /// <see cref="ContinuousEffectsService"/> is chosen (legal — same
-    /// deferred-wiring contract as <see cref="BlinkmothNexusFactory.Create(Player)"/>).
+    /// deferred-wiring contract as <c>BlinkmothNexusFactory.Create(Player)</c>).
     /// This is the overload <see cref="NamedCardFactory"/> dispatches to.
     /// </summary>
     public static Land Create(Player owner)

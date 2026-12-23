@@ -1,0 +1,5 @@
+card	line	proved by	text
+Zap	hash	f36a153dd28300b8	
+Zap	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Zap	1	family:damage-to-any-target(1)	Zap deals 1 damage to any target.
+Zap	2	family:draw-cards(1)	Draw a card.

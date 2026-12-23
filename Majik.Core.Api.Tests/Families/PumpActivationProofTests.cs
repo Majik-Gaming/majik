@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -21,6 +22,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(PumpActivationFamily.FamilyName)]
 public sealed partial class PumpActivationProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
+
     private const string FamilyId = "line." + PumpActivationFamily.FamilyName;
     private const string Self = PumpActivationFamily.Self;
     private const string Target = PumpActivationFamily.Target;

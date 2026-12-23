@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
@@ -416,6 +417,8 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 [PlaysFamily(TriggeredLineFamily.FamilyName)]
 public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), containedFaults: true);
+
     private const string F = "line." + TriggeredLineFamily.FamilyName;
     private const string Enters = TriggeredLineFamily.Enters;
     private const string Dies = TriggeredLineFamily.Dies;
@@ -650,6 +653,11 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryGoldCounter)
             {
                 await DragonsHoardInAGameTests.PlayEntries(game, table.You, table.Foe, table.Put(name));
+                continue;
+            }
+            if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.EntryToughnessLife)
+            {
+                await VerdantSunsAvatarInAGameTests.PlayEntries(game, table.You, table.Foe, () => Entry(game, table, name));
                 continue;
             }
             if (Proof().PartitionOf(line.Reading) == TriggeredLineFamily.DamageReceivedDraw)

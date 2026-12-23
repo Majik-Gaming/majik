@@ -151,13 +151,14 @@ public sealed class DrawCardsWriterTests
     }
 
     [Fact]
-    public void ADrawOfAnAnnouncedXOrAnotherQuantity_HasNoWriter()
+    public void ADrawOfAnAnnouncedX_IsTheInstructionFamilysToWrite_NotThisOnes()
     {
         var x = new SpellDef(Seq<TargetSpec>.Empty, new EffectDef.Draw(new QuantityDef.X()));
 
+        ((IAbilitySourceWriter)Family).TryWriteSpell(x, "Zz Fixture").Should().BeNull();
         var write = () => DefinitionSource.Write(WithSpell(x));
 
-        write.Should().Throw<NotSupportedException>();
+        write.Should().NotThrow();
     }
 
     [Fact]
@@ -189,9 +190,9 @@ public sealed class DrawCardsWriterTests
             .Should().ContainSingle().Which.Should().Be("line 2 is not read whole by any family");
 
     [Fact]
-    public void TwoDrawLines_AreBothRead_TheSecondSpellOfAFaceIsTheGeneratorsRule() =>
-        Refused(Spell("Draw a card.\nDraw two cards."))
-            .Should().ContainSingle().Which.Should().Be("line 2: a second spell ability, after line 1's, is not composed in printed order yet");
+    public void TwoDrawLines_AreBothRead_AndComposedInPrintedOrder() =>
+        Written(Spell("Draw a card.\nDraw two cards.")).Definition.Faces[0].Spell!.Effect
+            .Should().BeOfType<EffectDef.Instructions>().Which.Steps.Should().Equal(Draw(1).Effect, Draw(2).Effect);
 
     // The paragraph beside a line whose family has no definition form: the draw is read, the other line names the refusal.
     [Fact]

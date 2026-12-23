@@ -80,10 +80,9 @@ namespace Majik.Core.CardData;
 /// <para><b>Exotic animate bodies (now bound).</b> Non-standard body shapes
 /// that previously deferred now bind:
 /// <list type="bullet">
-///   <item><b>"all creature types"</b> (Mutavault, Faceless Haven, Soulstone
-///     Sanctuary) — the body names no fixed subtype; every creature subtype the
-///     engine models is granted (CR 205.3m), reusing
-///     <see cref="Majik.Core.CardData.Factories.MutavaultAnimateEffect.EveryCreatureType"/>.</item>
+///   <item><b>"all creature types"</b> (Soulstone
+///     Sanctuary; LandAnimationFamily reads the other printed forms) — every
+///     creature type is granted (CR 205.3m).</item>
 ///   <item><b>X/X</b> (Lair of the Hydra) — base P/T equals the X paid; read at
 ///     resolution from <see cref="ResolutionContext.ChosenX"/> (the GAP-2
 ///     per-activation X ledger), clamped to a minimum 1/1 ("X can't be 0",
@@ -383,12 +382,11 @@ public static class ManlandBinder
         // Nexus, Mishra's Factory, Frostwalk Bastion — extra Artifact type).
         //
         // Two exotic shapes now bind here:
-        //   - "all creature types" (Mutavault / Faceless Haven / Soulstone
-        //     Sanctuary) — the body has NO fixed subtype; the rest carries
-        //     "with [vigilance and] all creature types". We grant every creature
-        //     subtype the engine models (CR 205.3m), reusing Mutavault's
-        //     enumerated set (MutavaultAnimateEffect.EveryCreatureType) as the
-        //     single source of truth.
+        //   - "all creature types" (Soulstone Sanctuary; the fixed forms of
+        //     other lands are read by LandAnimationFamily) — the body has NO
+        //     fixed subtype; the rest carries "with [vigilance and] all creature
+        //     types". Every creature type is granted (CR 205.3m), from
+        //     CreatureTypes.AllSubtypes.
         //   - X/X (Lair of the Hydra) — handled above; the body still names a
         //     fixed subtype ("green Hydra").
         var (subtypes, isArtifact, bodyColors) = ParseBody(m.Groups["body"].Value);
@@ -580,6 +578,7 @@ public static class ManlandBinder
     private static bool BindFixedAnimation(Permanent land, CardEntity entity, Player controller, string text)
     {
         if (!text.Contains(": " + AnimateArtifactEffectFamily.LandSubject, StringComparison.Ordinal)
+                && !text.Contains(": " + AnimateArtifactEffectFamily.LandSubjectLast, StringComparison.Ordinal)
             || !LineText.HasOneFace(entity)) return false;
 
         var bound = false;

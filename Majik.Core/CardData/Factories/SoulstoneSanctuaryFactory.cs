@@ -17,8 +17,8 @@ namespace Majik.Core.CardData.Factories;
 ///    {4}: This land becomes a 3/3 creature with vigilance and all creature
 ///    types. It's still a land."
 ///
-/// The "all creature types" sibling of <see cref="MutavaultFactory"/> /
-/// <see cref="FacelessHavenFactory"/> — but its animate has <b>no "until end
+/// The "all creature types" sibling of <c>MutavaultFactory</c> /
+/// <c>FacelessHavenFactory</c> — but its animate has <b>no "until end
 /// of turn" clause</b>, so the animation is <b>permanent</b> (CR 613.1c — it
 /// is a continuous effect with no duration; it lasts as long as the land is on
 /// the battlefield, not just until cleanup). The continuous effects are
@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 ///   PERMANENT (non-EOT) continuous effects:
 ///     - Layer 4 (<see cref="TypeEffects.Animation"/>) — adds
 ///       <see cref="CardType.Creature"/>, every creature subtype the engine
-///       models (<see cref="MutavaultAnimateEffect.EveryCreatureType"/>,
+///       models (<c>MutavaultAnimateEffect.EveryCreatureType</c>,
 ///       CR 205.3m "all creature types"), and a Vigilance keyword marker
 ///       (CR 702.20). The printed Land type stays ("It's still a land",
 ///       CR 613.1c).
@@ -97,7 +97,7 @@ public static class SoulstoneSanctuaryFactory
                 // permanent (no EOT expiry). Printed Land stays.
                 effectsInPlay.Register(TypeEffects.Animation(
                     abilitySource,
-                    subtypes: MutavaultAnimateEffect.EveryCreatureType,
+                    subtypes: CreatureTypes.AllSubtypes,
                     keywords: new[] { "Vigilance" },
                     untilEndOfTurn: false));
 

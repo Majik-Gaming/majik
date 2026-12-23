@@ -26,11 +26,11 @@ namespace Majik.Core.CardData.Factories;
 ///   (<c>kessig-wolf-run.json</c>) via
 ///   <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 ///   <see cref="CardDefinitionFactory.Build"/> — same posture as
-///   <see cref="GhituEncampmentFactory"/> / <see cref="LairOfTheHydraFactory"/>.</item>
+///   <c>GhituEncampmentFactory</c> / <see cref="LairOfTheHydraFactory"/>.</item>
 /// <item>A targeted, X-cost <b>combat-pump</b> activated ability layered on
 ///   here (the JSON <c>AbilityDefinition</c> schema expresses neither targets
 ///   nor X yet). This reuses the exact target-creature activated-ability shape
-///   from <see cref="BlinkmothNexusFactory"/> (single 1..1 target request +
+///   from <c>BlinkmothNexusFactory</c> (single 1..1 target request +
 ///   resolution that reads <see cref="ActivatedAbility.ChosenTargets"/>) and
 ///   the +X/+0 pump + Trample grant primitives from
 ///   <see cref="BerserkFactory"/>.</item>
@@ -57,7 +57,7 @@ namespace Majik.Core.CardData.Factories;
 /// - CR 608.2b — no chosen target, a non-Creature target, an off-battlefield
 ///   target, or a target with no <see cref="Creature.ActiveEffects"/> service →
 ///   documented no-op (no throw). Same defence-in-depth posture as
-///   <see cref="BlinkmothNexusFactory"/>.
+///   <c>BlinkmothNexusFactory</c>.
 ///
 /// </summary>
 [CardName("Kessig Wolf Run")]
