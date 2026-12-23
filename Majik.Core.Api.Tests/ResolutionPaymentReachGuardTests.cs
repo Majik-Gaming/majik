@@ -108,10 +108,15 @@ public sealed class ResolutionPaymentReachGuardTests
         };
 
         // Attack taxes (CombatFlow asks, the same yes/no and mana prompt).
-        foreach (var c in new[] { "Ghostly Prison", "Propaganda", "Sphere of Safety" })
+        foreach (var c in new[]
+                 {
+                     "Archon of Absolution", "Baird, Steward of Argive", "Collective Restraint", "Ghostly Prison",
+                     "Propaganda", "Sphere of Safety", "Windborn Muse",
+                 })
             s[c] = async () =>
             {
-                var (t, _) = await Play(new Seat(Battlefield: ["Grizzly Bears", .. AliceLands]), new Seat(Battlefield: [c]),
+                var (t, _) = await Play(new Seat(Battlefield: ["Grizzly Bears", .. AliceLands]),
+                    new Seat(Battlefield: [c, "Plains"]), // a basic land type, for a domain tax
                     _ => null, setup: t => t.Attack.Add(t.In(t.Alice, ZoneType.Battlefield, "Grizzly Bears").InstanceId));
                 return (t, p => p.YesNoView!.Question.Contains("Grizzly Bears"));
             };

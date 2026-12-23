@@ -159,7 +159,7 @@ public static class CombatDeclarationRules
         for (var i = 0; i < allowed.Count; i++)
         {
             var d = allowed[i];
-            if (restrictions is not null && restrictions.CostToAttack(creature, d) > 0) continue;
+            if (restrictions is not null && restrictions.AsksToPay(creature, d)) continue;
             var obeyed = RequirementsObeyed(creature, d, restrictions, effects);
             if (best is null || obeyed > most) (best, most) = (d, obeyed);
         }
@@ -263,7 +263,7 @@ public static class CombatDeclarationRules
             var obeys = RequirementsObeyed(d.Attacker, d.DefendingPlayerOrPlaneswalker, restrictions, effects);
             // The maximum counts free attacks only. What a creature obeys beyond its own best free attack, by paying,
             // does not excuse another creature that could obey its requirement for free.
-            if (obeys > 0 && restrictions?.CostToAttack(d.Attacker, d.DefendingPlayerOrPlaneswalker) > 0)
+            if (obeys > 0 && restrictions?.AsksToPay(d.Attacker, d.DefendingPlayerOrPlaneswalker) == true)
                 obeys = Math.Min(obeys, BestFreeDefender(d.Attacker, defenders, effects, restrictions).Obeyed);
             obeyed += obeys;
         }
