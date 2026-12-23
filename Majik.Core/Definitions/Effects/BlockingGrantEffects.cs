@@ -83,6 +83,10 @@ public abstract partial record EffectDef
         Seq<string> Keywords, Seq<CardType> AddedTypes, bool ReplaceCreatureSubtypes, CardType? RetainedType = null,
         bool DurationLast = false, bool AllCreatureTypes = false) : EffectDef
     {
+        /// <summary>"With all creature types" (CR 205.3m). The list is read from the whole card pool once a
+        /// process: when the card is defined, not in the middle of the first resolution.</summary>
+        public bool AllCreatureTypes { get; init; } = AllCreatureTypes && CreatureTypes.AllSubtypes.Count > 0;
+
         internal override ValueTask Resolve(EffectContext context)
         {
             if (context.CurrentSource is not { Zone: Zones.ZoneType.Battlefield } source
