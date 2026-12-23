@@ -1,6 +1,0 @@
-card	line	proved by	text
-Improvised Armor	hash	4a5b9a866a90f202	
-Improvised Armor	0	-	{3}{W} Enchantment — Aura
-Improvised Armor	1	-	Enchant creature
-Improvised Armor	2	family:static-bonus(enchanted +2/+5)	Enchanted creature gets +2/+5.
-Improvised Armor	3	family:cycling({3})	Cycling {3}

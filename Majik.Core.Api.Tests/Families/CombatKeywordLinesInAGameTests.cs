@@ -347,7 +347,11 @@ public sealed class CombatKeywordLinesInAGameTests
             fought.Attacked(card).Should().BeTrue($"{name} attacks");
             tapped.Should().NotContain(t => ReferenceEquals(t.Permanent, card), $"{name} has vigilance: attacking does not tap it (CR 702.20b)");
             card.IsTapped.Should().BeFalse();
-            tapped.Should().Contain(t => ReferenceEquals(t.Permanent, bears), "Grizzly Bears attacked beside it and was tapped (CR 508.1f)");
+            // CR 611.3a. A card may also give its vigilance to the creature beside it.
+            var shares = EmbeddedCardRepository.Shared.GetByName(name)?.OracleText?
+                .Contains("Other creatures you control have vigilance", StringComparison.Ordinal) == true;
+            tapped.Any(t => ReferenceEquals(t.Permanent, bears)).Should().Be(!shares,
+                "Grizzly Bears attacked beside it and was tapped unless the card gives it vigilance (CR 508.1f, 702.20b)");
             fought.Refused.Should().BeEmpty();
         });
     }

@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using System.Globalization;
 using System.Text.RegularExpressions;
 using Majik.Core.CardData;
 using Majik.Core.Layers;
@@ -44,9 +45,13 @@ public sealed partial class StaticBonusFamily
             if (KeywordsOf(keywordText) is not { } read) return null;
             keywords = read;
         }
-        (int, int)? change = m.Groups["power"].Success
-            ? (Number(m.Groups["power"].Value), Number(m.Groups["toughness"].Value))
-            : null;
+        (int, int)? change = null;
+        if (m.Groups["power"].Success)
+        {
+            if (BonusNumber(m.Groups["power"].Value) is not { } power
+                || BonusNumber(m.Groups["toughness"].Value) is not { } toughness) return null;
+            change = (power, toughness);
+        }
         var reading = new LineReading(Name, Cite($"{Of} {phrase.Replace(' ', '_')}", change, keywords));
         return PrintLine(reading) == line ? reading : null;
     }
@@ -57,9 +62,13 @@ public sealed partial class StaticBonusFamily
         var phrase = m.Groups["group"].Value.Replace('_', ' ');
         if (AffectedGroupFamily.ReadDeclarationGroup(phrase) is not { } group
             || AffectedGroupFamily.PrintDeclarationGroup(group.Filter) != phrase) return null;
-        (int Power, int Toughness)? change = m.Groups["power"].Success
-            ? (Number(m.Groups["power"].Value), Number(m.Groups["toughness"].Value))
-            : null;
+        (int Power, int Toughness)? change = null;
+        if (m.Groups["power"].Success)
+        {
+            if (BonusNumber(m.Groups["power"].Value) is not { } power
+                || BonusNumber(m.Groups["toughness"].Value) is not { } toughness) return null;
+            change = (power, toughness);
+        }
         ImmutableArray<string> keywords = [];
         if (m.Groups["keywords"].Success)
         {
@@ -67,11 +76,16 @@ public sealed partial class StaticBonusFamily
             if (items.Any(item => !IsReadKeyword(item)) || items.Distinct(StringComparer.Ordinal).Count() != items.Length) return null;
             keywords = [.. items];
         }
-        if (change is null && keywords.IsEmpty || !GroupTerms.Reads(group.Filter, keywords.Length > 0)) return null;
+        // A group the definition writer cannot spell is not read: its card could not be written.
+        if (change is null && keywords.IsEmpty || !GroupTerms.Reads(group.Filter, keywords.Length > 0)
+            || TargetSpecSource.WriteFilter(group.Filter) is null) return null;
         // One citation for a shape: what an older reading holds is that reading's.
         if (OlderShape(group, change, keywords)) return null;
         return new Parts(Of, change, keywords, ExcludesSource: GroupTerms.Has(group.Filter, ObjectFilter.Other), Group: group);
     }
+
+    private static int? BonusNumber(string printed) =>
+        int.TryParse(printed, NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out var n) ? n : null;
 
     private static bool OlderShape(ZoneSelector group, (int Power, int Toughness)? change, ImmutableArray<string> keywords)
     {

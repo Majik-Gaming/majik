@@ -1,6 +1,0 @@
-card	line	proved by	text
-Sicken	hash	7318d7b70fd44e19	
-Sicken	0	-	{B} Enchantment — Aura
-Sicken	1	-	Enchant creature
-Sicken	2	family:static-bonus(enchanted -1/-1)	Enchanted creature gets -1/-1.
-Sicken	3	family:cycling({2})	Cycling {2}
