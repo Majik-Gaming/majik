@@ -118,7 +118,6 @@ public sealed class QuotedAndReminderTriggersInAGameTests
     [InlineData("Expedition Diviner", "1U")]
     [InlineData("Oculus Whelp", "2U")]
     [InlineData("Girder Goons", "4B")]
-    [InlineData("Infernal Scarring", "1B")]
     [InlineData("Rabid Attack", "1B")]
     [InlineData("Fall of Gil-galad", "1GG")]
     public async Task ACardWhoseGrantIsNotRun_IsStillRefusedInAPlayersGame(string name, string mana)

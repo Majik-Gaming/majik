@@ -1,0 +1,5 @@
+card	line	proved by	text
+Take Flight	hash	3d5cb6622a13d27e	
+Take Flight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment — Aura
+Take Flight	1	family:enchant-creature(creature)	Enchant creature
+Take Flight	2	family:static-grant(Enchanted creature;+1/+0;flying;Whenever this creature attacks%2C draw a card.)	Enchanted creature gets +1/+0 and has flying and "Whenever this creature attacks, draw a card."

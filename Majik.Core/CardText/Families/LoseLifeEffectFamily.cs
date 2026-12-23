@@ -1,0 +1,62 @@
+using Majik.Core.Definitions;
+using Majik.Core.Targeting;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>"You lose 2 life", "each opponent loses 1 life", "target player loses 3 life" and "target opponent loses 3 life"
+/// as one instruction of a line of several (CR 119.3, 608.2c; <see cref="OrderedSteps"/>). The frames of a single
+/// instruction have no games for it yet, so it is read only as a step.</summary>
+public sealed class LoseLifeEffectFamily : INodeFamily<EffectDef.LoseLife>
+{
+    private const string You = "you lose ";
+    private const string EachOpponent = "each opponent loses ";
+    private const string Suffix = " life";
+    private const string Loses = " loses ";
+
+    public string Id => "effect.lose-life";
+
+    public NodeKind Kind => NodeKind.Effect;
+
+    public Type NodeType => typeof(EffectDef.LoseLife);
+
+    public FamilyInfo Info { get; } = new()
+    {
+        Rules = ["CR 119.3", "CR 119.8", "CR 608.2b", "CR 608.2c", "CR 614.1", "CR 800.4a"],
+        Item = OrderedSteps.Item,
+        Form = ProofForm.PerCardGames,
+    };
+
+    public EffectDef.LoseLife? Read(Phrase phrase, IGrammar grammar)
+    {
+        var text = phrase.Text;
+        if (!phrase.AsStep || !text.EndsWith(Suffix, StringComparison.Ordinal)) return null;
+        var body = text[..^Suffix.Length];
+        if (body.StartsWith(You, StringComparison.Ordinal))
+            return Amount(phrase, grammar, body[You.Length..]) is { } yours ? new(LifeLosers.You, yours) : null;
+        if (body.StartsWith(EachOpponent, StringComparison.Ordinal))
+            return Amount(phrase, grammar, body[EachOpponent.Length..]) is { } theirs ? new(LifeLosers.EachOpponent, theirs) : null;
+        var at = body.IndexOf(Loses, StringComparison.Ordinal);
+        if (at < 0 || !body.StartsWith("target ", StringComparison.Ordinal)) return null;
+        if (grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = body[..at] }) is not { } target
+            || !IsPlayer(target) || Amount(phrase, grammar, body[(at + Loses.Length)..]) is not { } lost) return null;
+        return new(LifeLosers.Target, lost, grammar.DeclareTarget(target));
+    }
+
+    private static bool IsPlayer(TargetSpec target) => target == TargetSpec.Player() || target == TargetSpec.Opponent();
+
+    private static QuantityDef? Amount(Phrase phrase, IGrammar grammar, string words) =>
+        grammar.Read<QuantityDef>(NodeKind.Quantity, phrase with { Text = words });
+
+    public string Render(EffectDef.LoseLife node, IRenderer renderer)
+    {
+        var amount = renderer.Render(NodeKind.Quantity, node.Amount) + Suffix;
+        return node.Who switch
+        {
+            LifeLosers.You => You + amount,
+            LifeLosers.EachOpponent => EachOpponent + amount,
+            _ => IsPlayer(renderer.Target(node.Slot))
+                ? $"{(renderer.Target(node.Slot) == TargetSpec.Opponent() ? "target opponent" : "target player")}{Loses}{amount}"
+                : throw new InvalidOperationException($"{Id} does not write {node}."),
+        };
+    }
+}
