@@ -52,13 +52,11 @@ public sealed class ConspiracyTheoristInAGameTests
         bears.Zone.Should().Be(ZoneType.Battlefield);
     }
 
-    [Theory]
-    [InlineData("Plains")]
-    [InlineData("Fiery Temper")]
-    public async Task OnlyTheNonlandStillInTheGraveyardIsEligible(string otherName)
+    [Fact]
+    public async Task OnlyTheNonlandStillInTheGraveyardIsEligible()
     {
         using var game = NewGame();
-        var other = Hand(game, game.Alice, otherName);
+        var other = Hand(game, game.Alice, "Plains");
         var memnite = Hand(game, game.Alice, "Memnite");
         var fired = game.Record<TriggeredAbilityTriggeredEvent>();
         game.Script(game.Alice).QueueYesNo(true);
@@ -68,16 +66,8 @@ public sealed class ConspiracyTheoristInAGameTests
 
         fired.Should().ContainSingle(e => IsTheorist(e.Ability));
         memnite.RuntimeExileCastAllowedCaster.Should().BeSameAs(game.Alice);
-        if (otherName == "Fiery Temper")
-        {
-            other.Zone.Should().Be(ZoneType.Exile);
-            other.RuntimeExileCastIsMadness.Should().BeTrue();
-        }
-        else
-        {
-            other.Zone.Should().Be(ZoneType.Graveyard);
-            other.RuntimeExileCastAllowedCaster.Should().BeNull();
-        }
+        other.Zone.Should().Be(ZoneType.Graveyard);
+        other.RuntimeExileCastAllowedCaster.Should().BeNull();
     }
 
     [Theory]
@@ -284,6 +274,64 @@ public sealed class ConspiracyTheoristInAGameTests
 
         bears.Zone.Should().Be(withPendingTrigger ? ZoneType.Graveyard : ZoneType.Hand);
         bears.RuntimeExileCastAllowedCaster.Should().BeNull();
+    }
+
+    /// <summary>CR 400.7k, 702.35a — the madness ability and the Theorist's trigger are ordered by their
+    /// controller. With the madness ability resolving first and the cast declined, the Theorist finds Fiery
+    /// Temper in the graveyard with Memnite; resolving first itself, it finds only Memnite.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    [DeckValidation.Validates(Theorist, 2)]
+    public async Task ADeclinedMadnessCard_CanBeChosenOnlyAfterItsAbilityResolves(bool madnessFirst)
+    {
+        using var game = NewGame();
+        var temper = Hand(game, game.Alice, "Fiery Temper");
+        var memnite = Hand(game, game.Alice, "Memnite");
+        IReadOnlyList<ICard>? offered = null;
+        var agent = game.Script(game.Alice);
+        // CR 603.3b — the last listed goes on top and resolves first.
+        agent.QueueTriggerOrder(waiting => waiting.OrderBy(t => IsTheorist(t) == madnessFirst ? 0 : 1).ToList());
+        agent.QueueYesNo(true);
+        if (madnessFirst)
+        {
+            agent.QueueFromPile(options =>
+            {
+                offered = options;
+                return temper;
+            });
+        }
+        // {R} is left after the loot, so the madness cast can be made, and is declined.
+        game.AddMana(game.Alice, "R");
+        agent.QueueMode(2);
+        agent.QueueMode(1);
+
+        game.SetTurn(game.Alice);
+        var charm = Hand(game, game.Alice, "Izzet Charm");
+        game.AddMana(game.Alice, "UR");
+        agent.QueueFromHand(temper);
+        agent.QueueFromHand(memnite);
+        agent.QueueTargets([]);
+        (await game.CastAsync(game.Alice, charm)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        if (!madnessFirst)
+        {
+            memnite.Zone.Should().Be(ZoneType.Exile);
+            memnite.RuntimeExileCastAllowedCaster.Should().BeSameAs(game.Alice);
+            temper.Zone.Should().Be(ZoneType.Graveyard);
+            return;
+        }
+
+        offered.Should().BeEquivalentTo(new[] { temper, memnite });
+        temper.Zone.Should().Be(ZoneType.Exile);
+        game.AddMana(game.Alice, "2R");
+        agent.QueueTargets([game.Bob]);
+        (await game.ActAsync(game.Alice, CastFromExile(temper))).Should().BeTrue();
+        await game.ResolveAsync();
+
+        game.Bob.LifeTotal.Should().Be(17);
+        temper.WasCastForMadnessCost.Should().BeFalse("it was cast for its mana cost");
     }
 
     private static TestGame NewGame(bool threeSeats = false)

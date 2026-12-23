@@ -31,20 +31,6 @@ public class MadnessPaidResolutionFlagTests
     // ── Card-level stamp seam ───────────────────────────────────────────────
 
     [Fact]
-    public void MadnessGrant_RecordsMadnessOnTheRuntimeExileCastGrant()
-    {
-        var card = new Creature("Grave Scrabbler", "{3}{B}", 2, 2) { Owner = _alice, Controller = _alice };
-        card.GrantMadnessCast(_alice, ManaCost.Parse("{1}{B}"));
-
-        card.RuntimeExileCastIsMadness.Should().BeTrue();
-
-        // An impulse-style (non-madness) exile-cast grant must NOT flag madness.
-        var impulse = new Creature("Ragavan Prey", "{2}{R}", 2, 2) { Owner = _bob, Controller = _bob };
-        impulse.GrantRuntimeExileCast(_bob, PermittedCastPrice.ItsManaCost);
-        impulse.RuntimeExileCastIsMadness.Should().BeFalse();
-    }
-
-    [Fact]
     public void MarkCastForMadness_RecordsWhetherTheCostWasPaid()
     {
         var card = new Creature("Grave Scrabbler", "{3}{B}", 2, 2) { Owner = _alice, Controller = _alice };
@@ -55,17 +41,6 @@ public class MadnessPaidResolutionFlagTests
 
         card.ClearCastForMadness();
         card.WasCastForMadnessCost.Should().BeFalse();
-    }
-
-    [Fact]
-    public void ClearRuntimeExileCast_ClearsMadnessGrantFlag()
-    {
-        var card = new Creature("Grave Scrabbler", "{3}{B}", 2, 2) { Owner = _alice, Controller = _alice };
-        card.GrantMadnessCast(_alice, ManaCost.Parse("{1}{B}"));
-        card.RuntimeExileCastIsMadness.Should().BeTrue();
-
-        card.ClearRuntimeExileCast();
-        card.RuntimeExileCastIsMadness.Should().BeFalse();
     }
 
     // ── Grave Scrabbler — ETB gated on madness-paid ─────────────────────────

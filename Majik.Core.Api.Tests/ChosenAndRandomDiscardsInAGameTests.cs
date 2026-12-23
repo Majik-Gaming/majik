@@ -129,26 +129,24 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
 
         Window(game, game.Alice, first);
         Window(game, game.Alice, second);
-        var discarded = moves.Where(e => e.Card == first || e.Card == second).ToList();
+        var discarded = moves.Where(e => (e.Card == first || e.Card == second) && e.FromZone == ZoneType.Hand).ToList();
         discarded.Should().HaveCount(2);
         discarded[0].Simultaneous.Should().NotBeNull().And.BeSameAs(discarded[1].Simultaneous);
         held.Should().Equal([false, false], "both had left the hand when the first was announced");
         Quote(game, game.Alice, Hand(game, game.Alice, Hollow)).Should().Be("{1}");
     }
 
-    /// <summary>A copy of the game holds both madness windows and the discard history, and plays its own.</summary>
+    /// <summary>A copy of the game holds a waiting madness ability and the discard history, and plays its
+    /// own.</summary>
     [Fact]
-    public async Task ACopiedGameKeepsTheWindows_AndCastingInItLeavesTheLiveCardAlone()
+    public async Task ACopiedGameKeepsTheMadnessAbility_AndCastingInItLeavesTheLiveCardAlone()
     {
         using var game = new TestGame();
         Stock(game);
-        var charm = Hand(game, game.Alice, "Izzet Charm");
-        var first = Hand(game, game.Alice, Temper);
-        var second = Hand(game, game.Alice, Temper);
+        game.SetTurn(game.Alice);
+        var temper = Hand(game, game.Alice, Temper);
         var hollow = Hand(game, game.Alice, Hollow);
-        game.Script(game.Alice).QueueFromHand(first);
-        game.Script(game.Alice).QueueFromHand(second);
-        await CastLoot(game, charm);
+        Fx.DiscardCard(game.Alice, temper, wasCost: false);
 
         var agents = new Dictionary<Player, ScriptedAgent>();
         var fork = SandboxGame.From(game.Players, new GameRandom(1),
@@ -159,24 +157,22 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
             var alice = fork.State.PlayerFor(game.Alice);
             var bob = fork.State.PlayerFor(game.Bob);
             fork.Driver.SetPosition(alice, 1, StepStateType.PreCombatMain);
-            var copy = (Card)fork.State.CardMap[first.InstanceId];
-            var other = (Card)fork.State.CardMap[second.InstanceId];
+            var copy = (Card)fork.State.CardMap[temper.InstanceId];
             copy.Zone.Should().Be(ZoneType.Exile);
-            other.RuntimeExileCastIsMadness.Should().BeTrue();
             CostReduction.TotalCost(fork.State.CardMap[hollow.InstanceId], alice, fork.State.Players)
-                .ToBraceString().Should().Be("{1}");
+                .ToBraceString().Should().Be("{3}");
 
             StartingMana.AddManaToPool(alice, ManaCost.Parse("R"));
             agents[alice].QueueTargets([bob]);
-            (await fork.Driver.ActAsync(alice, new PriorityAction.CastSpell(copy, [],
-                AlternativeCost: new ExileCastAlternativeCost("Madness", copy.RuntimeExileCastCost!)))).Should().BeTrue();
+            agents[alice].QueueMode(0);
             await fork.Driver.PriorityRoundAsync();
 
             copy.Zone.Should().Be(ZoneType.Graveyard);
             bob.LifeTotal.Should().Be(17);
         }
 
-        Window(game, game.Alice, first);
+        temper.Zone.Should().Be(ZoneType.Exile);
+        game.Services.Triggers.PendingCount.Should().Be(1);
         game.Bob.LifeTotal.Should().Be(20);
     }
 
@@ -496,6 +492,7 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
         (await game.ActivateAsync(game.Alice, blood.Abilities.OfType<IActivatedAbility>().Single())).Should().BeTrue();
 
         discards.Should().ContainSingle().Which.WasCost.Should().BeTrue();
+        await game.ResolveAsync();
         Window(game, game.Alice, temper);
         Quote(game, game.Alice, Hand(game, game.Alice, Hollow)).Should().Be("{3}");
     }
@@ -592,7 +589,7 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(31));
         using var replay = await GameFacade.FromSnapshot(snapshot, Position).WaitAsync(HangGuard.Bound);
 
-        replay.Alice.Zones.Exile.GetCards().Select(c => c.Name).Should().Equal(Temper);
+        replay.Alice.Zones.Graveyard.GetCards().Select(c => c.Name).Should().Contain(Temper);
         Fingerprint(replay).Should().Be(Fingerprint(original));
 
         static string Fingerprint(GameFacade game) =>
@@ -613,13 +610,13 @@ public sealed class ChosenAndRandomDiscardsInAGameTests
     private static object SpellOf(TestGame game, ICard card) =>
         game.Services.Stack.GetAll().OfType<Majik.Core.Spells.Spell>().Single(s => ReferenceEquals(s.Card, card));
 
-    /// <summary>The card is in exile and its owner is offered the madness cast (CR 702.35a-c).</summary>
+    /// <summary>The card was discarded into exile and its madness ability resolved without a cast, so it
+    /// is in its owner's graveyard (CR 702.35a).</summary>
     private static void Window(TestGame game, Player owner, Card card)
     {
-        card.Zone.Should().Be(ZoneType.Exile, "CR 702.35a: a madness card is discarded into exile");
-        card.RuntimeExileCastAllowedCaster.Should().BeSameAs(owner);
-        card.RuntimeExileCastIsMadness.Should().BeTrue();
-        CastOptions.Candidates(owner, game.Context(owner)).Should().Contain(o => o.Card.InstanceId == card.InstanceId);
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        card.ReachedByMadnessFrom.Should().NotBeNull("CR 702.35a: it was exiled, then put there by its madness ability");
+        owner.Zones.Graveyard.GetCards().Should().Contain(card);
     }
 
     private static string Quote(TestGame game, Player player, ICard card)

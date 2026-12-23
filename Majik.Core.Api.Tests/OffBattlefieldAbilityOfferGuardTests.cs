@@ -111,6 +111,8 @@ public sealed class OffBattlefieldAbilityOfferGuardTests(ITestOutputHelper outpu
         var outsideMain = new HashSet<(Guid, Guid)>();
         var read = new List<StepStateType>();
         var script = game.Script(alice);
+        // Her cleanup discards madness cards: each cast it offers is declined (CR 702.35a).
+        script.OtherMode = 1;
         script.QueueAttackers(new CombatPlan([new AttackerDeclaration(attacker, bob)]));
         Func<GameContext, PriorityAction> Read(StepStateType step, HashSet<(Guid, Guid)> into) => ctx =>
         {

@@ -76,6 +76,12 @@ public partial class Card : ICard
     /// is matched before its source moves and counted after (CR 603.10a).</summary>
     internal ObjectState TurnLedger => CurrentObject;
 
+    /// <summary>CR 400.7k — the object this one was when its madness ability put
+    /// it here, or null.</summary>
+    internal ObjectRef? ReachedByMadnessFrom => _object?.ReachedByMadnessFrom;
+
+    internal void NoteReachedByMadness(ObjectRef exiled) => CurrentObject.ReachedByMadnessFrom = exiled;
+
     /// <summary>CR 508.1k — this object was declared as an attacker on turn
     /// <paramref name="turn"/>. One put onto the battlefield attacking never
     /// attacked (CR 508.4), and a new object has not (CR 400.7).</summary>
@@ -1418,23 +1424,6 @@ public partial class Card : ICard
     }
 
     /// <summary>
-    /// CR 702.35c — whether the active runtime exile-cast grant is specifically
-    /// the MADNESS cast window (opened by the discard funnel
-    /// <see cref="Majik.Core.Primitives.Fx.DiscardCard"/> consulting
-    /// <see cref="Majik.Core.Keywords.MadnessCatalog"/>), as opposed to the
-    /// generic impulse-style exile-cast permission (Ragavan, Robber of the Rich,
-    /// Light Up the Stage). When <c>true</c>, paying
-    /// <see cref="RuntimeExileCastCost"/> under this grant is "paying the madness
-    /// cost", so the cast machinery stamps <see cref="WasCastForMadnessCost"/>
-    /// for an enters trigger such as Grave Scrabbler's.
-    /// </summary>
-    public bool RuntimeExileCastIsMadness
-    {
-        get => _object?.Permissions?.RuntimeExileCastIsMadness ?? false;
-        private set => PermissionWrite.RuntimeExileCastIsMadness = value;
-    }
-
-    /// <summary>
     /// Whether the exile-cast grant charges this card's mana cost
     /// (<see cref="Costs.PermittedCastPrice.ItsManaCost"/>), so that a card with no
     /// mana cost can't be cast under it (CR 118.6).
@@ -1458,7 +1447,7 @@ public partial class Card : ICard
         Player allowedCaster, Costs.PermittedCastPrice price, bool spendAsAnyColor = false)
     {
         var (cost, itsManaCost) = Priced(price);
-        StampExileCast(allowedCaster, cost, itsManaCost, spendAsAnyColor, isMadness: false);
+        StampExileCast(allowedCaster, cost, itsManaCost, spendAsAnyColor);
     }
 
     // CR 601.2f / 118.6 — the number a grant charges, and whether it is the
@@ -1470,16 +1459,8 @@ public partial class Card : ICard
         _ => throw new ArgumentOutOfRangeException(nameof(price), price, null),
     };
 
-    /// <summary>
-    /// CR 702.35b — the madness cast window: <paramref name="allowedCaster"/> may
-    /// cast this card for <paramref name="madnessCost"/>, an alternative cost. A
-    /// cast that pays it stamps <see cref="WasCastForMadnessCost"/> (CR 702.35c).
-    /// </summary>
-    internal void GrantMadnessCast(Player allowedCaster, ValueObjects.ManaCost madnessCost) =>
-        StampExileCast(allowedCaster, madnessCost, itsManaCost: false, spendAsAnyColor: false, isMadness: true);
-
     private void StampExileCast(
-        Player allowedCaster, ValueObjects.ManaCost cost, bool itsManaCost, bool spendAsAnyColor, bool isMadness)
+        Player allowedCaster, ValueObjects.ManaCost cost, bool itsManaCost, bool spendAsAnyColor)
     {
         if (allowedCaster == null) throw new ArgumentNullException(nameof(allowedCaster));
         if (cost == null) throw new ArgumentNullException(nameof(cost));
@@ -1487,7 +1468,6 @@ public partial class Card : ICard
         RuntimeExileCastCost = cost;
         RuntimeExileCastChargesItsManaCost = itsManaCost;
         RuntimeExileCastSpendAsAnyColor = spendAsAnyColor;
-        RuntimeExileCastIsMadness = isMadness;
         RuntimeExileCastNotAsInset = false;
     }
 
@@ -1541,7 +1521,6 @@ public partial class Card : ICard
         RuntimeExileCastCost = null;
         RuntimeExileCastChargesItsManaCost = false;
         RuntimeExileCastSpendAsAnyColor = false;
-        RuntimeExileCastIsMadness = false;
         RuntimeExileCastNotAsInset = false;
     }
 

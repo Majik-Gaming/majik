@@ -35,23 +35,28 @@ public sealed class PerCardDiscardTriggersInAGameTests
 
     // ── Containment Construct ───────────────────────────────────────────
 
-    /// <summary>CR 702.35a — a madness discard triggers the Construct; the card is exiled, not in the graveyard,
-    /// so there is nothing to exile and the madness window is untouched.</summary>
-    [Fact]
-    public async Task Construct_AMadnessDiscard_Triggers_AndLeavesTheWindow()
+    /// <summary>CR 702.35a, 400.7k — the Construct and the madness card both trigger, and their controller
+    /// orders them. Resolving after the madness ability, the Construct finds the card in the graveyard;
+    /// resolving before it, the card is still in exile and there is nothing to exile.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Construct_AMadnessDiscard_FindsTheCardOnlyAfterTheMadnessAbility(bool madnessFirst)
     {
         using var game = new TestGame();
         Stock(game);
         game.Place(game.Alice, Construct);
         var triggers = Fired(game);
         var temper = Hand(game, game.Alice, Temper);
+        ResolveMadness(game, madnessFirst);
+        game.Script(game.Alice).QueueYesNo(true);
 
         await DiscardThroughFear(game, temper);
 
         triggers.Should().ContainSingle(t => t == Construct);
-        temper.Zone.Should().Be(ZoneType.Exile);
-        temper.RuntimeExileCastIsMadness.Should().BeTrue("the Construct granted nothing over it");
-        game.Script(game.Alice).YesNoAsked.Should().BeEmpty("there is no card to exile");
+        temper.Zone.Should().Be(madnessFirst ? ZoneType.Exile : ZoneType.Graveyard);
+        temper.RuntimeExileCastAllowedCaster.Should().Be(madnessFirst ? game.Alice : null);
+        game.Script(game.Alice).YesNoAsked.Should().HaveCount(madnessFirst ? 1 : 0);
     }
 
     /// <summary>CR 400.7, 305.2 — a discarded land is a card: exiled, and it may be played this turn.</summary>
@@ -366,8 +371,7 @@ public sealed class PerCardDiscardTriggersInAGameTests
 
         await DiscardThroughFear(game, temper, game.Bob);
 
-        temper.Zone.Should().Be(ZoneType.Exile);
-        temper.RuntimeExileCastIsMadness.Should().BeTrue();
+        temper.ReachedByMadnessFrom.Should().NotBeNull();
         tourach.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(1);
     }
 
@@ -430,21 +434,26 @@ public sealed class PerCardDiscardTriggersInAGameTests
         memnite.Zone.Should().Be(ZoneType.Exile);
     }
 
-    /// <summary>CR 702.35a, 400.7 — a madness card goes to exile, not the graveyard: it keeps its window.</summary>
-    [Fact]
-    public async Task Necropotence_AMadnessCard_KeepsItsWindow()
+    /// <summary>CR 702.35a, 400.7k — resolving after the madness ability, Necropotence exiles the card from
+    /// the graveyard; resolving before it, it finds nothing there and the madness ability then puts the
+    /// card into the graveyard.</summary>
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public async Task Necropotence_AMadnessCard_IsExiledOnlyAfterTheMadnessAbility(bool madnessFirst)
     {
         using var game = new TestGame();
         Stock(game);
         game.Place(game.Alice, Necro);
         var triggers = Fired(game);
         var temper = Hand(game, game.Alice, Temper);
+        ResolveMadness(game, madnessFirst);
 
         await DiscardThroughFear(game, temper);
 
         triggers.Should().ContainSingle(t => t == Necro);
-        temper.Zone.Should().Be(ZoneType.Exile);
-        temper.RuntimeExileCastIsMadness.Should().BeTrue();
+        temper.Zone.Should().Be(madnessFirst ? ZoneType.Exile : ZoneType.Graveyard);
+        temper.RuntimeExileCastAllowedCaster.Should().BeNull();
     }
 
     /// <summary>CR 113.7a — Necropotence destroyed with the trigger on the stack still exiles the card.</summary>
@@ -559,6 +568,13 @@ public sealed class PerCardDiscardTriggersInAGameTests
     }
 
     // ── Helpers ─────────────────────────────────────────────────────────
+
+    // CR 603.3b — the order is given as it goes onto the stack: the last listed resolves first.
+    private static void ResolveMadness(TestGame game, bool first)
+    {
+        game.Script(game.Alice).QueueTriggerOrder(waiting => waiting
+            .OrderBy(t => t is DelayedTriggeredAbility == first ? 1 : 0).ToList());
+    }
 
     private static void Stock(TestGame game)
     {

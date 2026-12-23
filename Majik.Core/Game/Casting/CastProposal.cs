@@ -55,6 +55,10 @@ internal sealed record CastProposal : Proposals.IPayingProposal
     /// so no other alternative cost can be paid.</summary>
     public bool WithoutPayingManaCost { get; init; }
 
+    /// <summary>CR 118.9 — the alternative cost the resolving effect that casts
+    /// the card offers (madness, CR 702.35a).</summary>
+    public Costs.IAlternativeCost? PriceFromEffect { get; init; }
+
     /// <summary>An X the effect that casts the spell fixes (CR 107.3b: 0 for a free cast).</summary>
     public int? FixedX { get; init; }
 

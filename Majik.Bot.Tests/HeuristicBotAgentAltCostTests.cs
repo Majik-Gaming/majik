@@ -229,19 +229,17 @@ public class HeuristicBotAgentAltCostTests
     /// replacement). <see cref="RuntimeExileCastAltCostProbe"/> must surface
     /// an <see cref="ExileCastAlternativeCost"/> built from the stamped cost,
     /// and the heuristic bot — wired with that probe — must propose a
-    /// CastSpell for the exile card at the granted cost. Fiery Temper is the
-    /// canonical case: printed {1}{R}{R}, madness {R}.
+    /// CastSpell for the exile card at the granted cost. The granted price is {R}.
     /// </summary>
     [Fact]
     public async Task ElectsExileCast_WhenMadnessGrantInExile_AndManaAvailable()
     {
-        var temper = new Instant("Fiery Temper", "1RR");
+        var temper = new Instant("Lightning Bolt", "R");
         temper.ChangeOwner(_alice);
         _game.Place(_alice, temper, ZoneType.Exile);
 
-        // The madness replacement normally stamps this; grant directly so the
-        // probe is the only thing under test. Madness cost {R}.
-        temper.GrantMadnessCast(_alice, ManaCost.Parse("{R}"));
+        // Grant directly so the probe is the only thing under test.
+        temper.GrantRuntimeExileCast(_alice, PermittedCastPrice.ItsManaCost);
 
         // An {R} source so the bid is affordable.
         _game.Place(_alice, "Mountain");
@@ -270,23 +268,23 @@ public class HeuristicBotAgentAltCostTests
         var probe = new RuntimeExileCastAltCostProbe();
         var ctx = _game.Context(_alice);
 
-        var granted = new Instant("Fiery Temper", "1RR");
+        var granted = new Instant("Lightning Bolt", "R");
         granted.ChangeOwner(_alice);
         _game.Place(_alice, granted, ZoneType.Exile);
-        granted.GrantMadnessCast(_alice, ManaCost.Parse("{R}"));
+        granted.GrantRuntimeExileCast(_alice, PermittedCastPrice.ItsManaCost);
 
         probe.CandidatesFor(granted, _alice, ctx).Should().ContainSingle().Which
             .Should().BeOfType<ExileCastAlternativeCost>()
             .Which.AlternativeManaCost.Should().Be(ManaCost.Parse("{R}"));
 
         // No grant — nothing.
-        var ungranted = new Instant("Fiery Temper", "1RR");
+        var ungranted = new Instant("Lightning Bolt", "R");
         ungranted.ChangeOwner(_alice);
         _game.Place(_alice, ungranted, ZoneType.Exile);
         probe.CandidatesFor(ungranted, _alice, ctx).Should().BeEmpty();
 
         // Grant nominates the OTHER player — nothing for self.
-        var grantedToBob = new Instant("Ragavan Loot", "R");
+        var grantedToBob = new Instant("Lightning Bolt", "R");
         grantedToBob.ChangeOwner(_alice);
         _game.Place(_alice, grantedToBob, ZoneType.Exile);
         grantedToBob.GrantRuntimeExileCast(_bob, PermittedCastPrice.ItsManaCost);

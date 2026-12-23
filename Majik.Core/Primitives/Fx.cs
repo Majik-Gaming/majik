@@ -549,43 +549,9 @@ public static class Fx
         // still in the hand, so nothing was discarded.
         if (card.Zone == ZoneType.Hand) return null;
 
-        // CR 702.35c — once a Madness card sits in exile, open the
-        // cast-for-madness-cost window by granting the controller a temporary
-        // cast-from-exile permission at the madness cost. The agent then proposes
-        // the cast via ExileCastAlternativeCost on the live priority loop, exactly
-        // the seam Ragavan / impulse-draw cards already use.
-        if (MadnessCatalog.HasMadness(card))
-        {
-            if (card.Zone == ZoneType.Exile
-                && card is Card madnessCard
-                && MadnessCatalog.CostFor(card) is { } madnessCost)
-            {
-                // CR 702.35c — "you may cast it for its madness cost rather than
-                // putting it into your graveyard. If you don't, put it into your
-                // graveyard." The cast itself rides the runtime exile-cast grant
-                // (ExileCastAlternativeCost) the agent proposes on the priority
-                // loop — the same seam Ragavan / impulse-draw cards use. Stamp the
-                // grant and, with a live bus, schedule its revocation at end of
-                // turn (CR 514.2); when the window closes and the card is STILL
-                // an uncast object in exile, fall it into the graveyard.
-                madnessCard.GrantMadnessCast(player, madnessCost);
-
-                void CloseMadnessWindow()
-                {
-                    madnessCard.ClearRuntimeExileCast();
-                    // CR 702.35c fallback — only when the card is still the exiled
-                    // object (not cast / already moved on by a later effect).
-                    if (madnessCard.Zone == ZoneType.Exile
-                        && player.Zones.Exile.ContainsCard(madnessCard))
-                    {
-                        Keywords.MadnessHelper.MoveExileToGraveyard(madnessCard, player);
-                    }
-                }
-
-                Keywords.ExilePlayPermission.ScheduleRevocation(
-                    player, Keywords.ExilePlayExpiry.EndOfTurn, bus, CloseMadnessWindow);
-            }
-        }
+        // CR 702.35a — a card with madness exiled this way triggers.
+        if (card is Card { Zone: ZoneType.Exile } madnessCard && MadnessCatalog.CostFor(madnessCard) is { } cost)
+            Keywords.Madness.Trigger(player, madnessCard, cost);
 
         return new DiscardedEvent(player, card, wasCost) { ForCycling = forCycling, Source = source };
     }
