@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "ad2e55d9c862d7f3380765e2b53dd32c285ff059",
-    "measured": "2026-12-23T00:14Z",
+    "revision": "a2f8331d4bd5840970ae8310ba26d14bd9334da7",
+    "measured": "2026-12-23T01:07Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":41,"deckProblems":0},"fourSeats":{"refusedCards":41,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":44,"deckProblems":0},"fourSeats":{"refusedCards":44,"deckProblems":0}},
@@ -29,6 +29,7 @@
       {"name":"Revival Trance","distinctCards":93,"twoSeats":{"refusedCards":50,"deckProblems":0},"fourSeats":{"refusedCards":50,"deckProblems":0}},
       {"name":"Calling All Angels","distinctCards":69,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Jump Scare!","distinctCards":84,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
+      {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Prismari Artistry","distinctCards":87,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"World Shaper","distinctCards":87,"twoSeats":{"refusedCards":51,"deckProblems":0},"fourSeats":{"refusedCards":51,"deckProblems":0}},
       {"name":"Blight Curse","distinctCards":85,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
@@ -36,7 +37,6 @@
       {"name":"Endless Punishment","distinctCards":86,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
       {"name":"Eternal Might","distinctCards":89,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
       {"name":"Limit Break","distinctCards":94,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
-      {"name":"Mardu Surge","distinctCards":88,"twoSeats":{"refusedCards":52,"deckProblems":0},"fourSeats":{"refusedCards":52,"deckProblems":0}},
       {"name":"Doom Prevails","distinctCards":88,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
       {"name":"Scions & Spellcraft","distinctCards":92,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
       {"name":"Wakanda Forever","distinctCards":78,"twoSeats":{"refusedCards":53,"deckProblems":0},"fourSeats":{"refusedCards":53,"deckProblems":0}},
