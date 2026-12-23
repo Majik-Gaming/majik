@@ -153,6 +153,12 @@ public sealed class NegativePowerToughnessInAGameTests
         foreach (var row in EmbeddedCardRepository.Shared.Search(q: null, implementedOnly: false, limit: int.MaxValue))
         {
             var card = DeckCardShellBuilder.Build(row);
+            // CR 721.2c: a station card has no power or toughness outside the battlefield.
+            if (Majik.Core.CardText.PrintedLines.IsStation(row.OracleText))
+            {
+                if ((card as Permanent)?.PrintedPowerToughness is { } box) wrong.Add($"{row.Name}: a station card has {box}");
+                continue;
+            }
             if (!int.TryParse(row.Power, out var power) || !int.TryParse(row.Toughness, out var toughness)) continue;
             var cards = new List<ICard> { card };
             if (power < 0 || toughness < 0)
