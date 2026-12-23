@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Globalization;
 using System.Text.Json;
 using System.Threading.Channels;
@@ -46,6 +47,9 @@ namespace Majik.Core.Api.Tests.Families;
 [CatalogOwner(6112, "row:4261a64a6db7", "row:7dfc6475cb58", "row:81fbb383a76f", "row:c1613ea01e7a")]
 public sealed partial class PumpUntilEndOfTurnProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new PumpUntilEndOfTurnProofTests(new NoOutput()).NamedCard(name));
+
     private const string FamilyId = "line." + PumpUntilEndOfTurnFamily.FamilyName;
     private const string Enters = PumpUntilEndOfTurnFamily.Enters;
     private const string ActivatedOtherTrample = PumpUntilEndOfTurnFamily.ActivatedOtherTrample;

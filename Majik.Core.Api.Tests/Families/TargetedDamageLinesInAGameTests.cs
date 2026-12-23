@@ -37,7 +37,7 @@ public sealed class TargetedDamageLinesInAGameTests
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(TargetedDamageFamily.FamilyName);
 
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => TargetedDamageSpellGame.Plays(name, Variant.Plain), _ => true);
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => TargetedDamageSpellGame.Plays(name, Variant.Plain));
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         card.Layout == "normal" && card.Faces.Count == 0

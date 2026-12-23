@@ -13,6 +13,7 @@ using Majik.Core.Cards;
 using Majik.Core.Counters;
 using Majik.Core.Game;
 using Majik.Core.Random;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -29,7 +30,17 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(LoyaltyLineFamily.FamilyName)]
 public sealed class LoyaltyLineInAGameTests
 {
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => LoyaltyLineGame.Plays(name, Variant.Plain));
+    public static IPlaysLine LineGame => CardLineGame.OfCard(async name =>
+    {
+        await LoyaltyLineGame.Plays(name, Variant.Plain);
+        if (name != "Domri, Anarch of Bolas") return;
+        // Which colors, which spells and whose creatures.
+        var games = new DomriAnarchInAGameTests();
+        await games.PlusOne_AsksForRedOrGreenAsItResolves_AndTheManaEmptiesWithTheStep(ManaColor.Red);
+        await games.PlusOne_AsksForRedOrGreenAsItResolves_AndTheManaEmptiesWithTheStep(ManaColor.Green);
+        await games.ACreatureSpellPaidWithOtherMana_IsTargetedByACounterspell_AndResolves();
+        await games.ANoncreatureSpellAndAnOpponentsCreatureSpell_AreStillCountered();
+    });
 
     private const string Arlinn = "Arlinn, Voice of the Pack";
 

@@ -1,9 +1,11 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Bot.Decks;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
+using Majik.Core.Game;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
@@ -81,6 +83,19 @@ public sealed class IntrinsicColorProtectionProof : WholeLineProof<IntrinsicColo
 [Trait("Category", "Guard")]
 public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
+    {
+        using (var faults = EngineDiagnostics.Collect())
+        {
+            await new IntrinsicColorProtectionInAGameTests(new NoOutput()).EveryCompleteCard_UsesEachOfItsPrintedColorsInPlay(name);
+            faults.Faults.Should().BeEmpty("only a block that flying refuses is a contained fault here");
+        }
+
+        // The keyword that heads a joined line ("Flying, protection from red") is part of the line.
+        foreach (var keyword in lines.Select(line => line.Parameters.Split(';')[0]).Where(word => word is "flying" or "first strike"))
+            await (keyword == "flying" ? CombatKeywordLinesInAGameTests.FliesPastColorless(name) : PlayCompanion(name, keyword));
+    }, containedFaults: true);
+
     private const string FamilyId = "line." + IntrinsicColorProtectionFamily.FamilyName;
     private static readonly IntrinsicColorProtectionFamily Family = new();
     private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(CardNameAttribute).Assembly.GetTypes()
@@ -275,7 +290,9 @@ public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper outpu
     [Theory]
     [InlineData("Aven Smokeweaver", "flying")]
     [InlineData("Blood Knight", "first strike")]
-    public Task ACompanionKeywordStillPlaysItsOwnCombatRules(string name, string keyword) =>
+    public Task ACompanionKeywordStillPlaysItsOwnCombatRules(string name, string keyword) => PlayCompanion(name, keyword);
+
+    private static Task PlayCompanion(string name, string keyword) =>
         CombatKeywordLinesInAGameTests.Plays(
             new CombatKeywordLinesInAGameTests.CombatSubject(name, Variant.Plain, word => word == keyword, CanBlock: true),
             keyword);
