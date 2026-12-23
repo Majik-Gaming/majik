@@ -33,7 +33,7 @@ public sealed class PutCountersSpellInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         // Its two paragraphs have no definition, so no game plays them together: it stays refused.
-        ["Common Bond"] = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=352971581 two spell paragraphs compose in slice 3",
+        ["Common Bond"] = "#352971581 two spell paragraphs compose in slice 3",
     };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(FamilyName);
