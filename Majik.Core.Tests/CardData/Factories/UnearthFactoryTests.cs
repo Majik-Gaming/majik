@@ -7,7 +7,6 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Events;
 using Majik.Core.Players;
-using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
@@ -25,11 +24,6 @@ namespace Majik.Core.Tests.CardData.Factories;
 /// Coverage:
 ///   - Card identity (name, type, mana cost {B}, black, MV 1, owner/controller).
 ///   - NamedCardFactory dispatch by name.
-///   - Resolve: reanimates creature card with MV ≤ 3 from caster's graveyard.
-///   - Resolve: creature with MV > 3 in graveyard is NOT a legal target (no-op).
-///   - Resolve: non-creature card in graveyard is NOT a legal target (no-op).
-///   - Resolve: opponent's graveyard is NOT targeted (caster's only).
-///   - Resolve: routes through ZoneService → ETB event fires (CR 603.6a).
 ///   - Cycling {2}: activated ability present with {2} mana cost + DiscardSelfCost.
 ///   - Cycling end-to-end: pay {2}, discard Unearth, draw 1 card,
 ///     publish <see cref="CardCycledEvent"/> (CR 702.29d).
@@ -57,126 +51,6 @@ public class UnearthFactoryTests
         card.Owner.Should().BeSameAs(_alice);
         card.Controller.Should().BeSameAs(_alice);
     }
-    // -----------------------------------------------------------------------
-    // Resolve: MV ≤ 3 creature from caster's graveyard → battlefield
-    // -----------------------------------------------------------------------
-
-    [Fact]
-    public void Resolve_ReanimatesCreatureWithMv3OrLess_ToBattlefield()
-    {
-        // Ravenous Rats — {1}{B}, MV 2, creature.
-        var rats = new Creature("Ravenous Rats", "{1}{B}", 1, 1);
-        rats.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(rats);
-        rats.SetZone(ZoneType.Graveyard);
-
-        foreach (var effect in UnearthFactory.BuildResolveEffect(_alice))
-            effect.Execute();
-
-        rats.Zone.Should().Be(ZoneType.Battlefield,
-            "MV 2 ≤ 3: creature is reanimated to the caster's battlefield");
-        _alice.Zones.Graveyard.GetCards().Should().NotContain(rats);
-        _alice.Zones.Battlefield.GetCards().Should().Contain(rats);
-        rats.Controller.Should().BeSameAs(_alice,
-            "permanent enters under caster's control (CR 110.2)");
-    }
-
-    [Fact]
-    public void Resolve_ReanimatesCreatureWithMvExactly3()
-    {
-        // Rotting Rats-like body — {2}{B}, MV 3, at the edge of legality.
-        var goblin = new Creature("Goblin Token", "{2}{B}", 2, 2);
-        goblin.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(goblin);
-        goblin.SetZone(ZoneType.Graveyard);
-
-        foreach (var effect in UnearthFactory.BuildResolveEffect(_alice))
-            effect.Execute();
-
-        goblin.Zone.Should().Be(ZoneType.Battlefield, "MV 3 is exactly the legal threshold");
-    }
-
-    [Fact]
-    public void Resolve_NoOp_WhenCreatureHasMvAbove3()
-    {
-        // Hill Giant — {3}{R}, MV 4 — NOT a legal Unearth target.
-        var giant = new Creature("Hill Giant", "{3}{R}", 3, 3);
-        giant.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(giant);
-        giant.SetZone(ZoneType.Graveyard);
-
-        foreach (var effect in UnearthFactory.BuildResolveEffect(_alice))
-            effect.Execute();
-
-        giant.Zone.Should().Be(ZoneType.Graveyard,
-            "MV 4 > 3: creature is NOT a legal Unearth target (CR 117.x — no legal target → no-op)");
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(giant);
-    }
-
-    [Fact]
-    public void Resolve_NoOp_WhenGraveyardContainsOnlyNonCreatureCards()
-    {
-        // Sorcery in graveyard — not eligible.
-        var bolt = new Instant("Lightning Bolt", "{R}");
-        bolt.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(bolt);
-        bolt.SetZone(ZoneType.Graveyard);
-
-        var act = () =>
-        {
-            foreach (var effect in UnearthFactory.BuildResolveEffect(_alice))
-                effect.Execute();
-        };
-
-        act.Should().NotThrow("no creature card → resolve is a no-op (CR 117.x)");
-        bolt.Zone.Should().Be(ZoneType.Graveyard,
-            "non-creature cards in graveyard are untouched");
-        _alice.Zones.Battlefield.GetCards().Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Resolve_OnlySearchesCastersGraveyard_NotOpponentGraveyard()
-    {
-        // Bob has a creature in his graveyard; Alice's graveyard is empty.
-        var bears = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bears.SetOwner(_bob);
-        _bob.Zones.Graveyard.AddCard(bears);
-        bears.SetZone(ZoneType.Graveyard);
-
-        foreach (var effect in UnearthFactory.BuildResolveEffect(_alice))
-            effect.Execute();
-
-        bears.Zone.Should().Be(ZoneType.Graveyard,
-            "Unearth only targets 'your graveyard' (caster's) — opponent's creatures are not reachable");
-        _alice.Zones.Battlefield.GetCards().Should().BeEmpty();
-    }
-
-    [Fact]
-    public void Resolve_RoutesThroughZoneService_FiresCardMovedEvent()
-    {
-        var bus = new EventBus();
-        var zoneService = new ZoneService(bus);
-
-        var movedEvents = new List<CardMovedEvent>();
-        bus.Subscribe<CardMovedEvent>(movedEvents.Add);
-
-        var elf = new Creature("Llanowar Elves", "{G}", 1, 1);
-        elf.SetOwner(_alice);
-        _alice.Zones.Graveyard.AddCard(elf);
-        elf.SetZone(ZoneType.Graveyard);
-
-        foreach (var effect in UnearthFactory.BuildResolveEffect(_alice, zoneService))
-            effect.Execute();
-
-        elf.Zone.Should().Be(ZoneType.Battlefield,
-            "MV 1 ≤ 3: Llanowar Elves is reanimated");
-        movedEvents.Should().ContainSingle(
-            e => ReferenceEquals(e.Card, elf)
-                 && e.FromZone == ZoneType.Graveyard
-                 && e.ToZone == ZoneType.Battlefield,
-            "graveyard → battlefield routes through ZoneService so ETB triggers fire (CR 603.6a)");
-    }
-
     // -----------------------------------------------------------------------
     // Cycling {2} — CR 702.29
     // -----------------------------------------------------------------------

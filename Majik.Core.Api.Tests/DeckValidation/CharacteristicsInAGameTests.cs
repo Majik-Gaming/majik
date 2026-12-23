@@ -556,11 +556,13 @@ public sealed class CharacteristicsInAGameTests
 
     private static bool NeedsBlocker(Printed printed) => RemovalTargetWords(printed.Name) == "target blocking creature";
 
-    /// <summary>The target words of a card whose text is one destroy or exile instruction; null for any other card.</summary>
+    /// <summary>The target words of a card with a destroy or exile paragraph; null for any other card.</summary>
     private static string? RemovalTargetWords(string name) =>
-        Repo.GetByName(name) is { OracleText: { } text } card
-        && FamilyRegistry.LineFamily("targeted-removal-spell").Read(card, text) is { } reading
-            ? reading.Parameters.Split(';')[1] : null;
+        Repo.GetByName(name) is { } card
+            ? PrintedLines.Of(card).Where(line => line.Number > 0)
+                .Select(line => FamilyRegistry.LineFamily("targeted-removal-spell").Read(card, line.RecordText))
+                .FirstOrDefault(reading => reading is not null)?.Parameters.Split(';')[1]
+            : null;
 
     // One permanent for each kind of word such a spell names (#348809445): colours, types, a legend, a Human, a Spirit, a Wall,
     // a flier, a large and tapped creature. The engine picks among the legal ones.

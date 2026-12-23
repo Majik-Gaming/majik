@@ -1,17 +1,17 @@
-using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// "Destroy target nonartifact creature.", "Exile target permanent with mana value 4 or greater." as the one paragraph
-/// instruction of a one-face instant or sorcery (CR 113.3a, 115.1a, 608.2b, 701.8, 701.13). The parameters are the verb,
-/// the target words with each comma written as " &amp;" and, for "can't be regenerated", a last term. The definition is a
-/// <see cref="SpellDef"/> of one target slot and the <see cref="EffectDef.Destroy"/> or <see cref="EffectDef.Exile"/> the
-/// effect readers give. The type lists <see cref="DestroyTargetFamily"/> reads stay its lines.
+/// "Destroy target nonartifact creature.", "Exile target permanent with mana value 4 or greater." as a spell paragraph of a
+/// one-face instant or sorcery (CR 113.3a, 115.1a, 608.2b, 701.8, 701.13), read by <see cref="SpellLineFamily"/>. The
+/// parameters are the verb, the target words with each comma written as " &amp;" and, for "can't be regenerated", a last
+/// term. The definition is a <see cref="SpellDef"/> of one target slot and the <see cref="EffectDef.Destroy"/> or
+/// <see cref="EffectDef.Exile"/> the effect readers give. The type lists <see cref="DestroyTargetFamily"/> reads stay its
+/// lines.
 /// </summary>
-public sealed class TargetedRemovalSpellFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class TargetedRemovalSpellFamily : SpellLineFamily
 {
     public const string FamilyName = "targeted-removal-spell";
 
@@ -32,41 +32,35 @@ public sealed class TargetedRemovalSpellFamily : WholeLineFamily, IAbilitySource
     };
 
     /// <summary>The partition of a reading.</summary>
-    public static string PartitionOf(LineReading reading) =>
-        reading.Parameters.StartsWith(Destroys + ";", StringComparison.Ordinal) ? Destroys : Exiles;
+    public static string PartitionOf(LineReading reading) => Head(reading) == Destroys ? Destroys : Exiles;
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
-    {
-        if (card is null || card.Faces.Count != 0 || !LineText.HasOneFace(card) || !LineText.IsInstantOrSorcery(card))
-            return null;
-        var bare = LineText.Bare(text);
-        if (!bare.StartsWith("Destroy ", StringComparison.Ordinal) && !bare.StartsWith("Exile ", StringComparison.Ordinal)
-            || !bare.EndsWith('.') || Spell(SliceInfo.Lower(bare[..^1])) is not { } spell
-            // The lines another whole-line family already reads and cites stay its own.
-            || new DestroyTargetFamily().Read(card, text) is not null) return null;
-        var reading = new LineReading(Name, Parameters(spell));
-        return PrintLine(reading) == bare ? reading : null;
-    }
+    private protected override bool Candidate(string paragraph) =>
+        paragraph.StartsWith("Destroy ", StringComparison.Ordinal) || paragraph.StartsWith("Exile ", StringComparison.Ordinal);
 
-    private static SpellDef? Spell(string instruction)
-    {
-        var session = Grammar.Engine.Start();
-        var effect = session.Read<EffectDef>(NodeKind.Effect, new Phrase(instruction));
-        return effect is EffectDef.Destroy or EffectDef.Exile && session.Targets.Count == 1
-            ? new SpellDef(new Seq<TargetSpec>(session.Targets), effect)
-            : null;
-    }
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+        grammar.Read<EffectDef>(NodeKind.Effect, words);
 
-    private static string Parameters(SpellDef spell)
+    private protected override bool Accepts(SpellDef spell) =>
+        spell is { Targets.Count: 1, Effect: EffectDef.Destroy or EffectDef.Exile };
+
+    private protected override string PartitionOfFrame(SpellDef spell) =>
+        spell.Effect is EffectDef.Destroy ? Destroys : Exiles;
+
+    // "Destroy target artifact or creature.": a list of card types stays that family's.
+    private protected override IReadOnlyList<WholeLineFamily> Earlier => [new DestroyTargetFamily()];
+
+    // Its files on main import this for every target.
+    private protected override IEnumerable<string> Imports(string target) =>
+        base.Imports(target).Append("Majik.Core.CardText.Families");
+
+    private protected override string Parameters(string partition, SpellDef spell, string words)
     {
-        var verb = spell.Effect is EffectDef.Destroy ? Destroys : Exiles;
-        var words = TargetPhraseFamily.Print(spell.Targets[0]).Replace(",", " &", StringComparison.Ordinal);
+        var target = TargetPhraseFamily.Print(spell.Targets[0]).Replace(",", " &", StringComparison.Ordinal);
         var rider = spell.Effect is EffectDef.Destroy { CantBeRegenerated: true } ? ";" + NoRegeneration : "";
-        return $"{verb};{words}{rider}";
+        return $"{partition};{target}{rider}";
     }
 
-    // The instruction a citation's parameters stand for: only the canonical spelling, the one the reader writes.
-    private static (SpellDef Spell, string Instruction)? Of(LineReading reading)
+    private protected override string? Instruction(LineReading reading)
     {
         var parts = reading.Parameters.Split(';');
         if (parts is not ([Destroys or Exiles, _] or [Destroys, _, NoRegeneration])) return null;
@@ -75,28 +69,6 @@ public sealed class TargetedRemovalSpellFamily : WholeLineFamily, IAbilitySource
             : words.StartsWith("target ", StringComparison.Ordinal) || words.StartsWith("another ", StringComparison.Ordinal)
                 || words.StartsWith("up to one ", StringComparison.Ordinal)
                 ? ". It can't be regenerated" : ". They can't be regenerated";
-        var instruction = $"{parts[0]} {words}{rider}";
-        return Spell(instruction) is { } spell && Parameters(spell) == reading.Parameters ? (spell, instruction) : null;
-    }
-
-    protected override string? PrintLine(LineReading reading) =>
-        reading.Family == Name && reading.Self is null && reading.Rest is null && Of(reading) is var (_, instruction)
-            ? SliceInfo.Sentence(instruction) + "."
-            : null;
-
-    public override SpellDef? DefineSpell(LineReading reading) =>
-        PrintLine(reading) is null ? null : Of(reading)!.Value.Spell;
-
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
-    {
-        if (spell is not { Targets.Count: 1, Effect: EffectDef.Destroy or EffectDef.Exile }
-            || ((IAbilitySourceWriter)new DestroyTargetFamily()).TryWriteSpell(spell, cardName) is not null) return null;
-        var writer = new DefinitionSourceWriter(cardName);
-        if (TargetSpecSource.TryWrite(spell.Targets[0], writer) is not { } target
-            || Of(new LineReading(Name, Parameters(spell))) is not { } read || read.Spell != spell
-            || spell.Effect.SourceIn(writer) is not { } effect) return null;
-        writer.Namespaces.UnionWith(["Majik.Core.CardText.Families", "Majik.Core.Targeting"]);
-        return AbilitySourceCall.Needing($"Spell(static targets => targets.Target({target}),\n            {effect})",
-            [.. writer.Namespaces]);
+        return $"{parts[0]} {words}{rider}";
     }
 }
