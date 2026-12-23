@@ -458,9 +458,8 @@ internal static class LegacyBoard
             }
 
         if (entry is { KeywordsOnEntry: { Count: > 0 } given, Card: Permanent entrant } && byRef.ContainsKey(entrant.Ref))
-            foreach (var keyword in given)
-                created.Add(new ActiveEffect(EntryKeywords.Grant(keyword), entrant.Ref, default,
-                    TimestampAuthority.ProspectiveEntry, [entrant.Ref], ExpiresAt.Never));
+            created.Add(new ActiveEffect(EntryKeywords.Grant(given), entrant.Ref, default,
+                TimestampAuthority.ProspectiveEntry, [entrant.Ref], ExpiresAt.Never));
 
         var board = BoardOf(game, objects, omittedCommanderManaValues, payment,
             readsCommanders && payment!.Unavailable.Any(game.Commanders.IsCommander), HiddenZoneCounts(game, countedZones));

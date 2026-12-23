@@ -10,8 +10,8 @@ internal static class EntryKeywords
 {
     /// <summary>CR 611.2a. A grant to the new object, not an ability it has printed, so it is not copied and a copy
     /// effect on the object leaves it (CR 613.1f, 707.2).</summary>
-    internal static ContinuousEffectDef Grant(string keyword) => new(Selector.Source,
-        [new LayerPart.Abilities(AbilityChange.AddKeywords([keyword]))], DurationDef.Indefinite);
+    internal static ContinuousEffectDef Grant(params IEnumerable<string> keywords) => new(Selector.Source,
+        [new LayerPart.Abilities(AbilityChange.AddKeywords([.. keywords]))], DurationDef.Indefinite);
 
     /// <summary>CR 702.10d and the like: a second instance of one of these keywords has no additional effect.</summary>
     internal static ZoneMoveIntent WithEntryKeyword(this ZoneMoveIntent intent, string keyword) =>

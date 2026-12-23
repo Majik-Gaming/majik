@@ -1220,8 +1220,7 @@ public partial class ZoneService
             if (fromZone != ZoneType.Battlefield) permanent.BattleProtectorId = intent.BattleProtectorId;
             if (fromZone != ZoneType.Battlefield && intent.KeywordsOnEntry.Count != 0
                 && permanent.Controller?.Game?.Services.Effects is { } effects)
-                foreach (var keyword in intent.KeywordsOnEntry)
-                    effects.Register(new DefinedEffect(EntryKeywords.Grant(keyword), Layer.Abilities, permanent));
+                effects.Register(new DefinedEffect(EntryKeywords.Grant(intent.KeywordsOnEntry), Layer.Abilities, permanent));
             entryCounters = EntryCounters.Place(permanent, intent, _replacements);
         }
 
