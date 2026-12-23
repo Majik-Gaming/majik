@@ -158,8 +158,6 @@ public sealed class StaticBonusWholeCardInAGameTests
             await Hits(card, In.Yours("Grizzly Bears"), 2);
             await Hits(card, In.Theirs("Memnite"), 1);
         }),
-        ["Serra Aviary"] = new(["Creatures with flying get +1/+1."], card => Sized(card, (1, 1),
-            [In.Yours("Storm Crow"), In.Theirs("Storm Crow")], [In.Yours("Grizzly Bears")])),
         ["Spidersilk Armor"] = new(["Creatures you control get +0/+1 and have reach."], async card =>
         {
             await Sized(card, (0, 1), [In.Yours("Grizzly Bears")], [In.Theirs("Grizzly Bears")]);

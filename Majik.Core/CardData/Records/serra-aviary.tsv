@@ -1,4 +1,0 @@
-card	line	proved by	text
-Serra Aviary	hash	f895cb5a02c72138	
-Serra Aviary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} World Enchantment
-Serra Aviary	1	family:static-bonus(of creatures_with_flying +1/+1)	Creatures with flying get +1/+1.
