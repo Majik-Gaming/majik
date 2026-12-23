@@ -21,7 +21,7 @@ namespace Majik.Core.CardText;
 /// is read too; every other line still needs its own proof (#6121). A narrower wording this list does not name, a second
 /// target, a division, a second sentence and a condition are all refused.
 /// </remarks>
-public sealed class TargetedDamageFamily : WholeLineFamily, IAbilitySourceWriter
+public sealed class TargetedDamageFamily : SpellLineFamily
 {
     public const string FamilyName = "targeted-damage";
     private const string Spell = SpellFrame;
@@ -75,108 +75,64 @@ public sealed class TargetedDamageFamily : WholeLineFamily, IAbilitySourceWriter
             Partitions = [SpellFrame, CombatSpellPartition, PlayerSpellPartition, AnnouncedXPartition],
         };
 
-    protected override LineReading? ReadLine(string text, CardEntity? card)
+    private protected override bool Candidate(string paragraph) =>
+        paragraph.Contains(" damage to ", StringComparison.Ordinal);
+
+    private protected override bool ReadsPrintedFaces => true;
+
+    // "<source> deals <amount> damage to <recipient>": the three parts of the words, or null.
+    private static (string Source, string Amount, Recipient Recipient)? PartsOf(string words)
     {
-        if (card is null || !text.Contains(" damage to ", StringComparison.Ordinal)) return null;
-        var bare = LineText.Bare(text);
-        var readings = PrintedLines.Of(card).Where(line => line.Number > 0 && line.RecordText == bare)
-            .Select(line => ReadPrinted(line, card)).Distinct().ToArray();
-        return readings is [var reading] ? reading : null;
+        var text = words + ".";
+        foreach (var recipient in Recipients)
+            if (FixedDamagePhrase.Read(text, recipient.Phrase, announcedX: true) is var (source, amount))
+                return (source, amount, recipient);
+        return null;
     }
 
-    private static LineReading? ReadPrinted(PrintedLine line, CardEntity card)
-    {
-        if (line.IsModal || line.Section.Kind != SectionKind.None) return null;
-        Recipient? recipient = null;
-        (string Source, string Amount) phrase = default;
-        foreach (var candidate in Recipients)
-        {
-            if (FixedDamagePhrase.Read(line.Text, candidate.Phrase, announcedX: true) is not { } read) continue;
-            (recipient, phrase) = (candidate, read);
-            break;
-        }
-        if (recipient is null || phrase.Source == OwnName) return null;
+    private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+        PartsOf(words.Text) is var (source, amount, recipient) && IsLineFragment(source) && AmountOf(amount) is { } quantity
+            ? new EffectDef.DealDamage(new Affected.Target(grammar.DeclareTarget(recipient.Target)), quantity)
+            : null;
 
-        var face = card;
-        if (line.Face is { } label)
-        {
-            if (card.Faces.Where(f => f.Name == label).Take(2).ToArray() is not [var printedFace]) return null;
-            face = new CardEntity { Name = printedFace.Name, TypeLine = printedFace.TypeLine ?? "", ManaCost = printedFace.ManaCost };
-        }
-        else if (card.Faces.Count != 0 || !LineText.HasOneFace(card)) return null;
+    // A number with no leading zero, or the X.
+    private static QuantityDef? AmountOf(string amount) =>
+        amount == FixedDamagePhrase.AnnouncedX ? QuantityDef.AnnouncedX
+        : int.TryParse(amount, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
+            && number > 0 && amount == DefinitionLiterals.Number(number) ? new QuantityDef.Fixed(number)
+        : null;
 
-        if ((!LineText.IsA(face, "Instant") && !LineText.IsA(face, "Sorcery"))
-            || !SelfReference.IsWholeReference(phrase.Source!, face)) return null;
-        // CR 601.2b: X is announced only for a cost that has it.
-        if (phrase.Amount == FixedDamagePhrase.AnnouncedX
-            && face.ManaCost?.Contains("{X}", StringComparison.Ordinal) != true) return null;
+    private static Recipient? RecipientOf(SpellDef spell) =>
+        spell.Targets is [var target] ? Recipients.FirstOrDefault(r => r.Target == target) : null;
 
-        var reading = new LineReading(FamilyName, $"{Spell};{phrase.Amount};{recipient.Kind}", phrase.Source, line.Face);
-        return FrameOf(reading) is null ? null : reading;
-    }
+    // "any target" with a number is the any-target family's.
+    private protected override bool Accepts(SpellDef spell) =>
+        spell.Effect is EffectDef.DealDamage damage && RecipientOf(spell) is { } recipient
+        && (damage.Amount == QuantityDef.AnnouncedX
+            || damage.Amount is QuantityDef.Fixed { Value: > 0 } && recipient.Kind != AnyTargetKind)
+        && spell == new SpellDef(spell.Targets,
+            new EffectDef.DealDamage(new Affected.Target(0), damage.Amount));
 
-    protected override string? PrintLine(LineReading reading)
-    {
-        if (PartsOf(reading) is not { } parts) return null;
-        var text = FixedDamagePhrase.Print(reading.Self!, parts.Amount, parts.Recipient.Phrase);
-        return reading.Rest is { } label ? $"{label}: {text}" : text;
-    }
+    private protected override string PartitionOfFrame(SpellDef spell) => Spell;
+
+    private static string AmountIn(SpellDef spell) =>
+        ((EffectDef.DealDamage)spell.Effect).Amount is QuantityDef.Fixed amount
+            ? DefinitionLiterals.Number(amount.Value) : FixedDamagePhrase.AnnouncedX;
+
+    private protected override string Parameters(string partition, SpellDef spell, string words) =>
+        $"{partition};{AmountIn(spell)};{RecipientOf(spell)!.Kind}";
+
+    private protected override string? Instruction(LineReading reading) =>
+        IsLineFragment(reading.Self) && reading.Parameters.Split(';') is [Spell, var amount, var kind]
+            && Recipients.FirstOrDefault(r => r.Kind == kind) is { } recipient
+            ? FixedDamagePhrase.Print(reading.Self!, amount, recipient.Phrase)[..^1]
+            : null;
+
+    // The effect keeps no word for its source: the definition would print it.
+    private protected override string? SelfIn(SpellDef spell, string words) => PartsOf(words)?.Source;
 
     protected override string SelfOf(CardEntity? card) => OwnName;
 
-    protected override LineReading? UnciteCore(string citation, CardEntity? card = null)
-    {
-        if (card is null) return base.UnciteCore(citation);
-        var readings = PrintedLines.Of(card).Where(line => line.Number > 0)
-            .Select(line => ReadPrinted(line, card))
-            .OfType<LineReading>().Where(reading => Cite(reading) == citation).Distinct().ToArray();
-        return readings is [var reading] ? reading : null;
-    }
-
-    public override SpellDef? DefineSpell(LineReading reading) => FrameOf(reading);
-
-    AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
-    {
-        if (spell.Effect is not EffectDef.DealDamage damage || spell.Targets is not [var target]) return null;
-        var recipient = Recipients.FirstOrDefault(r => r.Target == target);
-        if (recipient is null) return null;
-        // "any target" with a number is the any-target family's to write.
-        var quantity = damage.Amount == QuantityDef.AnnouncedX ? "QuantityDef.AnnouncedX"
-            : damage.Amount is QuantityDef.Fixed amount && recipient.Kind != AnyTargetKind
-                ? $"new QuantityDef.Fixed({DefinitionLiterals.Number(amount.Value)})"
-                : null;
-        if (quantity is null || spell != SpellFor(damage.Amount, target) || TargetSpecSource.TryWrite(target) is not { } source)
-            return null;
-
-        var call = $"Spell(static targets => targets.Target({source}),\n"
-            + $"            new EffectDef.DealDamage(new Affected.Target(0), {quantity}))";
-        List<string> namespaces = ["Majik.Core.Targeting"];
-        if (source.StartsWith(nameof(TargetPhraseFamily), StringComparison.Ordinal))
-            namespaces.AddRange(["Majik.Core.CardText.Families", "Majik.Core.Cards.Types", .. TargetSpecSource.NamespacesOf(source)]);
-        return AbilitySourceCall.Needing(call, [.. namespaces]);
-    }
-
-    private static (string Amount, Recipient Recipient)? PartsOf(LineReading reading)
-    {
-        if (reading.Family != FamilyName || !IsLineFragment(reading.Self)
-            || (reading.Rest is not null && !IsLineFragment(reading.Rest))
-            || reading.Parameters.Split(';') is not [Spell, var amount, var kind]
-            || Recipients.FirstOrDefault(r => r.Kind == kind) is not { } recipient) return null;
-        var isX = amount == FixedDamagePhrase.AnnouncedX;
-        if (!isX && (!int.TryParse(amount, NumberStyles.None, CultureInfo.InvariantCulture, out var number)
-            || number <= 0 || amount != DefinitionLiterals.Number(number) || kind == AnyTargetKind)) return null;
-        return (amount, recipient);
-    }
-
-    private static SpellDef? FrameOf(LineReading reading) => PartsOf(reading) is not { } parts ? null
-        : SpellFor(parts.Amount == FixedDamagePhrase.AnnouncedX
-            ? QuantityDef.AnnouncedX
-            : new QuantityDef.Fixed(int.Parse(parts.Amount, NumberStyles.None, CultureInfo.InvariantCulture)), parts.Recipient.Target);
-
-    private static bool IsLineFragment(string? text) =>
-        !string.IsNullOrWhiteSpace(text) && text == text.Trim() && !text.Any(char.IsControl);
-
-    private static SpellDef? SpellFor(QuantityDef amount, TargetSpec target) => amount is QuantityDef.Fixed { Value: <= 0 }
-        ? null
-        : new(Seq.Of(target), new EffectDef.DealDamage(new Affected.Target(0), amount));
+    private protected override string? Render(SpellDef spell, string self) =>
+        FixedDamagePhrase.Print(self, AmountIn(spell), RecipientOf(spell)!.Phrase)[..^1];
 }

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unmake the Graves	hash	5d0267be9df29c4b	
+Unmake the Graves	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Instant
+Unmake the Graves	1	family:convoke(convoke)	Convoke
+Unmake the Graves	2	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.

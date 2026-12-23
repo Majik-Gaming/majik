@@ -43,10 +43,13 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
         {
             var offered = request.LegalCandidates.OfType<Permanent>().ToList();
             scene.Facts[Offered] = offered;
-            var picked = TargetedRemovalSpellGame.Pick(offered, you);
-            picked.AddRegenerationShield();
+            var first = TargetedRemovalSpellGame.Pick(offered, you);
+            var (_, words, _) = TargetedRemovalSpellGame.Parts(node);
+            List<Permanent> picked =
+                [first, .. offered.Where(p => p != first).Take(TargetedRemovalSpellGame.Picks(words) - 1)];
+            foreach (var permanent in picked) permanent.AddRegenerationShield();
             scene.Facts[Picked] = picked;
-            return [picked];
+            return [.. picked];
         };
         (await game.CastAsync(you, card)).Should().BeTrue("the fixture instant is cast");
         await game.ResolveAsync();
@@ -55,14 +58,15 @@ public sealed class TargetedRemovalSpellProof : WholeLineProof<TargetedRemovalSp
     public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
     {
         var (_, words, _) = TargetedRemovalSpellGame.Parts(node);
-        var picked = scene.Facts.GetValueOrDefault(Picked) as Permanent;
+        var picked = scene.Facts.GetValueOrDefault(Picked) as List<Permanent>;
         picked.Should().NotBeNull("a target is asked for");
-        // What the words name before the spell resolved: what is there now, and the pick wherever it went.
+        picked.Should().HaveCount(TargetedRemovalSpellGame.Picks(words));
+        // What the words name before the spell resolved: what is there now, and the picks wherever they went.
         var named = TargetedRemovalSpellGame.Named(scene.Game, scene.You, words);
         var offered = (IReadOnlyList<Permanent>)scene.Facts[Offered]!;
-        offered.Where(p => p != picked && p.Zone == ZoneType.Battlefield).Select(TargetedRemovalSpellGame.Id).Should()
-            .BeEquivalentTo(named.Where(p => p != picked).Select(TargetedRemovalSpellGame.Id));
-        TargetedRemovalSpellGame.Removed(scene.Game, picked!, node);
+        offered.Where(p => !picked!.Contains(p) && p.Zone == ZoneType.Battlefield).Select(TargetedRemovalSpellGame.Id).Should()
+            .BeEquivalentTo(named.Where(p => !picked!.Contains(p)).Select(TargetedRemovalSpellGame.Id));
+        foreach (var permanent in picked!) TargetedRemovalSpellGame.Removed(scene.Game, permanent, node);
     }
 
     /// <summary>The other verb, the regeneration sentence the other way, "you don't control" the other way and the bound the

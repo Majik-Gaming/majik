@@ -1,0 +1,5 @@
+card	line	proved by	text
+Devouring Light	hash	439806e16177f8ec	
+Devouring Light	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Instant
+Devouring Light	1	family:convoke(convoke)	Convoke
+Devouring Light	2	family:targeted-removal-spell(exile;target attacking or blocking creature)	Exile target attacking or blocking creature.

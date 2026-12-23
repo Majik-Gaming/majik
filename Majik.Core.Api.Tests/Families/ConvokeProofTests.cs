@@ -419,6 +419,7 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         game.Place(table.Foe, "Memnite");
         game.Place(table.Foe, "Grizzly Bears", ZoneType.Graveyard);
         game.Place(caster, "Grizzly Bears", ZoneType.Graveyard);
+        AimAtAnAttacker(game, table, row);
         game.AddMana(caster, rest.ToBraceString());
         var taps = game.Record<PermanentTappedEvent>();
         var casts = game.Record<SpellCastEvent>();
@@ -447,6 +448,16 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         }
         casts.Should().ContainSingle(cast => cast.Spell.Card == card);
         casts.Should().ContainSingle("a spell copy is not cast (CR 707.10)");
+    }
+
+    // CR 508.1k, 601.2c: a spell aimed at an attacking or blocking creature is cast while one attacks its caster.
+    private static void AimAtAnAttacker(TestGame game, Table table, CardEntity row)
+    {
+        if (!(row.OracleText ?? "").Contains("target attacking or blocking creature", StringComparison.Ordinal)) return;
+        game.SetTurn(table.Foe, StepStateType.DeclareBlockers);
+        var attacker = (Permanent)game.Place(table.Foe, "Craw Wurm");
+        using (game.Game.EnterScope()) LiveAttack.Declare(table.Foe, table.You, attacker);
+        game.Script(table.You).QueueTargets([attacker]);
     }
 
     private static ManaCost OnePipWithCreature(ManaCost cost, out string creature)

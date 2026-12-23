@@ -3074,8 +3074,6 @@ ICard.HasType(CardType)	CardData/Factories/UnderworldCookbookFactory.cs	2
 non-static card lambda	CardData/Factories/UnderworldCookbookFactory.cs	3
 class test: Creature	CardData/Factories/UndyingMaliceFactory.cs	1
 non-static card lambda	CardData/Factories/UndyingMaliceFactory.cs	4
-class test: Creature	CardData/Factories/UnearthFactory.cs	1
-non-static card lambda	CardData/Factories/UnearthFactory.cs	1
 non-static card lambda	CardData/Factories/UnexpectedWindfallFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/UnholyHeatFactory.cs	1
 non-static card lambda	CardData/Factories/UnholyHeatFactory.cs	2
