@@ -1,0 +1,4 @@
+card	line	proved by	text
+Selfless Cathar	hash	bae0fea1fcdd8b53	
+Selfless Cathar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Selfless Cathar	1	family:pump-activation(group;{1}{W}%2C Sacrifice this creature: Creatures you control get +1/+1 until end of turn.)	{1}{W}, Sacrifice this creature: Creatures you control get +1/+1 until end of turn.

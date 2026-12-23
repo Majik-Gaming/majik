@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thermal Navigator	hash	b548ff390459c0b6	
+Thermal Navigator	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 2/2
+Thermal Navigator	1	family:pump-activation(self;Sacrifice an artifact: This creature gains flying until end of turn.)	Sacrifice an artifact: This creature gains flying until end of turn.

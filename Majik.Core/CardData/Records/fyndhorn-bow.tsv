@@ -1,0 +1,4 @@
+card	line	proved by	text
+Fyndhorn Bow	hash	9d2fea5ed1a4962e	
+Fyndhorn Bow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Fyndhorn Bow	1	family:pump-activation(target;{3}%2C {T}: Target creature gains first strike until end of turn.)	{3}, {T}: Target creature gains first strike until end of turn.

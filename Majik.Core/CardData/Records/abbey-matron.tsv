@@ -1,0 +1,4 @@
+card	line	proved by	text
+Abbey Matron	hash	de0a1953f4ef0691	
+Abbey Matron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Cleric 1/3
+Abbey Matron	1	family:pump-activation(self;{W}%2C {T}: This creature gets +0/+3 until end of turn.)	{W}, {T}: This creature gets +0/+3 until end of turn.

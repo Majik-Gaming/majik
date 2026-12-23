@@ -23,11 +23,11 @@ namespace Majik.Core.Api.Tests;
 public sealed class LifeManaLinesInAGameTests
 {
     /// <summary>Name, colour, and the sacrifice abilities the card is built
-    /// with (Hashep Oasis's and Ipnu Rivulet's are not built yet: #4021).</summary>
+    /// with (Ipnu Rivulet's is not built yet: #4021).</summary>
     public static TheoryData<string, string, int> Deserts => new()
     {
         { "Ramunap Ruins", "R", 1 },
-        { "Hashep Oasis", "G", 0 },
+        { "Hashep Oasis", "G", 1 },
         { "Ipnu Rivulet", "U", 0 },
         { "Ifnir Deadlands", "B", 1 }, // built by its definition: regression guard
         { "Shefet Dunes", "W", 1 },    // built by its definition: regression guard

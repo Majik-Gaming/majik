@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hate Weaver	hash	9a5b34ece3e49146	
+Hate Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie Wizard 2/1
+Hate Weaver	1	family:pump-activation(target;{2}: Target blue or red creature gets +1/+0 until end of turn.)	{2}: Target blue or red creature gets +1/+0 until end of turn.

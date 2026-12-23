@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rust Monster	hash	2a8495831c25b1d4	
+Rust Monster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Beast 2/1
+Rust Monster	1	family:combat-keyword(first strike)	First strike
+Rust Monster	2	family:pump-activation(self;Sacrifice an artifact: This creature gets +2/+0 until end of turn.)	Sacrifice an artifact: This creature gets +2/+0 until end of turn.

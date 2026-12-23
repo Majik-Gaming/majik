@@ -1,0 +1,4 @@
+card	line	proved by	text
+Liberated Dwarf	hash	a1550760ba1726ef	
+Liberated Dwarf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Dwarf 1/1
+Liberated Dwarf	1	family:pump-activation(target;{R}%2C Sacrifice this creature: Target green creature gets +1/+0 and gains first strike until end of turn.)	{R}, Sacrifice this creature: Target green creature gets +1/+0 and gains first strike until end of turn.

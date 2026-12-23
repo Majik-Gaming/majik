@@ -1,0 +1,4 @@
+card	line	proved by	text
+Balloon Peddler	hash	03342c45d9f620bf	
+Balloon Peddler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Spellshaper 2/2
+Balloon Peddler	1	family:pump-activation(target;{U}%2C {T}%2C Discard a card: Target creature gains flying until end of turn.)	{U}, {T}, Discard a card: Target creature gains flying until end of turn.

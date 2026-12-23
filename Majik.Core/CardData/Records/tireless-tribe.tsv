@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tireless Tribe	hash	b735d72deac9985a	
+Tireless Tribe	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Nomad 1/1
+Tireless Tribe	1	family:pump-activation(self;Discard a card: This creature gets +0/+4 until end of turn.)	Discard a card: This creature gets +0/+4 until end of turn.

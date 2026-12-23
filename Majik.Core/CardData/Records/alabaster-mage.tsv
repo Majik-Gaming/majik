@@ -1,0 +1,4 @@
+card	line	proved by	text
+Alabaster Mage	hash	898963617dfd331d	
+Alabaster Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 2/1
+Alabaster Mage	1	family:pump-activation(target;{1}{W}: Target creature you control gains lifelink until end of turn.)	{1}{W}: Target creature you control gains lifelink until end of turn.

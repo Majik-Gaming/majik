@@ -1,0 +1,5 @@
+card	line	proved by	text
+Diamond Faerie	hash	3e379d9d45f61b4e	
+Diamond Faerie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{W}{U} Snow Creature — Faerie 3/3
+Diamond Faerie	1	family:combat-keyword(flying)	Flying
+Diamond Faerie	2	family:pump-activation(group;{1}{S}: Snow creatures you control get +1/+1 until end of turn.)	{1}{S}: Snow creatures you control get +1/+1 until end of turn.

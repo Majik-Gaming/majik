@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mosstodon	hash	3833cf1f72abb5cc	
+Mosstodon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Plant Elephant 5/3
+Mosstodon	1	family:pump-activation(target;{1}: Target creature with power 5 or greater gains trample until end of turn.)	{1}: Target creature with power 5 or greater gains trample until end of turn.

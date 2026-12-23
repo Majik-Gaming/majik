@@ -1,0 +1,5 @@
+card	line	proved by	text
+Otepec Huntmaster	hash	af79c2b52a46e350	
+Otepec Huntmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Shaman 1/2
+Otepec Huntmaster	1	family:spell-cost-reduction(1;Dinosaur)	Dinosaur spells you cast cost {1} less to cast.
+Otepec Huntmaster	2	family:pump-activation(target;{T}: Target Dinosaur gains haste until end of turn.)	{T}: Target Dinosaur gains haste until end of turn.

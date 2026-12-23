@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stonehorn Chanter	hash	6779dcd7b2ed3b29	
+Stonehorn Chanter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Rhino Cleric 4/4
+Stonehorn Chanter	1	family:pump-activation(self;{5}{W}: This creature gains vigilance and lifelink until end of turn.)	{5}{W}: This creature gains vigilance and lifelink until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Denouncer	hash	4a7324c116bfce6d	
+Phyrexian Denouncer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Phyrexian Carrier 1/1
+Phyrexian Denouncer	1	family:pump-activation(target;{T}%2C Sacrifice this creature: Target creature gets -1/-1 until end of turn.)	{T}, Sacrifice this creature: Target creature gets -1/-1 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hoof Skulkin	hash	f55bb4b5c429dbc9	
+Hoof Skulkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Scarecrow 2/2
+Hoof Skulkin	1	family:pump-activation(target;{3}: Target green creature gets +1/+1 until end of turn.)	{3}: Target green creature gets +1/+1 until end of turn.

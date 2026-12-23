@@ -1,0 +1,4 @@
+card	line	proved by	text
+Glintwing Invoker	hash	f0f93ac05eeb65b7	
+Glintwing Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Human Wizard Mutant 3/3
+Glintwing Invoker	1	family:pump-activation(self;{7}{U}: This creature gets +3/+3 and gains flying until end of turn.)	{7}{U}: This creature gets +3/+3 and gains flying until end of turn.
