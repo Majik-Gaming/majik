@@ -29,6 +29,10 @@ public abstract class AttackRestriction
     /// <paramref name="defender"/>; 0 when this asks nothing.</summary>
     public virtual int CostToAttack(Permanent attacker, object defender) => 0;
 
+    /// <summary>CR 508.1d — whether <paramref name="attacker"/> attacks <paramref name="defender"/> only if a cost is
+    /// paid, so that no requirement can demand it. A counted cost that is now {0} is still a cost (CR 118.5).</summary>
+    public virtual bool AsksToPay(Permanent attacker, object defender) => CostToAttack(attacker, defender) > 0;
+
     /// <summary>CR 508.1h — the generic mana the whole declaration costs under this restriction.</summary>
     internal virtual int CostToAttack(IReadOnlyList<AttackerDeclaration> attackers)
     {
@@ -126,6 +130,9 @@ public sealed class PayPerAttackerRestriction : AttackRestriction
 
     public override int CostToAttack(Permanent attacker, object defender) =>
         You is { } you && Taxes(you, attacker, defender) ? Amount : 0;
+
+    public override bool AsksToPay(Permanent attacker, object defender) =>
+        You is { } you && Taxes(you, attacker, defender);
 
     internal override int CostToAttack(IReadOnlyList<AttackerDeclaration> attackers)
     {
@@ -229,6 +236,15 @@ public sealed class AttackRestrictionRegistry
         foreach (var (restriction, source) in _entries)
             if (!StandingSource.IsLost(source)) total = checked(total + restriction.CostToAttack(attacker, defender));
         return total;
+    }
+
+    /// <summary>CR 508.1d — whether any cost in force must be paid, {0} included, for <paramref name="attacker"/> to
+    /// attack <paramref name="defender"/>.</summary>
+    internal bool AsksToPay(Permanent attacker, object defender)
+    {
+        foreach (var (restriction, source) in _entries)
+            if (!StandingSource.IsLost(source) && restriction.AsksToPay(attacker, defender)) return true;
+        return false;
     }
 
     /// <summary>CR 508.1h — the total generic mana a declaration costs, from every cost in force: each tax adds up.</summary>

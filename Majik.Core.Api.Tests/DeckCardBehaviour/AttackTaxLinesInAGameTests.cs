@@ -257,6 +257,103 @@ public sealed class AttackTaxLinesInAGameTests
         Assert.NotNull(request.Check(Plan(game.Bob, goblin)));
     }
 
+    // CR 508.1d, 118.5 — a counted cost that is {0} is still a cost: no requirement demands the attack, and it may be made.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ACostOfZeroIsStillACost_SoAMustAttackCreatureMayStayHome(int seats)
+    {
+        using var game = Game(seats);
+        game.Place(game.Bob, Restraint); // no basic land type: X is 0
+        var goblin = (Permanent)game.Place(game.Alice, "Crazed Goblin");
+        var request = Request(game, game.Alice);
+
+        Assert.Null(request.CostOf(Plan(game.Bob, goblin)));
+        Assert.Equal(seats == 2 ? 0 : 1, request.RequirementsToObey);
+        Assert.Equal(seats == 2, request.Check(CombatPlan.None) is null);
+        if (seats > 2) return;
+
+        // Declaring it is accepting the {0}: it attacks and nothing is asked.
+        game.Script(game.Alice).QueueAttackers(Plan(game.Bob, goblin));
+        await game.RunTurnAsync(game.Alice);
+        Assert.Equal(19, game.Bob.LifeTotal);
+    }
+
+    // CR 508.1d, 701.15b — a goaded creature goes where it obeys the most for free, and stays home when every attack costs.
+    [Theory]
+    [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
+    public void AGoadedCreatureIsNeverMadeToPay(string card, int seats)
+    {
+        using var game = Game(seats);
+        Tax(game, game.Bob, card);
+        var bear = Bears(game, game.Alice, 1)[0];
+        Lands(game, game.Alice, 4);
+        using (game.Game.EnterScope()) Assert.True(game.Game.Goad(seats == 2 ? game.Bob : game.Carol, bear));
+        var request = Request(game, game.Alice);
+
+        if (seats == 2)
+        {
+            Assert.Null(request.Check(CombatPlan.None));
+            return;
+        }
+        Assert.NotNull(request.Check(CombatPlan.None));
+        Assert.Null(request.Check(Plan(game.Players[3], bear)));
+        Assert.Same(game.Players[3], request.Repair(CombatPlan.None).Attackers.Single().DefendingPlayerOrPlaneswalker);
+    }
+
+    // CR 508.1b, 508.1g — in the game: the card is cast, then one creature attacks its controller and one their planeswalker.
+    [Theory]
+    [MemberData(nameof(EveryCardAtTwoAndFourSeats))]
+    public async Task CastFromHand_ItTaxesAnAttackOnThePlayerAndOnTheirPlaneswalkerAsPrinted(string card, int seats)
+    {
+        using var game = Game(seats);
+        var tax = (Permanent)game.Place(game.Bob, card, ZoneType.Hand);
+        foreach (var land in new[] { "Plains", "Plains", "Plains", "Island", "Island" }) game.Place(game.Bob, land);
+        game.SetTurn(game.Bob);
+        Assert.True(await game.CastAsync(game.Bob, tax));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Battlefield, tax.Zone);
+
+        var walker = game.Place(game.Bob, new Planeswalker("Walker", "{3}", 4));
+        var bears = Bears(game, game.Alice, 2);
+        var each = card == Sphere ? 1 : Amounts[card]; // alone, it is the one enchantment
+        var total = ProtectsWalkers.Contains(card) ? each * 2 : each;
+        Lands(game, game.Alice, total + 1);
+        game.Script(game.Alice).QueueAttackers(new CombatPlan(
+            [new AttackerDeclaration(bears[0], game.Bob), new AttackerDeclaration(bears[1], walker)]));
+        game.Script(game.Alice).QueueYesNo(true);
+
+        await game.RunTurnAsync(game.Alice);
+
+        Assert.Equal(18, game.Bob.LifeTotal);
+        Assert.Equal(2, walker.Loyalty);
+        Assert.Equal(total, game.Alice.Zones.Battlefield.CardsView.OfType<Land>().Count(land => land.IsTapped));
+    }
+
+    // CR 702.16 — Archon of Absolution's protection from white: not targeted and not blocked by white.
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task ArchonHasProtectionFromWhite(int seats)
+    {
+        using var game = Game(seats);
+        var archon = Tax(game, game.Bob, Archon);
+        game.Place(game.Alice, "Plains");
+        game.Place(game.Alice, "Mountain");
+        // The one creature on the battlefield is no legal target, so the white spell can't be cast (CR 601.2c).
+        Assert.False(await game.CastAsync(game.Alice, game.Place(game.Alice, "Swords to Plowshares", ZoneType.Hand)));
+
+        var white = (Permanent)game.Place(game.Alice, "Serra Angel");
+        var green = (Permanent)game.Place(game.Alice, "Giant Spider");
+        Assert.False(BlockLegality.CanBlock(white, archon, game.Services.Effects));
+        Assert.True(BlockLegality.CanBlock(green, archon, game.Services.Effects));
+
+        var bolt = game.Place(game.Alice, "Lightning Bolt", ZoneType.Hand);
+        Assert.True(await game.CastAsync(game.Alice, bolt, archon));
+        await game.ResolveAsync();
+        Assert.Equal(ZoneType.Graveyard, archon.Zone);
+    }
+
     // CR 508.4 — a creature put onto the battlefield attacking was never declared, so nothing is paid for it.
     [Theory]
     [InlineData(2)]
