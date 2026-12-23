@@ -72,6 +72,12 @@ internal static class PaymentCharacteristicStability
             if (cda.SourceIndependentCount is { } count)
                 writers.Add(new(PowerAndToughness, count.Reads,
                     QuantityVaries(count, card, hasDepartures ? FixedController(card) : null)));
+            else if (cda.Formula is { } formula)
+            {
+                var you = hasDepartures ? FixedController(card) : null;
+                writers.Add(new(PowerAndToughness, formula.Reads | CharacteristicSet.Controller,
+                    QuantityVaries(formula.Power, card, you) || QuantityVaries(formula.Toughness, card, you)));
+            }
             else AddLegacyPower(cda.PaymentRead, card);
         }
         if (otherPowerModifier && (hasCopy || writers.Any(writer => (writer.Reads & PowerAndToughness) != 0)))
@@ -283,6 +289,8 @@ internal static class PaymentCharacteristicStability
             Quantity.GreatestPowerOf greatest => SelectorVaries(greatest.Selector, anchor, you),
             Quantity.GreatestManaValueOf greatest => SelectorVaries(greatest.Selector, anchor, you),
             Quantity.Negated(var operand) => QuantityVaries(operand, anchor, you),
+            Quantity.Product(var each, _) => QuantityVaries(each, anchor, you),
+            Quantity.BasicLandTypesOf types => SelectorVaries(types.Selector, anchor, you),
             Quantity.Sum(var left, var right) => QuantityVaries(left, anchor, you) || QuantityVaries(right, anchor, you),
             Quantity.UnspentMana => changes.HasFlag(PaymentReadInputs.UnspentMana),
             Quantity.LifeOfYou => changes.HasFlag(PaymentReadInputs.Life),

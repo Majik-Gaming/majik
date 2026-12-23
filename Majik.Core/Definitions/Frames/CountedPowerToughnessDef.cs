@@ -30,6 +30,7 @@ public sealed record CountedPowerToughnessDef(Quantity Power, Quantity? Toughnes
             // CR 707.10. A copy of the spell shares the card, so a count that asks nothing of a source is read for the copy.
             SourceIndependentCount = power == toughness && power is Quantity.CountOf { Selector: ZoneSelector zone } count
                 && LiveDefinition.NeedsNoSource(zone.Filter) ? count : null,
+            Formula = new PtFormula(power, toughness),
         };
     }
 }

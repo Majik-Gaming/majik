@@ -20,6 +20,7 @@ public sealed class CountedAmountFamilyWriterTests
     [InlineData("This creature's power and toughness are each equal to the number of Elves on the battlefield.", "*", "each the number of Elves on the battlefield")]
     [InlineData("Fixture Beast's power and toughness are each equal to your life total.", "*", "each your life total")]
     [InlineData("Domain — Fixture Beast's power and toughness are each equal to the number of basic land types among lands you control.", "*", "each Domain the number of basic land types among lands you control")]
+    [InlineData("Fixture Beast's power and toughness are each equal to the number of artifacts, creatures, and lands you control.", "*", "each the number of artifacts, creatures, and lands you control")]
     [InlineData("Fixture Beast's power is equal to the number of cards in your hand.", "3", "power the number of cards in your hand")]
     [InlineData("Fixture Beast's power is equal to the number of instant and sorcery cards in your graveyard.", "3", "power the number of instant and sorcery cards in your graveyard")]
     [InlineData("Fixture Beast's power is equal to the number of card types among cards in all graveyards.", "3", "power the number of card types among cards in all graveyards")]

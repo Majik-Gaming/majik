@@ -137,6 +137,9 @@ public sealed class CountedAmountsInAGameTests
         game.MoveOntoBattlefield(game.Alice, card);
 
         Assert.Equal(Sizes[name], Size(card));
+        // The layer board, which a payment search reads, works the same size out from the data of the count.
+        var row = Majik.Core.Layers.Legacy.LegacyBoard.Capture(game.Game).Compute()[card.Ref];
+        Assert.Equal(Sizes[name], (row.Power, row.Toughness));
     }
 
     [Theory]

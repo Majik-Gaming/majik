@@ -572,9 +572,6 @@ public sealed class CharacteristicsInAGameTests
         NeedsBlocker(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareBlockers
         : NeedsCombatTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareAttackers : table.IsMain;
 
-    /// <summary>Alice has the card in hand and <paramref name="lands"/>; Bob
-    /// has creatures for targets unless they would reduce the printed price
-    /// under test, and an enchantment when the spell aims at one.</summary>
     private static readonly Dictionary<string, string> InTheCastersGraveyard = new(StringComparer.Ordinal)
     {
         ["Cantivore"] = "Pacifism",
@@ -589,6 +586,9 @@ public sealed class CharacteristicsInAGameTests
     private static bool CountsItsOwnBonus(string name) => Repo.GetByName(name) is { } row
         && PrintedLines.Of(row).Any(line => FamilyRegistry.LineFamily("self-count-bonus").Read(row, line.RecordText) is not null);
 
+    /// <summary>Alice has the card in hand and <paramref name="lands"/>; Bob
+    /// has creatures for targets unless they would reduce the printed price
+    /// under test, and an enchantment when the spell aims at one.</summary>
     private static LiveTable Table(Printed printed, IReadOnlyList<string> lands, params string[] bobAlso)
     {
         var card = Repo.GetByName(printed.Name);

@@ -30,6 +30,10 @@ public sealed record CharacteristicPowerToughness(
     // A typed count that needs no source object can also be read by a spell copy, which shares the original card.
     internal Layers.Quantity.CountOf? SourceIndependentCount { get; init; }
     internal PaymentCharacteristicRead? PaymentRead { get; init; }
+
+    /// <summary>The same numbers as data, when a definition gives them: what a payment search and the layer board read
+    /// instead of the functions, which only the live game can answer.</summary>
+    internal Layers.PtFormula? Formula { get; init; }
 }
 
 /// <summary>What an object's own power and toughness ability
@@ -39,15 +43,17 @@ public sealed class CharacteristicContext
 {
     private readonly Effects.ContinuousEffectsService? _layers;
     private readonly bool _proposedSpell;
+    private readonly bool _inLayerPass;
 
     private CharacteristicContext(Permanent self, Player you, IReadOnlyList<Player> players,
-        Effects.ContinuousEffectsService? layers, bool proposedSpell = false)
+        Effects.ContinuousEffectsService? layers, bool proposedSpell = false, bool inLayerPass = false)
     {
         Self = self;
         You = you;
         Players = players;
         _layers = layers;
         _proposedSpell = proposedSpell;
+        _inLayerPass = inLayerPass;
     }
 
     /// <summary>The object whose ability this is ("each other artifact").</summary>
@@ -62,7 +68,9 @@ public sealed class CharacteristicContext
 
     /// <param name="layers">The game's layer system: its player roster and
     /// effective types. Defaults to the one the object is wired to.</param>
-    internal static CharacteristicContext? For(Permanent source, Effects.ContinuousEffectsService? layers = null)
+    /// <param name="inLayerPass">The answer is kept with the permanent's layer result, so counts may be shared
+    /// between the objects of one generation.</param>
+    internal static CharacteristicContext? For(Permanent source, Effects.ContinuousEffectsService? layers = null, bool inLayerPass = false)
     {
         var you = source.Zone is ZoneType.Battlefield or ZoneType.Stack
             ? source.Controller ?? source.Owner
@@ -74,7 +82,7 @@ public sealed class CharacteristicContext
         if (layers is null && source.Zone == ZoneType.Stack)
             layers = you.Game?.Services.Effects;
         var players = layers?.PlayersProvider?.Invoke()?.ToList();
-        return new CharacteristicContext(source, you, players ?? [you], layers);
+        return new CharacteristicContext(source, you, players ?? [you], layers, inLayerPass: inLayerPass);
     }
 
     // CR 601.2a, 109.5. The caster is "you" on the proposed stack object.
@@ -113,8 +121,11 @@ public sealed class CharacteristicContext
     public int Domain => Rules.Domain.CountTypes(You, _layers);
 
     /// <summary>Read a live count using this object's controller or owner (CR 109.5).</summary>
-    internal int Read(Layers.Quantity quantity) =>
-        Effects.LiveDefinition.Evaluate(quantity, new Effects.LiveScope(Self, You, _layers));
+    internal int Read(Layers.Quantity quantity)
+    {
+        var scope = new Effects.LiveScope(Self, You, _layers) { ProposedSpell = _proposedSpell ? Self : null };
+        return _inLayerPass ? Effects.LiveDefinition.EvaluateInPass(quantity, scope) : Effects.LiveDefinition.Evaluate(quantity, scope);
+    }
 
     /// <summary>Colour after layer 5 (CR 613.1e), without running layer 7.</summary>
     public static bool IsColorless(ICard card) =>

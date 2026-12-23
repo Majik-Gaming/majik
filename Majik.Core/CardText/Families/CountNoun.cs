@@ -36,7 +36,6 @@ internal static partial class CountNoun
     /// <summary>The quantity of <paramref name="words"/>, or null when they are not a noun this reader reads whole.</summary>
     internal static Quantity? Read(string words, bool plural)
     {
-        if (words.Contains(',') || words.Contains('(')) return null;
         var read = Parse(words, plural);
         return read is not null && Print(read, plural) == words ? read : null;
     }

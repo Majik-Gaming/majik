@@ -134,16 +134,16 @@ public static class DefinitionBuild
         return card;
     }
 
-    /// <summary>
-    /// The one place a face's abilities become runtime objects: for a card being built
-    /// (<paramref name="markers"/>: validate the printed face and install keyword markers) and for a copy of one
-    /// (CR 707.2: the same frames, onto the copy; its keywords are copiable values the layers give it).
-    /// </summary>
     // CR 208.2a. The definition supplies exactly the numbers the card prints as a star.
     private static bool PrintsStarsFor(PrintedFace printed, FrameDef defining) => defining.DefinesToughness
         ? printed is { PrintedPower: "*", PrintedToughness: "*", Power: null, Toughness: null }
         : printed is { PrintedPower: "*", Power: null, Toughness: not null };
 
+    /// <summary>
+    /// The one place a face's abilities become runtime objects: for a card being built
+    /// (<paramref name="markers"/>: validate the printed face and install keyword markers) and for a copy of one
+    /// (CR 707.2: the same frames, onto the copy; its keywords are copiable values the layers give it).
+    /// </summary>
     internal static void MaterializeFace(
         CardDefinition definition, FaceDef face, FrameBuildContext frames, Player owner, bool markers) =>
         MaterializeAbilities(definition, face.Printed, face.Abilities, frames, owner, markers);
