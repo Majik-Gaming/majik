@@ -85,6 +85,20 @@ public sealed class FlashbackCardsInAGameTests
         ["Geistflame"] = new("{R}", "{3}{R}", (g, you, foe) => Damage(g, you, foe, 1)),
         ["Fires of Undeath"] = new("{2}{R}", "{5}{B}", (g, you, foe) => Damage(g, you, foe, 2)),
         ["Tome Blast"] = new("{1}{R}", "{4}{R}", (g, you, foe) => Damage(g, you, foe, 2)),
+        ["Lava Dart"] = new("{R}", "", (g, you, foe) => Damage(g, you, foe, 1)),
+        ["Travel Preparations"] = new("{1}{G}", "{1}{W}", (g, you, foe) =>
+        {
+            var first = (Creature)g.Place(you, "Grizzly Bears");
+            var second = (Creature)g.Place(you, "Hill Giant");
+            var third = (Creature)g.Place(you, "Craw Wurm");
+            g.Script(you).QueueTargets([first, second]);
+            return () =>
+            {
+                (first.Power, first.Toughness).Should().Be((3, 3));
+                (second.Power, second.Toughness).Should().Be((4, 4));
+                third.Power.Should().Be(6, "it was not a target");
+            };
+        }),
         ["Dread Return"] = new("{2}{B}{B}", "", (g, you, foe) => Reanimate(g, you, "Craw Wurm")),
         ["Unburial Rites"] = new("{4}{B}", "{3}{W}", (g, you, foe) => Reanimate(g, you, "Craw Wurm")),
         ["Dryad's Revival"] = new("{2}{G}", "{4}{G}", (g, you, foe) => ReturnToHand(g, you, "Forest")),
@@ -275,9 +289,15 @@ public sealed class FlashbackCardsInAGameTests
         if (cost.HasX) cost = cost.WithX(entry.X!.Value);
         if (text.Length != 0) game.AddMana(you, cost.ToBraceString());
 
-        if (fromGraveyard && name == "Dread Return")
+        var sacrificed = fromGraveyard ? name switch
         {
-            var fodder = Enumerable.Range(0, 3).Select(_ => (Permanent)game.Place(you, "Grizzly Bears")).ToList();
+            "Dread Return" => ("Grizzly Bears", 3),
+            "Lava Dart" => ("Mountain", 1),
+            _ => (string.Empty, 0),
+        } : (string.Empty, 0);
+        if (sacrificed.Item2 > 0)
+        {
+            var fodder = Enumerable.Range(0, sacrificed.Item2).Select(_ => (Permanent)game.Place(you, sacrificed.Item1)).ToList();
             game.Script(you).QueueChoice(options => fodder.Cast<object>().ToList());
         }
 
@@ -288,8 +308,111 @@ public sealed class FlashbackCardsInAGameTests
         await game.ResolveAsync();
 
         card.Zone.Should().Be(fromGraveyard ? ZoneType.Exile : ZoneType.Graveyard);
-        if (fromGraveyard && name == "Dread Return")
-            you.Zones.Graveyard.GetCards().Where(c => c.Name == "Grizzly Bears").Should().HaveCount(3);
+        if (sacrificed.Item2 > 0)
+            you.Zones.Graveyard.GetCards().Where(c => c.Name == sacrificed.Item1).Should().HaveCount(sacrificed.Item2);
         check();
+    }
+
+    private static Task<bool> Flashback(TestGame game, Player caster, Card card, string mana) => game.ActAsync(caster,
+        new PriorityAction.CastSpell(card, [], AlternativeCost: new FlashbackAlternativeCost(ManaCost.Parse(mana))));
+
+    // CR 702.34a, 601.2h — a cost that cannot be paid whole is not paid at all.
+    [Theory]
+    [InlineData("Think Twice", "{2}{U}", "{1}{U}", null, 0)]
+    [InlineData("Dread Return", "{0}", "", "Grizzly Bears", 2)]
+    [InlineData("Lava Dart", "{0}", "", "Forest", 1)]
+    public async Task ACostOneShort_IsRefused_AndNothingIsPaid(string name, string mana, string pool, string? fodder, int count)
+    {
+        using var game = new TestGame();
+        var card = (Card)game.Place(game.Alice, name, ZoneType.Graveyard);
+        var placed = Enumerable.Range(0, count).Select(_ => (Permanent)game.Place(game.Alice, fodder!)).ToList();
+        if (name == "Dread Return") game.Script(game.Alice).QueueTargets([game.Place(game.Alice, "Craw Wurm", ZoneType.Graveyard)]);
+        if (name == "Lava Dart") game.Script(game.Alice).QueueTargets([game.Bob]);
+        if (pool.Length != 0) game.AddMana(game.Alice, pool);
+
+        (await Flashback(game, game.Alice, card, mana)).Should().BeFalse();
+
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        placed.Should().OnlyContain(p => p.Zone == ZoneType.Battlefield);
+        game.Services.Stack.Count.Should().Be(0);
+    }
+
+    // CR 119.4 — life is paid only by a player who has that much.
+    [Theory]
+    [InlineData(2, false)]
+    [InlineData(3, true)]
+    public async Task FlashbackLife_IsPaidOnlyByAPlayerWhoHasIt(int life, bool cast)
+    {
+        using var game = new TestGame();
+        var card = (Card)game.Place(game.Alice, "Crippling Fatigue", ZoneType.Graveyard);
+        game.Script(game.Alice).QueueTargets([game.Place(game.Bob, "Craw Wurm")]);
+        game.Alice.LoseLife(game.Alice.LifeTotal - life);
+        game.AddMana(game.Alice, "{1}{B}");
+
+        (await Flashback(game, game.Alice, card, "{1}{B}")).Should().Be(cast);
+
+        game.Alice.LifeTotal.Should().Be(cast ? life - 3 : life);
+    }
+
+    // CR 702.34a — flashback is the card's owner's: another player's graveyard is not cast from.
+    [Fact]
+    public async Task AnOpponent_DoesNotCastACardInYourGraveyard()
+    {
+        using var game = new TestGame(carol: new(), dave: new());
+        var card = (Card)game.Place(game.Alice, "Think Twice", ZoneType.Graveyard);
+        game.AddMana(game.Carol, "{2}{U}");
+
+        (await Flashback(game, game.Carol, card, "{2}{U}")).Should().BeFalse();
+
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 702.34a — exiled instead of going anywhere else when it leaves the stack, countered included.
+    [Fact]
+    public async Task ACounteredFlashbackSpell_IsExiled()
+    {
+        using var game = new TestGame();
+        var card = (Card)game.Place(game.Alice, "Think Twice", ZoneType.Graveyard);
+        var counter = game.Place(game.Bob, "Counterspell", ZoneType.Hand);
+        game.AddMana(game.Alice, "{2}{U}");
+        (await Flashback(game, game.Alice, card, "{2}{U}")).Should().BeTrue();
+        game.AddMana(game.Bob, "{U}{U}");
+        (await game.CastAsync(game.Bob, counter, game.Services.Stack.Top!)).Should().BeTrue();
+
+        await game.ResolveAsync();
+
+        card.Zone.Should().Be(ZoneType.Exile);
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty("a countered spell does not resolve");
+    }
+
+    // CR 608.2b, 702.34a — every target gone: it does not resolve, and is still exiled.
+    [Fact]
+    public async Task AFizzledFlashbackSpell_IsExiled()
+    {
+        using var game = new TestGame();
+        var card = (Card)game.Place(game.Alice, "Ancient Grudge", ZoneType.Graveyard);
+        var ring = (Permanent)game.Place(game.Bob, "Sol Ring");
+        game.Script(game.Alice).QueueTargets([ring]);
+        game.AddMana(game.Alice, "{G}");
+        (await Flashback(game, game.Alice, card, "{G}")).Should().BeTrue();
+        game.Place(game.Bob, ring, ZoneType.Graveyard);
+
+        await game.ResolveAsync();
+
+        card.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 118.9, 601.2f — a cost increase applies to the flashback cost.
+    [Theory]
+    [InlineData("{2}{U}", false)]
+    [InlineData("{3}{U}", true)]
+    public async Task ACostIncrease_AppliesToFlashback(string pool, bool cast)
+    {
+        using var game = new TestGame();
+        var card = (Card)game.Place(game.Alice, "Think Twice", ZoneType.Graveyard);
+        game.Place(game.Bob, "Thalia, Guardian of Thraben");
+        game.AddMana(game.Alice, pool);
+
+        (await Flashback(game, game.Alice, card, "{2}{U}")).Should().Be(cast);
     }
 }
