@@ -14,7 +14,7 @@ An optional action during resolution is offered only when the player can take it
 
 ## Naming a card (CR 201.4)
 
-Every "choose a card name" is asked through `CardNameChoice.AskAsync`. A person may name any card; their prompt carries the names they have seen. A bot names the first of those that is not a basic land (`CardNameChoice.WorthNaming`), else `ChooseName.BotDefault`: an opponent's commander in the command zone, else a widely played card that is none of the bot's own. No opponent's hand or library is read. Both bot routes (the typed entry decision and the prompt method) answer alike, so a seat that wraps a bot names the same card. A bot's illegal answer to an entry choice stays a fault with no substitute: it is a defect of the bot.
+Every "choose a card name" is asked through `CardNameChoice.AskAsync`. A person may name any card; their prompt carries the names they have seen. A bot names the first of those that is not a basic land (`CardNameChoice.WorthNaming`), else `ChooseName.BotDefault`: an opponent's commander in the command zone, else a widely played card that is none of the bot's own, as its owner knows them (`SeatLibrary.OwnNames`: the dealt deck and the cards it sees). No hand, library or face-down card it may not look at is read. Both bot routes (the typed entry decision and the prompt method) answer alike, so a seat that wraps a bot names the same card. A bot's illegal answer to an entry choice stays a fault with no substitute: it is a defect of the bot.
 
 ## Departures during a choice
 

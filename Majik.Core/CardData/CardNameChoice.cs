@@ -164,7 +164,7 @@ public static class CardNameChoice
     /// #3983 — CR 201.3, 608.2d: ask <paramref name="chooser"/>'s seat to choose a
     /// card name while a spell or ability resolves (Cabal Therapist, The Stone
     /// Brain). A person may name any card (a searchable name prompt); a bot names
-    /// a card it has seen (<see cref="SuggestNames"/>). Returns the name as the
+    /// a card it has seen (<see cref="SuggestNames"/>), else its default (<see cref="UnseenName"/>). Returns the name as the
     /// card pool spells it, or null when there is no seat to ask or nothing was
     /// named (the channel allows no other name).
     /// </summary>
@@ -217,8 +217,8 @@ public static class CardNameChoice
     /// <summary>
     /// CR 201.4 — what a bot names when it has seen nothing worth naming, from what every player at
     /// the table may know: an opponent's commander waiting in the command zone (CR 903.6), else a
-    /// widely played card that is not one of the chooser's own, which naming would shut off. No
-    /// opponent's hand or library is read.
+    /// widely played card that is not one of the chooser's own, which naming would shut off
+    /// (<see cref="Majik.Core.Cards.SeatLibrary.OwnNames"/>). No hidden card is read (CR 401.2).
     /// </summary>
     private static string UnseenName(GameContext? game, Player chooser, bool nonlandOnly)
     {
@@ -230,11 +230,7 @@ public static class CardNameChoice
             .FirstOrDefault(n => IsNameable(n, nonlandOnly));
         if (commander is not null) return commander;
 
-        var zones = chooser.Zones;
-        var own = new[] { zones.Library, zones.Hand, zones.Battlefield, zones.Graveyard, zones.Exile, zones.Command }
-            .SelectMany(zone => zone.GetCards())
-            .SelectMany(card => Majik.Core.Cards.CardNames.Of(card))
-            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+        var own = Majik.Core.Cards.SeatLibrary.OwnNames(chooser);
         return _commonlyPlayed.FirstOrDefault(n => !own.Contains(n) && IsNameable(n, nonlandOnly))
             ?? SearchNames(null, nonlandOnly, limit: 1)[0];
     }

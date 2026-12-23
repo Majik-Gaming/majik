@@ -286,8 +286,8 @@ public sealed record ChooseNumber(Player For, DecisionContext Context, int Min =
 /// closed list: <paramref name="Suggested"/> is what the player has seen, most
 /// likely first, and another name is judged against the card data
 /// (<c>CardNameChoice</c>). With nothing suggested and no
-/// <see cref="Default"/>, no name is an answer too: a bot names only a card it
-/// has seen, and the asking code takes a blank as nothing named.
+/// <see cref="Default"/>, no name is an answer too: the asking code
+/// takes a blank as nothing named. A bot always names a card (<see cref="BotDefault"/>).
 /// </summary>
 /// <param name="NonlandOnly">"A nonland card name".</param>
 public sealed record ChooseName(Player For, DecisionContext Context, IReadOnlyList<string> Suggested, bool NonlandOnly = false)

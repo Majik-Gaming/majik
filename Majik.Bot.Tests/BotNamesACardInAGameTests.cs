@@ -126,6 +126,50 @@ public class BotNamesACardInAGameTests
         named.Names.Should().ContainSingle().Which.Should().NotBe("Aether Vial");
     }
 
+    /// <summary>CR 401.2, 406.3 — two games that differ only in which card left the bot's library
+    /// unseen: the name does not tell them apart.</summary>
+    [Theory]
+    [InlineData(Client)]
+    [InlineData(Stock)]
+    public async Task ACardExiledUnseenFromItsLibrary_ChangesNothing(string bot)
+    {
+        (await NameAfterExiling("Aether Vial")).Should().Be(await NameAfterExiling("Grizzly Bears"))
+            .And.NotBe("Aether Vial");
+
+        async Task<string> NameAfterExiling(string hidden)
+        {
+            using var game = new TestGame(alice: new(Deck: ["Aether Vial", "Grizzly Bears", "Forest"]));
+            Seat(game, game.Alice, bot);
+            game.Services.Zones.ExileFaceDown(
+                game.Alice.Zones.Library.GetCards().First(c => c.Name == hidden), ZoneType.Library, [], game.Alice);
+            var named = Record(game);
+
+            await CastAndUse(game, "Pithing Needle");
+
+            return named.Names.Should().ContainSingle().Subject;
+        }
+    }
+
+    /// <summary>With every widely played card its own, a bot still names a legal card.</summary>
+    [Theory]
+    [InlineData(Client, "Pithing Needle")]
+    [InlineData(Stock, "Pithing Needle")]
+    [InlineData(Client, "Meddling Mage")]
+    [InlineData(Stock, "Meddling Mage")]
+    public async Task WithEveryCommonCardItsOwn_TheBotNamesALegalCard(string bot, string card)
+    {
+        string[] common = ["Aether Vial", "Walking Ballista", "Lightning Bolt", "Sol Ring"];
+        using var game = new TestGame(alice: new(Deck: common));
+        Seat(game, game.Alice, bot);
+        var named = Record(game);
+
+        await CastAndUse(game, card);
+
+        named.Refused.Should().BeEmpty();
+        named.Names.Should().ContainSingle().Which.Should().Match(name =>
+            CardNameChoice.IsNameable(name, card == "Meddling Mage") && !common.Contains(name));
+    }
+
     /// <summary>Meddling Mage is not proved yet; its "nonland" restriction is the mechanism's.</summary>
     [Theory]
     [InlineData(Client)]
