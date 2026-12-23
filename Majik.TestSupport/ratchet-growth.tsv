@@ -75,3 +75,4 @@ process-wide-state	Majik.Core.Costs.ManaPaymentResolver.CoveredOutputsTried	0	1	
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.OutputBoundOff	0	1	AsyncLocal test switch: compare a named plan with and without the output bound (Project 351631397)
 process-wide-state	Majik.Core.Costs.ManaPaymentResolver.StateCap	0	1	AsyncLocal test switch: a state bound that fails stops the search instead of running without end (Project 351232545)
 process-wide-state	Majik.Core.Effects.StandingSource.t_current	0	1	Project 348886533: the permanent whose registration this thread is installing, restored on exit; it holds no game state
+process-wide-state	Majik.Core.Definitions.DefinitionBuild.Altered	0	1	AsyncLocal test seam: a test builds a card without one line's abilities to show the whole-card games fail (Project 352971796)

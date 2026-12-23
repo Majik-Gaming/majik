@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
@@ -77,6 +78,8 @@ public sealed class TapForManaLinesInAGameTests
     [Theory]
     [MemberData(nameof(Cards))]
     public Task EveryTapForManaLine_AddsExactlyThePrintedMana_AndTapsItsPermanent(string name) => Plays(name, Variant.Plain);
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
 
     /// <summary>The family's games of one card, under a generated scenario.</summary>
     internal static async Task Plays(string name, Variant variant)

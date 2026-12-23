@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
@@ -33,6 +34,11 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("predefined-token")]
 public sealed class PredefinedTokenLinesInAGameTests
 {
+    public static IPlaysLine LineGame => new CardLineGame(async (name, lines) =>
+    {
+        foreach (var line in lines) await new PredefinedTokenLinesInAGameTests().ACardWhoseWholeLineCreatesThem_CreatesThem(name, line.Line);
+    });
+
     /// <param name="When">"" for a spell's instruction, else the trigger:
     /// "this enters", "this dies", "this enters or dies" or "this deals combat
     /// damage to a player".</param>

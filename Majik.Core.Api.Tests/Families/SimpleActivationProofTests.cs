@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -41,6 +42,15 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
         !EmbeddedCardRepository.HasFactory(card.Name)
         || Family.Read(card, line) is { } reading && NamedCardFactory.DeclaredDefinitionOf(card.Name) is { } definition
             && definition.Faces[0].Abilities.Contains(Family.From(reading)!);
+
+    /// <summary>The playable cards a scry, surveil or mill activation completes are among this family's.</summary>
+    [Fact]
+    public void TheLibraryCardsAreThoseThisFamilyCompletes() => Family.PlayedCards()
+        .Where(name => Family.LinesOf(name).Any(found => Family.PartitionOf(found.Reading) is Scry or Surveil or Mill or EachMills))
+        .Where(name => CardImplementation.RefusalOf(name) is null).Should().Contain(
+            ["Viscera Seer", "Umbral Collar Zealot", "Skull Prophet", "Lorehold Campus", "Prismari Campus", "Quandrix Campus",
+                "Silverquill Campus", "Witherbloom Campus", "Grim Bauble", "Coastal Bulwark", "Darksteel Pendant",
+                "Ghoulcaller's Bell", "Whetstone"]);
 
     [Fact]
     public void EveryClaimedLinePrintsBackExactly()
@@ -212,6 +222,9 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
         var table = Table.Of(game);
         return (game, table, table.Put(name));
     }
+
+    /// <summary>A scry, surveil or mill activation makes its card one the kit plays whole (CR 113.1).</summary>
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.ThreeSeats), line => Proof.PartitionOf(line.Reading) is Scry or Surveil or Mill or EachMills);
 
     private static async Task PlayCard(string name, Variant variant)
     {

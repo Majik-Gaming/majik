@@ -164,6 +164,10 @@ For an example where a proved line belongs to a card that still fails the deck c
 
 Triggered-line games isolate sibling frames before the source enters or is copied (CR 603.2, 707.2). This lets a token-creation line be checked independently even when the new token would fire a second printed ability. An integration game plays both lines together to verify their interaction.
 
+### Whole cards from their lines
+
+`Majik.Core.Api.Tests/WholeCards/` plays every printed line of a card by asking the family that cites it for its game: a `[PlaysFamily]` class gives `public static IPlaysLine LineGame`. The kit names no card. It fails on a line whose family gives no game, on a game that builds no such card, and on a contained engine fault. It plays the playable cards with a line whose `LineGame` selects it; a line proved by a card's own test is that test's. `WholeCardFailsTests` takes each family's abilities off a real card and requires the family's game to fail. Two lists only fall: the families with no `LineGame` (`whole-card-no-line-game.tsv`) and the test classes with their own theory rows for three or more cards whose lines families all read (`whole-card-per-card-tables.tsv`). So add no table or game for a card the kit can play: give the family a `LineGame`.
+
 ### Printed text is cut into lines in one place (L7, #5377)
 
 A modal claim names the modes the test plays in one-based printed order. `[Validates("Card", line, 1, 3)]` claims modes 1 and 3. The done-record and deck-validation generators replay the tests and verify their claims against the game's resolution trace. Each printed mode must resolve in at least one successful test (CR 700.2). One resolution can cover multiple modes, including a multi-mode cast made with escalate or entwine. Any separate printed cost or keyword line still needs its own proof. A test of an unavailable mode can use `IsRestrictionCheck = true` so it appears in the proof without filling that mode's coverage. When a whole-line reader supports a modal ability, the record adds the family citation after the mode-specific tests have replayed successfully.
