@@ -680,26 +680,26 @@ public sealed class PredefinedTokenFamilyInAGameTests
     }
 
     /// <summary>"Activate only as a sorcery" (CR 307.5, 602.5d): in its
-    /// controller's draw step the facade does not offer it and says why; in
+    /// controller's beginning of combat step the facade does not offer it and says why; in
     /// the main phase it does.</summary>
     [Fact]
     public async Task AJunk_IsOfferedOnlyAsASorcery()
     {
         var t = LiveTable.Create(new Seat(Library: ["Forest"]), new Seat());
         Permanent? junk = null;
-        string? inTheDrawStep = null;
-        bool? offeredInTheDrawStep = null, offeredInMain = null;
+        string? outOfMain = null;
+        bool? offeredOutOfMain = null, offeredInMain = null;
         var make = t.InStep(Majik.Core.StateMachine.StepStateType.Upkeep, () =>
         {
             Make(t, PredefinedToken.Junk);
             junk = On(t.Alice, PredefinedToken.Junk).Single();
             return null;
         });
-        var read = t.InStep(Majik.Core.StateMachine.StepStateType.Draw, () =>
+        var read = t.InStep(Majik.Core.StateMachine.StepStateType.BeginningOfCombat, () =>
         {
             var legal = t.Prompts[^1].LegalActions!;
-            offeredInTheDrawStep = legal.ActivatableAbilities.Any(a => a.PermanentInstanceId == junk!.InstanceId);
-            inTheDrawStep = legal.UnavailableAbilities?.SingleOrDefault(u => u.PermanentInstanceId == junk!.InstanceId)?.Reason;
+            offeredOutOfMain = legal.ActivatableAbilities.Any(a => a.PermanentInstanceId == junk!.InstanceId);
+            outOfMain = legal.UnavailableAbilities?.SingleOrDefault(u => u.PermanentInstanceId == junk!.InstanceId)?.Reason;
             return null;
         });
         var main = t.InMain(() =>
@@ -711,8 +711,8 @@ public sealed class PredefinedTokenFamilyInAGameTests
         await t.RunAsync(p => make(p) ?? read(p) ?? main(p));
 
         t.Problems.Should().BeEmpty();
-        offeredInTheDrawStep.Should().BeFalse();
-        inTheDrawStep.Should().Be("Only as a sorcery");
+        offeredOutOfMain.Should().BeFalse();
+        outOfMain.Should().Be("Only as a sorcery");
         offeredInMain.Should().BeTrue();
     }
 
