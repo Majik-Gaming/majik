@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cathar's Call	hash	a6c5df1d7d671ebd	
+Cathar's Call	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
+Cathar's Call	1	family:enchant-creature(creature)	Enchant creature
+Cathar's Call	2	family:static-grant(Enchanted creature;;vigilance;At the beginning of your end step%2C create a 1/1 white Human creature token.)	Enchanted creature has vigilance and "At the beginning of your end step, create a 1/1 white Human creature token."

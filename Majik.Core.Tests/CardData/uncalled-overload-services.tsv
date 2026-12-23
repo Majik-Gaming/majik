@@ -182,9 +182,6 @@ Devoted Druid	ReplacementBus	Factory:owner/name/args	-	-
 Devourer of Destiny	TriggerManager	Factory:owner/name/args	EldraziRamp | EldraziTron	-
 Devourer of Destiny	ZoneService	Factory:owner/name/args	EldraziRamp | EldraziTron	-
 Diamond Mare	TriggerManager	Factory:owner/name/args	-	-
-Diamond Pick-Axe	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Diamond Pick-Axe	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
-Diamond Pick-Axe	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Disciple of the Vault	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	TriggerManager	Factory:owner/name/args	-	-
 Disturbing Mirth	ZoneService	Factory:owner/name/args	-	-

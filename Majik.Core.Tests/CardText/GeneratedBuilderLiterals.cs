@@ -117,9 +117,9 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             Rule.SacrificeNoun => SacrificeNoun().IsMatch(value),
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
-            Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value),
+            Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             Rule.MarkedSource => value == SelfReference.Mark || SourceReference(literal, value) || TokenSelfReference(literal, value),
-            Rule.ThisObject => value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value),
+            Rule.ThisObject => value == "it" || SourceReference(literal, value) || TokenSelfReference(literal, value) || BearerReference(literal, value),
             Rule.Keyword => IsPlainKeyword(value) || IsProtection(value),
             Rule.Marker => IsPlainKeyword(value) || KeywordMarkers.IsIntrinsicCombatMarker(value),
             Rule.PlainKeyword => IsPlainKeyword(value),
@@ -140,6 +140,18 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
             assignment is { Left: IdentifierNameSyntax { Identifier.ValueText: nameof(EffectDef.CreateCreatureTokens.Abilities) },
                 Parent: InitializerExpressionSyntax { Parent: ObjectCreationExpressionSyntax owner } }
             && NamesType(owner.Type, typeof(EffectDef.CreateCreatureTokens)));
+
+    // CR 201.5a: an ability an Aura or Equipment gives the object it is attached to calls that object "this creature".
+    private static bool BearerReference(LiteralExpressionSyntax literal, string value) =>
+        value == "this creature" && literal.Ancestors().OfType<InvocationExpressionSyntax>().Any(call =>
+            call.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(ContinuousEffectDef.Of) } of
+            && NamesType(of.Expression, typeof(ContinuousEffectDef))
+            && call.ArgumentList.Arguments is [var affected, ..]
+            && affected.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(Selector.AttachedTo) } selector
+            && NamesType(selector.Expression, typeof(Selector))
+            && literal.Ancestors().OfType<InvocationExpressionSyntax>().TakeWhile(inner => inner != call).Any(inner =>
+                inner.Expression is MemberAccessExpressionSyntax { Name.Identifier.ValueText: nameof(AbilityChange.Add) } add
+                && NamesType(add.Expression, typeof(AbilityChange))));
 
     // The name a face of CardDefinition.Adventurer is built with: the first argument of its card factory.
     private static bool IsFaceName(LiteralExpressionSyntax literal)

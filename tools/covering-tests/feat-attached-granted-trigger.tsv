@@ -1,0 +1,7 @@
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Api.Tests	class	Families.StaticGrantLinesInAGameTests	-	Project item 351694901: an attached permanent has a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Api.Tests	class	Families.StaticGrantProofTests	-	Project item 351694901: an attached permanent has a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedGrantedTriggerInAGameTests	-	Project item 351694901: an attached permanent has a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Api.Tests	class	Families.AttachedGrantedTriggerReplayTests	-	Project item 351694901: an attached permanent has a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Tests	class	CardText.Families.StaticGrantFamilyTests	-	Project item 351694901: an attached permanent has a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/CardText/Families/StaticGrantFamily.cs	Majik.Core.Tests	class	Definitions.AttachedGrantedTriggerForkTests	-	Project item 351694901: an attached permanent has a quoted trigger (CR 611.3a, 613.1f)
+Majik.Core/CardData/Defined/DiamondPickAxe.cs	Majik.Core.Api.Tests	class	Families.AttachedGrantedTriggerInAGameTests	-	Project item 351694901: an attached permanent has a quoted trigger (CR 611.3a, 613.1f)
