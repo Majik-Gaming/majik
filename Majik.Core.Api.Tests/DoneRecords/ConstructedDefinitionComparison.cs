@@ -1,9 +1,11 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Sagas;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
+using Majik.Core.Costs;
 using Majik.Core.Definitions;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
@@ -248,7 +250,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         {
             var candidates = card.AbilitiesOfEveryFace.Where(a => !used.Contains(a) && !build.Consumed.Contains(a)
                 && ConstructedTriggers.FaceOfAbility(card, a) == side && card.PrintedSectionGate(a) == gate
-                && Same(card, expected, a));
+                && Same(card, expected, a, paragraph));
             IAbility? live = null;
             foreach (var candidate in candidates)
             {
@@ -291,7 +293,7 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         return anotherForm;
     }
 
-    private static bool Same(Card card, IAbility expected, IAbility live)
+    private static bool Same(Card card, IAbility expected, IAbility live, FaceParagraph paragraph)
     {
         if (expected.GetType() != live.GetType()) return false;
         return (expected, live) switch
@@ -302,6 +304,11 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
             (TriggeredAbility trigger, TriggeredAbility installed) => LiveBinding.Difference(trigger, installed) is null,
             // CR 702.155: read ahead holds nothing, so the one on the card's face is the one the line declares.
             (ReadAhead, ReadAhead) => true,
+            // CR 601.2f: a text binder notes the printed line its cost came from. The note is not part of the price, but it
+            // must name this line, so a cost read from another line never stands in for this one.
+            (CostModifierAbility cost, CostModifierAbility installed) =>
+                (installed.Definition.SourceParagraph is not { } source || source.Number == paragraph.Number)
+                && LiveBinding.Same(cost.Definition with { SourceParagraph = null }, installed.Definition with { SourceParagraph = null }),
             _ => LiveBinding.Same(expected, live),
         };
     }
@@ -313,20 +320,23 @@ internal sealed class ConstructedDefinitionComparison : IConstructedLineComparis
         _ => ability.GetType().Name,
     };
 
-    // CR 113.3a, 608.2c — the two proved paragraphs describe one spell's ordered steps.
+    // CR 113.3a, 608.2c — the proved spell paragraphs describe one spell's ordered steps.
     // Read each step from its own citation so a drop, reversal, duplicate or extra target fails against the built spell.
-    private static SpellDef? ReadComposedSpell(CardEntity row, IReadOnlyList<PrintedLine> lines, CardRecord record)
+    internal static SpellDef? ReadComposedSpell(CardEntity row, IReadOnlyList<PrintedLine> lines, CardRecord record)
     {
-        if (lines is not [_, var first, var second]
-            || record.Lines is not [_, { IsProved: true } firstProof, { IsProved: true } secondProof]
-            || firstProof.Line != first.Number || firstProof.Text != first.RecordText
-            || secondProof.Line != second.Number || secondProof.Text != second.RecordText
-            || !LineText.IsUnconditional(first) || !LineText.IsUnconditional(second))
-            return null;
+        if (lines.Count != record.Lines.Count) return null;
+        var paragraphs = new List<(PrintedLine Line, LineReading Reading, SpellDef Spell)>();
+        foreach (var (line, proof) in lines.Zip(record.Lines))
+        {
+            if (line.Number == 0 || !proof.IsProved || proof.Line != line.Number || proof.Text != line.RecordText) continue;
+            if (ConstructedTriggers.SpellReading(row, line, proof) is { } read) paragraphs.Add((line, read.Reading, read.Spell));
+        }
+        if (paragraphs.Count < 2) return null;
 
-        var left = ConstructedTriggers.Read(row, first, firstProof).Spell;
-        var right = ConstructedTriggers.Read(row, second, secondProof).Spell;
-        return DefinitionGenerator.ComposeSpellParagraphs(left, right);
+        var pair = lines is [_, var first, var second] && paragraphs is [var left, var right]
+            && LineText.IsUnconditional(first) && LineText.IsUnconditional(second)
+            ? DefinitionGenerator.ComposeSpellParagraphs(left.Spell, right.Spell) : null;
+        return pair ?? SpellParagraphs.Compose(row, [.. paragraphs.Select(p => (p.Reading, p.Spell))], FamilyRegistry.LineFamilies);
     }
 
     // CR 113.3a — a spell ability is the spell's own instruction. A card built from a definition holds the record;

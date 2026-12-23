@@ -1,0 +1,6 @@
+card	line	proved by	text
+Broodstar	hash	036d8abbbd6b3e8c	
+Broodstar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{8}{U}{U} Creature — Beast */*
+Broodstar	1	family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
+Broodstar	2	family:combat-keyword(flying)	Flying
+Broodstar	3	family:counted-size(each the number of artifacts you control)	Broodstar's power and toughness are each equal to the number of artifacts you control.

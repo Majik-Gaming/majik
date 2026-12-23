@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Events;
@@ -211,8 +212,8 @@ public static class EachPlayer
             if (pick is Permanent { Zone: ZoneType.Battlefield } permanent)
                 sacrificed.Add(new Answered<Permanent>(player, permanent));
         // CR 101.4, 603.10a — the chosen permanents are sacrificed at the same time (#5293).
-        await Fx.MoveToGraveyardAsync(
-            sacrificed.Select(s => (ICard)s.Answer).ToList(), ZoneMoveReason.Sacrifice, rc).ConfigureAwait(false);
+        await OracleSpellBinder.SacrificeAsync(
+            sacrificed.Select(s => ((Player?)s.Player, (ICard)s.Answer)).ToArray(), rc).ConfigureAwait(false);
         return sacrificed;
     }
 

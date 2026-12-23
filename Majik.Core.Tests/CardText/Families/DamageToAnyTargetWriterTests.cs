@@ -30,10 +30,22 @@ public sealed class DamageToAnyTargetWriterTests
     [InlineData("Fixture Spark deals X damage to any target.")]
     [InlineData("Fixture Spark deals 2 damage to any target, then draw a card.")]
     [InlineData("Fixture Spark deals 2 damage to any target. Draw a card.")]
-    [InlineData("Fixture Spark deals 2 damage to any target.\nDraw a card.")]
+    [InlineData("Fixture Spark deals 2 damage to any target.\nZz unread rules line.")]
     [InlineData("Fixture Spark deals 2147483648 damage to any target.")]
     public void UnsupportedWordingHasNoDefinition(string text) =>
         Refused(Row("Fixture Spark", "Sorcery", text, power: null, toughness: null)).Should().NotBeEmpty();
+
+    [Fact]
+    public void AnIndependentSecondParagraphIsTheSameSpellInPrintedOrder()
+    {
+        const string text = "Fixture Spark deals 2 damage to any target.\nDraw a card.";
+        var spell = Written(Row("Fixture Spark", "Sorcery", text, power: null, toughness: null)).Definition.Faces[0].Spell!;
+
+        spell.Targets.Should().Equal([TargetSpec.AnyTarget()], "the two paragraphs are one spell (CR 608.2c)");
+        var steps = spell.Effect.Should().BeOfType<EffectDef.Instructions>().Which.Steps;
+        steps.Should().HaveCount(2);
+        steps[0].Should().Be(Damage(0, new QuantityDef.Fixed(2)));
+    }
 
     [Fact]
     public void TheWriterRequiresTheExactTargetAndEffect()

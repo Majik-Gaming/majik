@@ -23,7 +23,8 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>A spell paragraph read beside the card's other lines (<see cref="SpellLineFamily"/>): every printed line of each
 /// such card has its effect in a player's game, one that refuses unproved cards. The cards are the ones the removal,
 /// graveyard, token, counter and any-target damage families read that print more than that line and that a player can play, so a new one is played without a new
-/// test. A line this class does not know how to play fails, so a card with more text cannot pass unnoticed.</summary>
+/// test. A line this class does not know how to play fails, so a card with more text cannot pass unnoticed. A card whose
+/// paragraphs make one spell is played whole by <see cref="SpellParagraphsInAGameTests"/>.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed partial class SpellBesideLinesInAGameTests
@@ -65,7 +66,8 @@ public sealed partial class SpellBesideLinesInAGameTests
 
     private static IEnumerable<string> Names() =>
         FamilyNames.SelectMany(f => FamilyRegistry.LineFamily(f).PlayedCards()).Distinct()
-            .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)).Order(StringComparer.Ordinal);
+            .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)
+                && !SpellParagraphsInAGameTests.Composes(name)).Order(StringComparer.Ordinal);
 
     // A hand-written card and a card of two faces have games of their own.
     private static bool IsDefinedOnOneFace(string name) => NamedCardFactory.DefinitionOf(name) is { Faces.Count: 1 };
@@ -91,6 +93,8 @@ public sealed partial class SpellBesideLinesInAGameTests
                     reinforce.Groups["cost"].Value, seats);
             else if (PayLife().Match(line.Text) is { Success: true } pay)
                 await PaysLife(row, pay.Groups["land"].Value, int.Parse(pay.Groups["life"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
+            // Every game here pays the printed cost; what lowers it is played by SelfCostReductionLinesInAGameTests.
+            else if (new SelfCostReductionFamily().Read(row, line.Text) is not null) continue;
             else if (line.Text == "Create a Clue token.") await CreatesAClue(row, seats);
             else if (new TargetedRemovalSpellFamily().Read(row, line.Text) is { } removal) await Removes(row, removal, seats);
             else if (new GraveyardReturnSpellFamily().Read(row, line.Text) is { } returned) await Returns(row, returned, seats);
@@ -119,17 +123,20 @@ public sealed partial class SpellBesideLinesInAGameTests
         var named = TargetedRemovalSpellGame.Named(game, you, words);
         // The attack comes from one seat: what only an attacker is may be no one else's.
         var picked = named.LastOrDefault(p => ReferenceEquals(p.Controller, foe)) ?? TargetedRemovalSpellGame.Pick(named, you);
+        List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(TargetedRemovalSpellGame.Picks(words) - 1)];
         var others = game.Players.SelectMany(p => p.Zones.Battlefield.GetCards().OfType<Permanent>())
-            .Where(p => !ReferenceEquals(p, picked)).ToList();
+            .Where(p => !targets.Contains(p)).ToList();
         game.AddMana(you, SpellLines.Mana(row.ManaCost));
+        game.Script(you).QueueTargets([.. targets]);
 
-        (await game.CastAsync(you, card, picked)).Should().BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
+        (await game.CastAsync(you, card)).Should().BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
         game.Script(you).TargetRequestsSeen.Should().ContainSingle().Which.LegalCandidates.OfType<Permanent>()
             .Select(p => p.InstanceId).Should().BeEquivalentTo(named.Select(p => p.InstanceId));
         await game.ResolveAsync();
 
-        ((Card)picked).Zone.Should().Be(TargetedRemovalSpellFamily.PartitionOf(reading) == TargetedRemovalSpellFamily.Exiles
-            ? ZoneType.Exile : ZoneType.Graveyard);
+        foreach (var target in targets)
+            ((Card)target).Zone.Should().Be(TargetedRemovalSpellFamily.PartitionOf(reading) == TargetedRemovalSpellFamily.Exiles
+                ? ZoneType.Exile : ZoneType.Graveyard);
         others.Where(p => p.Zone != ZoneType.Battlefield).Should().OnlyContain(p => p.HasSubtype(CardSubtype.Aura));
         card.Zone.Should().Be(ZoneType.Graveyard);
     }

@@ -178,7 +178,7 @@ public static class GoblinWelderFactory
             ?? Majik.Core.Game.GameBuilder.BuildDetached().Services.Zones;
         // CR 701.21a — sacrifice the one, and then (CR 603.6a, 110.2) return the
         // other to the battlefield under that player's control.
-        await zones.SacrificeAsync(sacrificed, ctx).ConfigureAwait(false);
+        await zones.SacrificeAsync([(player, sacrificed)], ctx).ConfigureAwait(false);
         await zones.MoveCardToAsync(returned, ZoneType.Battlefield, ctx, player).ConfigureAwait(false);
         return true;
     }

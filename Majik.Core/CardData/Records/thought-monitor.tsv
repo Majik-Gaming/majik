@@ -1,6 +1,6 @@
 card	line	proved by	text
 Thought Monitor	hash	2d8193e25d1059fa	
 Thought Monitor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Artifact Creature — Construct 2/2
-Thought Monitor	1	FactorySpellsInAGameTests.BattlefieldAmount_PaysForMatchingPermanentsOnTheCastersBoard	Affinity for artifacts
+Thought Monitor	1	FactorySpellsInAGameTests.BattlefieldAmount_PaysForMatchingPermanentsOnTheCastersBoard, family:self-cost-reduction(affinity;artifact)	Affinity for artifacts
 Thought Monitor	2	family:combat-keyword(flying)	Flying
 Thought Monitor	3	FactorySpellsInAGameTests.ThoughtMonitor_Entering_DrawsTwoCardsForItsController, family:triggered(enters;When ~ enters^ draw two cards.)	When this creature enters, draw two cards.

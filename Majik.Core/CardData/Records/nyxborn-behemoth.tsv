@@ -1,0 +1,6 @@
+card	line	proved by	text
+Nyxborn Behemoth	hash	8f0b6543f317f752	
+Nyxborn Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{10}{G}{G} Enchantment Creature — Beast 10/10
+Nyxborn Behemoth	1	family:self-cost-reduction(total;mana value;noncreature enchantment)	This spell costs {X} less to cast, where X is the total mana value of noncreature enchantments you control.
+Nyxborn Behemoth	2	family:combat-keyword(trample)	Trample
+Nyxborn Behemoth	3	family:pump-activation(self;{1}{G}%2C Sacrifice another enchantment: This creature gains indestructible until end of turn.)	{1}{G}, Sacrifice another enchantment: This creature gains indestructible until end of turn.

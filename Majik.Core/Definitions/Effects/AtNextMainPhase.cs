@@ -44,6 +44,8 @@ public abstract partial record EffectDef
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             Count.SourceIn(writer) is { } count ? $"new EffectDef.Draw({count})" : null;
 
+        internal override bool ReadsAnnouncedX => Count == QuantityDef.AnnouncedX;
+
         internal override async ValueTask Resolve(EffectContext context)
         {
             var count = Count.Evaluate(context);

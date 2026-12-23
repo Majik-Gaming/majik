@@ -77,6 +77,7 @@ public sealed class CharacteristicDefiningPowerToughnessInAGameTests
             ["Terravore"] = ((1, 1), (1, 1), (1, 1)),
             ["Adeline, Resplendent Cathar"] = ((4, 4), (3, 4), (3, 4)),
             ["Allosaurus Rider"] = ((6, 6), (6, 6), (6, 6)),
+            ["Broodstar"] = ((2, 2), (2, 2), (2, 2)),
             ["Burrowguard Mentor"] = ((4, 4), (3, 3), (3, 3)),
             ["Crackling Drake"] = ((3, 4), (3, 4), (3, 4)),
             ["Cultivator Colossus"] = ((5, 5), (5, 5), (5, 5)),

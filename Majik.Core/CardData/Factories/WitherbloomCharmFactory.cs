@@ -212,7 +212,7 @@ public static class WitherbloomCharmFactory
                 .ConfigureAwait(false);
             if (pick == null) return; // declined or none → "if you do" fails.
 
-            await Fx.SacrificeAsync(pick, rc).ConfigureAwait(false);
+            await Fx.SacrificeIfYouControlAsync(pick, caster, rc).ConfigureAwait(false);
 
             // CR 608.2c — "If you do, draw two cards": only when the permanent
             // was sacrificed (it left the battlefield).

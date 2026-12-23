@@ -1,0 +1,5 @@
+card	line	proved by	text
+Amanda Grayson, Logic's Link	hash	133bc7f70a4867ac	
+Amanda Grayson, Logic's Link	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Legendary Creature — Human Advisor 2/3
+Amanda Grayson, Logic's Link	1	family:self-cost-reduction(affinity;Vulcan)	Affinity for Vulcans
+Amanda Grayson, Logic's Link	2	family:triggered(land-enters;Landfall — Whenever a land you control enters^ put two +1/+1 counters on target creature you control.)	Landfall — Whenever a land you control enters, put two +1/+1 counters on target creature you control.

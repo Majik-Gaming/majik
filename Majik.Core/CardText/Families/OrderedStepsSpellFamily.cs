@@ -21,7 +21,7 @@ public sealed class OrderedStepsSpellFamily : SpellLineFamily
     private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) => OrderedSteps.Read(words, grammar);
 
     private protected override bool Accepts(SpellDef spell) =>
-        spell.Effect is EffectDef.Instructions steps && steps.Steps.All(OrderedSteps.Independent);
+        spell.Effect is EffectDef.Instructions steps && !SpellParagraphs.IsComposed(spell) && steps.Steps.All(OrderedSteps.Independent);
 
     private protected override string PartitionOfFrame(SpellDef spell) => "";
 

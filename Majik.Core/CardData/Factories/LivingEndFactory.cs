@@ -133,7 +133,7 @@ public static class LivingEndFactory
 
                 // Step 2: each player sacrifices all creatures they control (CR 701.21a).
                 await game.SacrificeAsync(players.SelectMany(player => player.Zones.Battlefield.GetCards()
-                    .Where(c => c.HasType(CardType.Creature) && ReferenceEquals(c.Controller, player))).ToList(), rc).ConfigureAwait(false);
+                    .Where(c => c.HasType(CardType.Creature)).Select(c => ((Player?)player, c))), rc).ConfigureAwait(false);
 
                 // Step 3: each player puts the cards they exiled onto the battlefield under
                 // their own control (CR 110.2). They enter at once, with timestamps in APNAP

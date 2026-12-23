@@ -225,8 +225,12 @@ internal static class TargetedRemovalSpellGame
         var named = Named(game, caster, words);
         named.Should().NotBeEmpty($"the board has something \"{words}\" names");
         var picked = Pick(named, caster);
-        picked.AddRegenerationShield();
-        var untouched = Permanents(game).Where(p => !ReferenceEquals(p, picked)).ToList();
+        List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(Picks(words) - 1)];
+        // CR 707.10: the copy and the original each destroy what they both target.
+        var shields = variant == Variant.Copy && targets.Count > 1 ? 2 : 1;
+        foreach (var target in targets)
+            for (var i = 0; i < shields; i++) target.AddRegenerationShield();
+        var untouched = Permanents(game).Where(p => !targets.Contains(p)).ToList();
 
         Card spell;
         if (!ReferenceEquals(owner, you) && variant != Variant.Copy)
@@ -236,14 +240,15 @@ internal static class TargetedRemovalSpellGame
             ExilePlayPermission.Grant(spell, you, PermittedCastPrice.ItsManaCost);
             game.AddMana(you, ManaOf(row));
             var way = PlayPermissions.Casts(you, game.Players, game.Alice, 1).Single(w => w.Card == spell).Cost;
-            game.Script(you).QueueTargets([picked]);
+            game.Script(you).QueueTargets([.. targets]);
             (await game.ActAsync(you, new PriorityAction.CastSpell(spell, [], AlternativeCost: way))).Should().BeTrue($"{name} is cast");
         }
         else
         {
             spell = game.Place(caster, name, ZoneType.Hand);
             game.AddMana(caster, ManaOf(row));
-            (await game.CastAsync(caster, spell, picked)).Should()
+            game.Script(caster).QueueTargets([.. targets]);
+            (await game.CastAsync(caster, spell)).Should()
                 .BeTrue($"{name} is cast ({CardImplementation.RefusalOf(spell)?.Reason})");
         }
 
@@ -255,23 +260,24 @@ internal static class TargetedRemovalSpellGame
         {
             // CR 707.10, 707.10c: the copier chooses a new target among what the words name for them.
             var theirs = Named(game, you, words);
-            var second = theirs.First(p => !ReferenceEquals(p, picked));
-            second.AddRegenerationShield();
+            var others = theirs.Where(p => !targets.Contains(p)).Take(targets.Count).ToList();
+            var second = others[0];
+            foreach (var other in others) other.AddRegenerationShield();
             var original = game.Services.Stack.GetAll().Single();
             var copier = game.Place(you, ScenarioKit.SpellCopier, ZoneType.Hand);
             game.AddMana(you, "RR");
             game.Script(you).QueueTargets([original]);
-            game.Script(you).QueueTargets([second]);
+            // The copy asks for a new target one at a time (CR 707.10c).
+            foreach (var other in others) game.Script(you).QueueTargets([other]);
             (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
             await game.ResolveAsync();
-            Removed(game, second, reading);
-            Removed(game, picked, reading);
-            untouched.Remove(second);
+            foreach (var removed in others.Concat(targets)) Removed(game, removed, reading);
+            foreach (var other in others) untouched.Remove(other);
         }
         else
         {
             await game.ResolveAsync();
-            Removed(game, picked, reading);
+            foreach (var target in targets) Removed(game, target, reading);
         }
 
         spell.Zone.Should().Be(ZoneType.Graveyard, "a finished instant or sorcery goes to its owner's graveyard (CR 608.2n)");
@@ -292,7 +298,10 @@ internal static class TargetedRemovalSpellGame
         var (you, foe) = (game.Alice, game.Bob);
         game.SetTurn(you);
         await Board(game, you, LineText.IsA(row, "Instant"));
-        var picked = Pick(Named(game, you, Parts(reading).Words), you);
+        var words = Parts(reading).Words;
+        var named = Named(game, you, words);
+        var picked = Pick(named, you);
+        List<Permanent> targets = [picked, .. named.Where(p => p != picked).Take(Picks(words) - 1)];
         var before = Permanents(game);
 
         var spell = game.Place(you, name, ZoneType.Hand);
@@ -301,7 +310,8 @@ internal static class TargetedRemovalSpellGame
         {
             // What a cost sacrifices, the caster pays in mana instead here.
             game.AddMana(you, ManaOf(row) + OtherMana(row));
-            (await game.CastAsync(you, spell, picked)).Should().BeTrue();
+            game.Script(you).QueueTargets([.. targets]);
+            (await game.CastAsync(you, spell)).Should().BeTrue();
             await ScenarioKit.Cast(game, foe, "Counterspell", "UU", game.Services.Stack.GetAll().Single());
             await game.ResolveAsync();
             // CR 601.2h, 701.6a: what a cost sacrificed stays paid; the countered spell removes nothing.
@@ -313,7 +323,8 @@ internal static class TargetedRemovalSpellGame
         }
 
         game.AddMana(you, ManaOf(row) + OtherMana(row));
-        (await game.CastAsync(you, spell, picked)).Should().BeTrue();
+        game.Script(you).QueueTargets([.. targets]);
+        (await game.CastAsync(you, spell)).Should().BeTrue();
         var card = (Card)picked;
         var controller = card.Controller!;
         using (game.Game.EnterScope())
@@ -321,7 +332,8 @@ internal static class TargetedRemovalSpellGame
             game.Services.Zones.MoveCard(card, ZoneType.Battlefield, ZoneType.Exile);
             if (!picked.IsToken) game.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Battlefield, controller);
         }
-        var others = Permanents(game);
+        // CR 608.2b: of several targets, the ones that stayed are still removed.
+        var others = Permanents(game).Where(p => p == picked || !targets.Contains(p)).ToList();
         await game.ResolveAsync();
         Permanents(game).Where(p => !p.HasSubtype(CardSubtype.Aura)).Select(Id).Should()
             .BeEquivalentTo(others.Where(p => !p.HasSubtype(CardSubtype.Aura)).Select(Id), "the new object was never the target (CR 400.7)");

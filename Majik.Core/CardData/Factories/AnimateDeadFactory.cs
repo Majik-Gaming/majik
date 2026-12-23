@@ -122,6 +122,8 @@ public static class AnimateDeadFactory
         if (bearer == null) return;
         if (bearer.Zone != ZoneType.Battlefield) return;
 
-        await Majik.Core.Primitives.Fx.SacrificeAsync(bearer, rc).ConfigureAwait(false);
+        // "That creature's controller sacrifices it."
+        if (bearer.Controller is { } holder)
+            await Majik.Core.Primitives.Fx.SacrificeIfYouControlAsync(bearer, holder, rc).ConfigureAwait(false);
     }
 }

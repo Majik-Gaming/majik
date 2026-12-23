@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mind Spring	hash	0beb6725e0fd68f9	
+Mind Spring	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{U}{U} Sorcery
+Mind Spring	1	family:spell-instruction(draw;draw X cards)	Draw X cards.
