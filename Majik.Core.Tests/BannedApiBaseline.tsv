@@ -1334,8 +1334,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GetOutTests.c
 new EventBus	CardData/Factories/GetOutTests.cs	1
 new Player	CardData/Factories/GetOutTests.cs	2
 new Stack	CardData/Factories/GetOutTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GhaltaPrimalHungerFactoryTests.cs	2
-new Player	CardData/Factories/GhaltaPrimalHungerFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/GhituLavarunnerFactoryTests.cs	2
 new ContinuousEffectsService	CardData/Factories/GhituLavarunnerFactoryTests.cs	1
 new EventBus	CardData/Factories/GhituLavarunnerFactoryTests.cs	1
@@ -2947,8 +2945,6 @@ new Stack	CardData/Factories/SaiMasterThopteristFactoryTests.cs	4
 new TriggerManager	CardData/Factories/SaiMasterThopteristFactoryTests.cs	4
 new Player	CardData/Factories/SaltMarshFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/SaltMarshFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SaltRoadPackbeastFactoryTests.cs	6
-new Player	CardData/Factories/SaltRoadPackbeastFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SamwiseGamgeeFactoryTests.cs	6
 new Player	CardData/Factories/SamwiseGamgeeFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SanctifierEnVecFactoryTests.cs	4
@@ -3832,8 +3828,6 @@ new Player	CardData/Factories/ThornOfAmethystTests.cs	3
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThornglintBridgeFactoryTests.cs	1
 new Player	CardData/Factories/ThornglintBridgeFactoryTests.cs	1
 new ReplacementBus	CardData/Factories/ThornglintBridgeFactoryTests.cs	1
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThoughtMonitorFactoryTests.cs	5
-new Player	CardData/Factories/ThoughtMonitorFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/ThoughtScourFactoryTests.cs	5
 new Player	CardData/Factories/ThoughtScourFactoryTests.cs	2
 new Stack	CardData/Factories/ThoughtScourFactoryTests.cs	1
@@ -5008,8 +5002,6 @@ new ContinuousEffectsService	CardData/MuxusGoblinGrandeeFactoryTests.cs	4
 new EventBus	CardData/MuxusGoblinGrandeeFactoryTests.cs	3
 new Player	CardData/MuxusGoblinGrandeeFactoryTests.cs	2
 new ZoneService	CardData/MuxusGoblinGrandeeFactoryTests.cs	3
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MyrEnforcerTests.cs	5
-new Player	CardData/MyrEnforcerTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/MysticSanctuaryTests.cs	7
 new EventBus	CardData/MysticSanctuaryTests.cs	1
 new Player	CardData/MysticSanctuaryTests.cs	1
@@ -5587,8 +5579,6 @@ new TriggerManager	CardData/SneakAttackTests.cs	3
 new ZoneService	CardData/SneakAttackTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SoaringThoughtThiefTests.cs	1
 new ContinuousEffectsService	CardData/SoaringThoughtThiefTests.cs	3
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SojournersCompanionTests.cs	7
-new Player	CardData/SojournersCompanionTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SolRingTests.cs	2
 new Player	CardData/SolRingTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/SolemnSimulacrumTests.cs	4
@@ -5951,8 +5941,6 @@ new Player	CardData/ThopterFoundryTests.cs	1
 new Player	CardData/ThornspireVergeTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ThoughtKnotSeerFactoryTests.cs	7
 new Player	CardData/ThoughtKnotSeerFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ThoughtcastTests.cs	6
-new Player	CardData/ThoughtcastTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/ThoughtseizeFactoryTests.cs	2
 new EventBus	CardData/ThoughtseizeFactoryTests.cs	1
 new Player	CardData/ThoughtseizeFactoryTests.cs	2

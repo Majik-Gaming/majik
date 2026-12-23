@@ -93,11 +93,9 @@ Fledgling Imp: line 1
 Flinthoof Boar: line 1
 Foil: line 2
 Force of Will: line 2
-Frogmite: line 1
 Frost Lynx: line 1
 Fury: line 2
 Get Lost: line 1
-Ghalta, Primal Hunger: line 1
 Ghitu Lavarunner: line 1
 Gilded Goose: line 3
 Gilded Goose: line 4
@@ -194,7 +192,6 @@ Mischievous Mystic: line 2
 Misstep: line 1
 Mother of Runes: line 1
 Mounted Archers: line 2
-Myr Enforcer: line 1
 Mystical Tutor: line 1
 Nature's Claim: line 1
 Nettlecyst: line 2
@@ -231,7 +228,6 @@ Rest in Peace: line 1
 Roiling Vortex: line 1
 Roiling Vortex: line 2
 Roiling Vortex: line 3
-Salt Road Packbeast: line 1
 Sarkhan, Dragon Ascendant: line 1
 Sarkhan, Dragon Ascendant: line 2
 Satyr Wayfinder: line 1
@@ -255,7 +251,6 @@ Smash to Smithereens: line 1
 Snakeskin Veil: line 1
 Snapback: line 2
 Sneak Attack: line 1
-Sojourner's Companion: line 1
 Soul-Guide Lantern: line 1
 Soul-Guide Lantern: line 2
 Sphere of Resistance: line 1
@@ -285,10 +280,8 @@ Tezzeret's Touch: line 2
 Tezzeret's Touch: line 3
 The Mycosynth Gardens: line 3
 The Stone Brain: line 1
-Thought Monitor: line 1
 Thought-Knot Seer: line 1
 Thought-Knot Seer: line 2
-Thoughtcast: line 1
 Tifa, Martial Artist: line 2
 Titania, Proud Pummeler: line 3
 Toxic Deluge: line 1

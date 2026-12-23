@@ -202,21 +202,6 @@ public static class HellsparkElementalFactory
         Permanent card, Player owner, ZoneService? zoneService, ResolutionContext rc, IEventBus? eventBus = null)
     {
         if (card.Zone != ZoneType.Battlefield) return;
-        var bfPlayer = rc.You(card);
-        if (!bfPlayer.Zones.Battlefield.GetCards().Contains(card)) return;
-        var graveyardOwner = card.Owner ?? owner;
-
-        if (eventBus != null)
-        {
-            await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
-        }
-        else if (zoneService != null)
-        {
-            await zoneService.MoveCardAsync(card, ZoneType.Battlefield, ZoneType.Graveyard, rc, bfPlayer).ConfigureAwait(false);
-        }
-        else
-        {
-            await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
-        }
+        await Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }
 }

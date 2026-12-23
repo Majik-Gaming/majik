@@ -178,7 +178,7 @@ public static class LilianaOfTheVeilFactory
                     // CR 701.16 — sacrifice: to its owner's graveyard, publishing
                     // the sacrifice event when the player's bus is known.
                     var bus = Majik.Core.Events.EventBusRegistry.Get(target);
-                    await Fx.SacrificeAsync(victim, rc).ConfigureAwait(false);
+                    await Fx.SacrificeIfYouControlAsync(victim, target, rc).ConfigureAwait(false);
                 }),
             },
             targetRequests: new[] { sacrificePlayerRequest }));
@@ -269,7 +269,7 @@ public static class LilianaOfTheVeilFactory
 
                         // Stage 3 — CR 701.16 — the target player sacrifices
                         // every permanent in the chosen pile.
-                        if (doomed is not null) await Fx.SacrificeAsync(doomed, rc).ConfigureAwait(false);
+                        if (doomed is not null) await Fx.SacrificeIfYouControlAsync(doomed, target, rc).ConfigureAwait(false);
                     }),
             },
             targetRequests: new[] { pileSplitTargetRequest }));

@@ -164,7 +164,7 @@ public static class HighwayRobberyFactory
                         .LastOrDefault(c => c.HasType(CardType.Land));
                     if (land != null)
                     {
-                        await Fx.SacrificeAsync(land, ctx).ConfigureAwait(false);
+                        await Fx.SacrificeIfYouControlAsync(land, caster, ctx).ConfigureAwait(false);
                         paid = true;
                     }
                 }

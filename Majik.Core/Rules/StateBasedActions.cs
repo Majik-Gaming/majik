@@ -87,12 +87,13 @@ public class StateBasedActions
         // state-based action (CR 800.4a): it is only taken up here, between
         // two game actions.
         var seated = players.ToList();
+        Game.Game? played = null;
         foreach (var game in seated.Select(p => p.Game).Distinct())
         {
             if (game is null) continue;
+            played = game;
             await game.TakeUpConcessionsAsync(Game.DepartureBoundary.StateCheck, ct).ConfigureAwait(false);
             Keywords.DayboundNightbound.Reconcile(game);
-            game.Combat?.ReconcileBattleTypes();
         }
 
         if (_triggerManager is not null)
@@ -127,6 +128,9 @@ public class StateBasedActions
         do
         {
             anyExecuted = false;
+            // CR 506.4 — before each pass: what the last one did (a source of devotion dying)
+            // can take creature status from an attacker or blocker.
+            played?.Combat?.ReconcileCombatants();
             // CR 704.3 — one pass: every check looks at the game as it is, then
             // what they found is performed at once, as one event (#5293). The
             // cards they move move together when the scope ends: each is

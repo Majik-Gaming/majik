@@ -704,6 +704,9 @@ public sealed class CombatKeywordLinesInAGameTests
     internal static Permanent Subject(TestGame g, string name)
     {
         var card = Table.Of(g).Put(name);
+        // CR 704.5f: a creature whose size counts your artifacts needs some to stay (Broodstar).
+        if (name == "Broodstar")
+            for (var i = 0; i < 2; i++) g.Place(card.Controller!, "Mind Stone");
         SupplySetupCounter(card);
         LetAttack(g, name);
         return card;

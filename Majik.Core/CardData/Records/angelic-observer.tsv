@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angelic Observer	hash	6494405742d5bf86	
+Angelic Observer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W} Creature — Angel Advisor 3/3
+Angelic Observer	1	family:self-cost-reduction(affinity;Citizen)	Affinity for Citizens
+Angelic Observer	2	family:combat-keyword(flying)	Flying

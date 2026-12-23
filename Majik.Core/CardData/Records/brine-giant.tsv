@@ -1,0 +1,4 @@
+card	line	proved by	text
+Brine Giant	hash	5e730cb3846be95a	
+Brine Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{U} Creature — Giant 5/6
+Brine Giant	1	family:self-cost-reduction(affinity;enchantment)	Affinity for enchantments

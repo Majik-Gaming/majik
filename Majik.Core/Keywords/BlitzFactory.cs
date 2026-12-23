@@ -116,25 +116,8 @@ public static class BlitzFactory
             $"Blitz — sacrifice {creature.Name} at the beginning of the next end step (CR 702.152b)",
             async ctx =>
             {
-                if (creature.Zone != ZoneType.Battlefield) return;
-                var battlefield = creature.Controller?.Zones.Battlefield;
-                if (battlefield == null) return;
-                if (!battlefield.GetCards().Contains(creature)) return;
-
-                // CR 701.16 — sacrifice: controller's battlefield → owner's
-                // graveyard. ZoneService routes the publish (so the dies-draw
-                // trigger fires) when supplied.
-                var bfPlayer = creature.Controller!;
-                var graveyardOwner = creature.Owner ?? bfPlayer;
-                if (ResolvingGame.Zones(ctx, zoneService) is { } zonesInPlay)
-                {
-                    await zonesInPlay.MoveCardAsync(
-                        creature, ZoneType.Battlefield, ZoneType.Graveyard, ctx, bfPlayer).ConfigureAwait(false);
-                }
-                else
-                {
-                    await Fx.SacrificeAsync(creature, ctx).ConfigureAwait(false);
-                }
+                // CR 701.21a - "sacrifice it": only while the ability's controller controls it.
+                await Fx.SacrificeAsync(creature, ctx).ConfigureAwait(false);
             });
 
         var delayed = new DelayedTriggeredAbility(

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spire Golem	hash	afc3c50ef9c84bbd	
+Spire Golem	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact Creature — Golem 2/4
+Spire Golem	1	family:self-cost-reduction(affinity;Island)	Affinity for Islands
+Spire Golem	2	family:combat-keyword(flying)	Flying

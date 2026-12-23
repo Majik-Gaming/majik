@@ -238,7 +238,7 @@ public static class GristFactory
                                 "Choose a creature to sacrifice (Grist, the Hunger Tide)",
                                 resolver: () => sacrificeResolver?.Invoke()?.FirstOrDefault()).ConfigureAwait(false);
                             if (toSacrifice is null || toSacrifice.Zone != ZoneType.Battlefield) return false;
-                            await Fx.SacrificeAsync(toSacrifice, rc).ConfigureAwait(false); // CR 701.21
+                            await Fx.SacrificeIfYouControlAsync(toSacrifice, controller, rc).ConfigureAwait(false); // CR 701.21
                             return true;
                         },
                         trigger: () => ReflexiveTrigger.Create(source, controller,
