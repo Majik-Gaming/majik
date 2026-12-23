@@ -312,8 +312,8 @@ public class DividedSpellForkTests
     public async Task Template_RedirectUsesOnlyTheForkAndMissingPrintingRefusesPlay()
     {
         using var live = new TestGame(carol: new());
-        var shock = live.Place(live.Alice, "Tarfire", ZoneType.Hand);
-        live.AddMana(live.Alice, "R");
+        var shock = live.Place(live.Alice, "Precision Bolt", ZoneType.Hand);
+        live.AddMana(live.Alice, "RRR");
         Assert.True(await live.CastAsync(live.Alice, shock, live.Bob));
         var original = Assert.IsType<Spell>(live.Services.Stack.Top);
         Assert.True(original.Program!.Origin.SharedTemplate);
@@ -332,7 +332,7 @@ public class DividedSpellForkTests
             Assert.NotSame(original.RetargetRequests, spell.RetargetRequests);
             await fork.Driver.PriorityRoundAsync();
         }
-        Assert.Equal(18, fork.State.PlayerFor(live.Carol).LifeTotal);
+        Assert.Equal(17, fork.State.PlayerFor(live.Carol).LifeTotal);
         Assert.Equal(20, fork.State.PlayerFor(live.Bob).LifeTotal);
         Assert.Same(live.Bob, Assert.Single(original.ChosenTargets));
     }

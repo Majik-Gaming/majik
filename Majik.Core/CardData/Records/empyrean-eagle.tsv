@@ -1,5 +1,5 @@
 card	line	proved by	text
 Empyrean Eagle	hash	dbe0ae374b368316	
-Empyrean Eagle	0	-	{1}{W}{U} Creature — Bird Spirit 2/3
+Empyrean Eagle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{U} Creature — Bird Spirit 2/3
 Empyrean Eagle	1	family:combat-keyword(flying)	Flying
-Empyrean Eagle	2	-	Other creatures you control with flying get +1/+1.
+Empyrean Eagle	2	family:static-bonus(of other_creatures_you_control_with_flying +1/+1)	Other creatures you control with flying get +1/+1.
