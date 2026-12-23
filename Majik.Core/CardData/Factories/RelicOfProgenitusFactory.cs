@@ -57,15 +57,15 @@ public static class RelicOfProgenitusFactory
             "Relic of Progenitus: target player exiles a card from their graveyard",
             async ctx =>
             {
-                if (tapAbility?.ChosenTargets is not [[Player targetPlayer, ..], ..]) return;
+                if (tapAbility?.ChosenTargets is not [[Player player, ..], ..]) return;
 
-                var cards = targetPlayer.Zones.Graveyard.GetCards().ToList();
+                var cards = player.Zones.Graveyard.GetCards().ToList();
                 if (cards.Count == 0) return;
 
-                // The target player chooses which of their cards they exile.
-                var chosen = cards.Count > 1 && ctx.Decisions.IsSeated(targetPlayer)
+                // The target player picks which of their own cards they exile.
+                var chosen = cards.Count > 1 && ctx.Decisions.IsSeated(player)
                     ? await ctx.Decisions.FromPileAsync(
-                        targetPlayer, cards, "card in your graveyard to exile", BotIntent.None, ctx.Ct).ConfigureAwait(false)
+                        player, cards, "card in your graveyard to exile", BotIntent.None, ctx.Ct).ConfigureAwait(false)
                     : cards[0];
 
                 Majik.Core.Services.ZoneService.MoveNonbattlefieldCards([chosen], ZoneType.Exile);
