@@ -21,7 +21,7 @@ namespace Majik.Core.CardData.Factories;
 /// A repeatable artifact-tap pinger — a red Kaladesh artifacts-matters
 /// payoff that turns a board of mana rocks / Servos / Thopters into a
 /// machine gun. Same "tap two untapped artifacts" cost shape as
-/// <see cref="WhirlerRogueFactory"/>; the resolution effect mirrors
+/// Whirler Rogue; the resolution effect mirrors
 /// <see cref="PyriteSpellbombFactory"/>'s "1 damage to any target".
 ///
 /// ## Build path

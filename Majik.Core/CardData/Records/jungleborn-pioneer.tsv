@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jungleborn Pioneer	hash	3b8e1b1b31f9c07b	
+Jungleborn Pioneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Merfolk Scout 2/2
+Jungleborn Pioneer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 blue Merfolk creature token with hexproof.)	When this creature enters, create a 1/1 blue Merfolk creature token with hexproof.

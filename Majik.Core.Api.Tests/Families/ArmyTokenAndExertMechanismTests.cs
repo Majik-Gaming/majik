@@ -390,7 +390,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         // creature tokens with flying."
         await game.EnterAsync(game.Alice, "Whirler Rogue");
         await game.ResolveAsync();
-        CurrentTypes.HasType(Tokens(game.Alice, "Thopter")[0], CardType.Artifact).Should().BeTrue();
+        CurrentTypes.HasType(Tokens(game.Alice, "Thopter Token")[0], CardType.Artifact).Should().BeTrue();
         game.Script(game.Alice).QueueFromBattlefield(tokens => tokens[0]);
 
         await Cast(game, game.Alice, "Wake the Reflections");
@@ -400,7 +400,7 @@ public sealed class ArmyTokenAndExertMechanismTests
         CurrentTypes.HasType(copy, CardType.Artifact).Should().BeTrue("an artifact creature token (CR 707.2)");
         CurrentTypes.HasSubtype(copy, CardSubtype.Thopter).Should().BeTrue();
         Majik.Core.Combat.CombatAbilities.HasKeyword(copy, "Flying").Should().BeTrue();
-        Tokens(game.Alice, "Thopter").Should().HaveCount(3);
+        Tokens(game.Alice, "Thopter Token").Should().HaveCount(3);
     }
 
     // ── Exert (CR 701.43) ───────────────────────────────────────────────

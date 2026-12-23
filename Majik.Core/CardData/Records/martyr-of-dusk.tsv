@@ -1,0 +1,4 @@
+card	line	proved by	text
+Martyr of Dusk	hash	9ba6bba83c0833f1	
+Martyr of Dusk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Vampire Soldier 2/1
+Martyr of Dusk	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 white Vampire creature token with lifelink.)	When this creature dies, create a 1/1 white Vampire creature token with lifelink.

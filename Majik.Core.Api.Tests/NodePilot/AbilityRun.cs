@@ -617,7 +617,13 @@ public sealed partial class AbilityRun
         if (Variant == Variant.Copy)
         {
             foreach (var player in game.Players) for (var i = 0; i < 4; i++) game.Script(player).QueueTargets([]);
+            var known = game.Players.SelectMany(p => p.Zones.Battlefield.CardsView).ToHashSet();
             await game.ResolveAsync();
+            // The tokens it made are none of this proof's objects: they could pay a cost or be a target the proof says is not there.
+            foreach (var made in game.Players.SelectMany(p => p.Zones.Battlefield.CardsView).OfType<Permanent>()
+                .Where(c => c.IsToken && !known.Contains(c)).ToArray())
+                game.Leave(made, ZoneType.Exile);
+            await game.ResolveAsync(); // A token that left the battlefield ceases to exist (CR 111.7, 704.5d).
             foreach (var player in game.Players) game.Script(player).DiscardQueuedAnswers();
         }
 

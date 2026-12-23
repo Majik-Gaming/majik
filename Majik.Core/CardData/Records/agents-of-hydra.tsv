@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agents of HYDRA	hash	283682fedfc361f0	
+Agents of HYDRA	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Spy Villain 1/1
+Agents of HYDRA	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 2/1 black Villain creature token with menace.)	When this creature dies, create a 2/1 black Villain creature token with menace.

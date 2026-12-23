@@ -51,7 +51,7 @@ namespace Majik.Core.CardData.Factories;
 ///   is the printed 3. Same <c>chosen.X ?? &lt;printed&gt;</c> madness-X shape as
 ///   <see cref="AvacynsJudgmentFactory"/> — no new engine mechanic needed.
 /// - <b>Tokens (CR 111 / CR 111.4)</b>: create <c>count</c> 2/2 black Zombie
-///   creature tokens (same token shape as <see cref="GraveTitanFactory"/>),
+///   creature tokens (same token shape as Grave Titan),
 ///   each <b>tapped</b> on entry (CR 110.5h — a token told to enter tapped is
 ///   tapped via <see cref="Permanent.Tap()"/> immediately after creation).
 /// - <b>Gain life (CR 119.3)</b>: the controller gains <c>count</c> life —

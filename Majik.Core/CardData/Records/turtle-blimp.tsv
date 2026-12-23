@@ -1,0 +1,6 @@
+card	line	proved by	text
+Turtle Blimp	hash	b7e600e75cd7a72f	
+Turtle Blimp	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Vehicle 3/4
+Turtle Blimp	1	family:combat-keyword(flying)	Flying
+Turtle Blimp	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 red Mutant creature token.)	When this Vehicle enters, create a 2/2 red Mutant creature token.
+Turtle Blimp	3	family:crew(2)	Crew 2

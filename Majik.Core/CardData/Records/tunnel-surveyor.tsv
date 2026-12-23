@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tunnel Surveyor	hash	c7bc12d06fc45147	
+Tunnel Surveyor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Detective 2/2
+Tunnel Surveyor	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Glimmer enchantment creature token.)	When this creature enters, create a 1/1 white Glimmer enchantment creature token.

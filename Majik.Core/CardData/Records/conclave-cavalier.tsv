@@ -1,0 +1,5 @@
+card	line	proved by	text
+Conclave Cavalier	hash	cb5a487ebc995fb2	
+Conclave Cavalier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G}{W}{W} Creature — Centaur Knight 4/4
+Conclave Cavalier	1	family:combat-keyword(vigilance)	Vigilance
+Conclave Cavalier	2	family:triggered(self-trigger-creature-token;When ~ dies^ create two 2/2 green and white Elf Knight creature tokens with vigilance.)	When this creature dies, create two 2/2 green and white Elf Knight creature tokens with vigilance.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+News Helicopter	hash	e10581f3e3f70af2	
+News Helicopter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 1/1
+News Helicopter	1	family:combat-keyword(flying)	Flying
+News Helicopter	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 green and white Human Citizen creature token.)	When this creature enters, create a 1/1 green and white Human Citizen creature token.

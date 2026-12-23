@@ -1,0 +1,4 @@
+card	line	proved by	text
+Protector of Gondor	hash	016b5ff6942b4dc8	
+Protector of Gondor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 3/3
+Protector of Gondor	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Human Soldier creature token.)	When this creature enters, create a 1/1 white Human Soldier creature token.

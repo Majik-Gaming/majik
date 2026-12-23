@@ -1,0 +1,5 @@
+card	line	proved by	text
+Preening Champion	hash	fb80749d94eed934	
+Preening Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Bird Knight 2/2
+Preening Champion	1	family:combat-keyword(flying)	Flying
+Preening Champion	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 blue and red Elemental creature token.)	When this creature enters, create a 1/1 blue and red Elemental creature token.
