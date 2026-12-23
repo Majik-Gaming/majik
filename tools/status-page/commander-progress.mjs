@@ -244,7 +244,7 @@ function leadSection(progress, focus, decks) {
 
 function fallBackNotice(deck) {
   const reasons = [
-    deck.left ? `${plural(deck.left, 'card is', 'cards are')} refused again` : '',
+    deck.left ? `it has ${plural(deck.left, 'card', 'cards')} left again` : '',
     seatIssues(deck) ? `its list has ${seatIssues(deck)}` : '',
   ].filter(Boolean).join(' and ');
   return `<p class="notice">${escape(deck.name)} is no longer finished: ${reasons}. It is back with the unfinished decks.</p>`;
@@ -308,8 +308,8 @@ function explorer(progress, { rest }) {
   const sharedIssues = decks.every(deck => deck.twoSeats.deckProblems === deck.fourSeats.deckProblems);
   const hasIssues = decks.some(deck => deck.twoSeats.deckProblems > 0 || deck.fourSeats.deckProblems > 0);
   const headings = same
-    ? '<th scope="col" class="numeric">Cards refused<span>2 &amp; 4 seats</span></th>'
-    : '<th scope="col" class="numeric">Cards refused<span>2 seats</span></th><th scope="col" class="numeric">Cards refused<span>4 seats</span></th>';
+    ? '<th scope="col" class="numeric">Cards left<span>2 &amp; 4 seats</span></th>'
+    : '<th scope="col" class="numeric">Cards left<span>2 seats</span></th><th scope="col" class="numeric">Cards left<span>4 seats</span></th>';
   const issueHeading = hasIssues
     ? `<th scope="col" class="numeric">Other deck issues${sharedIssues ? '' : '<span>2 / 4 seats</span>'}</th>` : '';
   const refusalCell = row => `<td class="numeric refusal">${number.format(row.refusedCards)}</td>`;
@@ -325,8 +325,8 @@ function explorer(progress, { rest }) {
       <div class="filter-bar" id="deck-controls" hidden>
         <label class="search-field" for="deck-search"><span>Find a deck</span><input id="deck-search" type="search" placeholder="Search by deck name"></label>
         <label class="select-field" for="deck-sort"><span>Sort by</span><select id="deck-sort">
-          <option value="four">Fewest cards refused${same ? '' : ' at 4 seats'}</option>
-          ${same ? '' : '<option value="two">Fewest cards refused at 2 seats</option>'}
+          <option value="four">Fewest cards left${same ? '' : ' at 4 seats'}</option>
+          ${same ? '' : '<option value="two">Fewest cards left at 2 seats</option>'}
           <option value="name">Deck name</option>
         </select></label>
       </div>

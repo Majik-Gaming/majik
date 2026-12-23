@@ -192,7 +192,7 @@ test('a finished deck with a card refused again returns to the unfinished ones, 
   const { next, finished, other } = parts(data);
   assert.equal(nextNames(next)[0], first.name);
   assert.match(next, /Finished before, back again/);
-  assert.ok(finished.includes(`${first.name} is no longer finished: 1 card is refused again.`));
+  assert.ok(finished.includes(`${first.name} is no longer finished: it has 1 card left again.`));
   assert.ok(finished.includes(`${second.name} is no longer finished:`), 'also when it is not among the next');
   assert.ok(!finished.includes(`<strong>${first.name}</strong>`));
   assert.ok(other.includes(`<th scope="row">${second.name}<`));
@@ -270,9 +270,23 @@ test('reports different seat results and format issues in the other precons', ()
   const { other } = parts(data);
   const row = other.match(/<tr data-deck data-at-two="50" data-at-four="55">([\s\S]+?)<\/tr>/);
   assert.match(row[1], /refusal">50<\/td><td class="numeric refusal">55<\/td>[\s\S]+?numeric">1 \/ 2<\/td>/);
-  assert.match(other, /Cards refused<span>2 seats<\/span>/);
-  assert.match(other, /Cards refused<span>4 seats<\/span>/);
+  assert.match(other, /Cards left<span>2 seats<\/span>/);
+  assert.match(other, /Cards left<span>4 seats<\/span>/);
   assert.match(other, /Other deck issues<span>2 \/ 4 seats<\/span>/);
+});
+
+test('the table, its sort options and the cards say "cards left", never "refused"', () => {
+  const data = settled();
+  set(data.priority.decks[0], seats(1));
+  data.priority.games = { outcome: 'AdmissionBlocked', observedGames: 0 };
+  const same = parts(data).html;
+  assert.match(same, /Cards left<span>2 &amp; 4 seats<\/span>/);
+  assert.match(same, /<option value="four">Fewest cards left<\/option>/);
+  set(data.other.decks[10], seats(50), seats(55));
+  const split = parts(data).html;
+  assert.match(split, /<option value="four">Fewest cards left at 4 seats<\/option>/);
+  assert.match(split, /<option value="two">Fewest cards left at 2 seats<\/option>/);
+  for (const html of [same, split]) assert.doesNotMatch(html, /refused/i);
 });
 
 test('does not treat the number of recorded games as a passing gate', () => {
