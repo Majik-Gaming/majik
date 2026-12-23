@@ -1,5 +1,6 @@
 using System.Reflection;
 using FluentAssertions;
+using Majik.TestSupport;
 using Xunit;
 using Xunit.Sdk;
 
@@ -25,17 +26,21 @@ public sealed class TheoryRowsStayBoundedGuardTests
     public void EveryTheory_IsASmallEnoughTestCase()
     {
         var theories = typeof(TheoryRowsStayBoundedGuardTests).Assembly.GetTypes()
-            .Where(type => type is { IsClass: true, ContainsGenericParameters: false })
-            .SelectMany(type => type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
+            // What xunit discovers: visible classes, and their methods of any access.
+            .Where(type => type is { IsClass: true, IsVisible: true, ContainsGenericParameters: false }
+                && (!type.IsAbstract || type.IsSealed))
+            .SelectMany(type => type.GetMethods(
+                BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static))
             .Where(method => method.GetCustomAttribute<TheoryAttribute>() is not null)
             .ToList();
 
-        var tooBig = theories
+        // #6414: data this test is first to build is not charged to it.
+        var tooBig = OutsideAnyTest.Run(() => theories
             .Select(method => (Method: method, Rows: method.GetCustomAttributes<DataAttribute>(inherit: false)
                 .Sum(data => data.GetData(method).Count())))
             .Select(theory => Problem(theory.Method, theory.Rows))
             .OfType<string>()
-            .ToList();
+            .ToList());
 
         theories.Should().NotBeEmpty();
         tooBig.Should().BeEmpty();
