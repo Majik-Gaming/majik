@@ -43,6 +43,8 @@ public class Creature : Permanent
         }
     }
 
+    internal override bool CanBeItsOwnFaceDownPermanent => true;
+
     internal override (int Power, int Toughness)? PowerAndToughnessForPrintInspection => (_basePower, _baseToughness);
 
     /// <inheritdoc/>

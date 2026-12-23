@@ -313,6 +313,10 @@ public class Permanent : Card
             ? ManaCostForPrintInspection
             : null;
 
+    /// <summary>Whether a manifested or cloaked card of this class is itself the face-down permanent. Only a
+    /// creature card can be turned face up (CR 701.40b, 701.58b); any other has a stand-in.</summary>
+    internal virtual bool CanBeItsOwnFaceDownPermanent => false;
+
     /// <summary>
     /// CR 701.40a, 701.58a, 708.3 — this card is about to be put onto the battlefield face down in place of
     /// <paramref name="entrant"/>, the object the entry was judged as. It is known by that object's id while it

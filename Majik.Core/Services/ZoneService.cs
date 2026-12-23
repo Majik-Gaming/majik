@@ -1034,7 +1034,7 @@ public partial class ZoneService
     private static PreparedMove EnterAsTheCardItself(PreparedMove prepared)
     {
         var move = prepared.Move;
-        if (move.Intent.ToZone != ZoneType.Battlefield || ManifestingCard(move) is not Creature card) return prepared;
+        if (move.Intent.ToZone != ZoneType.Battlefield || ManifestingCard(move) is not Permanent { CanBeItsOwnFaceDownPermanent: true } card) return prepared;
         card.EnterFaceDownAs((ManifestedCreature)move.Card);
         return prepared with { Move = move with { Card = card, Intent = move.Intent with { Card = card } } };
     }

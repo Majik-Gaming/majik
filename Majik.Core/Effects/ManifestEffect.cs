@@ -95,7 +95,7 @@ public static class ManifestEffect
         var wrapper = Wrap(controller, card, cloaked);
         var from = card.Zone;
         ZoneService.PutNewObjectOntoBattlefield(wrapper, controller, zones, from);
-        return card is Creature creature ? creature : wrapper;
+        return card is Permanent { IsFaceDown: true, Zone: ZoneType.Battlefield } itself ? itself : wrapper;
     }
 
     private static ManifestedCreature Wrap(Player controller, ICard card, bool cloaked = false)
