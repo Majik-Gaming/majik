@@ -1,0 +1,7 @@
+family	partition	scenario	result	games	exclusions
+triggered	marker-counter	Baseline	passed	MarkerCounterPartitionTests.ThePrintedLineAndItsHostileMutations	-
+triggered	marker-counter	ControlChange	passed	MarkerCounterPartitionTests.EveryCardPutsItsCountersOnAStolenSource	-
+triggered	marker-counter	LastKnownInformation	passed	MarkerCounterPartitionTests.ASourceThatLeftIsGivenNothing	-
+triggered	marker-counter	ThreeSeats	passed	MarkerCounterPartitionTests.EveryCardChangesOnlyItsSourceAtThreeSeats	-
+triggered	marker-counter	Replacement	passed	MarkerCounterPartitionTests.DoublingSeasonDoublesTheCounters	-
+triggered	marker-counter	Copy	passed	MarkerCounterPartitionTests.EveryCardPutsItsCountersOnATokenCopy	-

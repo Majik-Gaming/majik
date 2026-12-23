@@ -8,7 +8,8 @@ namespace Majik.Core.CardText.Families;
 /// target creature": the counters the number and the kind give, put on the object an ability's target names, all at once
 /// through the one placement path so a replacement applies to them as one event (CR 122.1a, 122.1b, 122.6, 614.16, 616.1).
 /// A target takes +1/+1, -1/-1 and the supported keyword counters (CR 115.1, 122.1b). A printed reference to the
-/// source takes fixed +1/+1 or gold counters, or one stun counter, without declaring a target (CR 122.1, 201.5, 400.7).
+/// source takes fixed +1/+1, -1/-1 or marker counters, or one stun counter, without declaring a target (CR 122.1, 201.5,
+/// 400.7). The counter words are <see cref="CounterWords"/>.
 /// A group ("each creature you control") and an attached creature ("enchanted creature", "equipped creature") take
 /// +1/+1 counters and declare no target either: the group is picked as the effect resolves (CR 608.2c, 301.5, 303.4).</summary>
 public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
@@ -34,60 +35,43 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         Form = ProofForm.PerCardGames,
     };
 
-    /// <summary>The keyword counters a family reads (CR 122.1b), in their printed words. Decayed and exalted counters are
-    /// not read: the engine does not run those keywords.</summary>
-    private static readonly (string Text, CounterType Counter)[] KeywordKinds =
-    [
-        ("flying", CounterType.Flying), ("first strike", CounterType.FirstStrike), ("double strike", CounterType.DoubleStrike),
-        ("deathtouch", CounterType.Deathtouch), ("haste", CounterType.Haste), ("hexproof", CounterType.Hexproof),
-        ("indestructible", CounterType.Indestructible), ("lifelink", CounterType.Lifelink), ("menace", CounterType.Menace),
-        ("reach", CounterType.Reach), ("shadow", CounterType.Shadow), ("trample", CounterType.Trample), ("vigilance", CounterType.Vigilance),
-    ];
-
     /// <summary>The C# that names a counter in a generated definition.</summary>
     internal static string SourceOf(CounterType counter) =>
         counter == CounterType.PlusOnePlusOne ? "CounterType." + nameof(CounterType.PlusOnePlusOne)
         : counter == CounterType.MinusOneMinusOne ? "CounterType." + nameof(CounterType.MinusOneMinusOne)
         : "CounterType." + string.Concat(counter.Name.Split(' ').Select(word => char.ToUpperInvariant(word[0]) + word[1..]));
 
-    /// <summary>The counter's printed name, or null for a kind the family does not read.</summary>
-    internal static string? NameOf(CounterType counter)
-    {
-        if (counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne) return counter.Name;
-        foreach (var kind in KeywordKinds)
-            if (kind.Counter == counter) return kind.Text;
-        return null;
-    }
+    /// <summary>The counter's printed name, or null for a kind a target is not given.</summary>
+    internal static string? NameOf(CounterType counter) =>
+        CounterWords.Of(counter) is { Kind: CounterWordKind.Size or CounterWordKind.Keyword } row ? row.Word : null;
 
-    /// <summary>The counter a printed kind names, or null for a kind the family does not read.</summary>
-    internal static CounterType? CounterOf(string text)
-    {
-        if (text == "+1/+1") return CounterType.PlusOnePlusOne;
-        if (text == "-1/-1") return CounterType.MinusOneMinusOne;
-        foreach (var kind in KeywordKinds)
-            if (kind.Text == text) return kind.Counter;
-        return null;
-    }
+    /// <summary>The counter a printed kind names, or null for a kind a target is not given.</summary>
+    internal static CounterType? CounterOf(string text) =>
+        CounterWords.Of(text) is { Kind: CounterWordKind.Size or CounterWordKind.Keyword } row ? row.Counter : null;
 
     /// <summary>Whether the counter is a keyword counter (CR 122.1b): the permanent has the keyword while it has one.</summary>
-    internal static bool IsKeyword(CounterType counter) =>
-        counter != CounterType.PlusOnePlusOne && counter != CounterType.MinusOneMinusOne && counter != CounterType.Stun;
+    internal static bool IsKeyword(CounterType counter) => CounterWords.Of(counter) is { Kind: CounterWordKind.Keyword };
+
+    // The counters the source itself is given by a named reference: +1/+1, -1/-1 and the markers.
+    private static bool NamesSource(CounterType counter) =>
+        counter == CounterType.PlusOnePlusOne || counter == CounterType.MinusOneMinusOne
+        || CounterWords.Of(counter) is { Kind: CounterWordKind.Marker };
 
     /// <summary>"a" for one ("an" before a vowel), the word for two to five; null outside them.</summary>
     internal static string? Number(int count, string kind) =>
         count == 1 ? kind[0] is 'a' or 'e' or 'i' or 'o' or 'u' ? "an" : "a"
         : count is > 1 and <= Largest ? LineText.NumberWord(count) : null;
 
-    // Named markers are supported only on explicit source references. Adding a new marker here does not admit a target
-    // or a whole ability that uses it.
+    // Markers are read only for the source and for a cost paid from it; a row in the table admits no target and no whole
+    // ability that uses one.
     internal static (CounterType Counter, int Count)? ReadCounter(string words, bool onSource)
     {
         var parts = words.Split(' ');
         if (parts.Length < 3) return null;
         var (number, noun) = (parts[0], parts[^1]);
         var kind = string.Join(' ', parts[1..^1]);
-        var counter = onSource ? kind switch { "gold" => CounterType.Gold, "charge" => CounterType.Charge, _ => CounterOf(kind) }
-            : CounterOf(kind);
+        var counter = !onSource ? CounterOf(kind)
+            : CounterWords.Of(kind) is { } row && row.Counter != CounterType.Stun ? row.Counter : null;
         var count = number is "a" or "an" ? 1 : LineText.NumberOf(number);
         return counter is not null && count is >= 1 and <= Largest && Number(count, kind) == number
             && noun == (count == 1 ? "counter" : "counters") ? (counter, count) : null;
@@ -95,7 +79,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
 
     internal static string? PrintCounter(CounterType counter, int count, bool onSource)
     {
-        var kind = onSource && counter == CounterType.Gold ? "gold" : onSource && counter == CounterType.Charge ? "charge" : NameOf(counter);
+        var kind = onSource && CounterWords.Of(counter) is { Kind: CounterWordKind.Marker } marker ? marker.Word : NameOf(counter);
         return kind is not null && Number(count, kind) is { } number
             ? $"{number} {kind} {(count == 1 ? "counter" : "counters")}" : null;
     }
@@ -117,9 +101,8 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         if (counter == CounterType.PlusOnePlusOne && subject == "it" && phrase.Referent == Referent.TriggeringPermanent
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.TriggeringPermanent entrant)
             return new EffectDef.PutCounters(entrant, counter, count);
-        if ((counter == CounterType.PlusOnePlusOne && subject == "it"
-                || (counter == CounterType.PlusOnePlusOne || counter == CounterType.Gold)
-                    && SelfReference.IsWholeReference(subject, phrase.Card))
+        // CR 201.5: "it" or a whole reference names the source; "it" after another permanent's entry is that permanent.
+        if (NamesSource(counter) && (subject == "it" || SelfReference.IsWholeReference(subject, phrase.Card))
             && EffectPhrases.Subject(grammar, phrase, subject) is Affected.ThisObject { PrintedReference: not null } self)
             return new EffectDef.PutCounters(self, counter, count);
         if (NameOf(counter) is null) return null;
@@ -152,8 +135,7 @@ public sealed class PutCountersEffectFamily : INodeFamily<EffectDef.PutCounters>
         if (PrintCounter(node.Counter, node.Count, onSource) is not { } counters)
             throw new InvalidOperationException($"{Id} does not write {node}.");
         string subject;
-        if (node.Who is Affected.ThisObject { PrintedReference: not null } self
-            && (node.Counter == CounterType.PlusOnePlusOne || node.Counter == CounterType.Gold))
+        if (node.Who is Affected.ThisObject { PrintedReference: not null } self && NamesSource(node.Counter))
             subject = renderer.Render(NodeKind.Filter, self);
         else if (node.Who is Affected.TriggeringPermanent entrant && node.Counter == CounterType.PlusOnePlusOne)
             subject = renderer.Render(NodeKind.Filter, entrant);
