@@ -1,4 +1,4 @@
-﻿using Majik.Core.Cards;
+using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Mana;
 using Majik.Core.Payments;

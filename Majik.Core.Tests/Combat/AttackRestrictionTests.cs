@@ -1,4 +1,4 @@
-﻿using FluentAssertions;
+using FluentAssertions;
 using Majik.Core.Combat;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;

@@ -1,4 +1,4 @@
-﻿using System.Linq;
+using System.Linq;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Combat;

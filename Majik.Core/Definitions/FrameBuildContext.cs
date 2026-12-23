@@ -1,4 +1,4 @@
-﻿using Majik.Core.Abilities;
+using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
@@ -194,18 +194,13 @@ public sealed class FrameBuildContext
     }
 
     /// <summary>A standing registration that is not a continuous effect, held while this face is on the battlefield.
-    /// It is given the permanent and the marker of its ability, and answers CR 613.1f with that marker, so an
-    /// ability given later is kept (CR 604.1, 611.3a).</summary>
+    /// It is given the permanent and the marker of its ability, and answers for that ability (CR 604.1, 611.3a).</summary>
     internal void WhileOnBattlefield(FrameDef frame, StaticAbility marker, Func<Permanent, IAbility, Func<Action>> register)
     {
         RefuseInASection();
         var source = (Permanent)Card;
         var held = register(source, Add(marker));
-        WhileOnBattlefield(() =>
-        {
-            using var marked = Majik.Core.Effects.StandingSource.Of(null);
-            return held();
-        }, frame);
+        WhileOnBattlefield(held, frame);
     }
 
     /// <summary>A standing zone permission follows this face's current static ability and controller (CR 611.3a).</summary>
@@ -220,6 +215,8 @@ public sealed class FrameBuildContext
             };
             return () =>
             {
+                // CR 613.1f — the marker above answers, so an ability given later is kept.
+                using var marked = Majik.Core.Effects.StandingSource.Of(null);
                 var controller = source.Controller ?? source.Owner;
                 if (controller is null) return static () => { };
                 var token = new object();

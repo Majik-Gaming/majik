@@ -1,4 +1,4 @@
-﻿using Majik.Core.Abilities;
+using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Layers;
