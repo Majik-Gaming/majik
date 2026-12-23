@@ -1,0 +1,4 @@
+card	line	proved by	text
+Student of Ojutai	hash	ea7980f8e518e944	
+Student of Ojutai	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Monk 2/4
+Student of Ojutai	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ you gain 2 life.)	Whenever you cast a noncreature spell, you gain 2 life.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Serra Disciple	hash	2df15d1d5a046e41	
+Serra Disciple	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Bird Cleric 1/1
+Serra Disciple	1	family:combat-keyword(flying;first strike)	Flying, first strike
+Serra Disciple	2	family:triggered(watched-event;Whenever you cast a historic spell^ ~ gets +1/+1 until end of turn.)	Whenever you cast a historic spell, this creature gets +1/+1 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cathar's Companion	hash	ffd561f16b85dd8c	
+Cathar's Companion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Dog 3/1
+Cathar's Companion	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ gains indestructible until end of turn.)	Whenever you cast a noncreature spell, this creature gains indestructible until end of turn.

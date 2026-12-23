@@ -18,6 +18,7 @@ Ancient Crab
 Anthem of Champions
 Arcane Sanctum
 Archangel
+Archmage of Runes
 Arctic Flats
 Assault Griffin
 Autochthon Wurm
@@ -75,6 +76,7 @@ Dryad Arbor
 Dusk Imp
 Earth Elemental
 Eldrazi Devastator
+Electrostatic Field
 Elfhame Palace
 Elite Vanguard
 Elvish Mystic
@@ -86,8 +88,10 @@ Esper Panorama
 Etherium Sculptor
 Expedition Map
 Fangren Hunter
+Festival Crasher
 Fiery Hellhound
 Fire Elemental
+Firebrand Archer
 Flame Javelin
 Flame Lash
 Foot Headquarters
@@ -118,6 +122,7 @@ Graypelt Refuge
 Grixis Panorama
 Gruul Guildgate
 Guadosalam, Farplane Gateway
+Guttersnipe
 Healer's Flock
 Hedron Archive
 Highland Weald
@@ -146,8 +151,10 @@ Jwar Isle Refuge
 Kabira Crossroads
 Kalonian Tusker
 Kazandu Refuge
+Kessig Flamebreather
 Ketria Crystal
 Ketria Triome
+Kiln Fiend
 Kird Ape
 Knight of Meadowgrain
 Lathliss, Dragon Queen
@@ -248,9 +255,12 @@ Snow-Covered Plains
 Snow-Covered Swamp
 Sol Ring
 Spara's Headquarters
+Spellgorger Weird
 Spined Wurm
 Spinning Wheel
+Sprite Dragon
 Spyglass Siren
+Sram, Senior Edificer
 Standing Troops
 Steel Overseer
 Storm Crow
@@ -260,6 +270,7 @@ Striped Riverwinder
 Sulfurous Mire
 Suntail Hawk
 Swiftwater Cliffs
+Sythis, Harvest's Hand
 TCRI Building
 Tangled Islet
 Tarfire
@@ -299,6 +310,7 @@ Wall of Wood
 War Screecher
 Watchwolf
 Wayward Giant
+Wee Dragonauts
 Welkin Tern
 Wild Griffin
 Wind Drake

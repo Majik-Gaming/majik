@@ -31,7 +31,6 @@ ArcboundStingerFactory
 ArcboundWorkerFactory
 ArchitectOfRestorationFactory
 ArchitectsOfWillFactory
-ArchmageOfRunesFactory
 ArchonOfCrueltyFactory
 ArdentPleaFactory
 ArtistsTalentFactory
@@ -189,7 +188,6 @@ EidolonOfTheGreatRevelFactory
 EldraziDisplacerFactory
 EldraziMimicFactory
 EldraziSkyspawnerFactory
-ElectrostaticFieldFactory
 ElvishVisionaryFactory
 ElvishWarmasterFactory
 EmberheartChallengerFactory
@@ -234,13 +232,11 @@ FertileGroundFactory
 FerventChampionFactory
 FesteringGulchFactory
 FesteringMummyFactory
-FestivalCrasherFactory
 FestivalOfEmbersFactory
 FetidPoolsFactory
 FierceEmpathFactory
 FieryTemperFactory
 FiligreeFamiliarFactory
-FirebrandArcherFactory
 FlamebladeAdeptFactory
 FlickerwispFactory
 ForbiddenOrchardFactory
@@ -278,7 +274,6 @@ GoblinPiledriverFactory
 GoblinRabblemasterFactory
 GoblinRecruiterFactory
 GoblinRingleaderFactory
-GoblinWardriverFactory
 GoblinWelderFactory
 GoldmireBridgeFactory
 GoldveinHydraFactory
@@ -293,7 +288,6 @@ GrayMerchantOfAsphodelFactory
 GristFactory
 GroveOfTheBurnwillowsFactory
 GuardianIdolFactory
-GuttersnipeFactory
 HagraBroodpitFactory
 HalimarDepthsFactory
 HallOfStormGiantsFactory
@@ -362,12 +356,10 @@ KazanduMammothKazanduValleyFactory
 KazanduValleyFactory
 KazuulsCliffsFactory
 KembaKhaRegentFactory
-KessigFlamebreatherFactory
 KetramoseTheNewDawnFactory
 KhalniGardenFactory
 KhalniTerritoryFactory
 KikiJikiMirrorBreakerFactory
-KilnFiendFactory
 KitesailFreebooterFactory
 KnightOfAutumnFactory
 KnightOfTheEbonLegionFactory
@@ -674,7 +666,6 @@ SowingMycospawnFactory
 SparkElementalFactory
 SpawningPoolFactory
 SpellQuellerFactory
-SpellgorgerWeirdFactory
 SpellseekerFactory
 SpellstutterSpriteFactory
 SphereOfTheSunsFactory
@@ -687,11 +678,9 @@ SpitefulPranksterFactory
 SplashLasherFactory
 SplitskinDollFactory
 SpringbloomDruidFactory
-SpriteDragonFactory
 SpymastersVaultFactory
 SqueeDubiousMonarchFactory
 SqueeGoblinNabobFactory
-SramSeniorEdificerFactory
 StarPupilFactory
 StasisFactory
 StaticOrbFactory
@@ -734,11 +723,9 @@ SwordOfSinewAndSteelFactory
 SwordOfTheMeekFactory
 SwordOfTruthAndJusticeFactory
 SwordOfWarAndPeaceFactory
-SythisHarvestsHandFactory
 TanglepoolBridgeFactory
 TarriansSoulcleaverFactory
 TasigurTheGoldenFangFactory
-TatyovaBenthicDruidFactory
 TeferiHeroOfDominariaFactory
 TempleOfTheDragonQueenFactory
 TenaciousUnderdogFactory
@@ -845,7 +832,6 @@ WarrenWarleaderFactory
 WeaponsManufacturingFactory
 WeddingAnnouncementFactory
 WeddingInvitationFactory
-WeeDragonautsFactory
 WerewolfPackLeaderFactory
 WickTheWhorledMindFactory
 WickerfolkThresherFactory

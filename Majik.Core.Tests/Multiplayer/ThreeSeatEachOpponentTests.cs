@@ -394,8 +394,10 @@ public class ThreeSeatEachOpponentTests
     // ── Whenever you cast a spell ───────────────────────────────────────
 
     [Theory]
+    [ThreeSeatCase("Black Waltz No. 3", 2, Each, 2)]
     [ThreeSeatCase("Coruscation Mage", 2, Each, 1)]
     [ThreeSeatCase("Electrostatic Field", 2, Each, 1)]
+    [ThreeSeatCase("Erebor Flamesmith", 1, Each, 1)]
     [ThreeSeatCase("Firebrand Archer", 1, Each, 1)]
     [ThreeSeatCase("Guttersnipe", 1, Each, 2)]
     [ThreeSeatCase("Kessig Flamebreather", 1, Each, 1)]
@@ -408,6 +410,24 @@ public class ThreeSeatEachOpponentTests
 
         BothOpponentsAreAt(20 - damage);
         Alice.LifeTotal.Should().Be(20);
+    }
+
+    [Theory]
+    [ThreeSeatCase("Bontu's Monument", 2, Each, "Grizzly Bears", "1G", 19, 21)]
+    [ThreeSeatCase("Cabal Paladin", 1, Each, "Ornithopter", "", 18, 20)]
+    public async Task WhenYouCastAPermanentSpell_EachOpponentLosesLife(string card, string cast, string mana,
+        int theirs, int yours)
+    {
+        _game.Place(Alice, card);
+        // Cabal Paladin's spell is historic (CR 700.6): an artifact one.
+        var spell = _game.Place(Alice, cast, ZoneType.Hand);
+        _game.AddMana(Alice, mana);
+        (await _game.CastAsync(Alice, spell)).Should().BeTrue();
+
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(theirs);
+        Alice.LifeTotal.Should().Be(yours);
     }
 
     // ── Whenever a creature you control dies ────────────────────────────

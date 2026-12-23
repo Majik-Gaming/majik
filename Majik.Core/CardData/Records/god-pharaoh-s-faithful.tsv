@@ -1,0 +1,4 @@
+card	line	proved by	text
+God-Pharaoh's Faithful	hash	1be671c46e2ede33	
+God-Pharaoh's Faithful	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Wizard 0/4
+God-Pharaoh's Faithful	1	family:triggered(watched-event;Whenever you cast a blue^ black^ or red spell^ you gain 1 life.)	Whenever you cast a blue, black, or red spell, you gain 1 life.

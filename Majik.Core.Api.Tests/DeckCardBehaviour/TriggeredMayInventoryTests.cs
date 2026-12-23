@@ -143,6 +143,17 @@ public sealed class TriggeredMayInventoryTests
     private const string ReturnForRedAfterDragon =
         "Whenever a Dragon you control enters, you may pay {R}. If you do, return this card from your graveyard to your hand.";
 
+    /// <summary>A spell of the kind "whenever you cast [kind] spell" names, when the plain casts of
+    /// <see cref="Drive.Battlefield"/> have none.</summary>
+    private static string? OwnCastFor(string line) =>
+        Regex.Match(line, @"^Whenever you cast an? (?<kind>enchantment|Aura|Spirit or Arcane) spell,").Groups["kind"].Value switch
+        {
+            "enchantment" => "Ghostly Prison",
+            "Aura" => "Alexi's Cloak",
+            "Spirit or Arcane" => "Blessed Spirits",
+            _ => null,
+        };
+
     private static Drive DriveFor(string line)
     {
         // The choice is made later, when the copy is made (CR 707.10c), not as this ability resolves.
@@ -182,7 +193,7 @@ public sealed class TriggeredMayInventoryTests
         // A payment the seat can back out of is a question ("you may pay").
         || (p.ExpectedKinds.Contains(nameof(ChooseManaCommand)) && p.ExpectedKinds.Contains(nameof(CancelCastCommand)));
 
-    private static async Task<Measure> Play(string name, Drive drive, string typeLine)
+    private static async Task<Measure> Play(string name, Drive drive, string typeLine, string? ownCast = null)
     {
         var isLand = typeLine.Contains("Land", StringComparison.Ordinal);
         var inHand = drive is Drive.Cast or Drive.LinkedExileHit or Drive.ChosenTypeLibrary
@@ -192,6 +203,7 @@ public sealed class TriggeredMayInventoryTests
         var hand = new List<string> { "Mountain", "Lightning Bolt", "Memnite", "Grizzly Bears", "Vindicate", "Mind Stone" };
         if (inHand) hand.Insert(0, name);
         if (drive == Drive.EquipmentEnters) hand.Add("Bonesplitter");
+        if (ownCast is not null) hand.Add(ownCast);
         // Something for "you may put a Soldier creature card from your hand" to choose.
         if (name == "Preeminent Captain") hand.Add("Elite Vanguard");
         if (inGraveyard || drive is Drive.BeholdDragonOnEntry or Drive.DragonEntersWithBattlefieldSource) hand.Add("Dragon Whelp");
@@ -280,6 +292,7 @@ public sealed class TriggeredMayInventoryTests
                 // A land, an instant, a creature that is also an artifact, an
                 // artifact; then an attack with everything that can.
                 steps.Add(() => { StackLibrary(); return new PlayLandCommand(H("Mountain").InstanceId); });
+                if (ownCast is not null) steps.Add(() => LiveTable.Cast(H(ownCast)));
                 steps.Add(() => LiveTable.Cast(H("Lightning Bolt")));
                 steps.Add(() => LiveTable.Cast(H("Memnite")));
                 steps.Add(() => LiveTable.Cast(H("Mind Stone")));
@@ -350,7 +363,7 @@ public sealed class TriggeredMayInventoryTests
             var typeLine = repo.GetByName(name)?.TypeLine ?? "";
             var drive = DriveFor(line);
             if (drive == Drive.Unmeasured) return (name, line, verdict: "unmeasured", drive, problems: "");
-            var m = await Play(name, drive, typeLine);
+            var m = await Play(name, drive, typeLine, OwnCastFor(line));
             return (name, line, verdict: !m.Resolved ? "unmeasured" : m.Asked ? "asks" : "not-asked", drive, problems: m.Problems);
         });
         foreach (var (name, line, verdict, drive, problems) in measured)

@@ -1,0 +1,10 @@
+Majik.Core/CardText/Families/TriggeredRows/YourCastRow.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 350947752: the cast event row
+Majik.Core/CardText/Families/TriggeredRows/YourCastRow.cs	Majik.Core.Api.Tests	class	Families.YourCastTriggerRulesTests	-	Project item 350947752: the cast event row
+Majik.Core.Api.Tests/Families/TriggeredRows/YourCastEventGame.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 350947752: the cast event row
+Majik.Core.Api.Tests/Families/TriggeredRows/YourCastEventGame.cs	Majik.Core.Api.Tests	class	Families.YourCastTriggerRulesTests	-	Project item 350947752: the cast event row
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 350947752: the cast event row
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.YourCastTriggerRulesTests	-	Project item 350947752: the cast event row
+Majik.Core/CardText/Families/Triggers/SpellCastTriggerFamily.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project item 350947752: the cast event row
+Majik.Core/Definitions/Frames/CostSpellFilter.cs	Majik.Core.Api.Tests	class	Families.TriggerProductInAGameTests	-	Project item 350947752: the cast event row
+Majik.Core/Definitions/Frames/CostSpellFilter.cs	Majik.Core.Api.Tests	class	Families.YourCastTriggerRulesTests	-	Project item 350947752: the cast event row
+Majik.Core/Definitions/Frames/CostSpellFilter.cs	Majik.Core.Api.Tests	class	Families.TriggeredLineProofTests	-	Project item 350947752: the cast event row

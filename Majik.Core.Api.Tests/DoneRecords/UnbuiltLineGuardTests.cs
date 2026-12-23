@@ -101,7 +101,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         ["Heritage Reclamation: line 4"] = "HeritageReclamationInAGameTests.Rule601_2c_TheExileModeExilesTheTargetCard_AndDraws",
         ["Joraga Treespeaker: line 2"] = "UncalledOverloadAbilityGrantCardsInAGameTests.Joraga_PowerAndToughness_FollowTheLevelBands",
         ["Kor Firewalker: line 2"] = "FactorySpellsInAGameTests.KorFirewalker_ARedSpell_AsksTheController_AndGainsOnlyOnYes",
-        ["Kor Spiritdancer: line 2"] = "UncalledOverloadCardsHToLInAGameTests.KorSpiritdancer_DrawsIfYouWish_AndGrowsForEachAura",
         ["Mask of Memory: line 1"] = "ChosenAndRandomDiscardsInAGameTests.MaskOfMemory_DrawsTwoOnlyIfAccepted_ThenThePlayerChoosesTheDiscard",
         ["Metallic Rebuke: line 1"] = "CostsPaidWithCardsInAGameTests.MetallicRebuke_Improvise_CountersUnlessTheControllerPays3",
         ["Metallic Rebuke: line 2"] = "CostsPaidWithCardsInAGameTests.MetallicRebuke_Improvise_CountersUnlessTheControllerPays3",
