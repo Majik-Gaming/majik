@@ -78,19 +78,7 @@ public sealed class TargetedDamageFamily : SpellLineFamily
     private protected override bool Candidate(string paragraph) =>
         paragraph.Contains(" damage to ", StringComparison.Ordinal);
 
-    // CR 201.5, 712.8: a paragraph of one face of a card of several is read against that face alone.
-    private protected override CardEntity? FaceOf(PrintedLine printed, CardEntity card)
-    {
-        if (printed.Face is not { } label) return base.FaceOf(printed, card);
-        return card.Faces.Where(f => f.Name == label).Take(2).ToArray() is [var face]
-            ? new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "", ManaCost = face.ManaCost }
-            : null;
-    }
-
-    // The source keeps its own capitals, and so does the paragraph.
-    private protected override string Words(string paragraph) => paragraph[..^1];
-
-    private protected override string Paragraph(string words) => words + ".";
+    private protected override bool ReadsPrintedFaces => true;
 
     // "<source> deals <amount> damage to <recipient>": the three parts of the words, or null.
     private static (string Source, string Amount, Recipient Recipient)? PartsOf(string words)
@@ -127,13 +115,12 @@ public sealed class TargetedDamageFamily : SpellLineFamily
 
     private protected override string PartitionOfFrame(SpellDef spell) => Spell;
 
-    private protected override string Parameters(string partition, SpellDef spell, string words)
-    {
-        var amount = ((EffectDef.DealDamage)spell.Effect).Amount;
-        var number = amount is QuantityDef.Fixed fixedAmount
-            ? DefinitionLiterals.Number(fixedAmount.Value) : FixedDamagePhrase.AnnouncedX;
-        return $"{partition};{number};{RecipientOf(spell)!.Kind}";
-    }
+    private static string AmountIn(SpellDef spell) =>
+        ((EffectDef.DealDamage)spell.Effect).Amount is QuantityDef.Fixed amount
+            ? DefinitionLiterals.Number(amount.Value) : FixedDamagePhrase.AnnouncedX;
+
+    private protected override string Parameters(string partition, SpellDef spell, string words) =>
+        $"{partition};{AmountIn(spell)};{RecipientOf(spell)!.Kind}";
 
     private protected override string? Instruction(LineReading reading) =>
         IsLineFragment(reading.Self) && reading.Parameters.Split(';') is [Spell, var amount, var kind]
@@ -141,24 +128,11 @@ public sealed class TargetedDamageFamily : SpellLineFamily
             ? FixedDamagePhrase.Print(reading.Self!, amount, recipient.Phrase)[..^1]
             : null;
 
-    private protected override string? SelfIn(string words) => PartsOf(words)?.Source;
-
-    // CR 201.5: the source is one of the face's own names. CR 601.2b: X is announced only for a cost that has it.
-    private protected override bool Fits(string words, CardEntity face, PrintedLine printed) =>
-        PartsOf(words) is var (source, amount, _) && source != OwnName && SelfReference.IsWholeReference(source, face)
-        && (amount != FixedDamagePhrase.AnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true);
+    // The effect keeps no word for its source: the definition would print it.
+    private protected override string? SelfIn(SpellDef spell, string words) => PartsOf(words)?.Source;
 
     protected override string SelfOf(CardEntity? card) => OwnName;
 
-    // The citation's way back needs no words from the spell: what Accepts takes, the parameters say in full.
-    private protected override bool Cites(SpellDef spell) => true;
-
-    private protected override string? TargetSource(TargetSpec target, DefinitionSourceWriter writer) =>
-        TargetSpecSource.TryWrite(target);
-
-    private protected override IEnumerable<string> Imports(IReadOnlyList<string> targets) =>
-        targets[0].StartsWith(nameof(TargetPhraseFamily), StringComparison.Ordinal)
-            ? ["Majik.Core.Targeting", "Majik.Core.CardText.Families", "Majik.Core.Cards.Types",
-                .. TargetSpecSource.NamespacesOf(targets[0])]
-            : ["Majik.Core.Targeting"];
+    private protected override string? Render(SpellDef spell, string self) =>
+        FixedDamagePhrase.Print(self, AmountIn(spell), RecipientOf(spell)!.Phrase)[..^1];
 }

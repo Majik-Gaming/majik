@@ -10,3 +10,4 @@ Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Famil
 Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Families.GraveyardReturnSpellProofTests	-	Project item 352971581: one shared spell line frame
 Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Families.TargetedDamageProofTests	-	Project item 352971581: one shared spell line frame
 Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Tests	class	CardText.Families.TargetedDamageWriterTests	-	Project item 352971581: one shared spell line frame
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Tests	class	CardText.Families.SpellLineFamilyGuardTests	-	Project item 352971581: one shared spell line frame

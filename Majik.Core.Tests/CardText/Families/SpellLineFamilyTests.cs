@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -76,5 +77,55 @@ public sealed class SpellLineFamilyTests
     {
         foreach (var family in Families)
             family.Read(Spell(text), mode).Should().BeNull();
+    }
+
+    // The default citation keeps the paragraph's words, so only the effect's own wording shows that every word was read.
+    private sealed class DropsAWord : SpellLineFamily
+    {
+        public DropsAWord() : base("zz-drops-a-word", "CR 608.2c")
+        {
+        }
+
+        private protected override bool Candidate(string paragraph) => true;
+
+        private protected override EffectDef? ReadInstruction(Phrase words, IGrammar grammar) =>
+            grammar.Read<EffectDef>(NodeKind.Effect, new Phrase(words.Text.Replace(" quickly", "", StringComparison.Ordinal), words.Card));
+
+        private protected override bool Accepts(SpellDef spell) => true;
+
+        private protected override string PartitionOfFrame(SpellDef spell) => "zz";
+    }
+
+    [Theory]
+    [InlineData("Destroy target creature.", true)]
+    [InlineData("Destroy target creature quickly.", false)]
+    public void AWordTheInstructionDoesNotCarry_IsNeverDropped(string paragraph, bool read)
+    {
+        var family = new DropsAWord();
+        var reading = family.Read(Spell(paragraph), paragraph);
+
+        (reading is not null).Should().Be(read);
+        if (reading is null) return;
+        family.TryRender(reading).Should().Be(paragraph);
+        family.Uncite(family.Cite(reading)).Should().Be(reading);
+    }
+
+    [Theory]
+    [InlineData("{X}{R}", true)]
+    [InlineData("{2}{R}", false)]
+    public void AnAnnouncedX_NeedsACostThatHasIt(string cost, bool read)
+    {
+        const string line = "Zz Fixture Spell deals X damage to target creature.";
+        var card = Row("Zz Fixture Spell", "Sorcery", line, cost: cost, power: null, toughness: null);
+
+        (new TargetedDamageFamily().Read(card, line) is not null).Should().Be(read);
+    }
+
+    [Fact]
+    public void AnotherCardsName_IsNotTheSpellsOwn()
+    {
+        const string line = "Lightning Bolt deals 3 damage to target creature.";
+
+        new TargetedDamageFamily().Read(Spell(line), line).Should().BeNull();
     }
 }

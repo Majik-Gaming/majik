@@ -1,4 +1,3 @@
-using Majik.Core.CardData;
 using Majik.Core.Definitions;
 using Majik.Core.Targeting;
 
@@ -47,11 +46,12 @@ public sealed class TargetedRemovalSpellFamily : SpellLineFamily
     private protected override string PartitionOfFrame(SpellDef spell) =>
         spell.Effect is EffectDef.Destroy ? Destroys : Exiles;
 
-    // The lines another whole-line family already reads and cites stay its own.
-    private protected override bool Fits(string words, CardEntity face, PrintedLine printed) =>
-        new DestroyTargetFamily().Read(face, printed) is null;
+    // "Destroy target artifact or creature.": a list of card types stays that family's.
+    private protected override IReadOnlyList<WholeLineFamily> Earlier => [new DestroyTargetFamily()];
 
-    private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => [new DestroyTargetFamily()];
+    // Its files on main import this for every target.
+    private protected override IEnumerable<string> Imports(string target) =>
+        base.Imports(target).Append("Majik.Core.CardText.Families");
 
     private protected override string Parameters(string partition, SpellDef spell, string words)
     {

@@ -69,7 +69,4 @@ public sealed class GraveyardReturnSpellFamily : SpellLineFamily
         };
         return $"return {parts[1].Replace(" &", ",", StringComparison.Ordinal)}{From}{destination}";
     }
-
-    private protected override IEnumerable<string> Imports(IReadOnlyList<string> targets) =>
-        [.. base.Imports(targets), "Majik.Core.Zones"];
 }

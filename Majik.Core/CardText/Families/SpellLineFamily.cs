@@ -7,9 +7,10 @@ namespace Majik.Core.CardText.Families;
 /// <summary>
 /// The shared frame of a spell paragraph, a printed line of an instant or sorcery that says what the spell does as it
 /// resolves (CR 113.3a, 608.2c): the card shape, the reading with its print check, the citation and its way back, the
-/// definition and its C#, with the targets the instruction declares (CR 601.2c). A family supplies the instruction only:
+/// definition and its C#, with the targets the instruction declares (CR 601.2c), the words it names its own card by
+/// (CR 201.5) and the X only a cost with {X} announces (CR 601.2b). A family supplies the instruction only:
 /// <see cref="Candidate"/>, <see cref="ReadInstruction"/>, <see cref="Accepts"/> and <see cref="PartitionOfFrame"/>, and
-/// names in <see cref="Earlier"/> the writers whose spells are theirs.
+/// names in <see cref="Earlier"/> the families whose lines and spells are theirs: the frame neither reads nor writes those.
 /// </summary>
 /// <remarks>
 /// The card's other lines are not asked: each is its own family's to read, and the definition generator refuses a card with a
@@ -43,25 +44,16 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
     /// <summary>The partition of a spell the family accepts.</summary>
     private protected abstract string PartitionOfFrame(SpellDef spell);
 
-    /// <summary>The writers that can write a spell of this shape and keep it: two families never write one spell.</summary>
-    private protected virtual IReadOnlyList<IAbilitySourceWriter> Earlier => [];
+    /// <summary>The narrower families that own a line or a spell before this one, the one order of ownership: a line one of
+    /// them reads is not read here, and a spell one of them writes is not written here.</summary>
+    private protected virtual IReadOnlyList<WholeLineFamily> Earlier => [];
 
-    /// <summary>The face the line is a paragraph of, as a card with that face's characteristics, or null: the card itself, when
-    /// it has one face. A family that reads a paragraph of a card of several faces says which.</summary>
-    private protected virtual CardEntity? FaceOf(PrintedLine printed, CardEntity card) =>
-        printed.Face is null && card.Faces.Count == 0 && LineText.HasOneFace(card) ? card : null;
+    /// <summary>Whether the family also reads a paragraph printed on one face of a card of several.</summary>
+    private protected virtual bool ReadsPrintedFaces => false;
 
-    /// <summary>The words the grammar is asked, and a citation stands for.</summary>
-    private protected virtual string Words(string paragraph) => SliceInfo.Lower(paragraph[..^1]);
-
-    /// <summary>The paragraph those words print as.</summary>
-    private protected virtual string Paragraph(string words) => SliceInfo.Sentence(words) + ".";
-
-    /// <summary>The words by which the paragraph names its own card, when it does.</summary>
-    private protected virtual string? SelfIn(string words) => null;
-
-    /// <summary>Whether the card itself can print this paragraph: its own name, its cost, a line an earlier family owns.</summary>
-    private protected virtual bool Fits(string words, CardEntity face, PrintedLine printed) => true;
+    /// <summary>The words by which the paragraph names its own card (CR 201.5), or null: the ones its effect keeps. A family
+    /// whose effect keeps none reads them from <paramref name="words"/>.</summary>
+    private protected virtual string? SelfIn(SpellDef spell, string words) => spell.Effect.SelfWords;
 
     private protected virtual string Parameters(string partition, SpellDef spell, string words) => $"{partition};{words}";
 
@@ -79,10 +71,28 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
             || (!LineText.IsA(face, "Instant") && !LineText.IsA(face, "Sorcery"))) return null;
         var paragraph = LineText.Bare(printed.Text);
         if (!paragraph.EndsWith('.') || LeansOnAnother(paragraph)) return null;
-        var words = Words(paragraph);
-        if (ReadSpell(words, face) is not { } spell || !Fits(words, face, printed)) return null;
+        var words = Words(paragraph, face);
+        if (ReadSpell(words, face) is not { } spell || Earlier.Any(family => family.Read(card, printed) is not null)) return null;
         var reading = Reading(spell, words, printed.Face);
+        if (reading.Self is { } self && (self == OwnName || !SelfReference.IsWholeReference(self, face))) return null;
         return PrintLine(reading) == (printed.Face is null ? paragraph : $"{printed.Face}: {paragraph}") ? reading : null;
+    }
+
+    // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.8), or null.
+    private CardEntity? FaceOf(PrintedLine printed, CardEntity card)
+    {
+        if (printed.Face is not { } label) return card.Faces.Count == 0 && LineText.HasOneFace(card) ? card : null;
+        return ReadsPrintedFaces && card.Faces.Where(f => f.Name == label).Take(2).ToArray() is [var face]
+            ? new CardEntity { Name = face.Name, TypeLine = face.TypeLine ?? "", ManaCost = face.ManaCost }
+            : null;
+    }
+
+    // The words the grammar is asked, and a citation stands for: in lower case but for a name the paragraph begins with.
+    private static string Words(string paragraph, CardEntity face)
+    {
+        var words = paragraph[..^1];
+        return SelfReference.MarkNames(words, face, OwnName).StartsWith(OwnName, StringComparison.Ordinal)
+            ? words : SliceInfo.Lower(words);
     }
 
     private static bool LeansOnAnother(string paragraph)
@@ -98,11 +108,12 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
         var session = Grammar.Engine.Start(face);
         if (ReadInstruction(new Phrase(words, face), session) is not { } effect) return null;
         var spell = new SpellDef(new Seq<TargetSpec>(session.Targets), effect);
-        return Accepts(spell) ? spell : null;
+        return Accepts(spell) && Render(spell, SelfIn(spell, words) ?? face.Name) == words
+            && (!effect.ReadsAnnouncedX || face.ManaCost?.Contains("{X}", StringComparison.Ordinal) == true) ? spell : null;
     }
 
     private LineReading Reading(SpellDef spell, string words, string? face) =>
-        new(Name, Parameters(PartitionOfFrame(spell), spell, words), SelfIn(words), face);
+        new(Name, Parameters(PartitionOfFrame(spell), spell, words), SelfIn(spell, words), face);
 
     /// <summary>The spell a citation's reading stands for: only the canonical spelling, the one the reader writes.</summary>
     private protected SpellDef? SpellOf(LineReading reading)
@@ -124,44 +135,48 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
     protected override string? PrintLine(LineReading reading)
     {
         if (SpellOf(reading) is null) return null;
-        var paragraph = Paragraph(Instruction(reading)!);
+        var paragraph = SliceInfo.Sentence(Instruction(reading)!) + ".";
         return reading.Rest is { } face ? $"{face}: {paragraph}" : paragraph;
     }
 
     public override string Cite(LineReading node) => base.Cite(node).Replace(",", "%2C", StringComparison.Ordinal);
 
-    public override SpellDef? DefineSpell(LineReading reading) =>
+    public sealed override SpellDef? DefineSpell(LineReading reading) =>
         SpellOf(reading) is { } spell && Write(spell, reading.Self ?? "") is not null ? spell : null;
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName) =>
-        Accepts(spell) && !Earlier.Any(writer => writer.TryWriteSpell(spell, cardName) is not null) && Cites(spell)
+        Accepts(spell)
+        && !Earlier.OfType<IAbilitySourceWriter>().Any(writer => writer.TryWriteSpell(spell, cardName) is not null) && Cites(spell)
             ? Write(spell, cardName) : null;
 
     // A spell whose citation would not read back as itself is never written: no record could cite it.
-    private protected virtual bool Cites(SpellDef spell) =>
-        SpellOf(new LineReading(Name, Parameters(PartitionOfFrame(spell), spell, Rendered(spell)))) == spell;
+    private bool Cites(SpellDef spell) =>
+        Render(spell, Fixture) is { } words && SpellOf(Reading(spell, words, face: null)) == spell;
 
-    // The words the grammar prints the instruction as; empty when it cannot, which a citation kept by parameters allows.
-    private static string Rendered(SpellDef spell)
+    /// <summary>The words <paramref name="spell"/> prints as, from its records alone, or null when they have no wording: a
+    /// paragraph is read only when they are its words, so no word of it is dropped. <paramref name="self"/> is the card's name
+    /// for a family whose effect keeps none.</summary>
+    private protected virtual string? Render(SpellDef spell, string self)
     {
         try
         {
             var session = Grammar.Engine.Start();
             session.UseTargets([.. spell.Targets]);
-            return session.Render(NodeKind.Effect, spell.Effect);
+            return spell.Effect is EffectDef.Instructions steps
+                ? OrderedSteps.Render(steps, session) : session.Render(NodeKind.Effect, spell.Effect);
         }
-        catch (InvalidOperationException) { return ""; }
+        catch (InvalidOperationException) { return null; }
     }
 
-    /// <summary>The C# of a target of the spell.</summary>
-    private protected virtual string? TargetSource(TargetSpec target, DefinitionSourceWriter writer) =>
-        TargetSpecSource.TryWrite(target, writer);
-
-    /// <summary>The namespaces the written spell needs, beyond those its records asked the writer for.</summary>
-    private protected virtual IEnumerable<string> Imports(IReadOnlyList<string> targets)
+    /// <summary>The namespaces a target's C# needs, beyond those its records asked the writer for.</summary>
+    private protected virtual IEnumerable<string> Imports(string target)
     {
-        yield return "Majik.Core.CardText.Families";
         yield return "Majik.Core.Targeting";
+        if (target.StartsWith("TargetSpec.", StringComparison.Ordinal)) yield break;
+        yield return "Majik.Core.CardText.Families";
+        if (target.Contains("CardType.", StringComparison.Ordinal)) yield return "Majik.Core.Cards.Types";
+        if (target.Contains("ZoneType.", StringComparison.Ordinal)) yield return "Majik.Core.Zones";
+        foreach (var name in TargetSpecSource.NamespacesOf(target)) yield return name;
     }
 
     private AbilitySourceCall? Write(SpellDef spell, string cardName)
@@ -170,8 +185,9 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
         var targets = new List<string>(spell.Targets.Count);
         foreach (var target in spell.Targets)
         {
-            if (TargetSource(target, writer) is not { } source) return null;
+            if (TargetSpecSource.TryWrite(target, writer) is not { } source) return null;
             targets.Add(source);
+            writer.Namespaces.UnionWith(Imports(source));
         }
 
         if (spell.Effect.SourceIn(writer) is not { } effect) return null;
@@ -181,7 +197,6 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
             [var one] => $"static targets => targets.Target({one})",
             _ => $"static targets => {{ {string.Concat(targets.Select(target => $"targets.Target({target}); "))}}}",
         };
-        if (targets.Count > 0) writer.Namespaces.UnionWith(Imports(targets));
         return AbilitySourceCall.Needing($"Spell({declare},\n            {effect})", [.. writer.Namespaces]);
     }
 }
