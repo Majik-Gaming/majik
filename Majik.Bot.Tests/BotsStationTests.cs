@@ -109,7 +109,8 @@ public sealed class BotsStationTests
             if (e.CounterType == CounterType.Charge) stationed++;
         });
 
-        (await game.PlayFromStartAsync(game.Alice, turns: 14)).Should().NotBeNull();
+        // The search takes seconds for each turn: enough turns to have a ship and a creature that can pay.
+        (await game.PlayFromStartAsync(game.Alice, turns: strategy == "mcts" ? 6 : 14)).Should().NotBeNull();
 
         if (strategy != "mcts") stationed.Should().BeGreaterThan(0);
     }
