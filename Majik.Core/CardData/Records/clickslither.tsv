@@ -1,0 +1,5 @@
+card	line	proved by	text
+Clickslither	hash	f97558c725551058	
+Clickslither	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R}{R}{R} Creature — Insect 3/3
+Clickslither	1	family:combat-keyword(haste)	Haste
+Clickslither	2	family:pump-activation(self;Sacrifice a Goblin: This creature gets +2/+2 and gains trample until end of turn.)	Sacrifice a Goblin: This creature gets +2/+2 and gains trample until end of turn.

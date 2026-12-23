@@ -1,0 +1,4 @@
+card	line	proved by	text
+Raccoon Rallier	hash	fc5472d68be4df40	
+Raccoon Rallier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Raccoon Bard 2/2
+Raccoon Rallier	1	family:pump-activation(target;{T}: Target creature you control gains haste until end of turn. Activate only as a sorcery.)	{T}: Target creature you control gains haste until end of turn. Activate only as a sorcery.

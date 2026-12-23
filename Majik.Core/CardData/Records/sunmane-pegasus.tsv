@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sunmane Pegasus	hash	f17745b9721e7740	
+Sunmane Pegasus	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Pegasus 2/3
+Sunmane Pegasus	1	family:combat-keyword(flying)	Flying
+Sunmane Pegasus	2	family:pump-activation(self;{1}{W}: This creature gains vigilance and lifelink until end of turn.)	{1}{W}: This creature gains vigilance and lifelink until end of turn.

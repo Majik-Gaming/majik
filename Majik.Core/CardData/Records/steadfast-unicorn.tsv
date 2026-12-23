@@ -1,0 +1,4 @@
+card	line	proved by	text
+Steadfast Unicorn	hash	0aa579ce401d41de	
+Steadfast Unicorn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Unicorn 1/2
+Steadfast Unicorn	1	family:pump-activation(group;{3}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn. Activate only during your turn.)	{3}{W}: Creatures you control get +1/+1 and gain vigilance until end of turn. Activate only during your turn.

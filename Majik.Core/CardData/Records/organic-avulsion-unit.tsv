@@ -1,0 +1,4 @@
+card	line	proved by	text
+Organic Avulsion Unit	hash	dedc625cd8359733	
+Organic Avulsion Unit	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Artifact Creature — Borg 2/3
+Organic Avulsion Unit	1	family:pump-activation(group;{2}: Artifact creatures you control gain menace until end of turn.)	{2}: Artifact creatures you control gain menace until end of turn.

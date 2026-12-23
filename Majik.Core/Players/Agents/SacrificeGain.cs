@@ -40,7 +40,7 @@ public static class SacrificeGain
     private static readonly Regex DrawPower = Rx(@"draw cards equal to the sacrificed creature's power");
     private static readonly Regex TargetCounter = Rx(@"(?<n>a|one|two|three)\s+\+1/\+1\s+counters?\s+on\s+target\b");
     private static readonly Regex Pump = Rx(@"\bgets?\s+\+(?<p>\d+)/\+(?<t>\d+)\b[^.]*until end of turn");
-    private static readonly Regex Keyword = Rx(@"\bgains?\s+(flying|trample|first strike|double strike|deathtouch|lifelink|haste|vigilance|menace)\b");
+    private static readonly Regex Keyword = Rx(@"\bgains?\s+(flying|trample|first strike|double strike|deathtouch|lifelink|haste|vigilance|menace|fear|intimidate|reach|shadow|hexproof|shroud|indestructible)\b");
     private static readonly Regex Protect = Rx(@"\b(indestructible|regenerates?|hexproof)\b");
     private static readonly Regex Tokens = Rx(@"\bcreates?\s+" + Number + @"\s+(?:tapped\s+)?(\d+)/(\d+)\b");
     private static readonly Regex ResourceToken = Rx(@"\bcreates?\s+" + Number + @"\s+(?:tapped\s+)?(treasure|clue|food|blood|map)\s+tokens?\b");

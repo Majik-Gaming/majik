@@ -6,6 +6,7 @@ using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.CardData;
 using Majik.Core.CardData.Factories;
 using Majik.Core.Cards;
+using Majik.Core.Definitions;
 using Majik.Core.Players.Agents;
 using Majik.Core.Targeting;
 using Majik.Core.Zones;
@@ -163,9 +164,10 @@ public sealed class LandRouteClassTests(ITestOutputHelper output)
         if (triggered < trig) missing.Add($"{triggered} triggered abilities, prints {trig}");
         if (triggered > trig && !TriggersForPrintedRules.ContainsKey(card.Name))
             missing.Add($"{triggered} triggered abilities, prints {trig} (a duplicate)");
+        // A request of a definition's ability states its restriction in the selector itself, which its family proves.
         var gathering = activated.OfType<ActivatedAbility>()
-            .SelectMany(a => a.TargetRequests)
-            .Count(r => r.Filter is CustomSelector or ZoneSelector { IsOwnedGraveyard: true });
+            .SelectMany(a => a.TargetRequests.Select(r => (r.Filter, Defined: a.Definition is ActivatedAbilityDef)))
+            .Count(r => r.Defined || r.Filter is CustomSelector or ZoneSelector { IsOwnedGraveyard: true });
         var restricted = lines.Where(l => KindOf(l) == LineKind.Activated).SelectMany(RestrictedTargets)
             .Where(r => !RestrictionsReadFromTheDescription.Contains(r)).ToList();
         if (restricted.Count > gathering)

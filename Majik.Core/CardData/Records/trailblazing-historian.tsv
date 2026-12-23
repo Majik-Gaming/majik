@@ -1,0 +1,5 @@
+card	line	proved by	text
+Trailblazing Historian	hash	6c32b95ff4c5712e	
+Trailblazing Historian	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Shaman 1/3
+Trailblazing Historian	1	family:combat-keyword(haste)	Haste
+Trailblazing Historian	2	family:pump-activation(target;{T}: Another target creature gains haste until end of turn.)	{T}: Another target creature gains haste until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Slobad, Goblin Tinkerer	hash	71353374b914ef65	
+Slobad, Goblin Tinkerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Legendary Creature — Goblin Artificer 1/2
+Slobad, Goblin Tinkerer	1	family:pump-activation(target;Sacrifice an artifact: Target artifact gains indestructible until end of turn.)	Sacrifice an artifact: Target artifact gains indestructible until end of turn.

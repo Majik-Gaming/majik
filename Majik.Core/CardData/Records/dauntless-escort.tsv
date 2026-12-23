@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dauntless Escort	hash	47f6ff6f2b784e20	
+Dauntless Escort	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{W} Creature — Rhino Soldier 3/3
+Dauntless Escort	1	family:pump-activation(group;Sacrifice this creature: Creatures you control gain indestructible until end of turn.)	Sacrifice this creature: Creatures you control gain indestructible until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Swarm Guildmage	hash	cf4c77f7b5c0e298	
+Swarm Guildmage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Elf Shaman 2/2
+Swarm Guildmage	1	family:pump-activation(group;{4}{B}%2C {T}: Creatures you control get +1/+0 and gain menace until end of turn.)	{4}{B}, {T}: Creatures you control get +1/+0 and gain menace until end of turn.
+Swarm Guildmage	2	family:simple-activation(gain-life;{1}{G}%2C {T}: You gain 2 life.)	{1}{G}, {T}: You gain 2 life.

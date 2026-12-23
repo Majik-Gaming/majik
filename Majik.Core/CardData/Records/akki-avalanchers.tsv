@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Avalanchers	hash	d79768a963cce4bb	
+Akki Avalanchers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Goblin Warrior 1/1
+Akki Avalanchers	1	family:pump-activation(self;Sacrifice a land: This creature gets +2/+0 until end of turn. Activate only once each turn.)	Sacrifice a land: This creature gets +2/+0 until end of turn. Activate only once each turn.

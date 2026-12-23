@@ -19,6 +19,9 @@ public abstract partial record Affected
         internal override string? SourceIn(DefinitionSourceWriter writer) =>
             $"new Affected.ThisObject({writer.Self(PrintedReference)})";
 
+        internal override IEnumerable<Cards.Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
+            activation.Source is Cards.Permanent source ? [source] : [];
+
         internal override IReadOnlyList<object> Resolve(EffectContext context) =>
             context.Source is { Zone: Zones.ZoneType.Battlefield } source && !context.SourceHasLeft
                 ? [source]

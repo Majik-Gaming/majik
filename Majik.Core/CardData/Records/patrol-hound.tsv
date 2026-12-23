@@ -1,0 +1,4 @@
+card	line	proved by	text
+Patrol Hound	hash	236fb5c26998ea83	
+Patrol Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Dog 2/2
+Patrol Hound	1	family:pump-activation(self;Discard a card: This creature gains first strike until end of turn.)	Discard a card: This creature gains first strike until end of turn.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Hidden Hideout	hash	750bb6775dcf5db1	
+Hidden Hideout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Hidden Hideout	1	family:enters-tapped(this)	This land enters tapped.
+Hidden Hideout	2	family:commander-identity-mana(identity)	{T}: Add one mana of any color in your commander's color identity.
+Hidden Hideout	3	family:pump-activation(target;{2}%2C {T}: Target creature you control with a counter on it gains lifelink until end of turn.)	{2}, {T}: Target creature you control with a counter on it gains lifelink until end of turn.

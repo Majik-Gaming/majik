@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spearbreaker Behemoth	hash	896c6dc0da2f3637	
+Spearbreaker Behemoth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{G}{G} Creature — Beast 5/5
+Spearbreaker Behemoth	1	family:indestructible(this)	Indestructible
+Spearbreaker Behemoth	2	family:pump-activation(target;{1}: Target creature with power 5 or greater gains indestructible until end of turn.)	{1}: Target creature with power 5 or greater gains indestructible until end of turn.

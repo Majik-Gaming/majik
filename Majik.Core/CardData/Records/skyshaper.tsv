@@ -1,0 +1,4 @@
+card	line	proved by	text
+Skyshaper	hash	af830fddc3367efe	
+Skyshaper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Skyshaper	1	family:pump-activation(group;Sacrifice this artifact: Creatures you control gain flying until end of turn.)	Sacrifice this artifact: Creatures you control gain flying until end of turn.

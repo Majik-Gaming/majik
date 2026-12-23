@@ -1,0 +1,6 @@
+card	line	proved by	text
+Olivia's Bloodsworn	hash	a2f30fb727f8b27f	
+Olivia's Bloodsworn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Soldier 2/1
+Olivia's Bloodsworn	1	family:combat-keyword(flying)	Flying
+Olivia's Bloodsworn	2	family:blocking-restriction(cant-block)	This creature can't block.
+Olivia's Bloodsworn	3	family:pump-activation(target;{R}: Target Vampire gains haste until end of turn.)	{R}: Target Vampire gains haste until end of turn.

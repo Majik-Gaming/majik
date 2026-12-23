@@ -1,0 +1,5 @@
+card	line	proved by	text
+Disciple of Tevesh Szat	hash	2632b5ba81b7098b	
+Disciple of Tevesh Szat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Human Cleric 3/1
+Disciple of Tevesh Szat	1	family:pump-activation(target;{T}: Target creature gets -1/-1 until end of turn.)	{T}: Target creature gets -1/-1 until end of turn.
+Disciple of Tevesh Szat	2	family:pump-activation(target;{4}{B}{B}%2C {T}%2C Sacrifice this creature: Target creature gets -6/-6 until end of turn.)	{4}{B}{B}, {T}, Sacrifice this creature: Target creature gets -6/-6 until end of turn.

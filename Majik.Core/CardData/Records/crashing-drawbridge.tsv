@@ -1,0 +1,5 @@
+card	line	proved by	text
+Crashing Drawbridge	hash	5766674f9def124d	
+Crashing Drawbridge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wall 0/4
+Crashing Drawbridge	1	family:combat-keyword(defender)	Defender
+Crashing Drawbridge	2	family:pump-activation(group;{T}: Creatures you control gain haste until end of turn.)	{T}: Creatures you control gain haste until end of turn.

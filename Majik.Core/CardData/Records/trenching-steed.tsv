@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trenching Steed	hash	669fa98bbe8878d6	
+Trenching Steed	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Horse Rebel 2/3
+Trenching Steed	1	family:pump-activation(self;Sacrifice a land: This creature gets +0/+3 until end of turn.)	Sacrifice a land: This creature gets +0/+3 until end of turn.

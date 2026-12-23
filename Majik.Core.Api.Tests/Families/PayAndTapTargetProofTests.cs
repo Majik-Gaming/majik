@@ -37,15 +37,15 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         "Akroan Jailer", "Akroan Mastiff", "Benalish Trapper", "Blinding Mage", "Blinding Souleater",
         "Checkpoint Officer", "Clockwork Drawbridge", "Dazzling Ramparts", "Elite Arrester", "Fan Bearer",
         "Frostbridge Guard", "Gavony Trapper", "Gideon's Lawkeeper", "Goldmeadow Harrier", "Loxodon Mystic",
-        "Master Decoy", "Mothrider Patrol", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
-        "Spinning Wheel", "Squall Drifter", "Trip Noose", "Tyrant's Machine",
+        "Master Decoy", "Mothrider Patrol", "Naya Battlemage", "Nebelgast Beguiler", "Ostiary Thrull", "Rathi Trapper",
+        "Spinning Wheel", "Squall Drifter", "Thornscape Apprentice", "Trip Noose", "Tyrant's Machine",
     ];
 
     private static readonly string[] Refused =
     [
         "Arashin Sunshield", "Blinding Drone", "Collector's Case", "Giant Killer // Chop Down",
-        "Innocence Kami", "Naya Battlemage", "Nomad Decoy", "Proud Mentor", "Sinew Dancer",
-        "Staff of Domination", "Stalking Assassin", "Stormscape Apprentice", "Thornscape Apprentice", "Whipcorder",
+        "Innocence Kami", "Nomad Decoy", "Proud Mentor", "Sinew Dancer",
+        "Staff of Domination", "Stalking Assassin", "Stormscape Apprentice", "Whipcorder",
     ];
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(FamilyName);
@@ -152,9 +152,15 @@ public sealed partial class PayAndTapTargetProofTests(ITestOutputHelper output)
         await Play(game, table.You, source, target, bystander, line[..line.IndexOf(',')]);
     }
 
+    private static bool IsPump(ActivatedAbility ability) =>
+        ability.Definition is ActivatedAbilityDef frame && TurnChangeRows.Of(frame.Effect) is not null;
+
     internal static ActivatedAbility Ability(Permanent source) =>
         source.Abilities.OfType<ActivatedAbility>().Should()
-            .ContainSingle(ability => ability.TargetRequests.Count == 1, "the printed line gives the source a targeted ability").Which;
+            // A Battlemage also prints a targeted pump, which is pump-activation's.
+            .ContainSingle(ability => ability.TargetRequests.Count == 1
+                    && !IsPump(ability),
+                "the printed line gives the source a targeted ability").Which;
 
     internal static async Task Play(TestGame game, Player player, Permanent source, Permanent target, Permanent bystander, string mana)
     {

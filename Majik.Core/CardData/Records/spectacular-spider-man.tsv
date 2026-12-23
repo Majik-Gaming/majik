@@ -1,0 +1,6 @@
+card	line	proved by	text
+Spectacular Spider-Man	hash	5967788f764adfb3	
+Spectacular Spider-Man	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Spider Human Hero 3/2
+Spectacular Spider-Man	1	family:flash(this)	Flash
+Spectacular Spider-Man	2	family:self-keyword-grant({1};Flying)	{1}: Spectacular Spider-Man gains flying until end of turn.
+Spectacular Spider-Man	3	family:pump-activation(group;{1}%2C Sacrifice Spectacular Spider-Man: Creatures you control gain hexproof and indestructible until end of turn.)	{1}, Sacrifice Spectacular Spider-Man: Creatures you control gain hexproof and indestructible until end of turn.

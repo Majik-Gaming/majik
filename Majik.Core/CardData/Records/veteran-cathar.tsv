@@ -1,0 +1,4 @@
+card	line	proved by	text
+Veteran Cathar	hash	ea06b01afa12160c	
+Veteran Cathar	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Soldier 2/2
+Veteran Cathar	1	family:pump-activation(target;{3}{W}: Target Human gains double strike until end of turn.)	{3}{W}: Target Human gains double strike until end of turn.

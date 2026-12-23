@@ -527,6 +527,8 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             .Where(a => a is not Majik.Core.Abilities.ActivatedAbility idle || idle.WouldChangeAnythingNow(ctx))
             // CR 701.21a — not a sacrifice that buys less than it gives up.
             .Where(a => CreatureSacrificeActivationPolicy.WorthActivating(a, self, ctx.AllPlayers) != false)
+            // A change that ends at cleanup: only when it matters now, and nothing kept is paid for it.
+            .Where(a => TurnChangePolicy.WorthActivating(a, ctx))
             .ToList();
         // Prefer abilities whose TargetRequests resolve cleanly (we have
         // an opponent / creature / etc. to point at). Simple "first

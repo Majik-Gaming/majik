@@ -1,0 +1,5 @@
+card	line	proved by	text
+Iizuka the Ruthless	hash	18db8b726d08e13d	
+Iizuka the Ruthless	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Human Samurai 3/3
+Iizuka the Ruthless	1	family:bushido(2)	Bushido 2
+Iizuka the Ruthless	2	family:pump-activation(group;{2}{R}%2C Sacrifice a Samurai: Samurai creatures you control gain double strike until end of turn.)	{2}{R}, Sacrifice a Samurai: Samurai creatures you control gain double strike until end of turn.

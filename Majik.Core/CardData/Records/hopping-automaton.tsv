@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hopping Automaton	hash	24ac34d180b9fc82	
+Hopping Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 2/2
+Hopping Automaton	1	family:pump-activation(self;{0}: This creature gets -1/-1 and gains flying until end of turn.)	{0}: This creature gets -1/-1 and gains flying until end of turn.
