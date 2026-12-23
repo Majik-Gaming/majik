@@ -173,7 +173,7 @@ public static class GildedGooseFactory
             $"{CardName}: create a Food token",
             ctx =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 TokenFactory.CreateFood(controller, ResolvingGame.Zones(ctx, zones));
             });
 

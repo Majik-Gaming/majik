@@ -151,7 +151,7 @@ public static class TeferiHeroOfDominariaFactory
                     rc =>
                     {
                         var triggersInPlay = ResolvingGame.Triggers(rc, triggers);
-                        var controller = teferi.Controller ?? owner;
+                        var controller = rc.You(teferi);
                         Fx.DrawCards(controller, Plus1DrawCount);
 
                         if (triggersInPlay == null) return default;
@@ -272,7 +272,7 @@ public static class TeferiHeroOfDominariaFactory
         teferi.AddAbility(new LoyaltyAbility(teferi, UltimateLoyaltyCost, ctx =>
         {
             var triggersInPlay = ResolvingGame.Triggers(ctx, triggers);
-            var controller = teferi.Controller ?? owner;
+            var controller = ctx.You(teferi);
 
             // Emblem snapshots its Abilities at construction (CR 114), so the
             // trigger must exist before the emblem is minted.

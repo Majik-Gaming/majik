@@ -161,7 +161,7 @@ public static class WhirlerVirtuosoFactory
             {
                 var source = (ctx.Source as Permanent) ?? abilitySource;
                 // CR 113.7a — an activated ability resolves even if its source has left (#3998).
-                var controller = source.Controller ?? abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
 
                 var spec = new TokenFactory.TokenSpec(
                     Name: ThopterTokenName,

@@ -127,7 +127,7 @@ public static class HorizonSpellbombFactory
             $"{CardName}: search a basic land -> hand, then shuffle + sac self",
             async ctx =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 await SacrificeSelfAsync(abilitySource, owner, ctx).ConfigureAwait(false);
                 await TutorOneBasicToHandAsync(controller, ctx).ConfigureAwait(false);
             });

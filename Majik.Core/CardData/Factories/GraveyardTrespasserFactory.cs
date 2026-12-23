@@ -211,7 +211,7 @@ public static class GraveyardTrespasserFactory
     {
         // CR 113.7a, 603.6a — the ability resolves even if its source has left the battlefield.
 
-        Player controller = card.Controller ?? owner;
+        Player controller = rc.You(card);
 
         // Scan every graveyard for exile candidates. "From a graveyard"
         // (CR 404) — any player's graveyard is legal. Prefer creature cards

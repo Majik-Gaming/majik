@@ -103,7 +103,7 @@ public static class GavonyTownshipFactory
             $"{CardName}: +1/+1 counter on each creature you control",
             rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 using var change = Majik.Core.Primitives.Fx.ChangeTogether(rc);
                 foreach (var creature in FindCreaturesControlled(controller))
                 {

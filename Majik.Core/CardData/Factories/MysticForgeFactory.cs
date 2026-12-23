@@ -100,9 +100,9 @@ public static class MysticForgeFactory
         // ----------------------------------------------------------------
         // CR 602.1 — {T}, Pay 1 life: Exile the top card of your library.
         // ----------------------------------------------------------------
-        var exileEffect = new Effect(
+        var exileEffect = Effect.WithContext(
             $"{CardName}: exile the top card of your library",
-            () => ExileTopCard(abilitySource));
+            rc => ExileTopCard(rc.You(abilitySource)));
 
         var exileAbility = new ActivatedAbility(
             source: forge,
@@ -132,9 +132,8 @@ public static class MysticForgeFactory
     /// exile (CR 406). Pure zone move — no replacement / trigger routing beyond
     /// the normal zone-change event.
     /// </summary>
-    private static void ExileTopCard(Permanent forge)
+    private static void ExileTopCard(Player controller)
     {
-        var controller = forge.Controller ?? forge.Owner;
         if (controller == null) return;
 
         var top = controller.Zones.Library.GetCards().FirstOrDefault();

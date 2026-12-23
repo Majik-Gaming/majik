@@ -170,9 +170,9 @@ public static class CaretakersTalentFactory
             condition: drawCondition,
             effects: new IEffect[]
             {
-                Fx.Inline(
+                Effect.WithContext(
                     $"{CardName}: a token you control entered — draw a card",
-                    () => Fx.DrawCards(abilitySource.Controller ?? owner, 1)),
+                    rc => Fx.DrawCards(rc.You(abilitySource), 1)),
             },
             activeZones: new[] { ZoneType.Battlefield })
         {

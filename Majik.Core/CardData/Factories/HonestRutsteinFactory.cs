@@ -125,7 +125,7 @@ public static class HonestRutsteinFactory
 
         var etbEffect = Effect.WithContext(
             $"{CardName}: return target creature card from your graveyard to your hand",
-            rc => ResolveReturnCreatureToHand(abilitySource, owner, etb, ResolvingGame.Zones(rc, zoneService)));
+            rc => ResolveReturnCreatureToHand(rc.You(abilitySource), etb, ResolvingGame.Zones(rc, zoneService)));
 
         etb = new TriggeredAbility(
             source: card,
@@ -160,15 +160,12 @@ public static class HonestRutsteinFactory
     /// mutation.
     /// </summary>
     private static void ResolveReturnCreatureToHand(
-        Permanent rutstein,
-        Player owner,
+        Player controller,
         TriggeredAbility? etb,
         ZoneService? zoneService)
     {
         // CR 110.2 — "your graveyard" is the controller's graveyard;
         // Rutstein's controller is the source of truth at resolve time.
-        var controller = rutstein.Controller ?? owner;
-
         bool IsCreatureInGraveyard(ICard c) =>
             c.Zone == ZoneType.Graveyard
             && c.HasType(CardType.Creature)

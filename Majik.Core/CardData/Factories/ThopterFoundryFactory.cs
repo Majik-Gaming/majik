@@ -128,7 +128,7 @@ public static class ThopterFoundryFactory
             $"{CardName}: create a 1/1 blue flying Thopter + gain 1 life",
             rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // CR 111.1 / CR 105.2 — 1/1 BLUE Thopter artifact creature
                 // with flying. TokenFactory mints a Creature shell with the

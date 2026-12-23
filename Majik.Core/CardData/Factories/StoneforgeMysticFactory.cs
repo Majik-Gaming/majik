@@ -165,8 +165,7 @@ public static class StoneforgeMysticFactory
                 // The acting player = the controller of the live source at
                 // resolution (CR 117.x). Fall back to the captured card's
                 // controller / owner on the context-less legacy sync path.
-                var player = (ctx.Source as Permanent)?.Controller
-                    ?? abilitySource.Controller ?? owner;
+                var player = ctx.You(abilitySource);
 
                 // Choose the Equipment at resolution time (CR 117.1a).
                 var equipment = player.Zones.Hand.GetCards()

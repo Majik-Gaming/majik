@@ -207,7 +207,7 @@ public static class TersaLightshatterFactory
 
         var attackEffect = Effect.WithContext(
             $"{CardName}: on attack (≥{GraveyardThreshold} cards in graveyard), exile a random graveyard card; you may play it this turn",
-            rc => ResolveAttackTrigger(card, owner, ResolvingGame.EventBus(rc, null)));
+            rc => ResolveAttackTrigger(rc.You(card), ResolvingGame.EventBus(rc, null)));
 
         var attackTrigger = new TriggeredAbility(
             source: card,
@@ -239,10 +239,8 @@ public static class TersaLightshatterFactory
         return controller.Zones.Graveyard.GetCards().Count();
     }
 
-    private static void ResolveAttackTrigger(Permanent card, Player owner, IEventBus? eventBus)
+    private static void ResolveAttackTrigger(Player controller, IEventBus? eventBus)
     {
-        var controller = card.Controller ?? owner;
-
         // CR 603.4 — re-check the intervening-if on resolution.
         var grave = controller.Zones.Graveyard.GetCards().OfType<Card>().ToList();
         if (grave.Count < GraveyardThreshold) return;

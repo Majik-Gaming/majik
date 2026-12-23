@@ -87,7 +87,7 @@ public static class TwistedLandscapeFactory
             {
                 if (fetchAbility == null) return;
 
-                var controller = abilitySource.Controller ?? abilitySource.Owner;
+                var controller = ctx.You(abilitySource);
                 if (controller == null) return;
 
                 // Self-sacrifice (CR 701.16) before the search so this land is
@@ -120,7 +120,7 @@ public static class TwistedLandscapeFactory
         if (ownerOfSelf == null) return;
         if (self.Zone != ZoneType.Battlefield) return;
 
-        var holder = self.Controller ?? ownerOfSelf;
+        var holder = rc.You(self);
         await Majik.Core.Primitives.Fx.SacrificeAsync(self, rc).ConfigureAwait(false);
     }
 

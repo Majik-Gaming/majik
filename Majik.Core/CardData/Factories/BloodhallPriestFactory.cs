@@ -129,7 +129,7 @@ public static class BloodhallPriestFactory
         // (CanBePutOnStack) and again on resolution.
         bool Hellbent()
         {
-            var controller = card.Controller ?? owner;
+            var controller = ability?.Controller ?? owner;
             return !controller.Zones.Hand.GetCards().Any();
         }
 

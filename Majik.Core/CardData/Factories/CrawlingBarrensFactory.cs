@@ -109,7 +109,7 @@ public static class CrawlingBarrensFactory
 
                 if (effectsInPlay == null) return; // no service wired — counters-only path
 
-                var ctrl = abilitySource.Controller ?? owner;
+                var ctrl = ctx.You(abilitySource);
                 var animate = !ctx.Decisions.IsSeated(ctrl)
                     || await ctx.Decisions.MayAsync(
                         ctrl, ctx.Game,

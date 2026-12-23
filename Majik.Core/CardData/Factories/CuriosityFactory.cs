@@ -95,7 +95,7 @@ public static class CuriosityFactory
         // DamageDealtEvent.
         var drawEffect = Effect.WithContext(
             $"{CardName}: enchanted creature dealt damage to an opponent; you may draw a card",
-            _ => DrawOne(You()));
+            rc => DrawOne(rc.You(abilitySource)));
 
         var damageTrigger = new TriggeredAbility(
             source: card,

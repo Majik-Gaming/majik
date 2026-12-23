@@ -151,11 +151,11 @@ public static class TinkersToteFactory
         // Cost is a single white mana pip + a bus-aware SacrificeSelfCost —
         // NO {T} in the printed cost (unlike Carrot Cake's {2},{T},Sac).
         // ----------------------------------------------------------------
-        var lifeEffect = new Effect(
+        var lifeEffect = Effect.WithContext(
             $"{CardName}: you gain {LifeGain} life",
-            () =>
+            ctx =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 Fx.GainLife(controller, LifeGain);
             });
 

@@ -44,7 +44,7 @@ public sealed class YouFromResolution : Rewrite
         "in a TriggeredAbility's effects, `source.Controller ?? player` becomes `rc.You(source)` (#5274; CR 109.5, 603.3a)";
 
     public override bool MayApplyTo(string text) =>
-        text.Contains("TriggeredAbility", StringComparison.Ordinal) && text.Contains(".Controller", StringComparison.Ordinal);
+        AbilityTypes.Any(t => text.Contains(t, StringComparison.Ordinal)) && text.Contains(".Controller", StringComparison.Ordinal);
 
     /// <summary>A piece of code the ability's effects run, and which symbols in it stand for the ability's source.</summary>
     private sealed record Reach(SyntaxNode Node, SyntaxNode Boundary, HashSet<ISymbol> Sources, MethodDeclarationSyntax? Method);
@@ -61,10 +61,13 @@ public sealed class YouFromResolution : Rewrite
         foreach (var creation in file.Root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
         {
             if (creation.ArgumentList is not { } args) continue;
-            if (Roslyn.NamedArgument(args, "effects")?.Expression is not { } effects) continue;
+            var made = AbilityTypes.FirstOrDefault(name => Roslyn.IsType(model.GetTypeInfo(creation).Type, "Majik.Core.Abilities", name));
+            if (made is null) continue;
+            // A loyalty ability takes what it does in third place: a list of effects or one body.
+            var given3 = made == "LoyaltyAbility" && args.Arguments.Count > 2 && args.Arguments[2].NameColon is null ? args.Arguments[2] : null;
+            if ((Roslyn.NamedArgument(args, "effects") ?? Roslyn.NamedArgument(args, "effect") ?? given3)?.Expression is not { } effects) continue;
             var sourceArg = Roslyn.NamedArgument(args, "source") ?? args.Arguments.FirstOrDefault(a => a.NameColon is null);
             if (sourceArg is null) continue;
-            if (!Roslyn.IsType(model.GetTypeInfo(creation).Type, "Majik.Core.Abilities", "TriggeredAbility")) continue;
             if (sourceArg.Expression is not IdentifierNameSyntax sourceName || model.GetSymbolInfo(sourceName).Symbol is not { } sourceSymbol)
             {
                 if (effects.ToString().Contains(".Controller ??", StringComparison.Ordinal))
@@ -75,7 +78,7 @@ public sealed class YouFromResolution : Rewrite
             // Phase 1: what the ability's effects run.
             var reaches = new List<Reach>();
             var work = new Stack<Reach>();
-            work.Push(new Reach(effects, effects.Parent!, new HashSet<ISymbol>(SymbolEqualityComparer.Default) { sourceSymbol }, null));
+            work.Push(new Reach(effects, effects.Parent!, SameObject(file, creation, sourceSymbol), null));
             while (work.Count > 0)
             {
                 var reach = work.Pop();
@@ -148,6 +151,33 @@ public sealed class YouFromResolution : Rewrite
             if (all.Count != invoked) file.Retract(syntax, $"{method.Name} is also called with something other than an ability's source");
         }
     }
+
+    private static readonly string[] AbilityTypes = ["TriggeredAbility", "ActivatedAbility", "LoyaltyAbility"];
+
+    /// <summary>The source and every local of the member that only gives it another name
+    /// (<c>Permanent abilitySource = card;</c>), never assigned again.</summary>
+    private static HashSet<ISymbol> SameObject(FileContext file, SyntaxNode creation, ISymbol source)
+    {
+        var member = creation.Ancestors().OfType<MemberDeclarationSyntax>().First();
+        var assigned = member.DescendantNodes().OfType<AssignmentExpressionSyntax>()
+            .Select(a => file.Model.GetSymbolInfo(a.Left).Symbol).OfType<ISymbol>().ToHashSet(SymbolEqualityComparer.Default);
+        var names = member.DescendantNodes().OfType<VariableDeclaratorSyntax>()
+            .Select(d => (Local: file.Model.GetDeclaredSymbol(d), Of: Named(file, d.Initializer?.Value)))
+            .Where(d => d.Local is not null && d.Of is not null && !assigned.Contains(d.Local) && !assigned.Contains(d.Of)).ToList();
+        var same = new HashSet<ISymbol>(SymbolEqualityComparer.Default) { source };
+        while (names.Any(d => same.Contains(d.Local!) != same.Contains(d.Of!)))
+            foreach (var (local, of) in names)
+                if (same.Contains(local!) || same.Contains(of!)) { same.Add(local!); same.Add(of!); }
+        return same;
+    }
+
+    private static ISymbol? Named(FileContext file, ExpressionSyntax? value) => value switch
+    {
+        IdentifierNameSyntax name => file.Model.GetSymbolInfo(name).Symbol is ILocalSymbol or IParameterSymbol ? file.Model.GetSymbolInfo(name).Symbol : null,
+        CastExpressionSyntax cast => Named(file, cast.Expression),
+        ParenthesizedExpressionSyntax inner => Named(file, inner.Expression),
+        _ => null,
+    };
 
     private static IParameterSymbol? ParameterOf(IMethodSymbol method, InvocationExpressionSyntax call, ArgumentSyntax argument)
     {
@@ -222,6 +252,16 @@ public sealed class YouFromResolution : Rewrite
         if (outer is not ParenthesizedLambdaExpressionSyntax { ParameterList.Parameters.Count: 0 } lambda || lambda.AsyncKeyword != default)
         {
             file.Skipped(read, "the effect body is not a plain `() =>` lambda");
+            return;
+        }
+        // `new LoyaltyAbility(source, n, () => ..)`: the same constructor takes a body with the context.
+        if (lambda.Parent is ArgumentSyntax { Parent: ArgumentListSyntax { Parent: BaseObjectCreationExpressionSyntax loyalty } }
+            && Roslyn.IsType(file.Model.GetTypeInfo(loyalty).Type, "Majik.Core.Abilities", "LoyaltyAbility"))
+        {
+            if (FreshName(loyalty) is not { } taken) { file.Skipped(read, "rc, ctx and resolution are all taken in this member"); return; }
+            file.Rewritten(read, $"{taken}.You({source.Identifier.Text}), and the loyalty ability's body takes the context",
+                FileContext.Replace(read, $"{taken}.You({source.Identifier.Text})"),
+                FileContext.Replace(lambda.ParameterList, taken));
             return;
         }
         if (lambda.Parent is not ArgumentSyntax { Parent: ArgumentListSyntax { Parent: BaseObjectCreationExpressionSyntax effect } list }

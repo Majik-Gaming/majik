@@ -57,6 +57,18 @@ namespace Majik.Core.Abilities
             IEffect[]? effects = null, Func<bool>? interveningIf = null) { }
     }
 
+    public class ActivatedAbility
+    {
+        public ActivatedAbility(ICard source, Player controller, IEffect[]? effects = null) { }
+    }
+
+    public class LoyaltyAbility
+    {
+        public LoyaltyAbility(ICard source, int loyaltyChange, IEffect[] effects) { }
+        public LoyaltyAbility(ICard source, int loyaltyChange, Action effect) { }
+        public LoyaltyAbility(ICard source, int loyaltyChange, Action<ResolutionContext> effect) { }
+    }
+
     public class OtherAbility
     {
         public OtherAbility(ICard source, Player controller, IEffect[]? effects = null) { }

@@ -115,7 +115,7 @@ public static class GravediggerFactory
 
         var etbEffect = Effect.WithContext(
             $"{CardName}: return target creature card from your graveyard to your hand",
-            rc => ResolveReturnToHand(abilitySource, owner, etb, ResolvingGame.Zones(rc, zoneService)));
+            rc => ResolveReturnToHand(rc.You(abilitySource), etb, ResolvingGame.Zones(rc, zoneService)));
 
         etb = new TriggeredAbility(
             source: card,
@@ -149,16 +149,13 @@ public static class GravediggerFactory
     /// direct-zone mutation.
     /// </summary>
     private static void ResolveReturnToHand(
-        Permanent gravedigger,
-        Player owner,
+        Player controller,
         TriggeredAbility? etb,
         ZoneService? zoneService)
     {
         // CR 110.2 — "your graveyard" is the controller's graveyard;
         // Gravedigger's controller is the source of truth at resolve time
         // (handles control-change edge cases).
-        var controller = gravedigger.Controller ?? owner;
-
         ICard? picked = null;
 
         // 1) Honour the agent-set target if present (production path).

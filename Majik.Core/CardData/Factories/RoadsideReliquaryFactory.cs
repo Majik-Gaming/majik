@@ -100,7 +100,7 @@ public static class RoadsideReliquaryFactory
             $"{CardName}: sac self, then draw per controlled artifact/enchantment",
             async rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 await SacrificeSelfAsync(abilitySource, owner, controller, rc).ConfigureAwait(false);
 

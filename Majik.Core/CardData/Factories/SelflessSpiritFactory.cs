@@ -151,7 +151,7 @@ public static class SelflessSpiritFactory
     private static async ValueTask SacrificeSelfAsync(Permanent card, Player owner, ResolutionContext rc)
     {
         if (card.Zone != ZoneType.Battlefield) return;
-        var controller = card.Controller ?? owner;
+        var controller = rc.You(card);
         await Primitives.Fx.SacrificeAsync(card, rc).ConfigureAwait(false);
     }
 }

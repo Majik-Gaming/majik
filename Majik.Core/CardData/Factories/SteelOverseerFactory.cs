@@ -114,8 +114,7 @@ public static class SteelOverseerFactory
                 // otherwise this Steel Overseer), never the captured card. So an
                 // Agatha re-home pumps the BEARER's controller's artifact
                 // creatures (CR 707.2 / CR 613.1f).
-                var controller = (ctx.Source as Permanent)?.Controller
-                    ?? abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
 
                 using (Majik.Core.Primitives.Fx.ChangeTogether(ctx))
                 {

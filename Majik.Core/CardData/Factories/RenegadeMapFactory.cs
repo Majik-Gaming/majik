@@ -100,7 +100,7 @@ public static class RenegadeMapFactory
             $"{CardName}: tutor a basic land -> hand + sac self",
             async ctx =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
                 await TutorOneBasicToHandAsync(controller, ctx).ConfigureAwait(false);
             });
@@ -143,7 +143,7 @@ public static class RenegadeMapFactory
             return;
         }
 
-        var controller = map.Controller ?? owner;
+        var controller = rc.You(map);
         await Fx.SacrificeAsync(map, rc).ConfigureAwait(false);
     }
 

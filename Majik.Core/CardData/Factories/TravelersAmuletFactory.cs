@@ -106,7 +106,7 @@ public static class TravelersAmuletFactory
             "Traveler's Amulet: tutor a basic land -> hand + sac self",
             async ctx =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
 
                 var candidates = controller.Zones.Library.GetCards()
@@ -174,7 +174,7 @@ public static class TravelersAmuletFactory
             return;
         }
 
-        var controller = amulet.Controller ?? owner;
+        var controller = rc.You(amulet);
         await Fx.SacrificeAsync(amulet, rc).ConfigureAwait(false);
     }
 }

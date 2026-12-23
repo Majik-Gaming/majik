@@ -143,11 +143,11 @@ public static class GlintSleeveSiphonerFactory
         // common one-energy resolution body. No target — the ability names
         // the controller ("you get {E}").
         // ----------------------------------------------------------------
-        IEffect EnergyEffect() => new Effect(
+        IEffect EnergyEffect() => Effect.WithContext(
             $"{CardName}: you get {{E}} (an energy counter)",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 controller.GainEnergy(EnergyGainPerTrigger);
             });
 

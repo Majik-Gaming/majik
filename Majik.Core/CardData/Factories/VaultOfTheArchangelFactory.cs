@@ -92,12 +92,12 @@ public static class VaultOfTheArchangelFactory
         // controller controls, expiring at cleanup (CR 514.2 / CR 613
         // Layer 6).
         // ----------------------------------------------------------------
-        var grantEffect = new Effect(
+        var grantEffect = Effect.WithContext(
             $"{CardName}: creatures you control gain deathtouch and lifelink EOT",
-            () =>
+            rc =>
             {
                 using var change = Majik.Core.Primitives.Fx.ChangeTogether(abilitySource);
-                foreach (var creature in (abilitySource.Controller ?? owner).Zones.Battlefield
+                foreach (var creature in rc.You(abilitySource).Zones.Battlefield
                              .GetCards()
                              .Creatures())
                 {

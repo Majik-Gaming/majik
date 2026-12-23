@@ -198,7 +198,7 @@ public static class RangerCaptainOfEosFactory
                 // "Your opponents" — read from the LIVE resolution context
                 // (ContextOpponents.Of, CR 102.1). No captured resolver, so
                 // correct on the routed prod build.
-                var controller = abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 foreach (var opp in ContextOpponents.Of(ctx, controller))
                 {
                     // CR 514.2 — ends in the cleanup step.

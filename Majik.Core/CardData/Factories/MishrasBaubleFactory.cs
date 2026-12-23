@@ -108,7 +108,7 @@ public static class MishrasBaubleFactory
                 // empty library publishes nothing.
                 // ----------------------------------------------------------
                 LookAt.TopOfLibrary(ResolvingGame.EventBus(rc, null),
-                    abilitySource.Controller ?? owner, owner, "Mishra's Bauble");
+                    rc.You(abilitySource), owner, "Mishra's Bauble");
 
                 // ----------------------------------------------------------
                 // Sacrifice payment is currently a no-op stub in

@@ -138,7 +138,7 @@ public static class VivienReidFactory
         // class xmldoc) — library order is hidden, so it's cosmetic.
         vivien.AddAbility(new LoyaltyAbility(vivien, Plus1Loyalty, async rc =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = rc.You(source);
             await RevealAndChoose.RevealTopAndChooseAsync(
                 rc,
                 caster: controller,
@@ -174,9 +174,9 @@ public static class VivienReidFactory
         // CR 606 (loyalty) + CR 114 (emblem). Structural emblem — the anthem
         // layer is the deferred surface (see class xmldoc; matches the Kaito /
         // Liliana / Wrenn emblem posture).
-        vivien.AddAbility(new LoyaltyAbility(vivien, Minus8Loyalty, () =>
+        vivien.AddAbility(new LoyaltyAbility(vivien, Minus8Loyalty, ctx =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
             var emblem = new Emblem(
                 controller: controller,
                 sourceName:

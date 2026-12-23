@@ -104,7 +104,7 @@ public static class TheStoneBrainFactory
             $"{CardName}: choose a card name; exile up to {ExileCap} with that name from target opponent's graveyard, hand and library",
             async rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 await ExileSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
                 if (rc.ChosenTargets.Count == 0 || rc.ChosenTargets[0].Count == 0
                     || rc.ChosenTargets[0][0] is not Player targetOpponent) return;
@@ -160,7 +160,7 @@ public static class TheStoneBrainFactory
     private static async ValueTask ExileSelfAsync(Permanent brain, Player owner, ResolutionContext rc)
     {
         if (brain.Zone != ZoneType.Battlefield) return;
-        var holder = brain.Controller ?? owner;
+        var holder = rc.You(brain);
         await Fx.MoveToExileAsync(brain, rc).ConfigureAwait(false);
     }
 }

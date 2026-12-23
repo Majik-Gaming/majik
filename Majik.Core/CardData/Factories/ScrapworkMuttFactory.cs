@@ -162,7 +162,7 @@ public static class ScrapworkMuttFactory
     /// </summary>
     private static async ValueTask ResolveLootAsync(Permanent card, Player owner, IPlayerAgent? agent, ResolutionContext ctx)
     {
-        var controller = card.Controller ?? owner;
+        var controller = ctx.You(card);
         var decisions = ctx.DecisionsOf(controller, agent);
 
         var hand = controller.Zones.Hand.GetCards().ToList();
