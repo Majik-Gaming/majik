@@ -159,7 +159,7 @@ public sealed partial class PutCountersOnTargetProofTests
 
     [Theory]
     [InlineData("Cenn's Tactician", "target Soldier creature", true)]
-    [InlineData("Dragon Blood", "get 1 +1/+1 counter(s) target creature", false)]
+    [InlineData("Dragon Blood", "target creature", true)]
     [InlineData("Hound Tamer // Untamed Pup", "target creature", false)]
     public void PrintedActivatedCountersKeepTheirTargetAndPlayability(string name, string description, bool playable)
     {

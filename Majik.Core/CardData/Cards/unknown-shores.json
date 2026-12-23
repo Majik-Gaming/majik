@@ -1,7 +1,0 @@
-{
-  "name": "Unknown Shores",
-  "types": ["Land"],
-  "abilities": [
-    { "kind": "mana", "produces": "C" }
-  ]
-}

@@ -38,7 +38,7 @@ public class SlipperyBogleFactoryTests
     [Fact]
     public void SlipperyBogle_Identity()
     {
-        var c = SlipperyBogleFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Slippery Bogle", _alice);
 
         c.Name.Should().Be("Slippery Bogle");
         c.ManaCost.Should().Be("{G/U}");
@@ -65,7 +65,7 @@ public class SlipperyBogleFactoryTests
     [Fact]
     public void SlipperyBogle_HasHexproofKeywordMarker()
     {
-        var c = SlipperyBogleFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Slippery Bogle", _alice);
 
         var keywords = c.Abilities.OfType<KeywordAbility>().Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Hexproof",
@@ -81,7 +81,7 @@ public class SlipperyBogleFactoryTests
     [Fact]
     public void SlipperyBogle_IsHexproofFromOpponents()
     {
-        var c = SlipperyBogleFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Slippery Bogle", _alice);
         c.SetZone(ZoneType.Battlefield);
 
         TargetLegality.IsLegal(CreatureTargetSpec(), c, _bob)
@@ -91,7 +91,7 @@ public class SlipperyBogleFactoryTests
     [Fact]
     public void SlipperyBogle_ControllerCanStillTarget()
     {
-        var c = SlipperyBogleFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Slippery Bogle", _alice);
         c.SetZone(ZoneType.Battlefield);
 
         TargetLegality.IsLegal(CreatureTargetSpec(), c, _alice)
@@ -101,7 +101,7 @@ public class SlipperyBogleFactoryTests
     [Fact]
     public void SlipperyBogle_HexproofIsUnconditional_EvenWhenTapped()
     {
-        var c = SlipperyBogleFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Slippery Bogle", _alice);
         c.SetZone(ZoneType.Battlefield);
         c.Tap();
 

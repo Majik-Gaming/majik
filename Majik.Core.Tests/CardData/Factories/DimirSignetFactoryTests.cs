@@ -41,7 +41,7 @@ public class DimirSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
 
         signet.Should().BeOfType<Artifact>();
         signet.HasType(CardType.Artifact).Should().BeTrue();
@@ -54,7 +54,7 @@ public class DimirSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
 
         signet.Owner.Should().BeSameAs(alice);
         signet.Controller.Should().BeSameAs(alice);
@@ -68,7 +68,7 @@ public class DimirSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
 
         signet.Abilities.OfType<ManaAbility>().Should().HaveCount(1,
             "the signet has a single {1}, {T}: Add {U}{B} mode");
@@ -79,7 +79,7 @@ public class DimirSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
 
         signet.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "the signet has no non-mana activated abilities");
@@ -92,7 +92,7 @@ public class DimirSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
 
         var mana = signet.Abilities.OfType<ManaAbility>().Single();
         mana.ManaGenerated.Blue.Should().Be(1, "Add {U}{B} yields one blue");
@@ -111,7 +111,7 @@ public class DimirSignetFactoryTests
     public void DimirSignet_CannotActivateWithoutOneGenericMana()
     {
         var alice = new Player("Alice", 20);
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
 
         // Empty pool — cannot pay the {1} additional cost.
         signet.Abilities.OfType<ManaAbility>().Single()
@@ -123,7 +123,7 @@ public class DimirSignetFactoryTests
     public void DimirSignet_CanActivateWithOneGenericInPool()
     {
         var alice = new Player("Alice", 20);
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
         alice.AddManaToPool(ManaCost.Parse("1"));
 
         signet.Abilities.OfType<ManaAbility>().Single()
@@ -134,7 +134,7 @@ public class DimirSignetFactoryTests
     public void DimirSignet_Activation_PaysOneGeneric_AndAddsUB()
     {
         var alice = new Player("Alice", 20);
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
         signet.Owner!.Zones.Battlefield.AddCard(signet);
         // Seed pool with {1} (the signet cost).
         alice.AddManaToPool(ManaCost.Parse("1"));
@@ -163,7 +163,7 @@ public class DimirSignetFactoryTests
     public void DimirSignet_CannotActivateWhenTapped()
     {
         var alice = new Player("Alice", 20);
-        var signet = DimirSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Dimir Signet", alice);
         alice.AddManaToPool(ManaCost.Parse("1"));
         signet.Tap();
 
@@ -175,7 +175,7 @@ public class DimirSignetFactoryTests
     [Fact]
     public void DimirSignet_Create_ThrowsOnNullOwner()
     {
-        var act = () => DimirSignetFactory.Create(null!);
+        var act = () => (Artifact)NamedCardFactory.Create("Dimir Signet", null!);
         act.Should().Throw<ArgumentNullException>();
     }
 }

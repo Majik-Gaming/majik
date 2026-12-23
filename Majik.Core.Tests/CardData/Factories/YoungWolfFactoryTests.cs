@@ -30,7 +30,7 @@ public class YoungWolfFactoryTests
 
     private Creature MakeWolfOnBattlefield()
     {
-        var wolf = YoungWolfFactory.Create(_alice);
+        var wolf = (Creature)NamedCardFactory.Create("Young Wolf", _alice);
         wolf.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(wolf);
         return wolf;
@@ -43,7 +43,7 @@ public class YoungWolfFactoryTests
     [Fact]
     public void YoungWolf_Shape_Is1OverOneWolfWithUndyingKeyword()
     {
-        var wolf = YoungWolfFactory.Create(_alice);
+        var wolf = (Creature)NamedCardFactory.Create("Young Wolf", _alice);
 
         wolf.Name.Should().Be("Young Wolf");
         wolf.ManaCost.ToString().Should().Be("{G}");

@@ -34,7 +34,7 @@ public class StreetWraithFactoryTests
     [Fact]
     public void StreetWraith_Identity_WraithThreeFour()
     {
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
 
         wraith.Name.Should().Be("Street Wraith");
         wraith.ManaCost.ToString().Should().Be("{3}{B}{B}");
@@ -52,7 +52,7 @@ public class StreetWraithFactoryTests
     [Fact]
     public void StreetWraith_HasSwampwalkKeyword()
     {
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
 
         wraith.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Swampwalk");
@@ -64,13 +64,13 @@ public class StreetWraithFactoryTests
     [Fact]
     public void StreetWraith_HasCyclingActivatedAbility_WithPayLifeAndDiscardSelf()
     {
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
 
         var cycling = wraith.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
 
         cycling.Costs.Should().HaveCount(2, "cycling has Pay 2 life + Discard self");
         cycling.Costs.OfType<PayLifeCost>().Should().ContainSingle()
-            .Which.Amount.Should().Be(StreetWraithFactory.CyclingLifeCost);
+            .Which.Amount.Should().Be(2);
         cycling.Costs.OfType<DiscardSelfCost>().Should().ContainSingle();
         cycling.TargetRequests.Should().BeEmpty("cycling draws a card — no targets");
     }
@@ -87,7 +87,7 @@ public class StreetWraithFactoryTests
     [Fact]
     public void StreetWraith_DiscardSelfCost_CannotPay_FromLibrary()
     {
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
         wraith.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(wraith);
 
@@ -101,7 +101,7 @@ public class StreetWraithFactoryTests
     [Fact]
     public void StreetWraith_DiscardSelfCost_CanPay_FromHand()
     {
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
         wraith.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(wraith);
 
@@ -116,7 +116,7 @@ public class StreetWraithFactoryTests
     public void StreetWraith_PayLifeCost_CannotPay_AtOneLife()
     {
         _alice.LifeTotal = 1;
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
 
         var cycling = wraith.Abilities.OfType<ActivatedAbility>().Single();
         var lifeCost = cycling.Costs.OfType<PayLifeCost>().Single();
@@ -129,7 +129,7 @@ public class StreetWraithFactoryTests
     public void StreetWraith_PayLifeCost_CanPay_AtTwoLife()
     {
         _alice.LifeTotal = 2;
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
 
         var cycling = wraith.Abilities.OfType<ActivatedAbility>().Single();
         var lifeCost = cycling.Costs.OfType<PayLifeCost>().Single();
@@ -156,7 +156,7 @@ public class StreetWraithFactoryTests
         topCard.SetZone(ZoneType.Library);
 
         _alice.LifeTotal = 20;
-        var wraith = StreetWraithFactory.Create(_alice);
+        var wraith = (Creature)NamedCardFactory.Create("Street Wraith", _alice);
         wraith.SetZone(ZoneType.Hand);
         _alice.Zones.Hand.AddCard(wraith);
 

@@ -30,7 +30,7 @@ public class NobleHierarchTests
     [Fact]
     public void NobleHierarch_Identity()
     {
-        var c = NobleHierarchFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Noble Hierarch", _alice);
 
         c.Name.Should().Be("Noble Hierarch");
         c.ManaCost.Should().Be("{G}");
@@ -59,7 +59,7 @@ public class NobleHierarchTests
     [Fact]
     public void NobleHierarch_HasThreeManaAbilities()
     {
-        var c = NobleHierarchFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Noble Hierarch", _alice);
 
         var manaAbilities = c.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().HaveCount(3,
@@ -69,7 +69,7 @@ public class NobleHierarchTests
     [Fact]
     public void NobleHierarch_GreenManaAbility_ProducesGreenMana()
     {
-        var c = NobleHierarchFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Noble Hierarch", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so this test exercises mana
         // production rather than the {T} sickness gate.
@@ -91,7 +91,7 @@ public class NobleHierarchTests
     [Fact]
     public void NobleHierarch_ManaAbilitiesCoversWhiteAndBlue()
     {
-        var c = NobleHierarchFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Noble Hierarch", _alice);
 
         // ManaCost.ToString() returns bare letters: "G", "W", "U" — no braces.
         var manaStrings = c.Abilities.OfType<ManaAbility>()
@@ -108,7 +108,7 @@ public class NobleHierarchTests
     [Fact]
     public void NobleHierarch_HasExaltedKeywordMarker()
     {
-        var c = NobleHierarchFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Noble Hierarch", _alice);
 
         var exalted = c.Abilities.OfType<KeywordAbility>()
             .FirstOrDefault(k => k.Keyword == "Exalted");

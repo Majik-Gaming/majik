@@ -31,7 +31,7 @@ public class SkyscannerTests
     [Fact]
     public void Skyscanner_IsArtifactCreatureThopter_AtThree_OneOne()
     {
-        var c = SkyscannerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Skyscanner", _alice);
 
         c.Name.Should().Be("Skyscanner");
         c.ManaCost.Should().Be("{3}");
@@ -48,7 +48,7 @@ public class SkyscannerTests
     [Fact]
     public void Skyscanner_HasFlying()
     {
-        var c = SkyscannerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Skyscanner", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Flying",
@@ -69,7 +69,7 @@ public class SkyscannerTests
     [Fact]
     public void Skyscanner_HasOneTrigger_NoActivatedOrManaAbilities()
     {
-        var c = SkyscannerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Skyscanner", _alice);
 
         c.Abilities.OfType<ManaAbility>().Should().BeEmpty();
         c.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
@@ -79,7 +79,7 @@ public class SkyscannerTests
     [Fact]
     public void EtbTrigger_HasNoTargetRequests()
     {
-        var c = SkyscannerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Skyscanner", _alice);
         var etb = c.Abilities.OfType<TriggeredAbility>().Single();
 
         etb.TargetRequests.Should().BeEmpty();
@@ -106,7 +106,7 @@ public class SkyscannerTests
         var startHand = _alice.Zones.Hand.GetCards().Count();
         var startLibrary = _alice.Zones.Library.GetCards().Count();
 
-        var sky = SkyscannerFactory.Create(_alice);
+        var sky = (Creature)NamedCardFactory.Create("Skyscanner", _alice);
         var etb = sky.Abilities.OfType<TriggeredAbility>().Single();
         etb.Resolve();
 

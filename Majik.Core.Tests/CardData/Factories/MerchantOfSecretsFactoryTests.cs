@@ -34,7 +34,7 @@ public class MerchantOfSecretsFactoryTests
     [Fact]
     public void MerchantOfSecrets_Identity()
     {
-        var c = MerchantOfSecretsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Merchant of Secrets", _alice);
 
         c.Name.Should().Be("Merchant of Secrets");
         c.HasType(CardType.Creature).Should().BeTrue();
@@ -50,7 +50,7 @@ public class MerchantOfSecretsFactoryTests
     [Fact]
     public void MerchantOfSecrets_IsBlue()
     {
-        var c = MerchantOfSecretsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Merchant of Secrets", _alice);
         // Color is derived from mana cost — {U} pip makes it blue.
         var colors = Majik.Core.Cards.CardColors.GetColors(c);
         colors.Should().Contain(Majik.Core.ValueObjects.ManaColor.Blue,
@@ -61,7 +61,7 @@ public class MerchantOfSecretsFactoryTests
     [Fact]
     public void MerchantOfSecrets_ManaValue_IsThree()
     {
-        var c = MerchantOfSecretsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Merchant of Secrets", _alice);
         // {2}{U} = mana value 3 (CR 202.3).
         c.ManaCostValue.TotalValue.Should().Be(3, "CR 202.3 — {2}{U} has mana value 3");
     }
@@ -69,7 +69,7 @@ public class MerchantOfSecretsFactoryTests
     [Fact]
     public void MerchantOfSecrets_HasNoFlyingKeyword()
     {
-        var c = MerchantOfSecretsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Merchant of Secrets", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().NotContain(k => k.Keyword == "Flying",
@@ -86,7 +86,7 @@ public class MerchantOfSecretsFactoryTests
     [Fact]
     public void MerchantOfSecrets_HasExactlyOneTriggeredAbility_BattlefieldActive()
     {
-        var c = MerchantOfSecretsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Merchant of Secrets", _alice);
 
         var triggers = c.Abilities.OfType<TriggeredAbility>().ToList();
         triggers.Should().HaveCount(1, "exactly one ETB trigger");
@@ -118,7 +118,7 @@ public class MerchantOfSecretsFactoryTests
             card.SetZone(ZoneType.Library);
         }
 
-        var merchant = MerchantOfSecretsFactory.Create(alice);
+        var merchant = (Creature)NamedCardFactory.Create("Merchant of Secrets", alice);
         var etb = merchant.Abilities.OfType<TriggeredAbility>().Single();
 
         foreach (var effect in etb.Effects) effect.Execute();
@@ -139,7 +139,7 @@ public class MerchantOfSecretsFactoryTests
         var alice = new Player("Alice", 20);
         // Library is intentionally empty.
 
-        var merchant = MerchantOfSecretsFactory.Create(alice);
+        var merchant = (Creature)NamedCardFactory.Create("Merchant of Secrets", alice);
         var etb = merchant.Abilities.OfType<TriggeredAbility>().Single();
 
         var act = () =>

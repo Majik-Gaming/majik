@@ -46,7 +46,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_IsCreature()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.HasType(CardType.Creature).Should().BeTrue();
     }
@@ -54,7 +54,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_NameIsCorrect()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.Name.Should().Be("Fiery Hellhound");
     }
@@ -62,7 +62,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_HasCorrectPrintedManaCost()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.ManaCost.Should().Be("{1}{R}{R}");
     }
@@ -70,7 +70,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_HasCorrectPrintedPowerAndToughness()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.BasePower.Should().Be(2);
         card.BaseToughness.Should().Be(2);
@@ -79,7 +79,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_HasElementalSubtype()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.Subtypes.Should().Contain(CardSubtype.Elemental,
             "Fiery Hellhound is a Creature — Elemental Dog (CR 205.3m)");
@@ -88,7 +88,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_HasDogSubtype()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.Subtypes.Should().Contain(CardSubtype.Dog,
             "Fiery Hellhound is a Creature — Elemental Dog (CR 205.3m)");
@@ -97,7 +97,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_HasCorrectManaCostValue()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         // {1}{R}{R} = 1 generic + 2 red = mana value 3 (CR 202.3).
         card.ManaCostValue.TotalValue.Should().Be(3,
@@ -107,7 +107,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_OwnerAndControllerAreSet()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.Owner.Should().BeSameAs(_alice);
         card.Controller.Should().BeSameAs(_alice);
@@ -116,7 +116,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_IsNotLegendary()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -128,7 +128,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_DoesNotHaveDefenderKeyword()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().NotContain(k => k.Keyword == "Defender",
@@ -142,7 +142,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_HasExactlyOneActivatedAbility()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         card.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "the {R}: +1/+0 firebreathing ability is the only ActivatedAbility");
@@ -151,7 +151,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_ActivatedAbility_HasManaCostCostOfOneRed()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
 
         pump.Costs.Should().HaveCount(1,
@@ -164,7 +164,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_ActivatedAbility_HasNoTargetRequests()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
 
         // Fiery Hellhound pumps itself — no targets declared.
@@ -181,7 +181,7 @@ public class FieryHellhoundFactoryTests
     {
         // The ability's source is in play: "this creature" is the same object on the battlefield (CR 400.7, 611.2c).
         var svc = _game.Services.Effects;
-        var card = FieryHellhoundFactory.Create(_game.Alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _game.Alice);
         _game.Place(_game.Alice, card);
 
         // Baseline: printed 2/2.
@@ -202,7 +202,7 @@ public class FieryHellhoundFactoryTests
     {
         // The ability's source is in play: "this creature" is the same object on the battlefield (CR 400.7, 611.2c).
         var svc = _game.Services.Effects;
-        var card = FieryHellhoundFactory.Create(_game.Alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _game.Alice);
         _game.Place(_game.Alice, card);
 
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
@@ -224,7 +224,7 @@ public class FieryHellhoundFactoryTests
     {
         // The ability's source is in play: "this creature" is the same object on the battlefield (CR 400.7, 611.2c).
         var svc = _game.Services.Effects;
-        var card = FieryHellhoundFactory.Create(_game.Alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _game.Alice);
         _game.Place(_game.Alice, card);
 
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
@@ -241,7 +241,7 @@ public class FieryHellhoundFactoryTests
     public void FieryHellhound_PumpEffect_NullActiveEffects_DoesNotThrow()
     {
         // Shape-only test path: ActiveEffects not wired.
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
 
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
         var act = () => { foreach (var effect in pump.Effects) effect.Execute(); };
@@ -256,7 +256,7 @@ public class FieryHellhoundFactoryTests
     [Fact]
     public void FieryHellhound_FirebreathingAbility_IsMarkedRebindSafe()
     {
-        var card = FieryHellhoundFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
 
         pump.RebindSafe.Should().BeTrue(
@@ -268,7 +268,7 @@ public class FieryHellhoundFactoryTests
     public async Task FieryHellhound_FirebreathingRebindsToBearer_PumpsBearerNotOriginal()
     {
         // Fiery Hellhound is exiled (e.g. imprinted under Agatha's Soul Cauldron).
-        var hellhound = FieryHellhoundFactory.Create(_alice);
+        var hellhound = (Creature)NamedCardFactory.Create("Fiery Hellhound", _alice);
         hellhound.SetZone(ZoneType.Exile);
 
         // Bearer is on the battlefield and has an effects service.

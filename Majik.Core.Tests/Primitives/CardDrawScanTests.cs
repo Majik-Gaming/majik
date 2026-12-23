@@ -58,7 +58,6 @@ public class CardDrawScanTests
         ["CardData/Factories/HeliodsPilgrimFactory.cs"] = 1,
         ["CardData/Factories/HorizonSpellbombFactory.cs"] = 1,
         ["CardData/Factories/ImperialRecruiterFactory.cs"] = 1,
-        ["CardData/Factories/JourneyersKiteFactory.cs"] = 1,
         ["CardData/Factories/KarnScionOfUrzaFactory.cs"] = 1,
         ["CardData/Factories/MastermindsAcquisitionFactory.cs"] = 1,
         ["CardData/Factories/NarsetParterOfVeilsFactory.cs"] = 1,

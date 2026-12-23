@@ -38,7 +38,7 @@ public class HedronArchiveTests
     [Fact]
     public void HedronArchive_IsArtifact_FourCost()
     {
-        var archive = HedronArchiveFactory.Create(_alice);
+        var archive = (Artifact)NamedCardFactory.Create("Hedron Archive", _alice);
 
         archive.Name.Should().Be("Hedron Archive");
         archive.HasType(CardType.Artifact).Should().BeTrue();
@@ -65,7 +65,7 @@ public class HedronArchiveTests
     [Fact]
     public void HedronArchive_HasOneManaAbility_AndOneActivatedAbility()
     {
-        var archive = HedronArchiveFactory.Create(_alice);
+        var archive = (Artifact)NamedCardFactory.Create("Hedron Archive", _alice);
 
         archive.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
         archive.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
@@ -74,7 +74,7 @@ public class HedronArchiveTests
     [Fact]
     public void TapForColorless_ProducesTwoGeneric()
     {
-        var archive = HedronArchiveFactory.Create(_alice);
+        var archive = (Artifact)NamedCardFactory.Create("Hedron Archive", _alice);
         var ma = archive.Abilities.OfType<ManaAbility>().Single();
 
         // {C}{C} folds into the generic bucket via ManaCost.Parse (CR 107.4c).
@@ -84,7 +84,7 @@ public class HedronArchiveTests
     [Fact]
     public void DrawAbility_Has_TwoMana_Tap_AndSacrifice_NoTargets()
     {
-        var archive = HedronArchiveFactory.Create(_alice);
+        var archive = (Artifact)NamedCardFactory.Create("Hedron Archive", _alice);
 
         var draw = archive.Abilities.OfType<ActivatedAbility>().Single();
 

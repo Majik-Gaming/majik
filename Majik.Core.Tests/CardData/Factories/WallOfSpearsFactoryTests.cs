@@ -41,7 +41,7 @@ public class WallOfSpearsFactoryTests
     [Fact]
     public void WallOfSpears_Identity()
     {
-        var c = WallOfSpearsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Spears", _alice);
 
         c.Name.Should().Be("Wall of Spears");
         c.ManaCost.Should().Be("{3}");
@@ -59,7 +59,7 @@ public class WallOfSpearsFactoryTests
     [Fact]
     public void WallOfSpears_IsColourless_ManaValueThree()
     {
-        var c = WallOfSpearsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Spears", _alice);
 
         // Generic-only mana cost means no colour identity (CR 202.2).
         CardColors.GetColors(c).Should().BeEmpty(
@@ -78,7 +78,7 @@ public class WallOfSpearsFactoryTests
     [Fact]
     public void WallOfSpears_HasDefenderKeywordMarker()
     {
-        var c = WallOfSpearsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Spears", _alice);
 
         c.Abilities.OfType<KeywordAbility>().Should().Contain(k =>
             string.Equals(k.Keyword, "Defender", System.StringComparison.OrdinalIgnoreCase),
@@ -88,7 +88,7 @@ public class WallOfSpearsFactoryTests
     [Fact]
     public void WallOfSpears_HasFirstStrikeKeywordMarker()
     {
-        var c = WallOfSpearsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Spears", _alice);
 
         CombatAbilities.HasFirstStrike(c).Should().BeTrue(
             "CR 702.7 — First strike keyword marker is wired");
@@ -99,7 +99,7 @@ public class WallOfSpearsFactoryTests
     [Fact]
     public void WallOfSpears_HasExactlyTwoKeywords_DefenderAndFirstStrike()
     {
-        var c = WallOfSpearsFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Wall of Spears", _alice);
 
         c.Abilities.OfType<KeywordAbility>().Should().HaveCount(2,
             "Wall of Spears has exactly two printed keywords: Defender and First strike");

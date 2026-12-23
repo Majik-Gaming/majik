@@ -38,7 +38,7 @@ public class MindStoneTests
     [Fact]
     public void MindStone_IsArtifact_TwoCost()
     {
-        var stone = MindStoneFactory.Create(_alice);
+        var stone = (Artifact)NamedCardFactory.Create("Mind Stone", _alice);
 
         stone.Name.Should().Be("Mind Stone");
         stone.HasType(CardType.Artifact).Should().BeTrue();
@@ -85,7 +85,7 @@ public class MindStoneTests
     [Fact]
     public void MindStone_HasOneManaAbility_AndOneActivatedAbility()
     {
-        var stone = MindStoneFactory.Create(_alice);
+        var stone = (Artifact)NamedCardFactory.Create("Mind Stone", _alice);
 
         stone.Abilities.OfType<ManaAbility>().Should().HaveCount(1);
         stone.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
@@ -94,7 +94,7 @@ public class MindStoneTests
     [Fact]
     public void TapForColorless_ProducesOneGeneric()
     {
-        var stone = MindStoneFactory.Create(_alice);
+        var stone = (Artifact)NamedCardFactory.Create("Mind Stone", _alice);
         var ma = stone.Abilities.OfType<ManaAbility>().Single();
 
         // {C} folds into the generic bucket via ManaCost.Parse (CR 107.4c).
@@ -104,7 +104,7 @@ public class MindStoneTests
     [Fact]
     public void DrawAbility_Has_OneMana_Tap_AndSacrifice_NoTargets()
     {
-        var stone = MindStoneFactory.Create(_alice);
+        var stone = (Artifact)NamedCardFactory.Create("Mind Stone", _alice);
 
         var draw = stone.Abilities.OfType<ActivatedAbility>().Single();
 

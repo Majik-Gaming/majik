@@ -35,7 +35,7 @@ public class RiverBoaFactoryTests
     [Fact]
     public void RiverBoa_Identity()
     {
-        var c = RiverBoaFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("River Boa", _alice);
 
         c.Name.Should().Be("River Boa");
         c.ManaCost.Should().Be("{1}{G}");
@@ -60,7 +60,7 @@ public class RiverBoaFactoryTests
     [Fact]
     public void RiverBoa_HasIslandwalkKeywordMarker()
     {
-        var c = RiverBoaFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("River Boa", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword)
@@ -72,7 +72,7 @@ public class RiverBoaFactoryTests
     [Fact]
     public void RiverBoa_HasExactlyOneRegenerateActivatedAbility()
     {
-        var c = RiverBoaFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("River Boa", _alice);
 
         c.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "River Boa prints one activated ability: {G}: regenerate self");
@@ -81,7 +81,7 @@ public class RiverBoaFactoryTests
     [Fact]
     public void RiverBoa_RegenerateActivatedAbility_CostIsSingleGreen()
     {
-        var c = RiverBoaFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("River Boa", _alice);
         var regen = c.Abilities.OfType<ActivatedAbility>().Single();
 
         regen.Costs.Should().HaveCount(1);
@@ -93,7 +93,7 @@ public class RiverBoaFactoryTests
     [Fact]
     public void RiverBoa_RegenerateAbility_Resolve_AddsRegenerationShield()
     {
-        var c = RiverBoaFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("River Boa", _alice);
         c.SetZone(ZoneType.Battlefield);
 
         c.HasRegenerationShield.Should().BeFalse();

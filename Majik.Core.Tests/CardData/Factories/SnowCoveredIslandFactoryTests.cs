@@ -33,7 +33,7 @@ public class SnowCoveredIslandFactoryTests
     [Fact]
     public void SnowCoveredIsland_IsALand()
     {
-        var island = SnowCoveredIslandFactory.Create(_alice);
+        var island = (Land)NamedCardFactory.Create("Snow-Covered Island", _alice);
 
         island.HasType(CardType.Land).Should().BeTrue(
             "Snow-Covered Island is a Land (CR 305.1)");
@@ -42,7 +42,7 @@ public class SnowCoveredIslandFactoryTests
     [Fact]
     public void SnowCoveredIsland_HasBasicSupertype()
     {
-        var island = SnowCoveredIslandFactory.Create(_alice);
+        var island = (Land)NamedCardFactory.Create("Snow-Covered Island", _alice);
 
         island.HasSupertype(CardSupertype.Basic).Should().BeTrue(
             "Snow-Covered Island has the Basic supertype (CR 205.4)");
@@ -51,7 +51,7 @@ public class SnowCoveredIslandFactoryTests
     [Fact]
     public void SnowCoveredIsland_HasSnowSupertype()
     {
-        var island = SnowCoveredIslandFactory.Create(_alice);
+        var island = (Land)NamedCardFactory.Create("Snow-Covered Island", _alice);
 
         island.HasSupertype(CardSupertype.Snow).Should().BeTrue(
             "Snow-Covered Island has the Snow supertype (CR 205.4d)");
@@ -60,7 +60,7 @@ public class SnowCoveredIslandFactoryTests
     [Fact]
     public void SnowCoveredIsland_HasIslandSubtype()
     {
-        var island = SnowCoveredIslandFactory.Create(_alice);
+        var island = (Land)NamedCardFactory.Create("Snow-Covered Island", _alice);
 
         island.HasSubtype(CardSubtype.Island).Should().BeTrue(
             "Snow-Covered Island is an Island land (CR 205.3i)");
@@ -69,7 +69,7 @@ public class SnowCoveredIslandFactoryTests
     [Fact]
     public void SnowCoveredIsland_HasCorrectName()
     {
-        var island = SnowCoveredIslandFactory.Create(_alice);
+        var island = (Land)NamedCardFactory.Create("Snow-Covered Island", _alice);
 
         island.Name.Should().Be("Snow-Covered Island");
     }
@@ -77,7 +77,7 @@ public class SnowCoveredIslandFactoryTests
     [Fact]
     public void SnowCoveredIsland_OwnerAndControllerAreSet()
     {
-        var island = SnowCoveredIslandFactory.Create(_alice);
+        var island = (Land)NamedCardFactory.Create("Snow-Covered Island", _alice);
 
         island.Owner.Should().BeSameAs(_alice);
         island.Controller.Should().BeSameAs(_alice);
@@ -110,7 +110,7 @@ public class SnowCoveredIslandFactoryTests
     [Fact]
     public void SnowCoveredIsland_ThrowsOnNullOwner()
     {
-        var act = () => SnowCoveredIslandFactory.Create(null!);
+        var act = () => (Land)NamedCardFactory.Create("Snow-Covered Island", null!);
 
         act.Should().Throw<ArgumentNullException>();
     }

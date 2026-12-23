@@ -1,0 +1,14 @@
+using Majik.Core.CardData;
+using Majik.Core.Players;
+using Land1 = Majik.Core.CardData.Factories.TestLandFactory;
+using static Majik.Core.CardData.Factories.WallOfTestFactory;
+
+public class Tests
+{
+    public void Run(Player alice)
+    {
+        var a = Land1.Create(alice);
+        var b = Create(alice);
+        var c = Power;
+    }
+}

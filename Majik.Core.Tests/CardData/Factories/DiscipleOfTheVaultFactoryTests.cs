@@ -97,7 +97,7 @@ public class DiscipleOfTheVaultFactoryTests
         var disciple = DiscipleOfTheVaultFactory.Create(_alice);
         var trigger = disciple.Abilities.OfType<TriggeredAbility>().Single();
 
-        var skirge = VaultSkirgeFactory.Create(_alice);
+        var skirge = (Creature)NamedCardFactory.Create("Vault Skirge", _alice);
 
         var evt = new CardMovedEvent(skirge, ZoneType.Battlefield, ZoneType.Graveyard);
 

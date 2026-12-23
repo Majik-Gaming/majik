@@ -62,7 +62,7 @@ public class TangledIsletFactoryTests
     [Fact]
     public void TangledIslet_HasNoActivatedOrTriggeredAbilities()
     {
-        var land = TangledIsletFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Tangled Islet", _alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "Tangled Islet has no non-mana activated abilities");
@@ -73,7 +73,7 @@ public class TangledIsletFactoryTests
     [Fact]
     public void TangledIslet_Create_ThrowsOnNullOwner()
     {
-        var act = () => TangledIsletFactory.Create(null!);
+        var act = () => (Land)NamedCardFactory.Create("Tangled Islet", null!);
         act.Should().Throw<ArgumentNullException>();
     }
 }
