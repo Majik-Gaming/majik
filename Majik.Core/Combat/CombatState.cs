@@ -627,10 +627,10 @@ public sealed class CombatState
     {
         ArgumentNullException.ThrowIfNull(permanent);
         var self = permanent.Ref;
-        RemoveCombatant(self);
-        Current = _data with
+        var data = Without(_data, self);
+        Current = data with
         {
-            Attacks = _data.Attacks.ConvertAll(a => a.Target.Permanent == self ? Unattacking(a) : a),
+            Attacks = data.Attacks.ConvertAll(a => a.Target.Permanent == self ? Unattacking(a) : a),
         };
     }
 
@@ -644,8 +644,8 @@ public sealed class CombatState
     /// blocking permanent that is not a creature (or is a battle), and an attacked permanent that
     /// is no longer the planeswalker or battle it was (CR 506.4c). The record is removed, so it
     /// does not come back when the type does. Each role is judged by itself (CR 506.4d, 506.4e).
-    /// Asked before each pass of state-based actions and before damage is assigned; nothing is
-    /// allocated when nothing has changed.
+    /// Asked before each pass of state-based actions; nothing is allocated when nothing has
+    /// changed.
     /// </summary>
     internal void ReconcileCombatants()
     {
@@ -653,13 +653,13 @@ public sealed class CombatState
         var attacks = _data.Attacks;
         for (var i = 0; i < attacks.Count; i++)
         {
-            if (NoLongerACombatant(attacks[i].Attacker)) RemoveCombatant(attacks[i].Attacker);
+            if (NoLongerACombatant(attacks[i].Attacker)) Current = Without(_data, attacks[i].Attacker);
         }
 
         var blocks = _data.Blocks;
         for (var i = 0; i < blocks.Count; i++)
         {
-            if (NoLongerACombatant(blocks[i].Blocker)) RemoveCombatant(blocks[i].Blocker);
+            if (NoLongerACombatant(blocks[i].Blocker)) Current = Without(_data, blocks[i].Blocker);
         }
 
         attacks = _data.Attacks;
@@ -678,17 +678,14 @@ public sealed class CombatState
     private bool NoLongerACombatant(ObjectRef reference) =>
         OnBattlefield(reference) is { } permanent && (!permanent.IsEffectivelyCreature() || permanent.IsBattle);
 
-    /// <summary>It stops being an attacking, blocking, blocked and unblocked creature.</summary>
-    private void RemoveCombatant(ObjectRef creature)
+    /// <summary><paramref name="data"/> in which <paramref name="creature"/> is no longer an
+    /// attacking, blocking, blocked or unblocked creature.</summary>
+    private static Data Without(Data data, ObjectRef creature) => data with
     {
-        var data = _data;
-        Current = data with
-        {
-            Attacks = data.Attacks.RemoveAll(a => a.Attacker == creature),
-            Blocks = data.Blocks.RemoveAll(b => b.Blocker == creature),
-            Blocked = data.Blocked.Remove(creature),
-        };
-    }
+        Attacks = data.Attacks.RemoveAll(a => a.Attacker == creature),
+        Blocks = data.Blocks.RemoveAll(b => b.Blocker == creature),
+        Blocked = data.Blocked.Remove(creature),
+    };
 
     private static Attack Unattacking(Attack attack) =>
         attack with { Target = attack.Target with { Permanent = NothingAttacked } };
