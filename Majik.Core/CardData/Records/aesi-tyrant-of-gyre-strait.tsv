@@ -1,5 +1,0 @@
-card	line	proved by	text
-Aesi, Tyrant of Gyre Strait	hash	4bf66975e5716964	
-Aesi, Tyrant of Gyre Strait	0	-	{4}{G}{U} Legendary Creature — Serpent 5/5
-Aesi, Tyrant of Gyre Strait	1	-	You may play an additional land on each of your turns.
-Aesi, Tyrant of Gyre Strait	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ you may draw a card.)	Landfall — Whenever a land you control enters, you may draw a card.

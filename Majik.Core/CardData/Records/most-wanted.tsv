@@ -1,7 +1,0 @@
-card	line	proved by	text
-Most Wanted	hash	1aec7d6cd8a18274	
-Most Wanted	0	-	{2}{G} Enchantment — Aura
-Most Wanted	1	family:flash(this)	Flash
-Most Wanted	2	-	Enchant creature
-Most Wanted	3	family:static-bonus(enchanted +2/+1)	Enchanted creature gets +2/+1.
-Most Wanted	4	family:triggered(watched-event;When enchanted creature dies^ create two Treasure tokens.)	When enchanted creature dies, create two Treasure tokens.

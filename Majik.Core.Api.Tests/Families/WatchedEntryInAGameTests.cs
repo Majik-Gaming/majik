@@ -9,6 +9,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// <summary>The entries of the watched events (CR 603.2, 603.6a): which lines the product claims. Their games are those of
 /// <see cref="WatchedDeathInAGameTests"/>, one set for every event of the product.</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Trait("Category", "Guard")]
 public sealed class WatchedEntryInAGameTests
 {
     [Theory]

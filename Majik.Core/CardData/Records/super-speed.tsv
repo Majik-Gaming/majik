@@ -1,7 +1,0 @@
-card	line	proved by	text
-Super Speed	hash	a3b1c753ece4e6f7	
-Super Speed	0	-	{R} Enchantment — Aura
-Super Speed	1	family:flash(this)	Flash
-Super Speed	2	-	Enchant creature
-Super Speed	3	family:triggered(enters;When ~ enters^ enchanted creature gains first strike until end of turn.)	When this Aura enters, enchanted creature gains first strike until end of turn.
-Super Speed	4	family:static-bonus(enchanted +1/+0 haste)	Enchanted creature gets +1/+0 and has haste.
