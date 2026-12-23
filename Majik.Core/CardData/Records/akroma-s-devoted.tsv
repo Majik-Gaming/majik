@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akroma's Devoted	hash	d0c1dd6f90981c82	
+Akroma's Devoted	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Cleric 2/4
+Akroma's Devoted	1	family:static-bonus(of Cleric_creatures vigilance)	Cleric creatures have vigilance.

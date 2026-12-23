@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aysen Highway	hash	3f819978e445dfc6	
+Aysen Highway	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W}{W} Enchantment
+Aysen Highway	1	family:static-bonus(of white_creatures plainswalk)	White creatures have plainswalk.

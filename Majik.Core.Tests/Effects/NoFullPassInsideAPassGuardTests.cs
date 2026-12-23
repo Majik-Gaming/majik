@@ -60,6 +60,7 @@ public sealed class NoFullPassInsideAPassGuardTests
                 ("a library is small", ObjectFilter.ALibraryHasAtMost(3)),
                 ("an opponent was dealt damage", ObjectFilter.AnOpponentWasDealtDamage(1)),
                 ("you attacked with creatures", ObjectFilter.YouAttackedWithCreatures(1)),
+                ("a card's mana value", ObjectFilter.CardManaValueAtMost(3)),
             ]);
 
     private static IEnumerable<(string Name, Quantity Quantity)> QuantityCases() =>

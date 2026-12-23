@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hidden Path	hash	9ad8edec0b4f565c	
+Hidden Path	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{G}{G} Enchantment
+Hidden Path	1	family:static-bonus(of green_creatures forestwalk)	Green creatures have forestwalk.

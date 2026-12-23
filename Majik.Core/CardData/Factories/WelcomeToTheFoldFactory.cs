@@ -38,7 +38,7 @@ public static class WelcomeToTheFoldFactory
     /// <summary>Materialise the Sorcery card shape from the embedded JSON
     /// definition. Resolve behaviour is built on demand via
     /// <see cref="BuildSpellDefinition"/>, mirroring
-    /// <see cref="HelpingHandFactory"/>.</summary>
+    /// Helping Hand.</summary>
     public static Sorcery Create(Player owner)
     {
         ArgumentNullException.ThrowIfNull(owner);

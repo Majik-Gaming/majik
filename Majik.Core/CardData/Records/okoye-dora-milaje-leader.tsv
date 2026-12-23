@@ -1,0 +1,5 @@
+card	line	proved by	text
+Okoye, Dora Milaje Leader	hash	1377c7ad57855076	
+Okoye, Dora Milaje Leader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Human Warrior Hero 3/2
+Okoye, Dora Milaje Leader	1	family:triggered(enters;When ~ enters^ create two 1/1 white Soldier creature tokens.)	When Okoye enters, create two 1/1 white Soldier creature tokens.
+Okoye, Dora Milaje Leader	2	family:static-bonus(of attacking_creature_tokens_you_control first strike)	Attacking creature tokens you control have first strike.

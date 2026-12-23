@@ -30,6 +30,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     private const string Beside = "beside";
     private const string Theirs = "theirs";
     private const string SourceSubtype = "source subtype";
+    private const string World = "world";
 
     private static readonly CardEntity Equipment = new() { Name = "Fixture Blade", TypeLine = "Artifact — Equipment" };
     private static readonly CardEntity Aura = new() { Name = "Fixture Charm", TypeLine = "Enchantment — Aura" };
@@ -54,6 +55,9 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     public override void Arrange(LineReading node, Scene scene)
     {
         var game = scene.Game;
+        if (StaticBonusFamily.Parse(node.Parameters)?.Group is { } group)
+            scene.Facts[World] = new StaticBonusGroupWorld(game, scene.You, game.Bob,
+                [new(group, StaticBonusFamily.Parse(node.Parameters)!.Change, StaticBonusFamily.Parse(node.Parameters)!.Keywords)]);
         scene.Facts[Attached] = game.Place(scene.You, Creature);
         scene.Facts[Beside] = game.Place(scene.You, Creature);
         scene.Facts[Theirs] = game.Place(game.Bob, Creature);
@@ -85,7 +89,7 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         using var scope = game.Game.EnterScope();
         var creature = (Permanent)scene.Facts[Attached]!;
         if (!parts.IsGroup) card.AttachTo(creature);
-        else if (parts.GroupSubtype is null) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
+        else if (parts.GroupSubtype is null && parts.Group is null) LiveAttack.Announce(LiveAttack.Declare(scene.You, game.Bob, creature));
         scene.Facts[Bearer] = card;
         game.CheckStateBasedActions();
         return Task.CompletedTask;
@@ -97,6 +101,12 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         var game = scene.Game;
         var card = (Permanent)scene.Facts[Bearer]!;
         var host = (Permanent)scene.Facts[Attached]!;
+        if (parts.Group is not null)
+        {
+            CheckAnyGroup(parts, scene, card);
+            ScenarioKit.Unchanged(before, after, 1);
+            return;
+        }
         if (parts.IsGroup)
         {
             CheckGroup(parts, scene, card);
@@ -141,6 +151,24 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
 
         ScenarioKit.Unchanged(before, after, 1);
+    }
+
+    private static void CheckAnyGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
+    {
+        var world = (StaticBonusGroupWorld)scene.Facts[World]!;
+        world.Expect(true, "the group holds exactly what its words say");
+        world.Later("a permanent that comes later has it too");
+        world.ExpectSource(source);
+
+        source.Abilities.Should().ContainSingle("the card has the ability the line prints and no other");
+        var effect = scene.Game.Services.Effects.RegisteredEffects.OfType<DefinedStaticEffect>().Where(e => e.Anchor == source)
+            .Should().ContainSingle("the line is one static effect").Subject;
+        effect.Def.Affects.Should().Be(parts.Group);
+        effect.Def.Duration.Should().Be(DurationDef.WhileAbilityExists);
+        var expected = new List<string>();
+        if (parts.Change is { } c) expected.Add($"change {c.Power}/{c.Toughness}");
+        if (!parts.Keywords.IsEmpty) expected.Add($"keywords {string.Join(",", parts.Keywords.Select(k => k.ToLowerInvariant()))}");
+        effect.Def.Parts.Select(Describe).Should().Equal(expected, "the effect has the printed parts, in order, and no other");
     }
 
     private static void CheckGroup(StaticBonusFamily.Parts parts, Scene scene, Permanent source)
@@ -190,6 +218,11 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
         var parts = StaticBonusFamily.Parse(node.Parameters)!;
+        if (parts.Group is not null)
+        {
+            foreach (var mutant in GroupMutations(node, parts)) yield return mutant;
+            yield break;
+        }
         if (parts.GroupSubtype is { } subtype && parts.Change is var (power, toughness))
         {
             var partition = parts.ExcludesSource ? StaticBonusFamily.GroupPtOther : StaticBonusFamily.GroupPt;
@@ -248,6 +281,45 @@ public class StaticBonusProof : WholeLineProof<StaticBonusFamily>
         if (parts.Change is not null && parts.Keywords.IsEmpty)
             yield return node with { Parameters = Cite(subject, parts.Change, [extra]) };
         yield return node with { Parameters = Cite(parts.Equipment ? "enchanted" : "equipped", parts.Change, parts.Keywords) };
+    }
+
+    /// <summary>One number by one, a keyword dropped or added, and each term of the group dropped.</summary>
+    private static IEnumerable<LineReading> GroupMutations(LineReading node, StaticBonusFamily.Parts parts)
+    {
+        var words = node.Parameters.Split(' ')[1];
+        string Cite(string group, (int Power, int Toughness)? change, IEnumerable<string> keywords)
+        {
+            var list = string.Join('|', keywords);
+            return string.Join(' ', new[]
+            {
+                "of", group, change is var (p, t) ? $"{Signed(p)}/{Signed(t)}" : null, list.Length > 0 ? list : null,
+            }.OfType<string>());
+        }
+
+        var candidates = new List<string>();
+        if (parts.Change is var (power, toughness))
+        {
+            candidates.Add(Cite(words, (power + 1, toughness), parts.Keywords));
+            candidates.Add(Cite(words, (power, toughness + 1), parts.Keywords));
+            if (!parts.Keywords.IsEmpty) candidates.Add(Cite(words, parts.Change, []));
+        }
+        candidates.Add(Cite(words, parts.Change, parts.Keywords.Add(parts.Keywords.Contains("flying") ? "reach" : "flying")));
+        foreach (var smaller in Without(parts.Group!.Filter))
+            if (AffectedGroupFamily.PrintDeclarationGroup(smaller) is { } phrase)
+                candidates.Add(Cite(phrase.Replace(' ', '_'), parts.Change, parts.Keywords));
+
+        return candidates.Distinct().Where(c => c != node.Parameters && StaticBonusFamily.Parse(c) is not null)
+            .Select(c => node with { Parameters = c });
+    }
+
+    // The filter with one conjunct gone.
+    private static IEnumerable<ObjectFilter> Without(ObjectFilter filter)
+    {
+        if (filter is not ObjectFilter.And(var a, var b)) yield break;
+        yield return a;
+        yield return b;
+        foreach (var smaller in Without(a)) yield return smaller & b;
+        foreach (var smaller in Without(b)) yield return a & smaller;
     }
 
     private static string Signed(int n) => n.ToString("+0;-0;+0", System.Globalization.CultureInfo.InvariantCulture);

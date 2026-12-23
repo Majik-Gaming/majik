@@ -1,0 +1,4 @@
+card	line	proved by	text
+March of the Returned	hash	cf301dae59de9173	
+March of the Returned	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+March of the Returned	1	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kobold Drill Sergeant	hash	b04893ba457ed11d	
+Kobold Drill Sergeant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Kobold Soldier 1/2
+Kobold Drill Sergeant	1	family:static-bonus(of other_Kobold_creatures_you_control +0/+1 trample)	Other Kobold creatures you control get +0/+1 and have trample.
