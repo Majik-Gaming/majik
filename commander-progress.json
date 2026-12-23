@@ -14,8 +14,8 @@
     }
   },
   "other": {
-    "revision": "bf245ba91462d8838931dba0d129be2bcaf39d20",
-    "measured": "2026-12-23T15:54Z",
+    "revision": "956e624873e9519afe752d3926da64b2069241ec",
+    "measured": "2026-12-23T18:07Z",
     "decks": [
       {"name":"Keen Engineering","distinctCards":67,"twoSeats":{"refusedCards":35,"deckProblems":0},"fourSeats":{"refusedCards":35,"deckProblems":0}},
       {"name":"Klingon Fury","distinctCards":88,"twoSeats":{"refusedCards":42,"deckProblems":0},"fourSeats":{"refusedCards":42,"deckProblems":0}},
@@ -51,7 +51,7 @@
       {"name":"Counter Blitz","distinctCards":94,"twoSeats":{"refusedCards":57,"deckProblems":0},"fourSeats":{"refusedCards":57,"deckProblems":0}},
       {"name":"Miracle Worker","distinctCards":89,"twoSeats":{"refusedCards":59,"deckProblems":0},"fourSeats":{"refusedCards":59,"deckProblems":0}},
       {"name":"Dance of the Elements","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
-      {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":61,"deckProblems":0},"fourSeats":{"refusedCards":61,"deckProblems":0}},
+      {"name":"Quandrix Unlimited","distinctCards":89,"twoSeats":{"refusedCards":60,"deckProblems":0},"fourSeats":{"refusedCards":60,"deckProblems":0}},
       {"name":"Turtle Power!","distinctCards":93,"twoSeats":{"refusedCards":62,"deckProblems":0},"fourSeats":{"refusedCards":62,"deckProblems":0}}
     ]
   }
