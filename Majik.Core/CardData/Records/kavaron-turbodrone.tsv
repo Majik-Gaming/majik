@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kavaron Turbodrone	hash	0f20e9bb18af94d0	
+Kavaron Turbodrone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Artifact Creature — Robot Scout 2/3
+Kavaron Turbodrone	1	family:pump-activation(target;{T}: Target creature you control gets +1/+1 and gains haste until end of turn. Activate only as a sorcery.)	{T}: Target creature you control gets +1/+1 and gains haste until end of turn. Activate only as a sorcery.

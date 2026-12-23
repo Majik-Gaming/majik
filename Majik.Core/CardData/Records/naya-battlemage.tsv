@@ -1,0 +1,5 @@
+card	line	proved by	text
+Naya Battlemage	hash	c8c321a5a9f5c9ad	
+Naya Battlemage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Human Shaman 2/2
+Naya Battlemage	1	family:pump-activation(target;{R}%2C {T}: Target creature gets +2/+0 until end of turn.)	{R}, {T}: Target creature gets +2/+0 until end of turn.
+Naya Battlemage	2	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.

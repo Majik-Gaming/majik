@@ -34,11 +34,11 @@ public sealed class CommanderIdentityManaFamilyWriterTests
             ".WithAbility(new TapManaDef(default, Set: new ManaOutputSet.CommanderIdentity()))").And.NotContain(line.Text);
     }
 
-    // Hidden Hideout still has another ability without a complete reader.
     [Fact]
     public void AClauseBesideUnreadLines_IsReadOnItsOwn()
     {
-        var row = Pool("Hidden Hideout");
+        var row = Row("Zz Fixture", "Land",
+            "{T}: Add one mana of any color in your commander's color identity.\nZz unread rules line.", cost: null, power: null, toughness: null);
         PrintedLines.Of(row).Where(l => Family.Read(row, l.RecordText) is not null).Should().ContainSingle()
             .Which.Text.Should().Be("{T}: Add one mana of any color in your commander's color identity.");
         Refused(row).Should().NotBeEmpty();

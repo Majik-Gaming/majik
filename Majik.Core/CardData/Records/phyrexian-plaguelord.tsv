@@ -1,0 +1,5 @@
+card	line	proved by	text
+Phyrexian Plaguelord	hash	b423836e48810272	
+Phyrexian Plaguelord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Phyrexian Carrier 4/4
+Phyrexian Plaguelord	1	family:pump-activation(target;{T}%2C Sacrifice this creature: Target creature gets -4/-4 until end of turn.)	{T}, Sacrifice this creature: Target creature gets -4/-4 until end of turn.
+Phyrexian Plaguelord	2	family:pump-activation(target;Sacrifice a creature: Target creature gets -1/-1 until end of turn.)	Sacrifice a creature: Target creature gets -1/-1 until end of turn.

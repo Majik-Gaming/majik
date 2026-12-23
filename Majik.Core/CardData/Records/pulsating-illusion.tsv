@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pulsating Illusion	hash	c7099e3159b60798	
+Pulsating Illusion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Illusion 0/1
+Pulsating Illusion	1	family:combat-keyword(flying)	Flying
+Pulsating Illusion	2	family:pump-activation(self;Discard a card: This creature gets +4/+4 until end of turn. Activate only once each turn.)	Discard a card: This creature gets +4/+4 until end of turn. Activate only once each turn.

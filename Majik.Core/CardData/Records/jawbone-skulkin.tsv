@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jawbone Skulkin	hash	bc49f7a614b6991c	
+Jawbone Skulkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact Creature — Scarecrow 1/1
+Jawbone Skulkin	1	family:pump-activation(target;{2}: Target red creature gains haste until end of turn.)	{2}: Target red creature gains haste until end of turn.

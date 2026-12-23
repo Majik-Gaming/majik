@@ -1,0 +1,5 @@
+card	line	proved by	text
+Towering Viewpoint	hash	88ac5ddfb6095e77	
+Towering Viewpoint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Wall 0/4
+Towering Viewpoint	1	family:combat-keyword(defender;reach)	Defender, reach
+Towering Viewpoint	2	family:pump-activation(target;Leap of Faith — {3}: Target creature gains flying until end of turn.)	Leap of Faith — {3}: Target creature gains flying until end of turn.

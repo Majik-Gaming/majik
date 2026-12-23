@@ -1,0 +1,4 @@
+card	line	proved by	text
+Shell Skulkin	hash	a50b00358cd4333a	
+Shell Skulkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact Creature — Scarecrow 3/2
+Shell Skulkin	1	family:pump-activation(target;{3}: Target blue creature gains shroud until end of turn.)	{3}: Target blue creature gains shroud until end of turn.

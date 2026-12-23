@@ -20,6 +20,10 @@ public abstract partial record Affected
             JoinedSource is null
             ? $"new Affected.Target({DefinitionLiterals.Number(Slot)}{(Distributive ? ", Distributive: true" : "")})" : null;
 
+        internal override IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game) =>
+            Game.Activating.ActivationTargetPreview.Single(activation, game, game.Self.Game?.Services.Effects)
+                ?.LegalCandidates.OfType<Permanent>() ?? [];
+
         internal override IReadOnlyList<object> Resolve(EffectContext context)
         {
             var picks = context.Targets(Slot);

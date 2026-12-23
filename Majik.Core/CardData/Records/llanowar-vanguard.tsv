@@ -1,0 +1,4 @@
+card	line	proved by	text
+Llanowar Vanguard	hash	1e8b703651569154	
+Llanowar Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Dryad 1/1
+Llanowar Vanguard	1	family:pump-activation(self;{T}: This creature gets +0/+4 until end of turn.)	{T}: This creature gets +0/+4 until end of turn.

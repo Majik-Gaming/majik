@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moonveil Dragon	hash	19154e070aff714b	
+Moonveil Dragon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R}{R} Creature — Dragon 5/5
+Moonveil Dragon	1	family:combat-keyword(flying)	Flying
+Moonveil Dragon	2	family:pump-activation(group;{R}: Each creature you control gets +1/+0 until end of turn.)	{R}: Each creature you control gets +1/+0 until end of turn.

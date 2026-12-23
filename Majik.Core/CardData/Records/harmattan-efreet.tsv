@@ -1,0 +1,5 @@
+card	line	proved by	text
+Harmattan Efreet	hash	3c834e8218930236	
+Harmattan Efreet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{U} Creature — Efreet 2/2
+Harmattan Efreet	1	family:combat-keyword(flying)	Flying
+Harmattan Efreet	2	family:pump-activation(target;{1}{U}{U}: Target creature gains flying until end of turn.)	{1}{U}{U}: Target creature gains flying until end of turn.

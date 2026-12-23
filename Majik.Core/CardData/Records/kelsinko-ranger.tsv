@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kelsinko Ranger	hash	5076de5620ecbf2c	
+Kelsinko Ranger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Ranger 1/1
+Kelsinko Ranger	1	family:pump-activation(target;{1}{W}: Target green creature gains first strike until end of turn.)	{1}{W}: Target green creature gains first strike until end of turn.

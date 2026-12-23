@@ -1,0 +1,4 @@
+Majik.Core/CardText/Families/PumpActivationFamily.cs	Majik.Core.Api.Tests	class	Families.PumpActivationProofTests	-	Project item 352460973: until-end-of-turn activations in games
+Majik.Core/CardText/Families/PumpActivationFamily.cs	Majik.Core.Tests	class	CardText.Families.PumpActivationFamilyWriterTests	-	Project item 352460973: reader and writer
+Majik.Core/CardText/Families/TurnChangeRows.cs	Majik.Core.Api.Tests	class	Families.PumpActivationProofTests	-	Project item 352460973: until-end-of-turn activations in games
+Majik.Core/CardText/Families/TurnChangeRows.cs	Majik.Core.Tests	class	CardText.Families.PumpActivationFamilyWriterTests	-	Project item 352460973: reader and writer

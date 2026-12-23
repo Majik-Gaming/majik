@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plague Witch	hash	86077bff96dd13b3	
+Plague Witch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Elf Spellshaper 1/1
+Plague Witch	1	family:pump-activation(target;{B}%2C {T}%2C Discard a card: Target creature gets -1/-1 until end of turn.)	{B}, {T}, Discard a card: Target creature gets -1/-1 until end of turn.

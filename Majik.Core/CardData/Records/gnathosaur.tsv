@@ -1,0 +1,4 @@
+card	line	proved by	text
+Gnathosaur	hash	9787e7cf5db1a561	
+Gnathosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dinosaur 5/4
+Gnathosaur	1	family:pump-activation(self;Sacrifice an artifact: This creature gains trample until end of turn.)	Sacrifice an artifact: This creature gains trample until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Corpse Blockade	hash	aebf3da34bd6ed45	
+Corpse Blockade	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie 1/4
+Corpse Blockade	1	family:combat-keyword(defender)	Defender
+Corpse Blockade	2	family:pump-activation(self;Sacrifice another creature: This creature gains deathtouch until end of turn.)	Sacrifice another creature: This creature gains deathtouch until end of turn.
