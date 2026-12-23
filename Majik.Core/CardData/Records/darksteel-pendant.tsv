@@ -1,0 +1,5 @@
+card	line	proved by	text
+Darksteel Pendant	hash	cdf4b94adfa7f940	
+Darksteel Pendant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Darksteel Pendant	1	family:indestructible(this)	Indestructible
+Darksteel Pendant	2	family:simple-activation(scry;{1}%2C {T}: Scry 1.)	{1}, {T}: Scry 1.

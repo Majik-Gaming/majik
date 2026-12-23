@@ -1,0 +1,5 @@
+card	line	proved by	text
+Consuming Fervor	hash	57b72a64210e70f3	
+Consuming Fervor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Enchantment — Aura
+Consuming Fervor	1	family:enchant-creature(creature)	Enchant creature
+Consuming Fervor	2	family:static-grant(Enchanted creature;+3/+3;;At the beginning of your upkeep%2C put a -1/-1 counter on this creature.)	Enchanted creature gets +3/+3 and has "At the beginning of your upkeep, put a -1/-1 counter on this creature."

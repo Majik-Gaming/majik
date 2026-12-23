@@ -22,7 +22,7 @@ namespace Majik.Core.CardData.Factories;
 /// JSON definition (<c>savage-mansion.json</c>) and materialised via
 /// <see cref="CardDefinitionLoader.FromEmbeddedResource"/> +
 /// <see cref="CardDefinitionFactory"/>. Same JSON-identity posture as
-/// <see cref="SinisterStarfishFactory"/>.
+/// Sinister Starfish.
 /// </para>
 ///
 /// <para>

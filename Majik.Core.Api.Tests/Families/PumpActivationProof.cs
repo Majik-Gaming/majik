@@ -139,6 +139,8 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
             _legal = [.. Battlefield().Where(p => (!frame.Targets[0].Rules.NotItsSource || p != source) && Picks(frame.Targets[0].Filter, p))];
         // Only mana the line prints is paid: a land or rock the board holds stays untapped.
         _untapped = [.. Battlefield().Where(p => p != source && !p.IsTapped)];
+        var removals = frame.Costs.OfType<CostDef.RemoveCounters>().ToArray();
+        var held = removals.Select(removal => source.Counters.Count(removal.Counter)).ToArray();
         for (var use = 0; use < _expectedUses; use++)
         {
             foreach (var cost in frame.Costs.OfType<CostDef.Mana>())
@@ -156,6 +158,9 @@ internal sealed class PumpGame(TestGame game, Player you, Permanent source, Acti
                 _offered = [.. game.Script(you).TargetRequestsSeen[^1].LegalCandidates];
         }
 
+        // CR 118.3, 601.2h: the printed counters are gone before the ability resolves, and no more than those.
+        for (var i = 0; i < removals.Length; i++)
+            source.Counters.Count(removals[i].Counter).Should().Be(held[i] - _uses * removals[i].Count, Line(frame));
         game.Script(you).DiscardQueuedAnswers();
         _atStack = Battlefield().ToDictionary(p => p, Look);
         _affected = Affected();

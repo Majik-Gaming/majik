@@ -1,0 +1,5 @@
+card	line	proved by	text
+Grim Bauble	hash	efa302a94ae52ec4	
+Grim Bauble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Artifact
+Grim Bauble	1	family:triggered(enters;When ~ enters^ target creature an opponent controls gets -2/-2 until end of turn.)	When this artifact enters, target creature an opponent controls gets -2/-2 until end of turn.
+Grim Bauble	2	family:simple-activation(surveil;{2}{B}%2C {T}%2C Sacrifice this artifact: Surveil 2.)	{2}{B}, {T}, Sacrifice this artifact: Surveil 2.

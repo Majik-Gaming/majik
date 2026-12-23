@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="Majik.Core.Players.Agents.IPlayerAgent"/> is registered the
 /// controller decides which peeked cards go to the graveyard; otherwise the
 /// pre-agent default sends the peeked card to the graveyard. Same posture as
-/// <see cref="SinisterStarfishFactory"/> (JSON-declared <c>{cost}: Surveil N</c>).
+/// Sinister Starfish (JSON-declared <c>{cost}: Surveil N</c>).
 ///
 /// ## Implemented (v1)
 /// - <b>Land identity</b> — plain nonbasic Land, no supertype, no subtype

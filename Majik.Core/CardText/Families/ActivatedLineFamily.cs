@@ -44,6 +44,9 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
     /// <summary>The writers that can print a frame of this shape and keep it: two families never print one ability.</summary>
     private protected virtual IReadOnlyList<IAbilitySourceWriter> Earlier => [];
 
+    /// <summary>Whether another family that writes no ability claims this line of this card, so it is not read here.</summary>
+    private protected virtual bool Leaves(CardEntity card, string line) => false;
+
     private protected virtual string Parameters(string partition, string line) => $"{partition};{line}";
 
     private protected virtual (string Partition, string Line)? Split(string parameters) =>
@@ -57,6 +60,7 @@ public abstract class ActivatedLineFamily : WholeLineFamily, IAbilitySourceWrite
         if (printed.Face is not null || !Fits(printed.Text) || card.Faces.Count != 0 || !LineText.HasOneFace(card)
             || LineText.IsA(card, "Instant") || LineText.IsA(card, "Sorcery")) return null;
         var line = printed.Text;
+        if (Leaves(card, line)) return null;
         if (Parse(card, line) is not { } frame || !Reads(frame) || Render(frame) != line) return null;
         // A cost or the instruction names the source by one of its own names (CR 201.4, 201.5), never another card's, and
         // never "it", which is what a cost used.

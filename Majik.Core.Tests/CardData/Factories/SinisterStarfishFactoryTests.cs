@@ -12,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="SinisterStarfishFactory"/>.
+/// Unit tests for Sinister Starfish.
 ///
 /// Oracle (Scryfall, verified 2026-06-14): {1}{B} Creature — Starfish 0/3,
 ///   "{T}: Surveil 1."

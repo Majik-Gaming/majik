@@ -133,8 +133,11 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         {
             var n = put.Groups["n"].Value switch { "two" => 2, "three" => 3, "four" => 4, "five" => 5, _ => 1 };
             var kind = put.Groups["kind"].Value;
+            // A marker is named by its word alone (CR 122.1): the games take it from the words, not from the engine's table.
             var counter = PutCountersEffectFamily.CounterOf(kind)
-                ?? throw new NotSupportedException($"The games have no {kind} counter.");
+                ?? (kind.All(char.IsAsciiLetterLower)
+                    ? new CounterType(char.ToUpperInvariant(kind[0]) + kind[1..])
+                    : throw new NotSupportedException($"The games have no {kind} counter."));
             return new(trigger, put.Groups["subject"].Value, 0, 0, [], counter, n, []) { Optional = optional };
         }
         const string permission = " can attack this turn as though it didn't have defender";

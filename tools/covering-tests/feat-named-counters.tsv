@@ -1,0 +1,9 @@
+Majik.Core/CardText/Families/CounterWords.cs	Majik.Core.Tests	class	CardText.Families.CounterWordsTests	-	named counters slice 1: the table of counter words
+Majik.Core/CardText/Families/CounterWords.cs	Majik.Core.Api.Tests	class	Families.MarkerCounterPartitionTests	-	named counters slice 1: the lines the table makes readable
+Majik.Core/CardText/Families/TriggeredPartitions/MarkerCounterPartition.cs	Majik.Core.Tests	class	CardText.Families.MarkerCounterPartitionShapeTests	-	named counters slice 1: the claimed shape
+Majik.Core/CardText/Families/TriggeredPartitions/MarkerCounterPartition.cs	Majik.Core.Api.Tests	class	Families.MarkerCounterPartitionTests	-	named counters slice 1: the partition games
+Majik.Core/CardText/Families/TriggeredPartitions/MarkerCounterPartition.cs	Majik.Core.Api.Tests	class	Families.MarkerCounterRulesTests	-	named counters slice 1: the rules around placed counters
+Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Tests	class	CardText.Families.CounterWordsTests	-	named counters slice 1: source counters read through the table
+Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.MarkerCounterPartitionTests	-	named counters slice 1: source counters played
+Majik.Core/CardText/Families/PutCountersEffectFamily.cs	Majik.Core.Api.Tests	class	Families.MarkerCounterReplayTests	-	named counters slice 1: save and replay of the placed counters
+Majik.Core/CardText/Families/RemoveSourceCountersCostFamily.cs	Majik.Core.Api.Tests	class	Families.PumpActivationProofTests	-	named counters slice 1: pumps that spend a marker
