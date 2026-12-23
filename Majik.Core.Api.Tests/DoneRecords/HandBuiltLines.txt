@@ -30,7 +30,6 @@ Cackling Witch: line 1
 Caged Sun: line 1
 Caged Sun: line 2
 Caged Sun: line 3
-Cartouche of Solidarity: line 2
 Cartouche of Solidarity: line 3
 Cavern of Souls: line 1
 Cavern of Souls: line 3
@@ -174,7 +173,6 @@ Kodama's Reach: line 1
 Kor Spiritdancer: line 1
 Krosan Archer: line 2
 Lathliss, Dragon Queen: line 3
-Lava Spike: line 1
 Ledger Shredder: line 2
 Leyline of Sanctity: line 1
 Leyline of Sanctity: line 2
