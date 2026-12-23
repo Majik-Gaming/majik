@@ -21,4 +21,13 @@ namespace Majik.Core.Abilities;
 /// auto-accept, preserving the legacy auto-take posture; downside intents
 /// auto-decline). Human / search agents may override.
 /// </param>
-public readonly record struct OptionalTriggerPrompt(string Question, BotIntent Intent);
+public readonly record struct OptionalTriggerPrompt(string Question, BotIntent Intent)
+{
+    /// <summary>The printed line goes on after the instruction asked about ("draw a card.
+    /// If you do, discard a card"), so a yes asks for more than the question says.</summary>
+    internal bool LineContinues { get; init; }
+
+    /// <summary>Whether the answer to this question may be remembered
+    /// (<see cref="RememberableInstruction"/>).</summary>
+    internal bool Rememberable => !LineContinues && RememberableInstruction.Matches(Question);
+}

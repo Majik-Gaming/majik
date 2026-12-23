@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kavu Primarch	hash	f3623aa595bb9e55	
+Kavu Primarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Kavu 3/3
+Kavu Primarch	1	family:kicker-keyword({4})	Kicker {4}
+Kavu Primarch	2	family:convoke(convoke)	Convoke
+Kavu Primarch	3	family:kicked-entry-counters(4)	If this creature was kicked, it enters with four +1/+1 counters on it.

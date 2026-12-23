@@ -1,0 +1,4 @@
+card	line	proved by	text
+Novice Occultist	hash	89593789add19cc1	
+Novice Occultist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Wizard 1/2
+Novice Occultist	1	family:triggered(watched-event;When ~ dies^ you draw a card and you lose 1 life.)	When this creature dies, you draw a card and you lose 1 life.

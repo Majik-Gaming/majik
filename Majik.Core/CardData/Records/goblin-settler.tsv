@@ -1,0 +1,4 @@
+card	line	proved by	text
+Goblin Settler	hash	e77922e06c05b95a	
+Goblin Settler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin 1/1
+Goblin Settler	1	family:triggered(watched-event;When ~ enters^ destroy target land.)	When this creature enters, destroy target land.

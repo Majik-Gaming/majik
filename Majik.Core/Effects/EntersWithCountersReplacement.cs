@@ -90,6 +90,10 @@ public sealed class EntersWithCountersReplacement : IReplacementEffect<ZoneMoveI
         new(card, _ => type,
             intent => intent.FromZone == ZoneType.Stack && intent.Card is Card { WasCastForEscape: true } ? amount : 0);
 
+    /// <summary>"... and with [keyword]": given by the same effect as the counters, so with a count of zero there is
+    /// none, and with counters prohibited it still is (CR 614.1c).</summary>
+    internal string? AndKeyword { get; init; }
+
     public ICard EntryAbilitySource => _card;
     public bool OneShot => false;
     public object? Tag => this;
@@ -104,6 +108,7 @@ public sealed class EntersWithCountersReplacement : IReplacementEffect<ZoneMoveI
         var n = _amount(intent);
         if (n <= 0) return intent;
         var type = _type(intent);
+        if (AndKeyword is { } keyword) intent = intent.WithEntryKeyword(keyword);
 
         // +1/+1 keeps its dedicated channel (P/T layering + Hardened Scales
         // observation); every other type queues onto the generic bag.

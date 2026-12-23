@@ -1,0 +1,4 @@
+card	line	proved by	text
+Serpent Warrior	hash	17358fd79d42173a	
+Serpent Warrior	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Snake Warrior 3/3
+Serpent Warrior	1	family:triggered(watched-event;When ~ enters^ you lose 3 life.)	When this creature enters, you lose 3 life.

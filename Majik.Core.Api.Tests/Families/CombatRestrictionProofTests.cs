@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Collections.Immutable;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -46,6 +47,9 @@ public sealed partial class CombatRestrictionProofTests(ITestOutputHelper output
     private const string Partition = CombatRestrictionProof.Partition;
     private static readonly CombatRestrictionThisTurnFamily Family = new();
     private static readonly CombatRestrictionProof Proof = new();
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain),
+        canPlay: name => Proof.CardsIn(Partition).Contains(name));
 
     /// <summary>Cards whose line does not hold yet, each value starting with its open item.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableSortedDictionary<string, string>.Empty

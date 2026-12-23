@@ -1,0 +1,14 @@
+using Majik.Core.Definitions;
+
+namespace Majik.Core.CardText.Families;
+
+/// <summary>"When this [permanent] enters" (CR 603.6a): the source's own entry. It is a permanent as it triggers; an
+/// instruction that changes it asks again as it resolves (CR 400.7).</summary>
+internal sealed class SelfEntryRow : TriggerEventRow
+{
+    internal override string Id => "self-entry";
+
+    internal override TriggerOffer Offers(TriggerDef trigger) => TriggerOffer.Source | TriggerOffer.SourcePermanent;
+
+    internal override bool Matches(TriggerDef trigger) => trigger is TriggerDef.EntersSelf;
+}

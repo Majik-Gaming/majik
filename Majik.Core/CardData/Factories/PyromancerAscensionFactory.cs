@@ -143,7 +143,7 @@ public static class PyromancerAscensionFactory
             condition: questCondition,
             effects: new IEffect[] { questEffect },
             activeZones: new[] { ZoneType.Battlefield },
-            optionalPrompt: new OptionalTriggerPrompt("Pyromancer Ascension: put a quest counter on it?", BotIntent.None));
+            optionalPrompt: new OptionalTriggerPrompt("Pyromancer Ascension: put a quest counter on this enchantment?", BotIntent.None));
 
         card.AddAbility(questTrigger);
         triggers?.RegisterTriggeredAbility(questTrigger);

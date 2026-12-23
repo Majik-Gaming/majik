@@ -1,0 +1,5 @@
+card	line	proved by	text
+Siege Rhino	hash	97e05a79ffe6d8c8	
+Siege Rhino	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B}{G} Creature — Rhino 4/5
+Siege Rhino	1	family:combat-keyword(trample)	Trample
+Siege Rhino	2	family:triggered(watched-event;When ~ enters^ each opponent loses 3 life and you gain 3 life.)	When this creature enters, each opponent loses 3 life and you gain 3 life.

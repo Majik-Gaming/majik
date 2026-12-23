@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kraul Whipcracker	hash	6cdfd147d0ef88e6	
+Kraul Whipcracker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{G} Creature — Insect Assassin 3/2
+Kraul Whipcracker	1	family:combat-keyword(reach)	Reach
+Kraul Whipcracker	2	family:triggered(watched-event;When ~ enters^ destroy target token an opponent controls.)	When this creature enters, destroy target token an opponent controls.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Viridian Corrupter	hash	7a4bdbe9c89c01ef	
+Viridian Corrupter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{G} Creature — Phyrexian Elf Shaman 2/2
+Viridian Corrupter	1	family:infect(this)	Infect
+Viridian Corrupter	2	family:triggered(watched-event;When ~ enters^ destroy target artifact.)	When this creature enters, destroy target artifact.

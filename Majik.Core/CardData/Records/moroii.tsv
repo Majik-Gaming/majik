@@ -1,0 +1,5 @@
+card	line	proved by	text
+Moroii	hash	f36c461464b5b48b	
+Moroii	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U}{B} Creature — Vampire 4/4
+Moroii	1	family:combat-keyword(flying)	Flying
+Moroii	2	family:triggered(watched-event;At the beginning of your upkeep^ you lose 1 life.)	At the beginning of your upkeep, you lose 1 life.

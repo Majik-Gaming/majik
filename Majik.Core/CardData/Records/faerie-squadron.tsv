@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faerie Squadron	hash	a21cbb8dd37aab02	
+Faerie Squadron	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Creature — Faerie 1/1
+Faerie Squadron	1	family:kicker-keyword({3}{U})	Kicker {3}{U}
+Faerie Squadron	2	family:kicked-entry-counters(2;flying)	If this creature was kicked, it enters with two +1/+1 counters on it and with flying.

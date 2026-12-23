@@ -1,0 +1,4 @@
+card	line	proved by	text
+Indrik Stomphowler	hash	0f8ed039b3dcb215	
+Indrik Stomphowler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Creature — Beast 4/4
+Indrik Stomphowler	1	family:triggered(watched-event;When ~ enters^ destroy target artifact or enchantment.)	When this creature enters, destroy target artifact or enchantment.

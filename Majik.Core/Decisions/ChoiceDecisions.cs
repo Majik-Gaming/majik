@@ -26,6 +26,9 @@ public sealed record YesNo(Player For, DecisionContext Context) : Decision<bool>
     /// <summary>The card the question is about (the card explore or clash revealed); null elsewhere.</summary>
     public ICard? Card { get; init; }
 
+    /// <summary>The ability asking, when its answer may be remembered for later times; else null.</summary>
+    public string? AbilityKey { get; init; }
+
     public override DecisionCheck Check(bool answer) => DecisionCheck.Legal;
 
     /// <summary>No: what may be done may be left undone.</summary>

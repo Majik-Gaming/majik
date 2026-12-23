@@ -1,0 +1,4 @@
+card	line	proved by	text
+War Priest of Thune	hash	199a721fb7c2767b	
+War Priest of Thune	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Cleric 2/2
+War Priest of Thune	1	family:triggered(watched-event;When ~ enters^ you may destroy target enchantment.)	When this creature enters, you may destroy target enchantment.

@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
@@ -28,6 +29,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(LandAnimationFamily.FamilyName)]
 public sealed partial class FixedLandAnimationInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new FixedLandAnimationInAGameTests().ThePrintedLandAndManaAbilitiesSurviveAnimationAndCleanup(name, 2));
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
 
     private const string LandFamily = "line." + LandAnimationFamily.FamilyName;

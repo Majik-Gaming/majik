@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dori, Bearer of Friends	hash	172c84a71d22cfec	
+Dori, Bearer of Friends	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Legendary Creature — Dwarf Warrior 3/2
+Dori, Bearer of Friends	1	family:combat-keyword(trample)	Trample
+Dori, Bearer of Friends	2	family:triggered(watched-event;When ~ enters^ create a Treasure token.)	When Dori enters, create a Treasure token.

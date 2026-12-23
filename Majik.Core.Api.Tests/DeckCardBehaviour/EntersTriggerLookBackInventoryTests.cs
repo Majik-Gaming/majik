@@ -28,7 +28,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// discards, mills, reveals, returns or exiles has something to act on. What
 /// the ability does beyond the permanent itself must be the same both times.
 /// <para>
-/// The measured inventory is checked in as <c>enters-trigger-inventory.tsv</c>
+/// The verdicts that are not "kept" are checked in as <c>enters-trigger-inventory.tsv</c>
 /// (regenerate with <c>MAJIK_UPDATE_ENTERS_INVENTORY=1</c>). Verdicts: "kept"
 /// (the same both times), "no-effect" (the ability changed nothing beyond the
 /// permanent here), "duration" (an "until ... leaves the battlefield" effect,
@@ -199,18 +199,15 @@ public sealed class EntersTriggerLookBackInventoryTests
         }
 
         var path = Path.Combine(TestsRoot(), "DeckCardBehaviour", "enters-trigger-inventory.tsv");
-        if (Environment.GetEnvironmentVariable("MAJIK_UPDATE_ENTERS_INVENTORY") == "1")
-            File.WriteAllLines(path, new[] { "# card\tverdict (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)" }.Concat(rows));
-
         _out.WriteLine(string.Join("\n", rows.GroupBy(r => r.Split('\t')[1]).Select(g => $"{g.Key}: {g.Count()}")));
-        rows.Should().NotBeEmpty();
         lost.Except(LostAllowed.Keys).Should().BeEmpty(
             "an enters ability resolves even if its source has left the battlefield (CR 603.6a, 603.10)");
         LostAllowed.Keys.Except(lost).Should().BeEmpty("a listed card is fixed: remove its entry");
         exiledForGood.Should().BeEmpty(
             "an \"until this leaves the battlefield\" exile whose source has left exiles nothing (CR 610.3c, #4120)");
-        File.ReadAllLines(path).Where(l => l.Length > 0 && !l.StartsWith('#')).Should().Equal(rows,
-            $"the checked-in inventory is what the cards do; {GeneratedTables.HowToRegenerate("enters")}");
+        ExceptionInventory.ShouldList(path, "# card\tverdict, only where it is not kept (#3998; MAJIK_UPDATE_ENTERS_INVENTORY=1)", "kept", rows, 560,
+            update: Environment.GetEnvironmentVariable("MAJIK_UPDATE_ENTERS_INVENTORY") == "1",
+            $"the checked-in inventory lists every card whose verdict is not \"kept\"; {GeneratedTables.HowToRegenerate("enters")}");
     }
 
     private static string TestsRoot()

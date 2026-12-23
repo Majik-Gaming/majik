@@ -1,0 +1,5 @@
+card	line	proved by	text
+Angel of Despair	hash	3568b7fb00e83fa4	
+Angel of Despair	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W}{B}{B} Creature — Angel 5/5
+Angel of Despair	1	family:combat-keyword(flying)	Flying
+Angel of Despair	2	family:triggered(watched-event;When ~ enters^ destroy target permanent.)	When this creature enters, destroy target permanent.

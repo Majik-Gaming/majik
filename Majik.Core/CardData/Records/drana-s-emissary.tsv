@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drana's Emissary	hash	c4d940faecc9b4a7	
+Drana's Emissary	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{B} Creature — Vampire Cleric Ally 2/2
+Drana's Emissary	1	family:combat-keyword(flying)	Flying
+Drana's Emissary	2	family:triggered(watched-event;At the beginning of your upkeep^ each opponent loses 1 life and you gain 1 life.)	At the beginning of your upkeep, each opponent loses 1 life and you gain 1 life.

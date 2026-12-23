@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marshdrinker Giant	hash	07719d13b5e6b2bc	
+Marshdrinker Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Giant Warrior 4/3
+Marshdrinker Giant	1	family:triggered(watched-event;When ~ enters^ destroy target Island or Swamp an opponent controls.)	When this creature enters, destroy target Island or Swamp an opponent controls.
