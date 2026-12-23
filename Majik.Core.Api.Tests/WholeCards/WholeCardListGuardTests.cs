@@ -7,7 +7,7 @@ using Xunit;
 namespace Majik.Core.Api.Tests.WholeCards;
 
 /// <summary>Every playable card is played whole by <see cref="WholeCardInAGame"/> or is on the list of the cards that are
-/// not, which only falls. It is a class of its own so that a change of a card record runs it and nothing slower.</summary>
+/// not, which only falls.</summary>
 [Trait("Category", "Guard")]
 public sealed class WholeCardListGuardTests
 {
