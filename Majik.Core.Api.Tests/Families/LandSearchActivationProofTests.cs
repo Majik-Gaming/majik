@@ -1,5 +1,6 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -23,6 +24,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(LandSearchActivationFamily.FamilyName)]
 public sealed class LandSearchActivationProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
+
     private const string FamilyId = "line." + LandSearchActivationFamily.FamilyName;
     private const string Battlefield = LandSearchActivationFamily.Battlefield;
     private const string Tapped = LandSearchActivationFamily.Tapped;

@@ -18,7 +18,8 @@ public sealed class OwnCardRowsAttribute(string why) : Attribute
 }
 
 /// <summary>Every family has a line game or is listed as not having one, and every test class with its own table of cards
-/// whose lines families read is listed or says why it needs one. Both lists only fall.</summary>
+/// whose lines families read is listed or says why it needs one. Both lists only fall. Which cards are
+/// played is <see cref="WholeCardListGuardTests"/>.</summary>
 [Trait("Category", "Guard")]
 public sealed class WholeCardGuardTests
 {
@@ -29,7 +30,7 @@ public sealed class WholeCardGuardTests
     // Theory rows naming this many wholly family-read cards are a table; one or two are a named game.
     private const int Table = 3;
 
-    private static IReadOnlyList<string> Listed(Ratchet.ITree tree, string path) =>
+    internal static IReadOnlyList<string> Listed(Ratchet.ITree tree, string path) =>
         [.. Ratchet.Rows(tree.Read(path)).Select(row => row[0])];
 
     // A table new with this guard: a tree without it has nothing to compare with.

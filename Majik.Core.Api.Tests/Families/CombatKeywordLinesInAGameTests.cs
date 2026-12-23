@@ -92,7 +92,7 @@ public sealed class CombatKeywordLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
-    [Theory]
+    [SlicedTheory]
     [MemberData(nameof(Cards))]
     // A declaration the rules refuse is a scripted seat's fault to the engine,
     // and here it is the subject: each game below names the faults it expects
@@ -218,6 +218,33 @@ public sealed class CombatKeywordLinesInAGameTests
 
     // ── the keywords ────────────────────────────────────────────────────
 
+    /// <summary>CR 702.9b on a card with protection from colors: the blockers have no color, so only flying decides.</summary>
+    internal static async Task FliesPastColorless(string name)
+    {
+        foreach (var blockerName in new[] { "Memnite", "Ornithopter" })
+        {
+            // The refused block is a contained fault: the only one.
+            using var refusals = EngineDiagnostics.Collect();
+            using var g = NewGame(Variant.Plain);
+            var card = Subject(g, name);
+            var blocker = Other(g, Foe(g), blockerName);
+            var fought = await Fight(g, You(g), WithAttackCompany(g, card), (blocker, card));
+            fought.Attacked(card).Should().BeTrue($"{name} attacks");
+            refusals.Faults.Should().HaveCount(blockerName == "Memnite" ? 1 : 0);
+            if (blockerName == "Memnite")
+            {
+                fought.AcknowledgeFlyingRefusal(Foe(g), blockerName, card.Name);
+                fought.Blocks.Should().BeEmpty($"{name} has flying (CR 702.9b)");
+                fought.Refused.Should().ContainSingle().Which.Should().Contain("flying");
+            }
+            else
+            {
+                fought.Blocked(blocker, card).Should().BeTrue($"a creature with flying blocks {name} (CR 702.9b)");
+                fought.Refused.Should().BeEmpty();
+            }
+        }
+    }
+
     /// <summary>CR 702.9b — it is blocked only by flying or reach; 702.9c — it
     /// blocks a creature with flying. By-name games of a card with defender
     /// play its block; the reading proof can give the host permission to attack.</summary>
@@ -262,11 +289,13 @@ public sealed class CombatKeywordLinesInAGameTests
             }
         }
 
-        if (subject.CanBlock)
+        // A card that neither attacks nor blocks small creatures shows its flying on a larger flier.
+        var onlyLarge = !subject.CanBlock && subject.Definition is null && subject.Prints("defender");
+        if (subject.CanBlock || onlyLarge)
         {
             using var g = NewGame(subject.Variant);
             var card = subject.Put(g);
-            var crow = Other(g, Foe(g), "Storm Crow");
+            var crow = Other(g, Foe(g), onlyLarge ? "Serra Angel" : "Storm Crow");
             // CR 506.5 — a restricted flier needs a second legal blocker for the flying test.
             (Permanent Blocker, Permanent Attacker)[] blocks =
                 CombatDeclarationRules.HasMarker(card, CombatDeclarationRules.CantBlockAloneKeyword)

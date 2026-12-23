@@ -417,15 +417,9 @@ public sealed class TriggeredLineProof : WholeLineProof<TriggeredLineFamily>
 [PlaysFamily(TriggeredLineFamily.FamilyName)]
 public sealed class TriggeredLineProofTests(ITestOutputHelper output)
 {
-    // A card with a line of the trigger product is played whole: every other line of it by its own family.
-    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), IsOfTheProduct,
-        containedFaults: true);
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain), containedFaults: true);
 
-    // A card another line of which no family gives a game for cannot be played whole yet.
-    private static bool IsOfTheProduct(FoundLine line) =>
-        Proof().PartitionOf(line.Reading) == WatchedEventPartition.Name
-        && WholeCards.WholeCards.LinesOf(line.Card)
-            .All(other => other.Family is null || WholeCards.WholeCards.LineGames.ContainsKey(other.Family.Name));
+    private static bool IsOfTheProduct(FoundLine line) => Proof().PartitionOf(line.Reading) == WatchedEventPartition.Name;
 
     /// <summary>The cards the kit plays for their product line.</summary>
     public static TheoryData<string> ProductCards() =>

@@ -307,7 +307,9 @@ public static class PrintedStructure
     {
         if (row.Faces.Count == 0)
         {
-            var face = Printed(row.Name, row.ManaCost, row.TypeLine, row.Power, row.Toughness, row.Loyalty, JsonSerializer.Deserialize<string[]>(row.Colors));
+            // CR 721.2c: the box of a station card is its creature symbol's; the card has no power or toughness.
+            var station = Majik.Core.CardText.PrintedLines.IsStation(row.OracleText);
+            var face = Printed(row.Name, row.ManaCost, row.TypeLine, station ? null : row.Power, station ? null : row.Toughness, row.Loyalty, JsonSerializer.Deserialize<string[]>(row.Colors));
             // CR 702.73a, 604.3: a card whose text makes it every creature type carries all of them besides the printed ones.
             return [ChangelingFamily.Matches(row)
                 ? face with { Subtypes = face.Subtypes.Union(CreatureTypes.AllSubtypes.Select(s => Label(s.ToString()))).OrderBy(w => w, StringComparer.Ordinal).ToList() }

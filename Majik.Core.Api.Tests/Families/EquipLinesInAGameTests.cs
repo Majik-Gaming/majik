@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardText;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -44,6 +45,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("equip")]
 public sealed class EquipLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new EquipLinesInAGameTests().EveryEquipLine_AttachesItsEquipmentToACreatureItsControllerControls_AtSorcerySpeed(name));
+
     /// <summary>Cards whose line does not hold yet in these games, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
