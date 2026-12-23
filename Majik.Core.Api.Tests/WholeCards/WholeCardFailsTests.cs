@@ -20,6 +20,8 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
     // More than enough to find a card whose definition holds the line.
     private const int MostTried = 12;
 
+    private const string NotBuiltFromADefinition = "no card with this line, all of whose lines have a game, is built from a definition";
+
     // Families whose line no definition of a card holds an effect for, with the reason. Each is checked to be so.
     private static readonly Dictionary<string, string> NothingToRemove = new(StringComparer.Ordinal)
     {
@@ -27,6 +29,13 @@ public sealed class WholeCardFailsTests(ITestOutputHelper output)
             + "PartnerLinesInAGameTests changes the text",
         ["attached-blocking-grant"] = "no card with this line is built from a definition",
         ["zone-ability"] = "no card with this line is built from a definition",
+        ["connive"] = NotBuiltFromADefinition,
+        ["explore"] = NotBuiltFromADefinition,
+        ["investigate"] = NotBuiltFromADefinition,
+        ["mill"] = NotBuiltFromADefinition,
+        ["proliferate"] = NotBuiltFromADefinition,
+        ["scry"] = NotBuiltFromADefinition,
+        ["surveil"] = NotBuiltFromADefinition,
         ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
             + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
     };

@@ -33,7 +33,6 @@ commander-identity-mana
 commander-identity-scry-mana
 commander-lifelink
 conditional-color-mana
-connive
 controlled-creature-entry-explore
 could-produce-mana
 counter-gated-divided-damage
@@ -68,11 +67,9 @@ exert
 exile-and-manifest
 exile-top-for-play-spell
 expend-graveyard-return
-explore
 fabricate
 ferocious-mana
 fetch-land
-fight
 filter-mana
 first-attack-most-life-combat
 first-treasure-spell-cascade
@@ -86,7 +83,6 @@ greatest-power-group-pump
 group-tap-mana
 hideaway
 infect
-investigate
 kicked-entry-token
 land-animation
 land-animation-attack-counter
@@ -107,14 +103,12 @@ living-weapon
 look-take-activation
 mana-from-tapped-opponent-lands
 melee
-mill
 modal-triggered
 myriad
 no-maximum-hand-size
 ordered-creature-draw-hand-pump
 ordered-creature-draw-life-gain
 ordered-power-draw-hand-cast
-ordered-steps-spell
 paid-attack-combat
 pay-and-tap-for-mana
 pay-and-tap-target
@@ -127,7 +121,6 @@ populate
 power-gated-max-blockers
 printed-offspring
 printed-self-blocking
-proliferate
 prowess
 put-counters-activation
 qualified-creature-entry-copy
@@ -140,7 +133,6 @@ sacrifice-for-a-basic-land
 sacrifice-for-creature-haste
 sacrifice-source-fixed-draw
 sacrificed-power-draw
-scry
 self-pt-trade
 self-token-actions
 shuffle-permanent-and-reveal
@@ -149,7 +141,6 @@ source-counter-draw
 static-combat-draw-animation
 static-combat-restriction
 static-grant
-surveil
 tap-cost-effect
 tap-for-mana-and-damage
 target-creature-gets
