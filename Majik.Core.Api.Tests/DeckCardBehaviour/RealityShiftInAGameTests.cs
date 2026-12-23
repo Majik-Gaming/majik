@@ -2,6 +2,7 @@ using Majik.Core.Api.Tests.Families;
 using Majik.Core.CardData;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
+using Majik.Core.Counters;
 using Majik.Core.Decisions;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Effects;
@@ -58,6 +59,38 @@ public sealed class RealityShiftInAGameTests
         Assert.Collection(moves.Where(move => move.Card == victim || move.Card == entered),
             exile => Assert.Equal((victim, ZoneType.Battlefield, ZoneType.Exile), (exile.Card, exile.FromZone, exile.ToZone)),
             manifest => Assert.Equal((entered, ZoneType.Library, ZoneType.Battlefield), (manifest.Card, manifest.FromZone, manifest.ToZone)));
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task TheManifestedCreatureTurnsFaceUpAsTheSamePermanent(bool fourSeats)
+    {
+        var extra = fourSeats ? new TestSeat() : null;
+        using var game = new TestGame(carol: extra, dave: extra, playersGame: true);
+        var controller = fourSeats ? game.Carol : game.Bob;
+        var victim = game.Place(controller, "Grizzly Bears");
+        var top = (Permanent)game.Place(controller, "Hill Giant", ZoneType.Library);
+        await Cast(game, game.Alice, Shift, "{1}{U}", victim);
+        await game.ResolveAsync();
+        var manifested = Assert.Single(controller.Zones.Battlefield.GetCards().OfType<Permanent>(), p => p.IsFaceDown);
+        Assert.Same(top, manifested);
+        manifested.Counters.Add(CounterType.PlusOnePlusOne, 1);
+        var (id, stamped) = (manifested.InstanceId, manifested.Timestamp);
+        var moves = game.Record<CardMovedEvent>();
+        var turned = game.Record<PermanentTurnedFaceUp>();
+
+        game.AddMana(controller, "{3}{R}");
+        Assert.True(await game.ActAsync(controller, new PriorityAction.TurnFaceUp(manifested)));
+
+        Assert.Same(manifested, Assert.Single(controller.Zones.Battlefield.GetCards()));
+        Assert.False(manifested.IsFaceDown);
+        Assert.Equal("Hill Giant", manifested.Name);
+        Assert.Equal(id, manifested.InstanceId);
+        Assert.True(manifested.Timestamp > stamped, "CR 613.7f");
+        Assert.Equal((4, 4), (((Creature)manifested).Power, ((Creature)manifested).Toughness));
+        Assert.Empty(moves);
+        Assert.Equal(id, Assert.Single(turned).CardId);
     }
 
     [Fact]

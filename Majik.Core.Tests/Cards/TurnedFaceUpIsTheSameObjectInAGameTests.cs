@@ -332,6 +332,19 @@ public sealed class TurnedFaceUpIsTheSameObjectInAGameTests
         TurnFaceUpOffered(game, faceDown).Should().BeFalse();
     }
 
+    [Theory]
+    [MemberData(nameof(Seats))]
+    public async Task ACardThatIsACreatureCardOnlyOffTheBattlefield_CannotBeTurnedUp(int seats)
+    {
+        using var game = Table(seats, "Grist, the Hunger Tide", "Forest");
+        var faceDown = await FaceDown(game, "manifest");
+
+        TurnFaceUpOffered(game, faceDown).Should().BeFalse(
+            "CR 701.40b, 113.6b — its creature ability does not function on the battlefield, "
+            + "so the card representing the permanent is no creature card");
+        faceDown.IsFaceDown.Should().BeTrue();
+    }
+
     private static bool TurnFaceUpOffered(TestGame game, Permanent permanent)
     {
         game.AddMana(game.Alice, "5");
