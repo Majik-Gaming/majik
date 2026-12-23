@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pyroceratops	hash	c8a5cb48dbfa373a	
+Pyroceratops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental Dinosaur 2/3
+Pyroceratops	1	family:combat-keyword(trample)	Trample
+Pyroceratops	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ put a +1/+1 counter on ~.)	Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.

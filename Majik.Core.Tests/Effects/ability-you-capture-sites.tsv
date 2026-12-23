@@ -149,7 +149,6 @@ triggered	CardData/Factories/SunderingTitanFactory.cs	2
 triggered	CardData/Factories/SunspineLynxFactory.cs	1
 triggered	CardData/Factories/SwordOfFireAndIceFactory.cs	1
 triggered	CardData/Factories/SwordOfTheMeekFactory.cs	1
-triggered	CardData/Factories/SythisHarvestsHandFactory.cs	1
 triggered	CardData/Factories/TersaLightshatterFactory.cs	1
 triggered	CardData/Factories/ThaliasLancersFactory.cs	1
 triggered	CardData/Factories/TinybonesThePickpocketFactory.cs	1
@@ -158,7 +157,6 @@ triggered	CardData/Factories/TributeMageFactory.cs	1
 triggered	CardData/Factories/TrinketMageFactory.cs	1
 triggered	CardData/Factories/UroTitanFactory.cs	2
 triggered	CardData/Factories/VengevineFactory.cs	1
-triggered	CardData/Factories/VexingDevilFactory.cs	1
 triggered	CardData/Factories/VojaJawsOfTheConclaveFactory.cs	1
 triggered	CardData/Factories/WistfulnessFactory.cs	1
 triggered	CardData/Factories/WitchsCottageFactory.cs	1

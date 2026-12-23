@@ -1,0 +1,4 @@
+card	line	proved by	text
+Trail of Evidence	hash	01d8d9b71ae08519	
+Trail of Evidence	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Enchantment
+Trail of Evidence	1	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ investigate.)	Whenever you cast an instant or sorcery spell, investigate.

@@ -1,4 +1,4 @@
 card	line	proved by	text
 Sram, Senior Edificer	hash	bae096ba4e5741a8	
-Sram, Senior Edificer	0	-	{1}{W} Legendary Creature — Dwarf Advisor 2/2
-Sram, Senior Edificer	1	-	Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.
+Sram, Senior Edificer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Dwarf Advisor 2/2
+Sram, Senior Edificer	1	family:triggered(watched-event;Whenever you cast an Aura^ Equipment^ or Vehicle spell^ draw a card.)	Whenever you cast an Aura, Equipment, or Vehicle spell, draw a card.

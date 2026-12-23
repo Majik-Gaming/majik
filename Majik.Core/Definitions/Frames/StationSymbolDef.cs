@@ -32,10 +32,17 @@ public sealed record StationSymbolDef(int Counters, Seq<AbilityDef> Abilities, S
                 new LayerPart.Type(TypeChange.Add(types: [CardType.Creature])),
                 new LayerPart.PtSet(PtFormula.Of(creature.Power, creature.Toughness)));
             context.WhileOnBattlefield(this, source => [new DefinedStaticEffect(effect, Layer.Type, source)],
-                requireAbility: true);
+                requireAbility: true, marker: new StationCreatureMarker(Counters, creature.Power));
         }
 
         context.Under(AbilityCondition.ChargeCounters(Counters, Creature is not null), () =>
             DefinitionBuild.MaterializeEach(definition, printed, Abilities, context, context.Owner, markers: true));
     }
+}
+
+/// <summary>The static ability of a creature symbol on the permanent that has it, with what a bot reads of it.</summary>
+internal sealed class StationCreatureMarker(int counters, int power) : FrameBuildContext.StaticAbility
+{
+    internal int Counters { get; } = counters;
+    internal int Power { get; } = power;
 }

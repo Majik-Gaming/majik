@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tempest Angler	hash	b5e6c0a829a18cc2	
+Tempest Angler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U/R}{U/R} Creature — Otter Wizard 2/2
+Tempest Angler	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ put a +1/+1 counter on ~.)	Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.

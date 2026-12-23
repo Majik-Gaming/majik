@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kami of Tattered Shoji	hash	6ef003d4d1591f0c	
+Kami of Tattered Shoji	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Spirit 2/5
+Kami of Tattered Shoji	1	family:triggered(watched-event;Whenever you cast a Spirit or Arcane spell^ ~ gains flying until end of turn.)	Whenever you cast a Spirit or Arcane spell, this creature gains flying until end of turn.

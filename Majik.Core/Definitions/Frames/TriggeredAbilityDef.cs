@@ -415,9 +415,9 @@ public abstract partial record TriggerDef : IDefinitionData
         {
             if (who is not (TriggerPlayer.You or TriggerPlayer.AnOpponent or TriggerPlayer.APlayer))
                 throw new ArgumentOutOfRangeException(nameof(who));
+            // Your own casts take any filter that reads the spell alone. Another player's are a later slice (#350947752).
             if (who == TriggerPlayer.You
-                ? spell is not null && spell is not CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment }
-                    && !IsNoncreatureFilter(spell) && !IsNoncreatureOrDragonFilter(spell)
+                ? spell is not null && !ReadsTheSpellAlone(spell)
                 : spell is not null && (who != TriggerPlayer.AnOpponent || !IsInstantOrSorceryFilter(spell)))
                 throw new ArgumentOutOfRangeException(nameof(spell));
             Who = who;
@@ -426,6 +426,21 @@ public abstract partial record TriggerDef : IDefinitionData
 
         public TriggerPlayer Who { get; }
         public CostSpellFilter? Spell { get; }
+
+        private static bool ReadsTheSpellAlone(CostSpellFilter filter) => filter switch
+        {
+            CostSpellFilter.Type or CostSpellFilter.Subtype or CostSpellFilter.Supertype or CostSpellFilter.Color
+                or CostSpellFilter.Multicolored or CostSpellFilter.Monocolored or CostSpellFilter.Historic
+                or CostSpellFilter.PermanentCard => true,
+            CostSpellFilter.Except except => ReadsTheSpellAlone(except.Filter),
+            CostSpellFilter.Both both => ReadsTheSpellAlone(both.Left) && ReadsTheSpellAlone(both.Right),
+            CostSpellFilter.Either either => ReadsTheSpellAlone(either.Left) && ReadsTheSpellAlone(either.Right),
+            _ => false,
+        };
+
+        /// <summary>The filters the draw of the older proof was played with (<c>ProvedBefore</c>).</summary>
+        internal bool IsOlderDrawFilter => IsNoncreature
+            || Spell is CostSpellFilter.Type { Value: CardType.Artifact or CardType.Creature or CardType.Enchantment };
 
         internal bool IsNoncreature => IsNoncreatureFilter(Spell);
         internal bool IsNoncreatureOrDragon => IsNoncreatureOrDragonFilter(Spell);

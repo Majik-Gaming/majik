@@ -122,7 +122,7 @@ public sealed class ExpendTriggerFamilyTests
     [InlineData("deals 2 damage", "deals X damage")]
     [InlineData("deals 2 damage", "may deal 2 damage")]
     [InlineData("this creature deals", "if you control a creature, this creature deals")]
-    [InlineData("Whenever you expend 4", "Whenever you cast a creature spell")]
+    [InlineData("Whenever you expend 4", "Whenever you cast a modal spell")]
     public void DifferentDealersRecipientsOrTriggerShapesStayUnread(string printed, string alternative) =>
         Read(OpponentDamage.Replace(printed, alternative, StringComparison.Ordinal)).Should().BeNull();
 

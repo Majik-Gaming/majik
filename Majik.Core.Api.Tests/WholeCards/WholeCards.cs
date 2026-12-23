@@ -118,11 +118,14 @@ public static class WholeCards
             var found = group.Select(l => claimed.First(f => f.Line == l.Number)).ToList();
 
             var built = 0;
+            // A caller's own audit still hears of every card: a game it counts may be one of these.
+            var heard = ConstructionAudit.Current?.BuiltForGame;
             using var faults = EngineDiagnostics.Collect();
             try
             {
                 using (ConstructionAudit.Begin(one =>
                 {
+                    heard?.Invoke(one);
                     if (!IsThe(card, one)) return;
                     built++;
                     if (one is Card it) made?.Invoke(it);

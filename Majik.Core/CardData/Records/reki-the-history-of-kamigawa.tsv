@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reki, the History of Kamigawa	hash	0f91839b6c88e896	
+Reki, the History of Kamigawa	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Legendary Creature — Human Shaman 1/2
+Reki, the History of Kamigawa	1	family:triggered(watched-event;Whenever you cast a legendary spell^ draw a card.)	Whenever you cast a legendary spell, draw a card.
