@@ -10,6 +10,7 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
     private readonly PermanentNoun _noun;
     private readonly Permanent? _alreadyTapping;
     private readonly string? _printed;
+    private readonly TapRequirement _requirement;
 
     /// <param name="count">How many permanents are tapped.</param>
     /// <param name="noun">What each of them is.</param>
@@ -18,13 +19,19 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
     /// <param name="printed">The words of the cost as the card prints them.</param>
     public TapUntappedPermanentsCost(int count, PermanentNoun noun, Permanent? alreadyTapping = null, string? printed = null)
     {
-        Requirement = TapRequirement.Exactly(count);
+        _requirement = TapRequirement.Exactly(count);
         _noun = noun ?? throw new ArgumentNullException(nameof(noun));
         _alreadyTapping = alreadyTapping;
         _printed = printed;
     }
 
-    public override TapRequirement Requirement { get; }
+    public override TapRequirement Requirement => _requirement;
+
+    /// <summary>See <see cref="TapRequirement.PowerCountsFor"/>.</summary>
+    internal Permanent? PowerCountsFor
+    {
+        init => _requirement = _requirement with { PowerCountsFor = value };
+    }
 
     ObjectCostAction IRecordsPaidObjects.PaidAction => ObjectCostAction.Tap;
 
@@ -45,5 +52,8 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
     public ICost RebindTo(object oldSource, object newSource) =>
         _alreadyTapping is not null && ReferenceEquals(oldSource, _alreadyTapping) && newSource is Permanent p
             ? new TapUntappedPermanentsCost(Requirement.Count, _noun, p, _printed)
+            {
+                PowerCountsFor = Requirement.PowerCountsFor is null ? null : p,
+            }
             : this;
 }

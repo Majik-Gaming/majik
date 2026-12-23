@@ -127,6 +127,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             && !BotLifePolicy.Refuses(new PriorityAction.ActivateAbility(fired, Array.Empty<object>()), ctx.Self))
         {
             _lastAbilityProposed = fired.Id;
+            if (StationPolicy.ShipOf(fired) is not null) _tappedAtStation = TappedPermanents(ctx.Self);
             _sacrificedByActivation = [.. TargetPoolDefaults.SacrificedByCosts(fired), .. CreatureSacrificeActivationPolicy.NoTargetFor(fired, ctx)];
             var activation = new PriorityAction.ActivateAbility(fired, Array.Empty<object>());
             _aim = CreatureSacrificeActivationPolicy.AimOf(activation, ctx);
@@ -499,6 +500,17 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         return bonus;
     }
 
+    // The tapped permanents when station was last proposed: more now means it was paid, so asking again ends.
+    private int _tappedAtStation;
+
+    private static int TappedPermanents(Player self)
+    {
+        var tapped = 0;
+        foreach (var card in self.Zones.Battlefield.CardsView)
+            if (card is Permanent { IsTapped: true }) tapped++;
+        return tapped;
+    }
+
     private IActivatedAbility? PickActivatedAbility(GameContext ctx)
     {
         var self = ctx.Self;
@@ -507,8 +519,9 @@ public sealed class HeuristicBotAgent : IPlayerAgent
             // Mana abilities are excluded — they don't fire as priority
             // actions; the mana-payment path consumes them.
             .Where(a => a is not IManaAbility)
-            // Once a turn, but a sacrifice that wins is repeated until it has.
+            // Once a turn, but a sacrifice that wins is repeated until it has, and station while it is paid.
             .Where(a => !_abilityFiredThisTurn.Contains(a.Id)
+                || StationPolicy.ShipOf(a) is not null && TappedPermanents(self) > _tappedAtStation
                 || CreatureSacrificeActivationPolicy.Wins(a, self, ctx.AllPlayers))
             // No mill, and no look into an empty library.
             .Where(a => LibraryActivationPolicy.WorthActivating(a, self))
@@ -1652,7 +1665,7 @@ public sealed class HeuristicBotAgent : IPlayerAgent
         // What a tap cost taps: the policy shared by both bots.
         if (req.Legends is { } legends)
             return Task.FromResult(legends.RankedAnswer());
-        if (TapCostPolicy.TryChoose(req, out var tapAnswer))
+        if (TapCostPolicy.TryChoose(ctx, req, out var tapAnswer))
             return Task.FromResult(tapAnswer);
         // A card discarded as a cost: the policy shared by both bots.
         if (DiscardCostPolicy.TryChoose(req, out var discardAnswer))

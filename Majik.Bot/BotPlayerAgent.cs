@@ -518,7 +518,7 @@ public sealed class BotPlayerAgent : IPlayerAgent, IEntryDecisionAgent
             // What a tap cost taps: the policy shared by both bots.
             if (req.Legends is { } legends)
                 return legends.RankedAnswer();
-            if (TapCostPolicy.TryChoose(req, out var tapAnswer))
+            if (TapCostPolicy.TryChoose(ctx, req, out var tapAnswer))
                 return tapAnswer;
             // A card discarded as a cost: the policy shared by both bots.
             if (DiscardCostPolicy.TryChoose(req, out var discardAnswer))
