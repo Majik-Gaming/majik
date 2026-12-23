@@ -24,7 +24,7 @@ namespace Majik.Core.Tests.CardData;
 /// These one-time creature self-sacrifice bodies (Caustic Caterpillar, Mogg
 /// Fanatic, Selfless Spirit, Vampire Hexmage, Cursecatcher, Glen Elendra
 /// Archmage, Yavimaya Elder, Mausoleum Wanderer, Insolent
-/// Neonate, Fanatical Firebrand, Bottle Gnomes) perform the actual battlefield →
+/// Neonate, Fanatical Firebrand) perform the actual battlefield →
 /// graveyard sacrifice INSIDE the RESOLVE closure of their activated ability —
 /// NOT (only) as the activation <see cref="AdditionalCost.Sacrifice"/>. The
 /// resolve closure historically hand-rolled the zone move (or routed through the
@@ -69,7 +69,6 @@ public class CreatureSelfSacResolveTimeBusTests
         new object[] { "Caustic Caterpillar" },
         new object[] { "Mogg Fanatic" },
         new object[] { "Fanatical Firebrand" },
-        new object[] { "Bottle Gnomes" },
         new object[] { "Insolent Neonate" },
         new object[] { "Selfless Spirit" },
         new object[] { "Vampire Hexmage" },
@@ -84,7 +83,6 @@ public class CreatureSelfSacResolveTimeBusTests
         "Caustic Caterpillar" => (Creature)_game.Game.CreateCard(owner, "Caustic Caterpillar"),
         "Mogg Fanatic" => (Creature)_game.Game.CreateCard(owner, "Mogg Fanatic"),
         "Fanatical Firebrand" => (Creature)_game.Game.CreateCard(owner, "Fanatical Firebrand"),
-        "Bottle Gnomes" => (Creature)_game.Game.CreateCard(owner, "Bottle Gnomes"),
         "Insolent Neonate" => (Creature)_game.Game.CreateCard(owner, "Insolent Neonate"),
         "Selfless Spirit" => (Creature)_game.Game.CreateCard(owner, "Selfless Spirit"),
         "Vampire Hexmage" => (Creature)_game.Game.CreateCard(owner, "Vampire Hexmage"),

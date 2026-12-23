@@ -14,10 +14,10 @@ internal static class SimpleInstructionRows
 
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
-        // CR 121.1, 121.2: a fixed number only, no "for each" and no "equal to".
-        new(Draw, ": Draw ", static effect => effect is EffectDef.Draw { Count: QuantityDef.Fixed }),
+        // CR 121.1, 121.2: one to five cards, no "for each" and no "equal to".
+        new(Draw, ": Draw ", static effect => effect is EffectDef.Draw { Count: QuantityDef.Fixed { Value: >= 1 and <= 5 } }),
         // CR 119.3.
-        new(GainLife, ": You gain ", static effect => effect is EffectDef.GainLife { Amount: QuantityDef.Fixed }),
+        new(GainLife, ": You gain ", static effect => effect is EffectDef.GainLife { Amount: QuantityDef.Fixed { Value: >= 1 } }),
     ];
 
     /// <summary>The row of <paramref name="effect"/>, or null when no row is exactly it.</summary>

@@ -114,7 +114,7 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
         };
         return rule switch
         {
-            Rule.SacrificeNoun => SacrificeNoun().IsMatch(value),
+            Rule.SacrificeNoun => IsSacrificeNoun(value),
             Rule.TapNoun => PermanentNoun.Parse(value) is not null,
             Rule.FlavorWord => ActivatedFrameFamily.IsAbilityWord(value) || PrintedLabel(literal, value),
             Rule.Source => SourceReference(literal, value) || TokenSelfReference(literal, value),
@@ -345,8 +345,13 @@ internal sealed partial class GeneratedBuilderLiterals(CardEntity? suppliedCard,
     private static bool IsProtection(string value) => value.StartsWith(KeywordNames.ProtectionPrefix, StringComparison.Ordinal)
         && ProtectionQuality.Parse(value) is { Count: > 0 } qualities && qualities.All(quality => quality.IsKnown);
 
-    [GeneratedRegex("^an? [A-Za-z]+$")]
-    private static partial Regex SacrificeNoun();
+    // A noun the cost grammar reads back into the same cost ("another creature or artifact"), never a sentence.
+    private static bool IsSacrificeNoun(string value)
+    {
+        var fixture = WriterTestKit.Row("Zz Fixture");
+        return Grammar.Engine.Start(fixture).Read<CostDef>(NodeKind.Cost, new Phrase($"Sacrifice {value}", fixture))
+            is CostDef.Sacrifice cost && cost.Noun == value;
+    }
 
     [GeneratedRegex(@"^(?:\{[WUBRGC]\})+\z")]
     private static partial Regex ProducedMana();

@@ -6,6 +6,7 @@ using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -18,7 +19,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// instruction adds its words and what it changes.
 /// </summary>
 internal sealed partial record PrintedActivation(
-    string Mana, bool TapsSource, bool SacrificesSource, string? Noun, bool Another, int Draws, int Life, bool SorcerySpeed)
+    string Mana, bool TapsSource, bool SacrificesSource, string? Noun, bool Another, int Draws, int Life, bool SorcerySpeed, bool OnceEachTurn)
 {
     [GeneratedRegex(@"^Draw (?<n>a|two|three|four|five) cards?$")]
     private static partial Regex Draw();
@@ -52,7 +53,8 @@ internal sealed partial record PrintedActivation(
         }
 
         return new PrintedActivation(mana, tap, self, noun, another, draws, life,
-            effect.Contains("only as a sorcery", StringComparison.Ordinal));
+            effect.Contains("only as a sorcery", StringComparison.Ordinal),
+            effect.Contains("only once each turn", StringComparison.Ordinal));
     }
 }
 
@@ -71,6 +73,8 @@ internal sealed class SimpleActivationGame
     private object[] _offered = [];
     private bool? _sorcery;
     private bool _activated;
+    private bool _usedUp;
+    private Permanent[] _tapped = [];
 
     private sealed record Seen(int Life, int Hand, int Library, int Graveyard, int Battlefield, int Exile);
 
@@ -122,7 +126,10 @@ internal sealed class SimpleActivationGame
                 _offered = [.. candidates];
                 return [_fodder[0]];
             });
+        var tapped = _game.Record<PermanentTappedEvent>();
         _activated = await _game.ActivateAsync(_you, ability);
+        _tapped = [.. tapped.Select(e => e.Permanent)];
+        _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
         return _activated;
     }
@@ -155,6 +162,9 @@ internal sealed class SimpleActivationGame
     {
         _activated.Should().BeTrue(_line);
         _sorcery.Should().Be(_printed.SorcerySpeed);
+        _usedUp.Should().Be(_printed.OnceEachTurn, "the turn's one use is spent only where the words limit it (CR 602.5b)");
+        // The mana is in the pool already: only a {T} cost taps anything, and only the source.
+        _tapped.Should().Equal(_printed.TapsSource ? [_source] : []);
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
         else _source.IsTapped.Should().Be(_printed.TapsSource);

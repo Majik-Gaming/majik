@@ -8,6 +8,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardText.Families;
 
 /// <summary>What the activated frame of one simple instruction reads, how it cites and writes it, and what it refuses.</summary>
+[Trait("Category", "Guard")]
 public sealed class SimpleActivationFamilyTests
 {
     private static readonly SimpleActivationFamily Family = new();
@@ -58,6 +59,7 @@ public sealed class SimpleActivationFamilyTests
     [InlineData("Sacrifice X creatures: Draw a card.")]
     [InlineData("{1}, Pay 1 life: Draw a card.")]
     [InlineData("{1}, Discard a card: Draw a card.")]
+    [InlineData("{T}, Sacrifice a creature: Draw six cards.")]
     [InlineData("Discard a land card: Draw a card.")]
     [InlineData("Discard your hand: Draw a card.")]
     [InlineData("Tap two untapped creatures you control: Draw a card.")]
