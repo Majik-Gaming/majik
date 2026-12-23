@@ -23,6 +23,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Battle cry and the indestructible and hexproof keyword lists of the combat keyword family.</summary>
 [OwnCardRows("each card these keyword lines made playable is played whole at two and at four seats")]
+[Trait("NotAGuard", "games of the cards these keyword lines made playable")]
 public sealed class BattleCryAndListKeywordInAGameTests
 {
     /// <summary>The cards these keyword lines made playable.</summary>
