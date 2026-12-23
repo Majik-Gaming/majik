@@ -30,7 +30,8 @@ public sealed class TapUntappedPermanentsCost : TapPermanentsCost, IRebindableCo
     /// <summary>See <see cref="TapRequirement.PowerCountsFor"/>.</summary>
     internal Permanent? PowerCountsFor
     {
-        init => _requirement = _requirement with { PowerCountsFor = value };
+        // Only a station cost copies the requirement: every other tap cost is bound with null here.
+        init => _requirement = value is null ? _requirement : _requirement with { PowerCountsFor = value };
     }
 
     ObjectCostAction IRecordsPaidObjects.PaidAction => ObjectCostAction.Tap;
