@@ -5,12 +5,20 @@ using Majik.Core.Zones;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// The chosen battlefield targets after "destroy" or "exile" (CR 115.1, 701.8, 701.13): the target phrase is read by
+/// What follows "destroy" or "exile": the words of a group, or the chosen battlefield targets (CR 115.1, 701.8, 701.13).
+/// The target phrase is read by
 /// <see cref="TargetPhraseFamily"/> and becomes a target of the ability being read. One slot is one
 /// <see cref="Affected.Target"/> whatever its count, and names every pick of the slot when it takes more than one.
 /// </summary>
 internal static class RemovalPhrase
 {
+    /// <summary>Whether the words name a group, which is no target (CR 115.1a).</summary>
+    internal static bool NamesAGroup(string words) =>
+        words.StartsWith("all ", StringComparison.Ordinal) || words.StartsWith("each ", StringComparison.Ordinal);
+
+    internal static string WriteGroup(Affected.Each group) => AffectedGroupFamily.PrintInstructionGroup(group)
+        ?? throw new InvalidOperationException($"\"Destroy\" and \"exile\" have no words for {group}.");
+
     internal static Affected.Target? Read(Phrase phrase, string targets, IGrammar grammar) =>
         grammar.Read<TargetSpec>(NodeKind.Filter, phrase with { Text = targets }) is
             { Filter: ZoneSelector { Zone: ZoneType.Battlefield } } spec

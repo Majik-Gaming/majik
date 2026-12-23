@@ -1,0 +1,5 @@
+card	line	proved by	text
+Nevinyrral's Disk	hash	098a285b28bc8fe0	
+Nevinyrral's Disk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Nevinyrral's Disk	1	family:enters-tapped(this)	This artifact enters tapped.
+Nevinyrral's Disk	2	family:simple-activation(destroy-group;{1}%2C {T}: Destroy all artifacts%2C creatures%2C and enchantments.)	{1}, {T}: Destroy all artifacts, creatures, and enchantments.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Plague Wind	hash	cb915023170b4200	
+Plague Wind	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{7}{B}{B} Sorcery
+Plague Wind	1	family:group-removal(destroy-no-regeneration;all creatures you don't control)	Destroy all creatures you don't control. They can't be regenerated.

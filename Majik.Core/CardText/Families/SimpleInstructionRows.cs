@@ -4,7 +4,7 @@ using Majik.Core.Effects;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// The closed list of instructions <see cref="SimpleActivationFamily"/> claims: untargeted, one sentence, done by the
+/// The closed list of instructions <see cref="SimpleActivationFamily"/> claims: untargeted, one instruction, done by the
 /// ability's controller. An instruction is one row here with its games. The reading is the grammar's effect readers and
 /// the C# the record's own <c>SourceIn</c>.
 /// </summary>
@@ -16,6 +16,8 @@ internal static class SimpleInstructionRows
     internal const string Surveil = "surveil";
     internal const string Mill = "mill";
     internal const string EachPlayerMills = "each-player-mills";
+    internal const string DestroyGroup = "destroy-group";
+    internal const string ExileGroup = "exile-group";
 
     internal static readonly IReadOnlyList<SimpleInstructionRow> All =
     [
@@ -32,6 +34,9 @@ internal static class SimpleInstructionRows
         new(Mill, ": Mill ", static effect => effect is EffectDef.Mill { Who: Millers.You, Count: QuantityDef.Fixed { Value: >= 1 } }),
         new(EachPlayerMills, ": Each player mills ", static effect => effect is EffectDef.Mill
             { Who: Millers.EachPlayer, Count: QuantityDef.Fixed { Value: >= 1 } }),
+        // CR 701.8, 701.13: every permanent of a group, none of them targeted (CR 115.1a).
+        new(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
+        new(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),
     ];
 
     /// <summary>The row of <paramref name="effect"/>, or null when no row is exactly it.</summary>
