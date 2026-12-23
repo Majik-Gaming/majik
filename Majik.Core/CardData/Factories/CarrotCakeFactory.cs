@@ -161,11 +161,11 @@ public static class CarrotCakeFactory
         // ----------------------------------------------------------------
         // {2}, {T}, Sacrifice this artifact: You gain 3 life. (CR 602.1)
         // ----------------------------------------------------------------
-        var lifeEffect = new Effect(
+        var lifeEffect = Effect.WithContext(
             $"{CardName}: you gain {LifeGain} life",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 Fx.GainLife(controller, LifeGain);
             });
 

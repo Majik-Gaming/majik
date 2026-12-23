@@ -148,7 +148,7 @@ public static class CoriMountainMonasteryFactory
         // ----------------------------------------------------------------
         var impulseEffect = Effect.WithContext(
             $"{CardName}: exile top card of library; you may play it until end of your next turn",
-            rc => ResolveImpulse(abilitySource, owner, ResolvingGame.EventBus(rc, null)));
+            rc => ResolveImpulse(rc.You(abilitySource), ResolvingGame.EventBus(rc, null)));
 
         land.AddAbility(new ActivatedAbility(
             source: land,
@@ -167,10 +167,8 @@ public static class CoriMountainMonasteryFactory
     // Impulse resolution — "Exile the top card of your library. Until the end
     // of your next turn, you may play that card." (CR 701.20 / 118.9 / 514.2.)
     // -----------------------------------------------------------------------
-    private static void ResolveImpulse(Permanent land, Player owner, IEventBus? eventBus)
+    private static void ResolveImpulse(Player controller, IEventBus? eventBus)
     {
-        var controller = land.Controller ?? owner;
-
         // "Exile the top card of your library" (CR 701.20). Empty library is a
         // clean no-op — there is no "tried to draw from empty library" flag for
         // an exile move (same posture as Light Up the Stage).

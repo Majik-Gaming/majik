@@ -146,7 +146,7 @@ public static class ChandraTorchOfDefianceFactory
                 $"{CardName}: +1 — exile top card; if you don't cast it, deal {Plus1OpponentDamage} to each opponent.",
                 rc =>
                 {
-                    var controller = abilitySource.Controller ?? owner;
+                    var controller = rc.You(abilitySource);
 
                     var top = controller.Zones.Library.GetCards().FirstOrDefault();
                     if (top == null) return ValueTask.CompletedTask; // empty library — nothing to exile (CR 608.2c)
@@ -171,9 +171,9 @@ public static class ChandraTorchOfDefianceFactory
 
         // -- +1 (ritual): Add {R}{R}. -------------------------------------------
         // CR 606 (loyalty) + CR 106.4 (mana into the controller's pool).
-        chandra.AddAbility(new LoyaltyAbility(chandra, +1, () =>
+        chandra.AddAbility(new LoyaltyAbility(chandra, +1, resolution =>
         {
-            var controller = abilitySource.Controller ?? owner;
+            var controller = resolution.You(abilitySource);
             controller.AddManaToPool(ManaCost.Parse(RitualMana), abilitySource.Ref, Majik.Core.Mana.ManaDuration.Step);
         }));
 
@@ -195,7 +195,7 @@ public static class ChandraTorchOfDefianceFactory
         chandra.AddAbility(new LoyaltyAbility(chandra, UltimateLoyaltyCost, ctx =>
         {
             var triggersInPlay = ResolvingGame.Triggers(ctx, triggers);
-            var controller = abilitySource.Controller ?? owner;
+            var controller = ctx.You(abilitySource);
 
             // Build the emblem's abilities up-front — Emblem snapshots its
             // Abilities at construction (CR 114), so the trigger must exist

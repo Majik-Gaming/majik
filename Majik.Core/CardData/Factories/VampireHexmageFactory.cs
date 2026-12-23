@@ -125,7 +125,7 @@ public static class VampireHexmageFactory
                 // = move only. Idempotent guard against stale activations.
                 if (abilitySource.Zone == ZoneType.Battlefield)
                 {
-                    var controller = abilitySource.Controller ?? owner;
+                    var controller = rc.You(abilitySource);
                     await Primitives.Fx.SacrificeAsync(abilitySource, rc).ConfigureAwait(false);
                 }
 

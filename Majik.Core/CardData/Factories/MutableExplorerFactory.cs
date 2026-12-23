@@ -27,10 +27,8 @@ namespace Majik.Core.CardData.Factories;
 /// - <b>ETB triggered ability (CR 603.1 / 603.6a)</b>: "When this
 ///   creature enters, create a tapped Mutavault token." Unconditional
 ///   self-ETB via <see cref="Triggers.OnEnterBattlefieldSelf"/>. Resolution
-///   calls <c>MutavaultFactory.CreateAsToken</c> with
-///   <c>tapped: true</c>, threading the same continuous-effects service
-///   and zone service the parent was given so the token's animate ability
-///   wires identically to a printed Mutavault. Controller closure
+///   builds the token from the generated Mutavault definition and puts it
+///   onto the battlefield tapped. Controller closure
 ///   re-resolves at execute time so blink / control-change scenarios
 ///   create the token under the correct player.
 ///
@@ -51,8 +49,8 @@ namespace Majik.Core.CardData.Factories;
 /// pattern as Chameleon Colossus / Mirror Entity (Changeling + body) plus
 /// a token-creation rider, structurally closest to the "create a
 /// Treasure token" ETB family (Goldspan Dragon, Smothering Tithe) — the
-/// difference is the token is a Land, so the token construction routes
-/// through <c>MutavaultFactory.CreateAsToken</c> instead of
+/// difference is the token is a Land, so the token construction uses the
+/// Mutavault definition instead of
 /// <see cref="Majik.Core.Tokens.TokenFactory.CreateOnBattlefield"/>.
 /// </summary>
 [CardName("Mutable Explorer")]

@@ -179,7 +179,7 @@ public static class CauldronFamiliarFactory
             rc =>
             {
                 if (rc.SourceIsStillThatCard(abilitySource, ZoneType.Graveyard))
-                    ResolveGraveyardReturn(abilitySource, owner, ResolvingGame.Zones(rc, zoneService));
+                    ResolveGraveyardReturn(abilitySource, rc.You(abilitySource), ResolvingGame.Zones(rc, zoneService));
             });
 
         var returnAbility = new ActivatedAbility(
@@ -210,12 +210,10 @@ public static class CauldronFamiliarFactory
     /// </summary>
     private static void ResolveGraveyardReturn(
         Permanent card,
-        Player owner,
+        Player controller,
         ZoneService? zoneService)
     {
         // CR 110.2 — "your graveyard" resolves to the source's controller.
-        var controller = card.Controller ?? owner;
-
         // CR 608.2b — the card must still be in the controller's graveyard.
         if (card.Zone != ZoneType.Graveyard) return;
         if (!controller.Zones.Graveyard.GetCards().Contains(card)) return;

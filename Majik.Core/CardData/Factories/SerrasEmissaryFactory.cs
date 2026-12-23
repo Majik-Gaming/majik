@@ -151,13 +151,12 @@ public static class SerrasEmissaryFactory
         ReplacementBus? replacements,
         IEventBus? eventBus)
     {
-        var controller = card.Controller;
-        if (controller == null) return;
+        var controller = ctx.You(card);
 
         var chosen = await ChooseTypeAsync(controller, ctx).ConfigureAwait(false);
         // #4006 — the player's damage shield goes on the bus of the game the
         // ability resolves in (a simulated copy's, not the live game's).
-        Grant(card, token, chosen, continuousEffects, ResolvingGame.Replacements(ctx) ?? replacements, eventBus);
+        Grant(card, controller, token, chosen, continuousEffects, ResolvingGame.Replacements(ctx) ?? replacements, eventBus);
     }
 
     /// <summary>CR 702.16 — apply both halves of Serra's Emissary's protection
@@ -165,15 +164,13 @@ public static class SerrasEmissaryFactory
     /// driving the ETB choice flow.</summary>
     public static void Grant(
         Permanent card,
+        Player controller,
         object token,
         CardType type,
         ContinuousEffectsService? continuousEffects,
         ReplacementBus? replacements,
         IEventBus? eventBus)
     {
-        var controller = card.Controller;
-        if (controller == null) return;
-
         // ── Player half ──────────────────────────────────────────────────
         PlayerStaticAbilities.AddProtectionFromCardType(token, controller, type, card);
         if (replacements != null)
@@ -192,7 +189,7 @@ public static class SerrasEmissaryFactory
                 eventBus,
                 ObjectFilter.Is(CardType.Creature) & ObjectFilter.YouControl,
                 GrantedAbility.Protection(quality),
-                () => ControllerBattlefieldCreatures(card));
+                () => card.Controller?.Zones.Battlefield.GetCards().OfType<Permanent>() ?? []);
             lifecycle.Attach();
         }
     }
@@ -211,16 +208,6 @@ public static class SerrasEmissaryFactory
         var picked = await ctx.Decisions.Ask(DeclarativeChoice.Of(controller, ctx.Game, req), ctx.Ct)
             .ConfigureAwait(false);
         return (CardType)picked[0];
-    }
-
-    private static IEnumerable<Permanent> ControllerBattlefieldCreatures(Permanent emissary)
-    {
-        var controller = emissary.Controller;
-        if (controller == null) yield break;
-        foreach (var c in controller.Zones.Battlefield.GetCards().OfType<Permanent>())
-        {
-            yield return c;
-        }
     }
 
     /// <summary>The plural protection-quality string the

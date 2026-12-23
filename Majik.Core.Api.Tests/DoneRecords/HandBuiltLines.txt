@@ -1,7 +1,4 @@
 Adriana, Captain of the Guard: line 2
-Agatha's Soul Cauldron: line 1
-Agatha's Soul Cauldron: line 2
-Agatha's Soul Cauldron: line 3
 Akki Drillmaster: line 1
 All Is Dust: line 1
 All That Glitters: line 2
@@ -92,7 +89,6 @@ Fatal Push: line 1
 Fatal Push: line 2
 Field of the Dead: line 3
 Fiery Hellhound: line 1
-Fireblast: line 2
 Flare of Denial: line 2
 Flare of Duplication: line 2
 Fledgling Imp: line 1

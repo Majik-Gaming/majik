@@ -161,10 +161,10 @@ public static class LegionWarbossFactory
         // ----------------------------------------------------------------
         // #4369 — CR 506.4 / 702.134a: the attacking creatures now. With no
         // source supplied (the deck path), the game's combat.
-        System.Collections.Generic.IReadOnlyList<Permanent> Attackers() =>
+        System.Collections.Generic.IReadOnlyList<Permanent> Attackers(Player you) =>
             attackingCreaturesSource is not null
                 ? attackingCreaturesSource() ?? (System.Collections.Generic.IReadOnlyList<Permanent>)System.Array.Empty<Permanent>()
-                : Majik.Core.Combat.CombatStatus.AttackingCreatures(abilitySource.Controller ?? owner);
+                : Majik.Core.Combat.CombatStatus.AttackingCreatures(you);
 
         TriggeredAbility? mentorTrigger = null;
         var mentorEffect = Effect.WithContext(
@@ -181,7 +181,7 @@ public static class LegionWarbossFactory
                 // target must STILL be an attacking creature on the
                 // battlefield whose power is strictly less than Warboss's
                 // current power (CR 702.134a — "lesser power").
-                var attackers = Attackers();
+                var attackers = Attackers(rc.You(abilitySource));
                 bool stillAttacking = attackers.Any(a => ReferenceEquals(a, target));
                 if (!stillAttacking) return;
                 if (target.Zone != ZoneType.Battlefield) return;

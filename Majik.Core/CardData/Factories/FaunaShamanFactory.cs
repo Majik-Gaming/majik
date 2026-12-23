@@ -107,8 +107,7 @@ public static class FaunaShamanFactory
             $"{CardName}: search your library for a creature card -> hand, then shuffle",
             ctx =>
             {
-                var controller = (ctx.Source as Permanent)?.Controller
-                    ?? abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
                 return TutorOneCreatureToHandAsync(controller, ctx);
             });
 

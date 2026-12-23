@@ -175,7 +175,7 @@ public static class ShiftingWoodlandFactory
                 var effectsInPlay = ResolvingGame.Effects(rc, effects);
                 if (copyAbility == null) return;
 
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // CR 602.5b delirium activation gate — defensive resolve-time
                 // re-check. The gate is authoritatively enforced at activation

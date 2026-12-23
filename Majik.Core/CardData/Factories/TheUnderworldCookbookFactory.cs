@@ -131,11 +131,11 @@ public static class TheUnderworldCookbookFactory
     /// </summary>
     private static void AttachFoodCreationAbility(Permanent card, Player owner)
     {
-        var foodEffect = new Effect(
+        var foodEffect = Effect.WithContext(
             $"{CardName}: create a Food token",
-            () =>
+            rc =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = rc.You(card);
                 // CR 111.10 — Food token shape (incl. its own
                 // "{2},{T},Sac: gain 3 life") stamped by TokenFactory.
                 TokenFactory.CreateFood(controller);
@@ -169,7 +169,7 @@ public static class TheUnderworldCookbookFactory
             $"{CardName}: sacrifice ~ and return target creature card from your graveyard to your hand",
             async rc =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = rc.You(card);
                 // CR 701.16 — pay the sacrifice as part of the effect body so
                 // behaviour is observable even when the generic
                 // AdditionalCost.Sacrifice payment is a no-op stub (same

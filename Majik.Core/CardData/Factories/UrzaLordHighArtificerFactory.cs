@@ -175,7 +175,7 @@ public static class UrzaLordHighArtificerFactory
         // ----------------------------------------------------------------
         var impulseEffect = Effect.WithContext(
             $"{CardName}: shuffle library, exile top, may play it (free) until EOT",
-            ctx => ResolveImpulse(abilitySource, owner, ResolvingGame.EventBus(ctx, null)));
+            ctx => ResolveImpulse(ctx.You(abilitySource), ResolvingGame.EventBus(ctx, null)));
 
         var impulseAbility = new ActivatedAbility(
             source: card,
@@ -189,10 +189,8 @@ public static class UrzaLordHighArtificerFactory
 
     // --- Impulse resolution (CR 701.20a shuffle + CR 118.9 free-play grant) ---
 
-    private static void ResolveImpulse(Permanent card, Player owner, IEventBus? eventBus)
+    private static void ResolveImpulse(Player controller, IEventBus? eventBus)
     {
-        var controller = card.Controller ?? owner;
-
         // "Shuffle your library, then exile the top card." CR 701.20a —
         // shuffle FIRST, then read the (newly randomised) top card.
         LibraryShuffle.ShuffleLibrary(controller, "urza-impulse");

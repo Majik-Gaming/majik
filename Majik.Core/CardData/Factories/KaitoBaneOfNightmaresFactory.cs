@@ -205,7 +205,7 @@ public static class KaitoBaneOfNightmaresFactory
         kaito.AddAbility(new LoyaltyAbility(kaito, Plus1Loyalty, ctx =>
         {
             var effectsInPlay = ResolvingGame.Effects(ctx, effects);
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
             var emblem = new Emblem(
                 controller: controller,
                 sourceName: $"{CardName} — \"Ninjas you control get +1/+1\" emblem",
@@ -304,7 +304,7 @@ public static class KaitoBaneOfNightmaresFactory
                     if (!target.HasType(CardType.Creature)) return default;
 
                     // CR 701.20a (tap) + CR 122.1c (stun counters).
-                    Fx.Tap(target, source.Controller ?? owner);
+                    Fx.Tap(target, rc.You(source));
                     CountersService.Add(target, CounterType.Stun, StunCountersPlaced);
                     return default;
                 }),

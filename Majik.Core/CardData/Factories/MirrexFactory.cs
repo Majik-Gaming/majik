@@ -166,7 +166,7 @@ public static class MirrexFactory
         // ----------------------------------------------------------------
         var makeMite = Effect.WithContext(
             $"{CardName}: create a 1/1 colorless Phyrexian Mite artifact creature token (toxic 1, can't block)",
-            rc => CreateMiteToken(abilitySource, owner, ResolvingGame.Zones(rc, zones)));
+            rc => CreateMiteToken(abilitySource, rc.You(abilitySource), ResolvingGame.Zones(rc, zones)));
 
         var tokenAbility = new ActivatedAbility(
             source: land,
@@ -185,18 +185,16 @@ public static class MirrexFactory
 
     /// <summary>
     /// CR 111.1 / CR 111.4 — create one 1/1 colourless Phyrexian Mite artifact
-    /// creature token under the source land's live controller. The token is a
+    /// creature token under <paramref name="controller"/>, who activated the ability. The token is a
     /// Phyrexian Mite creature with an explicit colourless colour set, stamped
     /// Artifact additively (multi-type artifact creature), and carries the
     /// <c>toxic</c> 1 + "can't block" markers (see factory Notes for the
     /// can't-block deferral).
     /// </summary>
-    public static Creature CreateMiteToken(Permanent source, Player owner, ZoneService? zones)
+    public static Creature CreateMiteToken(Permanent source, Player controller, ZoneService? zones)
     {
         ArgumentNullException.ThrowIfNull(source);
-        ArgumentNullException.ThrowIfNull(owner);
-
-        var controller = source.Controller ?? owner;
+        ArgumentNullException.ThrowIfNull(controller);
 
         var spec = new TokenFactory.TokenSpec(
             Name: TokenName,

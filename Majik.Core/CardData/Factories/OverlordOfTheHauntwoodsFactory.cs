@@ -131,7 +131,7 @@ public static class OverlordOfTheHauntwoodsFactory
         // card and read card.Controller inside the effect.
         // ----------------------------------------------------------------
         IEffect BuildTriggerEffect(string label) =>
-            new Effect(label, _ => CreateEverywhereTokenAsync(abilitySource));
+            new Effect(label, rc => CreateEverywhereTokenAsync(abilitySource, rc));
 
         // ETB trigger — CR 603.1.
         var etbTrigger = new TriggeredAbility(
@@ -162,12 +162,10 @@ public static class OverlordOfTheHauntwoodsFactory
     /// (CR 111 / CR 305.6). The token enters tapped (CR 110.6b — it's
     /// created already tapped, not via an enters-tapped replacement).
     /// </summary>
-    public static ValueTask CreateEverywhereTokenAsync(Permanent overlord)
+    public static ValueTask CreateEverywhereTokenAsync(Permanent overlord, ResolutionContext rc)
     {
         ArgumentNullException.ThrowIfNull(overlord);
-        var controller = overlord.Controller
-            ?? throw new InvalidOperationException("Overlord of the Hauntwoods has no controller at resolve time.");
-        CreateEverywhereToken(controller);
+        CreateEverywhereToken(rc.You(overlord));
         return ValueTask.CompletedTask;
     }
 

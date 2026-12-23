@@ -136,10 +136,10 @@ public static class TrespassersCurseFactory
                 // CR 608.2h — the player it enchanted, if it has left since.
                 var enchanted = rc.SourceView(abilitySource).Status.Enchanted as Player;
                 if (enchanted == null) return;
-                if (abilitySource.Controller == null) return;
+                var you = rc.You(abilitySource);
 
                 if (!enchanted.HasLost) Fx.LoseLife(enchanted, LifeSwing);
-                if (!abilitySource.Controller.HasLost) Fx.GainLife(abilitySource.Controller, LifeSwing);
+                if (!you.HasLost) Fx.GainLife(you, LifeSwing);
             });
 
         var condition = Triggers.AfterZoneChange((e, _) =>

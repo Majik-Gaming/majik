@@ -154,7 +154,7 @@ public static class AjaniCallerOfThePrideFactory
         // (CR 608.2). A non-positive life total mints nothing.
         ajani.AddAbility(new LoyaltyAbility(ajani, -8, rc =>
         {
-            var controller = source.Controller ?? owner;
+            var controller = rc.You(source);
             var x = controller.LifeTotal;
             if (x <= 0) return;
 

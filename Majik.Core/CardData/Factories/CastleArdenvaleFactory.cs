@@ -119,11 +119,11 @@ public static class CastleArdenvaleFactory
         // controller tracking via land.Controller picks up control-change
         // effects at resolution time.
         // ----------------------------------------------------------------
-        var createTokenEffect = new Effect(
+        var createTokenEffect = Effect.WithContext(
             $"{CardName}: create a 1/1 white Human creature token",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 // CR 111.4 — a 1/1 white Human creature token. Colour is
                 // stamped explicitly white (tokens have no mana cost to
                 // derive colour from). No ZoneService is wired in the

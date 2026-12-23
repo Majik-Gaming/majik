@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wizard's Lightning	hash	8f51c709926878b9	
+Wizard's Lightning	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Instant
+Wizard's Lightning	1	family:controlled-subtype-presence-reduction(2;Wizard)	This spell costs {2} less to cast if you control a Wizard.
+Wizard's Lightning	2	family:damage-to-any-target(3)	Wizard's Lightning deals 3 damage to any target.

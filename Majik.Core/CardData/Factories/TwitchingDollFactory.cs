@@ -157,7 +157,7 @@ public static class TwitchingDollFactory
             $"{CardName}: create a 2/2 green Spider token with reach for each counter",
             async rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // Snapshot before the sacrifice (CR 121.2).
                 var count = rc.SourceView(abilitySource).Status.Counters.All.Values.Sum();

@@ -149,7 +149,7 @@ public static class GlimmervoidFactory
             controller: owner,
             condition: new EventTriggerCondition<StepStartedEvent>(static (e, _) => e.StepType == StepStateType.End),
             effects: new IEffect[] { sacEffect },
-            interveningIf: () => HasNoArtifacts(abilitySource.Controller ?? abilitySource.Owner!),
+            interveningIfFor: fired => HasNoArtifacts(fired.Controller),
             activeZones: new[] { ZoneType.Battlefield });
 
         card.AddAbility(endStepTrigger);

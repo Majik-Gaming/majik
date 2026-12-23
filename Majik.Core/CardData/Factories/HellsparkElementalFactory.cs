@@ -202,7 +202,7 @@ public static class HellsparkElementalFactory
         Permanent card, Player owner, ZoneService? zoneService, ResolutionContext rc, IEventBus? eventBus = null)
     {
         if (card.Zone != ZoneType.Battlefield) return;
-        var bfPlayer = card.Controller ?? owner;
+        var bfPlayer = rc.You(card);
         if (!bfPlayer.Zones.Battlefield.GetCards().Contains(card)) return;
         var graveyardOwner = card.Owner ?? owner;
 

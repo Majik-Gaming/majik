@@ -77,11 +77,11 @@ public static class TombOfTheSpiritDragonFactory
         // CR 602 — activated ability; costs paid in declaration order.
         // CR 119.3 — life gain (read dynamically at resolution).
         // ----------------------------------------------------------------
-        var gainLifeEffect = new Effect(
+        var gainLifeEffect = Effect.WithContext(
             $"{CardName}: controller gains 1 life for each colorless creature they control",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 var n = CountColorlessCreatures(controller);
                 if (n > 0)
                 {

@@ -154,7 +154,7 @@ public static class KrenkoMobBossFactory
             ctx =>
             {
                 var subject = (ctx.Source as Permanent) ?? abilitySource;
-                var controller = subject.Controller ?? abilitySource.Controller ?? owner;
+                var controller = ctx.You(abilitySource);
 
                 // CR 608.2 — snapshot the count at resolution. Includes the
                 // source (no "other" qualifier on the oracle text).

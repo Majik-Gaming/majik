@@ -169,7 +169,7 @@ public static class PowerConduitFactory
                 if (rawSource is not Permanent source) return;
                 if (rawTarget is not Permanent target) return;
 
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // CR 608.2b — full resolution-time recheck.
                 if (source.Zone != ZoneType.Battlefield) return;

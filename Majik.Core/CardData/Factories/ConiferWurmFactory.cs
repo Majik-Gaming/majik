@@ -111,15 +111,15 @@ public static class ConiferWurmFactory
         // "snow permanents you control", not "other"). The +X/+X is recorded
         // as a PumpUntilEndOfTurnEffect (CR 613.1c Layer 7c, cleanup CR 514.2).
         // ----------------------------------------------------------------
-        var pumpEffect = new Effect(
+        var pumpEffect = Effect.WithContext(
             $"{CardName}: gets +X/+X until end of turn, X = snow permanents you control",
-            () =>
+            rc =>
             {
                 // Shape-only safety — without a live ContinuousEffectsService
                 // the pump silently no-ops rather than NRE'ing.
                 if (abilitySource.ActiveEffects == null) return;
 
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // X = snow permanents the controller controls (includes this
                 // Wurm — CR 205.4d, oracle reads "snow permanents you control",
