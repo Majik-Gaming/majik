@@ -127,7 +127,7 @@ public static class DeflectingPalmFactory
             new Effect(
                 $"{CardName}: prevent the next damage to you from a source of your choice, deal it back to its controller (CR 615, 119).",
                 rc => SpellTemplates.Templates.Bespoke.DeflectingPalmFamilyTemplate.RegisterShieldAsync(
-                    rc, replacements, "bounce", caster, source)),
+                    rc, ResolvingGame.Replacements(rc, replacements), "bounce", caster, source)),
         };
     }
 }

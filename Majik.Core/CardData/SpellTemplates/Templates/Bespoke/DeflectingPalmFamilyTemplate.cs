@@ -117,14 +117,15 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
             TargetRequests: Array.Empty<TargetRequest>(),
             EffectFactory: _ => new IEffect[]
             {
-                new Effect("deflecting-palm-family", rc => RegisterShieldAsync(rc, bus, riderKind, rc.YouOf(caster), ctx.Card)),
+                new Effect("deflecting-palm-family", rc => RegisterShieldAsync(
+                    rc, ResolvingGame.Replacements(rc, bus), riderKind, rc.YouOf(caster), ctx.Card)),
             });
     }
 
     /// <summary>CR 609.7a - "a source of your choice" is chosen as the effect resolves: a permanent, a spell, or
     /// the source of an ability on the stack. With no game (an effect run by hand) the shield takes any source.</summary>
     internal static async ValueTask RegisterShieldAsync(
-        ResolutionContext rc, ReplacementBus bus, string riderKind, Player you, ICard? spellSource)
+        ResolutionContext rc, ReplacementBus live, string riderKind, Player you, ICard? spellSource)
     {
         ICard? chosen = null;
         if (rc.Game is { } game)
@@ -137,7 +138,7 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
                 _ => null,
             }).OfType<ICard>();
             // The likeliest threat first: what an opponent has on the stack, then their creatures.
-            var candidates = onStack.Concat(game.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()))
+            var candidates = onStack.Concat(EveryBattlefield.Permanents(you, chosen: null))
                 .Where(c => !ReferenceEquals(c, spellSource))
                 .Distinct()
                 .OrderBy(c => ReferenceEquals(c.Controller, you) ? 2 : c.Zone == Majik.Core.Zones.ZoneType.Battlefield ? 1 : 0)
@@ -149,8 +150,7 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
                     .ConfigureAwait(false)
                 : candidates[0];
         }
-        // The game this resolves in: a simulated copy of the game registers on its own bus (#5822).
-        ResolvingGame.Replacements(rc, bus).Register(BuildShield(riderKind, you, spellSource, chosen));
+        live.Register(BuildShield(riderKind, you, spellSource, chosen));
     }
 
     // The live shield and the payment preview read the same immediate consequence (CR 615.5).
