@@ -39,11 +39,19 @@ public static class CreatureSacrificeActivationPolicy
 
     /// <summary>The cost of <paramref name="ability"/> that sacrifices permanents <paramref name="self"/>
     /// chooses, or null. (The name is from when only creatures were judged.)</summary>
-    public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self) =>
-        ability.Costs.OfType<ISacrificeChoiceCost>()
+    public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self)
+    {
+        // A loop, not a query: every activation a bot is offered comes through here.
+        foreach (var cost in ability.Costs)
+        {
             // With fewer than the cost asks for, nothing can be given up.
-            .FirstOrDefault(c => c.EligiblePermanents(self) is { Count: > 0 } eligible
-                && eligible.Count >= c.SacrificeCount);
+            if (cost is ISacrificeChoiceCost sacrifice
+                && sacrifice.EligiblePermanents(self) is { Count: > 0 } eligible
+                && eligible.Count >= sacrifice.SacrificeCount)
+                return sacrifice;
+        }
+        return null;
+    }
 
     /// <summary>The permanent the bot would sacrifice first: the one its sacrifice choice puts first.</summary>
     public static Permanent? Fodder(IActivatedAbility ability, Player self) =>
@@ -105,6 +113,11 @@ public static class CreatureSacrificeActivationPolicy
         ArgumentNullException.ThrowIfNull(card);
         ArgumentNullException.ThrowIfNull(ctx);
         var self = ctx.Self;
+        // Every cast a bot is offered comes through here: a card that prints no sacrifice is left before its
+        // definition is looked up.
+        if (alternative is not ISacrificeChoiceCost && offered is not { Count: > 0 }
+            && PrintedOracle(card)?.Contains("acrifice", StringComparison.Ordinal) != true)
+            return null;
         List<Permanent>? given = null;
         var cost = 0;
         void Give(IEnumerable<Permanent> eligible, int count)
@@ -135,6 +148,10 @@ public static class CreatureSacrificeActivationPolicy
         var gain = SacrificeGain.OfSpell(card, self, ctx.AllPlayers, given[0]) ?? UnreadGain;
         return gain == int.MinValue ? gain : gain - cost;
     }
+
+    private static string? PrintedOracle(ICard card) => string.IsNullOrEmpty(card.Name)
+        ? null
+        : CardData.EmbeddedCardRepository.Shared.GetByName(card.Name)?.OracleText;
 
     // (the gain of the sacrifice when the effect cannot be read, the net when it can)
     private static (int Unread, int? Net)? Trade(IActivatedAbility ability, Player self, IReadOnlyList<Player> players)
