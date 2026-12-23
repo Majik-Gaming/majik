@@ -25,6 +25,7 @@ namespace Majik.Core.Api.Tests;
 /// combat and does not come back when it is a creature again; what it was blocking stays
 /// blocked (CR 509.1h).
 /// </summary>
+[WholeCards.OwnCardRows("what happens to an attacker or blocker whose creature type is taken away (CR 506.4), not what the cards print")]
 public sealed class LeavesCombatInAGameTests
 {
     // Heart of Kiran enchanted by Ensoul Artifact attacks uncrewed; Disenchant takes the Aura.
