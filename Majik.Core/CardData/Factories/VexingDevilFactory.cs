@@ -153,8 +153,6 @@ public static class VexingDevilFactory
             $"{CardName}: any opponent may take {EtbDamageAmount} damage; if one does, sacrifice this creature",
             async ctx =>
             {
-                var eventBusInPlay = ResolvingGame.EventBus(ctx, null);
-                var zoneServiceInPlay = ResolvingGame.Zones(ctx, zoneService);
                 // "Each opponent" is read from the LIVE resolution context —
                 // NOT a captured resolver, which was null on the routed prod
                 // build and made the ETB body INERT in real games (resolver-null
@@ -199,19 +197,7 @@ public static class VexingDevilFactory
                     // CR 400.7 — a Devil that has left is not sacrificed, also if it is back.
                     if (!ctx.SourceIsStillThatPermanent(abilitySource)) return;
 
-                    if (eventBusInPlay != null)
-                    {
-                        await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
-                    }
-                    else if (zoneServiceInPlay != null)
-                    {
-                        await zoneServiceInPlay.MoveCardAsync(
-                            abilitySource, ZoneType.Battlefield, ZoneType.Graveyard, ctx, owner).ConfigureAwait(false);
-                    }
-                    else
-                    {
-                        await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
-                    }
+                    await Fx.SacrificeAsync(abilitySource, ctx).ConfigureAwait(false);
                     return;
                 }
             });

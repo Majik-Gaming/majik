@@ -135,7 +135,7 @@ public sealed class CopiedFactoryDepartureTriggersGuardTests(ITestOutputHelper o
         var fired = game.Record<TriggeredAbilityTriggeredEvent>();
         var moved = game.Record<CardMovedEvent>();
         if (sacrifice)
-            await game.Services.Zones.SacrificeAsync(card, ResolutionContext.For(game.Alice, null, game.Context(), chosenTargets: null));
+            await game.Services.Zones.SacrificeAsync([card], ResolutionContext.For(game.Alice, null, game.Context(), chosenTargets: null));
         else game.Leave(card, destination);
         var firings = fired.Where(e => ReferenceEquals(e.Ability.Source, card))
             .Select(e => e.TriggeringEvent is PermanentSacrificedEvent sacrificed ? sacrificed.Move : e.TriggeringEvent)
