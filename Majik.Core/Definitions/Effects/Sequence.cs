@@ -77,8 +77,9 @@ public abstract partial record EffectDef
     }
 
     /// <summary>A line of two or more instructions read one at a time, "you draw two cards and lose 2 life" (CR 608.2c):
-    /// a <see cref="Sequence"/> that also records the printed words between its steps. No game can show those words, so
-    /// they are not fields of the sequence a family's mutation audit changes.</summary>
+    /// a <see cref="Sequence"/> that also records the printed words between its steps. No game can show those words but
+    /// <see cref="StepJoin.Paragraph"/>, after which a subject is named afresh, so they are not fields of the sequence a
+    /// family's mutation audit changes.</summary>
     public sealed record Instructions : Sequence
     {
         public Instructions(Seq<EffectDef> steps)
@@ -86,7 +87,8 @@ public abstract partial record EffectDef
         {
         }
 
-        /// <summary>The printed words between the steps, one fewer than the steps. Printed words only: resolution never reads them.</summary>
+        /// <summary>The printed words between the steps, one fewer than the steps. Resolution reads only whether one
+        /// ends a paragraph.</summary>
         public required Seq<StepJoin> Joins
         {
             get => _joins;

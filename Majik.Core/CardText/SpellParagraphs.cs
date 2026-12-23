@@ -35,7 +35,10 @@ internal static class SpellParagraphs
                 ?? families.FirstOrDefault(f => f.CitationNames.Contains(reading.Family));
             // A sequence inside a sequence would hide its own steps' paragraphs.
             if (family?.TryRender(reading) is not { } words || SpellLineFamily.LeansOnAnother(words)
-                || spell.Effect is EffectDef.Sequence) return null;
+                || spell.Effect is EffectDef.Sequence
+                // "Another target creature" is one no earlier paragraph chose (CR 601.2c), which no target slot says; on a
+                // permanent's ability the same words leave out only its source.
+                || spell.Targets.Any(target => target.Rules.NotItsSource)) return null;
             var step = spell.Targets.Count == 0 ? spell.Effect : (family as ISpellParagraph)?.ReadIn(reading, face, session);
             if (step is null) return null;
             steps.Add(step);

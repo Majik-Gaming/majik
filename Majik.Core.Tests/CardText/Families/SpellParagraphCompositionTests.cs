@@ -58,6 +58,8 @@ public sealed class SpellParagraphCompositionTests
     [Theory]
     [InlineData("Destroy that creature.")]
     [InlineData("Destroy target creature instead.")]
+    [InlineData("Exile another target creature.")]
+    [InlineData("Zz Fixture Spell deals 2 damage to another target creature.")]
     [InlineData("If this spell was kicked, draw a card.")]
     public void AParagraphThatLeansOnAnother_LeavesTheCardRefused(string second) =>
         Refused(Spell($"{Destroy}\n{second}")).Should().NotBeEmpty();
