@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -98,6 +99,20 @@ public sealed class SpellLineFamilyTests
 
         foreach (var family in Families)
             family.Read(card, paragraph).Should().BeNull($"{family.Name} cannot say what \"{paragraph}\" leans on");
+    }
+
+    // Every family is asked for every line of the pool, so a line that is not its kind of paragraph costs it nothing.
+    [Fact]
+    public void ALineOfAnotherKind_IsLeftWithoutAllocating()
+    {
+        var card = Spell(Cycling);
+        var line = PrintedLines.Of(card).Single(l => l.Number == 1);
+
+        foreach (var family in Families)
+            AllocationMeasurement.MinimumBytes(() =>
+            {
+                for (var i = 0; i < 100; i++) family.Read(card, line);
+            }).Should().Be(0, $"{family.Name} read a line it does not take");
     }
 
     [Theory]

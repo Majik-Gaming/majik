@@ -72,11 +72,19 @@ public abstract class SpellLineFamily : WholeLineFamily, IAbilitySourceWriter
         var paragraph = LineText.Bare(printed.Text);
         if (!paragraph.EndsWith('.') || LeansOnAnother(paragraph)) return null;
         var words = Words(paragraph, face);
-        if (ReadSpell(words, face) is not { } spell || Earlier.Any(family => family.Read(card, printed) is not null)) return null;
+        if (ReadSpell(words, face) is not { } spell || IsAnEarlierFamilys(card, printed)) return null;
         var reading = Reading(spell, words, printed.Face);
         if (reading.Self is { } self && (self == OwnName || !SelfReference.IsWholeReference(self, face))) return null;
         return PrintLine(reading) is { } back
             && LineText.Prints(back, printed.Face is null ? paragraph : $"{printed.Face}: {paragraph}", face) ? reading : null;
+    }
+
+    // A loop, not a lambda: a captured line would be allocated for every line of the pool, before Candidate is asked.
+    private bool IsAnEarlierFamilys(CardEntity card, PrintedLine printed)
+    {
+        foreach (var family in Earlier)
+            if (family.Read(card, printed) is not null) return true;
+        return false;
     }
 
     // The face the line is a paragraph of, as a card with that face's characteristics (CR 201.5, 712.8), or null.
