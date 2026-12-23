@@ -14,6 +14,7 @@ namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>Living weapon in a game of each card built from a definition: the Equipment is cast, a Germ is made as it
 /// enters and it is attached to that Germ (CR 702.92a).</summary>
+[Trait("Category", "Guard")]
 [Trait("Category", "DeckCardBehaviour")]
 [PlaysFamily("living-weapon")]
 public sealed class LivingWeaponInAGameTests

@@ -196,7 +196,9 @@ internal sealed class SimpleActivationGame
         _decoy = returned.WithCounter ? TapNouns.Fodder(_game, foe, returned.Noun, 4)
             : returned.Who.Length > 0 ? TapNouns.Fodder(_game, ReferenceEquals(side, _you) ? foe : _you, returned.Noun, 4)
             : returned.Noun == "permanent" ? null
-            : (Permanent)_game.Place(foe, returned.Noun.Contains("land", StringComparison.Ordinal) ? "Ornithopter" : "Island");
+            // A subtype's decoy is a creature without it, so a reading of any creature shows.
+            : returned.Noun is not ("creature" or "artifact" or "enchantment" or "land") ? TapNouns.Fodder(_game, foe, "creature", 4)
+            : (Permanent)_game.Place(foe, returned.Noun == "land" ? "Ornithopter" : "Island");
     }
 
     private void ArrangeGroup(PrintedGroup removal)
@@ -259,6 +261,16 @@ internal sealed class SimpleActivationGame
                 return [_fodder[0]];
             });
         _sourceWasToken = _source.IsToken;
+        if (_printed.OnlyYourTurn)
+        {
+            _game.SetTurn(_game.Players.First(p => !ReferenceEquals(p, _you)));
+            // The target is there to choose, so only the restriction can refuse it.
+            if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
+            (await _game.ActivateAsync(_you, ability)).Should().BeFalse($"{_line}: not on another player's turn (CR 602.5b)");
+            _game.Script(_you).DiscardQueuedAnswers();
+            _game.SetTurn(_you);
+        }
+
         if (_chosen is not null) _game.Script(_you).QueueTargets([_chosen]);
         var tapped = _game.Record<PermanentTappedEvent>();
         _activated = await _game.ActivateAsync(_you, ability);

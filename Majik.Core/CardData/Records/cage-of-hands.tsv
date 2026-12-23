@@ -1,6 +1,0 @@
-card	line	proved by	text
-Cage of Hands	hash	1917e46b3cff82c6	
-Cage of Hands	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment — Aura
-Cage of Hands	1	ReturnSourceInAGameTests.CageOfHands_StopsItsCreature_UntilItReturns	Enchant creature
-Cage of Hands	2	ReturnSourceInAGameTests.CageOfHands_StopsItsCreature_UntilItReturns	Enchanted creature can't attack or block.
-Cage of Hands	3	family:simple-activation(return-self;{1}{W}: Return this Aura to its owner's hand.)	{1}{W}: Return this Aura to its owner's hand.

@@ -1,7 +1,5 @@
 using Majik.Core.CardData;
 using Majik.Core.Cards;
-using Majik.Core.Combat;
-using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Abilities;
 using Majik.Core.Zones;
 using Majik.TestSupport;
@@ -13,47 +11,37 @@ namespace Majik.Core.Api.Tests.Families;
 /// creature (CR 303.4a, 702.5a), the printed change on it alone, and the Aura back in hand with the change gone
 /// (CR 400.3, 611.3a).</summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("the Aura back in hand takes its change off the creature it left")]
 public sealed class ReturnSourceInAGameTests
 {
-    [Theory]
-    [InlineData(2)]
-    [InlineData(4)]
-    [Validates("Cage of Hands", 1)]
-    [Validates("Cage of Hands", 2)]
-    public async Task CageOfHands_StopsItsCreature_UntilItReturns(int seats)
-    {
-        using var game = NewGame("Cage of Hands", seats);
-        var (aura, bearer, other) = await Enchant(game, "2W");
-        var challenger = Creature(game, game.Alice);
-        Assert.False(BlockLegality.CanAttack(bearer, out _));
-        Assert.False(BlockLegality.CanBlock(bearer, challenger, out _));
-        Assert.True(BlockLegality.CanAttack(other, out _));
+    // The Aura's cost, its return cost, and what it makes of a 2/2.
+    private static readonly IReadOnlyDictionary<string, (string Cost, string Return, int Power, int Toughness, string? Keyword)>
+        Auras = new Dictionary<string, (string, string, int, int, string?)>(StringComparer.Ordinal)
+        {
+            ["Conviction"] = ("1W", "W", 3, 5, null),
+            ["Shimmering Wings"] = ("U", "U", 2, 2, "Flying"),
+            ["Viscerid Armor"] = ("1U", "1U", 3, 3, null),
+            ["Whip Silk"] = ("G", "G", 2, 2, "Reach"),
+            ["Wingspan Stride"] = ("U", "2U", 3, 3, "Flying"),
+        };
 
-        await Return(game, aura, "1W");
-
-        Assert.True(BlockLegality.CanAttack(bearer, out _));
-        Assert.True(BlockLegality.CanBlock(bearer, challenger, out _));
-    }
+    /// <summary>The Auras whose enchant line is played here (see AttachedCombatRestrictionInAGameTests).</summary>
+    internal static bool Selects(CardEntity card) => Auras.ContainsKey(card.Name);
 
     [Theory]
-    [InlineData("Conviction", "1W", "W", 3, 5, null, 2)]
-    [InlineData("Conviction", "1W", "W", 3, 5, null, 4)]
-    [InlineData("Shimmering Wings", "U", "U", 2, 2, "Flying", 2)]
-    [InlineData("Shimmering Wings", "U", "U", 2, 2, "Flying", 4)]
-    [InlineData("Viscerid Armor", "1U", "1U", 3, 3, null, 2)]
-    [InlineData("Viscerid Armor", "1U", "1U", 3, 3, null, 4)]
-    [InlineData("Whip Silk", "G", "G", 2, 2, "Reach", 2)]
-    [InlineData("Whip Silk", "G", "G", 2, 2, "Reach", 4)]
-    [InlineData("Wingspan Stride", "U", "2U", 3, 3, "Flying", 2)]
-    [InlineData("Wingspan Stride", "U", "2U", 3, 3, "Flying", 4)]
-    [Validates("Conviction", 1)]
-    [Validates("Shimmering Wings", 1)]
-    [Validates("Viscerid Armor", 1)]
-    [Validates("Whip Silk", 1)]
-    [Validates("Wingspan Stride", 1)]
-    public async Task TheAura_ChangesItsCreature_UntilItReturns(string name, string cost, string returnCost, int power,
-        int toughness, string? keyword, int seats)
+    [InlineData("Conviction", 2)]
+    [InlineData("Conviction", 4)]
+    [InlineData("Shimmering Wings", 2)]
+    [InlineData("Shimmering Wings", 4)]
+    [InlineData("Viscerid Armor", 2)]
+    [InlineData("Viscerid Armor", 4)]
+    [InlineData("Whip Silk", 2)]
+    [InlineData("Whip Silk", 4)]
+    [InlineData("Wingspan Stride", 2)]
+    [InlineData("Wingspan Stride", 4)]
+    public async Task TheAura_ChangesItsCreature_UntilItReturns(string name, int seats)
     {
+        var (cost, returnCost, power, toughness, keyword) = Auras[name];
         using var game = NewGame(name, seats);
         var (aura, bearer, other) = await Enchant(game, cost);
         Assert.Equal((power, toughness), (bearer.GetEffectivePower(), bearer.GetEffectiveToughness()));

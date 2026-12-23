@@ -1,6 +1,6 @@
 card	line	proved by	text
 Shimmering Wings	hash	99543ff6791a0349	
 Shimmering Wings	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Enchantment — Aura
-Shimmering Wings	1	ReturnSourceInAGameTests.TheAura_ChangesItsCreature_UntilItReturns	Enchant creature
+Shimmering Wings	1	family:enchant-creature(creature)	Enchant creature
 Shimmering Wings	2	family:static-bonus(enchanted flying)	Enchanted creature has flying.
 Shimmering Wings	3	family:simple-activation(return-self;{U}: Return this Aura to its owner's hand.)	{U}: Return this Aura to its owner's hand.
