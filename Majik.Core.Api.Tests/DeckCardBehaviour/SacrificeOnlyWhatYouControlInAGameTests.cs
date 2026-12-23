@@ -187,4 +187,21 @@ public sealed class SacrificeOnlyWhatYouControlInAGameTests
         else token.Controller.Should().BeSameAs(t.Bob);
         t.Bob.Zones.Battlefield.GetCards().Contains(token).Should().Be(!takenBack);
     }
+
+    /// <summary>"When Kroxa enters, sacrifice it unless it escaped": taken once both entry triggers wait.</summary>
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task Kroxa_NotEscaped_StaysWithItsTaker(int seats)
+    {
+        using var t = Seats(seats);
+        var kroxa = (Card)t.Game.CreateCard(t.Alice, "Kroxa, Titan of Death's Hunger");
+        var fired = 0;
+        t.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (ReferenceEquals(e.Ability.Source, kroxa) && ++fired == 2) kroxa.ChangeController(t.Bob);
+        });
+        t.Enter(t.Alice, kroxa);
+        await t.ResolveAsync();
+        fired.Should().Be(2);
+        Stayed(t, kroxa, takenBack: false);
+    }
 }
