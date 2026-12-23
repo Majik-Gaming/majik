@@ -73,8 +73,6 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         ["Boseiju, Who Endures: controls"] = "as above",
         ["Lavaclaw Reaches: with"] = "joins the animation to its quoted ability, which is read",
         ["Lavaclaw Reaches: It's"] = "\"It's still a land\": the animation keeps the land type (CR 613.1d)",
-        ["Black Dragon: Breath"] = "a flavor word (CR 207.2d)",
-        ["Owlbear: Senses"] = "a flavor word (CR 207.2d)",
     };
 
     // "Name: line 2: word" is of "Name: line 2".
@@ -117,6 +115,9 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
 
     [GeneratedRegex(@"^[A-Z][\w' ]+ — ")]
     private static partial Regex AbilityWord();
+
+    [GeneratedRegex(@"^([A-Z][\w' ]+) — ", RegexOptions.Multiline)]
+    private static partial Regex FlavorWord();
 
     [GeneratedRegex(@"^(?:When|Whenever|At)\b")]
     private static partial Regex Triggered();
@@ -233,6 +234,8 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         var oracle = row.OracleText ?? "";
         // Reminder text has no rules meaning (CR 207.2): blanked, so a word keeps its place in the text.
         var rules = Reminder().Replace(oracle, m => new string(' ', m.Length));
+        // Nor has a flavor word (CR 207.2d): what stands before the dash and is no keyword and no ability word.
+        rules = FlavorWord().Replace(rules, m => ActivatedFrameFamily.IsRulesWord(m.Groups[1].Value) ? m.Value : new string(' ', m.Length));
         if (rules.Trim().Length == 0) return unread;
         var whole = BuiltFingerprint.Of(row, types);
         bool Unmoved(string text) => BuiltFingerprint.Same(whole, BuiltFingerprint.Of(BuiltFingerprint.Printing(row, text), types));
@@ -565,6 +568,7 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
     [InlineData("Trample (This creature can deal excess combat damage to the player it's attacking.)")]
     [InlineData("{T}: Add {G}.")]
     [InlineData("When this creature enters, you gain 3 life.")]
+    [InlineData("Leap of Faith — When this creature enters, you gain 3 life.")]
     public void TheGuard_PassesALineThatIsBuilt(string line) => ProblemsOfText(Wurm, line).Should().BeEmpty();
 
     /// <summary>"Exile seven other cards from your graveyard": Bone Dragon is not one of the seven, so six others cannot
