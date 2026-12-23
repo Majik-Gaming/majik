@@ -1,4 +1,4 @@
-using Majik.Core.Cards;
+﻿using Majik.Core.Cards;
 using Majik.Core.Effects;
 using Majik.Core.Mana;
 using Majik.Core.Payments;
@@ -85,7 +85,7 @@ public sealed class AttackRequest
     {
         ArgumentNullException.ThrowIfNull(plan);
         if (_costs is null) return null;
-        var generic = plan.Attackers.Sum(d => _costs.CostToAttack(d.Attacker, d.DefendingPlayerOrPlaneswalker));
+        var generic = _costs.CostToAttack(plan.Attackers);
         return generic > 0 ? ManaCost.Zero.AddGenericCost(generic) : null;
     }
 

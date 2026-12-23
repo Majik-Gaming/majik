@@ -1,4 +1,4 @@
 card	line	proved by	text
 Sphere of Safety	hash	7443757ab4192b13	
-Sphere of Safety	0	-	{4}{W} Enchantment
-Sphere of Safety	1	-	Creatures can't attack you or planeswalkers you control unless their controller pays {X} for each of those creatures, where X is the number of enchantments you control.
+Sphere of Safety	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Enchantment
+Sphere of Safety	1	family:attack-tax(Creatures;planeswalkers;enchantments you control)	Creatures can't attack you or planeswalkers you control unless their controller pays {X} for each of those creatures, where X is the number of enchantments you control.

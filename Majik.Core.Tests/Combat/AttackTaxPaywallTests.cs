@@ -1,4 +1,4 @@
-using System.Linq;
+﻿using System.Linq;
 using FluentAssertions;
 using Majik.Core.Cards;
 using Majik.Core.Combat;
@@ -157,45 +157,6 @@ public class AttackTaxPaywallTests
 
         _bob.LifeTotal.Should().Be(20, "declining the tax reverses the declaration (CR 508.1j, 732.1)");
         _alice.ManaPool.Total.Should().Be(2, "declined tax leaves the mana unspent");
-    }
-
-    [Fact]
-    public async Task SphereOfSafety_DynamicCost_ScalesWithEnchantments()
-    {
-        // Sphere of Safety: pay {X} per attacker where X = enchantments Bob
-        // controls. Bob controls 3 enchantments → {3} per attacker.
-        var bear = MakeBear(_alice);
-        _alice.AddManaToPool(Generic(3));
-
-        for (var i = 0; i < 3; i++)
-        {
-            var ench = new Enchantment($"Aura{i}", "W")
-            { Owner = _bob, Controller = _bob };
-            _game.Place(_bob, ench);
-        }
-
-        var registry = _game.Services.AttackRestrictions;
-        registry.Register(PayPerAttackerRestriction.Dynamic(
-            _bob,
-            costPerAttacker: () => Generic(
-                _bob.Zones.Battlefield.GetCards().OfType<Enchantment>().Count()),
-            protectsPlaneswalkers: true));
-
-        var flow = _game.Services.Combat;
-        var aliceAgent = new ScriptedAgent();
-        aliceAgent.QueueAttackers(new CombatPlan(new[] { new AttackerDeclaration(bear, _bob) }));
-        aliceAgent.QueueYesNo(true);
-        var bobAgent = new ScriptedAgent();
-        bobAgent.QueueBlockers(BlockPlan.None);
-
-        await flow.RunCombatAsync(
-            attacker: _alice, defender: _bob,
-            attackerAgent: aliceAgent, defenderAgent: bobAgent,
-            attackers: new[] { bear },
-            ctx: NewContext());
-
-        _bob.LifeTotal.Should().Be(18, "the {3} tax was paid so the attacker connected");
-        _alice.ManaPool.Total.Should().Be(0, "{3} = 3 enchantments was deducted");
     }
 
     [Fact]

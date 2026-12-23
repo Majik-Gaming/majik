@@ -1,0 +1,4 @@
+card	line	proved by	text
+Collective Restraint	hash	306a3580c160778a	
+Collective Restraint	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Collective Restraint	1	family:attack-tax(Creatures;you;Domain basic land types among lands you control)	Domain — Creatures can't attack you unless their controller pays {X} for each creature they control that's attacking you, where X is the number of basic land types among lands you control.
