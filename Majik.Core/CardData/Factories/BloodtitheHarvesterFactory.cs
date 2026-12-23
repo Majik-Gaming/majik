@@ -152,7 +152,7 @@ public static class BloodtitheHarvesterFactory
 
                 if (blood != null)
                 {
-                    await Fx.SacrificeAsync(blood, resolving).ConfigureAwait(false);
+                    await Fx.SacrificeIfYouControlAsync(blood, resolving.You(abilitySource), resolving).ConfigureAwait(false);
                 }
 
                 if (damageAbility != null

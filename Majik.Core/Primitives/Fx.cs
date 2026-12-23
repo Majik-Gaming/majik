@@ -725,13 +725,21 @@ public static class Fx
     /// <summary>CR 701.21a - "sacrifice [it]": the resolving ability's controller sacrifices
     /// <paramref name="permanent"/> if it is on the battlefield under their control and, being the
     /// ability's own source, still that object (CR 400.7). Returns whether it was sacrificed, for
-    /// "if you do". Where the text names another player, say who:
-    /// <see cref="SacrificeIfYouControlAsync(ICard, Player, ResolutionContext)"/>, or
-    /// <see cref="EachPlayer"/> for several players.</summary>
-    public static ValueTask<bool> SacrificeAsync(ICard permanent, ResolutionContext ctx) =>
-        SacrificeAsync([permanent], ctx);
+    /// "if you do". Where a player chose the permanent ("sacrifice a creature") it may be the source as a
+    /// new object: use <see cref="SacrificeIfYouControlAsync(ICard, Player, ResolutionContext)"/>, also
+    /// where the text names another player, or <see cref="EachPlayer"/> for several players.</summary>
+    public static ValueTask<bool> SacrificeAsync(ICard permanent, ResolutionContext ctx)
+    {
+        ArgumentNullException.ThrowIfNull(permanent);
+        ArgumentNullException.ThrowIfNull(ctx);
+        return permanent is Card card && ctx.SourceHasLeft(card)
+            ? ValueTask.FromResult(false)
+            : SacrificeAsync([permanent], ctx);
+    }
 
-    /// <summary>The same for several permanents, which are sacrificed as one event.</summary>
+    /// <summary>CR 701.21a - "sacrifice them", "sacrifice all creatures you control": the resolving ability's
+    /// controller sacrifices those of <paramref name="permanents"/> they control, as one event. Which objects
+    /// "them" are is the caller's to say (<see cref="About"/>).</summary>
     public static ValueTask<bool> SacrificeAsync(IReadOnlyList<ICard> permanents, ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(permanents);
@@ -742,8 +750,8 @@ public static class Fx
     }
 
     /// <summary>CR 701.21a - <paramref name="you"/> (the player the text names) sacrifices
-    /// <paramref name="permanent"/> if it is still on the battlefield under their control. Returns
-    /// whether it was sacrificed.</summary>
+    /// <paramref name="permanent"/>, which they chose or which the text names for them, if it is on the
+    /// battlefield under their control. Returns whether it was sacrificed.</summary>
     public static ValueTask<bool> SacrificeIfYouControlAsync(ICard permanent, Player you, ResolutionContext ctx)
     {
         ArgumentNullException.ThrowIfNull(permanent);

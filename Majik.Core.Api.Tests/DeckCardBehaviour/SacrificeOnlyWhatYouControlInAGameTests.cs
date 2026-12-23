@@ -5,6 +5,7 @@ using Majik.Core.Costs;
 using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Counters;
 using Majik.Core.Events;
+using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
@@ -203,5 +204,198 @@ public sealed class SacrificeOnlyWhatYouControlInAGameTests
         await t.ResolveAsync();
         fired.Should().Be(2);
         Stayed(t, kroxa, takenBack: false);
+    }
+
+    // ── A new object may be chosen (CR 400.7) ──────────────────────────
+
+    /// <summary>"Each player sacrifices a creature or planeswalker": the ability names no object. A Plaguecrafter that
+    /// left and came back is a new object. Its own ability takes each player's first creature; then the first
+    /// ability has Alice sacrifice the only one she has left, that new Plaguecrafter.</summary>
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task APlayerMayChooseTheAbilitysSource_ThoughItIsANewObject(int seats)
+    {
+        using var t = Seats(seats);
+        var crafter = t.Enter(t.Alice, "Plaguecrafter");
+        var bears = t.Place(t.Alice, "Grizzly Bears");
+        t.Script(t.Alice).QueueFromBattlefield(bears);
+        var theirs = t.Players.Where(p => p != t.Alice)
+            .SelectMany(p => new[] { t.Place(p, "Grizzly Bears"), t.Place(p, "Hill Giant") }).ToList();
+        BlinkInResponse(t, crafter);
+        var sacrificed = t.Record<PermanentSacrificedEvent>();
+        var hands = t.Players.Sum(p => p.Zones.Hand.GetCards().Count());
+
+        await t.ResolveAsync();
+
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+        crafter.Zone.Should().Be(ZoneType.Graveyard, "Alice had nothing else to sacrifice");
+        theirs.Should().OnlyContain(creature => creature.Zone == ZoneType.Graveyard);
+        sacrificed.Should().HaveCount(2 * seats);
+        t.Players.Sum(p => p.Zones.Hand.GetCards().Count()).Should().Be(hands);
+    }
+
+    /// <summary>"You may sacrifice a nonland permanent. When you do, …": the returned Felothar may be it.</summary>
+    [Fact]
+    public async Task YouMaySacrificeAPermanent_MayBeTheReturnedSource()
+    {
+        using var t = Seats(2);
+        var felothar = t.Enter(t.Alice, "Felothar, Dawn of the Abzan");
+        BlinkInResponse(t, felothar);
+        t.Script(t.Alice).QueueYesNo(false); // the new object's own ability resolves first
+        t.Script(t.Alice).QueueYesNo(true);
+        t.Script(t.Alice).QueueYesNo(true); // asked again as it is carried out
+        await t.ResolveAsync();
+        felothar.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    /// <summary>"When Emrakul leaves the battlefield, sacrifice all creatures you control": all of them, the new
+    /// object that card has become included.</summary>
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task AllCreaturesYouControl_IncludesTheAbilitysReturnedSource(int seats)
+    {
+        using var t = Seats(seats);
+        var emrakul = t.Place(t.Alice, "Emrakul, the World Anew");
+        var bears = t.Place(t.Alice, "Grizzly Bears");
+        BlinkInResponse(t, emrakul);
+        await t.ResolveAsync();
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+        emrakul.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    /// <summary>"Sacrifice it" is that object: one that left and came back stays.</summary>
+    [Theory, InlineData("Ball Lightning"), InlineData("Spark Elemental")]
+    public async Task SacrificeIt_IsNotTheNewObject(string name)
+    {
+        using var t = Seats(2);
+        t.SetTurn(t.Alice);
+        var creature = t.Place(t.Alice, name);
+        var blinked = false;
+        t.Services.EventBus.Subscribe<TriggeredAbilityTriggeredEvent>(e =>
+        {
+            if (blinked || !ReferenceEquals(e.Ability.Source, creature)) return;
+            blinked = true;
+            BlinkInResponse(t, creature);
+        });
+        await t.BeginStepAsync(StepStateType.End);
+        blinked.Should().BeTrue();
+        creature.Zone.Should().Be(ZoneType.Battlefield);
+    }
+
+    private static void BlinkInResponse(TestGame t, Card card)
+    {
+        t.Leave(card, ZoneType.Exile);
+        t.Services.Zones.MoveCard(card, ZoneType.Exile, ZoneType.Battlefield, t.Alice);
+    }
+
+    // ── Cards whose delayed or targeted "sacrifice it" is their own code ───
+
+    private static async Task TakenBeforeTheEndStep(TestGame t, Card card, bool takenBack)
+    {
+        card.Zone.Should().Be(ZoneType.Battlefield);
+        card.Controller.Should().BeSameAs(t.Alice);
+        card.ChangeController(t.Bob);
+        if (takenBack) card.ChangeController(t.Alice);
+        var sacrificed = t.Record<PermanentSacrificedEvent>();
+        await t.BeginStepAsync(StepStateType.End);
+        sacrificed.Count(e => ReferenceEquals(e.SacrificedCard, card)).Should().Be(takenBack ? 1 : 0);
+        if (!takenBack) Stayed(t, card, takenBack);
+        else card.Zone.Should().NotBe(ZoneType.Battlefield);
+    }
+
+    [Theory, InlineData(2, false), InlineData(4, true)]
+    public async Task PhantasmalImage_BecomesATarget(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        // A 0/0 lives with either of them.
+        t.Place(t.Alice, "Anthem of Champions");
+        t.Place(t.Bob, "Anthem of Champions");
+        var image = t.Place(t.Alice, "Phantasmal Image");
+        TakeInResponse(t, () => image, () => image, takenBack);
+        var growth = t.Place(t.Alice, "Giant Growth", ZoneType.Hand);
+        t.AddMana(t.Alice, "G");
+        (await t.CastAsync(t.Alice, growth, image)).Should().BeTrue();
+        await t.ResolveAsync();
+        Stayed(t, image, takenBack);
+    }
+
+    [Theory, InlineData(2, false), InlineData(4, true)]
+    public async Task EmperorOfBones_SacrificesWhatItReturned(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        var emperor = t.Place(t.Alice, "Emperor of Bones");
+        var giant = t.Place(t.Bob, "Hill Giant", ZoneType.Graveyard);
+        t.Script(t.Alice).QueueTargets([giant]);
+        await t.BeginStepAsync(StepStateType.BeginningOfCombat);
+        giant.Zone.Should().Be(ZoneType.Exile);
+        t.AddMana(t.Alice, "1B");
+        (await t.ActivateAsync(t.Alice, emperor.Abilities.OfType<IActivatedAbility>().First())).Should().BeTrue();
+        await t.ResolveAsync();
+        await TakenBeforeTheEndStep(t, giant, takenBack);
+        if (takenBack) giant.Zone.Should().Be(ZoneType.Exile, "a finality counter exiles it instead (CR 122.1h)");
+    }
+
+    [Theory, InlineData(2, false), InlineData(4, true)]
+    public async Task FootstepsOfTheGoryo_SacrificesWhatItReturned(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        var giant = t.Place(t.Alice, "Hill Giant", ZoneType.Graveyard);
+        var footsteps = t.Place(t.Alice, "Footsteps of the Goryo", ZoneType.Hand);
+        t.AddMana(t.Alice, "2B");
+        (await t.CastAsync(t.Alice, footsteps, giant)).Should().BeTrue();
+        await t.ResolveAsync();
+        await TakenBeforeTheEndStep(t, giant, takenBack);
+    }
+
+    /// <summary>Of three tokens Bob took one: the other two are sacrificed, as one event.</summary>
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task ForceOfRage_SacrificesTheTokensStillControlled(int seats)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        var force = t.Place(t.Alice, "Force of Rage", ZoneType.Hand);
+        t.AddMana(t.Alice, "1RR");
+        (await t.CastAsync(t.Alice, force)).Should().BeTrue();
+        await t.ResolveAsync();
+        var tokens = t.Alice.Zones.Battlefield.GetCards().OfType<Card>().ToList();
+        tokens.Should().HaveCount(3);
+        tokens[1].ChangeController(t.Bob);
+        var sacrificed = t.Record<PermanentSacrificedEvent>();
+        await t.BeginStepAsync(StepStateType.End);
+        sacrificed.Select(e => e.SacrificedCard).Should().BeEquivalentTo([tokens[0], tokens[2]]);
+        t.Alice.Zones.Battlefield.GetCards().Should().BeEmpty();
+        Stayed(t, tokens[1], takenBack: false);
+    }
+
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task Pull_SacrificesTheCreaturesStillControlled(int seats)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        var giant = t.Place(t.Bob, "Hill Giant", ZoneType.Graveyard);
+        var bears = t.Place(t.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        var split = t.Place(t.Alice, "Push // Pull", ZoneType.Hand);
+        t.AddMana(t.Alice, "4BR");
+        t.Script(t.Alice).QueueTargets([giant, bears]);
+        (await t.ActAsync(t.Alice, new PriorityAction.CastSpell(split, [],
+            AlternativeCost: new SplitCardCastCost(SplitCards.For(split)!, fused: false)))).Should().BeTrue();
+        await t.ResolveAsync();
+        bears.Controller.Should().BeSameAs(t.Alice);
+        await TakenBeforeTheEndStep(t, giant, takenBack: false);
+        bears.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory, InlineData(2, false), InlineData(4, true)]
+    public async Task Blitz_SacrificesItAtTheEndStep(int seats, bool takenBack)
+    {
+        using var t = Seats(seats);
+        t.SetTurn(t.Alice);
+        var underdog = (Permanent)t.Game.CreateCard(t.Alice, "Tenacious Underdog");
+        underdog.BlitzWasPaid = true; // no blitz cost is offered yet (#4859)
+        t.Enter(t.Alice, (Card)underdog);
+        underdog.BlitzWasPaid = true;
+        await t.ResolveAsync();
+        await TakenBeforeTheEndStep(t, underdog, takenBack);
     }
 }

@@ -92,14 +92,14 @@ public partial class ZoneService
 
     /// <summary>CR 701.21a, 610.3 - each card is sacrificed by the player named with it ("you", "that
     /// player", "its controller", "each player"), as one event, and the returns it causes are made. A card
-    /// that player does not control, one not on the battlefield, and the ability's own source once it is a
-    /// new object (CR 400.7) are not sacrificed. Returns whether anything was.</summary>
+    /// that player does not control and one not on the battlefield are not sacrificed. Which object "it" is
+    /// (CR 400.7) is the caller's to say: a card that came back is a new object, and one a player may still
+    /// choose for "sacrifice a creature". Returns whether anything was.</summary>
     internal async ValueTask<bool> SacrificeAsync(IEnumerable<(Player? By, ICard Card)> named, ResolutionContext ctx)
     {
         var cause = new SacrificeCause(ctx.SourceCard ?? ctx.Source, IsCost: false);
         var moves = named
-            .Where(n => !(n.Card is Card card && ctx.SourceHasLeft(card))
-                && SacrificeChoice.CanSacrifice(n.By, n.Card, cause))
+            .Where(n => SacrificeChoice.CanSacrifice(n.By, n.Card, cause))
             .Select(n => new ZoneMove(n.Card, ZoneType.Graveyard) { Sacrificed = true, SacrificeCause = cause })
             .ToArray();
         if (moves.Length == 0) return false;
