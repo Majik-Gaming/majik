@@ -90,7 +90,7 @@ public sealed class ResumedStepTests
             foreach (var step in new[]
             {
                 StepStateType.Upkeep, StepStateType.Draw, StepStateType.PreCombatMain, StepStateType.BeginningOfCombat,
-                StepStateType.PostCombatMain, StepStateType.End,
+                StepStateType.EndOfCombat, StepStateType.PostCombatMain, StepStateType.End,
             })
             {
                 data.Add(seats, step, true);
@@ -184,8 +184,8 @@ public sealed class ResumedStepTests
         await game.PlayOnAsync(game.Alice, turn: 2, lastTurn: 2);
 
         copies.Select(c => c.Step).Should().Contain(
-            [StepStateType.PreCombatMain, StepStateType.BeginningOfCombat, StepStateType.PostCombatMain, StepStateType.End,
-             StepStateType.Cleanup]);
+            [StepStateType.PreCombatMain, StepStateType.BeginningOfCombat, StepStateType.EndOfCombat, StepStateType.PostCombatMain,
+             StepStateType.End, StepStateType.Cleanup]);
         foreach (var (step, at, copy, _) in copies)
             copy.Should().Equal(live.Skip(at), "rooted in {0} after {1} steps", step, at);
     }
@@ -197,6 +197,9 @@ public sealed class ResumedStepTests
     [InlineData(2, StepStateType.CombatDamage)]
     [InlineData(4, StepStateType.DeclareAttackers)]
     [InlineData(4, StepStateType.DeclareBlockers)]
+    // CR 511.1 — the end of combat step has priority with nothing on the stack.
+    [InlineData(2, StepStateType.EndOfCombat)]
+    [InlineData(4, StepStateType.EndOfCombat)]
     // CR 510.4 — both damage steps are still to come before the damage, and neither after the last of them.
     [InlineData(2, StepStateType.DeclareAttackers, "Boros Swiftblade")]
     [InlineData(2, StepStateType.DeclareBlockers, "Boros Swiftblade")]
