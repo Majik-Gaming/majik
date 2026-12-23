@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oltec Cloud Guard	hash	b9d0bb68b10888e8	
+Oltec Cloud Guard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Soldier 3/2
+Oltec Cloud Guard	1	family:combat-keyword(flying)	Flying
+Oltec Cloud Guard	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Gnome artifact creature token.)	When this creature enters, create a 1/1 colorless Gnome artifact creature token.

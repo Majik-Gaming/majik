@@ -1,0 +1,5 @@
+card	line	proved by	text
+Gallant Cavalry	hash	8d2f394aab48eb88	
+Gallant Cavalry	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Human Knight 2/2
+Gallant Cavalry	1	family:combat-keyword(vigilance)	Vigilance
+Gallant Cavalry	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 2/2 white Knight creature token with vigilance.)	When this creature enters, create a 2/2 white Knight creature token with vigilance.

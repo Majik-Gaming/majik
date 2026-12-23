@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nimble Thopterist	hash	04dd7fb2a3488aaf	
+Nimble Thopterist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Vedalken Artificer 3/2
+Nimble Thopterist	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.

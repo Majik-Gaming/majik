@@ -46,12 +46,12 @@ public sealed class FixedCreatureTokenSpellWriterTests
     [InlineData("four")]
     public void ASpellCountAddsNoEntryOrDeathTriggerClaim(string count)
     {
-        var text = $"When this creature enters, create {count} 1/1 red Goblin creature tokens.";
+        var text = $"Whenever another creature you control enters, create {count} 1/1 red Goblin creature tokens.";
         var row = new CardEntity { Name = "Fixture", TypeLine = "Creature — Goblin", OracleText = text };
         Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(text, row, out _));
         Assert.Null(new TriggeredLineFamily().Read(row, text));
 
-        var death = text.Replace(" enters", " dies", StringComparison.Ordinal);
+        var death = text.Replace("you control enters", "you control dies", StringComparison.Ordinal);
         row.OracleText = death;
         Assert.Null(Grammar.Engine.ReadAbilitySyntax<TriggeredAbilityDef>(death, row, out _));
         Assert.Null(new TriggeredLineFamily().Read(row, death));

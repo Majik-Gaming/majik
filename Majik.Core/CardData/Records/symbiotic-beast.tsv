@@ -1,0 +1,4 @@
+card	line	proved by	text
+Symbiotic Beast	hash	fb2b8c97c2f7b2df	
+Symbiotic Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Insect Beast 4/4
+Symbiotic Beast	1	family:triggered(self-trigger-creature-token;When ~ dies^ create four 1/1 green Insect creature tokens.)	When this creature dies, create four 1/1 green Insect creature tokens.

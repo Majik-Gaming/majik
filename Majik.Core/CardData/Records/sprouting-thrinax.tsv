@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sprouting Thrinax	hash	65a44f265b58c509	
+Sprouting Thrinax	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B}{R}{G} Creature — Lizard 3/3
+Sprouting Thrinax	1	family:triggered(self-trigger-creature-token;When ~ dies^ create three 1/1 green Saproling creature tokens.)	When this creature dies, create three 1/1 green Saproling creature tokens.

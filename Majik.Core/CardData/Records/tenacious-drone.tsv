@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tenacious Drone	hash	e19c9ad40362c3ef	
+Tenacious Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Borg 2/1
+Tenacious Drone	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 colorless Borg artifact creature token.)	When this creature dies, create a 1/1 colorless Borg artifact creature token.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Armada Wurm	hash	f51cc09e52cdba1a	
+Armada Wurm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G}{W}{W} Creature — Wurm 5/5
+Armada Wurm	1	family:combat-keyword(trample)	Trample
+Armada Wurm	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 5/5 green Wurm creature token with trample.)	When this creature enters, create a 5/5 green Wurm creature token with trample.

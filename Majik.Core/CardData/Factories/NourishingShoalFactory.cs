@@ -53,7 +53,7 @@ namespace Majik.Core.CardData.Factories;
 ///   <see cref="PitchAlternativeCost"/> (Force of Will).
 /// - X + life gain: <see cref="MarchOfWretchedSorrowFactory"/> for the
 ///   <c>HasVariableX = true</c> + <see cref="Fx.GainLife"/> wiring idiom.
-/// - Arcane subtype: <see cref="LavaSpikeFactory"/> (same subtype stamp).
+/// - Arcane subtype: Lava Spike (same subtype stamp).
 /// - CardDef DSL alternative construction via <c>new Instant(...)</c>:
 ///   <see cref="MarchOfWretchedSorrowFactory.Create"/> (the X-cost shape
 ///   doesn't go through CardDefRuntime so the owner/controller are wired

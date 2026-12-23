@@ -77,9 +77,10 @@ public abstract partial record EffectDef
             ? new(who, false, false, (Amount as QuantityDef.Fixed)?.Value)
             : null;
 
+        // CR 120.8: X = 0 deals no damage, whatever the recipient.
         internal override Func<Game.SpellEmptinessProbe, bool>? WouldChangeSpell => Recipient is Affected.Each group
             ? probe => Amount.AboveZero(probe) && (Players != DamagedPlayers.None || group.PicksAny(probe.Caster, probe.X ?? 0))
-            : null;
+            : ReadsAnnouncedX ? Amount.AboveZero : null;
 
         internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
 
