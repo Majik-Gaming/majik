@@ -46,6 +46,8 @@ internal readonly record struct ManaPoolRead(bool ReadsPool, long Constants)
         AbilityDef.Static s => s.Effect.ManaRead,
         Quantity.Sum q => Of(q.A) + Of(q.B),
         Quantity.Negated q => Of(q.A),
+        Quantity.Product q => Of(q.A) + Number(q.Times),
+        Quantity.BasicLandTypesOf q => Of(q.Selector),
         Quantity.CountOf q => Of(q.Selector),
         Quantity.GreatestPowerOf q => Of(q.Selector),
         Quantity.GreatestManaValueOf q => Of(q.Selector),

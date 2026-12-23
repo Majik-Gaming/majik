@@ -1,0 +1,4 @@
+card	line	proved by	text
+Collective Drone	hash	3487fe80e8d1ff9e	
+Collective Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Artifact Creature — Borg */2
+Collective Drone	1	family:counted-size(power the number of artifact creatures you control)	Collective Drone's power is equal to the number of artifact creatures you control.

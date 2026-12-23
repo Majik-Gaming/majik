@@ -562,6 +562,7 @@ internal static class LegacyBoard
             {
                 Quantity.CountOf count => count.Selector,
                 Quantity.CardTypesOf types => types.Selector,
+                Quantity.BasicLandTypesOf types => types.Selector,
                 Quantity.GreatestPowerOf power => power.Selector,
                 _ => null,
             };
@@ -573,6 +574,7 @@ internal static class LegacyBoard
                 Quantities(second);
             }
             if (quantity is Quantity.Negated(var inner)) Quantities(inner);
+            if (quantity is Quantity.Product(var each, _)) Quantities(each);
         }
     }
 
@@ -691,7 +693,7 @@ internal static class LegacyBoard
             // CR 604.3, 613.4a: it defines the numbers in every zone, in layer 7a.
             var formula = defining.SourceIndependentCount is { } count
                 ? new PtFormula(count, count)
-                : new PtFormula(
+                : defining.Formula ?? new PtFormula(
                     defining.Power is { } power ? new LegacyQuantity(power, bearer, layers) : null,
                     defining.Toughness is { } toughness ? new LegacyQuantity(toughness, bearer, layers) : null);
             yield return AbilityInstance.Printed(new AbilityDef.Static(

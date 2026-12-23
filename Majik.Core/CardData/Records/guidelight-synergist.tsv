@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guidelight Synergist	hash	803e3da546aea9bd	
+Guidelight Synergist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact Creature — Robot Artificer 0/4
+Guidelight Synergist	1	family:combat-keyword(flying)	Flying
+Guidelight Synergist	2	family:self-count-bonus(+1/+0 artifact you control)	This creature gets +1/+0 for each artifact you control.

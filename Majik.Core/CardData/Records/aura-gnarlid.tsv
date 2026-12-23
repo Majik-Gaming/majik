@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aura Gnarlid	hash	f90825344f6ad1af	
+Aura Gnarlid	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Beast 2/2
+Aura Gnarlid	1	family:blocking-pair(lower)	Creatures with power less than this creature's power can't block it.
+Aura Gnarlid	2	family:self-count-bonus(+1/+1 Aura on the battlefield)	This creature gets +1/+1 for each Aura on the battlefield.

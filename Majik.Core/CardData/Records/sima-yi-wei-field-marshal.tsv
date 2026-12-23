@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sima Yi, Wei Field Marshal	hash	3331b4598f1d79fb	
+Sima Yi, Wei Field Marshal	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Legendary Creature — Human Soldier */4
+Sima Yi, Wei Field Marshal	1	family:counted-size(power the number of Swamps you control)	Sima Yi's power is equal to the number of Swamps you control.
