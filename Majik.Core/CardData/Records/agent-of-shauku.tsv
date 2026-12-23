@@ -1,0 +1,4 @@
+card	line	proved by	text
+Agent of Shauku	hash	fa08a90b1a6a9dbe	
+Agent of Shauku	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Mercenary 1/1
+Agent of Shauku	1	family:pump-activation(target;{1}{B}%2C Sacrifice a land: Target creature gets +2/+0 until end of turn.)	{1}{B}, Sacrifice a land: Target creature gets +2/+0 until end of turn.

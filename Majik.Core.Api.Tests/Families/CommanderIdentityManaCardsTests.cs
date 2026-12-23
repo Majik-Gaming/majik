@@ -50,8 +50,8 @@ public sealed class CommanderIdentityManaCardsTests
     // The other lines of the cards that print the clause are not proved: they stay refused until their own families.
     [Fact]
     public void TheOtherCardsThatPrintTheClause_StayRefused() =>
-        CardPlayability.RefusedIn(["Hidden Hideout", "Opal Palace"],
-            EmbeddedCardRepository.Shared).Should().HaveCount(2);
+        CardPlayability.RefusedIn(["Opal Palace"],
+            EmbeddedCardRepository.Shared).Should().HaveCount(1);
 
     [Theory]
     [InlineData(false)]

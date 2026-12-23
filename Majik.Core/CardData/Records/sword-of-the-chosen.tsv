@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sword of the Chosen	hash	c7423125b69f2e59	
+Sword of the Chosen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Legendary Artifact
+Sword of the Chosen	1	family:pump-activation(target;{T}: Target legendary creature gets +2/+2 until end of turn.)	{T}: Target legendary creature gets +2/+2 until end of turn.

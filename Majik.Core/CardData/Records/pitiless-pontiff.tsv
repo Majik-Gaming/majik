@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pitiless Pontiff	hash	6ca59bc6fca7920b	
+Pitiless Pontiff	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{B} Creature — Vampire Cleric 2/2
+Pitiless Pontiff	1	family:pump-activation(self;{1}%2C Sacrifice another creature: This creature gains deathtouch and indestructible until end of turn.)	{1}, Sacrifice another creature: This creature gains deathtouch and indestructible until end of turn.

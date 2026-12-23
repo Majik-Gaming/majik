@@ -1,0 +1,4 @@
+card	line	proved by	text
+Anaba Ancestor	hash	3a71f9eb7cbbc556	
+Anaba Ancestor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Minotaur Spirit 1/1
+Anaba Ancestor	1	family:pump-activation(target;{T}: Another target Minotaur creature gets +1/+1 until end of turn.)	{T}: Another target Minotaur creature gets +1/+1 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Viashino Lashclaw	hash	523061970848b129	
+Viashino Lashclaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Lizard Warrior 2/2
+Viashino Lashclaw	1	family:pump-activation(group;{T}%2C Discard a card: Creatures you control gain haste until end of turn.)	{T}, Discard a card: Creatures you control gain haste until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wyluli Wolf	hash	862f10bb4d8cc13e	
+Wyluli Wolf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Wolf 1/1
+Wyluli Wolf	1	family:pump-activation(target;{T}: Target creature gets +1/+1 until end of turn.)	{T}: Target creature gets +1/+1 until end of turn.

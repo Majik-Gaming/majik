@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spirit Weaver	hash	0319e5b50e893f2a	
+Spirit Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Wizard 2/1
+Spirit Weaver	1	family:pump-activation(target;{2}: Target green or blue creature gets +0/+1 until end of turn.)	{2}: Target green or blue creature gets +0/+1 until end of turn.

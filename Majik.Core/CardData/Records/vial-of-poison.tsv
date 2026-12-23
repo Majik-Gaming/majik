@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vial of Poison	hash	56a7b2c6b734053b	
+Vial of Poison	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Vial of Poison	1	family:pump-activation(target;{1}%2C Sacrifice this artifact: Target creature gains deathtouch until end of turn.)	{1}, Sacrifice this artifact: Target creature gains deathtouch until end of turn.

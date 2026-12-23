@@ -1,0 +1,4 @@
+card	line	proved by	text
+Might Weaver	hash	32b3ea75024d3172	
+Might Weaver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Wizard 2/1
+Might Weaver	1	family:pump-activation(target;{2}: Target red or white creature gains trample until end of turn.)	{2}: Target red or white creature gains trample until end of turn.

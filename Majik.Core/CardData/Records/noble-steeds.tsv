@@ -1,0 +1,4 @@
+card	line	proved by	text
+Noble Steeds	hash	8f6a820ad76432da	
+Noble Steeds	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Enchantment
+Noble Steeds	1	family:pump-activation(target;{1}{W}: Target creature gains first strike until end of turn.)	{1}{W}: Target creature gains first strike until end of turn.

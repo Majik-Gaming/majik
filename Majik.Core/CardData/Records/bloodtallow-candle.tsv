@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bloodtallow Candle	hash	9e3c606a661917d6	
+Bloodtallow Candle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
+Bloodtallow Candle	1	family:pump-activation(target;{6}%2C {T}%2C Sacrifice this artifact: Target creature gets -5/-5 until end of turn.)	{6}, {T}, Sacrifice this artifact: Target creature gets -5/-5 until end of turn.

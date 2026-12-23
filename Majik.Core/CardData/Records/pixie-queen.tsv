@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pixie Queen	hash	15f9bea52ce163be	
+Pixie Queen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Faerie 1/1
+Pixie Queen	1	family:combat-keyword(flying)	Flying
+Pixie Queen	2	family:pump-activation(target;{G}{G}{G}%2C {T}: Target creature gains flying until end of turn.)	{G}{G}{G}, {T}: Target creature gains flying until end of turn.

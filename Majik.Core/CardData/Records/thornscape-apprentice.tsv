@@ -1,0 +1,5 @@
+card	line	proved by	text
+Thornscape Apprentice	hash	0a63e57d632097ea	
+Thornscape Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Wizard 1/1
+Thornscape Apprentice	1	family:pump-activation(target;{R}%2C {T}: Target creature gains first strike until end of turn.)	{R}, {T}: Target creature gains first strike until end of turn.
+Thornscape Apprentice	2	family:pay-and-tap-target({W};tap;creature)	{W}, {T}: Tap target creature.
