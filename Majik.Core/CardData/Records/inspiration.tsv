@@ -1,4 +1,4 @@
 card	line	proved by	text
 Inspiration	hash	465856a7a96699b2	
 Inspiration	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
-Inspiration	1	PlayersDrawInAGameTests.Inspiration_ACopyWithANewTargetDrawsForBothTargets, PlayersDrawInAGameTests.Inspiration_ATargetWhoConcedesDrawsNothing, PlayersDrawInAGameTests.Inspiration_TheTargetPlayerDrawsTwo	Target player draws two cards.
+Inspiration	1	PlayersDrawInAGameTests.Inspiration_ACopyWithANewTargetDrawsForBothTargets, PlayersDrawInAGameTests.Inspiration_ATargetWhoConcedesDrawsNothing, PlayersDrawInAGameTests.Inspiration_TheTargetPlayerDrawsTwo, family:spell-instruction(target-draws;target player draws two cards)	Target player draws two cards.

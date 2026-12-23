@@ -1,0 +1,4 @@
+card	line	proved by	text
+Catalog	hash	91a6fe9bb8dd4188	
+Catalog	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Instant
+Catalog	1	family:spell-instruction(draw-discard;draw two cards%2C then discard a card)	Draw two cards, then discard a card.

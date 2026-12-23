@@ -60,6 +60,28 @@ public abstract partial record EffectDef : IDefinitionData
     /// <summary>Describes the effect for bot scoring without adding a field to the rules definition.</summary>
     public virtual RecipientChange? DescribeRecipientChange() => null;
 
+    /// <summary>What has to be so before a spell of this instruction is worth casting.</summary>
+    public enum CastNeed
+    {
+        /// <summary>A permanent of another player to act on, or one of the caster's under threat (CR 608.2b).</summary>
+        OpposingOrThreatened,
+        /// <summary>A permanent of the caster's that something could destroy (CR 701.19a).</summary>
+        ThreatenedOwn,
+        /// <summary>Another player's attack, before its combat damage (CR 510.2, 615.1).</summary>
+        OpposingAttack,
+        /// <summary>Another player's untapped permanent (CR 701.26a).</summary>
+        OpposingUntapped,
+    }
+
+    /// <summary>The need and whom the instruction names, null where it names no one.</summary>
+    public readonly record struct CastMoment(CastNeed Need, Affected? Who);
+
+    /// <summary>When the bot should cast it; null: at any time.</summary>
+    public virtual CastMoment? DescribeCastMoment() => null;
+
+    /// <summary>Whether it draws the X announced for the spell (CR 107.3a), which the library must hold (CR 704.5b).</summary>
+    public virtual bool DrawsAnnouncedX() => false;
+
     /// <summary>This as C#, for a generated definition (#6076); null when it has no spelling there.</summary>
     internal virtual string? SourceIn(DefinitionSourceWriter writer) => null;
 

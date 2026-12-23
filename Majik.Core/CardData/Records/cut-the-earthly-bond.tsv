@@ -1,0 +1,4 @@
+card	line	proved by	text
+Cut the Earthly Bond	hash	c2c2d850f0daea09	
+Cut the Earthly Bond	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant — Arcane
+Cut the Earthly Bond	1	family:spell-instruction(return-to-hand;return target enchanted permanent to its owner's hand)	Return target enchanted permanent to its owner's hand.

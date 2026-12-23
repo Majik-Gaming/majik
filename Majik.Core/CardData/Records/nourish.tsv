@@ -1,0 +1,4 @@
+card	line	proved by	text
+Nourish	hash	1136881d03ea4cb7	
+Nourish	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Instant
+Nourish	1	family:spell-instruction(gain-life;you gain 6 life)	You gain 6 life.

@@ -8,18 +8,25 @@ namespace Majik.Core.Definitions;
 
 public abstract partial record EffectDef
 {
-    /// <summary>Prevents this turn's combat damage from creatures outside a subtype (CR 510.2, 514.2, 615.1).</summary>
-    public sealed record PreventCombatDamageThisTurn(CardSubtype ExceptSubtype) : EffectDef
+    /// <summary>Prevents this turn's combat damage, from every creature or from those outside a subtype
+    /// (CR 510.2, 514.2, 615.1).</summary>
+    public sealed record PreventCombatDamageThisTurn(CardSubtype? ExceptSubtype) : EffectDef
     {
         internal override BotIntent Intent => BotIntent.Protection | BotIntent.CombatTrick;
 
+        // With a subtype excepted it may be cast in the caster's own attack.
+        public override CastMoment? DescribeCastMoment() =>
+            ExceptSubtype is null ? new(CastNeed.OpposingAttack, null) : null;
+
         internal override string SourceIn(DefinitionSourceWriter writer) =>
-            writer.Using("Majik.Core.Cards.Types", $"new EffectDef.PreventCombatDamageThisTurn(CardSubtype.{ExceptSubtype})");
+            ExceptSubtype is { } subtype
+                ? writer.Using("Majik.Core.Cards.Types", $"new EffectDef.PreventCombatDamageThisTurn(CardSubtype.{subtype})")
+                : "new EffectDef.PreventCombatDamageThisTurn(null)";
 
         internal override ValueTask Resolve(EffectContext context)
         {
             var bus = ResolvingGame.Replacements(context.Resolution) ?? context.Controller.Game?.Services.Replacements;
-            bus?.Register(new PreventAllCombatDamageShield(ExceptSubtype));
+            bus?.Register(ExceptSubtype is { } subtype ? new PreventAllCombatDamageShield(subtype) : new PreventAllCombatDamageShield());
             return ValueTask.CompletedTask;
         }
     }

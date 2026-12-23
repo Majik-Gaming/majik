@@ -1,0 +1,4 @@
+card	line	proved by	text
+Drown in Shapelessness	hash	942adcb83a4bb397	
+Drown in Shapelessness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Drown in Shapelessness	1	family:spell-instruction(return-to-hand;return target creature to its owner's hand)	Return target creature to its owner's hand.

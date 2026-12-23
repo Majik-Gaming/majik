@@ -32,5 +32,5 @@ internal abstract class SpellRowGame
     internal abstract IEnumerable<string> OtherWords { get; }
 
     /// <summary>A card of the pool played in the seating a scenario says.</summary>
-    internal abstract Task PlayCard(string name, Variant variant);
+    internal abstract Task PlayCard(string name, Variant variant, int seats = 2);
 }

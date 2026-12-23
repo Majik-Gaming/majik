@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rescue	hash	8db4139c9c62e009	
+Rescue	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Instant
+Rescue	1	family:spell-instruction(return-to-hand;return target permanent you control to its owner's hand)	Return target permanent you control to its owner's hand.

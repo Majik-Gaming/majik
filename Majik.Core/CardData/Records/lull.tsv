@@ -1,0 +1,5 @@
+card	line	proved by	text
+Lull	hash	aa61e6ac9407c143	
+Lull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Lull	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt this turn)	Prevent all combat damage that would be dealt this turn.
+Lull	2	family:cycling({2})	Cycling {2}
