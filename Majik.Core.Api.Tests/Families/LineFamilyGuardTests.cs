@@ -332,7 +332,8 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [Theory]
     [InlineData("Shock", "Shock deals 2 damage to any target.", "2")]
     [InlineData("Lightning Strike", "Lightning Strike deals 3 damage to any target.", "3")]
-    public void TheDamageReader_TakesAWholeLineOfAOneLineSpell(string card, string line, string parameters) =>
+    [InlineData("Fireblast", "Fireblast deals 4 damage to any target.", "4")] // beside its alternative cost
+    public void TheDamageReader_TakesAWholeSpellParagraph(string card, string line, string parameters) =>
         DamageToAnyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().Be(parameters);
 
     [Theory]
@@ -340,7 +341,6 @@ public sealed class LineFamilyGuardTests(ITestOutputHelper output)
     [InlineData("Shock", "Shock deals 2 damage to target creature.")]
     [InlineData("Shock", "Shock deals 2 damage to any target and you gain 2 life.")]
     [InlineData("Shock", "Shock deals X damage to any target.")]
-    [InlineData("Fireblast", "Fireblast deals 4 damage to any target.")]      // a card with a second line
     [InlineData("Grim Lavamancer", "Grim Lavamancer deals 2 damage to any target.")] // not an instant or sorcery
     public void TheDamageReader_LeavesAnythingElse(string card, string line) =>
         DamageToAnyTargetLinesInAGameTests.Family.ParametersOf(PrintedProbe(card, line), line).Should().BeNull();

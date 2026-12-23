@@ -30,7 +30,9 @@ public sealed class PutCountersSpellInAGameTests
     private const string FamilyName = "put-counters-spell";
     private const string Soar = "Whirlwing Stormbrood // Dynamic Soar";
 
-    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal);
+    public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+    };
 
     public static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(FamilyName);
 
@@ -38,7 +40,7 @@ public sealed class PutCountersSpellInAGameTests
 
     [Fact]
     public void TheGamesPlayTheCardsOfTheirFrame() => Family.PlayedCards().Should().BeEquivalentTo(
-        ["Basri's Solidarity", "Battlegrowth", "Gird for Battle", "Inspiring Roar", "Reap What Is Sown",
+        ["Basri's Solidarity", "Battlegrowth", "Common Bond", "Gird for Battle", "Honor", "Inspiring Roar", "Reap What Is Sown",
             "Strength of the Pack", "Titania's Boon", Soar]);
 
     [Theory]
@@ -113,20 +115,22 @@ public sealed class PutCountersSpellInAGameTests
     private const string Mana = "GGGGGGWWWW";
 
     /// <summary>What the card's citation says it puts counters on.</summary>
-    private sealed record Shape(int Count, string Recipient)
+    private sealed record Shape(int Count, string Recipient, int Paragraphs)
     {
         public bool Group => Recipient.StartsWith("each creature", StringComparison.Ordinal);
         public bool YouControl => Recipient.EndsWith("you control", StringComparison.Ordinal);
         public bool UpTo => Recipient.Contains("up to ", StringComparison.Ordinal);
         public int Targets => Group ? 0
             : Recipient.Contains("up to three", StringComparison.Ordinal) ? 3 : UpTo ? 2 : 1;
-        public Permanent[] Chosen(Permanent[] mine) => mine.Take(Targets).ToArray();
+        public Permanent[] Chosen(Permanent[] mine) => mine.Take(Targets * Paragraphs).ToArray();
     }
 
     private static Shape ShapeOf(string name)
     {
-        var line = Family.LinesOf(name).Should().ContainSingle().Subject.Parameters.Split(';');
-        return new(int.Parse(line[0]), line[1]);
+        // A card that prints the paragraph twice chooses a creature for each (CR 601.2c).
+        var lines = Family.LinesOf(name).Select(l => l.Parameters).ToList();
+        var line = lines.Distinct().Should().ContainSingle().Subject.Split(';');
+        return new(int.Parse(line[0]), line[1], lines.Count);
     }
 
     // CR 608.2b: "you control" is checked again as the spell resolves.
@@ -167,7 +171,8 @@ public sealed class PutCountersSpellInAGameTests
         var inset = card.AdventureSpec is null ? null : new AdventureAlternativeCost(card.AdventureSpec);
         return async targets =>
         {
-            if (!shape.Group) game.Script(game.Alice).QueueTargets(targets);
+            if (!shape.Group)
+                foreach (var slot in targets.Chunk(Math.Max(1, shape.Targets))) game.Script(game.Alice).QueueTargets(slot);
             return await game.ActAsync(game.Alice, new PriorityAction.CastSpell(card, [], AlternativeCost: inset));
         };
     }

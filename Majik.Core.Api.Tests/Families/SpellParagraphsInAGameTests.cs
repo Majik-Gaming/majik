@@ -31,6 +31,7 @@ public sealed class SpellParagraphsInAGameTests
     private const string DrawOne = "Draw a card.";
     private const string DrawX = "Draw X cards.";
     private const string Convoke = "Convoke";
+    private const string CounterOnTarget = "Put a +1/+1 counter on target creature.";
     private const string DestroyEnchantments = "Destroy all enchantments.";
     private const string Shakes = "Shake the Foundations deals 1 damage to each creature without flying.";
 
@@ -71,6 +72,7 @@ public sealed class SpellParagraphsInAGameTests
         if (lines is [_, DrawOne]) await ActsThenDraws(name, Game(seats, name), Variant.Plain);
         else if (lines is [DrawX]) await DrawsX(name, seats, convoke: false);
         else if (lines is [Convoke, DrawX]) await DrawsX(name, seats, convoke: true);
+        else if (lines is [CounterOnTarget, CounterOnTarget]) await PutsACounterForEach(name, seats, gone: 0, same: false);
         else throw new InvalidOperationException($"{name} prints lines with no game here: {string.Join(" / ", lines)}");
     }
 
@@ -141,7 +143,7 @@ public sealed class SpellParagraphsInAGameTests
 
         // CR 707.10, 608.2b: the copy keeps the targets and resolves first. With no target both spells act. A permanent it
         // removes is no legal target of the original; a card in the caster's graveyard is none of the copier's.
-        Player[] drew = !copy ? [you] : done.Targets.Count == 0 ? [you, owner] : done.TargetsAreTheCasters ? [owner] : [you];
+        Player[] drew = !copy ? [you] : done.Targets.Count == 0 || done.TargetsStay ? [you, owner] : done.TargetsAreTheCasters ? [owner] : [you];
         done.Check().Should().BeTrue($"{Lines(name)[0].Text} is done");
         done.Finished?.Invoke(drew.Length);
         drawn.Select(d => d.Player).Should().Equal(drew);
@@ -200,7 +202,7 @@ public sealed class SpellParagraphsInAGameTests
 
     private sealed record Arranged(
         List<object> Targets, IReadOnlyList<object>? Offered, Func<bool> Check, Action<int>? Finished = null,
-        bool TargetsAreTheCasters = false);
+        bool TargetsAreTheCasters = false, bool TargetsStay = false);
 
     private static async Task<Arranged> Arrange(TestGame game, CardEntity row, string instruction, Player you)
     {
@@ -225,6 +227,26 @@ public sealed class SpellParagraphsInAGameTests
             });
         }
 
+        if (instruction == CounterOnTarget)
+        {
+            var creatures = game.Players.Select(p => (Permanent)game.Place(p, "Hill Giant")).ToList();
+            foreach (var player in game.Players) game.Place(player, "Mind Stone");
+            return new([creatures[^1]], [.. creatures], () => Counters(creatures[^1]) > 0, spells =>
+                creatures.Select(Counters).Should().Equal(creatures.Select(c => c == creatures[^1] ? spells : 0)), TargetsStay: true);
+        }
+
+        if (new DamageToAnyTargetFamily().Read(row, instruction) is { } damage)
+        {
+            var amount = int.Parse(damage.Parameters, System.Globalization.CultureInfo.InvariantCulture);
+            var walls = game.Players.Select(p => (Permanent)game.Place(p, "Wall of Stone")).ToList();
+            foreach (var player in game.Players) game.Place(player, "Mind Stone");
+            return new([walls[^1]], [.. game.Players, .. walls], () => walls[^1].MarkedDamage > 0, spells =>
+            {
+                walls.Select(w => w.MarkedDamage).Should().Equal(walls.Select(w => w == walls[^1] ? spells * amount : 0));
+                game.Players.Should().OnlyContain(p => p.LifeTotal == 20);
+            }, TargetsStay: true);
+        }
+
         if (new GraveyardReturnSpellFamily().Read(row, instruction) is { } returned)
         {
             GraveyardReturnSpellGame.Stock(game);
@@ -247,6 +269,40 @@ public sealed class SpellParagraphsInAGameTests
         var expected = exiles ? ZoneType.Exile : ZoneType.Graveyard;
         return new([target], [.. permanents], () => ((Card)target).Zone == expected || target.IsToken && target.Zone != ZoneType.Battlefield);
     }
+
+    private static int Counters(Permanent permanent) => permanent.Counters.Count(Majik.Core.Counters.CounterType.PlusOnePlusOne);
+
+    // CR 601.2c, 608.2b: two targeted paragraphs, a creature for each, which may be one creature; one that left is skipped.
+    private static async Task PutsACounterForEach(string name, int seats, int gone, bool same)
+    {
+        using var game = Game(seats, name);
+        var you = game.Alice;
+        var spell = InHand(game, name);
+        var first = (Permanent)game.Place(you, "Grizzly Bears");
+        var second = same ? first : (Permanent)game.Place(game.Players[^1], "Hill Giant");
+        var other = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.AddMana(you, SpellLines.Mana(Row(name).ManaCost));
+
+        (await game.CastAsync(you, spell, first, second)).Should().BeTrue($"{name} is cast");
+        game.Script(you).TargetRequestsSeen.Should().HaveCount(2).And.OnlyContain(r => r.LegalCandidates.Count == (same ? 2 : 3));
+        if ((gone & 1) != 0) game.Leave(first, ZoneType.Hand);
+        if ((gone & 2) != 0) game.Leave(second, ZoneType.Hand);
+        await game.ResolveAsync();
+
+        Counters(first).Should().Be((gone & 1) != 0 ? 0 : same ? 2 : 1);
+        if (!same) Counters(second).Should().Be((gone & 2) != 0 ? 0 : 1);
+        Counters(other).Should().Be(0);
+        spell.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Theory]
+    [InlineData(1, false, 2)]
+    [InlineData(2, false, 4)]
+    [InlineData(3, false, 2)]
+    [InlineData(0, true, 2)]
+    [InlineData(0, true, 4)]
+    public Task CommonBond_GivesACounterForEachTargetThatIsStillLegal(int gone, bool same, int seats) =>
+        PutsACounterForEach("Common Bond", seats, gone, same);
 
     // CR 107.3a, 121.2: the announced X is drawn, one card at a time; CR 702.51a: convoke pays part of the cost.
     private static async Task DrawsX(string name, int seats, bool convoke)
@@ -289,6 +345,10 @@ public sealed class SpellParagraphsInAGameTests
     [InlineData("Slay", 2)]
     [InlineData("Recover", 4)]
     [InlineData("Smash", 2)]
+    [InlineData("Honor", 4)]
+    [InlineData("Zap", 2)]
+    [InlineData("Ember Shot", 4)]
+    [InlineData("Playful Shove", 2)]
     public async Task AnIllegalOnlyTarget_DrawsNothing(string name, int seats)
     {
         var row = Row(name);

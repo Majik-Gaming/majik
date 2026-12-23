@@ -9,6 +9,7 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Combat;
 using Majik.Core.Costs;
 using Majik.Core.Counters;
+using Majik.Core.Definitions;
 using Majik.Core.Game;
 using Majik.Core.Game.Offering;
 using Majik.Core.Players.Agents;
@@ -20,15 +21,15 @@ using Xunit;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>A spell paragraph read beside the card's other lines (<see cref="SpellLineFamily"/>): every printed line of each
-/// such card has its effect in a player's game, one that refuses unproved cards. The cards are the ones the removal and
-/// graveyard families read that print more than that line and that a player can play, so a new one is played without a new
+/// such card has its effect in a player's game, one that refuses unproved cards. The cards are the ones the removal,
+/// graveyard, token, counter and any-target damage families read that print more than that line and that a player can play, so a new one is played without a new
 /// test. A line this class does not know how to play fails, so a card with more text cannot pass unnoticed. A card whose
 /// paragraphs make one spell is played whole by <see cref="SpellParagraphsInAGameTests"/>.</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
 public sealed partial class SpellBesideLinesInAGameTests
 {
-    [GeneratedRegex(@"\ACycling (?<cost>(\{[^}]+\})+)")]
+    [GeneratedRegex(@"\A(?:Basic land)?[Cc]ycling (?<cost>(\{[^}]+\})+)")]
     private static partial Regex Cycling();
 
     [GeneratedRegex(@"\AConvoke\b")]
@@ -40,8 +41,17 @@ public sealed partial class SpellBesideLinesInAGameTests
     [GeneratedRegex(@"\AIf you control a (?<land>\w+), you may pay (?<life>\d+) life rather than pay this spell's mana cost\.")]
     private static partial Regex PayLife();
 
+    [GeneratedRegex(@"\AHarmonize (?<cost>(\{[^}]+\})+)")]
+    private static partial Regex Harmonize();
+
+    [GeneratedRegex(@"\AThis spell costs \{(?<less>\d+)\} less to cast if you control a (?<type>\w+)\.\z")]
+    private static partial Regex CostsLess();
+
     private static readonly string[] FamilyNames =
-        [TargetedRemovalSpellFamily.FamilyName, GraveyardReturnSpellFamily.FamilyName];
+    [
+        TargetedRemovalSpellFamily.FamilyName, GraveyardReturnSpellFamily.FamilyName, FixedCreatureTokenSpellFamily.FamilyName,
+        PutCountersSpellFamily.FamilyName, "damage-to-any-target",
+    ];
 
     public static TheoryData<string, int> Cards()
     {
@@ -56,7 +66,11 @@ public sealed partial class SpellBesideLinesInAGameTests
 
     private static IEnumerable<string> Names() =>
         FamilyNames.SelectMany(f => FamilyRegistry.LineFamily(f).PlayedCards()).Distinct()
-            .Where(name => Lines(name).Count > 1 && Proved(name) && !SpellParagraphsInAGameTests.Composes(name)).Order(StringComparer.Ordinal);
+            .Where(name => Lines(name).Count > 1 && Proved(name) && IsDefinedOnOneFace(name)
+                && !SpellParagraphsInAGameTests.Composes(name)).Order(StringComparer.Ordinal);
+
+    // A hand-written card and a card of two faces have games of their own.
+    private static bool IsDefinedOnOneFace(string name) => NamedCardFactory.DefinitionOf(name) is { Faces.Count: 1 };
 
     // A card whose record proves every line is one a player's game deals (#4884).
     private static bool Proved(string name) =>
@@ -82,6 +96,10 @@ public sealed partial class SpellBesideLinesInAGameTests
             else if (line.Text == "Create a Clue token.") await CreatesAClue(row, seats);
             else if (new TargetedRemovalSpellFamily().Read(row, line.Text) is { } removal) await Removes(row, removal, seats);
             else if (new GraveyardReturnSpellFamily().Read(row, line.Text) is { } returned) await Returns(row, returned, seats);
+            else if (Harmonize().Match(line.Text) is { Success: true } harmonize) await Harmonizes(row, harmonize.Groups["cost"].Value, seats);
+            else if (CostsLess().Match(line.Text) is { Success: true } less)
+                await CostsLessWith(row, less.Groups["type"].Value, int.Parse(less.Groups["less"].Value, System.Globalization.CultureInfo.InvariantCulture), seats);
+            else if (Spoken(row, line.Text) is not null) await CastsFromHand(row, line.Text, seats);
             else throw new InvalidOperationException($"{name} prints a line with no game here: {line.Text}");
         }
     }
@@ -262,6 +280,84 @@ public sealed partial class SpellBesideLinesInAGameTests
         card.Zone.Should().Be(ZoneType.Graveyard);
     }
 
+    // What the paragraph says, as a target chosen before the cast and a check after the resolution; null for a line of another kind.
+    private static Func<TestGame, (object? Target, Action Check)>? Spoken(CardEntity row, string text)
+    {
+        if (new FixedCreatureTokenSpellFamily().Read(row, text) is { } token
+            && NamedCardFactory.DefinitionOf(row.Name)!.Faces[0].Spell is { Effect: EffectDef.CreateCreatureTokens made })
+        {
+            token.Should().NotBeNull();
+            return game => (null, () => game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => p.IsToken)
+                .Should().HaveCount(((QuantityDef.Fixed)made.Count).Value).And.OnlyContain(p =>
+                    p.GetEffectivePower() == made.Power && p.GetEffectiveToughness() == made.Toughness));
+        }
+        if (FamilyRegistry.LineFamily("damage-to-any-target").ParametersOf(row, text) is { } amount)
+            return game => (game.Players[^1], () => game.Players[^1].LifeTotal.Should().Be(
+                20 - int.Parse(amount, System.Globalization.CultureInfo.InvariantCulture)));
+        return null;
+    }
+
+    private static async Task CastsFromHand(CardEntity row, string text, int seats)
+    {
+        using var game = PlayersGame(seats, row.Name);
+        var card = game.Alice.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
+        game.Place(game.Alice, card, ZoneType.Hand);
+        game.SetTurn(game.Alice);
+        var (target, check) = Spoken(row, text)!(game);
+        game.AddMana(game.Alice, SpellLines.Mana(row.ManaCost));
+
+        (await game.CastAsync(game.Alice, card, target is null ? [] : [target])).Should()
+            .BeTrue($"{row.Name} is cast ({CardImplementation.RefusalOf(card)?.Reason})");
+        await game.ResolveAsync();
+
+        check();
+        card.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // CR 702.180a: cast from the graveyard for its harmonize cost, it does what its paragraph says and is exiled.
+    private static async Task Harmonizes(CardEntity row, string cost, int seats)
+    {
+        using var game = PlayersGame(seats, row.Name);
+        var you = game.Alice;
+        var card = you.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
+        game.Place(you, card, ZoneType.Graveyard);
+        game.SetTurn(you);
+        var (target, check) = Spoken(row, Lines(row.Name)[0].Text)!(game);
+        game.AddMana(you, SpellLines.Mana(cost));
+        CastOption way;
+        using (game.Game.EnterScope())
+            way = CastOptions.Candidates(you, game.Context()).Single(o => ReferenceEquals(o.Card, card) && o.Alternative is not null);
+        game.Script(you).QueueTargets([target!]);
+
+        (await game.ActAsync(you, new PriorityAction.CastSpell(
+            card, [], AlternativeCost: way.Alternative, AdditionalCosts: way.Additional))).Should().BeTrue($"{row.Name} is harmonized");
+        await game.ResolveAsync();
+
+        check();
+        card.Zone.Should().Be(ZoneType.Exile);
+    }
+
+    // CR 601.2f: with a permanent of the type, the spell is cast for that much less and does what its paragraph says.
+    private static async Task CostsLessWith(CardEntity row, string type, int less, int seats)
+    {
+        using var game = PlayersGame(seats, row.Name);
+        var you = game.Alice;
+        var card = you.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
+        game.Place(you, card, ZoneType.Hand);
+        game.SetTurn(you);
+        game.Place(you, type == "Vehicle" ? "Smuggler's Copter" : "Prodigal Sorcerer");
+        var (target, check) = Spoken(row, Lines(row.Name)[^1].Text)!(game);
+        var mana = SpellLines.Mana(row.ManaCost);
+        var generic = int.Parse(new string([.. mana.TakeWhile(char.IsDigit)]), System.Globalization.CultureInfo.InvariantCulture);
+        game.AddMana(you, (generic > less ? $"{generic - less}" : "") + mana.TrimStart("0123456789".ToCharArray()));
+
+        (await game.CastAsync(you, card, target!)).Should().BeTrue($"{row.Name} is cast");
+        you.ManaPool.IsEmpty.Should().BeTrue();
+        await game.ResolveAsync();
+
+        check();
+    }
+
     // CR 702.51a: a creature of one of the cost's colours is tapped for that pip and mana pays the rest. The spell then
     // does what its paragraph says.
     private static async Task Convokes(CardEntity row, int seats)
@@ -271,12 +367,20 @@ public sealed partial class SpellBesideLinesInAGameTests
         var card = you.Zones.Library.GetCards().OfType<Card>().Should().ContainSingle().Subject;
         game.Place(you, card, ZoneType.Hand);
         var mana = SpellLines.Mana(row.ManaCost);
-        var (pip, helper) = mana.Contains('W') ? ('W', "Soul Warden") : ('B', "Walking Corpse");
+        var (pip, helper) = mana.Contains('W') ? ('W', "Soul Warden") : mana.Contains('B') ? ('B', "Walking Corpse")
+            : mana.Contains('R') ? ('R', "Goblin Piker") : ('G', "Grizzly Bears");
         var creature = (Permanent)game.Place(you, helper);
 
         var removal = new TargetedRemovalSpellFamily().Read(row, Lines(row.Name)[^1].Text);
-        object target;
-        if (removal is not null)
+        var said = Spoken(row, Lines(row.Name)[^1].Text);
+        object? target;
+        Action? check = null;
+        if (said is not null)
+        {
+            game.SetTurn(you);
+            (target, check) = said(game);
+        }
+        else if (removal is not null)
         {
             game.SetTurn(foe, StepStateType.DeclareBlockers);
             var attacker = (Permanent)game.Place(foe, "Grizzly Bears");
@@ -290,14 +394,16 @@ public sealed partial class SpellBesideLinesInAGameTests
         }
 
         game.AddMana(you, mana.Remove(mana.IndexOf(pip), 1));
-        game.Script(you).QueueTargets([target]);
+        game.Script(you).QueueTargets(target is null ? [] : [target]);
         (await game.ActAsync(you, new PriorityAction.CastSpell(
             card, [], AdditionalCosts: [new ConvokeAdditionalCost(card, [creature])]))).Should().BeTrue($"{row.Name} is cast");
         creature.IsTapped.Should().BeTrue("it convoked");
         you.ManaPool.IsEmpty.Should().BeTrue("mana paid the rest");
         await game.ResolveAsync();
 
-        var moved = (Card)target;
+        card.Zone.Should().Be(ZoneType.Graveyard);
+        if (check is not null) { check(); return; }
+        var moved = (Card)target!;
         if (removal is null) moved.Zone.Should().Be(ZoneType.Hand);
         else moved.Zone.Should().Be(TargetedRemovalSpellFamily.PartitionOf(removal) == TargetedRemovalSpellFamily.Exiles
             ? ZoneType.Exile : ZoneType.Graveyard);

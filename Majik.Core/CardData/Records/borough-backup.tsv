@@ -1,0 +1,5 @@
+card	line	proved by	text
+Borough Backup	hash	68271867411d0e88	
+Borough Backup	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Sorcery
+Borough Backup	1	family:fixed-creature-token-spell(Create two 3/2 white Hero creature tokens with vigilance.)	Create two 3/2 white Hero creature tokens with vigilance.
+Borough Backup	2	family:typecycling(Basic landcycling;{2})	Basic landcycling {2}

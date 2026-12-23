@@ -61,11 +61,13 @@ public static class LineText
 
     /// <summary>The face of an adventurer card a printed line is on, and that line as the face's own; null for a line
     /// of any other card.</summary>
-    internal static (CardEntity Face, PrintedLine Line)? AdventurerLine(CardEntity card, PrintedLine line)
+    internal static (CardEntity Face, PrintedLine Line)? AdventurerLine(CardEntity card, PrintedLine line) =>
+        card.Layout == "adventure" && line.Face is { } name ? AdventurerLine(card, line, name) : null;
+
+    // Apart from the check above, whose answer for every other card then allocates nothing for the captured name.
+    private static (CardEntity Face, PrintedLine Line)? AdventurerLine(CardEntity card, PrintedLine line, string name)
     {
-        if (card.Layout != "adventure" || line.Face is not { } name
-            || card.Faces.Where(face => face.Name == name).Take(2).ToArray() is not [var printed])
-            return null;
+        if (card.Faces.Where(face => face.Name == name).Take(2).ToArray() is not [var printed]) return null;
         var face = AdventurerFace(printed);
         var first = PrintedLines.Of(card).First(other => other.Face == name).Number;
         return (face, PrintedLines.Of(face)[line.Number - first + 1]);

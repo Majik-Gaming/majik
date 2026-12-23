@@ -26,6 +26,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
     {
         ["Advent of the Wurm"] = "1GGW",
         ["Allied Reinforcements"] = "3W",
+        ["Borough Backup"] = "4W",
         ["Brightcap Badger // Fungus Frolic"] = "2G",
         ["Call of the Conclave"] = "GW",
         ["Call the Cavalry"] = "3W",
@@ -33,6 +34,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         ["Captain's Call"] = "3W",
         ["Dragon Fodder"] = "1R",
         ["Elemental Summoning"] = "3UU",
+        ["Feral Incarnation"] = "8G",
         ["Flurry of Horns"] = "4R",
         ["Goblin Rally"] = "3RR",
         ["Hive Stirrings"] = "2W",
@@ -46,11 +48,13 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         ["Mass Production"] = "5W",
         ["Master's Call"] = "2W",
         ["Midnight Haunting"] = "2W",
+        ["Migratory Route"] = "3WU",
         ["Queen's Commission"] = "2W",
         ["Raise the Alarm"] = "1W",
         ["Ral's Reinforcements"] = "1R",
         ["Release the Dogs"] = "3W",
         ["Revel of the Fallen God"] = "3RRGG",
+        ["Scatter the Seeds"] = "3GG",
         ["Servo Exhibition"] = "1W",
         ["Spectral Procession"] = "WWW",
         ["Spirit Summoning"] = "1RR",
@@ -59,6 +63,7 @@ public sealed partial class FixedCreatureTokenSpellInAGameTests
         ["Sworn Companions"] = "2W",
         ["Take Up Arms"] = "4W",
         ["Talrand's Invocation"] = "2UU",
+        ["Triplicate Spirits"] = "4WW",
     };
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();

@@ -3,6 +3,7 @@ using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Definitions;
+using Majik.TestSupport;
 using Xunit;
 using static Majik.Core.Tests.CardText.WriterTestKit;
 
@@ -16,10 +17,18 @@ public sealed class SpellLineFamilyTests
     private const string Removal = "Exile target nonland permanent.";
     private const string Return = "Return target creature card from your graveyard to your hand.";
     private const string Damage = "Zz Fixture Spell deals 3 damage to target creature.";
+    private const string Tokens = "Create two 1/1 white Soldier creature tokens.";
+    private const string Counters = "Put a +1/+1 counter on each creature you control.";
+    private const string AnyTarget = "Zz Fixture Spell deals 3 damage to any target.";
+    private const string Steps = "You draw two cards and lose 2 life.";
     private const string Cycling = "Cycling {2} ({2}, Discard this card: Draw a card.)";
 
     private static readonly WholeLineFamily[] Families =
-        [new TargetedRemovalSpellFamily(), new GraveyardReturnSpellFamily(), new TargetedDamageFamily()];
+        [
+            new TargetedRemovalSpellFamily(), new GraveyardReturnSpellFamily(), new TargetedDamageFamily(),
+            new FixedCreatureTokenSpellFamily(), new PutCountersSpellFamily(), new DamageToAnyTargetFamily(),
+            new OrderedStepsSpellFamily(), new InstructionSpellFamily(),
+        ];
 
     private static CardEntity Spell(string text, string type = "Instant") =>
         Row("Zz Fixture Spell", type, text, cost: "{2}{B}", power: null, toughness: null);
@@ -28,6 +37,10 @@ public sealed class SpellLineFamilyTests
     [InlineData(Removal)]
     [InlineData(Return)]
     [InlineData(Damage)]
+    [InlineData(Tokens)]
+    [InlineData(Counters)]
+    [InlineData(AnyTarget)]
+    [InlineData(Steps)]
     public void AParagraphBesideACyclingLine_IsReadAndTheCardGetsBoth(string paragraph)
     {
         var card = Written(Spell($"{paragraph}\n{Cycling}"));
@@ -41,9 +54,37 @@ public sealed class SpellLineFamilyTests
     [InlineData(Removal)]
     [InlineData(Return)]
     [InlineData(Damage)]
+    [InlineData(Tokens)]
+    [InlineData(Counters)]
+    [InlineData(AnyTarget)]
+    [InlineData(Steps)]
     public void AParagraphBesideAnUnreadLine_LeavesTheCardRefusedForThatLineAlone(string paragraph) =>
         Refused(Spell($"{paragraph}\nZz an unread sentence.")).Should().ContainSingle()
             .Which.Should().Contain("line 2").And.Contain("not read whole");
+
+    // Each is one word or one number away from a paragraph a family reads.
+    [Theory]
+    [InlineData("Create two 1/1 white Soldier creature tokens. Draw a card.")]
+    [InlineData("Create X 1/1 white Soldier creature tokens.")]
+    [InlineData("Create two 1/1 white Soldier creature tokens instead.")]
+    [InlineData("Put a -1/-1 counter on each creature you control.")]
+    [InlineData("Put a +1/+1 counter on target player.")]
+    [InlineData("Put a +1/+1 counter on each creature you control until end of turn.")]
+    [InlineData("Zz Fixture Spell deals 0 damage to any target.")]
+    [InlineData("Zz Fixture Spell deals 03 damage to any target.")]
+    [InlineData("Zz Fixture Spell deals X damage to any target.")]
+    [InlineData("Zz Fixture Spell deals 3 damage to any target and you gain 3 life.")]
+    [InlineData("Zz Fixture Spell deals 3 damage to any target. It can't be prevented.")]
+    [InlineData("Target creature you control deals 3 damage to any target.")]
+    [InlineData("You draw two cards and discard a card.")]
+    [InlineData("You draw two cards and lose 2 life, then you win the game.")]
+    public void ANearMiss_IsReadByNoneOfTheFourMovedFamilies(string paragraph)
+    {
+        var card = Spell(paragraph, "Sorcery");
+
+        foreach (var family in Families.Skip(3))
+            family.Read(card, paragraph).Should().BeNull($"{family.Name} must not take \"{paragraph}\"");
+    }
 
     [Theory]
     [InlineData("Destroy that creature.")]
@@ -60,13 +101,27 @@ public sealed class SpellLineFamilyTests
             family.Read(card, paragraph).Should().BeNull($"{family.Name} cannot say what \"{paragraph}\" leans on");
     }
 
+    // Every family is asked for every line of the pool, so a line that is not its kind of paragraph costs it nothing.
+    [Fact]
+    public void ALineOfAnotherKind_IsLeftWithoutAllocating()
+    {
+        var card = Spell(Cycling);
+        var line = PrintedLines.Of(card).Single(l => l.Number == 1);
+
+        foreach (var family in Families)
+            AllocationMeasurement.MinimumBytes(() =>
+            {
+                for (var i = 0; i < 100; i++) family.Read(card, line);
+            }).Should().Be(0, $"{family.Name} read a line it does not take");
+    }
+
     [Theory]
     [InlineData("Creature — Bird")]
     [InlineData("Enchantment")]
     public void APermanentsParagraph_IsNotASpells(string type)
     {
         foreach (var family in Families)
-            foreach (var paragraph in new[] { Removal, Return, Damage })
+            foreach (var paragraph in new[] { Removal, Return, Damage, Tokens, Counters, AnyTarget, Steps })
                 family.Read(Spell(paragraph, type), paragraph).Should().BeNull();
     }
 
