@@ -70,6 +70,7 @@ Bristling Backwoods	2	target opponent	ThreeSeatTargetOpponentTests.WhenTheDesert
 Brutal Cathar // Moonrage Brute	1	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	Whenever this creature enters or transforms into Brutal Cathar, exile target creature an opponent controls until this creature leaves the battlefield.
 Bump in the Night	1	target opponent	ThreeSeatTargetOpponentTests.BumpInTheNight_TheTargetedOpponentLosesThree	Target opponent loses 3 life.
 Burglar Rat	1	each opponent	ThreeSeatEachOpponentTests.BurglarRat_EachOpponentDiscards	When this creature enters, each opponent discards a card.
+Burning Fields	1	target opponent	ThreeSeatDamageSpellTests.BurningFields_DamagesTheTargetedOpponent	Burning Fields deals 5 damage to target opponent or planeswalker.
 Burning Inquiry	1	each player	-	Each player draws three cards, then discards three cards at random.
 Burrog Befuddler	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this creature enters, target creature an opponent controls gets -1/-0 until end of turn.
 Cast Out	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target nonland permanent an opponent controls until this enchantment leaves the battlefield.
@@ -214,7 +215,7 @@ Ifnir Deadlands	3	an opponent	ThreeSeatAnOpponentControlsTests.IfnirDeadlands_Sh
 Imaginary Threats	1	target opponent	-	Creatures target opponent controls attack this turn if able. During that player's next untap step, creatures they control don't untap.
 Impact Tremors	1	each opponent	ThreeSeatEachOpponentTests.WhenACreatureYouControlEnters_EachOpponentLosesOne	Whenever a creature you control enters, this enchantment deals 1 damage to each opponent.
 Inferno	1	each player	ThreeSeatEachPlayerTests.DamageToEachCreatureAndEachPlayer_ReachesAllThree	Inferno deals 6 damage to each creature and each player.
-Inferno Jet	1	target opponent	-	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Inferno Jet	1	target opponent	ThreeSeatDamageSpellTests.InfernoJet_DamagesTheTargetedOpponent	Inferno Jet deals 6 damage to target opponent or planeswalker.
 Intimidation Tactics	1	target opponent	-	Target opponent reveals their hand. You choose an artifact or creature card from it. Exile that card.
 Into the Flood Maw	2	an opponent	ThreeSeatAnOpponentControlsTests.ASpell_TargetsAPermanentOfEitherOpponent	Return target creature an opponent controls to its owner's hand. If the gift was promised, instead return target nonland permanent an opponent controls to its owner's hand.
 Iridescent Vinelasher	2	target opponent	ThreeSeatTargetOpponentTests.IridescentVinelasher_Landfall_DamagesTheTargetedOpponent	Landfall — Whenever a land you control enters, this creature deals 1 damage to target opponent.
@@ -322,6 +323,7 @@ Scrapshooter	3	an opponent	PermanentGiftThreeSeatTests.TheThirdSeatsArtifactIsAV
 Sea Monster	1	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.
 Sea of Clouds	1	an opponent	ThreeSeatEntryConditionTests.EachOtherSeatIsAnOpponent_UntilOneLeaves	This land enters tapped unless you have two or more opponents.
 Seal Away	2	an opponent	ThreeSeatAnOpponentControlsTests.WhenItEnters_ItTargetsAPermanentOfEitherOpponent	When this enchantment enters, exile target tapped creature an opponent controls until this enchantment leaves the battlefield.
+Searing Flesh	1	target opponent	ThreeSeatDamageSpellTests.SearingFlesh_DamagesTheTargetedOpponent	Searing Flesh deals 7 damage to target opponent or planeswalker.
 Selvala's Stampede	1	each player	SelvalasStampedeThreeSeatTests.EachOfThreePlayersVotesAndTheCasterTakesTheOutcomes	Council's dilemma — Starting with you, each player votes for wild or free. Reveal cards from the top of your library until you reveal a creature card for each wild vote. Put those creature cards onto the battlefield, then shuffle the rest into your library. You may put a permanent card from your hand onto the battlefield for each free vote.
 Septic Rats	2	defending player	ThreeSeatDefendingPlayerTests.SepticRats_GrowAgainstAPoisonedDefender	Whenever this creature attacks, if defending player is poisoned, it gets +1/+1 until end of turn.
 Serpent of the Endless Sea	2	defending player	ThreeSeatAttackRestrictionTests.AnIslandAtTheThirdSeat_LetsTheCreatureAttackThatPlayerOnly	This creature can't attack unless defending player controls an Island.

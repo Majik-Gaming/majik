@@ -1,0 +1,4 @@
+card	line	proved by	text
+Searing Flesh	hash	58b51df2262603fc	
+Searing Flesh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R} Sorcery
+Searing Flesh	1	family:targeted-damage(spell;7;opponent-or-planeswalker)	Searing Flesh deals 7 damage to target opponent or planeswalker.

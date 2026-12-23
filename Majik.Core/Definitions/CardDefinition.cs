@@ -36,6 +36,9 @@ public sealed partial record CardDefinition : IDefinitionData, IPrintedCardBuild
 
     public Seq<FaceDef> Faces { get; }
 
+    /// <summary>Whether the front face has a card type, as every printed card does (CR 205.2a, 300.1).</summary>
+    internal bool NamesACardType => Faces[0].Printed.Types.Count > 0;
+
     /// <summary>The meld pair this card belongs to, as a front card of it or as the melded result;
     /// null for every other card.</summary>
     public MeldPair? Meld { get; init; }

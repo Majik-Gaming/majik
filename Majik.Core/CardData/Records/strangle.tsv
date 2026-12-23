@@ -1,0 +1,4 @@
+card	line	proved by	text
+Strangle	hash	5ac507edc6a88f20	
+Strangle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
+Strangle	1	family:targeted-damage(spell;3;creature-or-planeswalker)	Strangle deals 3 damage to target creature or planeswalker.

@@ -32,8 +32,18 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
     internal static bool IsCombat(LineReading node) =>
         node.Parameters.EndsWith(";" + TargetedDamageFamily.CombatCreature, StringComparison.Ordinal);
 
-    public override string PartitionOf(LineReading node) => IsCombat(node)
-        ? TargetedDamageFamily.CombatSpellPartition : TargetedDamageFamily.SpellFrame;
+    /// <summary>The X the proof announces: no pool line prints it as a number, so a mutant that fixes the amount differs.</summary>
+    private const int ProofX = 9;
+
+    public override string PartitionOf(LineReading node) =>
+        RecipientDamageSpellGame.IsX(node) ? TargetedDamageFamily.AnnouncedXPartition
+        : IsCombat(node) ? TargetedDamageFamily.CombatSpellPartition
+        : RecipientDamageSpellGame.KindOf(node).Contains("player", StringComparison.Ordinal)
+            || RecipientDamageSpellGame.KindOf(node).Contains("opponent", StringComparison.Ordinal)
+            ? TargetedDamageFamily.PlayerSpellPartition
+            : TargetedDamageFamily.SpellFrame;
+
+    private static string CostOf(LineReading node) => RecipientDamageSpellGame.IsX(node) ? "{X}{R}" : "{R}";
 
     /// <summary>The card that prints the line as its own paragraph (or, for a face, as the face's), named as the reading names
     /// its source: the render is read back from it.</summary>
@@ -41,27 +51,40 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
     {
         var text = Family.TryRender(node) ?? "";
         if (node.Rest is not { } label)
-            return new CardEntity { Name = node.Self ?? Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = "{R}", OracleText = text };
+            return new CardEntity { Name = node.Self ?? Fixture, TypeLine = "Instant", Layout = "normal", ManaCost = CostOf(node), OracleText = text };
         return new CardEntity
         {
             Name = $"{label} // Other Half",
             TypeLine = "Instant // Sorcery",
             Layout = "split",
-            ManaCost = "{R} // {R}",
-            Faces = [new(label, "{R}", "Instant", text[(label.Length + 2)..]), new("Other Half", "{R}", "Sorcery", "")],
+            ManaCost = $"{CostOf(node)} // {{R}}",
+            Faces = [new(label, CostOf(node), "Instant", text[(label.Length + 2)..]), new("Other Half", "{R}", "Sorcery", "")],
         };
     }
 
     public override void Arrange(LineReading node, Scene scene)
     {
         scene.Facts[Original] = node;
+        if (RecipientDamageSpellGame.Handles(node))
+        {
+            var shape = RecipientDamageSpellGame.ShapeOf(RecipientDamageSpellGame.KindOf(node));
+            var (placed, legal) = RecipientDamageSpellGame.SetBoard(scene.Game, shape, scene.You).GetAwaiter().GetResult();
+            var name = shape.Victims[0];
+            scene.Facts["placed"] = placed;
+            scene.Facts["legal"] = legal;
+            scene.Facts["shape"] = shape;
+            scene.Facts["victimName"] = name;
+            scene.Facts["victim"] = name == RecipientDamageSpellGame.APlayer ? scene.Game.Bob : placed[(scene.Game.Bob, name)];
+            return;
+        }
         var victim = (Permanent)scene.Game.Place(scene.Game.Bob, "Wall of Stone");
         scene.Facts["victim"] = victim;
         scene.Facts["bystander"] = scene.Game.Place(scene.You, "Wall of Stone");
         if (IsCombat(node)) scene.Facts["attacker"] = TargetedDamageSpellGame.PutInCombat(scene.Game, victim, blocker: true, scene.You);
     }
 
-    internal static int AmountOf(LineReading node) => int.Parse(node.Parameters.Split(';')[1], CultureInfo.InvariantCulture);
+    internal static int AmountOf(LineReading node) => RecipientDamageSpellGame.IsX(node)
+        ? ProofX : int.Parse(node.Parameters.Split(';')[1], CultureInfo.InvariantCulture);
 
     protected override async Task PlayReading(LineReading node, Scene scene, bool omitLine)
     {
@@ -70,18 +93,26 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
         var original = (LineReading)scene.Facts[Original]!;
         if (node.Self != original.Self || node.Rest != original.Rest)
             throw new NotSupportedException($"The line {Family.TryRender(node)} is not the printed line of {original.Self}.");
-        var definition = CardDefinition.Instant(Fixture, "{R}");
+        var definition = CardDefinition.Instant(Fixture, CostOf(original));
         if (!omitLine) definition.WithSpell(Family.DefineSpell(node)!);
         var spell = game.Place(you, (Card)DefinitionBuild.Build(definition.Build(), you), ZoneType.Hand);
-        game.AddMana(you, "{R}");
+        if (RecipientDamageSpellGame.IsX(original)) game.Script(you).QueueX(ProofX);
+        game.AddMana(you, RecipientDamageSpellGame.IsX(original) ? $"{{{ProofX}}}{{R}}" : "{R}");
         var hits = game.Record<DamageDealtEvent>();
         scene.Facts["hits"] = hits;
         scene.Facts["spell"] = spell;
 
-        (await game.CastAsync(you, spell, scene.Facts["victim"]!)).Should().BeTrue("the fixture instant is cast at a creature");
+        (await game.CastAsync(you, spell, scene.Facts["victim"]!)).Should().BeTrue("the fixture instant is cast at its target");
         hits.Should().BeEmpty("nothing is dealt until the spell resolves (CR 608.2)");
         var request = game.Script(you).TargetRequestsSeen.Should().ContainSingle().Subject;
         (request.MinTargets, request.MaxTargets).Should().Be((1, 1));
+        if (RecipientDamageSpellGame.Handles(original))
+        {
+            request.Description.Should().Be(((RecipientDamageSpellGame.Shape)scene.Facts["shape"]!).Phrase);
+            request.LegalCandidates.Should().BeEquivalentTo((List<object>)scene.Facts["legal"]!);
+            await game.ResolveAsync();
+            return;
+        }
         request.Description.Should().Be(IsCombat(original) ? "target attacking or blocking creature" : "target creature");
         request.LegalCandidates.Should().BeEquivalentTo(new[] { scene.Facts["victim"],
             scene.Facts[IsCombat(original) ? "attacker" : "bystander"] });
@@ -94,6 +125,13 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
     {
         // The expectation is the original reading's, whatever was played in its place.
         var amount = AmountOf((LineReading)scene.Facts[Original]!);
+        if (RecipientDamageSpellGame.Handles((LineReading)scene.Facts[Original]!))
+        {
+            RecipientDamageSpellGame.Dealt(scene.Game, (List<DamageDealtEvent>)scene.Facts["hits"]!, (ICard)scene.Facts["spell"]!,
+                scene.Facts["victim"]!, (string)scene.Facts["victimName"]!, amount, 1,
+                (Dictionary<(Majik.Core.Players.Player, string), Permanent>)scene.Facts["placed"]!);
+            return;
+        }
         var victim = (Permanent)scene.Facts["victim"]!;
         var bystander = (Permanent)scene.Facts["bystander"]!;
         var spell = (ICard)scene.Facts["spell"]!;
@@ -115,11 +153,23 @@ public sealed class TargetedDamageProof : WholeLineProof<TargetedDamageFamily>
     /// that the reading's own amount does not pass.</summary>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)
     {
-        var amount = AmountOf(node);
+        var isX = RecipientDamageSpellGame.IsX(node);
+        var amount = isX ? 2 : AmountOf(node);
         LineReading With(string parameters) => node with { Parameters = parameters };
         var targetKind = node.Parameters.Split(';')[2];
         string Of(string amountText, string frame = TargetedDamageFamily.SpellFrame, string? target = null) =>
             $"{frame};{amountText};{target ?? targetKind}";
+        if (isX)
+        {
+            yield return With(Of("1"));
+            yield return With(Of("2"));
+            yield return With(Of("x"));
+            yield return With(Of("X", frame: "enters"));
+            yield return With(Of("X", target: targetKind == TargetedDamageFamily.Creature
+                ? TargetedDamageFamily.AnyTargetKind : TargetedDamageFamily.Creature));
+            yield return With(Of("X") + ";divided");
+            yield break;
+        }
         yield return With(Of((amount + 1).ToString(CultureInfo.InvariantCulture)));
         yield return With(Of((amount - 1).ToString(CultureInfo.InvariantCulture)));
         yield return With(Of("0"));
