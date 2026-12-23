@@ -1,0 +1,5 @@
+card	line	proved by	text
+Krang, Utrom Warlord	hash	62e6ff8da9a7da86	
+Krang, Utrom Warlord	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{9} Legendary Artifact Creature — Utrom Robot 9/9
+Krang, Utrom Warlord	1	family:combat-keyword(flying;trample;indestructible;haste)	Flying, trample, indestructible, haste
+Krang, Utrom Warlord	2	family:static-bonus(of other_artifact_creatures_you_control flying|trample|indestructible|haste)	Other artifact creatures you control have flying, trample, indestructible, and haste.

@@ -20,6 +20,7 @@ Archmage of Runes
 Arctic Flats
 Assault Griffin
 Autochthon Wurm
+Avacyn, Angel of Hope
 Azorius Guildgate
 Azure Drake
 Bant Panorama
@@ -88,6 +89,7 @@ Gladecover Scout
 Glory Seeker
 Goblin Piker
 Goblin Roughrider
+Goblin Wardriver
 Gohn, Town of Ruin
 Gold Myr
 Golgari Guildgate
@@ -179,6 +181,7 @@ Seraph of Dawn
 Severed Legion
 Sharlayan, Nation of Scholars
 Shock
+Signal Pest
 Silver Myr
 Silvercoat Lion
 Simic Guildgate

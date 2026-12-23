@@ -90,7 +90,7 @@ public sealed class AbilityCatalogGuardTests
     [InlineData("Flying", "Storm Crow", "Wind Drake", true)] // a family reads every line
     [InlineData("Hexproof", "Angler Turtle", "Arboretum Elemental", true)] // a family reads every line
     [InlineData("Shroud", "Algae Gharial", "Argothian Enchantress", false)] // one identical candidate row
-    [InlineData("Haste", "Raging Goblin", "Cragplate Baloth", false)] // a family row; "Hexproof, haste" is not read
+    [InlineData("Haste", "Raging Goblin", "Resilient Roadrunner", false)] // a family row; "Haste, protection from Coyotes" is not read
     public void AKeywordReadingWithAnEquivalentRowUnit_IsRankedOnce(string reading, string first, string second, bool readWhole)
     {
         var pool = AbilityCatalog.Pool().Where(c => c.Name == first || c.Name == second).ToList();

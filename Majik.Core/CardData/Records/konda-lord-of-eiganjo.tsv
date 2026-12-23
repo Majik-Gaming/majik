@@ -1,0 +1,5 @@
+card	line	proved by	text
+Konda, Lord of Eiganjo	hash	d59405475d0b4852	
+Konda, Lord of Eiganjo	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{W}{W} Legendary Creature — Human Samurai 3/3
+Konda, Lord of Eiganjo	1	family:combat-keyword(vigilance;indestructible)	Vigilance, indestructible
+Konda, Lord of Eiganjo	2	family:bushido(5)	Bushido 5

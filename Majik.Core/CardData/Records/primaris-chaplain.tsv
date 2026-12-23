@@ -1,0 +1,5 @@
+card	line	proved by	text
+Primaris Chaplain	hash	ca763e256da47e39	
+Primaris Chaplain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{B} Creature — Astartes Cleric 3/3
+Primaris Chaplain	1	family:combat-keyword(battle cry)	Battle cry
+Primaris Chaplain	2	family:triggered(attacks;Rosarius — Whenever ~ attacks^ it gains indestructible until end of turn.)	Rosarius — Whenever this creature attacks, it gains indestructible until end of turn.
