@@ -197,16 +197,12 @@ using System.Linq;
 using System.Threading;
 using Xunit;
 
-public class Cases
+// A fixture: xunit builds it before the first test, whatever order the tests run in.
+public class Channel
 {
-    private static string Mode => Environment.GetEnvironmentVariable("CASE") ?? "";
-
-    private static void Slow() { if (Mode.Contains("slow")) Thread.Sleep(TimeSpan.FromSeconds(5)); }
-
-    [Fact]
-    public void A_First()
+    public Channel()
     {
-        if (!Mode.Contains("lost")) return;
+        if (!(Environment.GetEnvironmentVariable("CASE") ?? "").Contains("lost")) return;
         // Close the testhost's end of the blame collector's event channel.
         var type = AppDomain.CurrentDomain.GetAssemblies()
             .Select(a => a.GetType("Microsoft.VisualStudio.TestPlatform.CommunicationUtilities.DataCollectionTestCaseEventSender"))
@@ -214,6 +210,15 @@ public class Cases
         var sender = type.GetProperty("Instance")!.GetValue(null)!;
         type.GetMethod("Close")!.Invoke(sender, null);
     }
+}
+
+public class Cases : IClassFixture<Channel>
+{
+    private static string Mode => Environment.GetEnvironmentVariable("CASE") ?? "";
+
+    private static void Slow() { if (Mode.Contains("slow")) Thread.Sleep(TimeSpan.FromSeconds(5)); }
+
+    [Fact] public void A_First() { }
 
     [Fact]
     public void B_Second()
