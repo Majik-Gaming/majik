@@ -32,7 +32,6 @@ activated	CardData/Factories/LupinflowerVillageFactory.cs	1
 activated	CardData/Factories/MausoleumWandererFactory.cs	1
 activated	CardData/Factories/MindslaverFactory.cs	1
 activated	CardData/Factories/MirrorpoolFactory.cs	2
-activated	CardData/Factories/MishrasBaubleFactory.cs	1
 activated	CardData/Factories/MishrasResearchDeskFactory.cs	1
 activated	CardData/Factories/MonumentalHengeFactory.cs	1
 activated	CardData/Factories/NecrodominanceFactory.cs	1
@@ -85,7 +84,6 @@ effect	CardData/SpellTemplates/Templates/Bespoke/SacrificeCostTemplates.cs	1
 triggered	CardData/Factories/BellowingCrierFactory.cs	1
 triggered	CardData/Factories/BloodbraidMarauderFactory.cs	1
 triggered	CardData/Factories/BloodghastFactory.cs	1
-triggered	CardData/Factories/BloodhallPriestFactory.cs	1
 triggered	CardData/Factories/BloodthirstyConquerorFactory.cs	1
 triggered	CardData/Factories/BloodtitheHarvesterFactory.cs	1
 triggered	CardData/Factories/BoggartTrawlerFactory.cs	1
