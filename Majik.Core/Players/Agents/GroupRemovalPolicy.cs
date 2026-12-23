@@ -40,10 +40,7 @@ public static class GroupRemovalPolicy
         return theirs > leaving.Where(p => p.Controller == game.Self).Sum(SacrificeTradePolicy.GiveUpValue);
     }
 
-    private static Affected.Each? GroupOf(EffectDef effect) => effect switch
-    {
-        EffectDef.Destroy { Who: Affected.Each group } => group,
-        EffectDef.Exile { Who: Affected.Each group } => group,
-        _ => null,
-    };
+    // The record says which group it removes; a sequence that only holds a removal is not judged here.
+    private static Affected.Each? GroupOf(EffectDef effect) =>
+        effect is EffectDef.Destroy or EffectDef.Exile ? effect.Removes : null;
 }
