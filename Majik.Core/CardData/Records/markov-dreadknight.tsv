@@ -1,0 +1,5 @@
+card	line	proved by	text
+Markov Dreadknight	hash	590a69a1c3588dc4	
+Markov Dreadknight	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Vampire Knight 3/3
+Markov Dreadknight	1	family:combat-keyword(flying)	Flying
+Markov Dreadknight	2	family:put-counters-activation({2}{B}%2C Discard a card;2;this)	{2}{B}, Discard a card: Put two +1/+1 counters on this creature.

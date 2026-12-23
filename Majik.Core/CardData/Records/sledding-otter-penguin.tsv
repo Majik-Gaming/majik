@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sledding Otter-Penguin	hash	84284be126ff9ba8	
+Sledding Otter-Penguin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Otter Bird 2/3
+Sledding Otter-Penguin	1	family:put-counters-activation({3};1;this)	{3}: Put a +1/+1 counter on this creature.

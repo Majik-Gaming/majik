@@ -1,0 +1,5 @@
+card	line	proved by	text
+Guardian of the Halls	hash	7182896b55213ca7	
+Guardian of the Halls	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Soldier 2/2
+Guardian of the Halls	1	family:combat-keyword(trample)	Trample
+Guardian of the Halls	2	family:put-counters-activation({5}{G}{G};3;this)	{5}{G}{G}: Put three +1/+1 counters on this creature.

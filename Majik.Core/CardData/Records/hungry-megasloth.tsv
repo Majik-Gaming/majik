@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hungry Megasloth	hash	a24d3aa22973a4f3	
+Hungry Megasloth	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Sloth Beast 3/3
+Hungry Megasloth	1	family:combat-keyword(reach)	Reach
+Hungry Megasloth	2	family:put-counters-activation({2}%2C {T};1;this)	{2}, {T}: Put a +1/+1 counter on this creature.

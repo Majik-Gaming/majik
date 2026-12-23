@@ -1,0 +1,4 @@
+card	line	proved by	text
+Novice Dissector	hash	cac4c54db56351ca	
+Novice Dissector	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Troll Warlock 3/3
+Novice Dissector	1	family:put-counters-activation({1}%2C Sacrifice another creature;1;target creature;Activate only as a sorcery.)	{1}, Sacrifice another creature: Put a +1/+1 counter on target creature. Activate only as a sorcery.

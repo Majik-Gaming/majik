@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ant-Man, Scott Lang	hash	4a9242a29208150d	
+Ant-Man, Scott Lang	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Legendary Creature — Human Hero 2/2
+Ant-Man, Scott Lang	1	family:put-counters-activation({4};1;this)	{4}: Put a +1/+1 counter on Ant-Man.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dreadmalkin	hash	00036af4baf9a789	
+Dreadmalkin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Zombie Cat 1/1
+Dreadmalkin	1	family:combat-keyword(menace)	Menace
+Dreadmalkin	2	family:put-counters-activation({2}{B}%2C Sacrifice another creature or planeswalker;2;this)	{2}{B}, Sacrifice another creature or planeswalker: Put two +1/+1 counters on this creature.

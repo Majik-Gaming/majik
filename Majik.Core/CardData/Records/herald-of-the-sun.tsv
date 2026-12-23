@@ -1,0 +1,5 @@
+card	line	proved by	text
+Herald of the Sun	hash	94d6af06ff8c1d01	
+Herald of the Sun	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W}{W} Creature — Angel 4/4
+Herald of the Sun	1	family:combat-keyword(flying)	Flying
+Herald of the Sun	2	family:put-counters-activation({3}{W};1;another target creature with flying)	{3}{W}: Put a +1/+1 counter on another target creature with flying.

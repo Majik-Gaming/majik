@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hobblefiend	hash	c8afb60f2316081f	
+Hobblefiend	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Devil 2/1
+Hobblefiend	1	family:combat-keyword(trample)	Trample
+Hobblefiend	2	family:put-counters-activation({1}%2C Sacrifice another creature;1;this)	{1}, Sacrifice another creature: Put a +1/+1 counter on this creature.

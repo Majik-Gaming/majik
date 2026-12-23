@@ -33,7 +33,9 @@ public sealed class AttachedCombatRestrictionInAGameTests
 
     internal static bool Selects(CardEntity card) => IsProvedHere(card.Name)
         || OrdinaryCreatureAuraInAGameTests.Selects(card)
-        || AttachedLayerTransformationInAGameTests.Selects(card);
+        || AttachedLayerTransformationInAGameTests.Selects(card)
+        || PutCountersActivationTimingTests.SelectsEnchant(card)
+        || StaticGrantLinesInAGameTests.SelectsAura(card);
 
     internal static bool IsProvedHere(string name) => name is "Bound in Silence" or "Cloak of Mists" or "Detained by Legionnaires"
         or "Invisibility" or "Luminous Bonds" or "Pious Interdiction" or "Seeker";

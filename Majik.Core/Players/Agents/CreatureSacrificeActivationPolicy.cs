@@ -55,13 +55,20 @@ public static class CreatureSacrificeActivationPolicy
         new(pattern, RegexOptions.Compiled | RegexOptions.IgnoreCase | RegexOptions.CultureInvariant);
 
     /// <summary>The cost of <paramref name="ability"/> that sacrifices a
-    /// creature <paramref name="self"/> chooses, or null.</summary>
+    /// creature <paramref name="self"/> chooses, or null. For +1/+1 counters it is any permanent the player chooses:
+    /// a creature beside an artifact that also pays ("another creature or artifact"), a planeswalker or a land is
+    /// weighed by the same measure.</summary>
     public static ISacrificeChoiceCost? CreatureCost(IActivatedAbility ability, Player self) =>
         ability.Costs.OfType<ISacrificeChoiceCost>()
             .FirstOrDefault(c => c.EligiblePermanents(self) is { Count: > 0 } eligible
                 // With fewer than the cost asks for, nothing can be given up.
                 && eligible.Count >= c.SacrificeCount
-                && eligible.All(p => p.IsEffectivelyCreature()));
+                && (CounterPlacement(ability) is not null || eligible.All(p => p.IsEffectivelyCreature())));
+
+    /// <summary>The +1/+1 counters the ability's definition puts, or null.</summary>
+    private static EffectDef.PutCounters? CounterPlacement(IActivatedAbility ability) =>
+        ability is ActivatedAbility { Definition: ActivatedAbilityDef { Effect: EffectDef.PutCounters put } }
+            && put.Counter == CounterType.PlusOnePlusOne ? put : null;
 
     /// <summary>The creature the bot would sacrifice: the one its sacrifice
     /// choice puts first.</summary>
@@ -124,6 +131,10 @@ public static class CreatureSacrificeActivationPolicy
             return PointsPerCard * (draws - discards);
         }
 
+        if (CounterPlacement(ability) is { } put
+            && Recipients(put.Who, ability.Source, self, fodder) is { } recipients)
+            return CounterBonus * put.Count * recipients;
+
         var opposing = players.Where(p => !ReferenceEquals(p, self))
             .SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
             // CR 613.1d: what is a creature now (an animated land too), at its current toughness.
@@ -160,6 +171,17 @@ public static class CreatureSacrificeActivationPolicy
             if (!read) return null;
         }
         return total;
+    }
+
+    /// <summary>How many of <paramref name="self"/>'s permanents would get the counters once
+    /// <paramref name="fodder"/> is gone; null for a recipient the policy does not read.</summary>
+    private static int? Recipients(Affected who, object? source, Player self, Permanent fodder)
+    {
+        var left = self.Zones.Battlefield.GetCards().OfType<Permanent>().Where(p => !ReferenceEquals(p, fodder));
+        if (who is Affected.ThisObject) return ReferenceEquals(source, fodder) ? 0 : 1;
+        if (who is Affected.Each each) return left.Count(p => each.Includes(p, self));
+        if (who is Affected.Target) return left.Any(p => p.IsEffectivelyCreature()) ? 1 : 0;
+        return null;
     }
 
     private static int Count(string word) => word.ToLowerInvariant() switch

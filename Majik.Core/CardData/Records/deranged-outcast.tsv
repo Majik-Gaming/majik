@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deranged Outcast	hash	98b8932edb72f276	
+Deranged Outcast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Rogue 2/1
+Deranged Outcast	1	family:put-counters-activation({1}{G}%2C Sacrifice a Human;2;target creature)	{1}{G}, Sacrifice a Human: Put two +1/+1 counters on target creature.

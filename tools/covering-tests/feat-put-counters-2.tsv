@@ -1,0 +1,3 @@
+Majik.Core/CardText/Families/PutCountersActivationFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersActivationInAGameTests	-	Project item 350972447: activated counter placements (CR 602.2b, 608.2c)
+Majik.Core/CardText/Families/PutCountersActivationFamily.cs	Majik.Core.Api.Tests	class	Families.PutCountersActivationTimingTests	-	Project item 350972447: activated counter placements (CR 400.7, 608.2h)
+Majik.Core/CardText/Families/PutCountersActivationFamily.cs	Majik.Core.Tests	class	CardText.Families.PutCountersActivationFamilyTests	-	Project item 350972447: the activation reader
