@@ -68,7 +68,7 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `enters` | `MAJIK_UPDATE_ENTERS_INVENTORY` | EntersTriggerLookBackInventoryTests | 1, 195 | yes | `undecided` | A measurement of the whole class that lists only the cards whose verdict is not the usual one, with a shrink-only list whose entries each cite their own item; no list-level item. |
 | `handchoice` | `MAJIK_UPDATE_HAND_CHOICE_INVENTORY` | HandChoiceInventoryTests | 1, 1 | yes | `undecided` | Same as `enters`. |
 | `sweepers` | `MAJIK_UPDATE_SWEEPER_INVENTORY` | SweeperInventoryInAGameTests | 1, 18 | yes | `undecided` | Same as `enters`. |
-| `maytriggers` | `MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY` | TriggeredMayInventoryTests | 1, 59 | yes | `undecided` | Same as `enters`. |
+| `maytriggers` | `MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY` | TriggeredMayInventoryTests | 1, 58 | yes | `undecided` | Same as `enters`. |
 | `parity` | `MAJIK_REGEN_JSON_PARITY` | JsonCardDefToCardDefParityTests | 1428, 70,168 | yes | `deleted with #4631` | The golden digest of the JSON card definitions, which #4631 deletes (run-time JSON loading, 1,378 files). |
 | `openapi` | `MAJIK_REGEN_OPENAPI` | OpenApiContractDriftTests | 2, 24 | yes | `deleted with #3565` | The legacy server contract: it goes if #3565 decides the server goes. |
 | `funnels` | `kept by hand` | (the check tests of its generator) | 8, 200 | yes | `permanent` | The places a banned member may be used (the one way through): exists while the bans do. |
