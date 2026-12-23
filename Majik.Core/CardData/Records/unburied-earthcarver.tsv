@@ -1,0 +1,4 @@
+card	line	proved by	text
+Unburied Earthcarver	hash	54720c10d0cdf252	
+Unburied Earthcarver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Warrior 2/2
+Unburied Earthcarver	1	family:put-counters-activation({2}%2C Sacrifice another creature;1;this)	{2}, Sacrifice another creature: Put a +1/+1 counter on this creature.

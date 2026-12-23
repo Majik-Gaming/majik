@@ -1,0 +1,6 @@
+card	line	proved by	text
+Treetop Snarespinner	hash	a36d449abfd5e8e5	
+Treetop Snarespinner	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Creature — Spider 1/4
+Treetop Snarespinner	1	family:combat-keyword(reach)	Reach
+Treetop Snarespinner	2	family:combat-keyword(deathtouch)	Deathtouch
+Treetop Snarespinner	3	family:put-counters-activation({2}{G};1;target creature you control;Activate only as a sorcery.)	{2}{G}: Put a +1/+1 counter on target creature you control. Activate only as a sorcery.

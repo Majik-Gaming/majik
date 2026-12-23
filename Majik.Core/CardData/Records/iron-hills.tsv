@@ -1,0 +1,6 @@
+card	line	proved by	text
+Iron Hills	hash	1fbbf805e4c992dd	
+Iron Hills	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	(no mana cost) Land
+Iron Hills	1	family:enters-tapped(this)	This land enters tapped.
+Iron Hills	2	family:tap-for-mana(R or W)	{T}: Add {R} or {W}.
+Iron Hills	3	family:put-counters-activation({2}{R}{W}%2C {T}%2C Sacrifice this land;2;target Dwarf you control;Activate only as a sorcery.)	{2}{R}{W}, {T}, Sacrifice this land: Put two +1/+1 counters on target Dwarf you control. Activate only as a sorcery.

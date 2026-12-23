@@ -1,0 +1,4 @@
+card	line	proved by	text
+Carnivorous Moss-Beast	hash	0b2ef103e082a9dc	
+Carnivorous Moss-Beast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Plant Elemental Beast 4/5
+Carnivorous Moss-Beast	1	family:put-counters-activation({5}{G}{G};1;this)	{5}{G}{G}: Put a +1/+1 counter on this creature.

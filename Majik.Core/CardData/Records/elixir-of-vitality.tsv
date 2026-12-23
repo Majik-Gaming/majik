@@ -1,0 +1,6 @@
+card	line	proved by	text
+Elixir of Vitality	hash	79a722fd8b45b0e5	
+Elixir of Vitality	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Elixir of Vitality	1	family:enters-tapped(this)	This artifact enters tapped.
+Elixir of Vitality	2	family:simple-activation(gain-life;{T}%2C Sacrifice this artifact: You gain 4 life.)	{T}, Sacrifice this artifact: You gain 4 life.
+Elixir of Vitality	3	family:simple-activation(gain-life;{8}%2C {T}%2C Sacrifice this artifact: You gain 8 life.)	{8}, {T}, Sacrifice this artifact: You gain 8 life.

@@ -1,6 +1,6 @@
 card	line	proved by	text
 Seismic Monstrosaur	hash	dd067b84c7607544	
-Seismic Monstrosaur	0	-	{4}{R}{R} Creature — Dinosaur 6/5
-Seismic Monstrosaur	1	-	Trample
-Seismic Monstrosaur	2	-	{2}{R}, Sacrifice a land: Draw a card.
+Seismic Monstrosaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R}{R} Creature — Dinosaur 6/5
+Seismic Monstrosaur	1	family:combat-keyword(trample)	Trample
+Seismic Monstrosaur	2	family:simple-activation(draw;{2}{R}%2C Sacrifice a land: Draw a card.)	{2}{R}, Sacrifice a land: Draw a card.
 Seismic Monstrosaur	3	family:typecycling(Mountaincycling;{2})	Mountaincycling {2}

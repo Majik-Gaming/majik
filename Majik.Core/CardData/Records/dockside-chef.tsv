@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dockside Chef	hash	5bc2a56d47b4a390	
+Dockside Chef	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment Creature — Human Citizen 1/2
+Dockside Chef	1	family:simple-activation(draw;{1}{B}%2C Sacrifice an artifact or creature: Draw a card.)	{1}{B}, Sacrifice an artifact or creature: Draw a card.

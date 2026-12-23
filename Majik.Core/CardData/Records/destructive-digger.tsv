@@ -1,0 +1,4 @@
+card	line	proved by	text
+Destructive Digger	hash	dff9a6ec5c902393	
+Destructive Digger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Goblin 3/2
+Destructive Digger	1	family:simple-activation(draw;{3}%2C {T}%2C Sacrifice an artifact or land: Draw a card.)	{3}, {T}, Sacrifice an artifact or land: Draw a card.

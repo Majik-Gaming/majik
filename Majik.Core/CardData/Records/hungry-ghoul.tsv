@@ -1,0 +1,4 @@
+card	line	proved by	text
+Hungry Ghoul	hash	4d3b45525fc35a24	
+Hungry Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 2/2
+Hungry Ghoul	1	family:put-counters-activation({1}%2C Sacrifice another creature;1;this)	{1}, Sacrifice another creature: Put a +1/+1 counter on this creature.
