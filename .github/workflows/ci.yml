@@ -167,12 +167,6 @@ jobs:
           python3 scripts/check-doc-links.py --self-test
           python3 scripts/check-doc-links.py
 
-      - name: Test run verdicts
-        # scripts/ci-test-verdict.py with the real test platform: a lost blame
-        # channel, a hang, a crash and a failing test. Small project of its own.
-        if: matrix.leg == 'other'
-        run: python3 scripts/ci-test-verdict.py --self-test
-
       - name: Test shard layout
         # #5261 — scripts/ci-shards.json against the test sources and this file.
         # #6171 — tools/covering-tests.tsv against the test sources, its bounds and the
@@ -259,7 +253,7 @@ jobs:
       - name: Test Majik.Core.Tests
         run: |
           SHARD_FILTER="$(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}')"
-          python3 scripts/ci-test-verdict.py dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release --verbosity normal \
+          dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "(Category!=Scanner)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 210s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
@@ -273,14 +267,16 @@ jobs:
         # or on a listed one that no longer occurs. Its own step so the
         # mismatch table (detailed logger) is readable in the log.
         run: |
-          python3 scripts/ci-test-verdict.py dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release \
+          dotnet test Majik.Core.Tests/Majik.Core.Tests.csproj --no-build --configuration Release \
             --filter "Category=Scanner" --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 210s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Summarize unfinished tests
         if: failure()
-        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          FILTER="(Category!=Scanner)&($(python3 scripts/ci-shard.py filter Majik.Core.Tests '${{ matrix.shard }}'))"
+          python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload blame sequences and results files
         if: failure()
@@ -361,7 +357,7 @@ jobs:
           if [[ ${{ matrix.shard }} == catalog ]]; then
             export MAJIK_CATALOG_EVIDENCE="$RUNNER_TEMP/catalog-evidence"
           fi
-          python3 scripts/ci-test-verdict.py dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
+          dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "(Category!=DeckCoverage)&($SHARD_FILTER)" \
             --blame-hang --blame-hang-timeout 420s --blame-hang-dump-type none \
             --logger "trx" --results-directory "$RUNNER_TEMP/trx"
@@ -397,14 +393,16 @@ jobs:
         # verdict differs in either direction (~5 s on 4 cores). Its own step so
         # the differing rows (detailed logger) are readable in the log.
         run: |
-          python3 scripts/ci-test-verdict.py dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release \
+          dotnet test Majik.Core.Api.Tests/Majik.Core.Api.Tests.csproj --no-build --configuration Release \
             --filter "Category=DeckCoverage" --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 330s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Summarize unfinished tests
         if: failure()
-        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          FILTER="(Category!=DeckCoverage)&($(python3 scripts/ci-shard.py filter Majik.Core.Api.Tests '${{ matrix.shard }}'))"
+          python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload blame sequences and results files
         if: failure()
@@ -555,17 +553,17 @@ jobs:
       - name: Test Majik.Server.Tests
         if: matrix.leg == 'bot'
         run: |
-          python3 scripts/ci-test-verdict.py dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
+          dotnet test Majik.Server.Tests/Majik.Server.Tests.csproj --no-build --configuration Release --verbosity normal \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Test Majik.Bot.Tests
         if: matrix.leg == 'bot'
         run: |
-          python3 scripts/ci-test-verdict.py dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release --verbosity normal \
+          dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release --verbosity normal \
             --filter "Category!=FullGameGate" \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Full-game gate
         if: matrix.leg == 'gate'
@@ -594,10 +592,10 @@ jobs:
           MAJIK_GATE_GONE: ${{ runner.temp }}/gate-gone.txt
           GITHUB_TOKEN: ${{ github.token }}
         run: |
-          python3 scripts/ci-test-verdict.py dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
+          dotnet test Majik.Bot.Tests/Majik.Bot.Tests.csproj --no-build --configuration Release \
             --filter "Category=FullGameGate" --logger "console;verbosity=detailed" \
             --blame-hang --blame-hang-timeout 135s --blame-hang-dump-type none \
-            --results-directory "$RUNNER_TEMP/trx"
+            --logger "trx" --results-directory "$RUNNER_TEMP/trx"
 
       - name: Build and run guards
         id: guards
@@ -635,7 +633,16 @@ jobs:
 
       - name: Summarize unfinished tests
         if: failure()
-        run: python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" >> "$GITHUB_STEP_SUMMARY"
+        run: |
+          FILTER='Category!=FullGameGate'
+          case ${{ matrix.leg }} in
+            gate) FILTER='Category=FullGameGate' ;;
+            guards*)
+              FILTER='Category=Guard'
+              set -- ${{ matrix.guards }}
+              if [[ ${3:-} == --shard ]]; then FILTER="$FILTER&($(python3 scripts/ci-shard.py filter "$2" "$4"))"; fi ;;
+          esac
+          python3 scripts/ci-job-summary.py blame "$RUNNER_TEMP/trx" "$FILTER" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Upload blame sequences and results files
         if: failure()

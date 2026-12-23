@@ -647,7 +647,7 @@ timed_out_job() {
 # and timeouts, "cancelled" for an ordinary run cancellation, or "real <what>".
 classify_run() {
     local jobs job name conclusion step_failed log tests test counted read_count
-    local only=1 timeouts=0 cancelled_jobs=() failed=() verdicts
+    local only=1 timeouts=0 cancelled_jobs=() failed=()
     jobs=$(gh api "repos/$SLUG/actions/runs/$1/jobs?per_page=100" \
         -q '.jobs[] | select(.conclusion != "success" and .conclusion != "skipped") | [.id, .name, .conclusion, (any(.steps[]?; .conclusion == "failure"))] | @tsv') ||
         { echo "real run $1 could not be read"; return; }
@@ -678,15 +678,6 @@ classify_run() {
                 timed_out_job "$job" '^guards-[[:alnum:]-]+ exceeded the build and test deadline'; }; }; then
             failed+=("$name (time limit)")
             timeouts=$((timeouts + 1))
-            continue
-        fi
-        # The blame collector lost its event channel and killed a run that had no failed or
-        # long-running test (scripts/ci-test-verdict.py). Any other verdict in the job is a failure.
-        verdicts=$(sed -nE 's/^.*Z ci-test-verdict: ([A-Z-]+) .*$/\1/p' "$log" | grep -vx 'LOST-CHANNEL-PASSED' | sort -u)
-        if [[ $readable == 1 && $conclusion == failure && -z $tests && $verdicts == LOST-CHANNEL-UNFINISHED &&
-            $name =~ ^(core-tests|api-tests|bot-server-gate)\  ]] &&
-            ! grep -qE 'Failed: *[1-9][0-9]*|\[FAIL\]|error [A-Z]+[0-9]+' "$log"; then
-            failed+=("$name (lost event channel)")
             continue
         fi
         read_count=$(grep -c . <<<"$tests")

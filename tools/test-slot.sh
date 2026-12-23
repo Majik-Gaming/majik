@@ -183,13 +183,6 @@ if [[ $guards == --guards ]]; then
         --guards-held --no-build ${selection[@]+"${selection[@]}"} ${extra[@]+"${extra[@]}"}
 fi
 
-# CI judges each run: a lost blame event channel with every test passed is a pass,
-# and the other failures are told apart (scripts/ci-test-verdict.py).
-verdict=()
-[[ $unslotted ]] && verdict=("$python" -E scripts/ci-test-verdict.py)
-results=()
-[[ $unslotted && " ${extra[*]-} " != *" --results-directory "* ]] && results=(--results-directory TestResults)
-
 failed=()
 for project in "${test_projects[@]}"; do
     name=${project%%/*}
@@ -199,8 +192,8 @@ for project in "${test_projects[@]}"; do
         filter="Category=Guard&($shard_filter)"
     fi
     started=$SECONDS
-    "${wrapper[@]}" -- ${verdict[@]+"${verdict[@]}"} dotnet test "$project" --no-build --nologo \
-        --filter "$filter" ${extra[@]+"${extra[@]}"} ${results[@]+"${results[@]}"} && status=0 || status=$?
+    "${wrapper[@]}" -- dotnet test "$project" --no-build --nologo \
+        --filter "$filter" ${extra[@]+"${extra[@]}"} && status=0 || status=$?
     # Stopped by Ctrl+C: the wrapper exits 130 itself, so bash would carry on.
     if ((status == 130)); then
         echo "test-slot: guards interrupted in $name" >&2
