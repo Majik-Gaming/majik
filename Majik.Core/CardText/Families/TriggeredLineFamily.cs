@@ -81,8 +81,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
 
     // The recurring player-hit proof and the expend proof (CR 700.14) cover fixed +1/+1 counters on the bearer (CR 510.2,
     // 603.2c, 122.1a).
-    // A new combination read by either of these nodes needs its own games before it can be claimed.
-    private static bool IsProved(TriggeredAbilityDef frame)
+    // FROZEN (#352971238): no pair of event and instruction is added here. A new one is a row of the watched events
+    // (WatchedEventPartition), which takes what this rule does not prove.
+    internal static bool ProvedBefore(TriggeredAbilityDef frame)
     {
         if (frame.When is TriggerDef.EachCombat || frame.Effect is EffectDef.DoublePowerAndToughness)
             return IsEachCombatDouble(frame);
@@ -141,11 +142,9 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
             return IsFixedSelfCreatureToken(frame)
                 || CreatureTokenEffectFamily.IsFixedSingle(tokens) && IsCreatureTokenEntry(frame);
 
-        // Unclaimed land searches, predefined tokens and hand entries have no game in this fallback:
-        // the games compare the power, toughness, keywords and counters of the board, and see no token made.
-        // Destroying and exiling chosen targets has no game in this frame yet either: it gets its own partition.
-        return frame.Effect is not (EffectDef.SearchForLands or EffectDef.CreatePredefinedTokens or EffectDef.MayPutFromHand
-                or EffectDef.Destroy { Who: Affected.Target } or EffectDef.Exile { Who: Affected.Target }) &&
+        // The instructions the games of this fallback see: they compare the power, toughness, keywords, counters and
+        // restrictions of the board and each seat's cards and life. Any other instruction is refused.
+        return IsFallbackInstruction(frame.Effect) &&
             (frame.When is TriggerDef.CombatDamageSelf || IsSelfCounters(frame)
                 ? frame is
                 {
@@ -155,6 +154,11 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
                 } && put.Counter == CounterType.PlusOnePlusOne && PutCountersEffectFamily.Number(put.Count, put.Counter.Name) is not null
                 : Proved.Contains(PartitionOf(frame.When)));
     }
+
+    private static bool IsFallbackInstruction(EffectDef effect) =>
+        effect is EffectDef.Draw or EffectDef.GainLife or EffectDef.PutCounters or EffectDef.ModifyPt or EffectDef.GrantKeywords
+            or EffectDef.RestrictCombat or EffectDef.AttackAsThoughNoDefender
+            or EffectDef.Sequence { Steps: [EffectDef.ModifyPt, EffectDef.GrantKeywords] };
 
     internal static bool IsDamageReceivedDraw(TriggeredAbilityDef frame) => frame is
     {
@@ -493,7 +497,7 @@ public sealed partial class TriggeredLineFamily : WholeLineFamily
     {
         if (TriggeredLinePartition.OwnerOf(frame) is { } owner)
             return owner.Accepts(frame) ? (owner.Id, owner.RequiresCreature) : null;
-        if (frame.Effect is EffectDef.Modal || !IsProved(frame)) return null;
+        if (frame.Effect is EffectDef.Modal || !ProvedBefore(frame)) return null;
         return (PartitionOf(frame), frame.When is TriggerDef.AttacksSelf { While: not null } || IsFixedSelfCreatureToken(frame));
     }
 

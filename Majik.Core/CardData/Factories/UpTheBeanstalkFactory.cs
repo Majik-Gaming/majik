@@ -86,9 +86,10 @@ public static class UpTheBeanstalkFactory
         // Shared draw-a-card effect (top of controller's library → hand).
         // Matches the inline pattern in SpreadingSeasFactory. CR 121.
         // ----------------------------------------------------------------
-        void DrawOne()
+        ValueTask DrawOne(ResolutionContext ctx)
         {
-            Fx.DrawCards(owner, 1);
+            Fx.DrawCards(ctx.YouOf(owner), 1);
+            return ValueTask.CompletedTask;
         }
 
         // Trigger 1: "When Up the Beanstalk enters, draw a card." (CR 603.6a)
@@ -108,9 +109,10 @@ public static class UpTheBeanstalkFactory
 
         // Trigger 2: "Whenever you cast a spell with mana value 5 or
         // greater, draw a card." (CR 603.2, 202.3)
-        var castCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
+        var castCondition = new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
-            if (!ReferenceEquals(e.Spell.Controller, owner)) return false;
+            // "You" is the controller now, not the player this was built for (CR 109.5).
+            if (!ReferenceEquals(e.Spell.Controller, Triggers.You(ability, owner))) return false;
             // CR 202.3e — on the stack, X counts as the value announced for it.
             return Majik.Core.Rules.SpellManaValue.Of(e.Spell) >= CastTriggerManaValueThreshold;
         });

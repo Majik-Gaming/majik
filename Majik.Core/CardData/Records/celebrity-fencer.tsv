@@ -1,0 +1,4 @@
+card	line	proved by	text
+Celebrity Fencer	hash	9b0b2eb58588f38d	
+Celebrity Fencer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Elf Druid 3/2
+Celebrity Fencer	1	family:triggered(watched-event;Alliance — Whenever another creature you control enters^ put a +1/+1 counter on ~.)	Alliance — Whenever another creature you control enters, put a +1/+1 counter on this creature.

@@ -143,7 +143,7 @@ public static class SneakAttackFactory
         // ----------------------------------------------------------------
         var effect = new Effect(
             $"{CardName}: put creature from hand → battlefield, haste, sac next end step",
-            ctx => ResolveActivationAsync(abilitySource, owner, ResolvingGame.Zones(ctx, zoneService), ResolvingGame.Triggers(ctx, triggers), agent, ctx));
+            ctx => ResolveActivationAsync(abilitySource, ctx.YouOf(owner), ResolvingGame.Zones(ctx, zoneService), ResolvingGame.Triggers(ctx, triggers), agent, ctx));
 
         var ability = new ActivatedAbility(
             source: card,

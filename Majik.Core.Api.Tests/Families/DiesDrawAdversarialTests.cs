@@ -260,7 +260,7 @@ public sealed class DiesDrawAdversarialTests(ITestOutputHelper output)
         using var game = new TestGame(new TestSeat(Deck: [Crawler, .. ScenarioKit.Library]), new TestSeat(Deck: ScenarioKit.Library));
         await game.EnterAsync(game.Alice, "Cryptic Coat");
         await game.ResolveAsync();
-        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<ManifestedCreature>().Single();
+        var faceDown = game.Alice.Zones.Battlefield.GetCards().OfType<Permanent>().Single(p => p.IsFaceDown);
         var before = game.Alice.Zones.Hand.Count;
 
         DiesDrawProof.Kill(game, faceDown);

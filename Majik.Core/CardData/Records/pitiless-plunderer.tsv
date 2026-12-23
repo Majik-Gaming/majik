@@ -1,0 +1,4 @@
+card	line	proved by	text
+Pitiless Plunderer	hash	0c957d1f7c4ad65f	
+Pitiless Plunderer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Creature — Human Pirate 1/4
+Pitiless Plunderer	1	family:triggered(watched-event;Whenever another creature you control dies^ create a Treasure token.)	Whenever another creature you control dies, create a Treasure token.

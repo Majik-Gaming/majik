@@ -57,7 +57,31 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
     public TriggeredCreatureToken? Token { get; init; }
 
     /// <summary>Whether the words change a player's hand, library or life, not a permanent.</summary>
-    public bool ChangesAPlayer => Draws > 0 || Gains > 0;
+    public bool ChangesAPlayer => Draws > 0 || Gains > 0 || Loses > 0 || YouLose > 0 || Damage > 0;
+
+    /// <summary>The life each opponent of the controller loses (CR 119.3).</summary>
+    public int Loses { get; init; }
+
+    /// <summary>The life the controller loses (CR 119.3).</summary>
+    public int YouLose { get; init; }
+
+    /// <summary>The damage the source deals to each opponent of the controller (CR 120.3a).</summary>
+    public int Damage { get; init; }
+
+    /// <summary>The predefined tokens the controller creates (CR 111.10).</summary>
+    public (string Name, int Count, bool Tapped)? Made { get; init; }
+
+    [GeneratedRegex(@"^(?<who>each opponent loses|you lose) (?<n>\d+) life$")]
+    private static partial Regex Lose();
+
+    [GeneratedRegex(@"^~ deals (?<n>\d+) damage to each opponent$")]
+    private static partial Regex Deals();
+
+    [GeneratedRegex(@"^create (?<n>a|two) (?<tapped>tapped )?(?<name>Treasure|Food|Powerstone) tokens?$")]
+    private static partial Regex Makes();
+
+    private static int Number(Match match) =>
+        int.Parse(match.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture);
 
     [GeneratedRegex(@"^(?:[^—]+? — )?(?<trigger>(?:When|Whenever) ~ (?:enters or attacks|enters or dies|enters|attacks|dies"
         + @"|deals combat damage to (?:a player|an opponent))"
@@ -136,6 +160,19 @@ internal sealed partial record TriggeredWords(string Trigger, string Subject, in
         }
         if (Gain().Match(effect) is { Success: true } gain)
             return new(trigger, "", 0, 0, [], null, 0, []) { Gains = int.Parse(gain.Groups["n"].Value, System.Globalization.CultureInfo.InvariantCulture) };
+        if (Lose().Match(effect) is { Success: true } lose)
+            return new(trigger, "", 0, 0, [], null, 0, [])
+            {
+                Loses = lose.Groups["who"].Value == "you lose" ? 0 : Number(lose),
+                YouLose = lose.Groups["who"].Value == "you lose" ? Number(lose) : 0,
+            };
+        if (Deals().Match(effect) is { Success: true } deals)
+            return new(trigger, "", 0, 0, [], null, 0, []) { Damage = Number(deals) };
+        if (effect == "investigate")
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = ("Clue", 1, false) };
+        if (Makes().Match(effect) is { Success: true } made)
+            return new(trigger, "", 0, 0, [], null, 0, []) { Made = (made.Groups["name"].Value,
+                made.Groups["n"].Value == "a" ? 1 : 2, made.Groups["tapped"].Success) };
         if (TriggeredCreatureToken.Read(effect) is { } token)
             return new(trigger, "", 0, 0, [], null, 0, []) { Token = token };
         if (Changes().Match(effect) is not { Success: true } change)
@@ -197,11 +234,13 @@ internal static partial class TriggeredLineGames
         game.Services.Effects.CanIgnoreDefender(p));
 
     /// <summary>Every permanent's state and every seat's hand, library and life, at one moment.</summary>
-    private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats);
+    private sealed record Snap(Dictionary<Permanent, State> States, Snapshot Seats, int[] Damage);
 
     private static Snap Capture(TestGame game, TriggeredWords words) =>
         new(game.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>()
-            .ToDictionary(p => p, p => Read(game, p, words)), Snapshot.Of(game));
+            .ToDictionary(p => p, p => Read(game, p, words)), Snapshot.Of(game),
+            // The damage dealt to each seat's opponents this turn: what tells damage from lost life.
+            [.. game.Players.Select(player => game.Services.TurnState.DamageDealtToOpponents(player))]);
 
     /// <summary>The words that pick objects, as a test reads them. Every word must be one of these, so a filter the games
     /// do not know fails them and is never passed over.</summary>
@@ -307,7 +346,7 @@ internal static partial class TriggeredLineGames
         IReadOnlyCollection<Permanent> attackers, Board board, Permanent? entrant = null)
     {
         var snap = Capture(game, words);
-        if (words.Token is not null) return new(snap, []);
+        if (words.Token is not null || words.Made is not null) return new(snap, []);
         var states = snap.States;
         // CR 603.2: "it" in a trigger on an entry is the permanent that entered; in any other it is the source.
         if (entrant is not null && words.Subject == "it" && targets is null) return new(snap, states.ContainsKey(entrant) ? [entrant] : []);
@@ -611,7 +650,8 @@ internal static partial class TriggeredLineGames
             var label = $"{seats[i].Name}{(yours ? " (you)" : "")}, after '{words.Trigger}'";
             now[i].Hand.Count.Should().Be(was[i].Hand.Count + (yours ? words.Draws * firings : 0), $"{label}: cards in hand");
             now[i].Library.Should().Be(was[i].Library - (yours ? words.Draws * firings : 0), $"{label}: cards in library");
-            now[i].Life.Should().Be(was[i].Life + (yours ? words.Gains * firings : 0), $"{label}: life");
+            var change = yours ? words.Gains - words.YouLose : -(words.Loses + words.Damage);
+            now[i].Life.Should().Be(was[i].Life + change * firings, $"{label}: life");
         }
     }
 
@@ -619,6 +659,16 @@ internal static partial class TriggeredLineGames
     {
         var after = snap.States;
         CompareSeats(game, you, words, moment.Snap.Seats, snap.Seats, firings);
+        var seat = game.Players.ToList().IndexOf(you);
+        (snap.Damage[seat] - moment.Snap.Damage[seat]).Should().Be(words.Damage * firings * (game.Players.Count() - 1),
+            $"damage to each opponent after '{words.Trigger}'");
+        if (words.Made is var (name, count, tapped))
+        {
+            // A token copy of an Aura source comes and goes on its own (CR 704.5m), so the tokens are picked by name.
+            var made = after.Keys.Where(p => p.IsToken && p.Name == name && !moment.States.ContainsKey(p)).ToList();
+            made.Should().HaveCount(count * firings * (words.Doubler == you ? 2 : 1), $"tokens after '{words.Trigger}'");
+            made.Should().OnlyContain(p => p.Controller == you && p.IsTapped == tapped);
+        }
         if (words.Token is { } token)
             token.Compare(you, after.Keys.Where(p => !moment.States.ContainsKey(p)), token.Count * firings * (words.Doubler == you ? 2 : 1));
         var counterPower = words.Counter == CounterType.PlusOnePlusOne ? words.Counters
@@ -637,16 +687,16 @@ internal static partial class TriggeredLineGames
                 continue;
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;
-            var counters = words.Counters * doubled;
+            var counters = words.Counters * doubled * firings;
             // CR 122.1a: a counter on a permanent that is no creature changes no power or toughness.
-            var fromCounters = permanent.IsEffectivelyCreature() ? counterPower * doubled : 0;
-            var toughness = was.Toughness + words.Toughness + fromCounters;
+            var fromCounters = permanent.IsEffectivelyCreature() ? counterPower * doubled * firings : 0;
+            var toughness = was.Toughness + words.Toughness * firings + fromCounters;
             if (!after.TryGetValue(permanent, out var now))
             {
                 toughness.Should().BeLessThanOrEqualTo(0, $"{label}: only a toughness of 0 takes it off (CR 704.5f)");
                 continue;
             }
-            now.Power.Should().Be(was.Power + words.Power + fromCounters, label);
+            now.Power.Should().Be(was.Power + words.Power * firings + fromCounters, label);
             now.Toughness.Should().Be(toughness, label);
             var had = was.Keywords.Split(',');
             // CR 611.3a. Its own static line gives trample to a creature the counter goes on.

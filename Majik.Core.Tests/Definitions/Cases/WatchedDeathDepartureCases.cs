@@ -10,5 +10,8 @@ internal sealed class WatchedDeathDepartureCases : DepartureCase.Named
         new("Lumberknot", DepartureFirings.Dies),
         new("Sultai Flayer", DepartureFirings.Dies),
         new("Ulvenwald Observer", DepartureFirings.Dies),
+        // "Vela or another creature you control leaves the battlefield": exile is a leaving too.
+        new("Vela the Night-Clad", new DepartureFirings(1, 1, 1)),
+        new("Vengeful Dead", DepartureFirings.Dies),
     ];
 }

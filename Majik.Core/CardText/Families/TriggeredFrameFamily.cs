@@ -140,7 +140,8 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
         if (trigger is TriggerDef.SpellCast { Who: TriggerPlayer.You, Spell: null })
             return CastManaValueBouncePartition.Read(trigger, effect, word, condition);
         if (condition is not null && !CanAsk(trigger, condition)) return null;
-        if (WatchedEventPartition.Watches(trigger))
+        // A departure has no owner but the watched events. An entry has several, asked first.
+        if (trigger is TriggerDef.ObjectLeaves)
             return condition is null ? WatchedEventPartition.Read(phrase, session, trigger, effect, word) : null;
         if (EntersTakeAndStopPartition.Read(new Phrase(effect, phrase.Card), session, trigger, word, condition) is { } taking)
             return taking;
@@ -229,7 +230,10 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
 
         // The effect is the rest of the sentence, printed in lower case after the comma. A family that reads a sentence
         // of its own ("Regenerate ...") takes it capitalised.
-        var read = session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
+        // An entry the frame's other owners did not take can be a row of the watched events.
+        var read = (WatchedEventPartition.Watches(trigger)
+                ? WatchedEventPartition.ReadOwnWords(new Phrase(effect, phrase.Card, trigger.Referent), session) : null)
+            ?? session.Read<EffectDef>(NodeKind.Effect, new Phrase(effect, phrase.Card, trigger.Referent))
             ?? session.Read<EffectDef>(NodeKind.Effect,
                 new Phrase(SliceInfo.Sentence(effect), phrase.Card, trigger.Referent));
         // No trigger game plays a return from the graveyard yet: the trigger forms are a later slice of its item.
@@ -289,6 +293,7 @@ public sealed partial class TriggeredFrameFamily : INodeFamily<TriggeredAbilityD
                     : ExpendArtifactControlPartition.Render(node, renderer)
                 : null)
             ?? (node.When is TriggerDef.Expend || TriggeredLineFamily.IsFilteredCastOpponentDamage(node)
+                || WatchedEventPartition.Watches(node.When)
                 ? FixedOpponentDamage.Render(node.Effect) : null)
             ?? (node.Effect is EffectDef.OptionalDiscardDraw discard
                 ? OptionalDiscard + renderer.Render(NodeKind.Effect, discard.Then) : null)

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kronch Wrangler	hash	4430d2b9faeee401	
+Kronch Wrangler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Warrior 2/1
+Kronch Wrangler	1	family:combat-keyword(trample)	Trample
+Kronch Wrangler	2	family:triggered(watched-event;Whenever a creature you control with power 4 or greater enters^ put a +1/+1 counter on ~.)	Whenever a creature you control with power 4 or greater enters, put a +1/+1 counter on this creature.

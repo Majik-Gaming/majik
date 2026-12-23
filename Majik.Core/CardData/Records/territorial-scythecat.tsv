@@ -1,0 +1,5 @@
+card	line	proved by	text
+Territorial Scythecat	hash	d9e73be50b9d79a2	
+Territorial Scythecat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Cat 2/1
+Territorial Scythecat	1	family:combat-keyword(trample)	Trample
+Territorial Scythecat	2	family:triggered(watched-event;Landfall — Whenever a land you control enters^ put a +1/+1 counter on ~.)	Landfall — Whenever a land you control enters, put a +1/+1 counter on this creature.

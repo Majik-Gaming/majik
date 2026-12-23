@@ -44,7 +44,7 @@ namespace Majik.Core.Tests.CardData;
 /// <para>
 /// This file nails that guarantee down for exactly the cards the deferral
 /// named — Treasure/Mana/Mind Stone, Sakura-Tribe Elder, Burnished Hart,
-/// Hedron Archive, Sojourner's Companion — so the deferral cannot silently
+/// Hedron Archive — so the deferral cannot silently
 /// reopen. Each card is built via the bare single-arg
 /// <see cref="NamedCardFactory.Create(string, Player)"/> (NO effects / NO bus
 /// at construction), its real <c>"Sacrifice ~"</c> activated-ability cost is
@@ -67,7 +67,6 @@ public class SacCostCentralSeamBusTests
         new object[] { "Hedron Archive" },
         new object[] { "Sakura-Tribe Elder" },
         new object[] { "Burnished Hart" },
-        new object[] { "Sojourner's Companion" },
     };
 
     [Theory]

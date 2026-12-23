@@ -132,8 +132,6 @@ Cauldron Familiar	ZoneService	Factory:owner/name/args	-	-
 Cenote Scout	TriggerManager	Factory:owner/name/args	-	-
 Chalice of the Void	Stack	Factory:owner/name/args	EldraziTron	-
 Chalice of the Void	TriggerManager	Factory:owner/name/args	EldraziTron	-
-Champion of the Parish	ReplacementBus	Factory:owner/name/args	-	-
-Champion of the Parish	TriggerManager	Factory:owner/name/args	-	-
 Chandra, Torch of Defiance	TriggerManager	Factory:owner/name/args	-	-
 Charming Prince	TriggerManager	Factory:owner/name/args	-	-
 Chromatic Star	TriggerManager	Factory:owner/name/args	-	-
@@ -702,7 +700,6 @@ Sanguine Evangelist	TriggerManager	Factory:owner/name/args	-	-
 Sanguine Evangelist	ZoneService	Factory:owner/name/args	-	-
 Sanguine Syphoner	TriggerManager	Factory:owner/name/args	-	-
 Satyr Wayfinder	TriggerManager	Factory:owner/name/args	Yawg	-
-Sazh's Chocobo	TriggerManager	Factory:owner/name/args	-	-
 Scourge of the Skyclaves	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	TriggerManager	Factory:owner/name/args	-	-
 Scrapwork Mutt	ZoneService	Factory:owner/name/args	-	-
@@ -998,8 +995,6 @@ Wall of Frost	TriggerManager	Factory:owner/name/args	-	-
 Wall of Omens	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Warden of the Inner Sky	ContinuousEffectsService	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
 Warden of the Inner Sky	ReplacementBus	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
-Warleader's Call	ContinuousEffectsService	Factory:owner/name/args	-	effect:ControllerCreatureAnthemEffect
-Warleader's Call	TriggerManager	Factory:owner/name/args	-	effect:ControllerCreatureAnthemEffect
 Warren Warleader	TriggerManager	Factory:owner/name/args	-	-
 Weapons Manufacturing	TriggerManager	Factory:owner/name/args	Affinity	-
 Weapons Manufacturing	ZoneService	Factory:owner/name/args	Affinity	-

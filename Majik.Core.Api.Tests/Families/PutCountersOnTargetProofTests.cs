@@ -98,7 +98,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Ornery Kudu", "Pileated Provisioner", "Pith Driller", "Rishkar, Peema Renegade", "Sanguine Glorifier", "Simian Simulacrum",
         "Skinrender", "Sterling Supplier", "Stromkirk Mentor", "Teyo's Lightshield", "Virtuous Variant",
         "Will Riker, Assuming Command", "Duskfang Mentor", "Frillscare Mentor", "Hornbash Mentor", "Keensight Mentor",
-        "Wingspan Mentor",
+        "Wingspan Mentor", "Plague Belcher",
     ];
 
     // Each of these cards still has a separate unproved line, or the two-face build is refused (#4917).
@@ -107,7 +107,7 @@ public sealed partial class PutCountersOnTargetProofTests(ITestOutputHelper outp
         "Alharu, Solemn Ritualist", "Ascendant Dustspeaker", "Basri's Lieutenant", "Byrke, Long Ear of the Law",
         "Channeler Initiate", "Decimator Beetle", "Defiant Greatmaw", "Dr. McCoy, Surly Surgeon", "Dread Tiller",
         "Exemplar of Strength", "Fire Nation Salvagers", "Hunter of Eyeblights", "Jukai Preserver", "Merfolk Skydiver",
-        "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental", "Plague Belcher",
+        "Miles Morales // Ultimate Spider-Man", "Oran-Rief Ooze", "Overgrowth Elemental",
         "Pridemalkin", "Rayblade Trooper", "Roalesk, Apex Hybrid",
         "Silver Sable, Mercenary Leader", "Soulstinger", "The Reaper, King No More", "Towashi Guide-Bot",
         "Weftblade Enhancer",

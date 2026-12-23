@@ -31,7 +31,7 @@ public class FaceDownPermanentTests
 
     /// <summary>Bob manifests the top card of his library: a creature with an
     /// activated ability, so the wrapper also gets "turn face up".</summary>
-    private ManifestedCreature ManifestForBob()
+    private Permanent ManifestForBob()
     {
         var goyf = new Creature("Tarmogoyf", "{1}{G}", 0, 1);
         goyf.SetOwner(_bob); goyf.SetController(_bob);
@@ -52,7 +52,7 @@ public class FaceDownPermanentTests
 
         var dto = Battlefield(Snap(_alice), _bob);
 
-        dto.InstanceId.Should().Be(wrapper.InstanceId);
+        dto.InstanceId.Should().Be(wrapper.FaceDownId!.Value);
         dto.Name.Should().Be(EventPayloadBuilder.FaceDownName);
         dto.ManaCost.Should().BeEmpty();
         dto.Types.Should().Equal("Creature");
@@ -79,6 +79,22 @@ public class FaceDownPermanentTests
             dto.FaceDownCard.ManaCost.Should().Be("{1}{G}");
             dto.Abilities.Should().BeEmpty("turning it face up is a special action, offered as a legal action, not an ability (CR 116.2b)");
         }
+    }
+
+    // CR 208.2 — a "*" is no number: the look shows the card's own size, never the 2/2 it is face down.
+    [Theory]
+    [InlineData("Battle Squadron", 0, 0)]
+    [InlineData("Cephalopod Sentry", 0, 5)]
+    [InlineData("Hill Giant", 3, 3)]
+    public void ItsController_SeesTheCardsOwnSize(string name, int power, int toughness)
+    {
+        _game.Place(_bob, name, ZoneType.Library);
+        ManifestEffect.Resolve(_bob, _game.Services.Zones);
+
+        var dto = Battlefield(Snap(_bob), _bob);
+
+        (dto.Power, dto.Toughness).Should().Be((2, 2));
+        (dto.FaceDownCard!.Power, dto.FaceDownCard.Toughness).Should().Be((power, toughness));
     }
 
     [Fact]

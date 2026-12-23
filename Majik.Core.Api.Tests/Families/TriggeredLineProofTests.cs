@@ -442,6 +442,9 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     private const string OptionalEntersYours = TriggeredLineFamily.OptionalEntersYours;
     private const string OptionalEntersAny = TriggeredLineFamily.OptionalEntersAny;
 
+    private const string OwnerAsYou =
+        "#353025607 (Project item): its factory reads \"you\" in the entry as the card's owner.";
+
     private const string UnnamedToken = "#352621588 (Project item): its factory names the token without \"Token\" (CR 111.4).";
 
     /// <summary>Cards whose line does not hold yet in these games, sorted by name, each value starting with its open item.</summary>
@@ -449,13 +452,17 @@ public sealed class TriggeredLineProofTests(ITestOutputHelper output)
     {
         ["Bastion of Remembrance"] = UnnamedToken,
         ["Blade Splicer"] = UnnamedToken,
+        ["Lonis, Cryptozoologist"] = OwnerAsYou,
         ["Myr Battlesphere"] = UnnamedToken,
         ["Pia Nalaar"] = UnnamedToken,
         ["Pia and Kiran Nalaar"] = UnnamedToken,
         ["Plumecreed Escort"] = "#6360: its factory reads \"you\" as the card's owner.",
+        ["Puresteel Paladin"] = OwnerAsYou,
         ["Sandstorm Salvager"] = UnnamedToken,
         ["Siege-Gang Commander"] = UnnamedToken,
+        ["Thalia's Lieutenant"] = OwnerAsYou,
         ["Tinker's Tote"] = UnnamedToken,
+        ["Tireless Tracker"] = OwnerAsYou,
         ["Worldspine Wurm"] = UnnamedToken,
     };
 

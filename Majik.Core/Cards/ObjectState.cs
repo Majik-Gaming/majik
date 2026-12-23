@@ -130,7 +130,7 @@ internal sealed class ObjectState
         if (to == ZoneType.Stack)
         {
             return was.IsFaceDown
-                ? new PermanentState(owner) { IsFaceDown = true, FaceDownId = was.FaceDownId }
+                ? new PermanentState(owner) { IsFaceDown = true, FaceDownId = was.FaceDownId, IsManifested = was.IsManifested }
                 : null;
         }
 
@@ -143,6 +143,7 @@ internal sealed class ObjectState
             // CR 708.4 — the permanent a face-down spell becomes is known by
             // the id the spell had.
             FaceDownId = was.FaceDownId,
+            IsManifested = was.IsManifested,
             IsTapped = was.IsTapped,
             LoyaltyBody = was.LoyaltyBody,
             Host = resolved ? was.Host : null,

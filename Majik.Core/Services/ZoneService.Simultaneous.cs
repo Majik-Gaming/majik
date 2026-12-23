@@ -1195,7 +1195,7 @@ public partial class ZoneService
                     prepared.Remove(entry.Move.Card);
                     continue;
                 }
-                ready = ResolveFaceDownRedirect(ready);
+                ready = EnterAsTheCardItself(ResolveFaceDownRedirect(ready));
                 prepared[entry.Move.Card] = ready;
                 entering |= ready.Move.Intent.ToZone == ZoneType.Battlefield;
                 // CR 400.7, 614.6. A notification can draw or otherwise change the

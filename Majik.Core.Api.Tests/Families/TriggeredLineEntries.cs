@@ -75,13 +75,14 @@ internal static partial class TriggeredLineGames
 
     /// <summary>What a noun says of a permanent: its types, subtype, color, supertype, whether it is a token, a keyword and a power.</summary>
     private sealed record Spec(bool Creature, bool Artifact, bool Enchantment, bool Land, CardSubtype? Subtype, ManaColor? Color,
-        bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false);
+        bool Legendary, bool NonToken, string? Keyword, int? PowerAtLeast, int? PowerAtMost, bool Token = false,
+        bool Permanent = false, bool NonBasic = false);
 
     private static Spec ReadNoun(string noun)
     {
         var words = noun.Split(' ');
         bool creature = false, artifact = false, enchantment = false, land = false, legendary = false, nonToken = false, permanent = false,
-            token = false;
+            token = false, nonBasic = false;
         CardSubtype? subtype = null;
         ManaColor? color = null;
         string? keyword = null;
@@ -99,6 +100,7 @@ internal static partial class TriggeredLineGames
                 case "legendary": legendary = true; break;
                 case "nontoken": nonToken = true; break;
                 case "token": token = true; break;
+                case "nonbasic": nonBasic = true; break;
                 case "with" when words[i + 1] == "power":
                     var n = int.Parse(words[i + 2], CultureInfo.InvariantCulture);
                     if (words[i + 4] == "greater") least = n; else most = n;
@@ -115,9 +117,13 @@ internal static partial class TriggeredLineGames
 
         // A creature subtype or a creature noun is a creature; a land type is a land; "artifact creature" is both.
         if (subtype is { } s && !creature && !artifact && !enchantment && !land)
-            if (LandSubtypes.Contains(s)) land = true; else if (s == CardSubtype.Aura) enchantment = true; else creature = true;
+            if (LandSubtypes.Contains(s)) land = true;
+            else if (s == CardSubtype.Aura) enchantment = true;
+            else if (s == CardSubtype.Equipment) artifact = true;
+            else creature = true;
         if (permanent || !creature && !artifact && !enchantment && !land) creature = true;
-        return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token);
+        return new Spec(creature, artifact, enchantment, land, subtype, color, legendary, nonToken, keyword, least, most, token,
+            permanent, nonBasic);
     }
 
     private static string Symbol(ManaColor color) => color switch
@@ -126,7 +132,7 @@ internal static partial class TriggeredLineGames
     };
 
     /// <summary>The permanent <paramref name="spec"/> says, as a definition: the power is the one a bound asks for.</summary>
-    private static CardDefinition Definition(Spec spec, string label)
+    private static CardDefinition Definition(Spec spec, string label, bool basic = false)
     {
         var name = $"Fixture Entrant ({label})";
         var cost = spec.Color is { } color ? "{" + Symbol(color) + "}" : spec.Land ? "" : "{2}";
@@ -143,6 +149,9 @@ internal static partial class TriggeredLineGames
         else builder = CardDefinition.Enchantment(name, cost);
         if (spec.Subtype is { } subtype) builder = builder.WithSubtypes(subtype);
         if (spec.Legendary) builder = builder.WithSupertype(CardSupertype.Legendary);
+        // A land the words exclude as basic has that supertype (CR 205.4c).
+        if (basic)
+            builder = builder.WithSupertype(CardSupertype.Basic);
         if (spec.Keyword is { } keyword) builder = builder.WithKeyword(keyword);
         return builder.Build();
     }
@@ -158,6 +167,9 @@ internal static partial class TriggeredLineGames
 
         // Each has its own name, so no two legendary ones meet the legend rule (CR 704.5j).
         // An Aura enters attached to something (CR 303.4f), which only a card that says what it enchants can do.
+        Func<TestGame, Player, Permanent> Basic() => (game, player) => (Permanent)game.Enter(player,
+            (Card)DefinitionBuild.Build(Definition(spec, "basic", basic: true), player));
+
         Func<TestGame, Player, Permanent> Card(Spec s) => s is { Enchantment: true, Subtype: CardSubtype.Aura, Creature: false }
             ? (game, player) => (Permanent)game.Enter(player, AuraCard)
             : (game, player) =>
@@ -170,7 +182,8 @@ internal static partial class TriggeredLineGames
         };
 
         // A different type: "creature" is missed by a land, every other type by a creature.
-        if (spec.Subtype is null || !spec.Creature)
+        // "Permanent" names every type, so no other type misses it (CR 110.1).
+        if (!spec.Permanent && (spec.Subtype is null || !spec.Creature))
             misses.Add(("another type", () => Card(spec.Creature && !spec.Land
                 ? new Spec(false, false, false, true, null, null, false, false, null, null, null)
                 : new Spec(true, false, false, false, null, spec.Color, false, false, null, null, null))));
@@ -182,6 +195,7 @@ internal static partial class TriggeredLineGames
         if (spec.Keyword is not null) misses.Add(("no keyword", () => Card(spec with { Keyword = null })));
         if (spec.PowerAtLeast is { } least and > 0) misses.Add(("power one lower", () => Card(spec with { PowerAtLeast = least - 1 })));
         if (spec.PowerAtMost is { } most) misses.Add(("power one higher", () => Card(spec with { PowerAtMost = most + 1 })));
+        if (spec.NonBasic) misses.Add(("a basic land", Basic));
         if (spec.NonToken) misses.Add(("a token", () => Token(spec)));
         if (spec.Token) misses.Add(("a card, not a token", () => Card(spec with { Token = false })));
 

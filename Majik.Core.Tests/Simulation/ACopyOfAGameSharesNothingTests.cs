@@ -72,7 +72,7 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
                  })
         {
             var battlefield = g.Players.SelectMany(p => p.Zones.Battlefield.GetCards()).OfType<Permanent>().ToList();
-            battlefield.OfType<ManifestedCreature>().Should().HaveCount(3, name);
+            battlefield.OfType<Permanent>().Where(p => p.IsFaceDown).Should().HaveCount(3, name);
             battlefield.Count(p => p.BackFaceOf is not null).Should().Be(1, name);
             battlefield.Count(p => p.AttachedTo is not null).Should().Be(2, name);
             battlefield.Sum(p => g.ExiledWith(p.Ref).Count).Should().Be(2, name);
@@ -185,23 +185,23 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
         using var game = new TestGame();
         var position = Arrange(game);
         var live = position.FaceDown;
-        var card = (Card)live.UnderlyingCard;
+        var card = (Card)SeatCardView.RepresentedCard(live);
         var (zone, heldBy, controller, reference) = (card.Zone, card.HeldBy, card.Controller, card.Ref);
 
         var (copy, state) = Copy(game, position);
-        var copied = (ManifestedCreature)state.CardMap[live.InstanceId];
-        copied.UnderlyingCard.Should().NotBeSameAs(card, "the copy's face-down permanent represents the copy's card");
-        copied.UnderlyingCard.InstanceId.Should().Be(card.InstanceId);
+        var copied = (Permanent)state.CardMap[live.InstanceId];
+        SeatCardView.RepresentedCard(copied).Should().NotBeSameAs(card, "the copy's face-down permanent represents the copy's card");
+        SeatCardView.RepresentedCard(copied).InstanceId.Should().Be(card.InstanceId);
         copied.Ref.Should().Be(live.Ref, "the same object in both games (CR 708.2)");
         using (copy.EnterScope())
         {
             var turnedUp = copied.TryTurnFaceUp(copy.Services.Zones);
-            turnedUp.Should().BeSameAs(copied.UnderlyingCard);
+            turnedUp.Should().BeSameAs(SeatCardView.RepresentedCard(copied));
             turnedUp!.Zone.Should().Be(ZoneType.Battlefield);
         }
 
         live.IsFaceDown.Should().BeTrue();
-        game.Bob.Zones.Battlefield.GetCards().Should().Contain(live).And.NotContain(card);
+        game.Bob.Zones.Battlefield.GetCards().Should().Contain(live);
         (card.Zone, card.HeldBy, card.Controller, card.Ref).Should().Be((zone, heldBy, controller, reference));
     }
 
@@ -216,18 +216,14 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
 
         var known = copy.LastKnown(position.DiedFaceDown)!;
         var of = (Card)typeof(ObjectSnapshot).GetField("_card", BindingFlags.Instance | BindingFlags.NonPublic)!.GetValue(known)!;
-        of.Should().BeOfType<ManifestedCreature>("it is the face-down object's information, not the card's (Memnite, a 1/1)");
-        of.Name.Should().Be(ManifestedCreature.FaceDownName);
+        known.Names.ToList().Should().BeEmpty("it is the face-down object's information, not the card's (Memnite, a 1/1)");
         of.Should().NotBeSameAs(position.DiedFaceDownObject, "and of the copy's own object");
-        // What a read falls back to when no power was recorded as it left.
-        CurrentObjectView.PowerOf(of).Should().Be(2);
-        CurrentObjectView.ToughnessOf(of).Should().Be(2);
         (known.Power, known.Toughness).Should().Be((2, 2));
     }
 
     // ── The game ────────────────────────────────────────────────────────
 
-    internal sealed record Position(ManifestedCreature FaceDown, ObjectRef DiedFaceDown, Card DiedFaceDownObject, TurnState? TurnState);
+    internal sealed record Position(Permanent FaceDown, ObjectRef DiedFaceDown, Card DiedFaceDownObject, TurnState? TurnState);
 
     internal static Position Arrange(TestGame game)
     {
@@ -371,7 +367,7 @@ public sealed class ACopyOfAGameSharesNothingTests(ITestOutputHelper output)
             copy.Commanders.NoteCombatDamage(commander, player, CommanderState.LethalCombatDamage);
         }
 
-        foreach (var faceDown in Battlefield().OfType<ManifestedCreature>()) faceDown.TryTurnFaceUp(zones);
+        foreach (var faceDown in Battlefield().OfType<Permanent>().Where(p => p.IsFaceDown)) faceDown.TryTurnFaceUp(zones);
         foreach (var permanent in Battlefield())
         {
             permanent.Tap();

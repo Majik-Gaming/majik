@@ -27,6 +27,7 @@ public sealed class DiscardCostChoiceGuardTests(ITestOutputHelper output)
     private static readonly IReadOnlyDictionary<string, string> NotAsked = new Dictionary<string, string>
     {
         ["DiscardSelfCost"] = "discards the card itself (cycling, channel): nothing to choose",
+        ["DiscardYourHandCost"] = "discards the whole hand: nothing to choose",
         ["DiscardXCardsAdditionalCost"] = "asks for its X cards itself (Nahiri's Wrath)",
         ["PrintedAlternativeCost"] = "a spell alternative cost: the cast asks for its cards itself, with Cancel (AlternativeCostChoice)",
         ["PitchAndDiscardAlternativeCost"] = "a spell alternative cost built with the card to discard already chosen (Foil)",
@@ -51,7 +52,7 @@ public sealed class DiscardCostChoiceGuardTests(ITestOutputHelper output)
                 var start = matches[i].Index;
                 var end = i + 1 < matches.Count ? matches[i + 1].Index : text.Length;
                 var body = text[start..end];
-                if (body.Contains("DiscardCard(", StringComparison.Ordinal) || body.Contains("DiscardChosen(", StringComparison.Ordinal))
+                if (body.Contains("DiscardCard(", StringComparison.Ordinal) || body.Contains("DiscardChosen(", StringComparison.Ordinal) || body.Contains("DiscardChoice.Together(", StringComparison.Ordinal))
                     found.Add(matches[i].Groups["name"].Value);
             }
         }

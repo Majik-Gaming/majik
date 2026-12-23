@@ -42,7 +42,9 @@ public static class OracleLandActivatedAbilityBinder
     // fetchlands as do-nothing lands in real games.
     private static readonly Regex FetchLand = new(
         @"\{T\}\s*,\s*Pay\s+1\s+life\s*,\s*Sacrifice\s+[^:]+:\s*Search\s+your\s+library\s+for\s+an?\s+" +
-        @"(?<a>Plains|Island|Swamp|Mountain|Forest)\s+or\s+(?<b>Plains|Island|Swamp|Mountain|Forest)\s+card",
+        @"(?<a>Plains|Island|Swamp|Mountain|Forest)\s+or\s+(?<b>Plains|Island|Swamp|Mountain|Forest)\s+card" +
+        // The one destination this binder implements: another is left unbound.
+        @"\s*,\s*put\s+it\s+onto\s+the\s+battlefield\s*,",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // Matches Prismatic Vista's single-target form:
@@ -52,7 +54,7 @@ public static class OracleLandActivatedAbilityBinder
     // rather than two specific basic-land subtypes.
     private static readonly Regex BasicLandFetch = new(
         @"\{T\}\s*,\s*Pay\s+1\s+life\s*,\s*Sacrifice\s+[^:]+:\s*Search\s+your\s+library\s+for\s+a\s+" +
-        @"basic\s+land\s+card",
+        @"basic\s+land\s+card\s*,\s*put\s+it\s+onto\s+the\s+battlefield\s*,",
         RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
     // Matches the sac-fetch-onto-battlefield-TAPPED cycle:
