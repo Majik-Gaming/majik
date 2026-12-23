@@ -1,7 +1,7 @@
 card	line	proved by	text
 Batterskull	hash	c06a9825411c26df	
 Batterskull	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5} Artifact — Equipment
-Batterskull	1	EquipmentEntryInAGameTests.Batterskull_LivingWeaponAndTheEquippedBoost	Living weapon
+Batterskull	1	EquipmentEntryInAGameTests.Batterskull_LivingWeaponAndTheEquippedBoost, family:living-weapon(germ)	Living weapon
 Batterskull	2	EquipmentEntryInAGameTests.Batterskull_LivingWeaponAndTheEquippedBoost, family:static-bonus(equipped +4/+4 vigilance|lifelink)	Equipped creature gets +4/+4 and has vigilance and lifelink.
 Batterskull	3	family:simple-activation(return-self;{3}: Return this Equipment to its owner's hand.)	{3}: Return this Equipment to its owner's hand.
 Batterskull	4	family:equip({5})	Equip {5}

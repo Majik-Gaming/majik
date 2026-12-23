@@ -46,7 +46,7 @@ public class GoblinElectromancerTests
     [Fact]
     public void GoblinElectromancer_Identity()
     {
-        var c = GoblinElectromancerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
 
         c.Name.Should().Be("Goblin Electromancer");
         c.ManaCost.Should().Be("{U}{R}");
@@ -85,7 +85,7 @@ public class GoblinElectromancerTests
         // generic-bearing instant so the reduction is observable in the
         // generic bucket. Counterspell — {U}{U} — has 0 generic, so use
         // Cancel-shape: {1}{U}{U}.
-        var electromancer = GoblinElectromancerFactory.Create(_alice);
+        var electromancer = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
         PutOnBattlefield(_alice, electromancer);
 
         var cancel = new Instant("Cancel", "{1}{U}{U}");
@@ -102,7 +102,7 @@ public class GoblinElectromancerTests
     [Fact]
     public void SorceryCast_GenericReducedByOne()
     {
-        var electromancer = GoblinElectromancerFactory.Create(_alice);
+        var electromancer = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
         PutOnBattlefield(_alice, electromancer);
 
         // Mind Rot-shape sorcery — {2}{B}.
@@ -120,7 +120,7 @@ public class GoblinElectromancerTests
     [Fact]
     public void CreatureCast_NoReduction()
     {
-        var electromancer = GoblinElectromancerFactory.Create(_alice);
+        var electromancer = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
         PutOnBattlefield(_alice, electromancer);
 
         // A vanilla creature — {2}{G}. The rider's predicate matches only
@@ -142,7 +142,7 @@ public class GoblinElectromancerTests
     {
         // Electromancer in hand, not on battlefield → rider inert. Mirrors
         // the Damping Sphere off-battlefield test.
-        var electromancer = GoblinElectromancerFactory.Create(_alice);
+        var electromancer = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
         _alice.Zones.Hand.AddCard(electromancer);
         electromancer.SetZone(ZoneType.Hand);
 
@@ -160,8 +160,8 @@ public class GoblinElectromancerTests
     public void TwoElectromancers_ReductionStacks()
     {
         // Two Electromancers each contribute {1} → {2} total reduction.
-        var e1 = GoblinElectromancerFactory.Create(_alice);
-        var e2 = GoblinElectromancerFactory.Create(_alice);
+        var e1 = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
+        var e2 = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
         PutOnBattlefield(_alice, e1);
         PutOnBattlefield(_alice, e2);
 
@@ -182,7 +182,7 @@ public class GoblinElectromancerTests
         // Lightning Bolt — {R}, 0 generic. Reducer can't drive coloured pip
         // below its printed minimum (CR 117.7c) and the generic bucket
         // floors at 0.
-        var electromancer = GoblinElectromancerFactory.Create(_alice);
+        var electromancer = (Creature)NamedCardFactory.Create("Goblin Electromancer", _alice);
         PutOnBattlefield(_alice, electromancer);
 
         var bolt = new Instant("Lightning Bolt", "{R}");
@@ -202,7 +202,7 @@ public class GoblinElectromancerTests
         // Bob controls a Goblin Electromancer; Alice casts an instant. The
         // rider is scoped to the controller's battlefield ("spells YOU
         // cast"), so Alice gets no discount.
-        var bobMancer = GoblinElectromancerFactory.Create(_bob);
+        var bobMancer = (Creature)NamedCardFactory.Create("Goblin Electromancer", _bob);
         PutOnBattlefield(_bob, bobMancer);
 
         var aliceCancel = new Instant("Cancel", "{1}{U}{U}");

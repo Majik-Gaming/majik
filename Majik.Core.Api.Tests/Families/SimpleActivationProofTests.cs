@@ -32,6 +32,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     private const string EachMills = SimpleInstructionRows.EachPlayerMills;
     private const string ReturnSelf = SimpleInstructionRows.ReturnSelf;
     private const string ReturnTarget = SimpleInstructionRows.ReturnTarget;
+    private const string Destroy = SimpleInstructionRows.DestroyGroup;
+    private const string Exile = SimpleInstructionRows.ExileGroup;
     private static readonly SimpleActivationFamily Family = new();
     private static readonly SimpleActivationProof Proof = new();
 
@@ -81,6 +83,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = EachMills)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnSelf)]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = ReturnTarget)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Destroy)]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = Exile)]
     public async Task EveryDistinctReadingPaysItsCostsAndDoesItsInstruction()
     {
         var proof = ProofRunner.For(Proof);
@@ -218,6 +222,38 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Replacement, Partition = EachMills)]
     public Task EveryEachPlayerMillsCardWithTheInstructionReplaced() => Proof.Sweep(EachMills, Variant.Plain, Replaced, output);
 
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Destroy)]
+    public Task DestroyGroupUnderAnotherControllersControl() => Sweep(Destroy, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Destroy)]
+    public Task DestroyGroupAtThreeSeats() => Sweep(Destroy, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Destroy)]
+    public Task DestroyGroupAsATokenCopy() => Sweep(Destroy, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Destroy)]
+    public Task EveryDestroyGroupCardWithTheInstructionReplaced() => Proof.Sweep(Destroy, Variant.Plain, Replaced, output);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = Exile)]
+    public Task ExileGroupUnderAnotherControllersControl() => Sweep(Exile, Variant.ControlChange);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = Exile)]
+    public Task ExileGroupAtThreeSeats() => Sweep(Exile, Variant.ThreeSeats);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = Exile)]
+    public Task ExileGroupAsATokenCopy() => Sweep(Exile, Variant.Copy);
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.Replacement, Partition = Exile)]
+    public Task EveryExileGroupCardWithTheInstructionReplaced() => Proof.Sweep(Exile, Variant.Plain, Replaced, output);
+
     /// <summary>CR 614.6, 616.1: a draw, a life gain, a scry or a surveil that is replaced is replaced once, and a milled card
     /// that goes to exile instead is exiled.</summary>
     [Fact]
@@ -242,6 +278,8 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = EachMills)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnSelf)]
     [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = ReturnTarget)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Destroy)]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = Exile)]
     public Task TheSourceChangesWithTheAbilityOnTheStack(string change) => ScenarioSweep.Run($"{change} the source",
         Family.PlayedCards(), Variant.Plain, (name, _) => Changed(name, change), output);
 
@@ -303,6 +341,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             // Each draw is replaced by nothing, once; the life gain is doubled and a look sees one more card, once
             // (CR 614.5); a milled card is exiled instead (CR 614.6).
             var replaced = 0;
+            var removes = printed.Removal is not null;
             if (printed.Draws > 0)
                 game.Services.Replacements.Register(new LambdaReplacement<DrawCardIntent>(
                     (intent, _) => intent.Player == table.You, (_, _) => { replaced++; return null; }));
@@ -313,7 +352,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
                 game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
                     (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == ZoneType.Hand,
                     (intent, _) => { replaced++; return intent with { ToZone = ZoneType.Exile }; }));
-            else if (!mills)
+            else if (!mills && !removes)
                 game.Services.Replacements.Register(new LambdaReplacement<LibraryActionIntent>(
                     (intent, _) => intent.AffectedPlayer == table.You,
                     (intent, _) => { replaced++; return intent with { Count = intent.Count + 1 }; }));
@@ -323,10 +362,18 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
             // Placed after the costs, so that only the instruction meets it.
             if (mills) game.Place(table.You, "Rest in Peace");
+            // A destroyed permanent is exiled instead, and an exiled one goes to the graveyard (CR 614.6).
+            if (printed.Removal is { } removal)
+            {
+                var (instead, to) = removal.Exiles ? (ZoneType.Graveyard, ZoneType.Exile) : (ZoneType.Exile, ZoneType.Graveyard);
+                game.Services.Replacements.Register(new LambdaReplacement<ZoneMoveIntent>(
+                    (intent, _) => intent.FromZone == ZoneType.Battlefield && intent.ToZone == to,
+                    (intent, _) => { replaced++; return intent with { ToZone = instead }; }));
+            }
             await game.ResolveAsync();
             var returns = printed.ReturnsSelf || printed.Returns is not null;
-            replaced.Should().Be(printed.Draws > 0 ? printed.Draws : looked > 0 || returns ? 1 : 0);
-            run.Check(draws: 0, life: 2 * printed.Life, seen: looked > 0 ? looked + 1 : null, exiled: mills,
+            replaced.Should().Be(printed.Draws > 0 ? printed.Draws : removes ? run.Leaving : looked > 0 || returns ? 1 : 0);
+            run.Check(draws: 0, life: 2 * printed.Life, seen: looked > 0 ? looked + 1 : null, exiled: mills, redirected: removes,
                 returnedTo: returns ? ZoneType.Exile : ZoneType.Hand);
         }
     }

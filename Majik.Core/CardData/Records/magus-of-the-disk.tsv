@@ -1,0 +1,5 @@
+card	line	proved by	text
+Magus of the Disk	hash	1a18d187ff6240f0	
+Magus of the Disk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Creature — Human Wizard 2/4
+Magus of the Disk	1	family:enters-tapped(this)	This creature enters tapped.
+Magus of the Disk	2	family:simple-activation(destroy-group;{1}%2C {T}: Destroy all artifacts%2C creatures%2C and enchantments.)	{1}, {T}: Destroy all artifacts, creatures, and enchantments.

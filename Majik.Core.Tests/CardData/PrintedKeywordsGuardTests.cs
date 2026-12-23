@@ -175,7 +175,7 @@ public sealed class PrintedKeywordsGuardTests(ITestOutputHelper output)
     public void ANoncreatureKeepsACreatureKeywordsMarkerWithoutItsTrigger()
     {
         using var game = new TestGame();
-        var ring = (Permanent)game.Place(game.Alice, "Sol Ring");
+        var ring = (Permanent)game.Place(game.Alice, "Aether Spellbomb");
         KeywordBinder.Bind(ring, new CardEntity { OracleText = "Bushido 2" }, game.Alice, game.Services.Effects);
         ring.Abilities.OfType<KeywordAbility>().Should().ContainSingle(k => k.Keyword == "Bushido" && k.Arg == 2);
         ring.Abilities.OfType<TriggeredAbility>().Should().NotContain(t => t.KeywordName == "Bushido");

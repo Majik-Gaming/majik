@@ -112,8 +112,8 @@ public class AkoumHellhoundFactoryTests
         triggers.PutPendingTriggersOnStack(_alice);
         stack.Pop()!.Resolve();
 
-        hound.GetPower().Should().Be(AkoumHellhoundFactory.Power + AkoumHellhoundFactory.PumpAmount);
-        hound.GetToughness().Should().Be(AkoumHellhoundFactory.Toughness + AkoumHellhoundFactory.PumpAmount);
+        hound.GetPower().Should().Be(0 + 2);
+        hound.GetToughness().Should().Be(1 + 2);
     }
 
     [Fact]
@@ -139,8 +139,8 @@ public class AkoumHellhoundFactoryTests
         // CR 514.2 — "until end of turn" effects expire in the cleanup step.
         svc.ExpireEndOfTurn();
 
-        hound.GetPower().Should().Be(AkoumHellhoundFactory.Power);
-        hound.GetToughness().Should().Be(AkoumHellhoundFactory.Toughness);
+        hound.GetPower().Should().Be(0);
+        hound.GetToughness().Should().Be(1);
     }
 
     [Fact]

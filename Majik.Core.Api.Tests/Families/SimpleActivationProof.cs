@@ -22,6 +22,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
     [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
     private static partial Regex Milled();
 
+    [GeneratedRegex(@": (?<verb>Destroy|Exile) (?<group>all [^.]+)\.")]
+    private static partial Regex Removed();
+
     public override string PartitionOf(LineReading node) => Family.PartitionOf(node);
 
     private static string Line(LineReading node) => node.Parameters[(node.Parameters.IndexOf(';') + 1)..];
@@ -45,7 +48,7 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
         // The source is every kind of permanent the line may call itself.
         var builder = CardDefinition.Creature(Host(original).Name, "{1}", 2, 2);
         foreach (var (word, type) in new[] { ("this artifact", CardType.Artifact), ("this enchantment", CardType.Enchantment),
-            ("this land", CardType.Land) })
+            ("this land", CardType.Land), ("other enchantments", CardType.Enchantment) })
             if (line.Contains(word, StringComparison.Ordinal)) builder.WithType(type);
         if (!omitLine) builder.WithAbility(Family.From(node)!);
         var source = game.Place(you, (Permanent)DefinitionBuild.Build(builder.Build(), you));
@@ -85,6 +88,14 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
                 SimpleInstructionRows.ReturnTarget);
         else if (Numbered().IsMatch(effect))
             yield return With(costs + Numbered().Replace(effect, m => $"{m.Groups["verb"].Value} {int.Parse(m.Groups["n"].Value) + 1}"));
+        else if (Removed().Match(effect) is { Success: true } removed)
+        {
+            var (verb, group) = (removed.Groups["verb"].Value, removed.Groups["group"].Value);
+            var destroys = verb == "Destroy";
+            yield return With(costs + effect.Replace(removed.Value, $": {(destroys ? "Exile" : "Destroy")} {group}.", StringComparison.Ordinal),
+                destroys ? SimpleInstructionRows.ExileGroup : SimpleInstructionRows.DestroyGroup);
+            yield return With(costs + effect.Replace(removed.Value, $": {verb} all lands.", StringComparison.Ordinal));
+        }
         else
         {
             yield return With(costs + Milled().Replace(effect,

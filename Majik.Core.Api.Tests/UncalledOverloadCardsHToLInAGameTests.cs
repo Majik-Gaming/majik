@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests;
 /// #4788 (class of #3654) — the H to L cards a game built with less than their
 /// text, each line proved in a real game with the card as a deck builds it.
 /// </summary>
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("a bonus on a condition ends when the counted thing leaves")]
 public sealed class UncalledOverloadCardsHToLInAGameTests
 {
     private static readonly string[] Library = Enumerable.Repeat("Wastes", 8).ToArray();

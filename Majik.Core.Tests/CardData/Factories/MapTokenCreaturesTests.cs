@@ -12,6 +12,7 @@ using Majik.Core.Tokens;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -92,7 +93,7 @@ public class MapTokenCreaturesTests : IDisposable
     [Fact]
     public void SpyglassSiren_Identity_Flying()
     {
-        var c = SpyglassSirenFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spyglass Siren", _alice);
         c.Name.Should().Be("Spyglass Siren");
         c.BasePower.Should().Be(1);
         c.BaseToughness.Should().Be(1);
@@ -104,12 +105,13 @@ public class MapTokenCreaturesTests : IDisposable
     }
 
     [Fact]
-    public void SpyglassSiren_Etb_CreatesOneMapToken()
+    public async Task SpyglassSiren_Etb_CreatesOneMapToken()
     {
-        var siren = SpyglassSirenFactory.Create(_alice);
-        ExecuteEtb(siren);
+        using var game = new TestGame();
+        await game.EnterAsync(game.Alice, "Spyglass Siren");
+        await game.ResolveAsync();
 
-        var maps = _alice.Zones.Battlefield.GetCards()
+        var maps = game.Alice.Zones.Battlefield.GetCards()
             .Where(c => c.Name == "Map").ToList();
         maps.Should().ContainSingle("CR 111.10 — one Map token is created on ETB");
         maps[0].HasType(CardType.Artifact).Should().BeTrue();

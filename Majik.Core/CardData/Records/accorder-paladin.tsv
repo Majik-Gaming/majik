@@ -1,0 +1,4 @@
+card	line	proved by	text
+Accorder Paladin	hash	f124d72f981e76d4	
+Accorder Paladin	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Human Knight 3/1
+Accorder Paladin	1	family:combat-keyword(battle cry)	Battle cry

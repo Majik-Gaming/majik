@@ -34,6 +34,9 @@ public sealed class BlockingPairInAGameTests
 
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
+    /// <summary>The per-card game, for the replaced-card games.</summary>
+    internal static Task Plays(string name, Variant variant) => BlockingPairProofTests.Plays(name, variant);
+
     private static Permanent Put(TestGame game, Player player, string name) => (Permanent)game.Place(player, name);
 
     private static BlockPlan Block(Permanent attacker, params Permanent[] blockers) =>

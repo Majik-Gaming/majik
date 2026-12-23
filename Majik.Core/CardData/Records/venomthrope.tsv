@@ -1,0 +1,4 @@
+card	line	proved by	text
+Venomthrope	hash	e9d6211d58775259	
+Venomthrope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G}{U} Creature — Tyranid 2/2
+Venomthrope	1	family:combat-keyword(flying;deathtouch;hexproof)	Flying, deathtouch, hexproof

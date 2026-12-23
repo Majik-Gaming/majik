@@ -4,7 +4,7 @@ using Majik.Core.Effects;
 namespace Majik.Core.CardText.Families;
 
 /// <summary>
-/// The closed list of instructions <see cref="SimpleActivationFamily"/> claims: one sentence, done by the ability's
+/// The closed list of instructions <see cref="SimpleActivationFamily"/> claims: one instruction, done by the ability's
 /// controller, with no target unless its row says so. An instruction is one row here with its games. The reading is the grammar's effect readers and
 /// the C# the record's own <c>SourceIn</c>.
 /// </summary>
@@ -16,6 +16,8 @@ internal static class SimpleInstructionRows
     internal const string Surveil = "surveil";
     internal const string Mill = "mill";
     internal const string EachPlayerMills = "each-player-mills";
+    internal const string DestroyGroup = "destroy-group";
+    internal const string ExileGroup = "exile-group";
 
     internal const string ReturnSelf = "return-self";
     internal const string ReturnTarget = "return-target";
@@ -43,6 +45,9 @@ internal static class SimpleInstructionRows
             Targets.Count: 1,
             Effect: EffectDef.ReturnToOwnersHand { Who: Affected.Target { Slot: 0, Distributive: false, JoinedSource: null } },
         }),
+        // CR 701.8, 701.13: every permanent of a group, none of them targeted (CR 115.1a).
+        Untargeted(DestroyGroup, ": Destroy ", static effect => effect is EffectDef.Destroy { Who: Affected.Each }),
+        Untargeted(ExileGroup, ": Exile ", static effect => effect is EffectDef.Exile { Who: Affected.Each }),
     ];
 
     private static SimpleInstructionRow Untargeted(string partition, string marker, Func<EffectDef, bool> effect) =>

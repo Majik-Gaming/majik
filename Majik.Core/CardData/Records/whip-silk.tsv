@@ -1,6 +1,6 @@
 card	line	proved by	text
 Whip Silk	hash	410411fb439e01be	
 Whip Silk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
-Whip Silk	1	ReturnAuraInAGameTests.TheAura_ChangesItsCreature_UntilItReturns	Enchant creature
+Whip Silk	1	ReturnSourceInAGameTests.TheAura_ChangesItsCreature_UntilItReturns	Enchant creature
 Whip Silk	2	family:static-bonus(enchanted reach)	Enchanted creature has reach.
 Whip Silk	3	family:simple-activation(return-self;{G}: Return this Aura to its owner's hand.)	{G}: Return this Aura to its owner's hand.

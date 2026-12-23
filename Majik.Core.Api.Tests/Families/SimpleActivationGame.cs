@@ -14,8 +14,29 @@ using Majik.TestSupport;
 namespace Majik.Core.Api.Tests.Families;
 
 /// <summary>
-/// What one printed line "[costs]: Draw a card.", "You gain 1 life.", "Scry 1.", "Surveil 1.", "Mill a card." or "Each
-/// player mills a card.", "Return this creature to its owner's hand." or "Return target creature to its owner's hand." asks, read here from its words and never
+/// The group of "all [other] [colour] [nouns]", read here from the words: card type nouns and at most one colour.
+/// </summary>
+internal sealed record PrintedGroup(bool Exiles, bool Other, bool Black, IReadOnlyList<string> Nouns)
+{
+    private static readonly string[] Types = ["artifacts", "creatures", "enchantments", "lands"];
+
+    internal static PrintedGroup Of(string verb, string words)
+    {
+        words = words["all ".Length..];
+        var other = words.StartsWith("other ", StringComparison.Ordinal);
+        if (other) words = words["other ".Length..];
+        var black = words.StartsWith("black ", StringComparison.Ordinal);
+        if (black) words = words["black ".Length..];
+        var nouns = words.Split([", and ", " and ", ", "], StringSplitOptions.None);
+        if (nouns.Except(Types).Any()) throw new ArgumentException($"'{words}' is no group these games know.", nameof(words));
+        return new PrintedGroup(verb == "Exile", other, black, nouns);
+    }
+}
+
+/// <summary>
+/// What one printed line "[costs]: Draw a card.", "You gain 1 life.", "Scry 1.", "Surveil 1.", "Mill a card.", "Each
+/// player mills a card.", "Destroy all [group].", "Exile all [group].", "Return this creature to its owner's hand." or
+/// "Return target creature to its owner's hand." asks, read here from its words and never
 /// from the engine's reading of it. A new cost adds its arrangement to <see cref="SimpleActivationGame"/>; a new
 /// instruction adds its words and what it changes.
 /// </summary>
@@ -28,6 +49,11 @@ internal sealed partial record PrintedActivation(
 
     [GeneratedRegex(@"^(?<another>another )?target (?<noun>.+?)(?<who> you control| an opponent controls)?(?<counter> with a counter on it)?$")]
     private static partial Regex Target();
+    [GeneratedRegex(@"^(?<verb>Destroy|Exile) (?<group>all .+)$")]
+    private static partial Regex Removing();
+
+    /// <summary>The group the line destroys or exiles.</summary>
+    internal PrintedGroup? Removal { get; init; }
 
     [GeneratedRegex(@"^Scry (?<n>[0-9]+)$")]
     private static partial Regex Scrying();
@@ -61,7 +87,9 @@ internal sealed partial record PrintedActivation(
         var mill = milling.Success ? Word(milling.Groups["n"].Value) : 0;
         var returning = Returning().Match(instruction);
         var target = returning.Success ? Target().Match(returning.Groups["what"].Value) : null;
-        if (draws + life + scry + surveil + mill == 0 && !returning.Success)
+        var removing = Removing().Match(instruction);
+        var removal = removing.Success ? PrintedGroup.Of(removing.Groups["verb"].Value, removing.Groups["group"].Value) : null;
+        if (draws + life + scry + surveil + mill == 0 && !returning.Success && removal is null)
             throw new ArgumentException($"'{instruction}' is no instruction these games know.", nameof(line));
 
         var (mana, tap, self, noun, another) = ("", false, false, (string?)null, false);
@@ -84,7 +112,7 @@ internal sealed partial record PrintedActivation(
                 ? new ReturnedTarget(target.Groups["noun"].Value, target.Groups["another"].Success,
                     target.Groups["who"].Value.Trim(), target.Groups["counter"].Success)
                 : null,
-            effect.Contains("only during your turn", StringComparison.Ordinal));
+            effect.Contains("only during your turn", StringComparison.Ordinal)) { Removal = removal };
     }
 }
 
@@ -96,6 +124,17 @@ internal sealed record ReturnedTarget(string Noun, bool Another, string Who, boo
 internal sealed class SimpleActivationGame
 {
     private const string Defender = "creature with defender";
+
+    // Each seat's permanents for a group line: the printed types, "black" and "indestructible".
+    private static readonly (string Name, string Types, bool Black, bool Indestructible)[] Board =
+    [
+        ("Sol Ring", "artifacts", false, false), ("Grizzly Bears", "creatures", false, false),
+        ("Walking Corpse", "creatures", true, false), ("Seal of Fire", "enchantments", false, false),
+        ("Darksteel Myr", "artifacts creatures", false, true), ("Forest", "lands", false, false),
+    ];
+
+    private readonly List<(Player Seat, Permanent Permanent, bool Leaves)> _victims = [];
+    private bool _sourceLeaves;
 
     private readonly TestGame _game;
     private readonly Player _you;
@@ -134,6 +173,7 @@ internal sealed class SimpleActivationGame
             for (var i = 0; i < 8; i++) _game.Place(seat, "Island", ZoneType.Library);
         if (_printed.Noun is { } noun)
             for (var i = 0; i < 2; i++) _fodder.Add(Matching(noun, i));
+        if (_printed.Removal is { } removal) ArrangeGroup(removal);
         if (withMana && _printed.Mana.Length > 0) ManaPayment.Add(_game, _you, ManaPayment.Pay(_printed.Mana, 0, 0).Units);
         _source.ClearSummoningSickness();
         // An Aura attached to nothing is put into the graveyard (CR 704.5m).
@@ -159,6 +199,33 @@ internal sealed class SimpleActivationGame
             : (Permanent)_game.Place(foe, returned.Noun.Contains("land", StringComparison.Ordinal) ? "Ornithopter" : "Island");
     }
 
+    private void ArrangeGroup(PrintedGroup removal)
+    {
+        bool Takes(IEnumerable<string> types, bool black, bool indestructible) =>
+            types.Intersect(removal.Nouns).Any() && (black || !removal.Black) && (removal.Exiles || !indestructible);
+        foreach (var seat in _game.Players)
+            foreach (var (name, types, black, indestructible) in Board)
+                _victims.Add((seat, _game.Place(seat, name) is Permanent placed ? placed : throw new InvalidOperationException(name),
+                    Takes(types.Split(' '), black, indestructible)));
+        var own = new[] { (CardType.Artifact, "artifacts"), (CardType.Creature, "creatures"),
+            (CardType.Enchantment, "enchantments"), (CardType.Land, "lands") }
+            .Where(type => _source.HasType(type.Item1)).Select(type => type.Item2);
+        _sourceLeaves = !removal.Other && !_printed.SacrificesSource && Takes(own, black: false, indestructible: false);
+    }
+
+    /// <summary>How many permanents the words take off the battlefield as the ability resolves.</summary>
+    internal int Leaving => _victims.Count(victim => victim.Leaves) + (_sourceLeaves ? 1 : 0);
+
+    // Each permanent the words take is in its owner's graveyard or exile; every other one stays (CR 400.3, 701.8a, 701.13a).
+    private void CheckGroup(bool redirected)
+    {
+        if (_printed.Removal is not { } removal) return;
+        var to = removal.Exiles != redirected ? ZoneType.Exile : ZoneType.Graveyard;
+        foreach (var (seat, permanent, leaves) in _victims)
+            permanent.Zone.Should().Be(leaves ? to : ZoneType.Battlefield, $"{seat.Name}'s {permanent.Name}: {_line}");
+        if (_sourceLeaves) _source.Zone.Should().Be(to, _line);
+    }
+
     private Permanent Matching(string noun, int index)
     {
         noun = noun.StartsWith("creature or token", StringComparison.Ordinal) ? "creature or token" : noun;
@@ -173,7 +240,7 @@ internal sealed class SimpleActivationGame
         var activated = _source.Abilities.OfType<ActivatedAbility>().ToArray();
         var matching = activated.Where(a => a.Definition is ActivatedAbilityDef
             { Effect: EffectDef.Draw or EffectDef.GainLife or EffectDef.LibraryLook or EffectDef.Mill
-                or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
+                or EffectDef.Destroy or EffectDef.Exile or EffectDef.ReturnSelfToOwnersHand or EffectDef.ReturnToOwnersHand } frame
             && Majik.Core.CardText.Grammar.Engine.Start().Render(Majik.Core.CardText.NodeKind.Ability, frame with { SourceParagraph = null }) == _line).ToArray();
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
@@ -237,7 +304,7 @@ internal sealed class SimpleActivationGame
     }
 
     /// <summary>What the printed words say the activation did, to every seat.</summary>
-    internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false,
+    internal void Check(int? draws = null, int? life = null, int? seen = null, bool exiled = false, bool redirected = false,
         ZoneType returnedTo = ZoneType.Hand)
     {
         _activated.Should().BeTrue(_line);
@@ -247,7 +314,8 @@ internal sealed class SimpleActivationGame
         _tapped.Should().Equal(_printed.TapsSource ? [_source] : []);
         _you.ManaPool.Total.Should().Be(0);
         if (_printed.SacrificesSource) _source.Zone.Should().NotBe(ZoneType.Battlefield);
-        else _source.IsTapped.Should().Be(_printed.TapsSource);
+        else if (!_sourceLeaves) _source.IsTapped.Should().Be(_printed.TapsSource);
+        CheckGroup(redirected);
         if (_printed.Noun is not null)
         {
             _fodder[0].Zone.Should().NotBe(ZoneType.Battlefield);
@@ -319,6 +387,9 @@ internal sealed class SimpleActivationGame
         foreach (var seat in _game.Players)
             seat.LifeTotal.Should().Be(_before[seat].Life + (ReferenceEquals(seat, _you) ? _printed.Life : 0), $"the life of {seat.Name}");
         CheckLibraries(_printed.Draws);
+        // A source moved by the test itself is not the words' doing.
+        _sourceLeaves = false;
+        CheckGroup(redirected: false);
     }
 
     private static Seen Look(Player seat) => new(seat.LifeTotal, seat.Zones.Hand.Count, seat.Zones.Library.Count,

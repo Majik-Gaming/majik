@@ -43,7 +43,7 @@ public class PearlMedallionFactoryTests
     [Fact]
     public void PearlMedallion_Identity()
     {
-        var c = PearlMedallionFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
 
         c.Name.Should().Be("Pearl Medallion");
         c.ManaCost.Should().Be("{2}");
@@ -57,7 +57,7 @@ public class PearlMedallionFactoryTests
     [Fact]
     public void WhiteInstant_GenericReducedByOne()
     {
-        var medallion = PearlMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // {1}{W} instant shape.
@@ -76,7 +76,7 @@ public class PearlMedallionFactoryTests
     {
         // Unlike instant/sorcery-only reducers, Pearl Medallion reduces ANY
         // white spell, including creatures.
-        var medallion = PearlMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var creature = new Creature("Wall of Omens", "{1}{W}", power: 0, toughness: 4);
@@ -92,7 +92,7 @@ public class PearlMedallionFactoryTests
     [Fact]
     public void RedSpell_NoReduction()
     {
-        var medallion = PearlMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         // Lightning Bolt — {R}. Red is not white → predicate rejects.
@@ -111,7 +111,7 @@ public class PearlMedallionFactoryTests
     {
         // {W}, no generic. Cost floors at 0 and the coloured pip is untouched
         // (CR 117.7c).
-        var medallion = PearlMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
         PutOnBattlefield(_alice, medallion);
 
         var spell = new Instant("Swords to Plowshares", "{W}");
@@ -128,7 +128,7 @@ public class PearlMedallionFactoryTests
     [Fact]
     public void OffBattlefield_NoReduction()
     {
-        var medallion = PearlMedallionFactory.Create(_alice);
+        var medallion = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
         _alice.Zones.Hand.AddCard(medallion);
         medallion.SetZone(ZoneType.Hand);
 
@@ -145,8 +145,8 @@ public class PearlMedallionFactoryTests
     [Fact]
     public void TwoMedallions_ReductionStacks()
     {
-        var m1 = PearlMedallionFactory.Create(_alice);
-        var m2 = PearlMedallionFactory.Create(_alice);
+        var m1 = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
+        var m2 = (Artifact)NamedCardFactory.Create("Pearl Medallion", _alice);
         PutOnBattlefield(_alice, m1);
         PutOnBattlefield(_alice, m2);
 
@@ -165,7 +165,7 @@ public class PearlMedallionFactoryTests
     public void OpponentControlsMedallion_DoesNotDiscountYourSpells()
     {
         // "White spells YOU cast" — scoped to the reducer's controller.
-        var bobMedallion = PearlMedallionFactory.Create(_bob);
+        var bobMedallion = (Artifact)NamedCardFactory.Create("Pearl Medallion", _bob);
         PutOnBattlefield(_bob, bobMedallion);
 
         var aliceSpell = new Instant("Mana Tithe", "{1}{W}");

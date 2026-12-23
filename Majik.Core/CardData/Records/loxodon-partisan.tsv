@@ -1,0 +1,4 @@
+card	line	proved by	text
+Loxodon Partisan	hash	ded5e19f1cd98aaa	
+Loxodon Partisan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{W} Creature — Elephant Soldier 3/4
+Loxodon Partisan	1	family:combat-keyword(battle cry)	Battle cry

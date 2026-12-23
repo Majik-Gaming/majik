@@ -44,7 +44,7 @@ public class KetriaCrystalFactoryTests
     [Fact]
     public void KetriaCrystal_IsArtifact_ThreeCost()
     {
-        var crystal = KetriaCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Ketria Crystal", _alice);
 
         crystal.Name.Should().Be("Ketria Crystal");
         crystal.HasType(CardType.Artifact).Should().BeTrue();
@@ -59,7 +59,7 @@ public class KetriaCrystalFactoryTests
     [Fact]
     public void KetriaCrystal_HasThreeManaAbilities_ProducingGUR()
     {
-        var crystal = KetriaCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Ketria Crystal", _alice);
         var mana = crystal.Abilities.OfType<ManaAbility>().ToList();
 
         mana.Should().HaveCount(3, "Ketria Crystal taps for {G}, {U}, or {R}");
@@ -78,7 +78,7 @@ public class KetriaCrystalFactoryTests
     [Fact]
     public void KetriaCrystal_HasCyclingActivatedAbility_WithGenericTwoAndDiscardSelf()
     {
-        var crystal = KetriaCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Ketria Crystal", _alice);
         var cycling = crystal.Abilities.OfType<ActivatedAbility>()
             .Should().ContainSingle().Subject;
 
@@ -95,7 +95,7 @@ public class KetriaCrystalFactoryTests
     [Fact]
     public void KetriaCrystal_HasCyclingKeywordMarker()
     {
-        var crystal = KetriaCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Ketria Crystal", _alice);
         crystal.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling");
     }
@@ -117,7 +117,7 @@ public class KetriaCrystalFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var crystal = KetriaCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Ketria Crystal", _alice);
         _alice.Zones.Hand.AddCard(crystal);
         crystal.SetZone(ZoneType.Hand);
 

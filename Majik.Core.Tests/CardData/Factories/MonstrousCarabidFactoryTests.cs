@@ -37,7 +37,7 @@ public class MonstrousCarabidFactoryTests
     [Fact]
     public void MonstrousCarabid_Identity_Insect41()
     {
-        var card = MonstrousCarabidFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Monstrous Carabid", _alice);
 
         card.Name.Should().Be("Monstrous Carabid");
         card.ManaCost.ToString().Should().Be("{3}{B}{R}");
@@ -55,7 +55,7 @@ public class MonstrousCarabidFactoryTests
     [Fact]
     public void MonstrousCarabid_HasCyclingActivatedAbility_WithItsHybridCostAndDiscardSelf()
     {
-        var card = MonstrousCarabidFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Monstrous Carabid", _alice);
         var cycling = card.Abilities.OfType<ActivatedAbility>().Single();
 
         cycling.Costs.Should().HaveCount(2);
@@ -83,7 +83,7 @@ public class MonstrousCarabidFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var carabid = MonstrousCarabidFactory.Create(_alice);
+        var carabid = (Creature)NamedCardFactory.Create("Monstrous Carabid", _alice);
         _alice.Zones.Hand.AddCard(carabid);
         carabid.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));
@@ -112,7 +112,7 @@ public class MonstrousCarabidFactoryTests
     [Fact]
     public void MonstrousCarabid_Cycling_DiscardSelfCost_FromLibrary_CannotPay()
     {
-        var card = MonstrousCarabidFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Monstrous Carabid", _alice);
         card.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(card);
 

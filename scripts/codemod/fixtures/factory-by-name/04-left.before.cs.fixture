@@ -1,0 +1,18 @@
+using Majik.Core.CardData.Factories;
+using Majik.Core.Players;
+using static Majik.Core.CardData.Factories.TestLandFactory;
+
+public class Tests
+{
+    public void Run(Player alice)
+    {
+        var a = WallOfTestFactory.Create(alice, null);
+        var b = WallOfTestFactory.Count(alice);
+        var c = nameof(WallOfTestFactory);
+        var d = typeof(WallOfTestFactory);
+        var e = CycleFactory.Create(alice);
+        var f = WallOfTestFactory.Costs;
+        var g = nameof(Create);
+        var h = nameof(WallOfTestFactory.CardName);
+    }
+}

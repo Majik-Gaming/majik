@@ -1,6 +1,6 @@
 card	line	proved by	text
 Viscerid Armor	hash	d80eb6952010838a	
 Viscerid Armor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Enchantment — Aura
-Viscerid Armor	1	ReturnAuraInAGameTests.TheAura_ChangesItsCreature_UntilItReturns	Enchant creature
+Viscerid Armor	1	ReturnSourceInAGameTests.TheAura_ChangesItsCreature_UntilItReturns	Enchant creature
 Viscerid Armor	2	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
 Viscerid Armor	3	family:simple-activation(return-self;{1}{U}: Return this Aura to its owner's hand.)	{1}{U}: Return this Aura to its owner's hand.

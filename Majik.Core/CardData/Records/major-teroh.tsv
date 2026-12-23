@@ -1,0 +1,5 @@
+card	line	proved by	text
+Major Teroh	hash	ec3e0dda7d42e0e7	
+Major Teroh	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Legendary Creature — Bird Soldier 2/3
+Major Teroh	1	family:combat-keyword(flying)	Flying
+Major Teroh	2	family:simple-activation(exile-group;{3}{W}{W}%2C Sacrifice Major Teroh: Exile all black creatures.)	{3}{W}{W}, Sacrifice Major Teroh: Exile all black creatures.

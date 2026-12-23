@@ -60,7 +60,7 @@ public class SylvanAdvocateFactoryTests
     /// Creature and Land card types.</summary>
     private static Creature MakeLandCreature(Player owner)
     {
-        var c = DryadArborFactory.Create(owner);
+        var c = (Creature)NamedCardFactory.Create("Dryad Arbor", owner);
         owner.Zones.Battlefield.AddCard(c);
         c.SetZone(ZoneType.Battlefield);
         return c;

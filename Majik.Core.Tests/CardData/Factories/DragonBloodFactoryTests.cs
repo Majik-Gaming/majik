@@ -10,6 +10,7 @@ using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -35,7 +36,7 @@ public class DragonBloodFactoryTests
     [Fact]
     public void DragonBlood_IdentityIsCorrect()
     {
-        var c = DragonBloodFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Dragon Blood", _alice);
 
         c.Name.Should().Be("Dragon Blood");
         c.HasType(CardType.Artifact).Should().BeTrue();
@@ -44,7 +45,7 @@ public class DragonBloodFactoryTests
     [Fact]
     public void DragonBlood_HasSingleManaTapCounterAbility_WithTargetCreatureRequest()
     {
-        var c = DragonBloodFactory.Create(_alice);
+        var c = (Artifact)NamedCardFactory.Create("Dragon Blood", _alice);
         var ability = CounterAbility(c);
 
         ability.Costs.OfType<AdditionalCost>()
@@ -63,7 +64,7 @@ public class DragonBloodFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var blood = DragonBloodFactory.Create(alice);
+        var blood = (Artifact)NamedCardFactory.Create("Dragon Blood", alice);
         blood.SetController(alice);
         blood.SetZone(ZoneType.Battlefield);
         alice.Zones.Battlefield.AddCard(blood);
