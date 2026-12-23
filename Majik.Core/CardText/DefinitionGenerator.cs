@@ -93,7 +93,11 @@ public static class DefinitionGenerator
 
     /// <summary>Whether generation would succeed after removing the card's hand-written registration.</summary>
     internal static bool CanGenerateReplacing(CardEntity row, Type registration) =>
-        Generate(row, registration, Families.Value).Card is not null;
+        GenerateReplacing(row, registration).Card is not null;
+
+    /// <summary>What the generator would make of the card after removing its hand-written registration.</summary>
+    internal static GenerationResult GenerateReplacing(CardEntity row, Type registration) =>
+        Generate(row, registration, Families.Value);
 
     /// <summary>The definition of a card as the given families read it (a test passes its own); the engine's are
     /// <see cref="Readers"/>.</summary>

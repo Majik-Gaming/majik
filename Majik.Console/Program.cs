@@ -12,6 +12,8 @@ namespace Majik.Console;
 ///   PR #511 with a repeatable workflow.</item>
 /// <item><c>generate-definitions</c> — writes and checks the generated card
 ///   definitions under <c>Majik.Core/CardData/Defined/Generated</c>.</item>
+/// <item><c>replace-factories</c> — replaces hand-written card factories with
+///   generated definitions.</item>
 /// </list>
 /// The SQLite + EF Core backed card import / keyword-analysis commands
 /// were retired alongside the cards.db file in PR #511 — the engine now
@@ -59,6 +61,12 @@ class Program
             args[0].Equals("generate-definitions", StringComparison.OrdinalIgnoreCase))
         {
             return await GenerateDefinitionsCommand.RunAsync(args[1..]);
+        }
+
+        if (args.Length > 0 &&
+            args[0].Equals("replace-factories", StringComparison.OrdinalIgnoreCase))
+        {
+            return await ReplaceFactoriesCommand.RunAsync(args[1..]);
         }
 
         var audit = args.Length > 0 && args[0].Equals("commander-audit", StringComparison.OrdinalIgnoreCase);
