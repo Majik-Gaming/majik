@@ -321,7 +321,6 @@ GongagaReactorTownFactory
 GorgonRecluseFactory
 GrapeshotFactory
 GraveScrabblerFactory
-GraveTitanFactory
 GravediggerFactory
 GraveyardTrespasserFactory
 GrayMerchantOfAsphodelFactory

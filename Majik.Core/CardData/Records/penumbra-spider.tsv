@@ -1,0 +1,5 @@
+card	line	proved by	text
+Penumbra Spider	hash	6565b531bc4f3a05	
+Penumbra Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Spider 2/4
+Penumbra Spider	1	family:combat-keyword(reach)	Reach
+Penumbra Spider	2	family:triggered(self-trigger-creature-token;When ~ dies^ create a 2/4 black Spider creature token with reach.)	When this creature dies, create a 2/4 black Spider creature token with reach.

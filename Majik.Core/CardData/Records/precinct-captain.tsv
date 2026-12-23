@@ -1,0 +1,5 @@
+card	line	proved by	text
+Precinct Captain	hash	09f89246a5f98879	
+Precinct Captain	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Soldier 2/2
+Precinct Captain	1	family:combat-keyword(first strike)	First strike
+Precinct Captain	2	family:triggered(self-trigger-creature-token;Whenever ~ deals combat damage to a player^ create a 1/1 white Soldier creature token.)	Whenever this creature deals combat damage to a player, create a 1/1 white Soldier creature token.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Aviation Pioneer	hash	c41560eccbf85dfb	
+Aviation Pioneer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Human Artificer 1/2
+Aviation Pioneer	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.

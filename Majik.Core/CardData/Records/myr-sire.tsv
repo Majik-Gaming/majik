@@ -1,0 +1,4 @@
+card	line	proved by	text
+Myr Sire	hash	2776b2cd5c850c42	
+Myr Sire	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact Creature — Phyrexian Myr 1/1
+Myr Sire	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 colorless Phyrexian Myr artifact creature token.)	When this creature dies, create a 1/1 colorless Phyrexian Myr artifact creature token.

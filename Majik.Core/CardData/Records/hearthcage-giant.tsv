@@ -1,0 +1,5 @@
+card	line	proved by	text
+Hearthcage Giant	hash	23d9a50ac09dc5cb	
+Hearthcage Giant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{R}{R} Creature — Giant Warrior 5/5
+Hearthcage Giant	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 3/1 red Elemental Shaman creature tokens.)	When this creature enters, create two 3/1 red Elemental Shaman creature tokens.
+Hearthcage Giant	2	family:pump-activation(target;Sacrifice an Elemental: Target Giant creature gets +3/+1 until end of turn.)	Sacrifice an Elemental: Target Giant creature gets +3/+1 until end of turn.

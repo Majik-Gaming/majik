@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dragoon's Wyvern	hash	4b98bbf53771fef1	
+Dragoon's Wyvern	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Creature — Drake 2/1
+Dragoon's Wyvern	1	family:combat-keyword(flying)	Flying
+Dragoon's Wyvern	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Hero creature token.)	When this creature enters, create a 1/1 colorless Hero creature token.
