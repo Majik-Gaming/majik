@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tidepool Turtle	hash	01da83c9295afc93	
+Tidepool Turtle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Turtle 2/5
+Tidepool Turtle	1	family:simple-activation(scry;{2}{U}: Scry 1.)	{2}{U}: Scry 1.

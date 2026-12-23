@@ -14,7 +14,7 @@ namespace Majik.Core.CardData.Factories;
 /// A thin wrapper that loads
 /// <c>Majik.Core/CardData/Cards/wary-thespian.json</c> and lets
 /// <see cref="CardDefinitionFactory"/> build the runtime card — the same posture
-/// as <see cref="SinisterStarfishFactory"/> (surveil) and
+/// as Sinister Starfish (surveil) and
 /// <see cref="StitchersSupplierFactory"/> ("enters or dies" combined trigger).
 /// Both abilities are fully declarative JSON:
 ///
