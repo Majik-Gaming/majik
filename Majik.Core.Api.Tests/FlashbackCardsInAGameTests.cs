@@ -81,6 +81,10 @@ public sealed class FlashbackCardsInAGameTests
             var life = foe.LifeTotal;
             return () => foe.LifeTotal.Should().Be(life - 3);
         }, X: 3),
+        ["Firebolt"] = new("{R}", "{4}{R}", (g, you, foe) => Damage(g, you, foe, 2)),
+        ["Geistflame"] = new("{R}", "{3}{R}", (g, you, foe) => Damage(g, you, foe, 1)),
+        ["Fires of Undeath"] = new("{2}{R}", "{5}{B}", (g, you, foe) => Damage(g, you, foe, 2)),
+        ["Tome Blast"] = new("{1}{R}", "{4}{R}", (g, you, foe) => Damage(g, you, foe, 2)),
         ["Dread Return"] = new("{2}{B}{B}", "", (g, you, foe) => Reanimate(g, you, "Craw Wurm")),
         ["Unburial Rites"] = new("{4}{B}", "{3}{W}", (g, you, foe) => Reanimate(g, you, "Craw Wurm")),
         ["Dryad's Revival"] = new("{2}{G}", "{4}{G}", (g, you, foe) => ReturnToHand(g, you, "Forest")),
@@ -207,6 +211,13 @@ public sealed class FlashbackCardsInAGameTests
         var target = g.Place(foe, name);
         g.Script(you).QueueTargets([target]);
         return () => target.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    private static Action Damage(TestGame g, Player you, Player foe, int amount)
+    {
+        g.Script(you).QueueTargets([foe]);
+        var life = foe.LifeTotal;
+        return () => foe.LifeTotal.Should().Be(life - amount);
     }
 
     private static Action Reanimate(TestGame g, Player you, string name)

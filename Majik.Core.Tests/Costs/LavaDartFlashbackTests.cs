@@ -101,7 +101,7 @@ public class LavaDartFlashbackTests
 
         // Build the cost objects from the descriptor.
         var altCost = new FlashbackAlternativeCost(descriptor.ManaCost);
-        var sacCost = Majik.Core.CardText.Families.FlashbackCostRows.Bind(descriptor.Parts[0]);
+        var sacCost = descriptor.Parts[0].AsAdditionalCost();
 
         // SpellDefinition for the 1-damage effect (mirrors what
         // DamageAnyTargetTemplate binds — kept inline so this test does

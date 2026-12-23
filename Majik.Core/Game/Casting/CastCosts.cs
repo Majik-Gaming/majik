@@ -276,7 +276,7 @@ internal static class CastCosts
             return null;
         }
 
-        foreach (var part in printed.Parts) into.Add(CardText.Families.FlashbackCostRows.Bind(part));
+        foreach (var part in printed.Parts) into.Add(part.AsAdditionalCost());
         return null;
     }
 

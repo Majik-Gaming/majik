@@ -9,7 +9,7 @@ namespace Majik.Core.CardText.Families;
 
 /// <summary>
 /// The closed list of the parts of a flashback cost that are not mana (CR 702.34a, 601.2b, 601.2h): the shared cost
-/// records, and for each the words that print it and the additional cost the cast pays for it. A part with no row leaves
+/// records, and for each the words that print it. The additional cost the cast pays is <c>CostDef.AsAdditionalCost</c>. A part with no row leaves
 /// the line unread, so the flashback is never offered for less than its cost.
 /// </summary>
 internal static partial class FlashbackCostRows
@@ -28,30 +28,19 @@ internal static partial class FlashbackCostRows
                 : null,
             static cost => cost is CostDef.Life { Amount: > 0 } life
                 ? $"Pay {DefinitionLiterals.Number(life.Amount)} life"
-                : null,
-            static cost => new PayLifeAdditionalCost(((CostDef.Life)cost).Amount)),
+                : null),
         new("sacrifice",
             static (part, card) => ReadSacrifice(part, card),
-            static cost => cost is CostDef.Sacrifice { Group: null } sacrifice ? "Sacrifice " + sacrifice.Noun : null,
-            static cost => new SacrificeFilteredCost(((CostDef.Sacrifice)cost).Filter, ((CostDef.Sacrifice)cost).Count,
-                "sacrifice " + ((CostDef.Sacrifice)cost).Noun)),
+            static cost => cost is CostDef.Sacrifice { Group: null } sacrifice ? "Sacrifice " + sacrifice.Noun : null),
         new("tap-permanents",
             static (part, card) => part.StartsWith("Tap ", StringComparison.Ordinal)
                 ? Grammar.Engine.Start(card).Read<CostDef.TapPermanents>(NodeKind.Cost, new Phrase(part, card))
                     is { ExcludeSource: false } tap ? tap : null
                 : null,
-            static cost => cost is CostDef.TapPermanents { ExcludeSource: false } tap ? "Tap " + tap.Object : null,
-            static cost =>
-            {
-                var tap = (CostDef.TapPermanents)cost;
-                var noun = PermanentNoun.Parse(tap.Noun)!;
-                return new TapUntappedPermanentsAdditionalCost(
-                    tap.Count, tap.Object[..^" you control".Length], noun.Matches);
-            }),
+            static cost => cost is CostDef.TapPermanents { ExcludeSource: false } tap ? "Tap " + tap.Object : null),
         new("discard",
             static (part, _) => part == "Discard a card" ? new CostDef.Discard(1) : null,
-            static cost => cost is CostDef.Discard { Count: 1, Filter: null, Group: null } ? "Discard a card" : null,
-            static _ => new DiscardACardAdditionalCost()),
+            static cost => cost is CostDef.Discard { Count: 1, Filter: null, Group: null } ? "Discard a card" : null),
     ];
 
     /// <summary>The cost <paramref name="part"/> says, or null when no row reads it.</summary>
@@ -70,14 +59,6 @@ internal static partial class FlashbackCostRows
         return null;
     }
 
-    /// <summary>The additional cost the cast pays for <paramref name="cost"/>.</summary>
-    internal static IAdditionalCost Bind(CostDef cost)
-    {
-        foreach (var row in All)
-            if (row.Print(cost) is not null) return row.Bind(cost);
-        throw new NotSupportedException($"{cost.GetType().Name} is no part of a flashback cost (CR 702.34a).");
-    }
-
     // One permanent is read by the shared cost family; "three creatures" by its count and noun.
     private static CostDef.Sacrifice? ReadSacrifice(string part, CardEntity card)
     {
@@ -94,6 +75,5 @@ internal static partial class FlashbackCostRows
     }
 }
 
-/// <summary>One part of a flashback cost: its name, its words read and printed, and the cost the cast pays.</summary>
-internal sealed record FlashbackCostRow(
-    string Name, Func<string, CardEntity, CostDef?> Read, Func<CostDef, string?> Print, Func<CostDef, IAdditionalCost> Bind);
+/// <summary>One part of a flashback cost: its name, its words read and printed.</summary>
+internal sealed record FlashbackCostRow(string Name, Func<string, CardEntity, CostDef?> Read, Func<CostDef, string?> Print);
