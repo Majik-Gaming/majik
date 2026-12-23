@@ -34,7 +34,8 @@ public static class KnownPartialImplementations
         {
             ["Agatha's Soul Cauldron"] = new CardGap(
                 CardGapSeverity.Partial,
-                "Ability-grant static broadly implemented: an imprinted creature's MANA abilities "
+                "Refused: line 2 is not proved, because a mana ability with a cost beyond {T} is not granted "
+                + "(#5764). Ability-grant static broadly implemented: an imprinted creature's MANA abilities "
                 + "('{T}: Add …') AND its non-mana activated abilities are re-homed to each "
                 + "+1/+1-countered creature you control, sourced on the bearer (the cost "
                 + "taps/sacrifices the bearer; 'this creature' = bearer). PRIMARY mechanism is now "

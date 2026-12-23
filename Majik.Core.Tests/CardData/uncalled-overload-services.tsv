@@ -802,7 +802,6 @@ Star Pupil	TriggerManager	Factory:owner/name/args	-	-
 Stasis	TriggerManager	Factory:owner/name/args	-	handler:CardMovedEvent
 Static Prison	TriggerManager	Factory:owner/name/args	BorosEnergy	-
 Steamcore Scholar	TriggerManager	Factory:owner/name/args	-	-
-Steel Overseer	ReplacementBus	Factory:owner/name/args	-	-
 Steppe Lynx	TriggerManager	Factory:owner/name/args	-	-
 Stitcher's Supplier	TriggerManager	Factory:owner/name/args	-	-
 Stockpiling Celebrant	TriggerManager	Factory:owner/name/args	-	-
@@ -819,8 +818,8 @@ Stormchaser's Talent	TriggerManager	Factory:owner/name/args	-	-
 Stormchaser's Talent	ZoneService	Factory:owner/name/args	-	-
 Stormsplitter	TriggerManager	Factory:owner/name/args	-	-
 Stormsplitter	ZoneService	Factory:owner/name/args	-	-
-Strangleroot Geist	ReplacementBus	Factory:owner/name/args	-	-
-Strangleroot Geist	TriggerManager	Factory:owner/name/args	-	-
+Strangleroot Geist	ReplacementBus	Factory:owner/name/args	Yawg	-
+Strangleroot Geist	TriggerManager	Factory:owner/name/args	Yawg	-
 Stromkirk Occultist	TriggerManager	Factory:owner/name/args	-	-
 Subterranean Schooner	TriggerManager	Factory:owner/name/args	-	-
 Sulfuric Vortex	ReplacementBus	Factory:owner/name/args	-	replacement:CantGainLife
@@ -910,8 +909,6 @@ Thragtusk	ZoneService	Factory:owner/name/args	-	-
 Thundertrap Trainer	TriggerManager	Factory:owner/name/args	AzoriusLotusBelcher	-
 Tidebinder Mage	TriggerManager	Factory:owner/name/args	-	-
 Tidehollow Sculler	TriggerManager	Factory:owner/name/args	-	-
-Tinker's Tote	TriggerManager	Factory:owner/name/args	-	-
-Tinker's Tote	ZoneService	Factory:owner/name/args	-	-
 Tinybones Joins Up	TriggerManager	Factory:owner/name/args	-	-
 Tinybones, the Pickpocket	TriggerManager	Factory:owner/name/args	-	-
 Tireless Provisioner	TriggerManager	Factory:owner/name/args	-	-
