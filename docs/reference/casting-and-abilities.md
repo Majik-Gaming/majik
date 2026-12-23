@@ -234,8 +234,10 @@ An enchantment entering as a copy makes its own creature-type choice for its cop
 A triggered ability's own "you may" (`TriggeredAbility.OptionalPrompt`) carries `YesNoViewDto.AbilityKey` when a
 client may remember the answer. The engine still asks every time; a bot and a replay see no difference. The key is
 the source's name, the declared question and the order among that card's abilities asking in the same words, so
-copies share it and two abilities of one card do not. It is given only when the firing has no targets, modes or
-damage division, the question is the declared one (not rewritten for the firing), and the instruction is on the
+cards of one name share it and two abilities of one card do not. It is given only when the source prints the
+ability (a gained or copied ability and a token's have none: the name does not identify them, CR 613.1f, 707.2,
+111.4), the ability's controller still controls a source on the battlefield, the firing has no targets, modes or
+damage division, what is offered is what was declared (not changed for the firing), and the instruction is on the
 allow list in `Abilities/RememberableInstruction` with nothing after it on the printed line. Payments, searches,
 sacrifices, discards, "it" and "that creature" wording, reflexive triggers and questions asked inside an effect's
 body carry none. A hand-written card gets a key by wording its `OptionalTriggerPrompt` as its printed line

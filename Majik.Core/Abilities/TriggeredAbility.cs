@@ -129,6 +129,9 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     // CR 113.7a — this identity travels with the firing even after its grant is gone.
     internal bool GrantedByConditionalSelfGrant { get; set; }
 
+    /// <summary>An effect gave this ability to its bearer (CR 613.1f), which does not print it.</summary>
+    internal bool IsGranted { get; set; }
+
     // CR 603.3. An explicit stack snapshot can restore this firing with its source and controller.
     internal bool RebindStackEntry { get; init; }
 
@@ -1415,23 +1418,35 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
     }
 
     /// <summary>
-    /// The name of this ability that a remembered answer is kept under: the same for every copy of
-    /// the card, another for each other ability of it. Null when the question must be asked every
-    /// time: the firing has its own targets, modes or damage division (CR 603.3c, 603.3d), the
-    /// question was rewritten for this firing, or the instruction is not
-    /// <see cref="RememberableInstruction"/>.
+    /// The name of this ability that a remembered answer is kept under: the same for each card of
+    /// that name, another for each other ability of it. Null when the question must be asked every
+    /// time: the firing has its own targets, modes or damage division (CR 603.3c, 603.3d), what is
+    /// offered was changed for this firing, the instruction is not
+    /// <see cref="RememberableInstruction"/>, or the name of the source does not say which ability
+    /// this is or whose permanent it acts on (<see cref="PrintedOnItsSource"/>).
     /// </summary>
-    private string? RememberKey(OptionalTriggerPrompt declared, OptionalTriggerPrompt offered)
+    internal string? RememberKey(OptionalTriggerPrompt declared, OptionalTriggerPrompt offered)
     {
         if (TargetRequests.Count > 0 || ModeRequest is not null || DamageDivision is not null
-            || offered.Question != declared.Question || !declared.Rememberable
-            || Source is not Majik.Core.Cards.ICard card) return null;
+            || offered != declared || !declared.Rememberable
+            || Source is not Majik.Core.Cards.Card card
+            || card is Permanent { Zone: Majik.Core.Zones.ZoneType.Battlefield } permanent
+                && !ReferenceEquals(permanent.Controller, Controller)) return null;
         // Two abilities of a card that ask in the same words are told apart by their order on it.
-        var earlier = card.Abilities.OfType<TriggeredAbility>()
-            .TakeWhile(other => !ReferenceEquals(other, RegisteredOriginal))
-            .Count(other => other.OptionalPrompt?.Question == declared.Question);
-        return $"{card.Name}|{earlier}|{declared.Question}";
+        var order = 0;
+        foreach (var ability in card.AbilitiesOfEveryFace)
+        {
+            if (ability is not TriggeredAbility { PrintedOnItsSource: true } printed) continue;
+            if (ReferenceEquals(printed, RegisteredOriginal)) return $"{card.Name}|{order}|{declared.Question}";
+            if (printed.OptionalPrompt?.Question == declared.Question) order++;
+        }
+        return null;
     }
+
+    /// <summary>Whether the card this is on prints it, so that the card's name and this ability's place
+    /// identify it: not gained (CR 613.1f), not a copy's (CR 707.2), and not a token's, whose name
+    /// does not say what it does (CR 111.4).</summary>
+    private bool PrintedOnItsSource => !IsGranted && CopyEffect == default && Source is not Permanent { IsToken: true };
 
     private OptionalTriggerPrompt? OptionalOffer(ResolutionContext context, OptionalTriggerPrompt offered)
     {

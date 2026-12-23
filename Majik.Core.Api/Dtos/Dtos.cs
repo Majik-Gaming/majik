@@ -1447,8 +1447,9 @@ public sealed record YesNoViewDto(
     /// CR 603.5 — set when this is a triggered ability's "you may" whose answer a client may
     /// remember for later times: the same opaque value for the same ability of each card of that
     /// name, another for each other ability. Null when the question must be asked every time (a
-    /// payment, a follow-up choice, targets or modes, or wording that means something new each
-    /// time). The engine asks every time either way.
+    /// payment, a follow-up choice, targets or modes, wording that means something new each
+    /// time, or an ability its source does not print: gained, copied or a token's). The engine
+    /// asks every time either way.
     /// </summary>
     string? AbilityKey = null);
 
