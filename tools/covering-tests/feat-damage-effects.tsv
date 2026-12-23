@@ -1,5 +1,5 @@
 Majik.Core/CardText/Families/TargetedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.SpellDamageRecipientsInAGameTests	-	Damage spells with wider recipients and X, adversarial cases in real games
-Majik.Core/CardText/Families/TargetedDamageFamily.cs	Majik.Core.Api.Tests	class	Families.SpellDamageEveryLineInAGameTests	-	Every printed line of each card the family newly makes playable
+Majik.Core/CardText/Families/TargetedDamageFamily.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	42	Every printed line of each card the family newly makes playable
 Majik.Core/CardText/Families/FixedDamagePhrase.cs	Majik.Core.Api.Tests	class	Families.SpellDamageRecipientsInAGameTests	-	The X amount word
 Majik.Bot/Search/EmptySpellRule.cs	Majik.Bot.Tests	class	Heuristic.DamageSpellAimTests	-	What the bot aims a damage spell at
 Majik.Core/Definitions/Effects/DealDamage.cs	Majik.Bot.Tests	class	Heuristic.DamageSpellAimTests	-	The bot casts nothing for X = 0

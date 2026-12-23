@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Cards;
@@ -30,6 +31,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("indestructible")]
 public sealed class IndestructibleLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => new IndestructibleLinesInAGameTests().EveryIndestructibleLine_KeepsItsPermanentFromBeingDestroyed_AndFromNothingElse(name));
+
     /// <summary>Cards whose line does not hold yet in these games, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)

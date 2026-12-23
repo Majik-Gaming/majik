@@ -1,4 +1,5 @@
 using FluentAssertions;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -25,6 +26,8 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily(SpellCostReductionFamily.FamilyName)]
 public sealed class SpellCostReductionLinesInAGameTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
+
     private const string FamilyId = "line." + SpellCostReductionFamily.FamilyName;
     private const string TypeP = SpellCostReductionFamily.TypePartition;
     private const string SubtypeP = SpellCostReductionFamily.SubtypePartition;

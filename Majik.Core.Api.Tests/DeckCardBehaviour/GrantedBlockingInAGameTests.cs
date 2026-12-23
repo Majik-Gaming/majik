@@ -1,4 +1,5 @@
 using Majik.Core.Abilities;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Commands;
 using Majik.Core.Api.Dtos;
@@ -24,6 +25,25 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
     ControllerBlockingGrantFamily.FamilyName, AttachedBlockingGrantFamily.FamilyName)]
 public sealed class GrantedBlockingInAGameTests
 {
+    // Named games: each card's grant has its own condition (CR 509.1b), so each is played by the test written for it.
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+    {
+        var games = new GrantedBlockingInAGameTests();
+        return name switch
+        {
+            "High Ground" => games.GlobalGrantsFollowControlAtThreeSeats_AndRemovingOneAfterBlocksKeepsThePairs(),
+            "Brave the Sands" => games.BraveTheSandsGrantsVigilanceAndCapacityToItsOwnCreatures(),
+            "Cenn's Tactician" => games.TacticianReadsTheCurrentCounterOnTheDeclaredBlocker(remove: false),
+            "Kemba's Legion" => games.KembaCountsOnlyItsOwnAttachments_AndCloneDoesNotCopyThem(),
+            "Foriysian Totem" => games.TheAnimatedTotemCanBlockTwoAndRevertsAtCleanup(),
+            "Echo Circlet" => games.ReequipMovesTheStaticPermission(name, 0, 2),
+            "Vanguard's Shield" => games.ReequipMovesTheStaticPermission(name, 3, 2),
+            "Entangler" => games.AuraEnchantsACreatureAndItsPermissionMovesWithIt(name, 0, 3),
+            "Iona's Blessing" => games.AuraEnchantsACreatureAndItsPermissionMovesWithIt(name, 2, 2),
+            _ => throw new InvalidOperationException($"{name} has no granted blocking game."),
+        };
+    });
+
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>();
 
     [Fact]

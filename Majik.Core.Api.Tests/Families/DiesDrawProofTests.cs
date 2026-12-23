@@ -1,4 +1,5 @@
 using System.Globalization;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -104,6 +105,8 @@ public sealed class DiesDrawProof : WholeLineProof<DiesDrawFamily>
 [PlaysFamily("dies-draw")]
 public sealed class DiesDrawProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     internal const string One = "1";
     internal const string More = "more than 1";
     private const string F = "line.dies-draw";

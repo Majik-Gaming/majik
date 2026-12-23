@@ -1,0 +1,226 @@
+using FluentAssertions;
+using Majik.Core.Api.Tests.Families;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Cards;
+using Majik.Core.Definitions;
+using Xunit;
+using Xunit.Abstractions;
+
+namespace Majik.Core.Api.Tests.WholeCards;
+
+/// <summary>The kit can fail: for each kind of line it plays, a real card with that line's abilities taken off its
+/// definition does not pass.</summary>
+[Trait("Category", "Guard")]
+public sealed class WholeCardFailsTests(ITestOutputHelper output)
+{
+    public static TheoryData<string> Families() => [.. WholeCards.LineGames.Keys.Order(StringComparer.Ordinal)];
+
+    // More than enough to find a card whose definition holds the line.
+    private const int MostTried = 12;
+
+    // Families whose line no definition of a card holds an effect for, with the reason. Each is checked to be so.
+    private static readonly Dictionary<string, string> NothingToRemove = new(StringComparer.Ordinal)
+    {
+        ["partner"] = "a deck-building rule the deck check reads from the printed text (CR 702.124a); "
+            + "PartnerLinesInAGameTests changes the text",
+        ["attached-blocking-grant"] = "no card with this line is built from a definition",
+        ["creature-blocking-grant"] = "its one card also has a line of a family without a LineGame; "
+            + nameof(ABlockingGrantOfACreatureIsMissed) + " asks the line's game alone",
+    };
+
+    [Theory, ExpectsContainedFault]
+    [MemberData(nameof(Families))]
+    public async Task ACardMissingTheLineFails(string family)
+    {
+        if (family == "partner") { await PartnerIsNotReadFromTheDefinition(); return; }
+        var candidates = Candidates(family).Take(MostTried).ToList();
+        if (NothingToRemove.TryGetValue(family, out var reason))
+        {
+            candidates.Should().BeEmpty($"{family} is excused because {reason}");
+            return;
+        }
+
+        var tried = new List<string>();
+        foreach (var (of, candidate) in candidates)
+        {
+            // A card whose games do not pass as printed shows nothing by failing without a line.
+            if ((await PlayWithout(candidate.Card, definition => definition)).Failure is { } unaltered)
+            {
+                tried.Add($"{candidate.Card}: fails unaltered: {unaltered.Message}");
+                continue;
+            }
+
+            // The line's abilities as the family defines them: a card built without them must not pass.
+            var (removed, failure) = await PlayWithout(candidate.Card, definition => Without(definition, of, candidate));
+            if (removed)
+            {
+                failure.Should().BeOfType<WholeCardFailure>(
+                    $"{candidate.Card} was built without line {candidate.Line} ({family})")
+                    .Which.Message.Should().Contain(candidate.Card);
+                // Without the line another line's game may be the first to notice (a creature of no size cannot
+                // attack): go on until a card shows the line's own game noticing.
+                if (Noticed(failure, family)) return;
+                tried.Add($"{candidate.Card}: noticed by another game");
+                continue;
+            }
+
+            // A family that cannot give the line's abilities (a hand-written definition): take off one at a time.
+            foreach (var alteration in OneFewer(candidate.Card))
+                if (Noticed((await PlayWithout(candidate.Card, alteration)).Failure, family)) return;
+            tried.Add($"{candidate.Card}: no removal the line's game notices");
+        }
+
+        Assert.Fail($"{family}: no card shows its game failing without the line: {string.Join("; ", tried)}");
+    }
+
+    [Fact]
+    public async Task ABlockingGrantOfACreatureIsMissed()
+    {
+        const string family = "creature-blocking-grant";
+        var reader = FamilyRegistry.LineFamilies.Single(f => f.Name == family);
+        var line = reader.LinesOf(reader.PlayedCards().Single()).Single();
+        var play = () => WholeCards.LineGames[family].Play(line.Card, [line]);
+        await play.Should().NotThrowAsync();
+
+        // The family gives no abilities of its own: the grant is the definition's last ability.
+        var removed = false;
+        using var altered = DefinitionBuild.Altering(definition => definition.Name != line.Card ? definition
+            : Replace(definition, face =>
+            {
+                face.Abilities[^1].Should().Be(CreatureBlockingGrantFamily.Frame());
+                removed = true;
+                return new FaceDef(face.Printed, new Seq<Layers.AbilityDef>(face.Abilities.SkipLast(1)), face.Spell);
+            }));
+
+        var failure = (await play.Should().ThrowAsync<Exception>()).Which;
+        removed.Should().BeTrue($"the failure is the missing grant, not {failure.Message}");
+    }
+
+    [Fact]
+    public async Task ACardWithALineOfAFamilyWithoutALineGameFails()
+    {
+        var card = CardRecords.All.Keys.Order(StringComparer.Ordinal)
+            .First(name => CardImplementation.RefusalOf(name) is null
+                && WholeCards.LinesOf(name).Any(l => l.Family is { } f && !WholeCards.LineGames.ContainsKey(f.Name)));
+
+        var play = () => WholeCards.Play(card);
+
+        (await play.Should().ThrowAsync<WholeCardFailure>()).Which.Message.Should().Contain(card)
+            .And.Contain("no LineGame");
+    }
+
+    [Fact]
+    public async Task ACardWithALineNothingProvesFails()
+    {
+        var card = CardRecords.All.OrderBy(pair => pair.Key, StringComparer.Ordinal)
+            .First(pair => pair.Value.Lines.Any(l => l.Line > 0 && !l.IsProved)).Key;
+
+        var play = () => WholeCards.Play(card);
+
+        (await play.Should().ThrowAsync<WholeCardFailure>()).Which.Message.Should().Contain(card).And.Contain("nothing plays it");
+    }
+
+    [Fact]
+    public async Task AGameThatBuildsNoCardFails()
+    {
+        var card = WholeCards.Cards[0];
+        var nothing = new CardLineGame((_, _) => Task.CompletedTask);
+        var games = WholeCards.LineGames.Keys.ToDictionary(name => name, IPlaysLine (_) => nothing, StringComparer.Ordinal);
+
+        var play = () => WholeCards.Play(card, games);
+
+        (await play.Should().ThrowAsync<WholeCardFailure>()).Which.Message.Should().Contain(card)
+            .And.Contain("nothing was played");
+    }
+
+    private bool Noticed(Exception? failure, string family)
+    {
+        if (failure is not WholeCardFailure || !failure.Message.Contains($"({family})", StringComparison.Ordinal)) return false;
+        output.WriteLine(failure.Message);
+        return true;
+    }
+
+    private static async Task<(bool Removed, Exception? Failure)> PlayWithout(string card,
+        Func<CardDefinition, CardDefinition> alter)
+    {
+        var removed = false;
+        using var altered = DefinitionBuild.Altering(definition =>
+        {
+            if (definition.Name != card) return definition;
+            var without = alter(definition);
+            removed |= !ReferenceEquals(without, definition);
+            return without;
+        });
+        try { await WholeCards.Play(card); }
+        catch (Exception e) { return (removed, e); }
+        return (removed, null);
+    }
+
+    private static async Task PartnerIsNotReadFromTheDefinition()
+    {
+        var card = PartnerLinesInAGameTests.Family.PlayedCards().Order(StringComparer.Ordinal)
+            .First(name => NamedCardFactory.DeclaredDefinitionOf(name) is not null);
+        var (removed, failure) = await PlayWithout(card, definition => Replace(definition,
+            face => new FaceDef(face.Printed, new Seq<Layers.AbilityDef>(face.Abilities.Where(
+                a => a is not Layers.AbilityDef.Keyword { Name: "Partner" })), face.Spell)));
+        removed.Should().BeTrue();
+        failure.Should().BeNull("if the marker ever does something, partner leaves the excused families");
+    }
+
+    // The family's lines, on playable cards built from a definition whose record cites them and whose every family gives
+    // a game.
+    private static IEnumerable<(WholeLineFamily Family, FoundLine Line)> Candidates(string name) =>
+        from family in FamilyRegistry.LineFamilies.Where(f => f.Name == name)
+        from card in family.PlayedCards().Order(StringComparer.Ordinal)
+        where NamedCardFactory.DeclaredDefinitionOf(card) is not null && CardImplementation.RefusalOf(card) is null
+        where WholeCards.LinesOf(card).All(l => l.Family is null || WholeCards.LineGames.ContainsKey(l.Family.Name))
+        from line in family.LinesOf(card)
+        where WholeCards.LinesOf(card).Any(cited => cited.Number == line.Line && cited.Family?.Name == name)
+        select (family, line);
+
+    // The definition with the face changed; itself where no face changes.
+    private static CardDefinition Replace(CardDefinition definition, Func<FaceDef, FaceDef> change)
+    {
+        var faces = definition.Faces.Select(change).ToList();
+        if (faces.SequenceEqual(definition.Faces)) return definition;
+        return new CardDefinition(definition.Name, definition.Layout, new Seq<FaceDef>(faces), definition.DefinitionKey)
+        {
+            Meld = definition.Meld,
+        };
+    }
+
+    private static CardDefinition Without(CardDefinition definition, WholeLineFamily family, FoundLine line)
+    {
+        var abilities = family.DefineOn(EmbeddedCardRepository.Shared.GetByName(line.Card)!, line.Reading);
+        var spell = family.DefineSpell(line.Reading);
+        return Replace(definition, face => new FaceDef(face.Printed,
+            new Seq<Layers.AbilityDef>(face.Abilities.Where(a => abilities is null || !abilities.Value.Contains(a))),
+            spell is not null && face.Spell is { } cast && cast.Effect.Equals(spell.Effect) ? Emptied(cast) : face.Spell));
+    }
+
+    private static SpellDef Emptied(SpellDef spell) =>
+        new(spell.Targets, new EffectDef.Sequence(Seq<EffectDef>.Empty));
+
+    // Every definition of the card with one ability fewer, or with a spell that does nothing.
+    private static IEnumerable<Func<CardDefinition, CardDefinition>> OneFewer(string card)
+    {
+        var faces = NamedCardFactory.DefinitionOf(card)!.Faces;
+        for (var f = 0; f < faces.Count; f++)
+        {
+            var at = f;
+            for (var i = 0; i < faces[f].Abilities.Count; i++)
+            {
+                var dropped = i;
+                yield return definition => Replace(definition, face => !ReferenceEquals(face, definition.Faces[at]) ? face
+                    : new FaceDef(face.Printed, new Seq<Layers.AbilityDef>(face.Abilities.Where((_, n) => n != dropped)), face.Spell));
+            }
+
+            if (faces[f].Spell is not null)
+                yield return definition => Replace(definition, face =>
+                    !ReferenceEquals(face, definition.Faces[at]) || face.Spell is null ? face
+                        : new FaceDef(face.Printed, face.Abilities, Emptied(face.Spell)));
+        }
+    }
+}
