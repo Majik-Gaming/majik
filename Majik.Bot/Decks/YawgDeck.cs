@@ -3,9 +3,9 @@ namespace Majik.Bot.Decks;
 /// <summary>
 /// Yawgmoth (Golgari) archetype — Modern-style sacrifice/value deck built
 /// around Yawgmoth, Thran Physician's pay-1-life-sac-creature ability.
-/// Engine pieces: Yawgmoth + undying creatures (Young Wolf) for endless
-/// fodder; Grist + Spymaster's Vault produce sac fodder; Agatha's Soul
-/// Cauldron graveyard recursion; Dredger's Insight for card selection and
+/// Engine pieces: Yawgmoth + undying creatures (Young Wolf, Strangleroot
+/// Geist) for endless fodder; Grist + Spymaster's Vault produce sac fodder;
+/// Dredger's Insight for card selection and
 /// lifegain triggers; Satyr Wayfinder for land drops, a stocked graveyard
 /// and a body to sacrifice.
 ///
@@ -20,21 +20,21 @@ internal static class YawgDeck
 {
     public static IReadOnlyList<string> Cards { get; } = new[]
     {
-        // Creatures (25)
+        // Creatures (29)
         "Assaultron Invader", "Assaultron Invader", "Assaultron Invader",
         "Badgermole Cub", "Badgermole Cub", "Badgermole Cub", "Badgermole Cub",
         "Delighted Halfling", "Delighted Halfling", "Delighted Halfling", "Delighted Halfling",
         "Endurance",
         "Orcish Bowmasters",
         "Satyr Wayfinder", "Satyr Wayfinder", "Satyr Wayfinder", "Satyr Wayfinder",
+        "Strangleroot Geist", "Strangleroot Geist", "Strangleroot Geist", "Strangleroot Geist",
         "Yawgmoth, Thran Physician", "Yawgmoth, Thran Physician", "Yawgmoth, Thran Physician", "Yawgmoth, Thran Physician",
         "Young Wolf", "Young Wolf", "Young Wolf", "Young Wolf",
 
         // Planeswalkers (2)
         "Grist, the Hunger Tide", "Grist, the Hunger Tide",
 
-        // Spells + artifacts + enchantments (12)
-        "Agatha's Soul Cauldron", "Agatha's Soul Cauldron", "Agatha's Soul Cauldron", "Agatha's Soul Cauldron",
+        // Spells + enchantments (8)
         "Dredger's Insight", "Dredger's Insight", "Dredger's Insight", "Dredger's Insight",
         "Green Sun's Zenith", "Green Sun's Zenith", "Green Sun's Zenith", "Green Sun's Zenith",
 
