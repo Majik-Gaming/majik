@@ -89,16 +89,4 @@ public sealed partial class StaticBonusFamily
     private static ContinuousEffectDef GroupPtEffect(CardSubtype subtype, (int Power, int Toughness) change, bool excludesSource) =>
         ContinuousEffectDef.Of(SubtypeGroup(subtype, excludesSource), new LayerPart.PtModify(PtFormula.Of(change.Power, change.Toughness)));
 
-    private static AbilitySourceCall? WriteGroupPt(ContinuousEffectDef effect)
-    {
-        if (effect.Affects is not ZoneSelector group || group != ControlledGroup && SubtypeGroupOf(group) is null
-            || effect.Duration != DurationDef.WhileAbilityExists
-            || effect.Parts is not [LayerPart.PtModify { Delta: { Power: Quantity.Constant p, Toughness: Quantity.Constant t } }]
-            || p.Value < 0 || t.Value < 0 || TargetSpecSource.WriteFilter(group.Filter) is not { } filter) return null;
-
-        return AbilitySourceCall.Needing(
-            $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({filter}),"
-            + $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(p.Value)}, {DefinitionLiterals.Number(t.Value)})))))",
-            "Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting");
-    }
 }

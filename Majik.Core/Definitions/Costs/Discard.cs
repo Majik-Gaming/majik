@@ -23,6 +23,8 @@ public abstract partial record CostDef
 
         public ObjectCostGroup? Group { get; }
 
+        internal override int PointsGivenUp(Cards.Permanent source) => Players.Agents.CreatureSacrificeActivationPolicy.PointsPerCard * Count;
+
         internal override ICost Bind(CostContext context) =>
             Filter is null && Group is null
                 ? Count == 1 ? new DiscardACardCost() : new DiscardCardsCost(Count)

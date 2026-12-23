@@ -1,0 +1,4 @@
+card	line	proved by	text
+Assault Drone	hash	2945532039e6beed	
+Assault Drone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Artifact Creature — Borg 2/4
+Assault Drone	1	family:static-bonus(of artifact_creatures_you_control +1/+0)	Artifact creatures you control get +1/+0.

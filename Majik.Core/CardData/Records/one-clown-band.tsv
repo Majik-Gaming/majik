@@ -1,0 +1,4 @@
+card	line	proved by	text
+One-Clown Band	hash	5143e9c50b7ac7c1	
+One-Clown Band	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Artifact Creature — Clown Robot Bard 1/3
+One-Clown Band	1	family:pump-activation(target;{2}{R}: Target Robot gets +2/+0 until end of turn.)	{2}{R}: Target Robot gets +2/+0 until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Burning-Fist Minotaur	hash	0aa0054a206fda04	
+Burning-Fist Minotaur	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Minotaur Wizard 2/1
+Burning-Fist Minotaur	1	family:combat-keyword(first strike)	First strike
+Burning-Fist Minotaur	2	family:pump-activation(self;{1}{R}%2C Discard a card: This creature gets +2/+0 until end of turn.)	{1}{R}, Discard a card: This creature gets +2/+0 until end of turn.

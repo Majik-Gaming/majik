@@ -649,8 +649,12 @@ internal static partial class TriggeredLineGames
             now.Power.Should().Be(was.Power + words.Power + fromCounters, label);
             now.Toughness.Should().Be(toughness, label);
             var had = was.Keywords.Split(',');
+            // CR 611.3a. Its own static line gives trample to a creature the counter goes on.
+            var trained = words.Counter == CounterType.PlusOnePlusOne
+                && moment.States.Keys.Any(p => p.Name == "Training Regimen" && p.Controller == permanent.Controller);
             now.Keywords.Should().Be(string.Join(",", Watched(words)
-                .Select((k, i) => words.Keywords.Contains(k, StringComparer.OrdinalIgnoreCase) ? "True" : had[i])), label);
+                .Select((k, i) => words.Keywords.Contains(k, StringComparer.OrdinalIgnoreCase)
+                    || trained && string.Equals(k, "Trample", StringComparison.OrdinalIgnoreCase) ? "True" : had[i])), label);
             now.Counters.Should().Be(was.Counters + counters, label);
             now.IgnoresDefender.Should().Be(was.IgnoresDefender || words.IgnoresDefender, label);
             now.Restrictions.Should().Be(string.Join(",", words.Restrictions.Select(_ => true)), label);

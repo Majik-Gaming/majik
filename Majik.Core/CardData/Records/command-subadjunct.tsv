@@ -1,0 +1,4 @@
+card	line	proved by	text
+Command Subadjunct	hash	42fdd00eea081691	
+Command Subadjunct	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Artifact Creature — Borg 2/1
+Command Subadjunct	1	family:static-bonus(of artifact_creatures_you_control vigilance)	Artifact creatures you control have vigilance.

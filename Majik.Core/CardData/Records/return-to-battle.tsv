@@ -1,0 +1,4 @@
+card	line	proved by	text
+Return to Battle	hash	e3a6b0dd2b51ae50	
+Return to Battle	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Sorcery
+Return to Battle	1	family:graveyard-return-spell(hand;target creature card)	Return target creature card from your graveyard to your hand.

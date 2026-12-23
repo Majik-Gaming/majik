@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reconstruction	hash	9dc82563e77faa27	
+Reconstruction	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Reconstruction	1	family:graveyard-return-spell(hand;target artifact card)	Return target artifact card from your graveyard to your hand.

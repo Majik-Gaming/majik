@@ -1,0 +1,4 @@
+card	line	proved by	text
+Boggart Birth Rite	hash	99d3f1780119a790	
+Boggart Birth Rite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Kindred Sorcery — Goblin
+Boggart Birth Rite	1	family:graveyard-return-spell(hand;target Goblin card)	Return target Goblin card from your graveyard to your hand.

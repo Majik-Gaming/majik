@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ursapine	hash	678753249b4cad70	
+Ursapine	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Creature — Beast 3/3
+Ursapine	1	family:pump-activation(target;{G}: Target creature gets +1/+1 until end of turn.)	{G}: Target creature gets +1/+1 until end of turn.

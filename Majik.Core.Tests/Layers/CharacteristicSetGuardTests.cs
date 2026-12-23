@@ -201,6 +201,7 @@ public sealed class CharacteristicSetGuardTests
         { "colour", ObjectFilter.Is(ManaColor.Red), (int)(CharacteristicSet.Colors) },
         { "keyword", ObjectFilter.HasKeyword("Flying"), (int)(CharacteristicSet.Abilities) },
         { "permanent mana value at least", ObjectFilter.PermanentManaValueAtLeast(1), (int)CharacteristicSet.ManaCost },
+        { "card mana value at most", ObjectFilter.CardManaValueAtMost(1), (int)CharacteristicSet.ManaCost },
         { "multicolored", ObjectFilter.Multicolored, (int)CharacteristicSet.Colors },
         { "you control", ObjectFilter.YouControl, (int)(CharacteristicSet.Controller) },
         { "read for another player", ObjectFilter.For(new LayerBoard().Bob, ObjectFilter.YouControl & Creatures),

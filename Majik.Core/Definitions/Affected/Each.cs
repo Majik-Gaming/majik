@@ -83,6 +83,14 @@ public abstract partial record Affected
         // also describes kindred permanents (CR 109.2, 205.3m); a P/T change waits if necessary (CR 208.3a).
         internal override bool OnlyWhileACreature => false;
 
+        internal override IEnumerable<Permanent> Foreseen(Abilities.ActivatedAbility activation, Game.GameContext game)
+        {
+            if (game.Self.Game?.Services.Effects is not { } effects) return [];
+            var scope = new LiveScope(activation.Source as Permanent, game.Self, effects);
+            return game.AllPlayers.SelectMany(player => player.Zones.Battlefield.CardsView.OfType<Permanent>())
+                .Where(permanent => LiveDefinition.Picks(Filter, scope, permanent));
+        }
+
         /// <remarks>Every group a definition picks is picked here, so phasing, when the engine has it, needs its one check here:
         /// a phased-out permanent is treated as though it does not exist (702.26b of the phasing rules; written without a
         /// citation marker so the rules map does not count phasing, which the engine does not model, as implemented).</remarks>

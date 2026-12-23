@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primary Unimatrix Adjunct	hash	c77fc4eac5a39724	
+Primary Unimatrix Adjunct	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Artifact Creature — Borg 2/3
+Primary Unimatrix Adjunct	1	family:static-bonus(of artifact_creatures_you_control double strike)	Artifact creatures you control have double strike.

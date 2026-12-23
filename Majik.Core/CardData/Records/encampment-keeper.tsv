@@ -1,0 +1,5 @@
+card	line	proved by	text
+Encampment Keeper	hash	0905089d3524cb9d	
+Encampment Keeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Dog 1/1
+Encampment Keeper	1	family:combat-keyword(first strike)	First strike
+Encampment Keeper	2	family:pump-activation(group;{7}{W}%2C {T}%2C Sacrifice this creature: Creatures you control get +2/+2 until end of turn.)	{7}{W}, {T}, Sacrifice this creature: Creatures you control get +2/+2 until end of turn.

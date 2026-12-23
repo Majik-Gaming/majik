@@ -1,0 +1,4 @@
+card	line	proved by	text
+Reborn Hope	hash	1aee7bf11bfaea14	
+Reborn Hope	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{W} Sorcery
+Reborn Hope	1	family:graveyard-return-spell(hand;target multicolored card)	Return target multicolored card from your graveyard to your hand.

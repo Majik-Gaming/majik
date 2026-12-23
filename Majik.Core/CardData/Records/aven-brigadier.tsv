@@ -1,0 +1,6 @@
+card	line	proved by	text
+Aven Brigadier	hash	73eabc57578f35d6	
+Aven Brigadier	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W}{W} Creature — Bird Soldier 3/5
+Aven Brigadier	1	family:combat-keyword(flying)	Flying
+Aven Brigadier	2	family:static-bonus(of other_Bird_creatures +1/+1)	Other Bird creatures get +1/+1.
+Aven Brigadier	3	family:static-bonus(of other_Soldier_creatures +1/+1)	Other Soldier creatures get +1/+1.

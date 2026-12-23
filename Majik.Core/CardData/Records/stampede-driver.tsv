@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stampede Driver	hash	8e5429b9de8f790a	
+Stampede Driver	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Spellshaper 1/1
+Stampede Driver	1	family:pump-activation(group;{1}{G}%2C {T}%2C Discard a card: Creatures you control get +1/+1 and gain trample until end of turn.)	{1}{G}, {T}, Discard a card: Creatures you control get +1/+1 and gain trample until end of turn.

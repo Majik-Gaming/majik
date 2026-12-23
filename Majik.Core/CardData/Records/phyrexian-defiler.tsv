@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Defiler	hash	f11d65197cf9affa	
+Phyrexian Defiler	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{B} Creature — Phyrexian Carrier 3/3
+Phyrexian Defiler	1	family:pump-activation(target;{T}%2C Sacrifice this creature: Target creature gets -3/-3 until end of turn.)	{T}, Sacrifice this creature: Target creature gets -3/-3 until end of turn.

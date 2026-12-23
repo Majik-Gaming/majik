@@ -15,6 +15,7 @@ namespace Majik.Core.CardText.Families;
 /// a one-faced card: "Equipped creature gets +1/+1 and has trample.", "Enchanted creature has flying and first strike.",
 /// "Enchanted creature gets -2/-2." Also reads a single keyword granted to all, other, or attacking creatures you
 /// control, and fixed power and toughness bonuses for controlled permanents of a printed creature subtype.
+/// A change, keywords or both for any other group the shared group reader prints back exactly is read too.
 /// The power and toughness change applies in layer 7c (CR 613.4c) and the keywords in layer 6 (CR 613.1f).
 /// The subject is "Equipped creature" on an Equipment (CR 301.5) and "Enchanted creature" on an Aura (CR 303.4); the
 /// verb agrees with it, and a card that is also a creature (Bestow, Reconfigure) is not read.
@@ -26,8 +27,8 @@ namespace Majik.Core.CardText.Families;
 /// <para>Left unread: "Equipped creature gets +N/+M." (<see cref="EquippedCreatureGetsFamily"/> reads that exact line);
 /// a keyword that needs a number, an ability object or a trigger of its own (ward, melee, exalted, prowess, protection,
 /// flanking: step 6 of #3842); a keyword with a condition ("as long as"); a quoted ability (step 4); a count ("for each");
-/// any word after the keywords; other group shapes and other attachments (later steps of
-/// #3842); and a line that is no whole line of the card.</para>
+/// any word after the keywords; a group held to power, toughness or mana value; keywords for a group held to a keyword (CR 613.8); other
+/// attachments (later steps of #3842); and a line that is no whole line of the card.</para>
 /// <para>Parameters: the subject word, then the change when there is one, then the keywords joined by "|" in printed
 /// order: <c>equipped +1/+1 trample</c>, <c>enchanted -2/-2</c>, <c>equipped deathtouch|lifelink</c>.</para>
 /// </summary>
@@ -62,7 +63,8 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         {
             Form = ProofForm.Scenarios,
             Item = "Majik-Gaming/majik#5940",
-            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords, GroupPt, GroupPtOther, GroupPtControlled],
+            Partitions = [AttachedPt, AttachedLowersToughness, AttachedKeywords, AttachedPtKeywords, GroupKeywords, GroupPt, GroupPtOther, GroupPtControlled,
+                GroupOfPt, GroupOfLowers, GroupOfKeywords, GroupOfPtKeywords],
             Exclusions =
             [
                 new ScenarioExclusion(Scenario.Replacement,
@@ -73,10 +75,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
 
     /// <summary>What a reading holds: the subject word, the change of power and toughness, and the keywords as printed.</summary>
     internal sealed record Parts(string Subject, (int Power, int Toughness)? Change, ImmutableArray<string> Keywords,
-        CardSubtype? GroupSubtype = null, bool ExcludesSource = false)
+        CardSubtype? GroupSubtype = null, bool ExcludesSource = false, ZoneSelector? Group = null)
     {
         internal bool Equipment => Subject == Equipped;
-        internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking;
+        internal bool IsGroup => Subject is Controlled or OtherControlled or Attacking or Of;
         internal bool AttackingOnly => Subject == Attacking;
     }
 
@@ -84,6 +86,10 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     public static string? PartitionOf(LineReading reading) => Parse(reading.Parameters) switch
     {
         null => null,
+        { Group: not null, Change.Toughness: < 0 } => GroupOfLowers,
+        { Group: not null, Change: not null, Keywords.IsEmpty: false } => GroupOfPtKeywords,
+        { Group: not null, Change: not null } => GroupOfPt,
+        { Group: not null } => GroupOfKeywords,
         { GroupSubtype: not null, ExcludesSource: true } => GroupPtOther,
         { GroupSubtype: not null } => GroupPt,
         { IsGroup: true, Change: not null } => GroupPtControlled,
@@ -98,7 +104,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (card is null || !LineText.HasOneFace(card)) return null;
         var line = LineText.Bare(text).Replace('−', '-');
-        if ((ReadGroup(line, card) ?? ReadGroupPt(line, card)) is { } group) return group;
+        if ((ReadGroup(line, card) ?? ReadGroupPt(line, card) ?? ReadGroupOf(line, card)) is { } group) return group;
         if (LineText.IsA(card, "Creature")) return null;
         if (Shape.Match(line) is not { Success: true } m) return null;
         var equipment = m.Groups["subject"].Value == "Equipped";
@@ -122,6 +128,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     protected override string? PrintLine(LineReading reading)
     {
         if (reading.Self is not null || reading.Rest is not null || Parse(reading.Parameters) is not { } parts) return null;
+        if (parts.Group is not null) return PrintGroupOf(parts);
         if (parts.GroupSubtype is { } subtype && parts.Change is { } groupPt) return PrintGroupPt(subtype, groupPt, parts.ExcludesSource);
         if (parts.IsGroup) return parts.Change is { } all ? PrintControlledPt(all) : PrintGroup(parts);
         var subject = parts.Equipment ? "Equipped creature" : "Enchanted creature";
@@ -142,6 +149,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
         if (TryRender(reading) is null || Parse(reading.Parameters) is not { } parts) return null;
         return Seq.Of<AbilityDef>(parts switch
         {
+            { Group: { } any } => new AbilityDef.Static(GroupEffect(any, parts.Change, parts.Keywords.Select(SliceInfo.Sentence))),
             { GroupSubtype: { } subtype, Change: { } change } => new AbilityDef.Static(GroupPtEffect(subtype, change, parts.ExcludesSource)),
             { IsGroup: true, Change: { } change } => new AbilityDef.Static(ControlledPtEffect(change)),
             { IsGroup: true } => GroupKeyword(SliceInfo.Sentence(parts.Keywords[0]), parts.Subject),
@@ -169,7 +177,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
         if (ability is not AbilityDef.Static { CharacteristicDefining: false, FunctionsIn: null } fixedAbility) return null;
-        if (fixedAbility.Effect.Affects is ZoneSelector) return WriteGroupPt(fixedAbility.Effect) ?? WriteGroup(fixedAbility.Effect);
+        if (fixedAbility.Effect.Affects is ZoneSelector) return WriteGroup(fixedAbility.Effect);
         if (Written(fixedAbility) is not { } written) return null;
         var change = written.Change is { } c
             ? $"\n            new LayerPart.PtModify(PtFormula.Of({DefinitionLiterals.Number(c.Power)}, {DefinitionLiterals.Number(c.Toughness)})),"
@@ -263,6 +271,7 @@ public sealed partial class StaticBonusFamily : WholeLineFamily, IAbilitySourceW
     {
         if (parameters.StartsWith(GroupPt + " ", StringComparison.Ordinal)
             || parameters.StartsWith(GroupPtOther + " ", StringComparison.Ordinal)) return ParseGroupPt(parameters);
+        if (parameters.StartsWith(Of + " ", StringComparison.Ordinal)) return ParseGroupOf(parameters);
         if (Parameters.Match(parameters) is not { Success: true } m) return null;
         (int, int)? change = m.Groups["power"].Success ? (Number(m.Groups["power"].Value), Number(m.Groups["toughness"].Value)) : null;
         ImmutableArray<string> keywords = [];

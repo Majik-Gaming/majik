@@ -76,6 +76,15 @@ public static class ActivatedAbilityPolicy
             return LandFetchDelta(ability, self, fetchText, weights);
         }
 
+        // A power, toughness or keyword change until end of turn: judged whole by the shared policy,
+        // costs included.
+        if (TurnChangePolicy.Judges(ability))
+        {
+            return TurnChangePolicy.WorthActivating(ability, ctx)
+                ? weights.BoardPower * 1.5
+                : -(weights.ManaSources + weights.KeyCardInPlay);
+        }
+
         // A card-selection mana sink spends mana the bot's spells and held-up
         // answers would use. It is taken only at the opponent's end step
         // (CR 513), when that mana untaps next; elsewhere passing wins.

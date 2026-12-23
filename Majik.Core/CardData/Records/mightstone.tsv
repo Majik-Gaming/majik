@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mightstone	hash	b3c83790cc668e72	
+Mightstone	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact
+Mightstone	1	family:static-bonus(of attacking_creatures +1/+0)	Attacking creatures get +1/+0.

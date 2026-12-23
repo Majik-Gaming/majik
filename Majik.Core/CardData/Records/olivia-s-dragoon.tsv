@@ -1,0 +1,4 @@
+card	line	proved by	text
+Olivia's Dragoon	hash	144fef0dd09aad9b	
+Olivia's Dragoon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Vampire Berserker 2/2
+Olivia's Dragoon	1	family:pump-activation(self;Discard a card: This creature gains flying until end of turn.)	Discard a card: This creature gains flying until end of turn.

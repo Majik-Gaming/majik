@@ -108,11 +108,8 @@ public sealed class StaticBonusFamilyWriterTests
     [InlineData("Creatures you control have ward {2}.")]
     [InlineData("Creatures you control have protection from red.")]
     [InlineData("Creatures you control have melee.")]
-    [InlineData("Creatures you control have haste and flying.")]
     [InlineData("Creatures you control have haste as long as it's your turn.")]
     [InlineData("Other creatures you control have ward {2}.")]
-    [InlineData("Attacking Goblins you control have double strike.")]
-    [InlineData("Creatures your opponents control have haste.")]
     public void LeavesOtherGroupChangesToTheirOwnShape(string line) => Read(line, "Enchantment").Should().BeNull();
 
     [Theory]
@@ -148,8 +145,34 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     [Theory]
-    [InlineData("Creatures you control get -1/-1.")]
-    [InlineData("Creatures you control get +1/+1 and have flying.")]
+    [InlineData("Creatures you control have haste and flying.", "of creatures_you_control haste|flying")]
+    [InlineData("Attacking Goblins you control have double strike.", "of attacking_Goblins_you_control double strike")]
+    [InlineData("Creatures your opponents control have haste.", "of creatures_your_opponents_control haste")]
+    [InlineData("Creatures you control get -1/-1.", "of creatures_you_control -1/-1")]
+    [InlineData("Creatures you control get +1/+1 and have flying.", "of creatures_you_control +1/+1 flying")]
+    [InlineData("Other creatures you control get +1/+1.", "of other_creatures_you_control +1/+1")]
+    [InlineData("Other Elves and Dinosaurs you control get +1/+1.", "of other_Elves_and_Dinosaurs_you_control +1/+1")]
+    [InlineData("Other red Dinosaurs you control get +1/+1.", "of other_red_Dinosaurs_you_control +1/+1")]
+    [InlineData("White creatures get -1/-1.", "of white_creatures -1/-1")]
+    public void RoundTripsABonusForAnyGroup(string line, string parameters)
+    {
+        var reading = Read(line, "Enchantment")!;
+        reading.Parameters.Should().Be(parameters);
+        Family.TryRender(reading).Should().Be(line);
+        var ability = Family.Define(reading)!.Value.Single();
+        _writer.TryWriteAbility(ability, "Fixture Anthem").Should().NotBeNull();
+    }
+
+    [Theory]
+    [InlineData("Creatures you control with flying have indestructible.")]   // a keyword for a group held to a keyword
+    [InlineData("Creatures you control with power 4 or greater get +1/+1.")] // a group held to power
+    [InlineData("Equipped creatures you control get +1/+1.")]                // no spelling for the group
+    [InlineData("Creatures you control get +1/+1 and have flying until end of turn.")]
+    [InlineData("Creatures you control get +2147483648/+3 and have flying.")]
+    [InlineData("Creatures you control get +1/+1 and have ward {2}.")]
+    public void RefusesAGroupOrAGrantItDoesNotRead(string line) => Read(line, "Enchantment").Should().BeNull();
+
+    [Theory]
     [InlineData("Creatures you control get +1/+1 as long as it's your turn.")]
     [InlineData("Creatures you control get +1/+1 until end of turn.")]
     public void LeavesOtherWholeTeamBonuses(string line) => Read(line, "Enchantment").Should().BeNull();
@@ -286,20 +309,10 @@ public sealed class StaticBonusFamilyWriterTests
     }
 
     [Theory]
-    [InlineData("Other Dragon creatures you control get +3/+3.")]
-    [InlineData("Other creatures you control get +1/+1.")]
-    [InlineData("Other Dragons your opponents control get +1/+1.")]
-    [InlineData("Other Elves and Dinosaurs you control get +1/+1.")]
-    [InlineData("Other red Dinosaurs you control get +1/+1.")]
     [InlineData("Dragon creatures opponents control get +3/+3.")]
-    [InlineData("Attacking Dragon creatures you control get +3/+3.")]
-    [InlineData("Dragons you control get +3/+3.")]
     [InlineData("Spaceship creatures you control get +3/+3.")]
-    [InlineData("Spacecraft creatures you control get +3/+3.")]
-    [InlineData("Dragon creatures you control get +3/+3 and have flying.")]
     [InlineData("Dragon creatures you control get +3/+3 until end of turn.")]
     [InlineData("Dragon creatures you control get +3/+3 if you control a Forest.")]
-    [InlineData("Dragon creatures you control get -3/+3.")]
     [InlineData("Dragon creatures you control get +03/+3.")]
     [InlineData("Dragon creatures you control get +2147483648/+3.")]
     public void LeavesOtherSubtypeBonusesToTheirOwnShapes(string line) => Read(line, "Enchantment").Should().BeNull();
@@ -312,10 +325,8 @@ public sealed class StaticBonusFamilyWriterTests
         AbilitySourceCall? Write(ContinuousEffectDef effect) => _writer.TryWriteAbility(new AbilityDef.Static(effect), "Fixture Anthem");
 
         Write(ContinuousEffectDef.Of(controlled, Change(3, 3))).Should().NotBeNull();
-        Write(ContinuousEffectDef.Of(Selector.Permanents(dragons), Change(3, 3))).Should().BeNull();
-        Write(ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardSubtype.Dragon) & ObjectFilter.YouControl), Change(3, 3)))
-            .Should().BeNull();
-        Write(ContinuousEffectDef.Of(controlled, Change(3, 3), Keywords("Flying"))).Should().BeNull();
+        Write(ContinuousEffectDef.Of(controlled, Change(3, 3), Keywords("Ward"))).Should().BeNull();
+        Write(ContinuousEffectDef.Of(controlled, Keywords("Flying"), Change(3, 3))).Should().BeNull("the change is printed first");
         Write(new ContinuousEffectDef(controlled, [Change(3, 3)], DurationDef.UntilEndOfTurn)).Should().BeNull();
     }
 

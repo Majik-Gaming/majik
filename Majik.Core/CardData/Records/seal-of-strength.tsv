@@ -1,0 +1,4 @@
+card	line	proved by	text
+Seal of Strength	hash	9344e408ee7b812e	
+Seal of Strength	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment
+Seal of Strength	1	family:pump-activation(target;Sacrifice this enchantment: Target creature gets +3/+3 until end of turn.)	Sacrifice this enchantment: Target creature gets +3/+3 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sepulcher Ghoul	hash	e805c83eb129a9c5	
+Sepulcher Ghoul	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Zombie 2/1
+Sepulcher Ghoul	1	family:pump-activation(self;Sacrifice another creature: This creature gets +2/+2 until end of turn. Activate only once each turn.)	Sacrifice another creature: This creature gets +2/+2 until end of turn. Activate only once each turn.

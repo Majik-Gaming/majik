@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bog Naughty	hash	89f5c6d31aa96ddc	
+Bog Naughty	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B}{B} Creature — Faerie 3/3
+Bog Naughty	1	family:combat-keyword(flying)	Flying
+Bog Naughty	2	family:pump-activation(target;{2}{B}%2C Sacrifice a Food: Target creature gets -3/-3 until end of turn.)	{2}{B}, Sacrifice a Food: Target creature gets -3/-3 until end of turn.
