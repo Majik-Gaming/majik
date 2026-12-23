@@ -68,6 +68,13 @@ internal interface ILibraryPickScreen
     Task<ICard?> ShowLibraryPickAsync(Game.GameContext view, ChooseOne<ICard> pick, CancellationToken ct);
 }
 
+/// <summary>An agent that shows a person a "you may" whose answer they may have it remember
+/// (<see cref="YesNo.AbilityKey"/>). Other agents are asked as always.</summary>
+internal interface IRememberableQuestionScreen
+{
+    Task<bool> ShowRememberableAsync(YesNo question, CancellationToken ct);
+}
+
 /// <summary>A number prompt that keeps the decision's exact validation while a player enters it.</summary>
 internal interface INumberPromptScreen
 {
@@ -135,6 +142,8 @@ internal sealed class AgentDecider(IPlayerAgent agent) : IDecider, ICorrectionDe
         ArgumentNullException.ThrowIfNull(decision);
         if (decision.Context.Entering is not null && Agent is IEntryDecisionAgent entry)
             return entry.DecideEntryAsync(decision, ct);
+        if (decision is Decision d && d is YesNo { AbilityKey: not null } repeated && Agent is IRememberableQuestionScreen asking)
+            return As<TAnswer, bool>(asking.ShowRememberableAsync(repeated, ct));
         return decision.Context.Entering is not null && Agent is IEntryPromptScreen screen
             ? screen.PresentEntryAsync(decision, () => Route(decision, ct))
             : Route(decision, ct);

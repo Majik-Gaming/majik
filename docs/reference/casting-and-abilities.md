@@ -229,6 +229,18 @@ An effect that copies a spell calls `SpellCopier.PushCopyAsync`. The default pol
 
 An enchantment entering as a copy makes its own creature-type choice for its copied trigger. A permanent that becomes a copy while already on the battlefield skips the entry choice. To qualify a later cast, the trigger requires a choice recorded for its installed copy effect (CR 607.5, 614.12, 707.2).
 
+## Answering a "you may" for every time (CR 603.5)
+
+A triggered ability's own "you may" (`TriggeredAbility.OptionalPrompt`) carries `YesNoViewDto.AbilityKey` when a
+client may remember the answer. The engine still asks every time; a bot and a replay see no difference. The key is
+the source's name, the declared question and the order among that card's abilities asking in the same words, so
+copies share it and two abilities of one card do not. It is given only when the firing has no targets, modes or
+damage division, the question is the declared one (not rewritten for the firing), and the instruction is on the
+allow list in `Abilities/RememberableInstruction` with nothing after it on the printed line. Payments, searches,
+sacrifices, discards, "it" and "that creature" wording, reflexive triggers and questions asked inside an effect's
+body carry none. A hand-written card gets a key by wording its `OptionalTriggerPrompt` as its printed line
+("Name: put a quest counter on this enchantment?").
+
 ## Activating an ability (CR 602.2, 606; #4605)
 
 `ActivationPermission` checks that the source still has the activated or loyalty ability, that the ability works from its current zone, and that the player may activate it (CR 113.6, 602.2, 606.3). The controller activates abilities of permanents and objects on the stack, with the owner as the fallback when there is no controller. In other zones the owner activates. The priority offer and dispatch use the same permission check. The activation establishes permission during the announcement, before costs are determined and paid (CR 601.2e, 601.5, 602.2b). If control changes or the source leaves while the player pays, the locked costs still need to be payable.

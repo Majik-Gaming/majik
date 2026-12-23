@@ -1355,7 +1355,7 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
                         {
                             Intent = question.Intent,
                             SourceName = (Source as Majik.Core.Cards.ICard)?.Name,
-                        }), ct).ConfigureAwait(false)))
+                        }) { AbilityKey = RememberKey(may, question) }, ct).ConfigureAwait(false)))
             {
                 _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
                 ForgetChoices();
@@ -1412,6 +1412,25 @@ public class TriggeredAbility : ITriggeredAbility, IHoldsObjects
 
         _resolutionState = ResolutionState.Resolved(DateTime.UtcNow);
         ForgetChoices();
+    }
+
+    /// <summary>
+    /// The name of this ability that a remembered answer is kept under: the same for every copy of
+    /// the card, another for each other ability of it. Null when the question must be asked every
+    /// time: the firing has its own targets, modes or damage division (CR 603.3c, 603.3d), the
+    /// question was rewritten for this firing, or the instruction is not
+    /// <see cref="RememberableInstruction"/>.
+    /// </summary>
+    private string? RememberKey(OptionalTriggerPrompt declared, OptionalTriggerPrompt offered)
+    {
+        if (TargetRequests.Count > 0 || ModeRequest is not null || DamageDivision is not null
+            || offered.Question != declared.Question || !declared.Rememberable
+            || Source is not Majik.Core.Cards.ICard card) return null;
+        // Two abilities of a card that ask in the same words are told apart by their order on it.
+        var earlier = card.Abilities.OfType<TriggeredAbility>()
+            .TakeWhile(other => !ReferenceEquals(other, RegisteredOriginal))
+            .Count(other => other.OptionalPrompt?.Question == declared.Question);
+        return $"{card.Name}|{earlier}|{declared.Question}";
     }
 
     private OptionalTriggerPrompt? OptionalOffer(ResolutionContext context, OptionalTriggerPrompt offered)

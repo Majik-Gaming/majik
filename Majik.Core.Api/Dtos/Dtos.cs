@@ -1442,7 +1442,15 @@ public sealed record YesNoViewDto(
     string Question,
     string YesLabel = "Yes",
     string NoLabel = "No",
-    string? SourceCardName = null);
+    string? SourceCardName = null,
+    /// <summary>
+    /// CR 603.5 — set when this is a triggered ability's "you may" whose answer a client may
+    /// remember for later times: the same opaque value for the same ability of each card of that
+    /// name, another for each other ability. Null when the question must be asked every time (a
+    /// payment, a follow-up choice, targets or modes, or wording that means something new each
+    /// time). The engine asks every time either way.
+    /// </summary>
+    string? AbilityKey = null);
 
 /// <summary>
 /// Per-viewer auto-pass policy. Mirrors the portal-side
