@@ -76,8 +76,18 @@ internal static class GrantedKeywordDoes
                 (await Attack(game, holder)).Attacked(holder).Should().BeTrue(why);
                 holder.IsTapped.Should().BeFalse($"{why} (CR 702.20b)");
                 break;
+            case "indestructible":
+                // CR 702.12b — "destroy" leaves it on the battlefield.
+                var spell = game.Place(other, "Day of Judgment", ZoneType.Hand);
+                game.SetTurn(other);
+                game.AddMana(other, "2WW");
+                (await game.CastAsync(other, spell)).Should().BeTrue(why);
+                await game.ResolveAsync();
+                holder.Zone.Should().Be(ZoneType.Battlefield, $"{why} (CR 702.12b)");
+                break;
             case "trample":
-                var chump = Blocker("Memnite");
+                // The line may give it flying too: the blocker can block that (CR 702.9b).
+                var chump = Blocker(Majik.Core.Combat.CombatAbilities.HasKeyword(holder, "flying") ? "Suntail Hawk" : "Memnite");
                 var trampled = await KeywordLines.Fight(game, controller, [holder], (chump, holder));
                 trampled.Blocked(chump, holder).Should().BeTrue(why);
                 trampled.DealtBy(holder, other).Should().BePositive($"{why} (CR 702.19b)");

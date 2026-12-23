@@ -46,6 +46,9 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "double strike")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "menace")]
     [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "defender")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "indestructible")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "hexproof")]
+    [ProvesFamily(FamilyId, Scenario.ControlChange, Partition = "battle cry")]
     public Task ControlChange(string keyword) => Sweep(keyword, Variant.ControlChange);
 
     [Theory]
@@ -62,6 +65,9 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "double strike")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "menace")]
     [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "defender")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "indestructible")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "hexproof")]
+    [ProvesFamily(FamilyId, Scenario.ThreeSeats, Partition = "battle cry")]
     public Task ThreeSeats(string keyword) =>
         Sweep(keyword, Variant.ThreeSeats, () => DefenderConcedesAfterBlocking(keyword));
 
@@ -79,6 +85,9 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "double strike")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "menace")]
     [ProvesFamily(FamilyId, Scenario.Copy, Partition = "defender")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "indestructible")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "hexproof")]
+    [ProvesFamily(FamilyId, Scenario.Copy, Partition = "battle cry")]
     public Task Copy(string keyword) => Sweep(keyword, Variant.Copy);
 
     [Fact]
@@ -470,6 +479,62 @@ public sealed class CombatKeywordCells(ITestOutputHelper output)
             .Should().Equal([2], "lifelink gained life for the one hit it dealt (CR 702.15b)");
         table.You.LifeTotal.Should().Be(22);
         attacker.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "indestructible")]
+    public async Task LosingIndestructibleWithLethalDamageMarkedDestroysIt()
+    {
+        using var game = NewGame();
+        var attacker = KeywordSubject("indestructible").Put(game);
+        var blocker = Other(game, game.Bob, "Hill Giant");
+        AtPriority(game, StepStateType.CombatDamage, () =>
+        {
+            attacker.MarkedDamage.Should().Be(3, "it was dealt lethal damage and is indestructible (CR 704.5g, 702.12b)");
+            attacker.Zone.Should().Be(ZoneType.Battlefield);
+            game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(attacker, "indestructible"));
+        });
+
+        var fought = await Fight(game, game.Alice, [attacker], (blocker, attacker));
+
+        fought.Refused.Should().BeEmpty();
+        attacker.Zone.Should().Be(ZoneType.Graveyard, "the lethal damage is still marked (CR 120.6, 704.5g)");
+    }
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "hexproof")]
+    public async Task HexproofGainedAfterTheSpellTargetedItStopsTheSpell()
+    {
+        using var game = NewGame();
+        game.SetTurn(game.Alice);
+        var card = KeywordSubject("hexproof").Put(game);
+        game.Services.Effects.Register(AbilityEffects.RemoveUntilEndOfTurn(card, "hexproof"));
+        var bolt = game.Place(game.Bob, "Lightning Bolt", ZoneType.Hand);
+        game.AddMana(game.Bob, "R");
+        (await game.CastAsync(game.Bob, bolt, card)).Should().BeTrue("it has no hexproof as the target is chosen (CR 115, 702.11b)");
+
+        game.Services.Effects.Register(AbilityEffects.GrantUntilEndOfTurn(card, "hexproof"));
+        await game.ResolveAsync();
+
+        bolt.Zone.Should().Be(ZoneType.Graveyard);
+        card.Zone.Should().Be(ZoneType.Battlefield);
+        card.MarkedDamage.Should().Be(0, "its only target is illegal on resolution (CR 608.2b, 702.11b)");
+    }
+
+    [Fact]
+    [ProvesFamily(FamilyId, Scenario.LastKnownInformation, Partition = "battle cry")]
+    public async Task ABattleCrySourceThatLeftStillPumpsTheOtherAttackers()
+    {
+        using var game = NewGame();
+        var source = KeywordSubject("battle cry").Put(game);
+        var bears = Other(game, game.Alice, "Grizzly Bears");
+        AtPriority(game, StepStateType.DeclareAttackers, () => ScenarioKit.Leave(game, source));
+
+        var fought = await Fight(game, game.Alice, [source, bears]);
+
+        fought.Refused.Should().BeEmpty();
+        source.Zone.Should().Be(ZoneType.Graveyard, "it left with its trigger on the stack");
+        fought.DealtBy(bears, game.Bob).Should().Be(3, "the trigger resolves without its source (CR 113.7a, 702.91a)");
     }
 
     private static Permanent StrikeAttacker(TestGame game, params string[] keywords)
