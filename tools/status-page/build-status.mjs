@@ -5,7 +5,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFigures } from './commander-data.mjs';
-import { renderCommanderProgress } from './commander-progress.mjs';
+import { finishedSummary, renderCommanderProgress } from './commander-progress.mjs';
 
 const fail = message => { console.error(`build-status: ${message}`); process.exit(1); };
 const [out, dir] = process.argv.slice(2);
@@ -130,6 +130,7 @@ const tiles = headlines.map(([key, label, note]) => {
 
 const data = { summary, kinds, shared, families, next, commit };
 let commander;
+let finished;
 try {
   const progress = JSON.parse(fs.readFileSync(new URL('commander-progress.json', import.meta.url), 'utf8'));
   const { COMMANDER_DATA_REF: ref, COMMANDER_MAIN_REF: mainRef = 'HEAD' } = process.env;
@@ -140,12 +141,13 @@ try {
   if (published.bad)
     console.log('::warning::The newest published Commander figures failed the strict check; older ones are shown.');
   commander = renderCommanderProgress(published.progress);
+  finished = finishedSummary(published.progress);
 } catch (error) {
   fail(`commander-progress.json: ${error.message}`);
 }
 const source = name => fs.readFileSync(new URL(name, import.meta.url), 'utf8');
 const slots = {
-  commit, short: commit.slice(0, 9), date, tiles, commander,
+  commit, short: commit.slice(0, 9), date, tiles, commander, finished,
   data: JSON.stringify(data).replace(/</g, '\\u003c'),
   styles: source('status.css'),
   client: source('status-client.js'),

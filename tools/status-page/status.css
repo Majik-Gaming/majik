@@ -141,47 +141,35 @@ p { color: var(--muted); }
 .section-copy { max-width: 70ch; margin-top: 5px; }
 .revision { color: var(--muted); font-size: .76rem; line-height: 1.45; }
 .revision a { font-family: ui-monospace, monospace; font-weight: 600; }
-.panel, .game-panel, .coverage-tile {
+.panel, .coverage-tile {
   min-width: 0;
   background: var(--surface);
   border: 1px solid var(--border);
   border-radius: var(--radius);
   box-shadow: var(--shadow);
 }
-.priority-grid { display: grid; grid-template-columns: minmax(0, 2.05fr) minmax(270px, 1fr); gap: 16px; align-items: stretch; }
-.priority-panel { padding: 10px 20px 14px; }
-.priority-chart { width: 100%; border-collapse: collapse; }
-.priority-chart th, .priority-chart td { padding: 12px 0; text-align: left; }
-.priority-chart thead th { color: var(--muted); font-size: .79rem; vertical-align: top; }
-.priority-chart th:first-child { width: 36%; padding-right: 14px; }
-.priority-chart tbody tr { border-top: 1px solid var(--border); }
-.priority-chart tbody th { font-weight: 700; line-height: 1.3; }
+.next-grid, .finished-list { display: grid; padding: 0; margin: 0; list-style: none; }
+.next-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 13px; }
+.next-deck { display: flex; flex-direction: column; padding: 17px 18px; overflow-wrap: anywhere; }
+.next-left { margin-top: auto; padding-top: 12px; }
+.next-left strong { color: var(--ink); font-size: 2.3rem; line-height: 1; letter-spacing: -.04em; }
+.next-playable { margin-bottom: 10px; font-size: .82rem; }
+.finished-panel { padding: 16px 18px; }
+.finished-list { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; overflow-wrap: anywhere; }
+.finished-list li { border-left: 3px solid var(--proved); padding-left: 10px; }
+.measurements { display: grid; gap: 2px; }
 .deck-size { display: block; margin-top: 3px; color: var(--muted); font-size: .76rem; font-weight: 450; }
-.chart-axis { display: flex; justify-content: space-between; margin: 4px 3rem 0 0; font-size: .7rem; font-weight: 450; }
-.split-chart .chart-axis { margin-left: 4rem; }
-.deck-bar { display: grid; align-items: center; grid-template-columns: minmax(0, 1fr) 2.4rem; gap: .6rem; }
-.deck-bar-split { grid-template-columns: 3.4rem minmax(0, 1fr) 2.4rem; }
-.deck-bar + .deck-bar { margin-top: 4px; }
-.deck-bar strong { text-align: right; font-size: 1.08rem; }
-.seat-label { color: var(--muted); font-size: .74rem; }
 .chart-track, .bar {
   display: flex; height: 9px; overflow: hidden; border-radius: 999px; background: var(--track);
 }
 .chart-track > span { border-radius: inherit; background: var(--accent); }
 
-.game-panel { display: flex; flex-direction: column; padding: 19px 20px 15px; }
-.gate-numbers { margin: 6px 0 8px; }
-.gate-numbers div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 0; border-bottom: 1px solid var(--border); }
-.gate-numbers dt { font-size: .84rem; font-weight: 620; }
-.gate-numbers dd { margin: 0; white-space: nowrap; color: var(--muted); font-size: .84rem; }
-.gate-numbers dd strong { color: var(--ink); font-size: 1.6rem; line-height: 1; }
-.gate-status { margin-block: 5px 9px; padding: 9px 11px; border-radius: 8px; background: var(--warning-bg); color: var(--warning); }
+.gate-status { margin-block: 14px 9px; padding: 9px 11px; border-radius: 8px; background: var(--warning-bg); color: var(--warning); }
 .gate-status[data-outcome="Verified"] { background: var(--positive-bg); color: var(--positive); }
 .gate-status strong { display: block; font-size: .89rem; }
 .gate-status p { color: inherit; font-size: .78rem; }
 summary { width: fit-content; cursor: pointer; color: var(--link); font-size: .86rem; font-weight: 620; }
-.game-matrix { margin-top: auto; }
-.game-matrix p, .panel-note p { max-width: 70ch; margin-top: 6px; font-size: .83rem; }
+.finished-panel details p, .panel-note p { max-width: 70ch; margin-top: 6px; font-size: .83rem; }
 
 .filter-bar { display: flex; align-items: end; flex-wrap: wrap; gap: 12px; padding: 15px 18px; border-block: 1px solid var(--border); background: var(--surface-muted); }
 .filter-bar:first-child { border-top: 0; border-radius: var(--radius) var(--radius) 0 0; }
@@ -239,7 +227,7 @@ button:disabled { color: var(--muted); opacity: .55; cursor: default; }
 .panel-heading p { margin-top: 4px; max-width: 72ch; font-size: .84rem; }
 .panel-heading > a { font-size: .84rem; }
 .panel-note { padding: 11px 18px; }
-.notice { margin-top: 8px; border-left: 3px solid var(--accent); padding: 6px 10px; }
+.notice { margin-block: 8px; border-left: 3px solid var(--accent); padding: 6px 10px; }
 .dot { display: inline-block; width: .66em; height: .66em; margin-right: 4px; border-radius: 2px; }
 .proved { background: var(--proved); }
 .partial { background: var(--partial); }
@@ -264,27 +252,20 @@ button:disabled { color: var(--muted); opacity: .55; cursor: default; }
 footer { margin-top: 38px; border-top: 1px solid var(--border); padding: 14px 0 22px; color: var(--muted); font-size: .76rem; }
 
 @media (max-width: 900px) {
-  .coverage-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .coverage-grid, .next-grid, .finished-list { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .brand-context { display: none; }
 }
 @media (max-width: 730px) {
   .header-inner { gap: 8px 18px; flex-wrap: wrap; padding-block: 9px; }
   .site-nav { order: 3; width: 100%; margin: 0; gap: 10px 15px; flex-wrap: wrap; font-size: .82rem; }
   .github-link { margin-left: auto; }
-  .priority-grid { grid-template-columns: minmax(0, 1fr); }
-  .priority-panel { padding-inline: 13px; }
   .section { margin-top: 34px; }
   .report-links { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 @media (max-width: 480px) {
   .hero { display: block; margin-top: 16px; min-height: 0; padding: 23px 20px; }
   .hero-link { display: inline-block; margin-top: 14px; }
-  .priority-chart th:first-child { width: 43%; padding-right: 8px; }
-  .deck-bar { grid-template-columns: minmax(0, 1fr) 1.65rem; gap: .36rem; }
-  .deck-bar-split { grid-template-columns: 2.75rem minmax(0, 1fr) 1.65rem; }
-  .chart-axis { margin-right: 2.01rem; }
-  .split-chart .chart-axis { margin-left: 3.11rem; }
-  .gate-numbers dd strong { font-size: 1.45rem; }
+  .next-grid, .finished-list { grid-template-columns: minmax(0, 1fr); }
   .filter-bar, .panel-heading, .pagination { padding-inline: 12px; }
   .search-field { flex-basis: 100%; }
   .select-field { flex: 1 1 130px; }

@@ -1,5 +1,7 @@
 export const priorityNames = ['Tramplesaurus Rex', 'Animated Army', 'Reign of Dragons', 'Temur Roar'];
 export const targetGames = 18;
+/** How many unfinished decks lead the page. */
+export const nextCount = 4;
 const admitted = ({ refusedCards, deckProblems }) => refusedCards === 0 && deckProblems === 0;
 const ready = deck => admitted(deck.twoSeats) && admitted(deck.fourSeats);
 const escape = value => value.replace(/[&<>"']/g, char => ({
@@ -97,8 +99,8 @@ const byRefusals = (a, b) =>
 // CI cannot measure this section, so it has its own date and revision: an older one is not a stopped page.
 const separately = 'Measured separately from the card catalog and published only when a count changes, so its date and revision can be older.';
 
-function measurement({ measured, revision }) {
-  return `<span class="revision">Measured <time datetime="${measured}">${measured.replace('T', ' ').replace('Z', ' UTC')}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a></span>`;
+function measurement({ measured, revision }, label) {
+  return `<span class="revision">${label ? `${label}: measured` : 'Measured'} <time datetime="${measured}">${measured.replace('T', ' ').replace('Z', ' UTC')}</time> at engine <a href="https://github.com/Majik-Gaming/majik/commit/${revision}">${revision.slice(0, 9)}</a></span>`;
 }
 
 function seatIssues(deck) {
@@ -109,64 +111,137 @@ function seatIssues(deck) {
     : `${number.format(two)} / ${number.format(four)} other issues (2 / 4 seats)`;
 }
 
-function priorityChart(decks) {
-  const same = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
-  const max = Math.max(...decks.flatMap(deck => [deck.twoSeats.refusedCards, deck.fourSeats.refusedCards]));
-  const scale = Math.max(10, Math.ceil(max / 10) * 10);
-  const bar = (count, seats) => `
-    <div class="deck-bar${seats ? ' deck-bar-split' : ''}">
-      ${seats ? `<span class="seat-label">${seats} seats</span>` : ''}
-      <span class="chart-track" aria-hidden="true"><span style="width:${100 * count / scale}%"></span></span>
-      <strong>${count}</strong>
-    </div>`;
-  const rows = decks.map(deck => {
-    const issues = seatIssues(deck);
-    return `<tr>
-      <th scope="row">${escape(deck.name)}<span class="deck-size">${deck.distinctCards} distinct cards${issues ? ` · ${issues}` : ''}</span></th>
-      <td>${same ? bar(deck.fourSeats.refusedCards) : bar(deck.twoSeats.refusedCards, 2) + bar(deck.fourSeats.refusedCards, 4)}</td>
-    </tr>`;
+const groupLabels = { priority: 'First four decks', other: 'Other decks' };
+const plural = (count, one, many) => `${number.format(count)} ${count === 1 ? one : many}`;
+/** The distinct cards a deck still lacks, at the table size that refuses more. */
+const cardsLeft = deck => Math.max(deck.twoSeats.refusedCards, deck.fourSeats.refusedCards);
+const byName = (a, b) => a.name.localeCompare(b.name, 'en-US');
+
+/**
+ * All 40 decks as the page shows them: the finished ones (the first four ahead), then the unfinished ones by
+ * cards left and name, of which the first lead the page. A deck of the first four that is unfinished has
+ * fallen back: all four were finished before.
+ */
+function arrange(progress) {
+  const decks = ['priority', 'other'].flatMap(group => progress[group].decks.map(deck =>
+    ({ ...deck, group, left: cardsLeft(deck), fellBack: group === 'priority' && !ready(deck) })));
+  const finished = decks.filter(ready)
+    .sort((a, b) => Number(b.group === 'priority') - Number(a.group === 'priority') || byName(a, b));
+  const unfinished = decks.filter(deck => !ready(deck)).sort((a, b) => a.left - b.left || byName(a, b));
+  return { total: decks.length, finished, next: unfinished.slice(0, nextCount), rest: unfinished.slice(nextCount) };
+}
+
+/** The measurement line of each group these decks come from; of both when there are none. */
+function measurements(progress, decks) {
+  const groups = Object.keys(groupLabels).filter(group => !decks.length || decks.some(deck => deck.group === group));
+  const lines = groups.map(group => measurement(progress[group], groups.length > 1 ? groupLabels[group] : ''));
+  return `<div class="measurements">${lines.join('')}</div>`;
+}
+
+export function finishedSummary(progress) {
+  validate(progress);
+  const { finished, total } = arrange(progress);
+  return `${finished.length} of ${total} selected Commander precons ${finished.length === 1 ? 'is' : 'are'} finished.`;
+}
+
+function nextDecks(progress, { next, rest }) {
+  const unfinished = next.length + rest.length;
+  const chosen = !unfinished ? 'Every selected deck is finished, so there is no next deck.'
+    : `${unfinished < nextCount
+      ? `${unfinished === 1 ? 'This is the only unfinished deck' : `These are the only ${unfinished} unfinished decks`}.`
+      : 'These are the four unfinished decks with the fewest cards left.'
+    } Work goes by abilities that many decks share, so all decks move forward together.`;
+  const cards = next.map(deck => {
+    const playable = deck.distinctCards - deck.left;
+    const { twoSeats: two, fourSeats: four } = deck;
+    const notes = [
+      two.refusedCards === four.refusedCards ? ''
+        : `${number.format(two.refusedCards)} left at 2 seats, ${number.format(four.refusedCards)} at 4 seats`,
+      seatIssues(deck),
+      deck.fellBack ? 'Finished before, back again' : '',
+    ].filter(Boolean);
+    return `<li class="panel next-deck">
+      <h3>${escape(deck.name)}</h3>
+      <p class="next-left"><strong>${number.format(deck.left)}</strong> ${deck.left === 1 ? 'card' : 'cards'} left</p>
+      <p class="next-playable">${number.format(playable)} of ${number.format(deck.distinctCards)} distinct cards playable</p>
+      <span class="chart-track" aria-hidden="true"><span style="width:${(100 * playable / deck.distinctCards).toFixed(1)}%"></span></span>
+      ${notes.map(note => `<p class="deck-size">${note}</p>`).join('')}
+    </li>`;
   }).join('\n');
 
-  return `<table class="priority-chart${same ? '' : ' split-chart'}">
-    <thead><tr>
-      <th scope="col">Deck</th>
-      <th scope="col">
-        Cards refused ${same ? 'at 2 and 4 seats' : 'by table size'}
-        <span class="chart-axis" aria-hidden="true"><span>0</span><span>${scale / 2}</span><span>${scale}</span></span>
-      </th>
-    </tr></thead>
-    <tbody>${rows}</tbody>
-  </table>`;
-}
-
-function gameMilestones(priority) {
-  const games = priority.games;
-  const decksReady = priority.decks.filter(ready).length;
-  const state = {
-    AdmissionBlocked: { heading: 'Waiting for deck validation', detail: 'All four decks must pass at both table sizes.' },
-    AwaitingGames: { heading: 'Waiting for recorded games', detail: 'All four decks pass validation. The full games are still to be recorded.' },
-    GameplayFailed: { heading: 'Gameplay checks failed', detail: 'All games were recorded. The full-game gate did not pass.' },
-    Verified: { heading: 'Gameplay verified', detail: 'All required games passed.' },
-  }[games.outcome];
-  return `<aside class="game-panel" aria-labelledby="game-gate-title">
-    <h3 id="game-gate-title">Full-game milestone</h3>
-    <dl class="gate-numbers">
-      <div><dt>Decks passing validation</dt><dd><strong>${decksReady}</strong> <span>of ${priority.decks.length}</span></dd></div>
-      <div><dt>Required games recorded</dt><dd><strong>${games.observedGames}</strong> <span>of ${targetGames}</span></dd></div>
-    </dl>
-    <div class="gate-status" data-outcome="${games.outcome}">
-      <strong>${state.heading}</strong>
-      <p>${state.detail}</p>
+  return `<section id="commander" class="section commander" aria-labelledby="next-precons-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="next-precons-title">Next decks</h2>
+        <p class="section-copy">${chosen}</p>
+      </div>
+      ${measurements(progress, next)}
     </div>
-    <details class="game-matrix">
-      <summary>What the 18 games cover</summary>
-      <p>Two seeds for each deck at two and four seats, plus two games with all four decks together.</p>
-    </details>
-  </aside>`;
+    ${next.length ? `<ul class="next-grid">${cards}</ul>` : ''}
+  </section>`;
 }
 
-function explorer(group) {
-  const decks = [...group.decks].sort(byRefusals);
+function fallBackNotice(deck) {
+  const reasons = [
+    deck.left ? `${plural(deck.left, 'card is', 'cards are')} refused again` : '',
+    seatIssues(deck) ? `its list has ${seatIssues(deck)}` : '',
+  ].filter(Boolean).join(' and ');
+  return `<p class="notice">${escape(deck.name)} is no longer finished: ${reasons}. It is back with the unfinished decks.</p>`;
+}
+
+function finishedDecks(progress, { finished, next, rest, total }) {
+  const { games } = progress.priority;
+  const state = {
+    AdmissionBlocked: { heading: 'First four decks: waiting for deck validation', detail: 'All four must pass at both table sizes before their full games count.', deck: 'full games not yet checked' },
+    AwaitingGames: { heading: 'First four decks: waiting for recorded games', detail: 'All four pass validation. The full games are still to be recorded.', deck: 'full games not yet checked' },
+    GameplayFailed: { heading: 'First four decks: gameplay checks failed', detail: 'All games were recorded. The full-game gate did not pass.', deck: 'full games did not pass' },
+    Verified: { heading: 'First four decks: gameplay verified', detail: 'All required games passed.', deck: 'full games verified' },
+  }[games.outcome];
+  const items = finished.map(deck => `<li>
+      <strong>${escape(deck.name)}</strong>
+      <span class="deck-size">All ${number.format(deck.distinctCards)} distinct cards playable, ${deck.group === 'priority' ? state.deck : 'full games not yet checked'}</span>
+    </li>`).join('\n');
+  const fallen = [...next, ...rest].filter(deck => deck.fellBack);
+  // The game result below belongs to the first four, so their measurement shows even if none is finished.
+  const shown = [{ group: 'priority' }, ...finished];
+
+  return `<section id="finished" class="section" aria-labelledby="finished-title">
+    <div class="section-heading">
+      <div>
+        <h2 id="finished-title">Finished decks</h2>
+        <p class="section-copy">${finished.length} of ${total} decks are finished: every card is accepted and the list passes format checks at 2 and 4 seats. ${separately}</p>
+      </div>
+      ${measurements(progress, shown)}
+    </div>
+    ${fallen.map(fallBackNotice).join('')}
+    <div class="panel finished-panel">
+      ${finished.length ? `<ul class="finished-list">${items}</ul>` : '<p>No deck is finished right now.</p>'}
+      <div class="gate-status" data-outcome="${games.outcome}">
+        <strong>${state.heading}</strong>
+        <p>${state.detail} ${games.observedGames} of ${targetGames} required games recorded.</p>
+      </div>
+      <details>
+        <summary>What the ${targetGames} games cover</summary>
+        <p>Two seeds for each of the first four decks at two and four seats, plus two games with all four decks together.</p>
+      </details>
+    </div>
+  </section>`;
+}
+
+function explorer(progress, { rest }) {
+  const heading = `<div class="section-heading">
+      <div>
+        <h2 id="other-precons-title">Other unfinished precons</h2>
+        <p class="section-copy">${rest.length ? `${plural(rest.length, 'more deck has', 'more decks have')} cards left or deck issues. Includes Commander format checks.` : 'There are no other unfinished decks.'} ${separately}</p>
+      </div>
+      ${measurements(progress, rest)}
+    </div>`;
+  if (!rest.length) {
+    return `<section id="other-precons" class="section" aria-labelledby="other-precons-title">
+    ${heading}
+  </section>`;
+  }
+  const decks = [...rest].sort(byRefusals);
   const same = decks.every(deck => deck.twoSeats.refusedCards === deck.fourSeats.refusedCards);
   const sharedIssues = decks.every(deck => deck.twoSeats.deckProblems === deck.fourSeats.deckProblems);
   const hasIssues = decks.some(deck => deck.twoSeats.deckProblems > 0 || deck.fourSeats.deckProblems > 0);
@@ -177,19 +252,13 @@ function explorer(group) {
     ? `<th scope="col" class="numeric">Other deck issues${sharedIssues ? '' : '<span>2 / 4 seats</span>'}</th>` : '';
   const refusalCell = row => `<td class="numeric refusal">${number.format(row.refusedCards)}</td>`;
   const rows = decks.map(deck => `<tr data-deck data-at-two="${deck.twoSeats.refusedCards}" data-at-four="${deck.fourSeats.refusedCards}">
-      <th scope="row">${escape(deck.name)}<span class="deck-size">${deck.distinctCards} distinct cards</span></th>
+      <th scope="row">${escape(deck.name)}<span class="deck-size">${deck.distinctCards} distinct cards${deck.fellBack ? ' · finished before, back again' : ''}</span></th>
       ${refusalCell(deck.twoSeats)}${same ? '' : refusalCell(deck.fourSeats)}
       ${hasIssues ? `<td class="numeric">${number.format(deck.twoSeats.deckProblems)}${sharedIssues ? '' : ` / ${number.format(deck.fourSeats.deckProblems)}`}</td>` : ''}
     </tr>`).join('\n');
 
   return `<section id="other-precons" class="section" aria-labelledby="other-precons-title">
-    <div class="section-heading">
-      <div>
-        <h2 id="other-precons-title">Other selected precons</h2>
-        <p class="section-copy">${decks.filter(ready).length} of ${decks.length} pass at both table sizes. Includes Commander format checks. ${separately}</p>
-      </div>
-      ${measurement(group)}
-    </div>
+    ${heading}
     <div class="panel">
       <div class="filter-bar" id="deck-controls" hidden>
         <label class="search-field" for="deck-search"><span>Find a deck</span><input id="deck-search" type="search" placeholder="Search by deck name"></label>
@@ -201,11 +270,11 @@ function explorer(group) {
       </div>
       <div class="table-wrap" role="region" aria-label="Other precon admission" tabindex="0">
         <table id="decks" class="data-table">
-          <caption class="sr-only">Admission results for the other 36 selected Commander precons</caption>
+          <caption class="sr-only">Admission results for the other unfinished Commander precons</caption>
           <thead><tr><th scope="col">Deck</th>${headings}${issueHeading}</tr></thead>
           <tbody>
             ${rows}
-            <tr id="deck-empty" hidden><td colspan="${1 + (same ? 1 : 2) + Number(hasIssues)}">No matching decks.</td></tr>
+            <tr id="deck-empty" hidden><td colspan="${1 + (same ? 1 : 2) + Number(hasIssues)}">No matching decks here. Next and finished decks are listed above.</td></tr>
           </tbody>
         </table>
       </div>
@@ -221,19 +290,8 @@ function explorer(group) {
 
 export function renderCommanderProgress(progress) {
   validate(progress);
-  const { priority, other } = progress;
-  return `<section id="commander" class="section commander" aria-labelledby="priority-precons">
-    <div class="section-heading">
-      <div>
-        <h2 id="priority-precons">Four priority precons</h2>
-        <p class="section-copy">A deck clears admission when every card is accepted and its list passes format checks. ${separately}</p>
-      </div>
-      ${measurement(priority)}
-    </div>
-    <div class="priority-grid">
-      <div class="panel priority-panel">${priorityChart([...priority.decks].sort(byRefusals))}</div>
-      ${gameMilestones(priority)}
-    </div>
-  </section>
-  ${explorer(other)}`;
+  const decks = arrange(progress);
+  return `${nextDecks(progress, decks)}
+  ${finishedDecks(progress, decks)}
+  ${explorer(progress, decks)}`;
 }
