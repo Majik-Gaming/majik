@@ -1,0 +1,5 @@
+card	line	proved by	text
+Oggyar Battle-Seer	hash	715187fafcda6e57	
+Oggyar Battle-Seer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U}{R} Creature — Ogre Shaman 3/4
+Oggyar Battle-Seer	1	family:combat-keyword(haste)	Haste
+Oggyar Battle-Seer	2	family:simple-activation(scry;{T}: Scry 1.)	{T}: Scry 1.

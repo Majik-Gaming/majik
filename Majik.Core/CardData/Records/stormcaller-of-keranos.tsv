@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stormcaller of Keranos	hash	52cb7ccab1db35c9	
+Stormcaller of Keranos	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Shaman 2/2
+Stormcaller of Keranos	1	family:combat-keyword(haste)	Haste
+Stormcaller of Keranos	2	family:simple-activation(scry;{1}{U}: Scry 1.)	{1}{U}: Scry 1.

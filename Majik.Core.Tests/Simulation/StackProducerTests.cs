@@ -37,7 +37,6 @@ public sealed class StackProducerTests
         { typeof(ShacklegeistTapAbility), "Shacklegeist", "" },
         { typeof(SlingGangLieutenantAbility), "Sling-Gang Lieutenant", "" },
         { typeof(TirelessTrackerActivatedAbility), "Tireless Tracker", "2" },
-        { typeof(VisceraSeerAbility), "Viscera Seer", "" },
     };
 
     [Fact]

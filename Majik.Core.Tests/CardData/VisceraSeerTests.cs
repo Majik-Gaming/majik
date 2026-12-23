@@ -1,24 +1,23 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Unit tests for <see cref="VisceraSeerFactory"/>.
+/// Unit tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.VisceraSeer"/>.
 ///
 /// Covers:
 /// - Card identity (Creature — Vampire Wizard 1/1, mana cost {B}).
 /// - Single activated ability with a sacrifice cost.
-/// - Activation sacrifices the fodder + reorders the library top via the
-///   default scry-decision posture (all-to-bottom when no agent is
-///   registered).
+/// - Activation sacrifices a creature, the Seer itself allowed, and scries.
 /// </summary>
 public class VisceraSeerTests
 {
@@ -27,7 +26,7 @@ public class VisceraSeerTests
     [Fact]
     public void VisceraSeer_IsVampireWizardCreature()
     {
-        var seer = VisceraSeerFactory.Create(_alice);
+        var seer = (Creature)NamedCardFactory.Create("Viscera Seer", _alice);
         seer.HasType(CardType.Creature).Should().BeTrue();
         seer.HasSubtype(CardSubtype.Vampire).Should().BeTrue();
         seer.HasSubtype(CardSubtype.Wizard).Should().BeTrue();
@@ -36,7 +35,7 @@ public class VisceraSeerTests
     [Fact]
     public void VisceraSeer_NameAndCostAndPT()
     {
-        var seer = VisceraSeerFactory.Create(_alice);
+        var seer = (Creature)NamedCardFactory.Create("Viscera Seer", _alice);
         seer.Name.Should().Be("Viscera Seer");
         seer.ManaCost.ToString().Should().Contain("B");
         seer.Power.Should().Be(1);
@@ -46,7 +45,7 @@ public class VisceraSeerTests
     [Fact]
     public void VisceraSeer_OwnerAndControllerAreSet()
     {
-        var seer = VisceraSeerFactory.Create(_alice);
+        var seer = (Creature)NamedCardFactory.Create("Viscera Seer", _alice);
         seer.Owner.Should().BeSameAs(_alice);
         seer.Controller.Should().BeSameAs(_alice);
     }
@@ -54,64 +53,51 @@ public class VisceraSeerTests
     [Fact]
     public void VisceraSeer_HasExactlyOneActivatedAbility()
     {
-        var seer = VisceraSeerFactory.Create(_alice);
+        var seer = (Creature)NamedCardFactory.Create("Viscera Seer", _alice);
         seer.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
     }
 
     [Fact]
     public void VisceraSeer_Ability_HasSacrificeAnotherCreatureCost()
     {
-        var seer = VisceraSeerFactory.Create(_alice);
+        var seer = (Creature)NamedCardFactory.Create("Viscera Seer", _alice);
         var ability = seer.Abilities.OfType<ActivatedAbility>().Single();
         ability.Costs.OfType<SacrificeFilteredCost>().Should().HaveCount(1);
     }
 
     [Fact]
-    public void Cost_CanPay_WhenSeerIsAlone_SacrificingItself()
+    public async Task Activation_SacrificesTheSeerItself_AndStillScries()
     {
-        var seer = VisceraSeerFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(seer);
-        seer.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var seer = (Creature)game.Place(game.Alice, "Viscera Seer");
+        game.Place(game.Alice, "Plains", ZoneType.Library);
+        game.Place(game.Alice, "Island", ZoneType.Library);
+        var library = game.Alice.Zones.Library;
+        var before = library.GetCards().ToArray();
+        game.Script(game.Alice).QueueChoice(_ => [seer]);
+        game.Script(game.Alice).QueueScryDecision(new([before[0]], []));
 
-        var ability = seer.Abilities.OfType<ActivatedAbility>().Single();
-        var sac = ability.Costs.OfType<SacrificeFilteredCost>().Single();
-        sac.CanPay(_alice).Should().BeTrue("'Sacrifice a creature' includes the Seer itself (#4066)");
+        (await game.ActivateAsync(game.Alice, seer.Abilities.OfType<ActivatedAbility>().Single()))
+            .Should().BeTrue("'Sacrifice a creature' includes the Seer itself (#4066)");
+        seer.Zone.Should().Be(ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        library.GetCards().Should().Equal(before[1], before[0]);
     }
 
     [Fact]
-    public void Activation_SacrificesFodder_AndScryToBottomByDefault()
+    public async Task Activation_SacrificesTheChosenCreature()
     {
-        // No agent registered for this fresh Player Id → default scry
-        // decision is all-to-bottom. (Do NOT call AgentRegistry.Clear here;
-        // it would race other parallel tests that register agents on the
-        // shared static registry — e.g. SenseisDiviningTopTests.)
-        var seer = VisceraSeerFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(seer);
-        seer.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var seer = (Creature)game.Place(game.Alice, "Viscera Seer");
+        var fodder = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        game.Place(game.Alice, "Plains", ZoneType.Library);
+        game.Script(game.Alice).QueueChoice(_ => [fodder]);
 
-        var fodder = new Creature("Fodder", "1B", 1, 1);
-        fodder.SetOwner(_alice); fodder.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(fodder);
-        fodder.SetZone(ZoneType.Battlefield);
+        (await game.ActivateAsync(game.Alice, seer.Abilities.OfType<ActivatedAbility>().Single())).Should().BeTrue();
+        await game.ResolveAsync();
 
-        // Library: top card known so we can check it ends up on the bottom.
-        var topCard = new Creature("Top", "1B", 1, 1);
-        topCard.SetOwner(_alice); topCard.SetController(_alice);
-        var deeper = new Creature("Deeper", "1B", 1, 1);
-        deeper.SetOwner(_alice); deeper.SetController(_alice);
-        _alice.Zones.Library.AddCard(topCard);
-        _alice.Zones.Library.AddCard(deeper);
-        topCard.SetZone(ZoneType.Library); deeper.SetZone(ZoneType.Library);
-
-        var ability = (VisceraSeerAbility)seer.Abilities.OfType<ActivatedAbility>().Single();
-        ability.SacrificeChoice.Target = fodder;
-
-        foreach (var c in ability.Costs) c.Pay(_alice);
-        foreach (var e in ability.Effects) e.Execute();
-
-        fodder.Zone.Should().Be(ZoneType.Graveyard, "sacrificed");
-        // Default agent-less posture: peeked card sent to the bottom.
-        var libraryAfter = _alice.Zones.Library.GetCards().ToList();
-        libraryAfter.Last().Should().BeSameAs(topCard, "scry-to-bottom moved it under deeper");
+        fodder.Zone.Should().Be(ZoneType.Graveyard);
+        seer.Zone.Should().Be(ZoneType.Battlefield);
     }
 }

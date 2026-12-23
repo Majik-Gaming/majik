@@ -34,6 +34,8 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
         ["Pashalik Mons"] = "creates two Goblin tokens",
         ["Prime Speaker Vannifar"] = "tutors a creature onto the battlefield",
         ["Priest of Forgotten Gods"] = "edict, life loss, mana and a draw (two sacrifices)",
+        // LibraryActivationPolicy judges it: the bot gives up only what is worth less than the look.
+        ["Umbral Collar Zealot"] = "surveil 1",
         ["Witch's Oven"] = "creates Food",
     };
 
