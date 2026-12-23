@@ -1,0 +1,4 @@
+card	line	proved by	text
+Bassara Tower Archer	hash	d017a140c5a99a97	
+Bassara Tower Archer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G}{G} Creature — Human Archer 2/1
+Bassara Tower Archer	1	family:combat-keyword(reach;hexproof)	Reach, hexproof

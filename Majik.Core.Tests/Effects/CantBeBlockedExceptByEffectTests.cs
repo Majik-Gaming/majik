@@ -1,6 +1,5 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
-using Majik.Core.CardData.Factories;
 using Majik.Core.Combat;
 using Majik.Core.Effects;
 using Majik.Core.Players;
@@ -14,7 +13,7 @@ namespace Majik.Core.Tests.Effects;
 /// <summary>
 /// CR 509.1b — covers <see cref="CantBeBlockedExceptByEffect"/> + its
 /// <see cref="BlockLegality.CanBlock"/> integration. Uses
-/// <see cref="SignalPestFactory"/> as the primary regression case since
+/// Signal Pest as the primary regression case since
 /// "can't be blocked except by flying or reach" is the canonical shape;
 /// also exercises the multi-restriction intersection path.
 /// </summary>
@@ -27,9 +26,7 @@ public class CantBeBlockedExceptByEffectTests
     [Fact]
     public void SignalPest_CannotBeBlockedByGroundCreature()
     {
-        var effects = _game.Services.Effects;
-        var pest = SignalPestFactory.Create(_alice, effects);
-        _game.Enter(_alice, pest); // CR 611.3a: a static ability of Signal Pest, so only while it is on the battlefield
+        var pest = (Creature)_game.Enter(_alice, "Signal Pest"); // CR 611.3a: only while it is on the battlefield
         var ground = Make("Bear", null, _bob);
 
         BlockLegality.CanBlock(ground, pest, out var reason).Should().BeFalse();
@@ -39,9 +36,7 @@ public class CantBeBlockedExceptByEffectTests
     [Fact]
     public void SignalPest_CanBeBlockedByFlyer()
     {
-        var effects = _game.Services.Effects;
-        var pest = SignalPestFactory.Create(_alice, effects);
-        _game.Enter(_alice, pest); // CR 611.3a: a static ability of Signal Pest, so only while it is on the battlefield
+        var pest = (Creature)_game.Enter(_alice, "Signal Pest"); // CR 611.3a: only while it is on the battlefield
         var bird = Make("Bird", "Flying", _bob);
 
         BlockLegality.CanBlock(bird, pest, out _).Should().BeTrue();
@@ -50,9 +45,7 @@ public class CantBeBlockedExceptByEffectTests
     [Fact]
     public void SignalPest_CanBeBlockedByReach()
     {
-        var effects = _game.Services.Effects;
-        var pest = SignalPestFactory.Create(_alice, effects);
-        _game.Enter(_alice, pest); // CR 611.3a: a static ability of Signal Pest, so only while it is on the battlefield
+        var pest = (Creature)_game.Enter(_alice, "Signal Pest"); // CR 611.3a: only while it is on the battlefield
         var spider = Make("Spider", "Reach", _bob);
 
         BlockLegality.CanBlock(spider, pest, out _).Should().BeTrue();
@@ -91,17 +84,6 @@ public class CantBeBlockedExceptByEffectTests
         BlockLegality.CanBlock(flyerOnly, attacker, out _).Should().BeFalse();
         BlockLegality.CanBlock(trampleOnly, attacker, out _).Should().BeFalse();
         BlockLegality.CanBlock(both, attacker, out _).Should().BeTrue();
-    }
-
-    [Fact]
-    public void SignalPest_FactoryDoesNotWireRestriction_WhenNoEffectsService()
-    {
-        // Shape-only overload: no ActiveEffects → no restriction → any
-        // untapped creature can block (vanilla 509.1a fallback).
-        var pest = SignalPestFactory.Create(_alice);
-        var ground = Make("Bear", null, _bob);
-
-        BlockLegality.CanBlock(ground, pest, out _).Should().BeTrue();
     }
 
     private static Creature Make(string name, string? keyword, Player owner)
