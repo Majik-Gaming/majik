@@ -57,17 +57,4 @@ public sealed partial class StaticBonusFamily
     private static AbilityDef.Static GroupKeyword(string keyword, string subject) =>
         new(ContinuousEffectDef.Of(Group(subject), new LayerPart.Abilities(AbilityChange.AddKeywords(keyword))));
 
-    private static AbilitySourceCall? WriteGroup(ContinuousEffectDef effect)
-    {
-        if (effect.Affects is not ZoneSelector group || group != ControlledGroup && group != AttackingGroup && group != OtherControlledGroup
-            || effect.Duration != DurationDef.WhileAbilityExists
-            || effect.Parts is not [LayerPart.Abilities { Change: AbilityChange.AddAbilities { Added: [AbilityDef.Keyword keyword] } }]
-            || !IsReadKeyword(SliceInfo.Lower(keyword.Name)) || keyword != new AbilityDef.Keyword(keyword.Name)
-            || TargetSpecSource.WriteFilter(group.Filter) is not { } filter) return null;
-
-        return AbilitySourceCall.Needing(
-            $"WithAbility(new AbilityDef.Static(ContinuousEffectDef.Of(Selector.Permanents({filter}),"
-            + $"\n            new LayerPart.Abilities(AbilityChange.AddKeywords({DefinitionLiterals.Literal(keyword.Name)})))))",
-            "Majik.Core.Cards.Types", "Majik.Core.Layers", "Majik.Core.Targeting");
-    }
 }

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sage's Knowledge	hash	4be4577e0a71f102	
+Sage's Knowledge	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{U} Sorcery
+Sage's Knowledge	1	family:graveyard-return-spell(hand;target sorcery card)	Return target sorcery card from your graveyard to your hand.

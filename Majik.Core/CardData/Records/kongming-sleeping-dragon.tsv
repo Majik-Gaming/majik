@@ -1,0 +1,4 @@
+card	line	proved by	text
+Kongming, "Sleeping Dragon"	hash	5b1a9d7eaafce8ee	
+Kongming, "Sleeping Dragon"	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W}{W} Legendary Creature — Human Advisor 2/2
+Kongming, "Sleeping Dragon"	1	family:static-bonus(of other_creatures_you_control +1/+1)	Other creatures you control get +1/+1.

@@ -15,12 +15,7 @@ public abstract partial record EffectDef
         internal override string SourceIn(DefinitionSourceWriter writer) =>
             $"new EffectDef.ReturnCardFromGraveyard({DefinitionLiterals.Number(TargetSlot)})";
 
-        internal override ValueTask Resolve(EffectContext context)
-        {
-            if (context.Target(TargetSlot) is not ICard { Zone: ZoneType.Graveyard, Owner: { } owner } card)
-                return ValueTask.CompletedTask;
-            var zones = ResolvingGame.Zones(context.Resolution, null) ?? owner.Game?.Services.Zones;
-            return zones?.MoveCardAsync(card, ZoneType.Graveyard, ZoneType.Hand, context.Resolution) ?? ValueTask.CompletedTask;
-        }
+        internal override ValueTask Resolve(EffectContext context) =>
+            context.Target(TargetSlot) is { } target ? Return(context, [target], new ReturnTo.Hand()) : ValueTask.CompletedTask;
     }
 }

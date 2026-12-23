@@ -65,7 +65,6 @@ hand-add	CardData/Factories/PulseOfMurasaFactory.cs	1
 hand-add	CardData/Factories/RangerCaptainOfEosFactory.cs	1
 hand-add	CardData/Factories/RecruiterOfTheGuardFactory.cs	1
 hand-add	CardData/Factories/RecruitmentOfficerFactory.cs	1
-hand-add	CardData/Factories/RegrowthFactory.cs	1
 hand-add	CardData/Factories/RenegadeMapFactory.cs	1
 hand-add	CardData/Factories/RuneScarredDemonFactory.cs	1
 hand-add	CardData/Factories/SamwiseGamgeeFactory.cs	1

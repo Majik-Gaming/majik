@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dread of Night	hash	dff0511a9c115519	
+Dread of Night	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Enchantment
+Dread of Night	1	family:static-bonus(of white_creatures -1/-1)	White creatures get -1/-1.

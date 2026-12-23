@@ -74,7 +74,7 @@ def dotnet_test(words):
     """One selection from the words after `--`."""
     if words[:2] != ["dotnet", "test"]:
         raise Problem("the command after -- must be `dotnet test <project> ...`")
-    project, filters, configuration = None, [], "Debug"
+    project, filters, configuration = None, [], "Release"
     rest = words[2:]
     while rest:
         word = rest.pop(0)
@@ -411,12 +411,12 @@ def self_test():
     command = ["--", "dotnet", "test", "Majik.Core.Tests/Majik.Core.Tests.csproj", "--no-build", "--filter", special]
     selections, timeout = parse(command)
     check("the project and filter are read, special characters as they are",
-          selections == [{"project": "Majik.Core.Tests", "filter": special, "configuration": "Debug"}] and timeout == 5400)
+          selections == [{"project": "Majik.Core.Tests", "filter": special, "configuration": "Release"}] and timeout == 5400)
     made = inputs(selections, "id-1", "a" * 40, "b" * 40)
     check("the inputs carry the filter unchanged", decode(made["selections"])[0]["filter"] == special)
     check("-Timeout and --filter= and -c are taken",
-          parse(["-Timeout", "2h", "--", "dotnet", "test", "Majik.Bot.Tests", "--filter=X", "-c", "Release"])
-          == ([{"project": "Majik.Bot.Tests", "filter": "X", "configuration": "Release"}], 7200))
+          parse(["-Timeout", "2h", "--", "dotnet", "test", "Majik.Bot.Tests", "--filter=X", "-c", "Debug"])
+          == ([{"project": "Majik.Bot.Tests", "filter": "X", "configuration": "Debug"}], 7200))
     check("Core without a filter is refused", refused(["--", "dotnet", "test", "Majik.Core.Tests"], "--full"))
     check("--full allows it", parse(["--full", "why", "--", "dotnet", "test", "Majik.Core.Tests"])[0][0]["filter"] == "")
     check("another command is refused", refused(["--", "rm", "-rf", "x"], "dotnet test"))
@@ -428,7 +428,7 @@ def self_test():
     line = "tools/test-slot.sh -- dotnet test Majik.Core.Api.Tests --no-build --filter 'A.B.|A.C.'"
     check("covering-tests lines are read as printed",
           parse(["--lines", "-"], io.StringIO(line + "\n" + line.replace("Core.Api", "Core") + "\n"))[0]
-          == [{"project": p, "filter": "A.B.|A.C.", "configuration": "Debug"}
+          == [{"project": p, "filter": "A.B.|A.C.", "configuration": "Release"}
               for p in ("Majik.Core.Api.Tests", "Majik.Core.Tests")])
     check("shards become selections",
           [s["filter"] for s in parse(["--shard", "costs", "--shard", "engine", "--", "dotnet", "test",

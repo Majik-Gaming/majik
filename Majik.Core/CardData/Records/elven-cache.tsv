@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elven Cache	hash	3f5fcbf9398867e4	
+Elven Cache	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Sorcery
+Elven Cache	1	family:graveyard-return-spell(hand;target card)	Return target card from your graveyard to your hand.

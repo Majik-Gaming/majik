@@ -1,0 +1,4 @@
+card	line	proved by	text
+False Defeat	hash	34c1ecb5394459bf	
+False Defeat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Sorcery
+False Defeat	1	family:graveyard-return-spell(battlefield;target creature card)	Return target creature card from your graveyard to the battlefield.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soul Salvage	hash	1031019ecda31bc1	
+Soul Salvage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Sorcery
+Soul Salvage	1	family:graveyard-return-spell(hand;up to two target creature cards)	Return up to two target creature cards from your graveyard to your hand.
