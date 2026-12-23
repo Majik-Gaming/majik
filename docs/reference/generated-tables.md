@@ -35,6 +35,10 @@ column of `scripts/generated-tables.tsv` holds the end state, in a fixed vocabul
 | `deleted with #N[,#M]` | It describes code that item deletes (the factories, the JSON definitions, a legacy contract). |
 | `undecided` | No item owns it yet. Listed for the architect; not guessed. A new table may not be `undecided` (`GeneratedTablesTests.ANewTable_CannotBeUndecided`): name the item that ends yours. |
 
+`enters`, `handchoice` and `maytriggers` list only the cards whose verdict is not the usual one
+(`ExceptionInventory`): the guard measures every card, and a card that behaves as expected changes no file. `sweepers`
+lists every card: each row also records which permanents the card changed on each side.
+
 Changing a value is an edit of that one column and the "Why" cell below. A table whose end comes is deleted with
 its row, its `.gitattributes` line, its switch and its guard in one pull request.
 
@@ -61,10 +65,10 @@ Rows are the lines of the file or files, without comments (a header row counts).
 | `wholecardlist` | `MAJIK_UPDATE_WHOLE_CARD_LIST` | WholeCardListGuardTests | 1, 1 file | yes | `permanent` | The playable cards the whole-card kit does not play whole. Only falls against `main`: the writer takes rows away and adds none, so a newly playable card must be played. |
 | `mutants` | `MAJIK_UPDATE_MUTANT_COUNTS` | FamilyMutantCountTests | 1, 1 file | yes | `permanent` | The floor of the mutants the mutation audit plays for each family (#5564), one row each. A count may rise and never fall: the audit is one case for each family, and a case that played fewer mutants would pass. The rows are a floor, not a copy: a rise or a new family fails nothing, so no other pull request can fail this table in the merge queue. |
 | `validation` | `MAJIK_UPDATE_DECK_VALIDATION` | DeckValidationTableTests | 5, 717 | yes | `undecided` | Per-deck tables of printed lines proved by `[Validates]` tests; the line-shape design keeps `[Validates]` but nothing says when the deck tables go. |
-| `enters` | `MAJIK_UPDATE_ENTERS_INVENTORY` | EntersTriggerLookBackInventoryTests | 1, 319 | yes | `undecided` | A class inventory of the pool with a shrink-only list whose entries each cite their own item; no list-level item. |
-| `handchoice` | `MAJIK_UPDATE_HAND_CHOICE_INVENTORY` | HandChoiceInventoryTests | 1, 13 | yes | `undecided` | Same as `enters`. |
+| `enters` | `MAJIK_UPDATE_ENTERS_INVENTORY` | EntersTriggerLookBackInventoryTests | 1, 195 | yes | `undecided` | A measurement of the whole class that lists only the cards whose verdict is not the usual one, with a shrink-only list whose entries each cite their own item; no list-level item. |
+| `handchoice` | `MAJIK_UPDATE_HAND_CHOICE_INVENTORY` | HandChoiceInventoryTests | 1, 1 | yes | `undecided` | Same as `enters`. |
 | `sweepers` | `MAJIK_UPDATE_SWEEPER_INVENTORY` | SweeperInventoryInAGameTests | 1, 18 | yes | `undecided` | Same as `enters`. |
-| `maytriggers` | `MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY` | TriggeredMayInventoryTests | 1, 149 | yes | `undecided` | Same as `enters`. |
+| `maytriggers` | `MAJIK_UPDATE_TRIGGERED_MAY_INVENTORY` | TriggeredMayInventoryTests | 1, 58 | yes | `undecided` | Same as `enters`. |
 | `parity` | `MAJIK_REGEN_JSON_PARITY` | JsonCardDefToCardDefParityTests | 1428, 70,168 | yes | `deleted with #4631` | The golden digest of the JSON card definitions, which #4631 deletes (run-time JSON loading, 1,378 files). |
 | `openapi` | `MAJIK_REGEN_OPENAPI` | OpenApiContractDriftTests | 2, 24 | yes | `deleted with #3565` | The legacy server contract: it goes if #3565 decides the server goes. |
 | `funnels` | `kept by hand` | (the check tests of its generator) | 8, 200 | yes | `permanent` | The places a banned member may be used (the one way through): exists while the bans do. |
