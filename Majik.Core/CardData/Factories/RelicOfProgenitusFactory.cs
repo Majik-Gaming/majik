@@ -2,6 +2,7 @@ using Majik.Core.Abilities;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
+using Majik.Core.Decisions;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.ValueObjects;
@@ -19,35 +20,6 @@ namespace Majik.Core.CardData.Factories;
 ///   "{T}: Target player exiles a card from their graveyard.
 ///    {1}, Exile Relic of Progenitus: Exile all cards from all graveyards.
 ///    Draw a card."
-///
-/// ## Implemented (v1)
-/// - Artifact {1} with owner/controller wiring.
-/// - <b>{T}: Target player exiles a card from their graveyard</b>:
-///   cost is a tap (AdditionalCost.Tap). A 1..1 TargetRequest for
-///   "target player" is declared on the ability. On resolution,
-///   v1 auto-picks the first card in the target player's graveyard
-///   and exiles it (Graveyard → Exile). Agent prompt deferred.
-/// - <b>{1}, Exile Relic of Progenitus: Exile all cards from all
-///   graveyards. Draw a card</b>:
-///   cost is ManaCost {1} plus a self-exile additional cost (moves
-///   the Relic from Battlefield → Exile as part of cost payment —
-///   AdditionalCost.SelfExile stub; the effect closure performs
-///   the zone move because the generic Pay path is a stub, mirrors
-///   Mishra's Bauble / Engineered Explosives). On resolution,
-///   iterate every player's graveyard reachable via
-///   allPlayersResolver (falls back to controller only) and exile
-///   each card. The controller then draws one card.
-///
-/// ## Deferred (v1 gaps)
-/// - <b>Target player prompt</b>: "target player" should prompt for a
-///   player. v1 auto-picks the chosen target from ChosenTargets[0][0];
-///   if no chosen target is set, falls back to the controller's
-///   graveyard. Full agent-prompt targeting deferred.
-/// - <b>Self-exile additional cost</b>: the engine's generic
-///   AdditionalCost.Sacrifice is a no-op stub; self-exile is modelled
-///   the same way — the effect closure moves the Relic to Exile to
-///   keep test-visible behavior correct. Remove once the additional
-///   cost infrastructure performs the zone move itself.
 /// </summary>
 [CardName("Relic of Progenitus")]
 public static class RelicOfProgenitusFactory
@@ -68,7 +40,6 @@ public static class RelicOfProgenitusFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var relic = new Artifact(CardName, "{1}");
-        Permanent abilitySource = relic;
         relic.SetOwner(owner);
         relic.SetController(owner);
 
@@ -84,29 +55,20 @@ public static class RelicOfProgenitusFactory
         ActivatedAbility? tapAbility = null;
         var tapEffect = new Effect(
             "Relic of Progenitus: target player exiles a card from their graveyard",
-            () =>
+            async ctx =>
             {
-                // Resolve the target player from ChosenTargets; fall back to
-                // the controller when no target was set (v1 deterministic path).
-                Player? targetPlayer = null;
-                if (tapAbility != null
-                    && tapAbility.ChosenTargets.Count > 0
-                    && tapAbility.ChosenTargets[0].Count > 0
-                    && tapAbility.ChosenTargets[0][0] is Player chosenPlayer)
-                {
-                    targetPlayer = chosenPlayer;
-                }
-                else
-                {
-                    targetPlayer = owner;
-                }
+                if (tapAbility?.ChosenTargets is not [[Player targetPlayer, ..], ..]) return;
 
-                var target = targetPlayer.Zones.Graveyard.GetCards().FirstOrDefault();
-                if (target == null) return; // graveyard empty — no-op
+                var cards = targetPlayer.Zones.Graveyard.GetCards().ToList();
+                if (cards.Count == 0) return;
 
-                targetPlayer.Zones.Graveyard.RemoveCard(target);
-                targetPlayer.Zones.Exile.AddCard(target);
-                target.SetZone(ZoneType.Exile);
+                // The target player chooses which of their cards they exile.
+                var chosen = cards.Count > 1 && ctx.Decisions.IsSeated(targetPlayer)
+                    ? await ctx.Decisions.FromPileAsync(
+                        targetPlayer, cards, "card in your graveyard to exile", BotIntent.None, ctx.Ct).ConfigureAwait(false)
+                    : cards[0];
+
+                Majik.Core.Services.ZoneService.MoveNonbattlefieldCards([chosen], ZoneType.Exile);
             });
 
         tapAbility = new ActivatedAbility(
@@ -124,40 +86,21 @@ public static class RelicOfProgenitusFactory
 
         relic.AddAbility(tapAbility);
 
-        // ----------------------------------------------------------------
-        // Second ability: {1}, Exile Relic of Progenitus:
-        //   Exile all cards from all graveyards. Draw a card.
-        //
-        // Cost: ManaCost {1} + self-exile additional cost. The self-exile
-        // zone move is performed by the effect closure because the generic
-        // AdditionalCost.Pay stub is a no-op (same rationale as
-        // Mishra's Bauble / Engineered Explosives).
-        // ----------------------------------------------------------------
+        // "{1}, Exile this artifact: Exile all graveyards. Draw a card."
         var sweepEffect = new Effect(
             "Relic of Progenitus: exile all graveyards, draw a card",
-            async ctx =>
+            ctx =>
             {
-                // Self-exile: move Relic from Battlefield → Exile.
-                // Guard against double-execution (idempotent if already
-                // exiled by the time this closure runs).
-                if (abilitySource.Zone == ZoneType.Battlefield)
-                {
-                    await Fx.MoveToExileAsync(abilitySource, ctx).ConfigureAwait(false);
-                }
-
-                // Exile all cards from ALL graveyards — read every player from
-                // the LIVE game at resolution (ctx.Game.AllPlayers). No
-                // captured resolver, so the sweep is correct on the routed prod
-                // build. Shape-only resolves fall back to the controller.
+                // Every player of the game this resolves in; with no game, the controller.
                 var players = ctx.Game?.AllPlayers
-                    ?? (IReadOnlyList<Player>)new[] { owner };
+                    ?? (IReadOnlyList<Player>)new[] { ctx.YouOf(owner) };
 
                 var cards = ApnapOrdering.PlayersThisTurn(players)
                     .SelectMany(player => player.Zones.Graveyard.GetCards());
                 Majik.Core.Services.ZoneService.MoveNonbattlefieldCards(cards, ZoneType.Exile);
 
-                // Draw a card for the controller.
-                Fx.DrawCards(owner, 1);
+                Fx.DrawCards(ctx.YouOf(owner), 1);
+                return ValueTask.CompletedTask;
             });
 
         var sweepAbility = new ActivatedAbility(
@@ -166,7 +109,7 @@ public static class RelicOfProgenitusFactory
             costs: new ICost[]
             {
                 new ManaCostCost("{1}"),
-                AdditionalCost.Sacrifice(relic), // models the self-exile cost; zone move in effect closure
+                new ExileSelfCost(relic),
             },
             effects: new IEffect[] { sweepEffect }) { ExilesGraveyardCards = true };
 

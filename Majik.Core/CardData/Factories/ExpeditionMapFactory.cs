@@ -93,25 +93,10 @@ public static class ExpeditionMapFactory
             {
                 await SacrificeSelfAsync(abilitySource, owner, ResolvingGame.EventBus(ctx, null), ctx).ConfigureAwait(false);
 
-                var candidates = owner.Zones.Library.GetCards()
-                    .Where(c => c.HasType(CardType.Land))
-                    .ToList();
-
-                // CR 701.19a — prompt agent even on zero candidates so the
-                // human searcher sees the failed search (see LibrarySearch
-                // xmldoc).
-                var pick = await LibrarySearch.PromptOnlyAsync(
-                    ctx, owner, candidates, "land card").ConfigureAwait(false);
-
-                if (pick != null)
-                {
-                    owner.Zones.Library.RemoveCard(pick);
-                    owner.Zones.Hand.AddCard(pick);
-                    pick.SetZone(ZoneType.Hand);
-                }
-
-                // CR 701.20a — shuffle whether or not a card was found.
-                LibraryShuffle.ShuffleLibrary(owner, "expedition-map");
+                await LibrarySearch.RevealToHandAndShuffleAsync(
+                    // "Your library" is the activating player's (CR 109.5, 113.8).
+                    ctx, ctx.YouOf(owner), c => c.HasType(CardType.Land), "land card",
+                    revealReason: CardName, shuffleReason: "expedition-map").ConfigureAwait(false);
             });
 
         var tutorAbility = new ActivatedAbility(

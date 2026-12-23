@@ -29,9 +29,7 @@ namespace Majik.Core.Tests.CardData;
 /// - Identity (Legendary Artifact, {2}, owner/controller).
 /// - <see cref="NamedCardFactory"/> dispatch.
 /// - Ability shape: single sorcery-speed <see cref="ActivatedAbility"/> with
-///   {2} mana + {T} tap costs (exile-self handled in the resolve effect, same
-///   posture as Renegade Map's sacrifice — the generic exile-as-cost payment
-///   isn't a primitive yet).
+///   {2} mana + {T} tap + exile-self costs.
 /// - Resolution: exiles up to four copies of the chosen name from the target
 ///   opponent's graveyard, hand, and library; the opponent shuffles and draws
 ///   one card per card exiled from their HAND this way.
@@ -49,6 +47,7 @@ public class TheStoneBrainTests
         var agent = new ScriptedAgent();
         agent.QueueCardName(name);
         var ctx = new ResolutionContext(_alice, agent, null, new IReadOnlyList<object>[] { new object[] { _bob } });
+        ab.Costs.OfType<ExileSelfCost>().Single().Pay(_alice);
         foreach (var e in ab.Effects) await e.ExecuteAsync(ctx);
     }
 

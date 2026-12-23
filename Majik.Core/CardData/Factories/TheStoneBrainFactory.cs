@@ -90,7 +90,6 @@ public static class TheStoneBrainFactory
         ArgumentNullException.ThrowIfNull(owner);
 
         var brain = (Artifact)CardDefinitionFactory.Build(Definition, owner);
-        Permanent abilitySource = brain;
         brain.SetOwner(owner);
         brain.SetController(owner);
 
@@ -104,11 +103,9 @@ public static class TheStoneBrainFactory
             $"{CardName}: choose a card name; exile up to {ExileCap} with that name from target opponent's graveyard, hand and library",
             async rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
-                await ExileSelfAsync(abilitySource, owner, rc).ConfigureAwait(false);
                 if (rc.ChosenTargets.Count == 0 || rc.ChosenTargets[0].Count == 0
                     || rc.ChosenTargets[0][0] is not Player targetOpponent) return;
-                var chosenName = await CardNameChoice.AskAsync(rc, controller, nonlandOnly: false, CardName).ConfigureAwait(false);
+                var chosenName = await CardNameChoice.AskAsync(rc, rc.Controller, nonlandOnly: false, CardName).ConfigureAwait(false);
                 if (string.IsNullOrEmpty(chosenName)) return;
                 SearchAndExile(targetOpponent, chosenName);
             });
@@ -120,6 +117,7 @@ public static class TheStoneBrainFactory
             {
                 new ManaCostCost(ActivationManaCost),
                 AdditionalCost.Tap(brain),
+                new ExileSelfCost(brain),
             },
             effects: new IEffect[] { effect },
             targetRequests: new[] { TargetRequest.For(TargetSpec.Opponent(), BotIntent.HandHate) },
@@ -151,16 +149,5 @@ public static class TheStoneBrainFactory
     {
         sweep.AddRange(source.Where(
             c => CardNames.Has(c, name)));
-    }
-
-    /// <summary>
-    /// Exile The Stone Brain itself (cost portion). Battlefield → owner's
-    /// exile. Idempotent — same posture as Renegade Map's SacrificeSelf.
-    /// </summary>
-    private static async ValueTask ExileSelfAsync(Permanent brain, Player owner, ResolutionContext rc)
-    {
-        if (brain.Zone != ZoneType.Battlefield) return;
-        var holder = brain.Controller ?? owner;
-        await Fx.MoveToExileAsync(brain, rc).ConfigureAwait(false);
     }
 }
