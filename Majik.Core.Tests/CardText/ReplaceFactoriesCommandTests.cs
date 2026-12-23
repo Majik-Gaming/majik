@@ -129,6 +129,46 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
         File.ReadAllText(list).Should().Be("    [\n        \"Kird Ape\",\n    ];\n");
     }
 
+    [Fact]
+    public void ACardThatWasNotCompared_OrPlaysDifferently_OrWasNotPlayedWhole_IsRefusedUnlessTheReasonIsGiven()
+    {
+        var cards = Assess([Fixture("Balduvian Bears", "ZzBears"), Fixture("Diligent Farmhand", "ZzFarmhand"),
+            Fixture("Grizzled Outrider", "ZzOutrider"), Fixture("Wind Drake", "ZzDrake")], claims: [])
+            .Select(card => card with { Reasons = [] }).ToList();
+        string[] compared = ["same\tBalduvian Bears", "differs\tDiligent Farmhand\tDiligent Farmhand: dies",
+            "not-played\tGrizzled Outrider\tnever activated: {T}"];
+
+        string[] Refused(params string[] explained) =>
+            [.. ReplaceFactoriesCommand.Compared(cards, compared, explained).Where(c => !c.Admitted).Select(c => c.Card)];
+
+        Refused().Should().Equal("Diligent Farmhand", "Grizzled Outrider", "Wind Drake");
+        Refused("Diligent Farmhand\tthe factory read \"you\" as the owner (CR 109.5)", "Grizzled Outrider\t", "Wind Drake\tread by eye")
+            .Should().Equal(["Grizzled Outrider", "Wind Drake"], "a reason is words, and a card nobody compared has none");
+    }
+
+    [Fact]
+    public void ACohortWithOneCardOfAFactoryFile_TakesTheOthersOfThatFile_SoNoneIsLost()
+    {
+        var bears = Fixture("Balduvian Bears", "ZzCycle");
+        var outrider = new ReplaceFactoriesCommand.HandWrittenCard("Grizzled Outrider", "ZzCycle", bears.File);
+        var all = Assess([bears, outrider, Fixture("Coral Eel", "ZzEel")], claims: []);
+
+        var cohort = ReplaceFactoriesCommand.WithTheirFiles([all[0]], all).ToList();
+
+        cohort.Select(c => c.Card).Should().Equal("Balduvian Bears", "Grizzled Outrider");
+        ReplaceFactoriesCommand.Apply(_root, cohort).Should().Equal("Balduvian Bears", "Grizzled Outrider");
+        Directory.GetFiles(_root, "GrizzledOutrider.cs", SearchOption.AllDirectories).Should().ContainSingle();
+    }
+
+    [Fact]
+    public void Apply_WithNoComparison_IsRefused()
+    {
+        using var output = new StringWriter();
+
+        ReplaceFactoriesCommand.Run(["--apply", "--all-admitted"], output).Should().Be(2);
+        output.ToString().Should().Contain("--compared");
+    }
+
     private IReadOnlyList<ReplaceFactoriesCommand.Assessment> Assess(
         IEnumerable<ReplaceFactoriesCommand.HandWrittenCard> cards, IEnumerable<(string, int, string)> claims) =>
         ReplaceFactoriesCommand.Assess([.. cards], _root, [.. claims]);

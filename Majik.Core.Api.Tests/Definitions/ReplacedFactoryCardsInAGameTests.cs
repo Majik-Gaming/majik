@@ -7,6 +7,7 @@ using Majik.Core.Events;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.StateMachine;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -91,7 +92,7 @@ public sealed class ReplacedFactoryCardsInAGameTests
 
         theirs.Zone.Should().Be(ZoneType.Hand);
         mine.Zone.Should().Be(ZoneType.Library);
-        revealed.Should().ContainSingle("the card is revealed (CR 701.19b)");
+        revealed.Should().ContainSingle("the card is revealed (CR 701.20a)");
     }
 
     [Theory]
@@ -252,5 +253,206 @@ public sealed class ReplacedFactoryCardsInAGameTests
 
         Keywords(game, theirs).Should().Contain(["Deathtouch", "Lifelink"]);
         Keywords(game, mine).Should().NotContain("Deathtouch").And.NotContain("Lifelink");
+    }
+
+    /// <summary>Another permanent that has Steel Overseer's ability (as Agatha's Soul Cauldron gives it) taps itself
+    /// and counts its own controller's creatures (CR 109.5, 113.7).</summary>
+    [Fact]
+    public async Task SteelOverseersAbility_OnAnotherPermanent_IsThatPermanentsOwn()
+    {
+        using var game = new TestGame();
+        var printed = Ability(game.Place(game.Alice, "Steel Overseer", ZoneType.Exile));
+        var bearer = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        bearer.ClearSummoningSickness();
+        var mine = game.Place(game.Alice, "Ornithopter");
+        var theirs = game.Place(game.Bob, "Ornithopter");
+        printed.RebindSafe.Should().BeTrue();
+        var given = printed.RebindTo(bearer, game.Bob);
+        bearer.AddAbility(given);
+        game.SetTurn(game.Bob);
+
+        (await game.ActivateAsync(game.Bob, given)).Should().BeTrue();
+        await game.ResolveAsync();
+
+        bearer.IsTapped.Should().BeTrue();
+        Counters(theirs).Should().Be(1);
+        Counters(mine).Should().Be(0);
+    }
+
+    private static TestGame Seats(int seats) => seats == 2 ? new TestGame() : new TestGame(carol: new(), dave: new());
+
+    private static async Task<Card> CastAndResolve(TestGame game, string card, params object[] targets)
+    {
+        var cast = game.Place(game.Alice, card, ZoneType.Hand);
+        game.AddMana(game.Alice, Pool);
+        (await game.CastAsync(game.Alice, cast, targets)).Should().BeTrue();
+        await game.ResolveAsync();
+        return cast;
+    }
+
+    private static async Task TapFor(TestGame game, Card source, ManaColor color)
+    {
+        var permanent = (Permanent)source;
+        if (permanent.IsTapped) permanent.Untap();
+        permanent.ClearSummoningSickness();
+        var before = Of();
+        var mana = source.Abilities.OfType<IManaAbility>().First(a => color switch
+        {
+            ManaColor.Green => a.ManaGenerated.Green == 1, ManaColor.Red => a.ManaGenerated.Red == 1,
+            ManaColor.Blue => a.ManaGenerated.Blue == 1, _ => a.ManaGenerated.Colorless == 1,
+        });
+        (await game.ActAsync(game.Alice, new PriorityAction.ActivateManaAbility(source, mana))).Should().BeTrue();
+        permanent.IsTapped.Should().BeTrue();
+        Of().Should().Be(before + 1);
+
+        int Of() => game.Alice.ManaPool.Units.Count(unit => unit.Color == color);
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheLands_DoWhatTheyPrint(int seats)
+    {
+        using var game = Seats(seats);
+        var last = game.Players[^1];
+        var mine = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var theirs = (Creature)game.Place(last, "Grizzly Bears");
+
+        var inn = game.Enter(game.Alice, "Adventurer's Inn");
+        await game.ResolveAsync();
+        game.Alice.LifeTotal.Should().Be(22);
+        game.Players.Skip(1).Should().OnlyContain(p => p.LifeTotal == 20);
+        await TapFor(game, inn, ManaColor.Colorless);
+
+        game.Script(game.Alice).QueueTargets([theirs]);
+        var peaks = game.Enter(game.Alice, "Teetering Peaks");
+        ((Permanent)peaks).IsTapped.Should().BeTrue();
+        await game.ResolveAsync();
+        (theirs.Power, theirs.Toughness).Should().Be((4, 2));
+        await TapFor(game, peaks, ManaColor.Red);
+
+        await TapFor(game, game.Place(game.Alice, "Darksteel Citadel"), ManaColor.Colorless);
+        var township = game.Place(game.Alice, "Gavony Township");
+        await TapFor(game, township, ManaColor.Colorless);
+        ((Permanent)township).Untap();
+        game.AddMana(game.Alice, Pool);
+        await ActivateAndResolve(game, game.Alice, township);
+        (Counters(mine), Counters(theirs)).Should().Be((1, 0));
+
+        var vault = game.Place(game.Alice, "Vault of the Archangel");
+        await TapFor(game, vault, ManaColor.Colorless);
+        ((Permanent)vault).Untap();
+        game.AddMana(game.Alice, Pool);
+        await ActivateAndResolve(game, game.Alice, vault);
+        Keywords(game, mine).Should().Contain(["Deathtouch", "Lifelink"]);
+        Keywords(game, theirs).Should().NotContain("Deathtouch");
+
+        var cave = game.Place(game.Alice, "Cave of Temptation");
+        await TapFor(game, cave, ManaColor.Colorless);
+        await TapFor(game, cave, ManaColor.Blue);
+        ((Permanent)cave).Untap();
+        game.AddMana(game.Alice, Pool);
+        await ActivateAndResolve(game, game.Alice, cave, theirs);
+        Counters(theirs).Should().Be(2);
+        cave.Zone.Should().Be(ZoneType.Graveyard);
+
+        foreach (var (card, basic) in new[] { ("Bountiful Landscape", "Mountain"), ("Twisted Landscape", "Forest") })
+        {
+            var land = game.Place(game.Alice, card);
+            await TapFor(game, land, ManaColor.Colorless);
+            ((Permanent)land).Untap();
+            var found = game.Place(game.Alice, basic, ZoneType.Library);
+            await ActivateAndResolve(game, game.Alice, land);
+            found.Zone.Should().Be(ZoneType.Battlefield);
+            ((Permanent)found).IsTapped.Should().BeTrue();
+            land.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheArtifacts_DoWhatTheyPrint(int seats)
+    {
+        using var game = Seats(seats);
+        var bears = (Creature)game.Place(game.Alice, "Grizzly Bears");
+
+        var saw = await CastAndResolve(game, "Bone Saw");
+        await ActivateAndResolve(game, game.Alice, saw, bears);
+        (bears.Power, bears.Toughness).Should().Be((3, 2));
+
+        var gear = await CastAndResolve(game, "Adventuring Gear");
+        game.AddMana(game.Alice, Pool);
+        await ActivateAndResolve(game, game.Alice, gear, bears);
+        game.Enter(game.Players[^1], "Forest");
+        await game.ResolveAsync();
+        (bears.Power, bears.Toughness).Should().Be((3, 2), "another player's land is no landfall");
+        game.Enter(game.Alice, "Forest");
+        await game.ResolveAsync();
+        (bears.Power, bears.Toughness).Should().Be((5, 4));
+
+        var drawn = game.Place(game.Alice, "Plains", ZoneType.Library);
+        var prism = await CastAndResolve(game, "Prophetic Prism");
+        drawn.Zone.Should().Be(ZoneType.Hand);
+        await TapFor(game, prism, ManaColor.Blue);
+
+        await TapFor(game, await CastAndResolve(game, "Copper Myr"), ManaColor.Green);
+
+        var tote = await CastAndResolve(game, "Tinker's Tote");
+        var gnomes = game.Alice.Zones.Battlefield.GetCards().OfType<Creature>().Where(c => c.IsToken).ToList();
+        gnomes.Should().HaveCount(2).And.OnlyContain(g => g.Name == "Gnome Token" && g.Power == 1 && g.Toughness == 1
+            && g.HasType(CardType.Artifact) && g.HasSubtype(CardSubtype.Gnome));
+        gnomes.Should().OnlyContain(g => CardColors.GetColors(g).Count == 0);
+        game.AddMana(game.Alice, Pool);
+        await ActivateAndResolve(game, game.Alice, tote);
+        game.Alice.LifeTotal.Should().Be(23);
+        game.Players.Skip(1).Should().OnlyContain(p => p.LifeTotal == 20);
+
+        var overseer = await CastAndResolve(game, "Steel Overseer");
+        ((Permanent)overseer).ClearSummoningSickness();
+        await ActivateAndResolve(game, game.Alice, overseer);
+        gnomes.Append(overseer).Should().OnlyContain(c => Counters(c) == 1);
+        Counters(bears).Should().Be(0);
+
+        foreach (var card in new[] { "Renegade Map", "Traveler's Amulet" })
+        {
+            var basic = game.Place(game.Alice, "Swamp", ZoneType.Library);
+            var map = await CastAndResolve(game, card);
+            ((Permanent)map).IsTapped.Should().Be(card == "Renegade Map");
+            if (card == "Renegade Map") ((Permanent)map).Untap();
+            game.AddMana(game.Alice, Pool);
+            await ActivateAndResolve(game, game.Alice, map);
+            basic.Zone.Should().Be(ZoneType.Hand);
+            map.Zone.Should().Be(ZoneType.Graveyard);
+        }
+    }
+
+    [Theory]
+    [InlineData(2)]
+    [InlineData(4)]
+    public async Task TheCreaturesAndSpells_DoWhatTheyPrint(int seats)
+    {
+        using var game = Seats(seats);
+        var last = game.Players[^1];
+        var bears = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        var theirs = (Creature)game.Place(last, "Ornithopter");
+
+        Counters(await CastAndResolve(game, "Bloodrage Vampire")).Should().Be(0, "no opponent was dealt damage this turn");
+        await CastAndResolve(game, "Shock", last);
+        last.LifeTotal.Should().Be(18);
+        var vampire = (Creature)await CastAndResolve(game, "Bloodrage Vampire");
+        Counters(vampire).Should().Be(1, "bloodthirst counts damage to any opponent (CR 702.54a)");
+        (vampire.Power, vampire.Toughness).Should().Be((4, 2));
+
+        await CastAndResolve(game, "Prey Upon", bears, theirs);
+        theirs.MarkedDamage.Should().Be(0, "2 damage destroyed the 0/2");
+        theirs.Zone.Should().Be(ZoneType.Graveyard);
+
+        var spirit = await CastAndResolve(game, "Selfless Spirit");
+        Keywords(game, spirit).Should().Contain("Flying");
+        await ActivateAndResolve(game, game.Alice, spirit);
+        spirit.Zone.Should().Be(ZoneType.Graveyard);
+        await CastAndResolve(game, "Shock", bears);
+        bears.Zone.Should().Be(ZoneType.Battlefield, "indestructible (CR 702.12b)");
     }
 }

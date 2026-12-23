@@ -21,6 +21,13 @@ public static partial class ReplaceFactoriesCommand
           --report               Every hand-written card: admitted, or every reason it is refused.
           --apply                Writes the definitions of a cohort and removes its factory, card JSON,
                                  golden file and hand-kept list rows. Only admitted cards are touched.
+          --compared <file>      Needed by --apply: the comparison of the cohort on both routes, written by
+                                 MAJIK_COMPARE_CARDS=<file> MAJIK_COMPARE_OUT=<file> dotnet test
+                                 Majik.Core.Api.Tests --filter FullyQualifiedName~RouteComparisonTests.
+                                 A card it does not name is refused. So is a card that plays differently, or
+                                 has an ability no game used, unless --explained gives the reason.
+          --explained <file>     Card and reason, tab separated: a difference the rules explain, or an ability
+                                 read by eye. The reasons go into the pull request.
           --claims <file>        Also refuse a card with a line no family claims: card, line and citation,
                                  tab separated. Written by MAJIK_CLAIMS_OUT=<file> dotnet test
                                  Majik.Core.Api.Tests --filter FullyQualifiedName~ReplaceFactoriesClaimsTests.
@@ -86,13 +93,7 @@ public static partial class ReplaceFactoriesCommand
     {
         var sources = Sources.Read(root);
         var claimed = claims is null ? null : claims.ToHashSet();
-        var results = cards.Select(card => Assess(card, root, sources, claimed)).ToList();
-
-        // A factory file goes whole or not at all.
-        var refused = results.Where(r => !r.Admitted && r.File is not null).ToLookup(r => r.File!, r => r.Card);
-        return [.. results.Select(r => r.Admitted && refused[r.File!].Any()
-            ? r with { Reasons = [$"its file also registers {string.Join(", ", refused[r.File!])}, which is refused"] }
-            : r)];
+        return WholeFiles([.. cards.Select(card => Assess(card, root, sources, claimed))]);
     }
 
     private static Assessment Assess(
@@ -139,6 +140,42 @@ public static partial class ReplaceFactoriesCommand
     private static IEnumerable<string> DataOf(string root, string source) =>
         WordOrSlug().Matches(source).Where(m => m.Groups[1].Success).Select(m => m.Groups[1].Value)
             .Distinct().Where(slug => System.IO.File.Exists(Path.Combine(root, Data, slug + ".json")));
+
+    /// <summary>Refuses each card the comparison of the two routes does not name, and each one it found different or
+    /// did not play whole, unless a reason is given.</summary>
+    /// <param name="compared">The lines <c>RouteComparisonTests</c> writes: "same", "differs" or "not-played", the
+    /// card, and what was found.</param>
+    internal static IReadOnlyList<Assessment> Compared(
+        IReadOnlyList<Assessment> cards, IEnumerable<string> compared, IEnumerable<string> explained)
+    {
+        var found = compared.Select(line => line.Split('\t')).Where(cells => cells.Length > 1).ToLookup(cells => cells[1]);
+        var reasons = explained.Select(line => line.Split('\t'))
+            .Where(cells => cells.Length > 1 && cells[1].Trim().Length > 0).Select(cells => cells[0]).ToHashSet(StringComparer.Ordinal);
+        return [.. cards.Select(card =>
+        {
+            var verdicts = found[card.Card].ToList();
+            IEnumerable<string> refused = verdicts.Count == 0 ? ["it was not compared on both routes"]
+                : reasons.Contains(card.Card) ? []
+                : verdicts.Where(v => v[0] != "same").Select(v => $"{v[0]}, with no reason given: {string.Join(' ', v.Skip(2))}");
+            return card with { Reasons = [.. card.Reasons, .. refused] };
+        })];
+    }
+
+    /// <summary>A factory file goes whole or not at all: a refused card keeps the others of its file.</summary>
+    private static IReadOnlyList<Assessment> WholeFiles(IReadOnlyList<Assessment> results)
+    {
+        var refused = results.Where(r => !r.Admitted && r.File is not null).ToLookup(r => r.File!, r => r.Card);
+        return [.. results.Select(r => r.Admitted && refused[r.File!].Any()
+            ? r with { Reasons = [$"its file also registers {string.Join(", ", refused[r.File!])}, which is refused"] }
+            : r)];
+    }
+
+    /// <summary>The cohort with every other card its factory files register: deleting a file takes them all.</summary>
+    internal static IEnumerable<Assessment> WithTheirFiles(IReadOnlyList<Assessment> cohort, IReadOnlyList<Assessment> all)
+    {
+        var files = cohort.Select(c => c.File).OfType<string>().ToHashSet(StringComparer.Ordinal);
+        return all.Where(a => cohort.Contains(a) || a.File is not null && files.Contains(a.File));
+    }
 
     /// <summary>Replaces the admitted cards; the others are left alone. A factory file's cards change together or
     /// not at all. Returns the names replaced.</summary>
@@ -220,7 +257,7 @@ public static partial class ReplaceFactoriesCommand
 
     internal static int Run(string[] args, TextWriter output)
     {
-        string? claimsFile = null, cardsFile = null, family = null, outFile = null;
+        string? claimsFile = null, cardsFile = null, family = null, outFile = null, comparedFile = null, explainedFile = null;
         bool report = false, apply = false, all = false;
         var max = int.MaxValue;
         for (var i = 0; i < args.Length; i++)
@@ -232,6 +269,8 @@ public static partial class ReplaceFactoriesCommand
                 case "--apply": apply = true; break;
                 case "--all-admitted": all = true; break;
                 case "--claims" when Value() is { } value: claimsFile = value; break;
+                case "--compared" when Value() is { } value: comparedFile = value; break;
+                case "--explained" when Value() is { } value: explainedFile = value; break;
                 case "--cards" when Value() is { } value: cardsFile = value; break;
                 case "--family" when Value() is { } value: family = value; break;
                 case "--out" when Value() is { } value: outFile = value; break;
@@ -243,6 +282,8 @@ public static partial class ReplaceFactoriesCommand
         var cohorts = (cardsFile is not null ? 1 : 0) + (family is not null ? 1 : 0) + (all ? 1 : 0);
         if (report == apply || cohorts > 1 || apply && cohorts != 1)
             return Usage(output, "choose --report, or --apply with one of --cards, --family, --all-admitted");
+        if (apply && comparedFile is null)
+            return Usage(output, "--apply needs --compared: a card is replaced only after its two builds were compared");
 
         WholeLineFamily? reader = null;
         if (family is not null)
@@ -266,6 +307,8 @@ public static partial class ReplaceFactoriesCommand
         using var text = new StringWriter();
         if (apply)
         {
+            assessed = WholeFiles(Compared(assessed, System.IO.File.ReadAllLines(comparedFile!),
+                    explainedFile is null ? [] : System.IO.File.ReadAllLines(explainedFile)));
             var cohort = assessed
                 .Where(a => names?.Contains(a.Card) ?? true)
                 .Where(a => reader is null || a.Generated is not null && a.Generated.Lines.Any(line =>
@@ -274,6 +317,7 @@ public static partial class ReplaceFactoriesCommand
                 .Where(a => a.Admitted || names is not null)
                 .Take(max)
                 .ToList();
+            cohort = [.. WithTheirFiles(cohort, assessed)];
             foreach (var missing in names?.Except(assessed.Select(a => a.Card)) ?? [])
                 text.WriteLine($"error: {missing} is no hand-written card");
             foreach (var refusal in cohort.Where(a => !a.Admitted))

@@ -5,6 +5,7 @@ using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Definitions;
+using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Game;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
@@ -17,20 +18,34 @@ namespace Majik.Core.Api.Tests.GeneratedDefinitions;
 
 /// <summary>
 /// The same scripted games played twice, the card built once as the pool builds it and once from another definition
-/// (<c>replace-factories</c>: the two routes, before the factory goes). After every step it keeps life, mana, every
-/// zone, what each permanent carries, power, toughness, types and keywords, the targets offered, what may be
-/// activated, and the events by kind. Object ids and the order of abilities are left out.
+/// (<c>replace-factories</c>: the two routes, before the factory goes). They are played at two and at four seats, and
+/// with every optional question answered yes and then no. After every step it keeps life, mana, every zone, what each
+/// permanent carries, its colours, power, toughness, types and keywords, the targets and library cards offered, how
+/// often a player was asked, what may be activated, and the events by kind. Object ids and the order of abilities are
+/// left out. An ability no game used is named: two builds that both did nothing are not shown to be alike.
 /// </summary>
 internal static partial class RouteComparison
 {
     /// <summary>One step of one game.</summary>
     internal sealed record Step(string Name, string State);
 
+    /// <summary>What the games of one card showed.</summary>
+    /// <param name="Differences">Each step whose state differs, with the lines of both states.</param>
+    /// <param name="NotPlayed">Each ability that no game used, and a card no game could cast: the comparison says
+    /// nothing about it, and it is read by eye.</param>
+    internal sealed record Result(IReadOnlyList<string> Differences, IReadOnlyList<string> NotPlayed);
+
+    /// <summary>The steps of one build, and which of its abilities did something.</summary>
+    internal sealed record Games(IReadOnlyList<Step> Steps, IReadOnlyList<string> NotPlayed);
+
     private static readonly string[] Board =
-        ["Grizzly Bears", "Ornithopter", "Plains", "Island", "Swamp", "Mountain", "Forest"];
+        ["Grizzly Bears", "Ornithopter", "Glorious Anthem", "Plains", "Island", "Swamp", "Mountain", "Forest"];
 
     private static readonly string[] Library =
-        ["Plains", "Island", "Swamp", "Mountain", "Forest", "Grizzly Bears", "Ornithopter", "Lightning Bolt", "Forest", "Plains"];
+        ["Plains", "Island", "Swamp", "Mountain", "Forest", "Grizzly Bears", "Ornithopter", "Lightning Bolt", "Forest", "Plains",
+         "Stomping Ground", "Island", "Swamp", "Mountain", "Grizzly Bears", "Lightning Bolt"];
+
+    private const string Pool = "{W}{W}{W}{W}{U}{U}{U}{U}{B}{B}{B}{B}{R}{R}{R}{R}{G}{G}{G}{G}{C}{C}{C}{C}";
 
     [GeneratedRegex("#[0-9a-f]{6}")]
     private static partial Regex Id();
@@ -38,24 +53,21 @@ internal static partial class RouteComparison
     [GeneratedRegex(@"ManaUnit \{[^}]*\{[^}]*\}[^}]*Color = (?<color>\w+)[^}]*\}")]
     private static partial Regex Unit();
 
-    /// <summary>The steps whose state differs, with both states; empty when the two builds play alike.
-    /// <paramref name="played"/> takes one line saying how each step of the two games ended.</summary>
-    public static async Task<IReadOnlyList<string>> CompareAsync(
-        string card, CardDefinition? before, CardDefinition after, ICollection<string>? played = null)
+    /// <summary>Plays both builds and compares them step by step.</summary>
+    public static async Task<Result> CompareAsync(string card, CardDefinition? before, CardDefinition after)
     {
         var first = await PlayAsync(card, before);
         var second = await PlayAsync(card, after);
-        played?.Add($"{card}: " + string.Join(", ", second.Select(s => $"{s.Name} {s.State[..s.State.IndexOf('\n')]}")));
         var differences = new List<string>();
-        foreach (var name in first.Select(s => s.Name).Union(second.Select(s => s.Name)))
+        foreach (var name in first.Steps.Select(s => s.Name).Union(second.Steps.Select(s => s.Name)))
         {
             // The order of a card's abilities is not compared: the steps of one kind are matched by their state.
-            var one = first.Where(s => s.Name == name).Select(s => s.State).Order(StringComparer.Ordinal).ToList();
-            var two = second.Where(s => s.Name == name).Select(s => s.State).Order(StringComparer.Ordinal).ToList();
+            var one = first.Steps.Where(s => s.Name == name).Select(s => s.State).Order(StringComparer.Ordinal).ToList();
+            var two = second.Steps.Where(s => s.Name == name).Select(s => s.State).Order(StringComparer.Ordinal).ToList();
             if (!one.SequenceEqual(two))
                 differences.Add($"{card}: {name}\n{Lines(one.Except(two), two.Except(one), "as built")}\n{Lines(two.Except(one), one.Except(two), "definition")}");
         }
-        return differences;
+        return new(differences, [.. first.NotPlayed.Select(n => $"as built: {n}").Concat(second.NotPlayed.Select(n => $"definition: {n}"))]);
     }
 
     // The lines of these states that the other side's states do not have.
@@ -66,73 +78,170 @@ internal static partial class RouteComparison
             .Select(l => $"  {side}: {l}"));
     }
 
-    internal static async Task<IReadOnlyList<Step>> PlayAsync(string card, CardDefinition? definition)
+    internal static async Task<Games> PlayAsync(string card, CardDefinition? definition)
     {
         var steps = new List<Step>();
         var definitions = definition is null ? null : new Dictionary<string, CardDefinition> { [card] = definition };
         var row = EmbeddedCardRepository.Shared.GetByName(card)!;
         var spell = row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal);
 
-        if (spell)
+        // What each ability is, by its place on the card, and which of them some game used.
+        List<string> activated, triggered;
+        using (var probe = Table.Set(card, definitions, ZoneType.Battlefield, seats: 2, yes: true))
         {
-            await Game("cast", async (table, subject) => await table.Game.CastAsync(table.Game.Alice, subject), ZoneType.Hand);
-            return steps;
+            activated = [.. Activatable(probe.Subject).Select(Words)];
+            triggered = [.. probe.Subject.Abilities.OfType<ITriggeredAbility>().Select(Words)];
+        }
+        var used = new HashSet<string>(StringComparer.Ordinal);
+        var problems = new SortedDictionary<string, string>(StringComparer.Ordinal);
+
+        foreach (var (seats, yes) in new[] { (2, true), (2, false), (4, true), (4, false) })
+        {
+            var where = $" ({seats} seats, {(yes ? "yes" : "no")})";
+            await Game("cast", ZoneType.Hand, async (table, subject) =>
+                Used("cast", subject is Land
+                    ? await table.Game.ActAsync(table.Game.Alice, new PriorityAction.PlayLand(subject))
+                    : await table.Game.CastAsync(table.Game.Alice, subject)));
+            if (!spell)
+            {
+                await Game("enters", ZoneType.Hand, (table, subject) =>
+                {
+                    table.Game.MoveOntoBattlefield(table.Game.Alice, subject);
+                    return Task.FromResult(true);
+                });
+                await Game("dies", ZoneType.Battlefield, (table, subject) =>
+                {
+                    table.Game.Leave(subject, ZoneType.Graveyard);
+                    return Task.FromResult(true);
+                });
+                await Game("its controller's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Alice));
+                await Game("an opponent's turn", ZoneType.Battlefield, (table, _) => TurnAsync(table, table.Game.Bob));
+                foreach (var (happens, act) in Happenings)
+                    await Game(happens, ZoneType.Battlefield, async (table, _) => { await act(table.Game); return true; });
+            }
+
+            // One game for each thing that may be activated: a cost may remove the card.
+            for (var i = 0; i < activated.Count; i++)
+            {
+                var index = i;
+                foreach (var zone in new[] { ZoneType.Battlefield, ZoneType.Hand, ZoneType.Graveyard })
+                {
+                    if (spell && zone == ZoneType.Battlefield) continue;
+                    await Game($"activate from the {zone}", zone, async (table, subject) =>
+                        Used($"activated {index}", await Activate(table.Game, table.Game.Alice, subject, index)));
+                }
+                if (spell) continue;
+                // The effect lasts as long as it says, and what it gave is used in combat.
+                await Game("activate, then the turn", ZoneType.Battlefield, async (table, subject) =>
+                {
+                    if (!await Activate(table.Game, table.Game.Alice, subject, index)) return false;
+                    await table.Game.ResolveAsync();
+                    return await TurnAsync(table, table.Game.Alice);
+                });
+                // CR 109.5, 602.2 — "you" is the player who controls the ability, whoever owns the card.
+                await Game("activate after a change of control", ZoneType.Battlefield, (table, subject) => Taken(table, subject, index));
+                // CR 113.7a, 608.2h — the ability exists independently of its source.
+                await Game("activate after a change of control, then the source leaves", ZoneType.Battlefield, async (table, subject) =>
+                {
+                    if (!await Taken(table, subject, index)) return false;
+                    if (subject.Zone == ZoneType.Battlefield) table.Game.Leave(subject, ZoneType.Graveyard);
+                    return true;
+                });
+            }
+
+            async Task Game(string name, ZoneType zone, Func<Table, Card, Task<bool>> act)
+            {
+                using var table = Table.Set(card, definitions, zone, seats, yes);
+                string outcome;
+                try
+                {
+                    var done = await act(table, table.Subject);
+                    await table.Game.ResolveAsync();
+                    outcome = done ? "done" : "refused";
+                }
+                catch (Exception e) when (e is InvalidOperationException or NotSupportedException or ArgumentException)
+                {
+                    // Two builds that stop at the same place are not shown to be alike.
+                    outcome = $"stopped: {e.GetType().Name}";
+                    problems.TryAdd(name, $"{name} stopped: {e.Message}");
+                }
+                foreach (var ability in table.Triggered) used.Add($"triggered {ability}");
+                steps.Add(new(name + where, $"{outcome}\n{table.Snapshot()}"));
+            }
         }
 
-        await Game("enters", async (table, subject) =>
-        {
-            table.Game.Leave(subject, ZoneType.Hand);
-            table.Game.MoveOntoBattlefield(table.Game.Alice, subject);
-            return true;
-        });
-        await Game("dies", async (table, subject) =>
-        {
-            table.Game.Leave(subject, ZoneType.Graveyard);
-            return true;
-        });
-        await Game("upkeep and end step", async (table, _) =>
-        {
-            await table.Game.BeginStepAsync(StepStateType.Upkeep);
-            await table.Game.BeginStepAsync(StepStateType.End);
-            return true;
-        });
+        var unused = new List<string>(problems.Values);
+        if (!used.Contains("cast")) unused.Add("it was never cast or played");
+        unused.AddRange(activated.Where((_, i) => !used.Contains($"activated {i}")).Select(a => $"never activated: {a}"));
+        unused.AddRange(triggered.Where((_, i) => !used.Contains($"triggered {i}")).Select(t => $"never triggered: {t}"));
+        return new(steps, unused);
 
-        // One game for each thing that may be activated: a cost may remove the card.
-        var count = 0;
-        using (var probe = Table.Set(card, definitions, ZoneType.Battlefield))
-            count = Activatable(probe.Subject).Count;
-        for (var i = 0; i < count; i++)
+        bool Used(string what, bool done)
         {
-            var index = i;
-            await Game("activate", async (table, subject) => await Activate(table.Game, table.Game.Alice, subject, index));
-            // CR 109.5, 602.2 — "you" is the player who controls the ability, whoever owns the card.
-            await Game("activate after a change of control", async (table, subject) =>
-            {
-                if (subject is not Permanent permanent) return false;
-                permanent.ChangeController(table.Game.Bob);
-                table.Game.SetTurn(table.Game.Bob);
-                return await Activate(table.Game, table.Game.Bob, subject, index);
-            });
-        }
-        return steps;
-
-        async Task Game(string name, Func<Table, Card, Task<bool>> act, ZoneType zone = ZoneType.Battlefield)
-        {
-            using var table = Table.Set(card, definitions, zone);
-            string outcome;
-            try
-            {
-                var done = await act(table, table.Subject);
-                await table.Game.ResolveAsync();
-                outcome = done ? "done" : "refused";
-            }
-            catch (Exception e) when (e is InvalidOperationException or NotSupportedException or ArgumentException)
-            {
-                outcome = $"threw {e.GetType().Name}";
-            }
-            steps.Add(new(name, $"{outcome}\n{table.Snapshot()}"));
+            if (done) used.Add(what);
+            return done;
         }
     }
+
+    // What other cards and players do while the card is on the battlefield, one game each.
+    private static readonly (string Name, Func<TestGame, Task> Act)[] Happenings =
+    [
+        ("a creature of its controller enters", game => game.EnterAsync(game.Alice, "Grizzly Bears")),
+        ("a creature of an opponent enters", game => game.EnterAsync(game.Bob, "Grizzly Bears")),
+        ("an artifact enters", game => game.EnterAsync(game.Alice, "Ornithopter")),
+        ("a land enters", game => game.EnterAsync(game.Alice, "Forest")),
+        ("a creature of its controller dies", game => Leaves(game, game.Alice)),
+        ("a creature of an opponent dies", game => Leaves(game, game.Bob)),
+        ("its controller casts a creature spell", game => Casts(game, game.Alice, "Grizzly Bears")),
+        ("its controller casts an instant", game => Casts(game, game.Alice, "Lightning Bolt", game.Bob)),
+        ("an opponent casts an instant", async game =>
+        {
+            game.SetTurn(game.Bob);
+            await Casts(game, game.Bob, "Lightning Bolt", game.Alice);
+        }),
+        ("its controller gains life", game => Casts(game, game.Alice, "Angel's Mercy")),
+        ("its controller draws", game => Casts(game, game.Alice, "Divination")),
+    ];
+
+    private static Task Leaves(TestGame game, Player player)
+    {
+        game.Leave(player.Zones.Battlefield.GetCards().First(c => c.Name == "Grizzly Bears"), ZoneType.Graveyard);
+        return Task.CompletedTask;
+    }
+
+    private static async Task Casts(TestGame game, Player player, string spell, params object[] targets)
+    {
+        if (!await game.CastAsync(player, game.Place(player, spell, ZoneType.Hand), targets))
+            throw new InvalidOperationException($"{spell} was not cast.");
+    }
+
+    // A whole turn in which everything that can attack does, and one creature of the defending player blocks.
+    private static async Task<bool> TurnAsync(Table table, Player active)
+    {
+        var game = table.Game;
+        var defender = active == game.Alice ? game.Bob : game.Alice;
+        game.Script(active).QueueAttackers(eligible => new([.. eligible.Select(a => new AttackerDeclaration(a, defender))]));
+        await game.RunTurnAsync(active);
+        return true;
+    }
+
+    private static async Task<bool> Taken(Table table, Card subject, int index)
+    {
+        if (subject is not Permanent permanent) return false;
+        permanent.ChangeController(table.Game.Bob);
+        permanent.ClearSummoningSickness();
+        table.Game.SetTurn(table.Game.Bob);
+        return await Activate(table.Game, table.Game.Bob, subject, index);
+    }
+
+    // Enough of an ability to find it on the card.
+    private static string Words(IAbility ability) => ability switch
+    {
+        IManaAbility mana => $"mana {mana.ManaGenerated}",
+        ActivatedAbility activated => string.Join(", ", activated.Costs.Select(c => c.Description)) + ": "
+            + string.Join(" ", activated.Effects.Select(e => e.GetType().Name)),
+        _ => ability.GetType().Name + " " + ability,
+    };
 
     private static List<IAbility> Activatable(Card card) =>
         [.. card.Abilities.Where(a => a is IActivatedAbility or IManaAbility)];
@@ -150,34 +259,64 @@ internal static partial class RouteComparison
         private readonly List<string> _offered = [];
         private readonly Dictionary<string, int> _events = new(StringComparer.Ordinal);
 
-        private Table(TestGame game, Card subject) => (Game, Subject) = (game, subject);
+        private readonly List<ITriggeredAbility> _printed;
+
+        private Table(TestGame game, Card subject)
+        {
+            (Game, Subject) = (game, subject);
+            _printed = [.. subject.Abilities.OfType<ITriggeredAbility>()];
+        }
+
+        /// <summary>The places on the card of its abilities that triggered.</summary>
+        public HashSet<int> Triggered { get; } = [];
 
         public TestGame Game { get; }
         public Card Subject { get; }
 
-        public static Table Set(string card, IReadOnlyDictionary<string, CardDefinition>? definitions, ZoneType zone)
+        public static Table Set(string card, IReadOnlyDictionary<string, CardDefinition>? definitions, ZoneType zone, int seats, bool yes)
         {
-            var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library), definitions: definitions);
+            var game = new TestGame(alice: new(Deck: Library), bob: new(Deck: Library), carol: seats > 2 ? new(Deck: Library) : null,
+                dave: seats > 3 ? new(Deck: Library) : null, definitions: definitions);
             foreach (var player in game.Players)
             {
                 foreach (var other in Board) game.Place(player, other);
-                game.AddMana(player, "{W}{W}{W}{U}{U}{U}{B}{B}{B}{R}{R}{R}{G}{G}{G}{C}{C}{C}");
+                foreach (var other in new[] { "Grizzly Bears", "Lightning Bolt" })
+                {
+                    game.Place(player, other, ZoneType.Hand);
+                    game.Place(player, other, ZoneType.Graveyard);
+                }
+                game.AddMana(player, Pool);
             }
             game.SetTurn(game.Alice);
             var subject = game.Place(game.Alice, card, zone);
+            (subject as Permanent)?.ClearSummoningSickness();
             var table = new Table(game, subject);
             foreach (var player in game.Players)
             {
                 var script = game.Script(player);
+                script.OtherMode = yes ? 0 : 1;
+                for (var i = 0; i < 40; i++) script.QueueYesNo(yes);
+                for (var i = 0; i < 5; i++)
+                {
+                    script.QueueX(2);
+                    script.QueueModes(yes ? 0 : 1);
+                }
                 script.OtherTargets = request =>
                 {
-                    table._offered.Add($"{request.MinTargets}..{request.MaxTargets} of " +
-                        string.Join(",", request.CandidatesIn(table.Game.Context()).Select(Name).Order(StringComparer.Ordinal)));
-                    return [.. request.CandidatesIn(table.Game.Context()).OrderBy(Name, StringComparer.Ordinal).Take(Math.Max(request.MinTargets, 1))];
+                    var candidates = request.CandidatesIn(table.Game.Context(player)).OrderBy(Name, StringComparer.Ordinal).ToList();
+                    table._offered.Add($"{request.MinTargets}..{request.MaxTargets} of " + string.Join(",", candidates.Select(Name)));
+                    // The first object, and in the second round of games the last one.
+                    if (!yes) candidates.Reverse();
+                    return [.. candidates.Take(Math.Max(request.MinTargets, 1))];
                 };
             }
             game.Services.EventBus.SubscribeAll(e =>
-                table._events[e.GetType().Name] = table._events.GetValueOrDefault(e.GetType().Name) + 1);
+            {
+                table._events[e.GetType().Name] = table._events.GetValueOrDefault(e.GetType().Name) + 1;
+                if (e is TriggeredAbilityTriggeredEvent { Ability: var ability }
+                    && table._printed.FindIndex(printed => ReferenceEquals(printed, ability) || printed.Id == ability.Id) is >= 0 and var place)
+                    table.Triggered.Add(place);
+            });
             return table;
         }
 
@@ -197,6 +336,12 @@ internal static partial class RouteComparison
                 foreach (var line in player.Zones.Battlefield.GetCards().OfType<Permanent>().Select(Characteristics).Order(StringComparer.Ordinal))
                     text.Append('\n').Append(line);
             text.Append("\noffered: ").AppendJoin("; ", _offered);
+            foreach (var player in Game.Players)
+            {
+                var script = Game.Script(player);
+                text.Append($"\n{player.Name} was asked {script.YesNoAsked.Count} times and offered in the library: ")
+                    .AppendJoin("; ", script.LibraryPicksSeen.Select(p => string.Join(",", p.Candidates.Select(c => c.Name).Order(StringComparer.Ordinal))));
+            }
             text.Append("\nevents: ").AppendJoin(", ", _events.OrderBy(e => e.Key, StringComparer.Ordinal).Select(e => $"{e.Key} {e.Value}"));
             if (Subject.Zone == ZoneType.Battlefield && Subject.Controller is { } controller)
                 text.Append("\nmay activate: ").AppendJoin(", ", Activatable(Subject).Select(a => a switch
@@ -216,7 +361,7 @@ internal static partial class RouteComparison
             var numbers = permanent is Creature creature ? $" {creature.Power}/{creature.Toughness}" : "";
             return $"{permanent.Name} ({permanent.Controller?.Name}){numbers} [{string.Join(",", now.Types.Order())}] " +
                 $"[{string.Join(",", now.Subtypes.Select(t => t.ToString()).Order(StringComparer.Ordinal))}] " +
-                $"{{{string.Join(",", now.Keywords.Order(StringComparer.Ordinal))}}}";
+                $"{{{string.Join(",", now.Keywords.Order(StringComparer.Ordinal))}}} {string.Join(",", CardColors.GetColors(permanent).Order())}";
         }
 
         public void Dispose() => Game.Dispose();
