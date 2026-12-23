@@ -6,6 +6,7 @@ using Majik.Core.CardData.Factories;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -49,7 +50,7 @@ public class UnknownShoresFactoryTests
     [Fact]
     public void UnknownShores_HasColorlessManaAbility_ProducesC_NoExtraCost()
     {
-        var land = UnknownShoresFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Unknown Shores", _alice);
 
         var colorless = ColorlessAbility(land);
 
@@ -73,7 +74,7 @@ public class UnknownShoresFactoryTests
     [Fact]
     public void UnknownShores_HasFiveAnyColorManaAbilities()
     {
-        var land = UnknownShoresFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Unknown Shores", _alice);
 
         AnyColorAbilities(land).Should().HaveCount(5);
     }
@@ -86,7 +87,7 @@ public class UnknownShoresFactoryTests
     [InlineData("G")]
     public void UnknownShores_HasOneAbilityPerColor(string colorPip)
     {
-        var land = UnknownShoresFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Unknown Shores", _alice);
         var expected = ManaCost.Parse(colorPip);
 
         AnyColorAbilities(land).Should()
@@ -110,7 +111,7 @@ public class UnknownShoresFactoryTests
     [InlineData("G")]
     public void UnknownShores_TapForColor_PaysOne_TapsLand_ProducesColor(string colorPip)
     {
-        var land = UnknownShoresFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Unknown Shores", _alice);
         _alice.AddManaToPool(One); // one generic to pay {1}
 
         var expected = ManaCost.Parse(colorPip);
@@ -142,7 +143,7 @@ public class UnknownShoresFactoryTests
     [Fact]
     public void UnknownShores_AnyColor_CannotActivate_WhenOneUnaffordable()
     {
-        var land = UnknownShoresFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Unknown Shores", _alice);
         // Empty pool — the {1} cannot be paid.
 
         var any = AnyColorAbilities(land).First();
@@ -154,7 +155,7 @@ public class UnknownShoresFactoryTests
     [Fact]
     public void UnknownShores_AnyColor_CannotActivate_WhenLandTapped()
     {
-        var land = UnknownShoresFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Unknown Shores", _alice);
         _alice.AddManaToPool(One);
         land.Tap();
 
@@ -170,7 +171,7 @@ public class UnknownShoresFactoryTests
     [Fact]
     public void UnknownShores_Identity()
     {
-        var land = UnknownShoresFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Unknown Shores", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
         land.ManaCostValue.IsZero.Should()

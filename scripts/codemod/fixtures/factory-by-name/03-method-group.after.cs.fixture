@@ -1,0 +1,14 @@
+using System;
+using System.Collections.Generic;
+using Majik.Core.CardData;
+using Majik.Core.Cards;
+using Majik.Core.CardData.Factories;
+using Majik.Core.Players;
+
+public class Tests
+{
+    private static readonly Dictionary<string, Func<Player, Creature>> Makers = new()
+    {
+        { "Wall of Test", cardOwner => (Creature)NamedCardFactory.Create("Wall of Test", cardOwner) },
+    };
+}

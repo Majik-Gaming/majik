@@ -33,7 +33,7 @@ public class SnowCoveredSwampFactoryTests
     [Fact]
     public void SnowCoveredSwamp_IsALand()
     {
-        var swamp = SnowCoveredSwampFactory.Create(_alice);
+        var swamp = (Land)NamedCardFactory.Create("Snow-Covered Swamp", _alice);
 
         swamp.HasType(CardType.Land).Should().BeTrue(
             "Snow-Covered Swamp is a Land (CR 305.1)");
@@ -42,7 +42,7 @@ public class SnowCoveredSwampFactoryTests
     [Fact]
     public void SnowCoveredSwamp_HasBasicSupertype()
     {
-        var swamp = SnowCoveredSwampFactory.Create(_alice);
+        var swamp = (Land)NamedCardFactory.Create("Snow-Covered Swamp", _alice);
 
         swamp.HasSupertype(CardSupertype.Basic).Should().BeTrue(
             "Snow-Covered Swamp has the Basic supertype (CR 205.4)");
@@ -51,7 +51,7 @@ public class SnowCoveredSwampFactoryTests
     [Fact]
     public void SnowCoveredSwamp_HasSnowSupertype()
     {
-        var swamp = SnowCoveredSwampFactory.Create(_alice);
+        var swamp = (Land)NamedCardFactory.Create("Snow-Covered Swamp", _alice);
 
         swamp.HasSupertype(CardSupertype.Snow).Should().BeTrue(
             "Snow-Covered Swamp has the Snow supertype (CR 205.4d)");
@@ -60,7 +60,7 @@ public class SnowCoveredSwampFactoryTests
     [Fact]
     public void SnowCoveredSwamp_HasSwampSubtype()
     {
-        var swamp = SnowCoveredSwampFactory.Create(_alice);
+        var swamp = (Land)NamedCardFactory.Create("Snow-Covered Swamp", _alice);
 
         swamp.HasSubtype(CardSubtype.Swamp).Should().BeTrue(
             "Snow-Covered Swamp is a Swamp land (CR 205.3i)");
@@ -69,7 +69,7 @@ public class SnowCoveredSwampFactoryTests
     [Fact]
     public void SnowCoveredSwamp_HasCorrectName()
     {
-        var swamp = SnowCoveredSwampFactory.Create(_alice);
+        var swamp = (Land)NamedCardFactory.Create("Snow-Covered Swamp", _alice);
 
         swamp.Name.Should().Be("Snow-Covered Swamp");
     }
@@ -77,7 +77,7 @@ public class SnowCoveredSwampFactoryTests
     [Fact]
     public void SnowCoveredSwamp_OwnerAndControllerAreSet()
     {
-        var swamp = SnowCoveredSwampFactory.Create(_alice);
+        var swamp = (Land)NamedCardFactory.Create("Snow-Covered Swamp", _alice);
 
         swamp.Owner.Should().BeSameAs(_alice);
         swamp.Controller.Should().BeSameAs(_alice);
@@ -110,7 +110,7 @@ public class SnowCoveredSwampFactoryTests
     [Fact]
     public void SnowCoveredSwamp_ThrowsOnNullOwner()
     {
-        var act = () => SnowCoveredSwampFactory.Create(null!);
+        var act = () => (Land)NamedCardFactory.Create("Snow-Covered Swamp", null!);
 
         act.Should().Throw<ArgumentNullException>();
     }

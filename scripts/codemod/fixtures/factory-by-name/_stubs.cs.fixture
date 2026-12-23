@@ -1,0 +1,53 @@
+namespace Majik.Core.Players { public class Player { } }
+
+namespace Majik.Core.Cards
+{
+    public interface ICard { string Name { get; } }
+    public class Permanent : ICard { public string Name => ""; }
+    public class Creature : Permanent { public int Power => 0; }
+    public class Land : Permanent { }
+}
+
+namespace Majik.Core.CardData
+{
+    [System.AttributeUsage(System.AttributeTargets.Class, AllowMultiple = true)]
+    public sealed class CardNameAttribute(string name) : System.Attribute { public string Name => name; }
+
+    public static class NamedCardFactory
+    {
+        public static Majik.Core.Cards.ICard Create(string name, Majik.Core.Players.Player owner) => null!;
+    }
+}
+
+namespace Majik.Core.CardData.Factories
+{
+    using Majik.Core.CardData;
+    using Majik.Core.Cards;
+    using Majik.Core.Players;
+
+    [CardName("Wall of Test")]
+    public static class WallOfTestFactory
+    {
+        public const string CardName = "Wall of Test";
+        public const string Quoted = "a \"b\"";
+        public const int Power = 3;
+        public static readonly int[] Costs = [1];
+
+        public static Creature Create(Player owner) => null!;
+        public static Creature Create(Player owner, object? services) => null!;
+        public static int Count(Player owner) => 0;
+    }
+
+    [CardName("Test Land")]
+    public static class TestLandFactory
+    {
+        public static Land Create(Player owner) => null!;
+    }
+
+    [CardName("One")]
+    [CardName("Two")]
+    public static class CycleFactory
+    {
+        public static Land Create(Player owner) => null!;
+    }
+}

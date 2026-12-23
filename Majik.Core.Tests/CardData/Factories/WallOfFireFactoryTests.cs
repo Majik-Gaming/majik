@@ -46,7 +46,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_IsCreature()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.HasType(CardType.Creature).Should().BeTrue();
     }
@@ -54,7 +54,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_NameIsCorrect()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.Name.Should().Be("Wall of Fire");
     }
@@ -62,7 +62,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_HasCorrectPrintedManaCost()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.ManaCost.Should().Be("{1}{R}{R}");
     }
@@ -70,7 +70,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_HasCorrectPrintedPowerAndToughness()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.BasePower.Should().Be(0);
         card.BaseToughness.Should().Be(5);
@@ -79,7 +79,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_HasWallSubtype()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.Subtypes.Should().Contain(CardSubtype.Wall,
             "Wall of Fire is a Creature — Wall (CR 205.3m)");
@@ -88,7 +88,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_HasCorrectManaCostValue()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         // {1}{R}{R} = 1 generic + 2 red = mana value 3 (CR 202.3).
         card.ManaCostValue.TotalValue.Should().Be(3,
@@ -98,7 +98,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_OwnerAndControllerAreSet()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.Owner.Should().BeSameAs(_alice);
         card.Controller.Should().BeSameAs(_alice);
@@ -107,7 +107,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_IsNotLegendary()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
     }
@@ -119,7 +119,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_HasDefenderKeyword()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().ContainSingle(k => k.Keyword == "Defender",
@@ -135,7 +135,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_HasExactlyOneActivatedAbility()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         card.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1,
             "the {R}: +1/+0 firebreathing ability is the only ActivatedAbility");
@@ -144,7 +144,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_ActivatedAbility_HasManaCostCostOfOneRed()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
 
         pump.Costs.Should().HaveCount(1,
@@ -157,7 +157,7 @@ public class WallOfFireFactoryTests
     [Fact]
     public void WallOfFire_ActivatedAbility_HasNoTargetRequests()
     {
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
 
         // Wall of Fire pumps itself — no targets declared.
@@ -174,7 +174,7 @@ public class WallOfFireFactoryTests
     {
         // The ability's source is in play: "this creature" is the same object on the battlefield (CR 400.7, 611.2c).
         var svc = _game.Services.Effects;
-        var card = WallOfFireFactory.Create(_game.Alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _game.Alice);
         _game.Place(_game.Alice, card);
 
         // Baseline: printed 0/5.
@@ -195,7 +195,7 @@ public class WallOfFireFactoryTests
     {
         // The ability's source is in play: "this creature" is the same object on the battlefield (CR 400.7, 611.2c).
         var svc = _game.Services.Effects;
-        var card = WallOfFireFactory.Create(_game.Alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _game.Alice);
         _game.Place(_game.Alice, card);
 
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
@@ -217,7 +217,7 @@ public class WallOfFireFactoryTests
     {
         // The ability's source is in play: "this creature" is the same object on the battlefield (CR 400.7, 611.2c).
         var svc = _game.Services.Effects;
-        var card = WallOfFireFactory.Create(_game.Alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _game.Alice);
         _game.Place(_game.Alice, card);
 
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
@@ -234,7 +234,7 @@ public class WallOfFireFactoryTests
     public void WallOfFire_PumpEffect_NullActiveEffects_DoesNotThrow()
     {
         // Shape-only test path: ActiveEffects not wired.
-        var card = WallOfFireFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Wall of Fire", _alice);
 
         var pump = card.Abilities.OfType<ActivatedAbility>().Single();
         var act = () => { foreach (var effect in pump.Effects) effect.Execute(); };

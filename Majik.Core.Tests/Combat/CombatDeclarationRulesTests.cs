@@ -11,6 +11,7 @@ using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Xunit;
 using Majik.TestSupport;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.Combat;
 
@@ -85,7 +86,7 @@ public class CombatDeclarationRulesTests
     [Fact]
     public void ACantAttackAloneCreature_NeedsACompanion()
     {
-        var flunkies = MoggFlunkiesFactory.Create(_alice);
+        var flunkies = (Creature)NamedCardFactory.Create("Mogg Flunkies", _alice);
         On(_alice, flunkies);
         var bears = On(_alice, new Creature("Grizzly Bears", "{1}{G}", 2, 2));
         var eligible = new Permanent[] { flunkies, bears };

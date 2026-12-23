@@ -80,7 +80,6 @@ public sealed class CombatKeywordLinesInAGameTests
         ["Smuggler's Copter"] = "#4964 another line of the card asks a yes/no (its loot, on attacking and blocking)",
         ["Sun Titan"] = "#4964 another line of the card asks a yes/no",
         ["Tah-Crop Elite"] = "#4964 another line of the card asks a yes/no (its exert, on the attack)",
-        ["Wall of Spears"] = "#4964 a defender's first strike shows only when it blocks, and the game attacks with it",
         ["Zealous Conscripts"] = "#4964 another line of the card asks for targets",
     };
 

@@ -108,7 +108,7 @@ public class RaugrinCrystalFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var crystal = RaugrinCrystalFactory.Create(_alice);
+        var crystal = (Artifact)NamedCardFactory.Create("Raugrin Crystal", _alice);
         _alice.Zones.Hand.AddCard(crystal);
         crystal.SetZone(ZoneType.Hand);
 

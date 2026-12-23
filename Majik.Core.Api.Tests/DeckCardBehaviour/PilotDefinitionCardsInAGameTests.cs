@@ -20,6 +20,7 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// lasts. A cost that cannot be paid is refused (CR 602.2b, 118.3).
 /// </summary>
 [Trait("Category", "DeckCardBehaviour")]
+[Majik.Core.Api.Tests.WholeCards.OwnCardRows("each activation is refused when its cost cannot be paid, and its effect ends with the turn")]
 public sealed class PilotDefinitionCardsInAGameTests
 {
     private static string[] Names(string? list) => (list ?? "").Split(',', StringSplitOptions.RemoveEmptyEntries);

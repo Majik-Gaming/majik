@@ -1,4 +1,4 @@
 card	line	proved by	text
 Journeyer's Kite	hash	c3230c2de5df0ca0	
-Journeyer's Kite	0	-	{2} Artifact
-Journeyer's Kite	1	-	{3}, {T}: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.
+Journeyer's Kite	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Journeyer's Kite	1	family:land-search-activation(hand;{3}+{T};basic land;it)	{3}, {T}: Search your library for a basic land card, reveal it, put it into your hand, then shuffle.

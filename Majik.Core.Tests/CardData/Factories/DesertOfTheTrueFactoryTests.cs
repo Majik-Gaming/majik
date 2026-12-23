@@ -93,7 +93,7 @@ public class DesertOfTheTrueFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var desert = DesertOfTheTrueFactory.Create(_alice);
+        var desert = (Land)NamedCardFactory.Create("Desert of the True", _alice);
         _alice.Zones.Hand.AddCard(desert);
         desert.SetZone(ZoneType.Hand);
 

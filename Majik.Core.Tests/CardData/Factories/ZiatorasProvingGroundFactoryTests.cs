@@ -41,7 +41,7 @@ public class ZiatorasProvingGroundFactoryTests
     [InlineData(CardSubtype.Forest)]
     public void ZiatorasProvingGround_CarriesBasicLandSubtype(CardSubtype subtype)
     {
-        var land = ZiatorasProvingGroundFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
 
         land.HasSubtype(subtype).Should().BeTrue(
             $"the printed type line is 'Land — Swamp Mountain Forest', so it must carry {subtype}");
@@ -50,7 +50,7 @@ public class ZiatorasProvingGroundFactoryTests
     [Fact]
     public void ZiatorasProvingGround_OwnerAndControllerAreSet()
     {
-        var land = ZiatorasProvingGroundFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
 
         land.Owner.Should().BeSameAs(_alice);
         land.Controller.Should().BeSameAs(_alice);
@@ -59,7 +59,7 @@ public class ZiatorasProvingGroundFactoryTests
     [Fact]
     public void ZiatorasProvingGround_IsNotLegendaryOrBasic()
     {
-        var land = ZiatorasProvingGroundFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
 
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse();
@@ -72,7 +72,7 @@ public class ZiatorasProvingGroundFactoryTests
     [Fact]
     public void ZiatorasProvingGround_HasExactlyThreeManaAbilities()
     {
-        var land = ZiatorasProvingGroundFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(3,
             "one each for {B}, {R}, {G}");
@@ -84,7 +84,7 @@ public class ZiatorasProvingGroundFactoryTests
     [InlineData("G")]
     public void ZiatorasProvingGround_HasManaAbilityProducingColor(string color)
     {
-        var land = ZiatorasProvingGroundFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
 
         var match = land.Abilities.OfType<ManaAbility>().Where(m =>
             ManaForColor(m.ManaGenerated, color) == 1
@@ -102,7 +102,7 @@ public class ZiatorasProvingGroundFactoryTests
     [Fact]
     public void ZiatorasProvingGround_HasCyclingActivatedAbility_WithGenericThreeAndDiscardSelf()
     {
-        var land = ZiatorasProvingGroundFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
         var cycling = land.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
 
         cycling.Costs.Should().HaveCount(2, "cycling = mana cost + DiscardSelfCost");
@@ -118,7 +118,7 @@ public class ZiatorasProvingGroundFactoryTests
     [Fact]
     public void ZiatorasProvingGround_HasCyclingKeywordMarker()
     {
-        var land = ZiatorasProvingGroundFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
 
         land.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Cycling");
@@ -142,7 +142,7 @@ public class ZiatorasProvingGroundFactoryTests
         Majik.Core.Events.CardCycledEvent? captured = null;
         bus.Subscribe<Majik.Core.Events.CardCycledEvent>(e => captured = e);
 
-        var triome = ZiatorasProvingGroundFactory.Create(_alice);
+        var triome = (Land)NamedCardFactory.Create("Ziatora's Proving Ground", _alice);
         _alice.Zones.Hand.AddCard(triome);
         triome.SetZone(ZoneType.Hand);
 

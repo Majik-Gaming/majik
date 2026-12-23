@@ -41,7 +41,7 @@ public class DesertCerodonFactoryTests
     [Fact]
     public void DesertCerodon_Identity_Beast64()
     {
-        var card = DesertCerodonFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Desert Cerodon", _alice);
 
         card.Name.Should().Be("Desert Cerodon");
         card.ManaCost.ToString().Should().Be("{5}{R}");
@@ -59,7 +59,7 @@ public class DesertCerodonFactoryTests
     [Fact]
     public void DesertCerodon_HasCyclingActivatedAbility_WithRedPipAndDiscardSelf()
     {
-        var card = DesertCerodonFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Desert Cerodon", _alice);
         var cycling = card.Abilities.OfType<ActivatedAbility>().Single();
 
         cycling.Costs.Should().HaveCount(2);
@@ -87,7 +87,7 @@ public class DesertCerodonFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var cerodon = DesertCerodonFactory.Create(_alice);
+        var cerodon = (Creature)NamedCardFactory.Create("Desert Cerodon", _alice);
         _alice.Zones.Hand.AddCard(cerodon);
         cerodon.SetZone(ZoneType.Hand);
         _alice.AddManaToPool(ManaCost.Parse("R"));
@@ -116,7 +116,7 @@ public class DesertCerodonFactoryTests
     [Fact]
     public void DesertCerodon_Cycling_DiscardSelfCost_FromLibrary_CannotPay()
     {
-        var card = DesertCerodonFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Desert Cerodon", _alice);
         card.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(card);
 

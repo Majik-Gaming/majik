@@ -32,7 +32,7 @@ public class LlanowarTribeFactoryTests
     [Fact]
     public void LlanowarTribe_IsElfDruid_AtGGG_ThreeThree()
     {
-        var c = LlanowarTribeFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Tribe", _alice);
 
         c.Name.Should().Be("Llanowar Tribe");
         c.ManaCost.Should().Be("{G}{G}{G}");
@@ -47,7 +47,7 @@ public class LlanowarTribeFactoryTests
     [Fact]
     public void LlanowarTribe_HasSingleTripleGreenManaAbility()
     {
-        var c = LlanowarTribeFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Tribe", _alice);
 
         var mana = c.Abilities.OfType<ManaAbility>().ToList();
         mana.Should().HaveCount(1,
@@ -65,7 +65,7 @@ public class LlanowarTribeFactoryTests
     [Fact]
     public void LlanowarTribe_Activate_ProducesThreeGreen_AndTapsItself()
     {
-        var c = LlanowarTribeFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Tribe", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so this test exercises mana
         // production rather than the {T} sickness gate.
@@ -83,7 +83,7 @@ public class LlanowarTribeFactoryTests
     [Fact]
     public void LlanowarTribe_CannotActivate_WhileTapped()
     {
-        var c = LlanowarTribeFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Tribe", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so we can activate and then
         // assert the !IsTapped re-activation gate specifically.

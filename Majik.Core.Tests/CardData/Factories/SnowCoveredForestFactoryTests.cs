@@ -33,7 +33,7 @@ public class SnowCoveredForestFactoryTests
     [Fact]
     public void SnowCoveredForest_IsALand()
     {
-        var forest = SnowCoveredForestFactory.Create(_alice);
+        var forest = (Land)NamedCardFactory.Create("Snow-Covered Forest", _alice);
 
         forest.HasType(CardType.Land).Should().BeTrue(
             "Snow-Covered Forest is a Land (CR 305.1)");
@@ -42,7 +42,7 @@ public class SnowCoveredForestFactoryTests
     [Fact]
     public void SnowCoveredForest_HasBasicSupertype()
     {
-        var forest = SnowCoveredForestFactory.Create(_alice);
+        var forest = (Land)NamedCardFactory.Create("Snow-Covered Forest", _alice);
 
         forest.HasSupertype(CardSupertype.Basic).Should().BeTrue(
             "Snow-Covered Forest has the Basic supertype (CR 205.4)");
@@ -51,7 +51,7 @@ public class SnowCoveredForestFactoryTests
     [Fact]
     public void SnowCoveredForest_HasSnowSupertype()
     {
-        var forest = SnowCoveredForestFactory.Create(_alice);
+        var forest = (Land)NamedCardFactory.Create("Snow-Covered Forest", _alice);
 
         forest.HasSupertype(CardSupertype.Snow).Should().BeTrue(
             "Snow-Covered Forest has the Snow supertype (CR 205.4d)");
@@ -60,7 +60,7 @@ public class SnowCoveredForestFactoryTests
     [Fact]
     public void SnowCoveredForest_HasForestSubtype()
     {
-        var forest = SnowCoveredForestFactory.Create(_alice);
+        var forest = (Land)NamedCardFactory.Create("Snow-Covered Forest", _alice);
 
         forest.HasSubtype(CardSubtype.Forest).Should().BeTrue(
             "Snow-Covered Forest is a Forest land (CR 205.3i)");
@@ -69,7 +69,7 @@ public class SnowCoveredForestFactoryTests
     [Fact]
     public void SnowCoveredForest_HasCorrectName()
     {
-        var forest = SnowCoveredForestFactory.Create(_alice);
+        var forest = (Land)NamedCardFactory.Create("Snow-Covered Forest", _alice);
 
         forest.Name.Should().Be("Snow-Covered Forest");
     }
@@ -77,7 +77,7 @@ public class SnowCoveredForestFactoryTests
     [Fact]
     public void SnowCoveredForest_OwnerAndControllerAreSet()
     {
-        var forest = SnowCoveredForestFactory.Create(_alice);
+        var forest = (Land)NamedCardFactory.Create("Snow-Covered Forest", _alice);
 
         forest.Owner.Should().BeSameAs(_alice);
         forest.Controller.Should().BeSameAs(_alice);
@@ -110,7 +110,7 @@ public class SnowCoveredForestFactoryTests
     [Fact]
     public void SnowCoveredForest_ThrowsOnNullOwner()
     {
-        var act = () => SnowCoveredForestFactory.Create(null!);
+        var act = () => (Land)NamedCardFactory.Create("Snow-Covered Forest", null!);
 
         act.Should().Throw<ArgumentNullException>();
     }

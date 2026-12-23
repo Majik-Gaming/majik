@@ -7,6 +7,7 @@ using Majik.Core.Players;
 using Majik.Core.Services;
 using Majik.Core.ValueObjects;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -52,7 +53,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
 
         land.Should().BeOfType<Land>();
         land.HasType(CardType.Land).Should().BeTrue();
@@ -66,7 +67,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
 
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse();
         land.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
@@ -81,7 +82,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
 
         land.Abilities.OfType<ManaAbility>().Should().HaveCount(6,
             "one {C} mode + five any-colour modes (WUBRG)");
@@ -92,7 +93,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
 
         land.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
         land.Abilities.OfType<TriggeredAbility>().Should().BeEmpty();
@@ -103,7 +104,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
 
         // {C} parses to one colourless unit (a subset of Generic) — 0 of every
         // WUBRG colour AND exactly 1 generic.
@@ -124,7 +125,7 @@ public class ShimmeringGrottoFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
 
         FindColoredAbility(land, color).Should().NotBeNull(
             $"Shimmering Grotto can add {{{color}}}");
@@ -139,7 +140,7 @@ public class ShimmeringGrottoFactoryTests
     {
         // The {C} mode carries no {1} rider — it is a plain {T} mana ability.
         var alice = new Player("Alice", 20);
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
         land.Owner!.Zones.Battlefield.AddCard(land);
         var colorless = FindColorlessAbility(land);
 
@@ -162,7 +163,7 @@ public class ShimmeringGrottoFactoryTests
     public void ShimmeringGrotto_AnyColorMode_CannotActivateWithoutOneGenericMana(string color)
     {
         var alice = new Player("Alice", 20);
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
 
         // Empty mana pool — the any-colour mode can't pay {1}.
         FindColoredAbility(land, color).CanActivate().Should().BeFalse(
@@ -174,7 +175,7 @@ public class ShimmeringGrottoFactoryTests
     public void ShimmeringGrotto_AnyColorMode_CanActivateWithOneGenericInPool(string color)
     {
         var alice = new Player("Alice", 20);
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
         alice.AddManaToPool(ManaCost.Parse("1"));
 
         FindColoredAbility(land, color).CanActivate().Should().BeTrue();
@@ -185,7 +186,7 @@ public class ShimmeringGrottoFactoryTests
     public void ShimmeringGrotto_AnyColorMode_PaysOneGeneric_AndAddsChosenColor(string color)
     {
         var alice = new Player("Alice", 20);
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
         land.Owner!.Zones.Battlefield.AddCard(land);
         // Seed the pool with {1} (the any-colour cost).
         alice.AddManaToPool(ManaCost.Parse("1"));
@@ -213,7 +214,7 @@ public class ShimmeringGrottoFactoryTests
     public void ShimmeringGrotto_OnceTapped_NoModeCanActivate()
     {
         var alice = new Player("Alice", 20);
-        var land = ShimmeringGrottoFactory.Create(alice);
+        var land = (Land)NamedCardFactory.Create("Shimmering Grotto", alice);
         land.Owner!.Zones.Battlefield.AddCard(land);
         alice.AddManaToPool(ManaCost.Parse("1"));
 

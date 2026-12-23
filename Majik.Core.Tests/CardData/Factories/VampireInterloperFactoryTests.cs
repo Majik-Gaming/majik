@@ -32,7 +32,7 @@ public class VampireInterloperFactoryTests
     [Fact]
     public void VampireInterloper_Identity()
     {
-        var c = VampireInterloperFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Vampire Interloper", _alice);
 
         c.Name.Should().Be("Vampire Interloper");
         c.ManaCost.Should().Be("{1}{B}");
@@ -61,7 +61,7 @@ public class VampireInterloperFactoryTests
     [Fact]
     public void VampireInterloper_HasFlyingKeyword()
     {
-        var c = VampireInterloperFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Vampire Interloper", _alice);
 
         c.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Flying",
@@ -71,7 +71,7 @@ public class VampireInterloperFactoryTests
     [Fact]
     public void VampireInterloper_CombatAbilities_RecognizesFlying()
     {
-        var c = VampireInterloperFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Vampire Interloper", _alice);
 
         CombatAbilities.HasFlying(c).Should().BeTrue(
             "CR 702.9 — the combat validator reads the Flying keyword for evasion");

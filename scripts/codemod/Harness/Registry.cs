@@ -27,5 +27,6 @@ public static class Registry
         new PlaceManaSourceFixtures(),
         new DepartureCases(),
         new CombatDamageAmount(),
+        new FactoryByName(),
     ];
 }
