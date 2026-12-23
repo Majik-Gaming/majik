@@ -49,7 +49,7 @@ namespace Majik.Core.CardData.Factories;
 ///     - Layer 7b (<see cref="FrostwalkBastionBecomesPTEffect"/>) — set-base
 ///       P/T 2/3 (CR 613.7b). Same "Land runtime instance" shim posture as
 ///       <see cref="CaveOfTheFrostDragonBecomesPTEffect"/> /
-///       <see cref="MutavaultBecomesPTEffect"/>.
+///       <c>MutavaultBecomesPTEffect</c>.
 ///   Both effects carry <see cref="ContinuousEffect.ExpiresAtEndOfTurn"/> =
 ///   true so cleanup-step expiry (CR 514.2) lifts the animation.
 /// - <b>"Whenever this land deals combat damage to a creature" trigger
@@ -256,7 +256,7 @@ public sealed class FrostwalkBastionAnimateEffect : ContinuousEffect
 /// Frostwalk Bastion — activated-ability resolution: Layer 7b set-base P/T
 /// effect recording the 2/3 the manland turns into. Same "Land runtime
 /// instance" shim posture as <see cref="CaveOfTheFrostDragonBecomesPTEffect"/>
-/// and <see cref="MutavaultBecomesPTEffect"/>:
+/// and <c>MutavaultBecomesPTEffect</c>:
 /// <see cref="ContinuousEffectsService.Compute(Permanent)"/> seeds a plain
 /// <see cref="PermanentCharacteristics"/> with no P/T fields, so the effect is
 /// registered for layer-system correctness and exposes <see cref="NewPower"/>

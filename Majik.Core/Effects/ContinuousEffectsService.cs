@@ -1448,6 +1448,7 @@ public sealed partial class ContinuousEffectsService
         dst.Names = src.Names;
         dst.ManaCost = src.ManaCost;
         foreach (var t in src.Types) dst.Types.Add(t);
+        dst.Subtypes.EnsureCapacity(src.Subtypes.Count);
         foreach (var st in src.Subtypes) dst.Subtypes.Add(st);
         foreach (var sup in src.Supertypes) dst.Supertypes.Add(sup);
         dst.Keywords.CopyFrom(src.Keywords);
@@ -1476,6 +1477,7 @@ public sealed partial class ContinuousEffectsService
         dst.Names = src.Names;
         dst.ManaCost = src.ManaCost;
         foreach (var t in src.Types) dst.Types.Add(t);
+        dst.Subtypes.EnsureCapacity(src.Subtypes.Count);
         foreach (var st in src.Subtypes) dst.Subtypes.Add(st);
         foreach (var sup in src.Supertypes) dst.Supertypes.Add(sup);
         dst.Keywords.CopyFrom(src.Keywords);

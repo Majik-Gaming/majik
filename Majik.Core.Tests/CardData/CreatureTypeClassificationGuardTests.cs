@@ -35,10 +35,9 @@ public class CreatureTypeClassificationGuardTests
     }
 
     [Fact]
-    public void EveryCreatureType_ForMutavaultAndChangeling_IsTheSharedSet()
+    public void EveryCreatureType_ForAllCreatureTypesAndChangeling_IsTheSharedSet()
     {
-        MutavaultAnimateEffect.EveryCreatureType.Should().BeEquivalentTo(CreatureTypes.AllSubtypes);
-        MutavaultAnimateEffect.EveryCreatureType.Should().OnlyContain(st => CreatureTypes.IsCreatureType(st));
+        CreatureTypes.AllSubtypes.Should().OnlyContain(st => CreatureTypes.IsCreatureType(st));
         CreatureTypes.All.Where(n => CreatureTypes.ToSubtype(n) is null).Should().BeEmpty();
     }
 

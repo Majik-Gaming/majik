@@ -22,7 +22,7 @@ namespace Majik.Core.Tests.CardData.Factories;
 ///    Whenever this land attacks, another target attacking creature gets
 ///    +2/+0 until end of turn. Untap that creature."
 ///
-/// Mirrors <see cref="RestlessBivouacFactoryTests"/> / RestlessVinestalkTests:
+/// Mirrors <c>RestlessBivouacFactoryTests</c> / RestlessVinestalkTests:
 /// - Identity (Land, no supertype, name, owner/controller).
 /// - JSON-backed {T}: Add {R} / {T}: Add {G} mana abilities (two).
 /// - <see cref="NamedCardFactory"/> dispatch.

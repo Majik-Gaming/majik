@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// <see cref="CardDefinitionFactory.Build"/>. Both activated abilities are
 /// layered on here because the JSON <c>AbilityDefinition</c> schema
 /// expresses neither a tap-cost / target-grant ability nor a regenerate
-/// ability yet (same posture as <see cref="GhituEncampmentFactory"/>'s
+/// ability yet (same posture as <c>GhituEncampmentFactory</c>'s
 /// animate ability).
 ///
 /// ## {3}{B}, {T}: Target creature gains swampwalk until end of turn
