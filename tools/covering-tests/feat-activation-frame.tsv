@@ -1,0 +1,15 @@
+Majik.Core/CardText/Families/ActivationCostRows.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 352462659: the shared activation frame
+Majik.Core/CardText/Families/ActivationCostRows.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/ActivationCostRows.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationTimingTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 352462659: the shared activation frame
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/SimpleInstructionRows.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationTimingTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/ActivatedLineFamily.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 352462659: the shared activation frame
+Majik.Core/CardText/Families/ActivatedLineFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/ActivatedLineFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationTimingTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/SimpleActivationFamily.cs	Majik.Core.Tests	class	CardText.Families.SimpleActivationFamilyTests	-	Project 352462659: the shared activation frame
+Majik.Core/CardText/Families/SimpleActivationFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationProofTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/SimpleActivationFamily.cs	Majik.Core.Api.Tests	class	Families.SimpleActivationTimingTests	-	Project 352462659: the proof games and the timing games
+Majik.Core/CardText/Families/ActivatedLineFamily.cs	Majik.Core.Tests	class	Costs.SimpleActivationSearchBoundTests	-	Project 352462659: the payment search bound
+Majik.Core/CardText/Families/ActivatedLineFamily.cs	Majik.Core.Tests	class	CardText.Families.ActivatedLineFamilyExtensionTests	-	Project 352462659: a target, two instructions and the card's own name on the shared frame
+Majik.Core/Players/Agents/CreatureSacrificeActivationPolicy.cs	Majik.Bot.Tests	class	SacrificeForAFixedGainTests	-	Project 352462659: what a bot gives up for a fixed draw or life gain

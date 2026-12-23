@@ -1,0 +1,4 @@
+card	line	proved by	text
+Phyrexian Vault	hash	3bbc102e02b3de74	
+Phyrexian Vault	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact
+Phyrexian Vault	1	family:simple-activation(draw;{2}%2C {T}%2C Sacrifice a creature: Draw a card.)	{2}, {T}, Sacrifice a creature: Draw a card.

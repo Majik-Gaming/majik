@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mogg Squad	hash	eb2b1f817cc30b40	
+Mogg Squad	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Goblin 3/3
+Mogg Squad	1	family:self-count-bonus(-1/-1 other creature on the battlefield)	This creature gets -1/-1 for each other creature on the battlefield.

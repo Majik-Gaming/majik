@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kithkin Rabble	hash	d920d235d9487412	
+Kithkin Rabble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Kithkin */*
+Kithkin Rabble	1	family:combat-keyword(vigilance)	Vigilance
+Kithkin Rabble	2	family:counted-size(each the number of white permanents you control)	Kithkin Rabble's power and toughness are each equal to the number of white permanents you control.

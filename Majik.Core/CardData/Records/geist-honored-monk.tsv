@@ -1,0 +1,6 @@
+card	line	proved by	text
+Geist-Honored Monk	hash	82e76df1b0f68be1	
+Geist-Honored Monk	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W}{W} Creature — Human Monk */*
+Geist-Honored Monk	1	family:combat-keyword(vigilance)	Vigilance
+Geist-Honored Monk	2	family:counted-size(each the number of creatures you control)	Geist-Honored Monk's power and toughness are each equal to the number of creatures you control.
+Geist-Honored Monk	3	family:triggered(enters;When ~ enters^ create two 1/1 white Spirit creature tokens with flying.)	When this creature enters, create two 1/1 white Spirit creature tokens with flying.

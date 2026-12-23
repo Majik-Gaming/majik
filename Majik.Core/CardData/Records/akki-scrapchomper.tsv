@@ -1,0 +1,4 @@
+card	line	proved by	text
+Akki Scrapchomper	hash	ff8ac51f4de9faa8	
+Akki Scrapchomper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Phyrexian Goblin 1/1
+Akki Scrapchomper	1	family:simple-activation(draw;{1}{R}%2C {T}%2C Sacrifice an artifact or land: Draw a card.)	{1}{R}, {T}, Sacrifice an artifact or land: Draw a card.

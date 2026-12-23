@@ -1,0 +1,5 @@
+card	line	proved by	text
+Champion of the Flame	hash	4b214900f376914f	
+Champion of the Flame	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Warrior 1/1
+Champion of the Flame	1	family:combat-keyword(trample)	Trample
+Champion of the Flame	2	family:self-count-bonus(+2/+2 Aura and Equipment attached to it)	This creature gets +2/+2 for each Aura and Equipment attached to it.

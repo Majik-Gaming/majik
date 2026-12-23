@@ -1,0 +1,5 @@
+card	line	proved by	text
+Snow Villiers	hash	481535126aee7cc7	
+Snow Villiers	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Legendary Creature — Human Rebel Monk */3
+Snow Villiers	1	family:combat-keyword(vigilance)	Vigilance
+Snow Villiers	2	family:counted-size(power the number of creatures you control)	Snow Villiers's power is equal to the number of creatures you control.

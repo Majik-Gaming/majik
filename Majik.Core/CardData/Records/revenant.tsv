@@ -1,0 +1,5 @@
+card	line	proved by	text
+Revenant	hash	ca7eddd7f0535ac5	
+Revenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Spirit */*
+Revenant	1	family:combat-keyword(flying)	Flying
+Revenant	2	family:counted-size(each the number of creature cards in your graveyard)	Revenant's power and toughness are each equal to the number of creature cards in your graveyard.

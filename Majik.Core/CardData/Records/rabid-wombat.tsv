@@ -1,0 +1,5 @@
+card	line	proved by	text
+Rabid Wombat	hash	05b63dbdeca20cba	
+Rabid Wombat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Wombat 0/1
+Rabid Wombat	1	family:combat-keyword(vigilance)	Vigilance
+Rabid Wombat	2	family:self-count-bonus(+2/+2 Aura attached to it)	This creature gets +2/+2 for each Aura attached to it.

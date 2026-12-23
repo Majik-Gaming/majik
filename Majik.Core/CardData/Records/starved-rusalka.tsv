@@ -1,0 +1,4 @@
+card	line	proved by	text
+Starved Rusalka	hash	6ac269306a6cb060	
+Starved Rusalka	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Spirit 1/1
+Starved Rusalka	1	family:simple-activation(gain-life;{G}%2C Sacrifice a creature: You gain 1 life.)	{G}, Sacrifice a creature: You gain 1 life.

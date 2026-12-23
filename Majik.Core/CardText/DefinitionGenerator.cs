@@ -237,10 +237,12 @@ public static class DefinitionGenerator
     {
         var printed = SeedFaces.Printed(SeedFaces.RowFace(row));
         var primary = DeckCardShellBuilder.PickPrimaryType(printed.Types);
+        var defining = lines.SelectMany(line => line.Abilities).OfType<FrameDef>().Where(frame => frame.DefinesPowerToughness).ToList();
         var hasTwoDefinedStars = printed is { PrintedPower: "*", PrintedToughness: "*", Loyalty: null }
-            && primary == CardType.Creature
-            && lines.SelectMany(line => line.Abilities).Count(ability => ability is ControlledSubtypePowerToughnessDef) == 1;
-        if (!hasTwoDefinedStars
+            && primary == CardType.Creature && defining is [{ DefinesToughness: true }];
+        var hasDefinedPower = printed is { PrintedPower: "*", Power: null, Toughness: not null, Loyalty: null }
+            && primary == CardType.Creature && defining is [{ DefinesToughness: false }];
+        if (!hasTwoDefinedStars && !hasDefinedPower
             && (row.Power is not null && printed.Power is null || row.Toughness is not null && printed.Toughness is null))
         {
             reasons.Add("its power and toughness are not numbers");
@@ -252,6 +254,7 @@ public static class DefinitionGenerator
         var builder = primary switch
         {
             CardType.Creature when hasTwoDefinedStars => CardDefinition.CreatureWithTwoStars(row.Name, cost),
+            CardType.Creature when hasDefinedPower => CardDefinition.CreatureWithStarPower(row.Name, cost, printed.Toughness!.Value),
             CardType.Creature when printed is { Power: { } power, Toughness: { } toughness, Loyalty: null } =>
                 CardDefinition.Creature(row.Name, cost, power, toughness),
             CardType.Planeswalker when printed.Loyalty is { } loyalty && !hasStats =>

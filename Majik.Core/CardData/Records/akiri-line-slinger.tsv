@@ -1,0 +1,6 @@
+card	line	proved by	text
+Akiri, Line-Slinger	hash	21dce6ce8f683906	
+Akiri, Line-Slinger	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R}{W} Legendary Creature — Kor Soldier Ally 0/3
+Akiri, Line-Slinger	1	family:combat-keyword(first strike;vigilance)	First strike, vigilance
+Akiri, Line-Slinger	2	family:self-count-bonus(+1/+0 artifact you control)	Akiri gets +1/+0 for each artifact you control.
+Akiri, Line-Slinger	3	family:partner(this)	Partner

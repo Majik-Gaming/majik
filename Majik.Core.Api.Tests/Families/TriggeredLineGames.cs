@@ -630,7 +630,10 @@ internal static partial class TriggeredLineGames
             if (!named)
             {
                 after.Should().ContainKey(permanent, label);
-                after[permanent].Should().Be(was, label);
+                // CR 604.3. Its own size counts the creatures its controller has, the tokens it made among them.
+                var grown = permanent.Name != "Geist-Honored Monk" ? 0 : after.Keys.Count(p =>
+                    !moment.States.ContainsKey(p) && p.Controller == permanent.Controller && p.IsEffectivelyCreature());
+                after[permanent].Should().Be(was with { Power = was.Power + grown, Toughness = was.Toughness + grown }, label);
                 continue;
             }
             var doubled = words.Doubler is not null && permanent.Controller == words.Doubler ? 2 : 1;

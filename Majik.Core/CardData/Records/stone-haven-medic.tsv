@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stone Haven Medic	hash	31a5d867ba3a9e0b	
+Stone Haven Medic	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Kor Cleric 1/3
+Stone Haven Medic	1	family:simple-activation(gain-life;{W}%2C {T}: You gain 1 life.)	{W}, {T}: You gain 1 life.

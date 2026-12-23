@@ -1,0 +1,4 @@
+card	line	proved by	text
+Soulmender	hash	8f73c0bcfb974678	
+Soulmender	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Soulmender	1	family:simple-activation(gain-life;{T}: You gain 1 life.)	{T}: You gain 1 life.

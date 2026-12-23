@@ -1,0 +1,5 @@
+card	line	proved by	text
+Spellheart Chimera	hash	996067bd3ca2efc7	
+Spellheart Chimera	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U}{R} Creature — Chimera */3
+Spellheart Chimera	1	family:combat-keyword(flying;trample)	Flying, trample
+Spellheart Chimera	2	family:counted-size(power the number of instant and sorcery cards in your graveyard)	Spellheart Chimera's power is equal to the number of instant and sorcery cards in your graveyard.
