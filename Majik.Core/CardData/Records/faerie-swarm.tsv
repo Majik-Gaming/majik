@@ -1,0 +1,5 @@
+card	line	proved by	text
+Faerie Swarm	hash	c0732d17a6beae01	
+Faerie Swarm	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Faerie */*
+Faerie Swarm	1	family:combat-keyword(flying)	Flying
+Faerie Swarm	2	family:counted-size(each the number of blue permanents you control)	Faerie Swarm's power and toughness are each equal to the number of blue permanents you control.

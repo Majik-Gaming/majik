@@ -1,0 +1,148 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Xunit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+/// <summary>What the activated frame of one simple instruction reads, how it cites and writes it, and what it refuses.</summary>
+[Trait("Category", "Guard")]
+public sealed class SimpleActivationFamilyTests
+{
+    private static readonly SimpleActivationFamily Family = new();
+
+    [Theory]
+    [InlineData("Land", "{T}, Sacrifice a creature: You gain 1 life.", "gain-life", "new CostDef.TapSelf(), new CostDef.Sacrifice(")]
+    [InlineData("Creature — Beast", "Sacrifice a Beast: You gain 4 life.", "gain-life", "new CostDef.Sacrifice(")]
+    [InlineData("Creature — Cleric", "{1}, Sacrifice another creature: Draw a card.", "draw", "new CostDef.Mana(\"{1}\"), new CostDef.Sacrifice(")]
+    [InlineData("Enchantment", "{2}, Sacrifice this enchantment: Draw two cards.", "draw", "CostDef.SacrificeSelf.ThisEnchantment")]
+    [InlineData("Artifact Creature — Golem", "Sacrifice this creature: You gain 3 life.", "gain-life", "CostDef.SacrificeSelf.ThisCreature")]
+    [InlineData("Land", "{T}, Sacrifice a creature: Draw a card. Activate only once each turn.", "draw", "TimingDef.OncePerTurn")]
+    [InlineData("Creature — Cat", "{W/U}, {T}: You gain 1 life. Activate only as a sorcery.", "gain-life", "TimingDef.Sorcery")]
+    public void TheFrameOfOneInstructionRoundTrips(string type, string line, string partition, string source)
+    {
+        var row = Row(type, line);
+        var printed = PrintedLines.Of(row).Single(occurrence => occurrence.Number > 0);
+        var reading = Family.Read(row, printed).Should().BeOfType<LineReading>().Which;
+
+        reading.Parameters.Should().Be($"{partition};{line}");
+        Family.PartitionOf(reading).Should().Be(partition);
+        Family.TryRender(reading).Should().Be(line);
+        Family.Cite(reading).Should().NotContain(",", "records separate citations with commas");
+        Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+        Family.Uncite(Family.Cite(reading)).Should().Be(reading);
+        var frame = Family.Define(reading)!.Value.Should().ContainSingle().Which.Should().BeOfType<ActivatedAbilityDef>().Which;
+        frame.Targets.Should().BeEmpty();
+        var generated = DefinitionGenerator.Generate(row).Card.Should().BeOfType<GeneratedCard>().Which;
+        generated.Definition.Faces[0].Abilities.Should().Equal(frame);
+        DefinitionSource.Write(generated).Should().Contain(source);
+    }
+
+    [Fact]
+    public void ACardSacrificedUnderItsOwnNameIsReadBackByThatName()
+    {
+        const string line = "{2}, Sacrifice Fixture Orb: You gain 2 life.";
+        var row = Row("Artifact", line, "Fixture Orb");
+        var reading = Family.Read(row, line).Should().BeOfType<LineReading>().Which;
+
+        reading.Self.Should().Be("Fixture Orb");
+        Family.Uncite(Family.Cite(reading), row).Should().Be(reading);
+        DefinitionSource.Write(DefinitionGenerator.Generate(row).Card!).Should().Contain("new CostDef.SacrificeSelf(CardName)");
+    }
+
+    [Theory]
+    // Costs with no row (slices 3 and 4) and costs no row will hold.
+    [InlineData("{X}, Sacrifice a creature: Draw a card.")]
+    [InlineData("Sacrifice two creatures: Draw a card.")]
+    [InlineData("Sacrifice X creatures: Draw a card.")]
+    [InlineData("{1}, Pay 1 life: Draw a card.")]
+    [InlineData("{1}, Discard a card: Draw a card.")]
+    [InlineData("{T}, Sacrifice a creature: Draw six cards.")]
+    [InlineData("Discard a land card: Draw a card.")]
+    [InlineData("Discard your hand: Draw a card.")]
+    [InlineData("Tap two untapped creatures you control: Draw a card.")]
+    [InlineData("Remove a charge counter from this artifact: Draw a card.")]
+    [InlineData("Remove a +1/+1 counter from a creature you control: Draw a card.")]
+    [InlineData("{2}, Exile this artifact: Draw a card.")]
+    [InlineData("{T}, Return a land you control to its owner's hand: You gain 1 life.")]
+    [InlineData("{T}, Pay {E}{E}: Draw a card.")]
+    // Instructions with no row, targets, counted numbers and two instructions.
+    [InlineData("{T}, Sacrifice a creature: Target player draws a card.")]
+    [InlineData("{T}, Sacrifice a creature: Each player draws a card.")]
+    [InlineData("{T}, Sacrifice a creature: You may draw a card.")]
+    [InlineData("{T}, Sacrifice a creature: Draw a card for each creature you control.")]
+    [InlineData("{T}, Sacrifice a creature: You gain life equal to its toughness.")]
+    [InlineData("{T}, Sacrifice a creature: You gain that much life.")]
+    [InlineData("{T}, Sacrifice a creature: Draw a card. You lose 1 life.")]
+    [InlineData("{T}, Sacrifice a creature: Draw a card. You gain 1 life.")]
+    [InlineData("{T}, Sacrifice a creature: Scry 1, then draw a card.")]
+    [InlineData("{T}, Sacrifice a creature: Scry 1.")]
+    [InlineData("{T}, Sacrifice a creature: You gain 1 life and draw a card.")]
+    // Restrictions this frame leaves to others, and words before a dash (CR 207.2c, 207.2d).
+    [InlineData("{T}, Sacrifice a creature: Draw a card. Activate only if you control a Forest.")]
+    [InlineData("{T}, Sacrifice a creature: Draw a card. This ability costs {1} less to activate.")]
+    [InlineData("{T}, Sacrifice a creature: Draw a card. Any player may activate this ability.")]
+    [InlineData("Boast — {1}: Draw a card.")]
+    [InlineData("Max speed — {T}: Draw a card.")]
+    [InlineData("Channel — {1}, Discard this card: Draw a card.")]
+    [InlineData("Feast — {T}, Sacrifice a creature: You gain 1 life.")]
+    // Granted to another object, or read from another face or section.
+    [InlineData("Creatures you control have \"{T}: Draw a card.\"")]
+    [InlineData("Station\n8+ | Flying\n{2}, Sacrifice a creature: Draw a card.")]
+    // It names what the cost used, and another card's name is no source.
+    [InlineData("{T}, Sacrifice Another Fixture: Draw a card.")]
+    public void NeighboringLinesAreNotRead(string text)
+    {
+        var row = Row("Creature — Cleric", text);
+        foreach (var occurrence in PrintedLines.Of(row))
+            Family.Read(row, occurrence).Should().BeNull();
+    }
+
+    [Theory]
+    [InlineData("Instant")]
+    [InlineData("Sorcery")]
+    public void AnInstantOrSorceryHasNoSuchAbility(string type) =>
+        Family.Read(Row(type, "{1}: Draw a card."), "{1}: Draw a card.").Should().BeNull();
+
+    /// <summary>A line an earlier draw family prints stays that family's.</summary>
+    [Theory]
+    [InlineData("Artifact", "{1}, {T}, Sacrifice this artifact: Draw a card.")]
+    [InlineData("Land", "{1}, {T}, Sacrifice this land: Draw a card.")]
+    public void AnEarlierDrawFamilyKeepsItsLines(string type, string line)
+    {
+        var row = Row(type, line);
+        Family.Read(row, line).Should().BeNull();
+        DefinitionGenerator.Readers.Where(reader => reader.Read(row, line) is not null).Should().ContainSingle();
+    }
+
+    /// <summary>No two whole-line families read one printed line of the pool that this one reads.</summary>
+    [Fact]
+    public void NoOtherFamilyReadsALineThisOneReads()
+    {
+        var others = DefinitionGenerator.Readers.Where(reader => reader.Name != SimpleActivationFamily.FamilyName).ToArray();
+        var claimed = (from card in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue)
+                       from line in PrintedLines.Of(card)
+                       where line.Number > 0 && Family.Read(card, line) is not null
+                       select (card, line)).ToArray();
+
+        claimed.Should().NotBeEmpty();
+        var twice = from hit in claimed
+                    from other in others
+                    where other.Read(hit.card, hit.line) is not null
+                    select $"{hit.card.Name}: {other.Name}: {hit.line.RecordText}";
+        twice.Should().BeEmpty();
+    }
+
+    private static CardEntity Row(string type, string text, string name = "Frame Fixture") => new()
+    {
+        Name = name,
+        Layout = "normal",
+        TypeLine = type,
+        ManaCost = type == "Land" ? null : "{2}",
+        Power = type.Contains("Creature", StringComparison.Ordinal) ? "2" : null,
+        Toughness = type.Contains("Creature", StringComparison.Ordinal) ? "2" : null,
+        OracleText = text,
+    };
+}

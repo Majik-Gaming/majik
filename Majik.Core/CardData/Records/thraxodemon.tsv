@@ -1,0 +1,4 @@
+card	line	proved by	text
+Thraxodemon	hash	38a3a13923b7c63c	
+Thraxodemon	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Demon 2/2
+Thraxodemon	1	family:simple-activation(draw;{3}%2C {T}%2C Sacrifice another creature or artifact: Draw a card.)	{3}, {T}, Sacrifice another creature or artifact: Draw a card.

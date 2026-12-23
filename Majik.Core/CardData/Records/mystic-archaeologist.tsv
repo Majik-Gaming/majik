@@ -1,0 +1,4 @@
+card	line	proved by	text
+Mystic Archaeologist	hash	bbadc2ff0e436b75	
+Mystic Archaeologist	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Human Wizard 2/1
+Mystic Archaeologist	1	family:simple-activation(draw;{3}{U}{U}: Draw two cards.)	{3}{U}{U}: Draw two cards.

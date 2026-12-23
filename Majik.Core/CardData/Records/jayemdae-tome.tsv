@@ -1,0 +1,4 @@
+card	line	proved by	text
+Jayemdae Tome	hash	9c30052ca079031d	
+Jayemdae Tome	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4} Artifact — Book
+Jayemdae Tome	1	family:simple-activation(draw;{4}%2C {T}: Draw a card.)	{4}, {T}: Draw a card.

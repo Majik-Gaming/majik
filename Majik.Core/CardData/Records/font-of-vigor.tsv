@@ -1,0 +1,4 @@
+card	line	proved by	text
+Font of Vigor	hash	d2fd55dba99a48c6	
+Font of Vigor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Enchantment
+Font of Vigor	1	family:simple-activation(gain-life;{2}{W}%2C Sacrifice this enchantment: You gain 7 life.)	{2}{W}, Sacrifice this enchantment: You gain 7 life.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Instant Ramen	hash	3cc9c365fc6202b9	
+Instant Ramen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact — Food
+Instant Ramen	1	family:flash(this)	Flash
+Instant Ramen	2	family:enters-draw(1)	When this artifact enters, draw a card.
+Instant Ramen	3	family:simple-activation(gain-life;{2}%2C {T}%2C Sacrifice this artifact: You gain 3 life.)	{2}, {T}, Sacrifice this artifact: You gain 3 life.

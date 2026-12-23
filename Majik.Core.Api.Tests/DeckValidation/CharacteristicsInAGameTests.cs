@@ -531,7 +531,9 @@ public sealed class CharacteristicsInAGameTests
 
     private static async Task LegendRuleLeavesOne(Printed printed)
     {
-        var t = LiveTable.Create(new Seat(Battlefield: new[] { printed.Name, printed.Name }), new Seat());
+        // CR 704.5f. A size that counts lands needs one, or both die before the legend rule is asked.
+        string[] counted = printed.Name is "Dakkon Blackblade" or "Molimo, Maro-Sorcerer" ? ["Forest"] : [];
+        var t = LiveTable.Create(new Seat(Battlefield: [printed.Name, printed.Name, .. counted]), new Seat());
         AnswerRequiredAttacks(t);
 
         await t.RunAsync(_ => null, maxTurns: 1);
@@ -572,6 +574,20 @@ public sealed class CharacteristicsInAGameTests
         NeedsBlocker(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareBlockers
         : NeedsCombatTarget(printed) ? table.Facade.CurrentPhase == StepStateType.DeclareAttackers : table.IsMain;
 
+    private static readonly Dictionary<string, string> InTheCastersGraveyard = new(StringComparer.Ordinal)
+    {
+        ["Cantivore"] = "Pacifism",
+        ["Cognivore"] = "Shock",
+        ["Magnivore"] = "Divination",
+        ["Mortivore"] = "Grizzly Bears",
+        ["Revenant"] = "Grizzly Bears",
+        ["Terravore"] = "Forest",
+    };
+
+    // CR 613.4c. A card's own counted bonus is a printed line with its own proof, as a "*" is: line 0 shows a value.
+    private static bool CountsItsOwnBonus(string name) => Repo.GetByName(name) is { } row
+        && PrintedLines.Of(row).Any(line => FamilyRegistry.LineFamily("self-count-bonus").Read(row, line.RecordText) is not null);
+
     /// <summary>Alice has the card in hand and <paramref name="lands"/>; Bob
     /// has creatures for targets unless they would reduce the printed price
     /// under test, and an enchantment when the spell aims at one.</summary>
@@ -585,6 +601,10 @@ public sealed class CharacteristicsInAGameTests
                 FamilyRegistry.LineFamily("static-bonus").Read(card, line) is { } bonus
                 && StaticBonusFamily.PartitionOf(bonus) == StaticBonusFamily.AttachedLowersToughness);
         var combat = NeedsCombatTarget(printed);
+        // CR 704.5f. A creature whose size counts cards in a graveyard has one there; one that counts snow lands is paid
+        // for with them, so no extra land changes what its price can be paid with.
+        var counted = InTheCastersGraveyard.TryGetValue(printed.Name, out var fed) ? new[] { fed } : [];
+        if (printed.Name == "Drift of the Dead" && lands.Contains("Swamp")) lands = lands.Select(_ => "Snow-Covered Swamp").ToList();
         // A fight spell also needs a creature of its caster's (#4888, Prey Upon),
         // and an additional cost something to be paid with (CR 601.2f).
         var spare = Enumerable.Repeat("Wastes", Math.Max(ScenarioKit.RequiredDiscardCount(text),
@@ -615,7 +635,8 @@ public sealed class CharacteristicsInAGameTests
             && text.Split('\n').Any(line => CostModifierFamily.ReadSpellReduction(line.Trim())?.Amount
                 is CostZoneAmount { Scope: CostZoneScope.All, Zone: ZoneType.Battlefield });
         const string auraBearer = StaticBonusLinesInAGameTests.Host;
-        string[] opposingCreatures = clearBoard ? [] : shrinksEnchantedCreature
+        // Mogg Squad is -1/-1 for each other creature, so it lives only on a board without them.
+        string[] opposingCreatures = clearBoard || printed.Name == "Mogg Squad" ? [] : shrinksEnchantedCreature
             ? [auraBearer, "Hill Giant", "Memnite"] : ["Hill Giant", "Memnite"];
         var removal = RemovalTargetWords(printed.Name) is not null;
         if (removal) enchantment = [];
@@ -623,7 +644,7 @@ public sealed class CharacteristicsInAGameTests
             // The deck's split card is built as a card named after its first
             // half (#4118: see NotYet), so it is placed by that name.
             new Seat(Hand: [printed.Faces?[0].Name ?? printed.Name, .. spare, .. SpellItAnswers(text) is { } spell ? new[] { spell } : []],
-                Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)]),
+                Battlefield: [.. lands, .. fodder, .. devotion, .. AnsweredSpellLand(text)], Graveyard: counted),
             new Seat(Battlefield: [.. opposingCreatures, .. enchantment, .. blue, .. removal ? RemovalFixtures : [], .. removal && text.Contains("enchanted permanent", StringComparison.Ordinal) ? new[] { "Pacifism" } : [], .. bobAlso], Graveyard: graveyard));
         // Bob's permanents stay as they are through Alice's first turn: tapped for the words that ask for it, else untapped.
         if (removal && RemovalTargetWords(printed.Name)!.Contains(" tapped ", StringComparison.Ordinal))
@@ -840,9 +861,9 @@ public sealed class CharacteristicsInAGameTests
         {
             // CR 208.2a — a printed "*" is set by the card's own ability, which is a
             // printed line with its own proof: line 0 shows that a value is there.
-            if (printed.StarPower) snap.Power.Should().NotBeNull(because);
+            if (printed.StarPower || CountsItsOwnBonus(printed.Name)) snap.Power.Should().NotBeNull(because);
             else snap.Power.Should().Be((setBase?.Power ?? printed.Power) + counters + ownBonus.Power, $"{because}, with its counters and static bonus (CR 613.4c)");
-            if (printed.StarToughness) snap.Toughness.Should().NotBeNull(because);
+            if (printed.StarToughness || CountsItsOwnBonus(printed.Name)) snap.Toughness.Should().NotBeNull(because);
             else snap.Toughness.Should().Be((setBase?.Toughness ?? printed.Toughness) + counters + ownBonus.Toughness, $"{because}, with its counters and static bonus (CR 613.4c)");
         }
         snap.Loyalty.Should().Be(printed.Loyalty, because);

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sylvan Yeti	hash	2b3a5fc779c9e202	
+Sylvan Yeti	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G}{G} Creature — Yeti */4
+Sylvan Yeti	1	family:counted-size(power the number of cards in your hand)	Sylvan Yeti's power is equal to the number of cards in your hand.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dedicated Martyr	hash	ed22f22a478db7d0	
+Dedicated Martyr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Dedicated Martyr	1	family:simple-activation(gain-life;{W}%2C Sacrifice this creature: You gain 3 life.)	{W}, Sacrifice this creature: You gain 3 life.

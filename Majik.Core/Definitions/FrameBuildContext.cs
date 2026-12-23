@@ -164,7 +164,7 @@ public sealed class FrameBuildContext
     private sealed class ReplacementAbility : IAbility;
     internal class StaticAbility : IAbility;
 
-    internal void DefinePowerToughness(ControlledSubtypePowerToughnessDef definition)
+    internal void DefinePowerToughness(Func<CharacteristicPowerToughness> bind)
     {
         RefuseInASection();
         if (_maxSpeed || FaceOrdinal != 0)
@@ -175,7 +175,7 @@ public sealed class FrameBuildContext
         {
             if (_card is not Permanent body || !CurrentTypes.HasType(body, CardType.Creature))
                 throw new NotSupportedException($"{_card.Name}: this characteristic-defining ability needs a creature.");
-            body.DefinePowerToughness(definition.Bind());
+            body.DefinePowerToughness(bind());
         }
     }
 
@@ -352,8 +352,11 @@ public sealed class FrameBuildContext
                 throw new NotSupportedException($"{_card.Name}: this quantity has no static power and toughness frame yet.");
         return changesType ? Layer.Type : changesPt > 0 ? Layer.PT_Modify : Layer.Abilities;
 
+        // A counted noun asks nothing of layer 7 (CountNoun), so a layer 7c bonus may read it (CR 613.8a).
         static bool SupportsPt(Quantity? quantity) =>
             quantity is null or { Fixed: not null } or Quantity.GreatestCommanderManaValueOfYou
+            || quantity is Quantity.Product(var each, _) && SupportsPt(each)
+            || quantity is not null && CardText.Families.CountNoun.Print(quantity, plural: false) is not null
             || quantity is Quantity.CountOf
             {
                 Selector: ZoneSelector

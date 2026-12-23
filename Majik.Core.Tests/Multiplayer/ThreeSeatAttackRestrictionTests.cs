@@ -25,6 +25,7 @@ public class ThreeSeatAttackRestrictionTests
     [ThreeSeatProof("Hammerhead Shark", 1, Defending)]
     [ThreeSeatProof("Red Cliffs Armada", 1, Defending)]
     [ThreeSeatProof("Sea Monster", 1, Defending)]
+    [ThreeSeatProof("Serpent of the Endless Sea", 2, Defending)]
     [ThreeSeatProof("Slipstream Eel", 1, Defending)]
     [ThreeSeatProof("Steam Frigate", 1, Defending)]
     [ThreeSeatProof("Wu Warship", 1, Defending)]

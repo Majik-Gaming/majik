@@ -93,11 +93,47 @@ internal sealed class Table
 
     /// <summary>The card comes under your control now: a card of yours put there, another player's taken (CR 108.3,
     /// 110.2), or a token copy of theirs (CR 707.2).</summary>
-    public Permanent Arrive(string name) =>
-        Variant != Variant.Copy && ReferenceEquals(Owner, You) ? (Permanent)_game.Place(You, name) : TakeNow(Stage(name));
+    public Permanent Arrive(string name)
+    {
+        if (Variant != Variant.Copy && ReferenceEquals(Owner, You))
+        {
+            Sustain(name);
+            return (Permanent)_game.Place(You, name);
+        }
+        return TakeNow(Stage(name));
+    }
 
     /// <summary>The card on its owner's battlefield, before <see cref="TakeNow"/> makes it yours.</summary>
-    public Permanent Stage(string name) => (Permanent)_game.Place(Owner, name);
+    public Permanent Stage(string name)
+    {
+        Sustain(name);
+        return (Permanent)_game.Place(Owner, name);
+    }
+
+    // CR 704.5f. A creature whose size is counted dies on an empty board, so a game of its other lines starts with some
+    // of what it counts, for its owner and for whoever takes or copies it.
+    private static readonly Dictionary<string, (string Card, ZoneType Zone)> Counted = new(StringComparer.Ordinal)
+    {
+        ["Cantivore"] = ("Pacifism", ZoneType.Graveyard),
+        ["Cognivore"] = ("Shock", ZoneType.Graveyard),
+        ["Drift of the Dead"] = ("Snow-Covered Swamp", ZoneType.Battlefield),
+        ["Flora Colossus"] = ("Forest", ZoneType.Battlefield),
+        ["Magnivore"] = ("Divination", ZoneType.Graveyard),
+        ["Nightmare"] = ("Swamp", ZoneType.Battlefield),
+        ["Revenant"] = ("Grizzly Bears", ZoneType.Graveyard),
+        ["Terravore"] = ("Forest", ZoneType.Graveyard),
+    };
+
+    private void Sustain(string name) => Sustain(_game, name, Owner, You);
+
+    /// <summary>Gives each of <paramref name="players"/> some of what <paramref name="name"/> counts, if it counts.</summary>
+    internal static void Sustain(TestGame game, string name, params Player[] players)
+    {
+        if (!Counted.TryGetValue(name, out var fodder)) return;
+        foreach (var player in players.Distinct())
+            for (var i = 0; i < 4; i++)
+                game.Place(player, fodder.Card, fodder.Zone);
+    }
 
     /// <summary>You gain control of the card, or get a token copy of it in its place, now.</summary>
     public Permanent TakeNow(Permanent staged)

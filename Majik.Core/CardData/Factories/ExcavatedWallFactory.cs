@@ -16,7 +16,7 @@ namespace Majik.Core.CardData.Factories;
 /// A thin wrapper that loads
 /// <c>Majik.Core/CardData/Cards/excavated-wall.json</c> and lets
 /// <see cref="CardDefinitionFactory"/> build the runtime card — the same posture
-/// as <see cref="MasterDecoyFactory"/> / <see cref="BottleGnomesFactory"/>. The
+/// as <see cref="MasterDecoyFactory"/> / Bottle Gnomes. The
 /// card is fully declarative JSON:
 ///
 /// - <b>Defender</b> — a keyword (CR 702.3); the JSON <c>types</c> array also

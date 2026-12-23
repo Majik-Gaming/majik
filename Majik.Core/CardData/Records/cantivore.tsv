@@ -1,0 +1,5 @@
+card	line	proved by	text
+Cantivore	hash	fdfab4e2925e25c7	
+Cantivore	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W}{W} Creature — Lhurgoyf */*
+Cantivore	1	family:combat-keyword(vigilance)	Vigilance
+Cantivore	2	family:counted-size(each the number of enchantment cards in all graveyards)	Cantivore's power and toughness are each equal to the number of enchantment cards in all graveyards.

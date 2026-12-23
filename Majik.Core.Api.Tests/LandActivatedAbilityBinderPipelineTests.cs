@@ -408,19 +408,21 @@ public class LandActivatedAbilityBinderPipelineTests
         "{1}, {T}, Sacrifice an artifact: You gain 1 life.";
 
     [Fact]
-    public void Prod_PhyrexiasCore_Gains1Life()
+    public async Task Prod_PhyrexiasCore_Gains1Life()
     {
         var repo = new FakeCardRepo();
         repo.Add("Phyrexia's Core", "Land", oracleText: PhyrexiasCoreOracle, colors: "");
         var land = new Land("Phyrexia's Core", null, null);
 
-        var (facade, live) = BuildThroughProd(land, repo);
-        OnBattlefield(facade, land);
+        var (facade, shell) = BuildThroughProd(land, repo);
+        var live = (Land)facade.Alice.Zones.Library.GetCards().First(c => c.Name == "Phyrexia's Core");
+        live.Should().NotBeSameAs(shell, "a card with a definition is built by it");
+        OnBattlefield(facade, live);
         var lifeBefore = facade.Alice.LifeTotal;
 
-        var ability = live.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<ManaCostCost>().Any());
-        foreach (var e in ability.Effects) e.Execute();
+        var ability = Assert.Single(live.Abilities.OfType<ActivatedAbility>());
+        foreach (var e in ability.Effects)
+            await e.ExecuteAsync(ResolutionContext.For(facade.Alice, null, Ctx(facade), null));
 
         facade.Alice.LifeTotal.Should().Be(lifeBefore + 1);
     }

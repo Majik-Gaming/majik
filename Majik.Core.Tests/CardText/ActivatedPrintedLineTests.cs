@@ -97,7 +97,7 @@ public sealed class ActivatedPrintedLineTests
         using var game = new TestGame();
         var source = game.Place(game.Alice, "Grizzly Bears");
         var handWritten = new ActivatedAbilityDef(Seq.Of<CostDef>(new CostDef.Mana("{1}")), default,
-            new EffectDef.Draw(new QuantityDef.Fixed(1)), TimingDef.AnyTime);
+            new EffectDef.Draw(new QuantityDef.Fixed(6)), TimingDef.AnyTime);
 
         Tap.Bind(source, game.Alice, "the passed line").Label.Should().Be("the passed line");
         var unlabelled = handWritten.Bind(source, game.Alice);

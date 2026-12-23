@@ -1,0 +1,5 @@
+card	line	proved by	text
+Living Lies of Loki	hash	74830e5fd2764e56	
+Living Lies of Loki	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Creature — Illusion Villain 1/3
+Living Lies of Loki	1	family:self-count-bonus(+1/+0 other Illusion you control)	This creature gets +1/+0 for each other Illusion you control.
+Living Lies of Loki	2	family:dies-draw(1)	When this creature dies, draw a card.

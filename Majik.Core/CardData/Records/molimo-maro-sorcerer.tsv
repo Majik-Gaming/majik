@@ -1,0 +1,5 @@
+card	line	proved by	text
+Molimo, Maro-Sorcerer	hash	2638a21b4394f5e4	
+Molimo, Maro-Sorcerer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Legendary Creature — Elemental Sorcerer */*
+Molimo, Maro-Sorcerer	1	family:combat-keyword(trample)	Trample
+Molimo, Maro-Sorcerer	2	family:counted-size(each the number of lands you control)	Molimo's power and toughness are each equal to the number of lands you control.

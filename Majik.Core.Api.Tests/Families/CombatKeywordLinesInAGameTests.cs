@@ -409,6 +409,7 @@ public sealed class CombatKeywordLinesInAGameTests
             price = variable.WithX(1).ToBraceString();
         }
         foreach (var land in LandsFor(price).Concat(["Forest", "Wastes"])) g.Place(you, land);
+        Table.Sustain(g, subject.Name, you);
         // Decline each optional entry counter before testing the creature's printed haste.
         foreach (var marker in card.Abilities.OfType<KeywordAbility>().Where(UnleashReplacement.IsMarker))
             g.Script(you).QueueYesNo(false);
