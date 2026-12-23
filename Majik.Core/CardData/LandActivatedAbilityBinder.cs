@@ -703,7 +703,7 @@ public static class LandActivatedAbilityBinder
                     // permanent, still an opponent's; else nothing happens.
                     if (FirstChosen(ability) is not Permanent target || target.Zone != ZoneType.Battlefield) return;
                     if (!IsBoseijuTarget(target)) return;
-                    if (ReferenceEquals(target.Controller, ability!.Controller)) return;
+                    if (ReferenceEquals(target.Controller, ctx.You(land))) return;
 
                     if (searchRider != null)
                         await searchRider.DestroyThenSearchAsync(ctx, target, land.Name).ConfigureAwait(false);
@@ -1852,16 +1852,16 @@ public static class LandActivatedAbilityBinder
             label,
             async ctx =>
             {
+                var you = ctx.You(land); // CR 113.8: who activated it, not who the ability was built for
                 if (FirstChosen(ability) is not Permanent target
                     || target.Zone != ZoneType.Battlefield
                     || !CurrentTypes.HasType(target, CardType.Land)
                     || (nonbasicOnly && target.HasSupertype(CardSupertype.Basic))
-                    || (opponentOnly && ReferenceEquals(target.Controller, ability!.Controller)))
+                    || (opponentOnly && ReferenceEquals(target.Controller, you)))
                 {
                     return; // CR 608.2b
                 }
 
-                var you = ability!.Controller;
                 if (rider.Controller != null)
                     await rider.Controller.DestroyThenSearchAsync(ctx, target, land.Name).ConfigureAwait(false);
                 else

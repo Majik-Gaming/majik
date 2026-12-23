@@ -67,6 +67,7 @@ namespace Majik.Core.Abilities
     public class ActivatedAbility
     {
         public ActivatedAbility(ICard source, Player controller, IEffect[]? effects = null) { }
+        public Player Controller { get; init; } = null!;
     }
 
     public class LoyaltyAbility

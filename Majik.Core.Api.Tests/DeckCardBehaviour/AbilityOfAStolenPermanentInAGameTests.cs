@@ -5,6 +5,7 @@ using Majik.Core.Counters;
 using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Stack;
+using Majik.Core.StateMachine;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -184,5 +185,82 @@ public sealed class AbilityOfAStolenPermanentInAGameTests
         await t.ResolveAsync();
         ruins.Zone.Should().Be(ZoneType.Graveyard);
         t.Players.Select(p => p.LifeTotal).Should().Equal(t.Players.Select(p => p == t.Bob ? 20 : 18));
+    }
+
+    /// <summary>CR 113.8, 608.2b - "an opponent controls" asks about Bob as the ability resolves, though the stolen land
+    /// was sacrificed as the cost: Alice's land is an opponent's, and Bob is the one who may search as well.</summary>
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task DemolitionField_DestroysItsOwnersLand(int seats)
+    {
+        using var t = Seats(seats);
+        var field = Stolen(t, "Demolition Field");
+        var target = t.Place(t.Alice, "Mutavault");
+        var (bobs, alices) = (t.Place(t.Bob, "Forest", ZoneType.Library), t.Place(t.Alice, "Forest", ZoneType.Library));
+        foreach (var player in new[] { t.Alice, t.Bob })
+        {
+            t.Script(player).QueueYesNo(true);
+            t.Script(player).QueueLibraryPick(lands => lands.Single(c => c.Name == "Forest"));
+        }
+        t.AddMana(t.Bob, "CC");
+        (await t.ActivateAsync(t.Bob, Ability(field), target)).Should().BeTrue();
+        await t.ResolveAsync();
+        target.Zone.Should().Be(ZoneType.Graveyard);
+        (bobs.Zone, alices.Zone).Should().Be((ZoneType.Battlefield, ZoneType.Battlefield));
+    }
+
+    /// <summary>CR 611.2b - "until your next turn" is Bob's next turn, whoever owns Karn and wherever Karn is.</summary>
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task Karn_UntilYourNextTurn_IsTheActivatorsTurn(int seats)
+    {
+        using var t = Seats(seats);
+        var karn = Stolen(t, "Karn, the Great Creator");
+        var plating = (Permanent)t.Place(t.Bob, "Cranial Plating");
+        t.Script(t.Bob).QueueTargets([plating]);
+        (await t.ActAsync(t.Bob, new PriorityAction.ActivateLoyaltyAbility(karn.Abilities.OfType<LoyaltyAbility>().First(), []))).Should().BeTrue();
+        t.Leave(karn, ZoneType.Graveyard);
+        await t.ResolveAsync();
+        plating.IsEffectivelyCreature().Should().BeTrue();
+        await t.RunTurnAsync(t.Alice, 2);
+        plating.IsEffectivelyCreature().Should().BeTrue("it is Alice's turn, not Bob's");
+        await t.RunTurnAsync(t.Bob, 3);
+        plating.IsEffectivelyCreature().Should().BeFalse("Bob's next turn has begun");
+    }
+
+    /// <summary>CR 701.21a - Bob can't sacrifice the land once Alice has it back, so he doesn't search either.</summary>
+    [Theory, InlineData(true), InlineData(false)]
+    public async Task SanctumOfUgin_IsSacrificedOnlyByWhoControlsIt(bool takenBack)
+    {
+        using var t = Seats(4);
+        var sanctum = Stolen(t, "Sanctum of Ugin");
+        var found = t.Place(t.Bob, "Ornithopter", ZoneType.Library);
+        t.Script(t.Bob).QueueYesNo(true);
+        t.Script(t.Bob).QueueLibraryPick(cards => cards.Single(c => c.Name == "Ornithopter"));
+        t.AddMana(t.Bob, "CCCCCCCCCCC");
+        (await t.CastAsync(t.Bob, t.Place(t.Bob, "Darksteel Colossus", ZoneType.Hand))).Should().BeTrue();
+        if (takenBack) sanctum.ChangeController(t.Alice);
+        await t.ResolveAsync();
+        (sanctum.Zone, found.Zone).Should().Be(takenBack
+            ? (ZoneType.Battlefield, ZoneType.Library)
+            : (ZoneType.Graveyard, ZoneType.Hand));
+    }
+
+    /// <summary>Curiosity's "you may draw" is the player who controlled the Aura when it triggered.</summary>
+    [Theory, InlineData(2), InlineData(4)]
+    public async Task Curiosity_LeavesBeforeItsTriggerResolves(int seats)
+    {
+        using var t = Seats(seats);
+        var curiosity = (Permanent)Stolen(t, "Curiosity");
+        var goblin = (Permanent)t.Place(t.Bob, "Raging Goblin");
+        curiosity.AttachTo(goblin);
+        t.Script(t.Bob).QueueYesNo(true);
+        t.Script(t.Bob).QueueAttackers(new CombatPlan([new AttackerDeclaration(goblin, t.Players[^1] == t.Bob ? t.Alice : t.Players[^1])]));
+        t.Script(t.Bob).QueuePriorityAt(StepStateType.CombatDamage, _ =>
+        {
+            t.Services.Stack.Top.Should().NotBeNull("Curiosity has triggered");
+            t.Leave(curiosity, ZoneType.Graveyard);
+            return PriorityAction.Pass;
+        });
+        await t.RunTurnAsync(t.Bob);
+        (Hand(t.Bob), Hand(t.Alice)).Should().Be((2, 0), "one card for the turn and one for Curiosity");
     }
 }

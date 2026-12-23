@@ -33,6 +33,9 @@ namespace Majik.Codemod.Rewrites;
 /// <c>Effect.WithContext(label, rc =&gt; ...)</c> (sites that share a lambda
 /// share the conversion).</para>
 ///
+/// <para><c>ability!.Controller</c> in an activated ability's effects is reported: the held ability is
+/// the one built for the owner, not the one that resolves.</para>
+///
 /// <para><b>Leaves</b>, and reports with the reason, what it cannot do with no
 /// judgement: a read outside any effect body (built, not resolved), a lambda
 /// that is not a plain <c>new Effect(label, () =&gt; ...)</c>, an async lambda, a
@@ -140,6 +143,7 @@ public sealed class YouFromResolution : Rewrite
             // Phase 3: what they read of the source.
             foreach (var reach in roots)
             {
+                if (made == "ActivatedAbility") AsBuilt(file, reach.Node, handled);
                 foreach (var read in reach.Node.DescendantNodesAndSelf().OfType<BinaryExpressionSyntax>().Where(b => b.IsKind(SyntaxKind.CoalesceExpression)))
                 {
                     if (read.Left is not MemberAccessExpressionSyntax { Name.Identifier.Text: "Controller" } controller) continue;
@@ -199,6 +203,23 @@ public sealed class YouFromResolution : Rewrite
         reached is LocalFunctionStatementSyntax or MethodDeclarationSyntax
         && condition.Expression.DescendantNodesAndSelf().OfType<IdentifierNameSyntax>()
             .Any(n => file.Model.GetSymbolInfo(n).Symbol is IMethodSymbol { DeclaringSyntaxReferences: [var at] } && at.GetSyntax() == reached);
+
+    /// <summary>
+    /// <c>ability!.Controller</c> in the effects of an activated ability: the ability the closure holds is the one
+    /// the card was built with, for its owner. What resolves is another object, controlled by who activated it (CR 113.8).
+    /// </summary>
+    private static void AsBuilt(FileContext file, SyntaxNode effects, HashSet<TextSpan> handled)
+    {
+        foreach (var read in effects.DescendantNodesAndSelf().OfType<MemberAccessExpressionSyntax>().Where(m => m.Name.Identifier.Text == "Controller"))
+        {
+            var of = read.Expression;
+            while (of is PostfixUnaryExpressionSyntax or ParenthesizedExpressionSyntax)
+                of = of is PostfixUnaryExpressionSyntax bang ? bang.Operand : ((ParenthesizedExpressionSyntax)of).Expression;
+            if (of is IdentifierNameSyntax && Roslyn.IsType(file.Model.GetTypeInfo(of).Type, "Majik.Core.Abilities", "ActivatedAbility")
+                && handled.Add(read.Span))
+                file.Skipped(read, "the ability as it was built, whose controller is the card's owner: read the resolution's");
+        }
+    }
 
     /// <summary>An effect, or a list of them: not the ability that holds them, whose condition reads at another time.</summary>
     private static bool IsEffect(ITypeSymbol type) => type switch
