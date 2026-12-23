@@ -12,7 +12,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Unit tests for <see cref="WretchedDollFactory"/>.
+/// Unit tests for Wretched Doll.
 ///
 /// Oracle (Scryfall, verified 2026-06-24): {1}{B} Artifact Creature — Toy 3/1,
 ///   "{B}, {T}: Surveil 1."

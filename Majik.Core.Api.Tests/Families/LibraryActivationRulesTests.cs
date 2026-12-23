@@ -199,12 +199,36 @@ public sealed class LibraryActivationRulesTests
         game.Players.Should().OnlyContain(p => !p.HasLost);
     }
 
+    /// <summary>CR 101.4, 603.2c, 800.4a: at four seats, one gone, the cards of the three who remain move in one event,
+    /// which is what fires a "one or more cards" ability once.</summary>
+    [Fact]
+    public async Task EachPlayerMillsInOneEventWithoutThePlayerWhoLeft()
+    {
+        using var game = Game(4);
+        var whetstone = Put(game, game.Alice, "Whetstone");
+        game.AddMana(game.Alice, "{3}");
+        (await Activate(game, game.Alice, whetstone)).Should().BeTrue();
+        game.Carol.LoseLife(20);
+        game.CheckStateBasedActions();
+        game.Carol.HasLost.Should().BeTrue();
+        var staying = game.Players.Where(p => p != game.Carol).ToList();
+        var expected = staying.SelectMany(p => Library(p).Take(2)).ToList();
+        var together = game.Record<CardsMovedTogetherEvent>();
+        var mills = game.Record<KeywordActionEvent>();
+
+        await game.ResolveAsync();
+
+        together.Should().ContainSingle().Which.Moves.Moves.Select(m => m.Card).Should().BeEquivalentTo(expected);
+        expected.Should().HaveCount(6).And.OnlyContain(card => card.Zone == ZoneType.Graveyard);
+        mills.Where(e => e.Action == KeywordActionFamilies.Mill).Select(e => e.Player).Should().BeEquivalentTo(staying);
+    }
+
     /// <summary>CR 113.7a: the ability resolves without its source, which was the sacrificed creature or left in
     /// response.</summary>
     [Theory]
     [InlineData(2)]
     [InlineData(4)]
-    public async Task ViscersSeerMayBeItsOwnCostAndStillScries(int seats)
+    public async Task VisceraSeerMayBeItsOwnCostAndStillScries(int seats)
     {
         using var game = Game(seats);
         var seer = Put(game, game.Alice, Seer);
