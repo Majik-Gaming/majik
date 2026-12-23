@@ -53,7 +53,7 @@ public sealed class YouFromResolution : Rewrite
     public override bool SkipsFailCheck => true;
 
     public override bool MayApplyTo(string text) =>
-        AbilityTypes.Any(t => text.Contains(t, StringComparison.Ordinal)) && text.Contains(".Controller", StringComparison.Ordinal);
+        text.Contains("Ability", StringComparison.Ordinal) && text.Contains(".Controller", StringComparison.Ordinal);
 
     /// <summary>A piece of code the ability's effects run, and which symbols in it stand for the ability's source.</summary>
     private sealed record Reach(SyntaxNode Node, SyntaxNode Boundary, HashSet<ISymbol> Sources, MethodDeclarationSyntax? Method);
@@ -70,16 +70,20 @@ public sealed class YouFromResolution : Rewrite
         foreach (var creation in file.Root.DescendantNodes().OfType<BaseObjectCreationExpressionSyntax>())
         {
             if (creation.ArgumentList is not { } args) continue;
-            var made = AbilityTypes.FirstOrDefault(name => Roslyn.IsType(model.GetTypeInfo(creation).Type, "Majik.Core.Abilities", name));
+            var made = AbilityTypes.FirstOrDefault(name => IsOrDerives(model.GetTypeInfo(creation).Type, name));
             if (made is null) continue;
             // A loyalty ability takes what it does in third place: a list of effects or one body.
             var given3 = made == "LoyaltyAbility" && args.Arguments.Count > 2 && args.Arguments[2].NameColon is null ? args.Arguments[2] : null;
-            if ((Roslyn.NamedArgument(args, "effects") ?? Roslyn.NamedArgument(args, "effect") ?? given3)?.Expression is not { } effects) continue;
+            // A card's own ability class (`class ClawsOfGixAbility : ActivatedAbility`) names its effect as it likes.
+            var bodies = (Roslyn.NamedArgument(args, "effects") ?? Roslyn.NamedArgument(args, "effect") ?? given3) is { } named3
+                ? [named3.Expression]
+                : args.Arguments.Select(a => a.Expression).Where(e => model.GetTypeInfo(e).Type is { } type && IsEffect(type)).ToList();
+            if (bodies.Count == 0) continue;
             var sourceArg = Roslyn.NamedArgument(args, "source") ?? args.Arguments.FirstOrDefault(a => a.NameColon is null);
             if (sourceArg is null) continue;
             if (sourceArg.Expression is not IdentifierNameSyntax sourceName || model.GetSymbolInfo(sourceName).Symbol is not { } sourceSymbol)
             {
-                if (effects.ToString().Contains(".Controller ??", StringComparison.Ordinal))
+                if (bodies.Any(e => e.ToString().Contains(".Controller ??", StringComparison.Ordinal)))
                     file.Skipped(creation, "the ability's source argument is not a plain name");
                 continue;
             }
@@ -88,7 +92,7 @@ public sealed class YouFromResolution : Rewrite
             var reaches = new List<Reach>();
             var work = new Stack<Reach>();
             var same = SameObject(file, creation, sourceSymbol);
-            work.Push(new Reach(effects, effects.Parent!, same, null));
+            foreach (var effects in bodies) work.Push(new Reach(effects, effects.Parent!, same, null));
             var condition = made == "TriggeredAbility" ? Roslyn.NamedArgument(args, "interveningIf") : null;
             if (condition is not null) work.Push(new Reach(condition.Expression, condition, same, null));
             while (work.Count > 0)
@@ -287,6 +291,15 @@ public sealed class YouFromResolution : Rewrite
         IArrayTypeSymbol array => IsEffect(array.ElementType),
         _ => type.AllInterfaces.Append(type).Any(t => t.Name == "IEffect"),
     };
+
+    /// <summary>The ability or a card's own class of it. Not a delayed trigger: its <c>source:</c> is the object it acts
+    /// on, whose controller is not "you"; what it reads of the card is seen from the ability that creates it.</summary>
+    private static bool IsOrDerives(ITypeSymbol? type, string name)
+    {
+        for (; type is not null && type.Name != "DelayedTriggeredAbility"; type = type.BaseType)
+            if (Roslyn.IsType(type, "Majik.Core.Abilities", name)) return true;
+        return false;
+    }
 
     private static readonly string[] AbilityTypes = ["TriggeredAbility", "ActivatedAbility", "LoyaltyAbility"];
 

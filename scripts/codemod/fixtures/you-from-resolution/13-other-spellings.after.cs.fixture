@@ -19,6 +19,16 @@ public static class Factory
         return new ActivatedAbility(source: card, controller: owner, effects: effects);
     }
 
+    // The card's own class of ability, its effect under another name.
+    public static ActivatedAbility OwnClass(Creature card, Player owner)
+    {
+        var gain = Effect.WithContext("own class", rc => card.Controller!.LoseLife(1));
+        return new CardsAbility(card, owner, gainLifeEffect: gain);
+    }
+
+    private sealed class CardsAbility(Creature source, Player controller, IEffect gainLifeEffect)
+        : ActivatedAbility(source, controller, effects: new[] { gainLifeEffect });
+
     private static Player Ask(Func<Player> who) => who();
 
     private static void Drain(Creature source) => source.Controller?.LoseLife(1);
