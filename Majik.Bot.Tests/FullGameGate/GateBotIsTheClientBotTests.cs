@@ -142,7 +142,9 @@ public sealed class GateBotIsTheClientBotTests
             {
                 SpellDefinitions = (card, caster) => definitions(card, caster, stack),
             };
-        facade.Bob.LoseLife(1); // CR 702.137a — spectacle: an opponent lost life this turn.
+        // CR 702.137a — spectacle: an opponent lost life this turn. Down to 4, so Fireblast's two Mountains
+        // buy the game: the bot gives up lands for nothing less.
+        facade.Bob.LoseLife(16);
         var kinds = new HashSet<string>();
         // The game's own registries hold the standing permissions.
         using var scope = self.Game.EnterScope();

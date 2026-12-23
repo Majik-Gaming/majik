@@ -58,6 +58,7 @@ public sealed class LifePaymentGateGuardTests
         "Effects/EntersUntappedCondition.cs",                      // #6489: life threshold
         "Players/Agents/HeuristicBotAgent.cs",                     // bot evaluation
         "Players/Agents/OpponentThreat.cs",                        // bot evaluation: lethal damage
+        "Players/Agents/SacrificeGain.cs",                         // bot evaluation: what a sacrifice kills
         "Players/Player.cs",                                       // life bookkeeping
         "Rules/LifePayment.cs",                                    // the rule itself
         "Rules/Sba/Checks/PlayerLifeCheck.cs",                     // CR 704.5a

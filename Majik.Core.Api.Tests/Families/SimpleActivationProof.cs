@@ -16,8 +16,11 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
 {
     private const string Original = "original";
 
-    [GeneratedRegex(@"You gain (?<n>[0-9]+) life")]
-    private static partial Regex Gain();
+    [GeneratedRegex(@"(?<verb>You gain|Scry|Surveil) (?<n>[0-9]+)")]
+    private static partial Regex Numbered();
+
+    [GeneratedRegex(@"(?<verb>Mill|mills) (?<n>a card|[a-z]+ cards)")]
+    private static partial Regex Milled();
 
     public override string PartitionOf(LineReading node) => Family.PartitionOf(node);
 
@@ -26,7 +29,9 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
     protected override CardEntity Host(LineReading node) => new()
     {
         Name = node.Self ?? "Activation fixture",
-        TypeLine = "Artifact Enchantment Land Creature — Aura",
+        // Not a land for a surveil line: a land's "{mana}, {T}: Surveil N" is another family's.
+        TypeLine = Family.PartitionOf(node) == SimpleInstructionRows.Surveil && !Line(node).Contains("this land", StringComparison.Ordinal)
+            ? "Artifact Enchantment Creature — Aura" : "Artifact Enchantment Land Creature — Aura",
         OracleText = Family.TryRender(node),
     };
 
@@ -72,8 +77,20 @@ public sealed partial class SimpleActivationProof : WholeLineProof<SimpleActivat
             yield return With(costs + effect.Replace("Draw a card", "Draw two cards", StringComparison.Ordinal));
         else if (effect.Contains("Draw ", StringComparison.Ordinal))
             yield return With(costs + Regex.Replace(effect, "Draw [a-z]+ cards", "Draw a card"));
+        else if (Numbered().IsMatch(effect))
+            yield return With(costs + Numbered().Replace(effect, m => $"{m.Groups["verb"].Value} {int.Parse(m.Groups["n"].Value) + 1}"));
         else
-            yield return With(costs + Gain().Replace(effect, m => $"You gain {int.Parse(m.Groups["n"].Value) + 1} life"));
+        {
+            yield return With(costs + Milled().Replace(effect,
+                m => $"{m.Groups["verb"].Value} {(m.Groups["n"].Value == "a card" ? "two cards" : "a card")}"));
+            // Another reading of who mills (CR 109.5).
+            var everyone = partition == SimpleInstructionRows.EachPlayerMills;
+            yield return With(costs + (everyone
+                    ? effect.Replace("Each player mills", "Mill", StringComparison.Ordinal)
+                    : effect.Replace("Mill", "Each player mills", StringComparison.Ordinal)),
+                everyone ? SimpleInstructionRows.Mill : SimpleInstructionRows.EachPlayerMills);
+        }
+
         yield return With(line, partition == SimpleInstructionRows.Draw ? SimpleInstructionRows.GainLife : SimpleInstructionRows.Draw);
     }
 }

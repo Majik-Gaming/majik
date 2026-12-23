@@ -1,0 +1,4 @@
+card	line	proved by	text
+Watchful Automaton	hash	503ce180fff39820	
+Watchful Automaton	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3} Artifact Creature — Construct 2/2
+Watchful Automaton	1	family:simple-activation(scry;{2}{U}: Scry 1.)	{2}{U}: Scry 1.

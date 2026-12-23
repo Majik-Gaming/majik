@@ -28,7 +28,7 @@ namespace Majik.Core.CardData.Factories;
 /// cost with a <c>surveil_self</c> effect) — is declared declaratively in
 /// <c>Majik.Core/CardData/Cards/spectacle-summit.json</c> and materialized via
 /// <see cref="CardDefinitionFactory"/>, mirroring the JSON-driven posture of
-/// <see cref="SinisterStarfishFactory"/> (the same activated-surveil shape) and
+/// Sinister Starfish (the same activated-surveil shape) and
 /// <see cref="TranquilCoveFactory"/> (the same enters-tapped land posture).
 /// </para>
 ///

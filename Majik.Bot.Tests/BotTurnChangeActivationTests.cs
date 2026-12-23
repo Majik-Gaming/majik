@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
+using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
 using Majik.Core.Costs;
 using Majik.Core.Definitions;
@@ -110,14 +111,28 @@ public sealed class BotTurnChangeActivationTests
     public void NoPlayableCardPaysWithWhatItKeeps()
     {
         var judged = 0;
+        var sacrifices = 0;
         var paid = new List<string>();
-        foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: true, limit: int.MaxValue))
+        foreach (var row in EmbeddedCardRepository.Shared.Search(null, implementedOnly: false, limit: int.MaxValue))
         {
+            if (!row.IsImplemented && CardImplementation.RefusalOf(row.Name) is not null) continue;
             if (row.OracleText?.Contains("until end of turn", StringComparison.Ordinal) != true
                 || row.TypeLine.Contains("Instant", StringComparison.Ordinal) || row.TypeLine.Contains("Sorcery", StringComparison.Ordinal)) continue;
             using var game = Table(row.Name, out var source);
-            foreach (var ability in source.Abilities.OfType<ActivatedAbility>().Where(TurnChangePolicy.Judges))
+            foreach (var ability in source.Abilities.OfType<ActivatedAbility>())
             {
+                // One owner for each: a chosen sacrifice is the sacrifice policy's, everything else this one's.
+                if (ability.Costs.OfType<ISacrificeChoiceCost>().Any()
+                    && ability.Definition is ActivatedAbilityDef { Effect: var effect } && TurnChangeRows.Of(effect) is not null)
+                {
+                    sacrifices++;
+                    TurnChangePolicy.Judges(ability).Should().BeFalse(row.Name);
+                    game.SetTurn(game.Alice);
+                    if (CreatureSacrificeActivationPolicy.WorthActivating(ability, game.Alice, game.Players) == true)
+                        paid.Add($"{row.Name}: {ability.Label}");
+                    continue;
+                }
+                if (!TurnChangePolicy.Judges(ability)) continue;
                 judged++;
                 var costs = ((ActivatedAbilityDef)ability.Definition!).Costs;
                 if (!costs.Any(c => c is CostDef.SacrificeSelf or CostDef.Sacrifice or CostDef.Discard)) continue;
@@ -130,6 +145,7 @@ public sealed class BotTurnChangeActivationTests
         }
 
         judged.Should().BeGreaterThan(200);
+        sacrifices.Should().BeGreaterThan(40);
         paid.Should().BeEmpty();
     }
 }

@@ -19,7 +19,7 @@ namespace Majik.Core.CardData.Factories;
 /// (<see cref="SurveilLandCycleFactory"/>, which surveils once on ETB), Ominous
 /// Asylum's surveil is a repeatable <b>activated</b> ability gated behind a
 /// {4} + {T} cost — the same shape as Sinister Starfish's surveil-on-tap
-/// (<see cref="SinisterStarfishFactory"/>), here with an added {4} mana cost.
+/// (Sinister Starfish), here with an added {4} mana cost.
 /// </para>
 ///
 /// <para>
@@ -33,7 +33,7 @@ namespace Majik.Core.CardData.Factories;
 /// consults the controller's agent (CR 701.42 — look at the top card, you may
 /// put it into the graveyard), falling back to the all-to-graveyard default when
 /// no agent is registered. Same JSON-identity posture as
-/// <see cref="SinisterStarfishFactory"/> and <see cref="TempleOfDeceitFactory"/>.
+/// Sinister Starfish and <see cref="TempleOfDeceitFactory"/>.
 /// </para>
 ///
 /// <para>
