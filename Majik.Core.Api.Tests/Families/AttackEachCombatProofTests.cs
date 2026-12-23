@@ -71,6 +71,9 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    public static WholeCards.IPlaysLine LineGame =>
+        WholeCards.CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     [Theory]
     [MemberData(nameof(Cards))]
     public Task ThePrintedCardRequiresTheAttack(string name) => Plays(name, Variant.Plain);

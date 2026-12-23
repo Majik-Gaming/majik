@@ -1,0 +1,4 @@
+card	line	proved by	text
+Root Snare	hash	040ab5bf0d4c2876	
+Root Snare	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Root Snare	1	family:spell-instruction(prevent-combat-damage;prevent all combat damage that would be dealt this turn)	Prevent all combat damage that would be dealt this turn.

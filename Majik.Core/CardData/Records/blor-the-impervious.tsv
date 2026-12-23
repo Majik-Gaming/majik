@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blor the Impervious	hash	2c11d0999e13b5d2	
+Blor the Impervious	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Legendary Creature — Frog Warrior 3/3
+Blor the Impervious	1	family:combat-keyword(trample;hexproof;indestructible)	Trample, hexproof, indestructible

@@ -130,6 +130,9 @@ public sealed class CombatKeywordLinesInAGameTests
         "double strike" => DoubleStrike(subject),
         "menace" => Menace(subject),
         "defender" => Defender(subject),
+        "indestructible" => Indestructible(subject),
+        "hexproof" => Hexproof(subject),
+        "battle cry" => BattleCry(subject),
         _ => throw new InvalidOperationException(keyword),
     };
 
@@ -708,6 +711,110 @@ public sealed class CombatKeywordLinesInAGameTests
         }
     }
 
+    /// <summary>CR 702.12b, 704.5f — damage, deathtouch damage and "destroy" leave it; 0 toughness does not.</summary>
+    private static async Task Indestructible(CombatSubject subject)
+    {
+        var name = subject.Shown;
+        using var g = NewGame(subject.Variant);
+        var you = You(g);
+        g.SetTurn(you, StepStateType.PreCombatMain, turn: 2);
+        var card = subject.Put(g);
+        var rats = Other(g, Foe(g), "Typhoid Rats");
+        var bears = Other(g, Foe(g), "Grizzly Bears");
+
+        await Cast(g, you, "Prey Upon", "G", card, rats);
+        var afterDeathtouch = card.Zone;
+
+        var toughness = card.GetEffectiveToughness();
+        for (var dealt = card.MarkedDamage; dealt < toughness && card.Zone == ZoneType.Battlefield; dealt += 3)
+            await Cast(g, you, "Lightning Bolt", "R", card);
+        var (afterDamage, marked) = (card.Zone, card.MarkedDamage);
+
+        await Cast(g, you, "Day of Judgment", "2WW");
+        var (afterDestroy, bearsAfterDestroy) = (card.Zone, bears.Zone);
+
+        if (card.Zone == ZoneType.Battlefield) g.Script(you).QueueX(card.GetEffectiveToughness());
+        await Cast(g, you, "Toxic Deluge", "2B");
+        var afterShrink = card.Zone;
+
+        subject.Check(g, () =>
+        {
+            afterDeathtouch.Should().Be(ZoneType.Battlefield, $"{name} has indestructible: deathtouch damage does not destroy it (CR 704.5h, 702.12b)");
+            marked.Should().BeGreaterThanOrEqualTo(toughness, $"{name} was dealt lethal damage");
+            afterDamage.Should().Be(ZoneType.Battlefield, $"{name} has indestructible: lethal damage does not destroy it (CR 704.5g)");
+            bearsAfterDestroy.Should().Be(ZoneType.Graveyard, "Day of Judgment destroyed the creatures");
+            afterDestroy.Should().Be(ZoneType.Battlefield, $"{name} has indestructible: it cannot be destroyed (CR 702.12b)");
+            afterShrink.Should().Be(ZoneType.Graveyard, $"{name} with 0 toughness is put into the graveyard, which is not destruction (CR 704.5f)");
+        });
+    }
+
+    /// <summary>CR 702.11b — an opponent cannot target it, its controller can, and an effect on every creature reaches it.</summary>
+    private static async Task Hexproof(CombatSubject subject)
+    {
+        var name = subject.Shown;
+        using var g = NewGame(subject.Variant);
+        var you = You(g);
+        g.SetTurn(Foe(g), StepStateType.PreCombatMain, turn: 2);
+        var card = subject.Put(g);
+
+        bool theirs;
+        using (var faults = EngineDiagnostics.Collect())
+        {
+            theirs = await Cast(g, Foe(g), "Lightning Bolt", "R", card);
+            // The illegal choice is the subject here (CR 702.11b).
+            foreach (var refusal in faults.Faults.Select(f => f.Exception).OfType<IllegalAnswerException>())
+                FailOnUnexpectedContainedFaultAttribute.Acknowledge(refusal);
+        }
+
+        var yours = await Cast(g, you, "Giant Growth", "G", card);
+        await Cast(g, Foe(g), "Day of Judgment", "2WW");
+        var after = card.Zone;
+
+        subject.Check(g, () =>
+        {
+            theirs.Should().BeFalse($"{name} has hexproof: an opponent cannot target it (CR 702.11b)");
+            yours.Should().BeTrue($"its controller can target {name} (CR 702.11b)");
+            after.Should().Be(subject.Prints("indestructible") ? ZoneType.Battlefield : ZoneType.Graveyard,
+                "hexproof does not stop an effect that does not target (CR 702.11b, 115.10)");
+        });
+    }
+
+    /// <summary>CR 702.91a — when it attacks, each other attacking creature gets +1/+0; a creature that stays home does not.</summary>
+    private static async Task BattleCry(CombatSubject subject)
+    {
+        var name = subject.Shown;
+        using var g = NewGame(subject.Variant);
+        var card = subject.Put(g);
+        var first = Other(g, You(g), "Grizzly Bears");
+        var second = Other(g, You(g), "Grizzly Bears");
+        var home = Other(g, You(g), "Grizzly Bears");
+        var power = card.GetEffectivePower();
+        var homePower = 0;
+        AtDamage(g, () => homePower = home.GetEffectivePower());
+        var fought = await Fight(g, You(g), [card, first, second]);
+        subject.Check(g, () =>
+        {
+            fought.Attacked(card).Should().BeTrue($"{name} attacks");
+            fought.DealtBy(first, Foe(g)).Should().Be(3, $"{name} has battle cry: each other attacking creature gets +1/+0 (CR 702.91a)");
+            fought.DealtBy(second, Foe(g)).Should().Be(3);
+            fought.DealtBy(card, Foe(g)).Should().Be(power, "battle cry does not pump its own source (CR 702.91a)");
+            homePower.Should().Be(2, "a creature that is not attacking gets nothing (CR 702.91a)");
+            fought.Refused.Should().BeEmpty();
+        });
+    }
+
+    private static void AtDamage(TestGame g, Action read) =>
+        g.Services.EventBus.Subscribe<CombatDamageDealtEvent>(_ => read());
+
+    private static async Task<bool> Cast(TestGame g, Player player, string name, string mana, params object[] targets)
+    {
+        var spell = g.Place(player, name, ZoneType.Hand);
+        g.AddMana(player, mana);
+        var cast = await g.CastAsync(player, spell, targets);
+        if (cast) await g.ResolveAsync();
+        return cast;
+    }
+
     // ── the game ────────────────────────────────────────────────────────
 
     private static readonly string[] Library = ["Wastes", "Wastes", "Wastes"];
@@ -757,6 +864,9 @@ public sealed class CombatKeywordLinesInAGameTests
         var foes = g.Players.Where(p => !ReferenceEquals(p, table.You)).ToList();
         switch (name)
         {
+            case "Ketramose, the New Dawn":
+                for (var i = 0; i < 7; i++) g.Place(table.You, "Wastes", ZoneType.Exile);
+                break;
             case "Ethereal Whiskergill":
                 foreach (var foe in foes) g.Place(foe, "Island");
                 break;

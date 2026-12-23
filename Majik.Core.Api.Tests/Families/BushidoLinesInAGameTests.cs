@@ -33,6 +33,8 @@ public sealed class BushidoLinesInAGameTests
 
     public static TheoryData<string> Cards() => Family.Cards();
 
+    public static WholeCards.IPlaysLine LineGame => WholeCards.CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     [Theory]
     [MemberData(nameof(Cards))]
     public Task EveryClaimedCard_PumpsTheCreatureThatBlocked(string name) => Plays(name, Variant.Plain);

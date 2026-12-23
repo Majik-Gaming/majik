@@ -291,7 +291,7 @@ public sealed class CardRecordGuardTests(ITestOutputHelper output)
     /// player's game, playable where it gets proved.</summary>
     [Theory]
     [InlineData("Natural Spring", "3GG")]
-    [InlineData("Catalog", "2U")] // refused by name until #4937 judged the class
+    [InlineData("Healing Hands", "2W")]
     public async Task InAPlayersGame_ACardWithNoDefinitionAndNoRecordIsNotCast(string name, string mana)
     {
         CardRecords.CardsWithADefinition().Select(r => r.Name).Should().NotContain(name);

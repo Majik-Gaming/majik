@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whitesun's Passage	hash	3f194dbbc8f84c53	
+Whitesun's Passage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
+Whitesun's Passage	1	family:spell-instruction(gain-life;you gain 5 life)	You gain 5 life.

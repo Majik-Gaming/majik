@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enhanced Awareness	hash	66e3791a23a765ae	
+Enhanced Awareness	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Instant
+Enhanced Awareness	1	family:spell-instruction(draw-discard;draw three cards%2C then discard a card)	Draw three cards, then discard a card.

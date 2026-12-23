@@ -1,0 +1,4 @@
+card	line	proved by	text
+Wrap in Vigor	hash	807db951d81a60f0	
+Wrap in Vigor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Instant
+Wrap in Vigor	1	family:spell-instruction(regenerate;regenerate each creature you control)	Regenerate each creature you control.

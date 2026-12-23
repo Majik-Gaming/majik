@@ -91,6 +91,9 @@ public sealed class SpellParagraphsInAGameTests
         return card;
     }
 
+    /// <summary>Whether this class plays the card whole.</summary>
+    internal static bool PlaysWhole(string card) => Spells.ContainsKey(card);
+
     /// <summary>The cards whose spell several paragraphs make.</summary>
     internal static IEnumerable<string> Composed => Spells.Keys.Where(Composes).Order(StringComparer.Ordinal);
 
@@ -108,7 +111,7 @@ public sealed class SpellParagraphsInAGameTests
         var caster = copy ? owner : you;
         var row = Row(name);
         game.SetTurn(caster);
-        var done = await Arrange(game, row, Lines(name)[0].Text, caster);
+        var done = await Arrange(game, row, Lines(name)[0].Text, caster, copy ? [owner, you] : [caster]);
         var drawn = game.Record<CardDrawnEvent>();
         var doneAtTheDraw = new List<bool>();
         game.Services.EventBus.Subscribe<CardDrawnEvent>(_ => doneAtTheDraw.Add(done.Check()));
@@ -142,6 +145,7 @@ public sealed class SpellParagraphsInAGameTests
             (await game.CastAsync(you, copier)).Should().BeTrue("the spell is copied");
         }
         await game.ResolveAsync();
+        await done.Then();
 
         // CR 707.10, 608.2b: the copy keeps the targets and resolves first. With no target both spells act. A permanent it
         // removes is no legal target of the original; a card in the caster's graveyard is none of the copier's.
@@ -149,7 +153,7 @@ public sealed class SpellParagraphsInAGameTests
         done.Check().Should().BeTrue($"{Lines(name)[0].Text} is done");
         done.Finished?.Invoke(drew.Length);
         drawn.Select(d => d.Player).Should().Equal(drew);
-        doneAtTheDraw.Should().OnlyContain(at => at || done.TargetsAreTheCasters, "the lines are followed in printed order");
+        doneAtTheDraw.Should().OnlyContain(at => at || done.TargetsAreTheCasters || done.SeenOnlyAfterwards, "the lines are followed in printed order");
         spell.Zone.Should().Be(ZoneType.Graveyard);
         game.Services.Stack.GetAll().Should().BeEmpty();
     }
@@ -178,6 +182,7 @@ public sealed class SpellParagraphsInAGameTests
         game.Script(you).QueueTargets(done.Targets);
         (await game.CastAsync(you, spell)).Should().BeTrue("the new object is cast as a new spell");
         await game.ResolveAsync();
+        await done.Then();
 
         done.Check().Should().BeTrue();
         drawn.Should().ContainSingle().Which.Player.Should().BeSameAs(you);
@@ -196,6 +201,7 @@ public sealed class SpellParagraphsInAGameTests
         (await game.CastAsync(you, spell)).Should().BeTrue();
         await game.ResolveAsync();
 
+        // Nothing more is played by a player with no card left: a shield is seen as it is.
         done.Check().Should().BeTrue();
         game.CheckStateBasedActions();
         you.HasLost.Should().BeTrue();
@@ -204,10 +210,37 @@ public sealed class SpellParagraphsInAGameTests
 
     private sealed record Arranged(
         List<object> Targets, IReadOnlyList<object>? Offered, Func<bool> Check, Action<int>? Finished = null,
-        bool TargetsAreTheCasters = false, bool TargetsStay = false);
-
-    private static async Task<Arranged> Arrange(TestGame game, CardEntity row, string instruction, Player you)
+        bool TargetsAreTheCasters = false, bool TargetsStay = false)
     {
+        /// <summary>What is played once the spell has resolved, so that what it did can be seen.</summary>
+        public Func<Task> Then { get; init; } = () => Task.CompletedTask;
+
+        // A copy's draw comes before the original's instruction.
+        public bool SeenOnlyAfterwards { get; init; }
+    }
+
+    private static async Task<Arranged> Arrange(
+        TestGame game, CardEntity row, string instruction, Player you, IReadOnlyList<Player>? casters = null)
+    {
+        if (BoardSpellGame.Of(row, instruction) is { } arrange)
+        {
+            var board = arrange(game, casters ?? [you], game.Players.First(p => !ReferenceEquals(p, you)));
+            var shielded = board.Chosen is [Permanent chosen] && instruction.StartsWith("Regenerate", StringComparison.Ordinal)
+                ? chosen : null;
+            var played = false;
+            return new([.. board.Chosen], board.Named,
+                () => !played && shielded is { HasRegenerationShield: true } || board.Observe() == board.Expected,
+                TargetsStay: !instruction.StartsWith("Return", StringComparison.Ordinal))
+            {
+                Then = async () =>
+                {
+                    played = true;
+                    await board.Then();
+                },
+                SeenOnlyAfterwards = casters is { Count: > 1 },
+            };
+        }
+
         if (instruction == DestroyEnchantments)
         {
             var enchantments = game.Players.Select(p => (Permanent)game.Place(p, "Glorious Anthem")).ToList();
@@ -351,6 +384,8 @@ public sealed class SpellParagraphsInAGameTests
     [InlineData("Zap", 2)]
     [InlineData("Ember Shot", 4)]
     [InlineData("Playful Shove", 2)]
+    [InlineData("Repulse", 2)]
+    [InlineData("Pressure Point", 4)]
     public async Task AnIllegalOnlyTarget_DrawsNothing(string name, int seats)
     {
         var row = Row(name);

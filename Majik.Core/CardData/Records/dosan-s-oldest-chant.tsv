@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dosan's Oldest Chant	hash	19227fe3da11edb6	
+Dosan's Oldest Chant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G} Sorcery
+Dosan's Oldest Chant	1	family:spell-instruction(gain-life;you gain 6 life)	You gain 6 life.
+Dosan's Oldest Chant	2	family:draw-cards(1)	Draw a card.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Spring of Eternal Peace	hash	8e5473e588c3e69c	
+Spring of Eternal Peace	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G}{G} Sorcery
+Spring of Eternal Peace	1	family:spell-instruction(gain-life;you gain 8 life)	You gain 8 life.

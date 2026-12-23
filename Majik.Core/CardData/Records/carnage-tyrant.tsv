@@ -2,4 +2,4 @@ card	line	proved by	text
 Carnage Tyrant	hash	3c3bd44757d3ba6c	
 Carnage Tyrant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Dinosaur 7/6
 Carnage Tyrant	1	PrintedUncounterableInAGameTests.CounterspellCanTargetTyrantButCannotCounterIt	This spell can't be countered.
-Carnage Tyrant	2	PrintedUncounterableInAGameTests.TyrantTramplesAndHasHexproof	Trample, hexproof
+Carnage Tyrant	2	PrintedUncounterableInAGameTests.TyrantTramplesAndHasHexproof, family:combat-keyword(trample;hexproof)	Trample, hexproof

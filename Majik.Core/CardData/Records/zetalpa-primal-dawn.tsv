@@ -1,0 +1,4 @@
+card	line	proved by	text
+Zetalpa, Primal Dawn	hash	0d5de34f40adbf62	
+Zetalpa, Primal Dawn	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{W}{W} Legendary Creature — Elder Dinosaur 4/8
+Zetalpa, Primal Dawn	1	family:combat-keyword(flying;double strike;vigilance;trample;indestructible)	Flying, double strike, vigilance, trample, indestructible

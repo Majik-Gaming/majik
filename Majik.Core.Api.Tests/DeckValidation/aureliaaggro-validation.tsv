@@ -67,7 +67,7 @@ Ethereal Armor	2	AuraSpellsInAGameTests.EtherealArmor_FirstStrike_KillsTheBlocke
 Expedition Map	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1} Artifact
 Expedition Map	1	ExpeditionMapInAGameTests.WithOneOtherLand_TheAbilityIsNotOffered, ExpeditionMapInAGameTests.WithTwoOtherLands_TheAbilityIsOffered_AndFindsALand, family:land-search-activation(hand;{2}+{T}+Sacrifice this artifact;land;it)	{2}, {T}, Sacrifice this artifact: Search your library for a land card, reveal it, put it into your hand, then shuffle.
 Faithless Looting	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Sorcery
-Faithless Looting	1	SequentialClausesInAGameTests.FaithlessLooting_DrawsTwo_ThenDiscardsTheTwoCardsItsCasterChooses	Draw two cards, then discard two cards.
+Faithless Looting	1	SequentialClausesInAGameTests.FaithlessLooting_DrawsTwo_ThenDiscardsTheTwoCardsItsCasterChooses, family:spell-instruction(draw-discard;draw two cards%2C then discard two cards)	Draw two cards, then discard two cards.
 Faithless Looting	2	SequentialClausesInAGameTests.Flashback_CastsFromTheGraveyardForItsCost_ThenExilesTheCard, family:flashback-keyword({2}{R})	Flashback {2}{R}
 Get Lost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Instant
 Get Lost	1	PredefinedTokenCardsInAGameTests.GetLost_Destroys_AndItsControllerGetsTwoMaps	Destroy target creature, enchantment, or planeswalker. Its controller creates two Map tokens.

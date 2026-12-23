@@ -1,0 +1,4 @@
+# The invariant helpers: their tests are the classes that call them.
+Majik.Bot.Tests/Invariants/StateInvariants.cs	Majik.Bot.Tests	class	Invariants.CardZoneInvariantTests	1	majik#6952 left the checker wrong on a back-face land
+Majik.Core/Services/ZoneService.cs	Majik.Bot.Tests	class	Invariants.CardZoneInvariantTests	1	the checker counts a stand-in by ZoneService.StandsFor
+Majik.Bot.Tests/Invariants/InvariantReport.cs	Majik.Bot.Tests	class	Invariants.InvariantReportTests	1	the count note of the gate annotations

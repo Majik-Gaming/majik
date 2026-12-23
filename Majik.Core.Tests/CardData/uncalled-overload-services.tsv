@@ -311,7 +311,6 @@ Goblin Rabblemaster	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEf
 Goblin Recruiter	TriggerManager	Factory:owner/name/args	-	-
 Goblin Recruiter	ZoneService	Factory:owner/name/args	-	-
 Goblin Ringleader	TriggerManager	Factory:owner/name/args	-	-
-Goblin Wardriver	TriggerManager	Factory:owner/name/args	-	-
 Goblin Welder	ZoneService	Factory:owner/name/args	-	-
 Goldvein Hydra	ContinuousEffectsService	Factory:owner/name/args	-	-
 Goldvein Hydra	TriggerManager	Factory:owner/name/args	-	-

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kuldotha Ringleader	hash	d465e57ca7065f5e	
+Kuldotha Ringleader	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Giant Berserker 4/4
+Kuldotha Ringleader	1	family:combat-keyword(battle cry)	Battle cry
+Kuldotha Ringleader	2	family:attack-each-combat(this)	This creature attacks each combat if able.

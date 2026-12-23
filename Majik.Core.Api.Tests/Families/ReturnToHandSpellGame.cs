@@ -1,0 +1,61 @@
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>The games of the return-to-hand row: the permanents the words name may be chosen and no other, and the chosen one
+/// alone goes to its owner's hand (CR 115.1a, 400.3, 608.2b).</summary>
+internal sealed class ReturnToHandSpellGame : BoardSpellGame
+{
+    internal override string Row => "return-to-hand";
+    internal override string Words => "return target creature to its owner's hand";
+    internal override IEnumerable<string> OtherWords =>
+    [
+        "return target creature to your hand", "return two target creatures to their owners' hands",
+        "return target creature card to its owner's hand",
+    ];
+
+    private protected override Board Arrange(TestGame game, IReadOnlyList<Player> casters, Player foe, string words)
+    {
+        var me = casters[0];
+        var mine = Put(game, me, "Grizzly Bears");
+        var theirs = Put(game, foe, "Hill Giant");
+        var tapped = Put(game, foe, "Memnite");
+        ((Permanent)tapped).Tap();
+        var enchanted = Put(game, foe, "Elite Vanguard");
+        var aura = Put(game, me, "Pacifism");
+        ((Permanent)aura).AttachTo((Permanent)enchanted);
+        var all = new List<Card>
+        {
+            mine, theirs, tapped, enchanted, aura, Put(game, me, "Forest"), Put(game, foe, "Island"),
+            Put(game, foe, "Darksteel Relic"), Put(game, foe, "Smuggler's Copter"), Put(game, foe, "Glorious Anthem"),
+        };
+        var phrase = words["return ".Length..words.IndexOf(" to its", StringComparison.Ordinal)];
+        bool Named(Card c) => phrase switch
+        {
+            "target creature" => Is(c, "Creature"),
+            "target creature or Vehicle" => Is(c, "Creature") || Is(c, "Vehicle"),
+            "target tapped creature" => Is(c, "Creature") && ((Permanent)c).IsTapped,
+            "target enchanted permanent" => ReferenceEquals(c, enchanted),
+            "target permanent" => true,
+            "target nonland permanent" => !Is(c, "Land"),
+            "target permanent you control" => ReferenceEquals(c.Controller, me),
+            "target creature or enchantment an opponent controls" =>
+                (Is(c, "Creature") || Is(c, "Enchantment")) && !ReferenceEquals(c.Controller, me),
+            _ => throw new InvalidOperationException($"No board names \"{phrase}\"."),
+        };
+        var named = all.Where(Named).ToList();
+        var chosen = named.FirstOrDefault(c => ReferenceEquals(c.Controller, foe)) ?? named[0];
+        var owner = chosen.Owner!;
+        // The chosen card is in its owner's hand; every other stays, but for an Aura left with nothing to enchant.
+        var stays = all.Where(c => c != chosen && !(c == aura && chosen == enchanted)).ToList();
+        return new(
+            () => $"{chosen.Zone} {owner.Zones.Hand.GetCards().Contains(chosen)} {stays.Count(c => c.Zone == ZoneType.Battlefield)}",
+            $"{ZoneType.Hand} True {stays.Count}")
+        {
+            Chosen = [chosen], Named = [.. named],
+        };
+    }
+}

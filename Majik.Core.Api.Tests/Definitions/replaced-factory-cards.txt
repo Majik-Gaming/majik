@@ -22,6 +22,7 @@ Arctic Flats
 Assault Griffin
 Autochthon Wurm
 Avacyn's Pilgrim
+Avacyn, Angel of Hope
 Azorius Guildgate
 Azure Drake
 Bant Panorama
@@ -106,6 +107,7 @@ Goblin Anarchomancer
 Goblin Electromancer
 Goblin Piker
 Goblin Roughrider
+Goblin Wardriver
 Gohn, Town of Ruin
 Gold Myr
 Goldmeadow Harrier
@@ -229,6 +231,7 @@ Sharlayan, Nation of Scholars
 Sheltered Thicket
 Shimmering Grotto
 Shock
+Signal Pest
 Silver Myr
 Silvercoat Lion
 Simic Guildgate
