@@ -1,0 +1,77 @@
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+using Majik.Core.Primitives;
+using Majik.Core.Services;
+
+namespace Majik.Core.Definitions;
+
+/// <summary>Whose life a life loss instruction names (CR 109.5, 115.1, 102.2).</summary>
+public enum LifeLosers
+{
+    You,
+    EachOpponent,
+    Target,
+}
+
+public abstract partial record EffectDef
+{
+    /// <summary>"You lose 2 life", "each opponent loses 1 life", "target player loses 3 life" (CR 119.3): each named player
+    /// loses the evaluated amount, one who has left the game nothing (CR 800.4a), in turn order from the active player (CR 101.4). Life
+    /// loss is not damage (CR 120.3), and state-based actions wait for the whole spell or ability (CR 704.3).</summary>
+    public sealed record LoseLife : EffectDef
+    {
+        public LoseLife(LifeLosers Who, QuantityDef Amount, int Slot = 0)
+        {
+            this.Who = Who is LifeLosers.You or LifeLosers.EachOpponent or LifeLosers.Target
+                ? Who
+                : throw new ArgumentOutOfRangeException(nameof(Who), Who, "Who loses life.");
+            this.Amount = Amount ?? throw new ArgumentNullException(nameof(Amount));
+            this.Slot = Slot == 0 || Slot > 0 && Who == LifeLosers.Target
+                ? Slot
+                : throw new ArgumentOutOfRangeException(nameof(Slot), Slot, "Only a target has a slot.");
+        }
+
+        public LifeLosers Who { get; }
+
+        /// <summary>The life each loses, evaluated once as the instruction resolves (CR 608.2h).</summary>
+        public QuantityDef Amount { get; }
+
+        /// <summary>The target slot, for <see cref="LifeLosers.Target"/>.</summary>
+        public int Slot { get; }
+
+        internal override BotIntent Intent => Who == LifeLosers.You ? BotIntent.None : BotIntent.Burn;
+
+        public override RecipientChange? DescribeRecipientChange() => Who == LifeLosers.Target
+            ? new(new Affected.Target(Slot), Helps: false, Temporary: false)
+            : null;
+
+        internal override bool ReadsAnnouncedX => Amount == QuantityDef.AnnouncedX;
+
+        internal override string? SourceIn(DefinitionSourceWriter writer) =>
+            Amount.SourceIn(writer) is not { } amount ? null
+                : Who == LifeLosers.Target && Slot != 0
+                    ? $"new EffectDef.LoseLife(LifeLosers.Target, {amount}, {DefinitionLiterals.Number(Slot)})"
+                    : $"new EffectDef.LoseLife(LifeLosers.{Who}, {amount})";
+
+        internal override ValueTask Resolve(EffectContext context)
+        {
+            var amount = Amount.Evaluate(context);
+            if (amount <= 0) return ValueTask.CompletedTask;
+            // One instruction: durations are judged when every named player has lost the life (CR 611.2b).
+            using var change = Fx.ChangeTogether(context.Controller);
+            if (Who == LifeLosers.You) Fx.LoseLife(context.Controller, amount);
+            else if (Who == LifeLosers.Target)
+                foreach (var target in context.Targets(Slot))
+                {
+                    if (target is Player player) Fx.LoseLife(player, amount);
+                }
+            else
+                foreach (var opponent in ContextOpponents.Of(
+                    ApnapOrdering.PlayersThisTurn([.. context.Scope.Players]), context.Controller))
+                    Fx.LoseLife(opponent, amount);
+            return ValueTask.CompletedTask;
+        }
+    }
+}

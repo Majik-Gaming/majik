@@ -1,0 +1,5 @@
+card	line	proved by	text
+Absorb Vis	hash	86941ea927b31306	
+Absorb Vis	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6}{B} Sorcery
+Absorb Vis	1	family:ordered-steps-spell(target player loses 4 life and you gain 4 life)	Target player loses 4 life and you gain 4 life.
+Absorb Vis	2	family:typecycling(Basic landcycling;{1}{B})	Basic landcycling {1}{B}

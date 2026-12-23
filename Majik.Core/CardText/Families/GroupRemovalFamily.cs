@@ -88,7 +88,9 @@ public sealed class GroupRemovalFamily : WholeLineFamily, IAbilitySourceWriter
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteSpell(SpellDef spell, string cardName)
     {
-        if (spell.Targets.Count != 0 || spell.Effect.Removes is not { } group) return null;
+        // The removal alone: a sequence with a removal among its steps is another family's.
+        if (spell.Targets.Count != 0 || spell.Effect is not (EffectDef.Destroy or EffectDef.Exile)
+            || spell.Effect.Removes is not { } group) return null;
         // Only a group this family reads, in either spelling of "you don't control".
         if (AffectedGroupFamily.PrintSweepGroup(group) is not { } words || AffectedGroupFamily.ReadSweepGroup(words) != group)
             return null;
