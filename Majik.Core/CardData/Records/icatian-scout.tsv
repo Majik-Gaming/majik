@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icatian Scout	hash	cfcad820fea02790	
+Icatian Scout	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Soldier Scout 1/1
+Icatian Scout	1	family:pump-activation(target;{1}%2C {T}: Target creature gains first strike until end of turn.)	{1}, {T}: Target creature gains first strike until end of turn.

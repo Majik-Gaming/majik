@@ -1,0 +1,4 @@
+card	line	proved by	text
+Grim Draugr	hash	ce22323b5bb74691	
+Grim Draugr	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Snow Creature — Zombie Berserker 3/2
+Grim Draugr	1	family:pump-activation(self;{1}{S}: This creature gets +1/+0 and gains menace until end of turn.)	{1}{S}: This creature gets +1/+0 and gains menace until end of turn.

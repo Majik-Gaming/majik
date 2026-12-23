@@ -1,0 +1,6 @@
+card	line	proved by	text
+Yahenni, Undying Partisan	hash	a545fa9a8bb19c03	
+Yahenni, Undying Partisan	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Legendary Creature — Aetherborn Vampire 2/2
+Yahenni, Undying Partisan	1	family:combat-keyword(haste)	Haste
+Yahenni, Undying Partisan	2	family:triggered(watched-event;Whenever a creature an opponent controls dies^ put a +1/+1 counter on ~.)	Whenever a creature an opponent controls dies, put a +1/+1 counter on Yahenni.
+Yahenni, Undying Partisan	3	family:pump-activation(self;Sacrifice another creature: Yahenni gains indestructible until end of turn.)	Sacrifice another creature: Yahenni gains indestructible until end of turn.

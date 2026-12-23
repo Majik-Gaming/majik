@@ -1,0 +1,4 @@
+card	line	proved by	text
+Vampire Aristocrat	hash	cdd16fd6dd0195dc	
+Vampire Aristocrat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Vampire Rogue Noble 2/2
+Vampire Aristocrat	1	family:pump-activation(self;Sacrifice a creature: This creature gets +2/+2 until end of turn.)	Sacrifice a creature: This creature gets +2/+2 until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Whip Sergeant	hash	70251d9d384a1799	
+Whip Sergeant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Soldier 2/1
+Whip Sergeant	1	family:pump-activation(target;{R}: Target creature gains haste until end of turn.)	{R}: Target creature gains haste until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sacred Armory	hash	561bb81b3f2c556e	
+Sacred Armory	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2} Artifact
+Sacred Armory	1	family:pump-activation(target;{2}: Target creature gets +1/+0 until end of turn.)	{2}: Target creature gets +1/+0 until end of turn.

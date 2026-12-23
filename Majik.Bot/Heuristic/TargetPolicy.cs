@@ -304,6 +304,8 @@ public static class TargetPolicy
             // Damage the creature survives is worth less than the same to the face.
             Creature c when harmful && effect.Damage > 0
                 && (CombatAbilities.HasIndestructible(c) || c.Toughness - c.Damage > effect.Damage) => 1,
+            // So is a creature that lives through losing toughness.
+            Creature c when harmful && effect.Shrink > 0 && c.GetEffectiveToughness() - c.MarkedDamage > effect.Shrink => 1,
             Creature c => Math.Max(1, c.CombatDamagePower() * 10 + c.Toughness),
             // CR 701.5b — countering what can't be countered does nothing.
             ISpell s when effect.Counters && !TargetPoolDefaults.IsCounterable(s) => 0,

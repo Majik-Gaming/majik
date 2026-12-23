@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crimson Mage	hash	cf9f9f32150574d7	
+Crimson Mage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Shaman 2/1
+Crimson Mage	1	family:pump-activation(target;{R}: Target creature you control gains haste until end of turn.)	{R}: Target creature you control gains haste until end of turn.

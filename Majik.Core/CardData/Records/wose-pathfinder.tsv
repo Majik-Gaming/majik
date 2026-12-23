@@ -1,0 +1,5 @@
+card	line	proved by	text
+Wose Pathfinder	hash	726a49e1fdd1e58e	
+Wose Pathfinder	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Shaman 1/1
+Wose Pathfinder	1	family:tap-for-mana(any color)	{T}: Add one mana of any color.
+Wose Pathfinder	2	family:pump-activation(target;{6}{G}%2C {T}: Another target creature gets +3/+3 and gains trample until end of turn.)	{6}{G}, {T}: Another target creature gets +3/+3 and gains trample until end of turn.

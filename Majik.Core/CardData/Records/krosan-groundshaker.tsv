@@ -1,0 +1,4 @@
+card	line	proved by	text
+Krosan Groundshaker	hash	cdae30e55d58a0eb	
+Krosan Groundshaker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G}{G} Creature — Beast 6/6
+Krosan Groundshaker	1	family:pump-activation(target;{G}: Target Beast creature gains trample until end of turn.)	{G}: Target Beast creature gains trample until end of turn.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Enslaved Dwarf	hash	9d5d2b5d4110b979	
+Enslaved Dwarf	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Dwarf 1/1
+Enslaved Dwarf	1	family:pump-activation(target;{R}%2C Sacrifice this creature: Target black creature gets +1/+0 and gains first strike until end of turn.)	{R}, Sacrifice this creature: Target black creature gets +1/+0 and gains first strike until end of turn.

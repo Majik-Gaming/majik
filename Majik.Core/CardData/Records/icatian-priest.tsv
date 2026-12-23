@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icatian Priest	hash	c236204d6aa0c4d4	
+Icatian Priest	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Human Cleric 1/1
+Icatian Priest	1	family:pump-activation(target;{1}{W}{W}: Target creature gets +1/+1 until end of turn.)	{1}{W}{W}: Target creature gets +1/+1 until end of turn.

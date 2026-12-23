@@ -1,0 +1,4 @@
+card	line	proved by	text
+Sylvan Safekeeper	hash	a69d41ad394658ce	
+Sylvan Safekeeper	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Creature — Human Wizard 1/1
+Sylvan Safekeeper	1	family:pump-activation(target;Sacrifice a land: Target creature you control gains shroud until end of turn.)	Sacrifice a land: Target creature you control gains shroud until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frostwind Invoker	hash	2b88eac1b8149512	
+Frostwind Invoker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Merfolk Wizard 3/3
+Frostwind Invoker	1	family:combat-keyword(flying)	Flying
+Frostwind Invoker	2	family:pump-activation(group;{8}: Creatures you control gain flying until end of turn.)	{8}: Creatures you control gain flying until end of turn.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Bloodthorn Taunter	hash	a7eae4bddd2bd22e	
+Bloodthorn Taunter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Creature — Human Scout 1/1
+Bloodthorn Taunter	1	family:combat-keyword(haste)	Haste
+Bloodthorn Taunter	2	family:pump-activation(target;{T}: Target creature with power 5 or greater gains haste until end of turn.)	{T}: Target creature with power 5 or greater gains haste until end of turn.

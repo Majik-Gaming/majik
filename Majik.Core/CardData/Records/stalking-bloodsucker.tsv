@@ -1,0 +1,5 @@
+card	line	proved by	text
+Stalking Bloodsucker	hash	059e16448bd5990d	
+Stalking Bloodsucker	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B}{B} Creature — Vampire 4/4
+Stalking Bloodsucker	1	family:combat-keyword(flying)	Flying
+Stalking Bloodsucker	2	family:pump-activation(self;{1}{B}%2C Discard a card: This creature gets +2/+2 until end of turn.)	{1}{B}, Discard a card: This creature gets +2/+2 until end of turn.

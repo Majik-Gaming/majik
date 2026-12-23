@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deepwood Drummer	hash	384e9a382c816dd9	
+Deepwood Drummer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Human Spellshaper 1/1
+Deepwood Drummer	1	family:pump-activation(target;{G}%2C {T}%2C Discard a card: Target creature gets +2/+2 until end of turn.)	{G}, {T}, Discard a card: Target creature gets +2/+2 until end of turn.

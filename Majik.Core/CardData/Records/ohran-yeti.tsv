@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ohran Yeti	hash	a967913dd2dd1074	
+Ohran Yeti	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Snow Creature — Yeti 3/3
+Ohran Yeti	1	family:pump-activation(target;{2}{S}: Target snow creature gains first strike until end of turn.)	{2}{S}: Target snow creature gains first strike until end of turn.

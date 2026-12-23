@@ -1539,6 +1539,7 @@ public static class OracleActivatedAbilityBinder
                 ?? CardText.Families.SacrificeForCreatureHasteFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.CommanderLifelinkFamily.ReadFrame(entity, printed)
                 ?? CardText.Families.AttackPermissionThisTurnFamily.ReadFrame(entity, line)
+                ?? CardText.Families.PumpActivationFamily.ReadFrame(entity, printed)
                 ?? (CardText.Families.ActivatedSelfBlockingFamily.EndsWithEffect(line)
                 || CardText.RegenerateSelfFamily.IsLine(entity, line)
                 || ((useFrames || restricted) && line.EndsWith(" until end of turn.", StringComparison.Ordinal))

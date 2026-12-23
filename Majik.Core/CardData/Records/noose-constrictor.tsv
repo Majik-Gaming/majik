@@ -1,0 +1,5 @@
+card	line	proved by	text
+Noose Constrictor	hash	82de1c1b87ebeea6	
+Noose Constrictor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Snake 2/2
+Noose Constrictor	1	family:combat-keyword(reach)	Reach
+Noose Constrictor	2	family:pump-activation(self;Discard a card: This creature gets +1/+1 until end of turn.)	Discard a card: This creature gets +1/+1 until end of turn.

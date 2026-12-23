@@ -1,0 +1,4 @@
+card	line	proved by	text
+Icatian Lieutenant	hash	5380494176f93b1e	
+Icatian Lieutenant	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W}{W} Creature — Human Soldier 1/2
+Icatian Lieutenant	1	family:pump-activation(target;{1}{W}: Target Soldier creature gets +1/+0 until end of turn.)	{1}{W}: Target Soldier creature gets +1/+0 until end of turn.

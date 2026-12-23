@@ -1,0 +1,4 @@
+card	line	proved by	text
+Coastal Hornclaw	hash	b0196405e9a024cc	
+Coastal Hornclaw	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{U} Creature — Bird 3/3
+Coastal Hornclaw	1	family:pump-activation(self;Sacrifice a land: This creature gains flying until end of turn.)	Sacrifice a land: This creature gains flying until end of turn.
