@@ -28,9 +28,7 @@ internal sealed class RiotReplacement(Permanent card, string name, object key) :
             && (effects.HasRegisteredRiotGrant
                 || effects.HasRegisteredCopyEffect && CopyGifts.Latest(effects, card, asEntering: true) is not null));
 
-    // CR 611.2a. This is a grant to the new object, with no duration (CR 707.2).
-    internal static ContinuousEffectDef Haste { get; } = new(Selector.Source,
-        [new LayerPart.Abilities(AbilityChange.AddKeywords(["Haste"]))], DurationDef.Indefinite);
+    internal static ContinuousEffectDef Haste { get; } = EntryKeywords.Grant("Haste");
 
     ICard? IReplacementSource.Source => card;
     string IReplacementSource.SourceName => $"Riot ({name})";
@@ -89,5 +87,5 @@ internal sealed class RiotReplacement(Permanent card, string name, object key) :
 
     private static ZoneMoveIntent Choose(ZoneMoveIntent intent, bool addCounter) => addCounter
         ? intent with { PlusOneCountersOnEnter = checked(intent.PlusOneCountersOnEnter + 1) }
-        : intent.RiotHasteOnEntry ? intent : intent with { RiotHasteOnEntry = true };
+        : intent.WithEntryKeyword("Haste");
 }

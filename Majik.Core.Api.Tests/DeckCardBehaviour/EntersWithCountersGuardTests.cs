@@ -27,7 +27,8 @@ namespace Majik.Core.Api.Tests.DeckCardBehaviour;
 /// game's card builder), its cast is stamped (X = 2, cast from hand, two
 /// colours of mana spent) and it is moved from the stack onto the battlefield through the
 /// game's zone service. With no trigger resolved, it must already carry the
-/// printed counters. Bloodthirst is checked with and without qualifying damage.
+/// printed counters. Bloodthirst is checked with and without qualifying damage,
+/// and a card whose definition counts a paid kicker (CR 702.33d) kicked and not.
 /// Other cards whose count depends on something else are listed in
 /// <see cref="Conditional"/> (and must enter with none here), and cards whose
 /// clause is about another permanent in <see cref="OtherPermanents"/>, each
@@ -91,7 +92,7 @@ public sealed class EntersWithCountersGuardTests
     private const int DamageToEnableBloodthirst = 3;
     private static readonly ManaColor[] SpentColors = [ManaColor.White, ManaColor.Blue];
 
-    private sealed record Expected(string Name, CounterType Kind, int Count, bool Tapped, bool Bloodthirst = false);
+    private sealed record Expected(string Name, CounterType Kind, int Count, bool Tapped, bool Bloodthirst = false, bool Kicked = false);
 
     private static CounterType KindOf(string word) => word switch
     {
@@ -149,17 +150,19 @@ public sealed class EntersWithCountersGuardTests
         var kind = sunburst
             ? (Repo.GetByName(name)!.TypeLine!.Contains("Creature", StringComparison.Ordinal) ? CounterType.PlusOnePlusOne : CounterType.Charge)
             : KindOf(m.Groups["kind"].Value);
-        return new Expected(name, kind, count, m.Value.Contains(" tapped ", StringComparison.OrdinalIgnoreCase), bloodthirst);
+        var kicked = NamedCardFactory.DefinitionOf(name)?.Faces
+            .Any(face => face.Abilities.OfType<KickedEntryCountersDef>().Any()) == true;
+        return new Expected(name, kind, count, m.Value.Contains(" tapped ", StringComparison.OrdinalIgnoreCase), bloodthirst, kicked);
     }
 
     /// <summary>Builds the card as a real game does, stamps its cast and moves it
     /// from the stack onto the battlefield through the game's zone service; returns
     /// its counters of the kind at once (no trigger resolved, no priority).</summary>
     private static (int Counters, bool Tapped) CountersAsItEnters(Expected e, string[]? battlefield = null,
-        List<(CounterType Type, int Amount)>? announced = null, bool qualifyBloodthirst = true)
+        List<(CounterType Type, int Amount)>? announced = null, bool qualify = true)
     {
         const string damageSource = "Grizzly Bears";
-        var dealDamage = e.Bloodthirst && qualifyBloodthirst;
+        var dealDamage = e.Bloodthirst && qualify;
         if (dealDamage) battlefield = [.. (battlefield ?? []), damageSource];
         var t = LiveTable.Create(new Seat(Hand: [e.Name], Battlefield: battlefield), new Seat());
         var card = (Card)t.In(t.Alice, ZoneType.Hand, e.Name);
@@ -170,6 +173,11 @@ public sealed class EntersWithCountersGuardTests
         card.SetWasCast(true);
         card.SetWasCastFromHand(true);
         card.SetPendingCastColors(SpentColors);
+        if (e.Kicked && qualify)
+        {
+            card.SetWasKicked(true);
+            card.SetTimesKicked(1);
+        }
         // The spell resolving: it enters from the stack (CR 608.3).
         StartingPosition.Put(t.Facade, t.Alice, card, ZoneType.Stack);
         // What the entry registers is this game's (#4509), not the next game's:
@@ -204,10 +212,10 @@ public sealed class EntersWithCountersGuardTests
             bool tapped;
             try
             {
-                if (e.Bloodthirst)
+                if (e.Bloodthirst || e.Kicked)
                 {
-                    var undamaged = CountersAsItEnters(e, qualifyBloodthirst: false).Counters;
-                    if (undamaged != 0) failures.Add($"{name}: expected zero Bloodthirst counters without damage, had {undamaged}");
+                    var unmet = CountersAsItEnters(e, qualify: false).Counters;
+                    if (unmet != 0) failures.Add($"{name}: expected no counters without damage (Bloodthirst) or an unpaid kicker, had {unmet}");
                 }
                 (got, tapped) = CountersAsItEnters(e);
             }

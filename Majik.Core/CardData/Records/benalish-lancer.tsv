@@ -1,0 +1,5 @@
+card	line	proved by	text
+Benalish Lancer	hash	0b562b997171b4f3	
+Benalish Lancer	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Knight 2/2
+Benalish Lancer	1	family:kicker-keyword({2}{W})	Kicker {2}{W}
+Benalish Lancer	2	family:kicked-entry-counters(2;first strike)	If this creature was kicked, it enters with two +1/+1 counters on it and with first strike.

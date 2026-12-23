@@ -10,14 +10,12 @@ using Majik.Core.Zones;
 
 namespace Majik.Core.CardText.Families;
 
-/// <summary>CR 400.7d, 603.4, 702.33 and 707.10. One fixed generic kicker and a self-entry
-/// trigger with an intervening condition that creates a named legendary flying token.</summary>
+/// <summary>CR 400.7d, 603.4, 702.33 and 707.10. A self-entry trigger with an intervening condition that creates a
+/// named legendary flying token, on a creature with one mana kicker (<see cref="KickerKeywordFamily"/> owns that line).</summary>
 public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySourceWriter
 {
     public const string FamilyName = "kicked-entry-token";
-    internal const string Kicker = "kicker";
     internal const string Token = "token";
-    private const string KickerPrefix = "Kicker ";
     private const string Head = "When ";
     private const string Condition = " enters, if it was kicked, create ";
 
@@ -26,7 +24,7 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
     private static partial Regex TokenText();
 
     public KickedEntryTokenFamily() : base(FamilyName, "CR 111.3", "CR 111.4", "CR 400.7d", "CR 603.4",
-        "CR 701.7a", "CR 702.33a", "CR 702.33e", "CR 707.10") => Info = Info with
+        "CR 701.7a", "CR 702.33e", "CR 707.10") => Info = Info with
     {
         Item = "https://github.com/users/bg9m9r/projects/4?pane=issue&itemId=349508014",
     };
@@ -34,8 +32,7 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
     protected override LineReading? ReadPrintedLine(PrintedLine printed, CardEntity card, string text)
     {
         var line = printed.RecordText;
-        var kickerLine = line.StartsWith(KickerPrefix, StringComparison.Ordinal);
-        if (!kickerLine && (!line.StartsWith(Head, StringComparison.Ordinal) || !line.Contains(Condition, StringComparison.Ordinal)))
+        if (!line.StartsWith(Head, StringComparison.Ordinal) || !line.Contains(Condition, StringComparison.Ordinal))
             return null;
         if (printed.Face is not null || card.Faces.Count != 0 || card.Layout is not (null or "normal")
             || !LineText.HasOneFace(card) || !LineText.IsA(card, "Creature")) return null;
@@ -44,22 +41,12 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
         var kickers = lines.Where(line => LineText.IsUnconditional(line)
             && (line.RecordText.StartsWith("Kicker", StringComparison.Ordinal)
                 || line.RecordText.StartsWith("Multikicker", StringComparison.Ordinal))).Take(2).ToArray();
-        if (kickers is not [var kicker] || ReadKicker(kicker.RecordText) is not { } mana) return null;
+        if (kickers is not [var kicker] || KickerKeywordFamily.Cost(kicker.RecordText) is null) return null;
 
         var entries = lines.Where(LineText.IsUnconditional)
             .Select(entry => (Printed: entry, Reading: ReadEntry(entry.RecordText, card)))
             .Where(entry => entry.Reading is not null).Take(2).ToArray();
-        if (entries is not [var entry]) return null;
-        if (ReferenceEquals(printed, entry.Printed)) return entry.Reading;
-        return ReferenceEquals(printed, kicker) ? new LineReading(Name, $"{Kicker};{DefinitionLiterals.Number(mana)}") : null;
-    }
-
-    private static int? ReadKicker(string line)
-    {
-        if (!line.StartsWith(KickerPrefix + "{", StringComparison.Ordinal) || !line.EndsWith('}')
-            || !int.TryParse(line.AsSpan(KickerPrefix.Length + 1, line.Length - KickerPrefix.Length - 2),
-                NumberStyles.None, CultureInfo.InvariantCulture, out var mana) || mana <= 0) return null;
-        return line == KickerPrefix + new FixedGenericKickerDef(mana).ManaText ? mana : null;
+        return entries is [var entry] && ReferenceEquals(printed, entry.Printed) ? entry.Reading : null;
     }
 
     private LineReading? ReadEntry(string line, CardEntity row)
@@ -84,9 +71,6 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
     {
         if (reading.Family != FamilyName || reading.Rest is not null) return null;
         var fields = reading.Parameters.Split(';');
-        if (fields is [Kicker, var amount] && reading.Self is null
-            && ReadKicker($"{KickerPrefix}{{{amount}}}") is { } mana)
-            return new FixedGenericKickerDef(mana);
         if (fields is not [Token, var name, var power, var toughness, var color, var subtype]
             || string.IsNullOrWhiteSpace(reading.Self)
             || !int.TryParse(power, NumberStyles.None, CultureInfo.InvariantCulture, out var p)
@@ -114,7 +98,6 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
 
     protected override string? PrintLine(LineReading reading) => ReadAbility(reading) switch
     {
-        FixedGenericKickerDef kicker => KickerPrefix + kicker.ManaText,
         TriggeredAbilityDef { When: TriggerDef.EntersSelf when, Effect: EffectDef.CreateNamedLegendaryFlyingToken token } =>
             Head + when.PrintedReference + Condition + TokenWords(token),
         _ => null,
@@ -125,8 +108,6 @@ public sealed partial class KickedEntryTokenFamily : WholeLineFamily, IAbilitySo
 
     AbilitySourceCall? IAbilitySourceWriter.TryWriteAbility(AbilityDef ability, string cardName)
     {
-        if (ability is FixedGenericKickerDef kicker)
-            return AbilitySourceCall.Needing($"WithAbility(new FixedGenericKickerDef({DefinitionLiterals.Number(kicker.Amount)}))");
         if (ability is not TriggeredAbilityDef
             {
                 When: TriggerDef.EntersSelf { PrintedReference: { Length: > 0 } self },

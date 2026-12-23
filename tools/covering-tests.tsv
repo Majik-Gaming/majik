@@ -812,7 +812,6 @@ Majik.Core/Rules/ActionValidator.cs	Majik.Core.Api.Tests	class	CastOptionsInAGam
 Majik.Core/Rules/TimingRules.cs	Majik.Core.Api.Tests	class	Families.FlashLinesInAGameTests	-	intrinsic flash remains available through the same judge
 Majik.Core/Rules/FlashGrantRegistry.cs	Majik.Core.Api.Tests	class	DeckCardBehaviour.CopyRegistriesInAGameTests	-	flash permissions follow the corresponding game copy
 Majik.Core/CardText/Families/KickedEntryTokenFamily.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	printed kicker, named legendary token and forbidden variants
-Majik.Core/Definitions/Frames/FixedGenericKickerDef.cs	Majik.Core.Tests	class	Definitions.DefinitionFrameCaseTests	-	printed kicker marker and ability on a copy
 Majik.Core/Definitions/Effects/CreateNamedLegendaryFlyingToken.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	actual token values, doubling and the legend rule
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.VerixBladewingInAGameTests	-	CR 400.7d and 707.10: the spell copy keeps its paid kicker through entry
 Majik.Core/Tokens/TokenFactory.cs	Majik.Core.Api.Tests	class	Families.PermanentGiftInAGameTests	-	spell copy entry preserves its Gift recipient
