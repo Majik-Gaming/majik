@@ -59,7 +59,7 @@ public sealed class RemovalPhraseReaderTests
     }
 
     [Theory]
-    [InlineData("destroy all creatures")]
+    [InlineData("destroy all creatures your opponents control")]
     [InlineData("exile target creature until this creature leaves the battlefield")]
     [InlineData("destroy target creature if it's tapped")]
     [InlineData("destroy target creature unless its controller pays {2}")]

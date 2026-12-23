@@ -1,0 +1,105 @@
+using FluentAssertions;
+using Majik.Core.CardData;
+using Majik.Core.CardText;
+using Majik.Core.CardText.Families;
+using Majik.Core.Definitions;
+using Majik.Core.Layers;
+using Majik.Core.Targeting;
+using Majik.TestSupport;
+using Xunit;
+using static Majik.Core.Tests.CardText.WriterTestKit;
+
+namespace Majik.Core.Tests.CardText.Families;
+
+/// <summary>The rows of <see cref="InstructionSpellFamily"/>: each reads its closed set of printed instructions, cites and
+/// prints them back, and refuses the wordings one word away.</summary>
+[Trait("Category", "Guard")]
+public sealed class SpellInstructionRowTests
+{
+    private static readonly InstructionSpellFamily Family = new();
+
+    private static CardEntity Spell(string text) =>
+        Row("Zz Fixture Spell", "Instant", text, cost: "{X}{U}", power: null, toughness: null);
+
+    [Theory]
+    [InlineData("gain-life", "You gain 5 life.")]
+    [InlineData("draw-discard", "Draw two cards, then discard a card.")]
+    [InlineData("draw-discard", "Draw four cards, then discard two cards.")]
+    [InlineData("return-to-hand", "Return target creature to its owner's hand.")]
+    [InlineData("return-to-hand", "Return target creature or Vehicle to its owner's hand.")]
+    [InlineData("return-to-hand", "Return target nonland permanent to its owner's hand.")]
+    [InlineData("return-to-hand", "Return target permanent to its owner's hand.")]
+    [InlineData("return-to-hand", "Return target permanent you control to its owner's hand.")]
+    [InlineData("return-to-hand", "Return target creature or enchantment an opponent controls to its owner's hand.")]
+    [InlineData("return-to-hand", "Return target tapped creature to its owner's hand.")]
+    [InlineData("return-to-hand", "Return target enchanted permanent to its owner's hand.")]
+    [InlineData("tap", "Tap target creature.")]
+    [InlineData("tap", "Tap up to two target creatures.")]
+    [InlineData("tap", "Tap up to three target creatures.")]
+    [InlineData("tap", "Tap up to three target creatures without flying.")]
+    [InlineData("prevent-combat-damage", "Prevent all combat damage that would be dealt this turn.")]
+    [InlineData("regenerate", "Regenerate target creature.")]
+    [InlineData("regenerate", "Regenerate target permanent.")]
+    [InlineData("regenerate", "Regenerate each creature you control.")]
+    [InlineData("target-draws", "Target player draws a card.")]
+    [InlineData("target-draws", "Target player draws three cards.")]
+    [InlineData("target-draws", "Target player draws X cards.")]
+    public void AnInstructionOfARow_IsReadCitedAndPrintedBack(string row, string paragraph)
+    {
+        var reading = Family.Read(Spell(paragraph), paragraph);
+
+        reading.Should().NotBeNull();
+        InstructionSpellFamily.PartitionOf(reading!).Should().Be(row);
+        Family.TryRender(reading!).Should().Be(paragraph);
+        Family.Uncite(Family.Cite(reading!)).Should().Be(reading);
+        Family.DefineSpell(reading!).Should().NotBeNull("the reading has a definition");
+    }
+
+    [Theory]
+    [InlineData("You gain 0 life.")]
+    [InlineData("You gain X life.")]
+    [InlineData("Target player gains 5 life.")]
+    [InlineData("Each player gains 5 life.")]
+    [InlineData("Draw two cards, then discard two cards at random.")]
+    [InlineData("Draw two cards, then discard your hand.")]
+    [InlineData("Draw a card, then you may discard a card.")]
+    [InlineData("Draw two cards then discard a card.")]
+    [InlineData("Discard a card, then draw a card.")]
+    [InlineData("Return target creature to your hand.")]
+    [InlineData("Return target creature card to its owner's hand.")]
+    [InlineData("Return target spell to its owner's hand.")]
+    [InlineData("Return two target creatures to their owners' hands.")]
+    [InlineData("Return up to one target creature to its owner's hand.")]
+    [InlineData("Return target creature to its owner's hand. Draw a card.")]
+    [InlineData("Tap target creature and put a stun counter on it.")]
+    [InlineData("Tap X target creatures.")]
+    [InlineData("Tap all creatures.")]
+    [InlineData("Untap target creature.")]
+    [InlineData("Prevent all combat damage that would be dealt to you this turn.")]
+    [InlineData("Prevent all damage that would be dealt this turn.")]
+    [InlineData("Regenerate target creature. You gain 3 life.")]
+    [InlineData("Regenerate all creatures.")]
+    [InlineData("Target opponent draws a card.")]
+    [InlineData("Target player draws a card and loses 1 life.")]
+    public void AWordingOneWordAway_IsReadByNoRow(string paragraph) =>
+        Family.Read(Spell(paragraph), paragraph).Should().BeNull();
+
+    [Fact]
+    public void Fog_PreventsFromEveryCreature_AndKeepsItsExceptionWhereAPrintingHasOne()
+    {
+        var paragraph = "Prevent all combat damage that would be dealt this turn.";
+
+        Family.DefineSpell(Family.Read(Spell(paragraph), paragraph)!)!.Effect
+            .Should().Be(new EffectDef.PreventCombatDamageThisTurn(null));
+    }
+
+    [Fact]
+    public void Tap_AsksOneSlotAndActsOnEveryChoiceOfIt()
+    {
+        var paragraph = "Tap up to two target creatures.";
+        var spell = Family.DefineSpell(Family.Read(Spell(paragraph), paragraph)!)!;
+
+        spell.Targets.Should().ContainSingle().Which.Should().Match<TargetSpec>(t => t.Min == 0 && t.Max == 2);
+        spell.Effect.Should().Be(new EffectDef.Tap(new Affected.Target(0, Distributive: true)));
+    }
+}

@@ -22,10 +22,18 @@ public sealed class InstructionSpellProof : WholeLineProof<InstructionSpellFamil
 
     public override void Arrange(LineReading node, Scene scene) { }
 
-    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine) =>
-        Game(node).PlaySpell(omitLine ? null : Family.DefineSpell(node)!, scene);
+    protected override Task PlayReading(LineReading node, Scene scene, bool omitLine)
+    {
+        // A board is arranged for the words of the reading played.
+        scene.Facts["words"] = node.Parameters[(node.Parameters.IndexOf(';') + 1)..];
+        return Game(node).PlaySpell(omitLine ? null : Family.DefineSpell(node)!, scene);
+    }
 
-    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after) => Game(node).Check(before, after);
+    public override void Check(LineReading node, Scene scene, Snapshot before, Snapshot after)
+    {
+        if (Game(node) is BoardSpellGame board) board.Check(scene);
+        else Game(node).Check(before, after);
+    }
 
     /// <summary>Another row, no words, and the row's near misses: none of them is this reading.</summary>
     protected override IEnumerable<LineReading> ParameterMutations(LineReading node)

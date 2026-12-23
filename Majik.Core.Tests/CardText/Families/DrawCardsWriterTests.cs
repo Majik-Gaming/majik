@@ -216,8 +216,6 @@ public sealed class DrawCardsWriterTests
     [InlineData("Draw six cards.")]
     [InlineData("Draw zero cards.")]
     [InlineData("You may draw a card.")]
-    [InlineData("Draw a card, then discard a card.")]
-    [InlineData("Target player draws a card.")]
     [InlineData("Draw a card for each creature you control.")]
     [InlineData("Draw X cards.")]
     public void AnyOtherWording_IsNotRead(string text) =>

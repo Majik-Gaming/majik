@@ -31,6 +31,9 @@ public sealed class CombatKeywordProofTests(ITestOutputHelper output)
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "double strike")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "menace")]
     [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "defender")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "indestructible")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "hexproof")]
+    [ProvesFamily(FamilyId, Scenario.Baseline, Partition = "battle cry")]
     public Task Baseline_EveryPrintedCombatKeywordList(string parameters) =>
         Measure("Baseline", () => ProofRunner.For(new CombatKeywordProof()).Baseline(new LineReading("combat-keyword", parameters)));
 

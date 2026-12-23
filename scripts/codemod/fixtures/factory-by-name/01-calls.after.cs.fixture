@@ -1,0 +1,25 @@
+using System;
+using Majik.Core.Cards;
+using Majik.Core.CardData.Factories;
+using Majik.Core.Players;
+using Majik.Core.CardData;
+
+public class Tests
+{
+    [System.ComponentModel.Description("Wall of Test")]
+    public void Run(Player alice)
+    {
+        // WallOfTestFactory.Create(alice) in a comment stays
+        var wall = (Creature)NamedCardFactory.Create("Wall of Test", alice);
+        var name = ((Creature)NamedCardFactory.Create("Wall of Test", alice)).Name;
+        var sum = wall.Power + 3;
+        var text = "Wall of Test" + "a \"b\"";
+        Land land = (Land)NamedCardFactory.Create("Test Land", alice);
+        Use((Land)NamedCardFactory.Create("Test Land", alice));
+        NamedCardFactory.Create("Wall of Test", alice);
+        Action act = () => NamedCardFactory.Create("Wall of Test", null!);
+        Func<ICard> make = () => (Creature)NamedCardFactory.Create("Wall of Test", alice);
+    }
+
+    private static void Use(ICard card) { }
+}

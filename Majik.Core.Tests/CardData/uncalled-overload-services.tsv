@@ -14,7 +14,6 @@ Aftermath Analyst	TriggerManager	Factory:owner/name/args	-	-
 Ajani's Pridemate	ReplacementBus	Factory:owner/name/args	-	-
 Ajani's Pridemate	TriggerManager	Factory:owner/name/args	-	-
 Ajani, Caller of the Pride	ZoneService	Factory:owner/name/args	-	-
-Akoum Hellhound	TriggerManager	Factory:owner/name/args	-	-
 Akroan Crusader	TriggerManager	Factory:owner/name/args	-	-
 Akroan Crusader	ZoneService	Factory:owner/name/args	-	-
 Alms of the Vein	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
@@ -138,7 +137,6 @@ Chromatic Star	TriggerManager	Factory:owner/name/args	-	-
 Cindervines	TriggerManager	Factory:effects	-	-
 Civic Wayfinder	TriggerManager	Factory:owner/name/args	-	-
 Cliffhaven Vampire	TriggerManager	Factory:owner/name/args	-	-
-Cloudkin Seer	TriggerManager	Factory:owner/name/args	-	-
 Coalition Relic	TriggerManager	Factory:owner/name/args	-	-
 Coiling Oracle	TriggerManager	Factory:owner/name/args	SultaiMidrange	-
 Coldsteel Heart	ReplacementBus	Factory:owner/name/args	-	-
@@ -313,7 +311,6 @@ Goblin Rabblemaster	ZoneService	Factory:owner/name/args	-	effect:DefinedStaticEf
 Goblin Recruiter	TriggerManager	Factory:owner/name/args	-	-
 Goblin Recruiter	ZoneService	Factory:owner/name/args	-	-
 Goblin Ringleader	TriggerManager	Factory:owner/name/args	-	-
-Goblin Wardriver	TriggerManager	Factory:owner/name/args	-	-
 Goblin Welder	ZoneService	Factory:owner/name/args	-	-
 Goldvein Hydra	ContinuousEffectsService	Factory:owner/name/args	-	-
 Goldvein Hydra	TriggerManager	Factory:owner/name/args	-	-
@@ -488,7 +485,6 @@ Mausoleum Wanderer	TriggerManager	Factory:effects	-	-
 Mayhem Devil	TriggerManager	Factory:owner/name/args	-	-
 Mazemind Tome	TriggerManager	Factory:owner/name/args	-	-
 Mentor of the Meek	TriggerManager	Factory:owner/name/args	-	-
-Merchant of Secrets	TriggerManager	Factory:owner/name/args	-	-
 Merfolk Branchwalker	TriggerManager	Factory:owner/name/args	-	-
 Merrow Reejerey	TriggerManager	Factory:effects	-	-
 Metalwork Colossus	ZoneService	Factory:owner/name/args	-	-
@@ -558,7 +554,6 @@ Nimble Obstructionist	Stack	Factory:owner/name/args	-	-
 Nimble Obstructionist	TriggerManager	Factory:owner/name/args	-	-
 Nivix Cyclops	ContinuousEffectsService	Factory:owner/name/args	-	-
 Nivix Cyclops	TriggerManager	Factory:owner/name/args	-	-
-Noble Hierarch	TriggerManager	Factory:owner/name/args	-	-
 Novice Inspector	TriggerManager	Factory:owner/name/args	-	-
 Novice Inspector	ZoneService	Factory:owner/name/args	-	-
 Nurturing Pixie	TriggerManager	Factory:owner/name/args	-	-
@@ -741,7 +736,6 @@ Skullcap Snail	TriggerManager	Factory:owner/name/args	-	-
 Skullclamp	ContinuousEffectsService	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Skullclamp	TriggerManager	Factory:owner/name/args	-	effect:DefinedStaticEffect
 Skyclave Apparition	TriggerManager	Factory:owner/name/args	-	-
-Skyscanner	TriggerManager	Factory:owner/name/args	-	-
 Slickshot Show-Off	ContinuousEffectsService	Factory:owner/name/args	Prowess	-
 Slickshot Show-Off	TriggerManager	Factory:owner/name/args	Prowess	-
 Sling-Gang Lieutenant	TriggerManager	Factory:owner/name/args	-	-
@@ -784,7 +778,6 @@ Splitskin Doll	TriggerManager	Factory:owner/name/args	-	-
 Springbloom Druid	TriggerManager	Factory:owner/name/args	-	-
 Sprite Dragon	ReplacementBus	Factory:owner/name/args	-	-
 Sprite Dragon	TriggerManager	Factory:owner/name/args	-	-
-Spyglass Siren	TriggerManager	Factory:owner/name/args	-	-
 Spymaster's Vault	TurnState	Factory:owner/name/args	Yawg	-
 Squee, Dubious Monarch	TriggerManager	Factory:owner/name/args	-	-
 Squee, Dubious Monarch	ZoneService	Factory:owner/name/args	-	-
@@ -980,9 +973,7 @@ Voltaic Brawler	TriggerManager	Factory:owner/name/args	-	-
 Voracious Greatshark	Stack	Factory:owner/name/args	-	-
 Voracious Greatshark	TriggerManager	Factory:owner/name/args	-	-
 Walking Ballista	ReplacementBus	Factory:owner/name/args	EldraziRamp | EldraziTron | Yawg	-
-Wall of Blossoms	TriggerManager	Factory:owner/name/args	-	-
 Wall of Frost	TriggerManager	Factory:owner/name/args	-	-
-Wall of Omens	TriggerManager	Factory:owner/name/args	AzoriusBlink	-
 Warden of the Inner Sky	ContinuousEffectsService	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
 Warden of the Inner Sky	ReplacementBus	Factory:owner/name/args	-	effect:WardenOfTheInnerSkyFlyingVigilanceEffect
 Warren Warleader	TriggerManager	Factory:owner/name/args	-	-
@@ -1021,6 +1012,4 @@ Yorion, Sky Nomad	TriggerManager	Factory:owner/name/args	-	-
 Yorion, Sky Nomad	ZoneService	Factory:owner/name/args	-	-
 Young Pyromancer	TriggerManager	Factory:owner/name/args	-	-
 Young Pyromancer	ZoneService	Factory:owner/name/args	-	-
-Young Wolf	ReplacementBus	Factory:owner/name/args	Yawg	-
-Young Wolf	TriggerManager	Factory:owner/name/args	Yawg	-
 Zulaport Cutthroat	TriggerManager	Factory:owner/name/args	-	-

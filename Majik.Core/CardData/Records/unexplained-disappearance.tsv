@@ -1,0 +1,5 @@
+card	line	proved by	text
+Unexplained Disappearance	hash	0277c3352dcb70e2	
+Unexplained Disappearance	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{U} Instant
+Unexplained Disappearance	1	family:spell-instruction(return-to-hand;return target creature to its owner's hand)	Return target creature to its owner's hand.
+Unexplained Disappearance	2	family:surveil(you;1)	Surveil 1.

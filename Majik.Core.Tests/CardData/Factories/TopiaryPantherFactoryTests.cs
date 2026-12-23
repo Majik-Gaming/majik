@@ -10,6 +10,7 @@ using Majik.Core.Players;
 using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -45,7 +46,7 @@ public class TopiaryPantherFactoryTests
     [Fact]
     public void TopiaryPanther_Identity_PlantCat65WithTrample()
     {
-        var card = TopiaryPantherFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Topiary Panther", _alice);
 
         card.Name.Should().Be("Topiary Panther");
         card.ManaCost.ToString().Should().Be("{4}{G}{G}");
@@ -68,7 +69,7 @@ public class TopiaryPantherFactoryTests
     [Fact]
     public void TopiaryPanther_HasBasicLandcyclingAndGenericCyclingMarkers()
     {
-        var card = TopiaryPantherFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Topiary Panther", _alice);
 
         card.Abilities.OfType<KeywordAbility>()
             .Should().Contain(k => k.Keyword == "Basic landcycling",
@@ -81,7 +82,7 @@ public class TopiaryPantherFactoryTests
     [Fact]
     public void TopiaryPanther_HasBasicLandcyclingActivatedAbility_WithOneGreenAndDiscardSelf()
     {
-        var card = TopiaryPantherFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Topiary Panther", _alice);
 
         var cycling = card.Abilities.OfType<ActivatedAbility>().Should().ContainSingle().Subject;
         cycling.Costs.Should().HaveCount(2, "Basic landcycling = {1}{G} + DiscardSelfCost");
@@ -125,7 +126,7 @@ public class TopiaryPantherFactoryTests
         CardCycledEvent? captured = null;
         bus.Subscribe<CardCycledEvent>(e => captured = e);
 
-        var card = TopiaryPantherFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Topiary Panther", _alice);
         _alice.Zones.Hand.AddCard(card);
         card.SetZone(ZoneType.Hand);
 

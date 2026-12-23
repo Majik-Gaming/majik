@@ -22,7 +22,9 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
         public List<Action> Checks { get; } = [];
     }
 
-    public override string PartitionOf(LineReading node) => KeywordsOf(node)[0];
+    // A list is filed under the keyword the family reads with no list of its own to prove it, when it has one.
+    public override string PartitionOf(LineReading node) =>
+        KeywordsOf(node).FirstOrDefault(k => k is "indestructible" or "hexproof" or "battle cry") ?? KeywordsOf(node)[0];
 
     protected override CardEntity Host(LineReading node) => Creature;
 
@@ -66,7 +68,8 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
         subject.Check(game, () =>
         {
             cast.Should().BeTrue();
-            card.Zone.Should().Be(ZoneType.Graveyard, "the 3/3 dealt damage back in the fight (CR 701.14a)");
+            card.Zone.Should().Be(subject.Prints("indestructible") ? ZoneType.Battlefield : ZoneType.Graveyard,
+                "the 3/3 dealt lethal damage back in the fight (CR 701.14a, 702.12b)");
             if (subject.Prints("deathtouch"))
                 giant.Zone.Should().Be(ZoneType.Graveyard, "deathtouch destroys the 3/3 dealt 2 noncombat damage (CR 702.2b)");
             if (subject.Prints("lifelink"))
@@ -154,6 +157,9 @@ public sealed class CombatKeywordProof : WholeLineProof<CombatKeywordFamily>
         "double strike" => "first strike",
         "menace" => "flying",
         "defender" => "vigilance",
+        "indestructible" => "hexproof",
+        "hexproof" => "indestructible",
+        "battle cry" => "vigilance",
         _ => throw new ArgumentOutOfRangeException(nameof(keyword), keyword, "Unknown combat keyword"),
     };
 }

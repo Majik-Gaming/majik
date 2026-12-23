@@ -1,0 +1,4 @@
+card	line	proved by	text
+Careful Study	hash	e5453925e382ac43	
+Careful Study	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{U} Sorcery
+Careful Study	1	family:spell-instruction(draw-discard;draw two cards%2C then discard two cards)	Draw two cards, then discard two cards.

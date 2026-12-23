@@ -46,7 +46,7 @@ public class GoblinAnarchomancerTests
     [Fact]
     public void GoblinAnarchomancer_Identity()
     {
-        var c = GoblinAnarchomancerFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
 
         c.Name.Should().Be("Goblin Anarchomancer");
         c.ManaCost.Should().Be("{R}{G}");
@@ -81,7 +81,7 @@ public class GoblinAnarchomancerTests
     [Fact]
     public void RedInstant_GenericReducedByOne()
     {
-        var mancer = GoblinAnarchomancerFactory.Create(_alice);
+        var mancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         PutOnBattlefield(_alice, mancer);
 
         // Burst Lightning shape — {1}{R} instant.
@@ -98,7 +98,7 @@ public class GoblinAnarchomancerTests
     [Fact]
     public void GreenSorcery_GenericReducedByOne()
     {
-        var mancer = GoblinAnarchomancerFactory.Create(_alice);
+        var mancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         PutOnBattlefield(_alice, mancer);
 
         // Cultivate shape — {2}{G} sorcery.
@@ -115,7 +115,7 @@ public class GoblinAnarchomancerTests
     [Fact]
     public void BlueInstant_NoReduction()
     {
-        var mancer = GoblinAnarchomancerFactory.Create(_alice);
+        var mancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         PutOnBattlefield(_alice, mancer);
 
         // Cancel — {1}{U}{U}. Blue is neither red nor green → predicate
@@ -133,7 +133,7 @@ public class GoblinAnarchomancerTests
     [Fact]
     public void RedCreature_GenericReducedByOne()
     {
-        var mancer = GoblinAnarchomancerFactory.Create(_alice);
+        var mancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         PutOnBattlefield(_alice, mancer);
 
         var creature = new Creature("Goblin", "{1}{R}", power: 2, toughness: 2);
@@ -150,7 +150,7 @@ public class GoblinAnarchomancerTests
     public void OffBattlefield_NoReduction()
     {
         // Anarchomancer in hand, not on battlefield → rider inert.
-        var mancer = GoblinAnarchomancerFactory.Create(_alice);
+        var mancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         _alice.Zones.Hand.AddCard(mancer);
         mancer.SetZone(ZoneType.Hand);
 
@@ -170,8 +170,8 @@ public class GoblinAnarchomancerTests
         // Two reducers each contribute {1}. CR 117.7d only counts the SAME
         // reducer once per spell — but two copies are two distinct
         // permanents so each contributes.
-        var m1 = GoblinAnarchomancerFactory.Create(_alice);
-        var m2 = GoblinAnarchomancerFactory.Create(_alice);
+        var m1 = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
+        var m2 = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         PutOnBattlefield(_alice, m1);
         PutOnBattlefield(_alice, m2);
 
@@ -190,7 +190,7 @@ public class GoblinAnarchomancerTests
     {
         // Lightning Bolt — {R}, no generic. Cost floors at 0 and the
         // coloured pip is untouched (CR 117.7c).
-        var mancer = GoblinAnarchomancerFactory.Create(_alice);
+        var mancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _alice);
         PutOnBattlefield(_alice, mancer);
 
         var bolt = new Instant("Lightning Bolt", "{R}");
@@ -210,7 +210,7 @@ public class GoblinAnarchomancerTests
         // Bob controls Anarchomancer; Alice casts a red instant. "Spells
         // you cast" is scoped to the reducer's controller, so Alice gets
         // no discount.
-        var bobMancer = GoblinAnarchomancerFactory.Create(_bob);
+        var bobMancer = (Creature)NamedCardFactory.Create("Goblin Anarchomancer", _bob);
         PutOnBattlefield(_bob, bobMancer);
 
         var aliceBolt = new Instant("Burst Lightning", "{1}{R}");

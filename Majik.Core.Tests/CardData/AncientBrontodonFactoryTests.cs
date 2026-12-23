@@ -24,7 +24,7 @@ public class AncientBrontodonFactoryTests
     [Fact]
     public void AncientBrontodon_Identity()
     {
-        var card = AncientBrontodonFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Ancient Brontodon", _alice);
 
         card.Name.Should().Be("Ancient Brontodon");
         card.ManaCost.Should().Be("{6}{G}{G}");
@@ -40,7 +40,7 @@ public class AncientBrontodonFactoryTests
     [Fact]
     public void AncientBrontodon_IsGreen()
     {
-        var card = AncientBrontodonFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Ancient Brontodon", _alice);
 
         CardColors.GetColors(card).Should().ContainSingle(
             "Ancient Brontodon's cost {6}{G}{G} has two green pips (CR 105)");
@@ -50,7 +50,7 @@ public class AncientBrontodonFactoryTests
     [Fact]
     public void AncientBrontodon_ManaValue_IsEight()
     {
-        var card = AncientBrontodonFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Ancient Brontodon", _alice);
 
         card.ManaCostValue.TotalValue.Should().Be(8,
             "6 generic + 2 green = mana value 8 (CR 202.3)");
@@ -59,7 +59,7 @@ public class AncientBrontodonFactoryTests
     [Fact]
     public void AncientBrontodon_IsVanilla_NoAbilities()
     {
-        var card = AncientBrontodonFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Ancient Brontodon", _alice);
 
         card.Abilities.Should().BeEmpty(
             "Ancient Brontodon is a vanilla creature with no printed abilities");

@@ -47,7 +47,7 @@ public class NishobaBrawlerTests
 
     private Creature WireBrawler(Player owner)
     {
-        var card = NishobaBrawlerFactory.Create(owner).InGame(_effects);
+        var card = ((Creature)NamedCardFactory.Create("Nishoba Brawler", owner)).InGame(_effects);
         card.ActiveEffects = _effects;
         return card;
     }
@@ -72,7 +72,7 @@ public class NishobaBrawlerTests
     [Fact]
     public void NishobaBrawler_IsCatWarrior_AtCost1G_WithTrample()
     {
-        var brawler = NishobaBrawlerFactory.Create(_alice);
+        var brawler = (Creature)NamedCardFactory.Create("Nishoba Brawler", _alice);
 
         brawler.Name.Should().Be("Nishoba Brawler");
         brawler.HasType(CardType.Creature).Should().BeTrue();

@@ -35,7 +35,7 @@ public class RakdosSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
 
         signet.Should().BeOfType<Artifact>();
         signet.HasType(CardType.Artifact).Should().BeTrue();
@@ -47,7 +47,7 @@ public class RakdosSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
 
         signet.Owner.Should().BeSameAs(alice);
         signet.Controller.Should().BeSameAs(alice);
@@ -58,7 +58,7 @@ public class RakdosSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
 
         // {2} — two generic, no coloured pips.
         var cost = signet.ManaCostValue;
@@ -75,7 +75,7 @@ public class RakdosSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
 
         signet.HasSupertype(CardSupertype.Basic).Should().BeFalse();
         signet.HasSupertype(CardSupertype.Legendary).Should().BeFalse();
@@ -89,7 +89,7 @@ public class RakdosSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
 
         var manaAbilities = signet.Abilities.OfType<ManaAbility>().ToList();
         manaAbilities.Should().ContainSingle("Rakdos Signet has one {1}, {T}: Add {B}{R} ability");
@@ -108,7 +108,7 @@ public class RakdosSignetFactoryTests
     {
         var alice = new Player("Alice", 20);
 
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
 
         signet.Abilities.OfType<ActivatedAbility>().Should().BeEmpty(
             "the only ability is a mana ability");
@@ -123,7 +123,7 @@ public class RakdosSignetFactoryTests
     public void RakdosSignet_CannotActivateWithoutOneGenericMana()
     {
         var alice = new Player("Alice", 20);
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
 
         // Empty mana pool — the {1} extra cost can't be paid.
         signet.Abilities.OfType<ManaAbility>().Single()
@@ -134,7 +134,7 @@ public class RakdosSignetFactoryTests
     public void RakdosSignet_CanActivateWithOneGenericInPool()
     {
         var alice = new Player("Alice", 20);
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
         alice.AddManaToPool(ManaCost.Parse("1"));
 
         signet.Abilities.OfType<ManaAbility>().Single()
@@ -145,7 +145,7 @@ public class RakdosSignetFactoryTests
     public void RakdosSignet_Activation_PaysOneGeneric_AndAddsBlackRed()
     {
         var alice = new Player("Alice", 20);
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
         signet.Owner!.Zones.Battlefield.AddCard(signet);
         // Seed pool with {1} (the signet's extra cost).
         alice.AddManaToPool(ManaCost.Parse("1"));
@@ -172,7 +172,7 @@ public class RakdosSignetFactoryTests
     public void RakdosSignet_CannotActivateWhenTapped()
     {
         var alice = new Player("Alice", 20);
-        var signet = RakdosSignetFactory.Create(alice);
+        var signet = (Artifact)NamedCardFactory.Create("Rakdos Signet", alice);
         alice.AddManaToPool(ManaCost.Parse("1"));
         signet.Tap();
 
@@ -187,7 +187,7 @@ public class RakdosSignetFactoryTests
     [Fact]
     public void RakdosSignet_Create_ThrowsOnNullOwner()
     {
-        var act = () => RakdosSignetFactory.Create(null!);
+        var act = () => (Artifact)NamedCardFactory.Create("Rakdos Signet", null!);
         act.Should().Throw<ArgumentNullException>();
     }
 }

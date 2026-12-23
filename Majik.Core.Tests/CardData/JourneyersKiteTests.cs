@@ -41,7 +41,7 @@ public class JourneyersKiteTests
     [Fact]
     public void Kite_HasOneActivatedAbility_NoManaAbilities()
     {
-        var kite = JourneyersKiteFactory.Create(_alice);
+        var kite = (Artifact)NamedCardFactory.Create("Journeyer's Kite", _alice);
 
         kite.Abilities.OfType<ManaAbility>().Should().BeEmpty();
         kite.Abilities.OfType<ActivatedAbility>().Should().HaveCount(1);
@@ -50,7 +50,7 @@ public class JourneyersKiteTests
     [Fact]
     public void TutorAbility_Has_ThreeMana_Tap_NoSacrifice_NoTargets()
     {
-        var kite = JourneyersKiteFactory.Create(_alice);
+        var kite = (Artifact)NamedCardFactory.Create("Journeyer's Kite", _alice);
         var tutor = kite.Abilities.OfType<ActivatedAbility>().Single();
 
         tutor.TargetRequests.Should().BeEmpty(
@@ -83,7 +83,7 @@ public class JourneyersKiteTests
         _alice.Zones.Library.AddCard(nonbasic);
         nonbasic.SetZone(ZoneType.Library);
 
-        var kite = JourneyersKiteFactory.Create(_alice);
+        var kite = (Artifact)NamedCardFactory.Create("Journeyer's Kite", _alice);
         _alice.Zones.Battlefield.AddCard(kite);
         kite.SetZone(ZoneType.Battlefield);
 

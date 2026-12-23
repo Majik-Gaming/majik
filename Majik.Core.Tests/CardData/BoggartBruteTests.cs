@@ -35,7 +35,7 @@ public class BoggartBruteTests
     [Fact]
     public void BoggartBrute_Identity_GoblinWarrior_3_2_AtCost2R()
     {
-        var card = BoggartBruteFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Boggart Brute", _alice);
 
         card.Name.Should().Be("Boggart Brute");
         card.ManaCost.Should().Be("{2}{R}");
@@ -55,7 +55,7 @@ public class BoggartBruteTests
     [Fact]
     public void BoggartBrute_ManaValue_IsThree()
     {
-        var card = BoggartBruteFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Boggart Brute", _alice);
 
         card.ManaCostValue.TotalValue.Should().Be(3, because: "{2}{R} = mana value 3");
     }
@@ -67,7 +67,7 @@ public class BoggartBruteTests
     [Fact]
     public void BoggartBrute_IsRed()
     {
-        var card = BoggartBruteFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Boggart Brute", _alice);
 
         CardColors.GetColors(card).Should().Contain(ManaColor.Red,
             because: "Boggart Brute has {R} in its mana cost");
@@ -80,7 +80,7 @@ public class BoggartBruteTests
     [Fact]
     public void BoggartBrute_HasMenace()
     {
-        var card = BoggartBruteFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Boggart Brute", _alice);
 
         CombatAbilities.HasMenace(card).Should().BeTrue(
             because: "Boggart Brute has printed Menace (CR 702.110)");

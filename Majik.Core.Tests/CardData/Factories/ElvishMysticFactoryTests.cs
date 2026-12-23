@@ -31,7 +31,7 @@ public class ElvishMysticFactoryTests
     [Fact]
     public void ElvishMystic_IsElfDruid_AtG_OneOne()
     {
-        var c = ElvishMysticFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Elvish Mystic", _alice);
 
         c.Name.Should().Be("Elvish Mystic");
         c.ManaCost.Should().Be("{G}");
@@ -46,7 +46,7 @@ public class ElvishMysticFactoryTests
     [Fact]
     public void ElvishMystic_HasSingleGreenManaAbility()
     {
-        var c = ElvishMysticFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Elvish Mystic", _alice);
 
         var mana = c.Abilities.OfType<ManaAbility>().ToList();
         mana.Should().HaveCount(1, "Elvish Mystic prints only {T}: Add {G}.");
@@ -58,7 +58,7 @@ public class ElvishMysticFactoryTests
     [Fact]
     public void ElvishMystic_Activate_ProducesGreenMana_AndTapsItself()
     {
-        var c = ElvishMysticFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Elvish Mystic", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — the {T} mana ability is only legal once the creature
         // has shed summoning sickness; clear it so this test exercises the
@@ -77,7 +77,7 @@ public class ElvishMysticFactoryTests
     [Fact]
     public void ElvishMystic_CannotActivate_WhileTapped()
     {
-        var c = ElvishMysticFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Elvish Mystic", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so we can activate at all and
         // then assert the !IsTapped re-activation gate specifically.

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Death Ward	hash	c6ec0fbbe6f5f655	
+Death Ward	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Instant
+Death Ward	1	family:spell-instruction(regenerate;regenerate target creature)	Regenerate target creature.

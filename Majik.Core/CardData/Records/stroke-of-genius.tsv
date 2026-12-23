@@ -1,0 +1,4 @@
+card	line	proved by	text
+Stroke of Genius	hash	133c80298b9aae56	
+Stroke of Genius	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{2}{U} Instant
+Stroke of Genius	1	family:spell-instruction(target-draws;target player draws X cards)	Target player draws X cards.

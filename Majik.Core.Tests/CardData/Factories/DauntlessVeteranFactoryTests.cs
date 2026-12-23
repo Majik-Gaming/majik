@@ -7,6 +7,7 @@ using Majik.Core.Domain.DomainEvents;
 using Majik.Core.Players;
 using Majik.TestSupport;
 using Xunit;
+using Majik.Core.CardData;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -30,7 +31,7 @@ public class DauntlessVeteranFactoryTests
     [Fact]
     public void DauntlessVeteran_Identity()
     {
-        var card = DauntlessVeteranFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dauntless Veteran", _alice);
 
         card.Name.Should().Be("Dauntless Veteran");
         card.HasType(CardType.Creature).Should().BeTrue();
@@ -44,7 +45,7 @@ public class DauntlessVeteranFactoryTests
     [Fact]
     public void DauntlessVeteran_HasOneAttackTrigger()
     {
-        var card = DauntlessVeteranFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dauntless Veteran", _alice);
 
         card.Abilities.OfType<TriggeredAbility>().Should().HaveCount(1,
             "the attack trigger is attached to the creature shape");
@@ -53,7 +54,7 @@ public class DauntlessVeteranFactoryTests
     [Fact]
     public void DauntlessVeteran_AttackTrigger_IsNonTargeted()
     {
-        var card = DauntlessVeteranFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dauntless Veteran", _alice);
 
         var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
         trigger.TargetRequests.Should().BeEmpty(
@@ -86,7 +87,7 @@ public class DauntlessVeteranFactoryTests
     [Fact]
     public void DauntlessVeteran_AttackTrigger_NoEffectsService_DoesNotThrow()
     {
-        var card = DauntlessVeteranFactory.Create(_alice);
+        var card = (Creature)NamedCardFactory.Create("Dauntless Veteran", _alice);
 
         var trigger = card.Abilities.OfType<TriggeredAbility>().Single();
         var act = () => { foreach (var e in trigger.Effects) e.Execute(); };

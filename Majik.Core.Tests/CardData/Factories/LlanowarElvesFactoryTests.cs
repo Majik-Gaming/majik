@@ -31,7 +31,7 @@ public class LlanowarElvesFactoryTests
     [Fact]
     public void LlanowarElves_IsElfDruid_AtG_OneOne()
     {
-        var c = LlanowarElvesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Elves", _alice);
 
         c.Name.Should().Be("Llanowar Elves");
         c.ManaCost.Should().Be("{G}");
@@ -46,7 +46,7 @@ public class LlanowarElvesFactoryTests
     [Fact]
     public void LlanowarElves_HasSingleGreenManaAbility()
     {
-        var c = LlanowarElvesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Elves", _alice);
 
         var mana = c.Abilities.OfType<ManaAbility>().ToList();
         mana.Should().HaveCount(1, "Llanowar Elves prints only {T}: Add {G}.");
@@ -58,7 +58,7 @@ public class LlanowarElvesFactoryTests
     [Fact]
     public void LlanowarElves_Activate_ProducesGreenMana_AndTapsItself()
     {
-        var c = LlanowarElvesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Elves", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so this test exercises mana
         // production rather than the {T} sickness gate.
@@ -76,7 +76,7 @@ public class LlanowarElvesFactoryTests
     [Fact]
     public void LlanowarElves_CannotActivate_WhileTapped()
     {
-        var c = LlanowarElvesFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Llanowar Elves", _alice);
         c.SetZone(ZoneType.Battlefield);
         // CR 302.6 — clear summoning sickness so we can activate and then
         // assert the !IsTapped re-activation gate specifically.

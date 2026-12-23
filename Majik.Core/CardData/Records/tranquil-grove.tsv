@@ -1,0 +1,4 @@
+card	line	proved by	text
+Tranquil Grove	hash	1c8ce7e1791292b8	
+Tranquil Grove	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Enchantment
+Tranquil Grove	1	family:simple-activation(destroy-group;{1}{G}{G}: Destroy all other enchantments.)	{1}{G}{G}: Destroy all other enchantments.

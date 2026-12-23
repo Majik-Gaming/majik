@@ -34,7 +34,7 @@ public class EldraziDevastatorFactoryTests
     [Fact]
     public void EldraziDevastator_Identity_CreatureEldrazi_8_9_Colorless8()
     {
-        var devastator = EldraziDevastatorFactory.Create(_alice);
+        var devastator = (Creature)NamedCardFactory.Create("Eldrazi Devastator", _alice);
 
         devastator.Name.Should().Be("Eldrazi Devastator");
         devastator.HasType(CardType.Creature).Should().BeTrue();
@@ -64,7 +64,7 @@ public class EldraziDevastatorFactoryTests
     [Fact]
     public void EldraziDevastator_HasTrample_KeywordMarker()
     {
-        var devastator = EldraziDevastatorFactory.Create(_alice);
+        var devastator = (Creature)NamedCardFactory.Create("Eldrazi Devastator", _alice);
 
         // CR 702.19 — Trample is present as a KeywordAbility marker and read
         // by the combat-keyword lookup.

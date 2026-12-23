@@ -3,6 +3,7 @@ Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
 Air Elemental
+Akoum Hellhound
 Akoum Refuge
 Alabaster Kirin
 Alloy Myr
@@ -11,6 +12,7 @@ Alpha Tyrranax
 Alpine Grizzly
 Alpine Watchdog
 Ambush Viper
+Ancient Brontodon
 Ancient Carp
 Ancient Crab
 Anthem of Champions
@@ -19,22 +21,28 @@ Archangel
 Arctic Flats
 Assault Griffin
 Autochthon Wurm
+Avacyn's Pilgrim
+Avacyn, Angel of Hope
 Azorius Guildgate
 Azure Drake
 Bant Panorama
 Baron, Airship Kingdom
 Bear Cub
+Birds of Paradise
 Bloodfell Caves
 Bloodrage Vampire
 Bog Imp
+Boggart Brute
 Boggart Ram-Gang
 Bone Saw
 Bonesplitter
+Boreal Druid
 Boreal Shelf
 Boros Guildgate
 Boros Signet
 Boros Swiftblade
 Bountiful Landscape
+Breaker of Armies
 Brightblade Stoat
 Canopy Spider
 Canyon Minotaur
@@ -43,6 +51,7 @@ Centaur Courser
 Charging Monstrosaur
 Charity Extractor
 Child of Night
+Cloudkin Seer
 Copper Myr
 Coral Merfolk
 Craw Wurm
@@ -50,24 +59,35 @@ Danitha Capashen, Paragon
 Darksteel Axe
 Darksteel Citadel
 Darksteel Ingot
+Dauntless Veteran
 Deadly Recluse
+Desert Cerodon
+Desert of the Mindful
+Desert of the True
 Dimension X
 Dimir Guildgate
+Dimir Signet
 Dismal Backwater
+Dragon Blood
 Dragonlord's Servant
 Druid of the Cowl
+Dryad Arbor
 Dusk Imp
 Dusk Legion Zealot
 Earth Elemental
+Eldrazi Devastator
 Elfhame Palace
 Elite Vanguard
+Elvish Mystic
 Elvish Warrior
+Emerald Medallion
 Empyrean Eagle
 Enormous Baloth
 Esper Panorama
 Etherium Sculptor
 Expedition Map
 Fangren Hunter
+Fiery Hellhound
 Fire Elemental
 Flame Javelin
 Flame Lash
@@ -78,15 +98,20 @@ Frontier Bivouac
 Fugitive Wizard
 Garruk's Companion
 Gavony Township
+Ghost Warden
 Giant Spider
 Gifted Aetherborn
 Gigantosaurus
 Gladecover Scout
 Glory Seeker
+Goblin Anarchomancer
+Goblin Electromancer
 Goblin Piker
 Goblin Roughrider
+Goblin Wardriver
 Gohn, Town of Ruin
 Gold Myr
+Goldmeadow Harrier
 Golgari Guildgate
 Gongaga, Reactor Town
 Gorehorn Minotaurs
@@ -95,17 +120,25 @@ Grixis Panorama
 Gruul Guildgate
 Guadosalam, Farplane Gateway
 Healer's Flock
+Hedron Archive
 Highland Weald
 Hitchclaw Recluse
+Honored Crop-Captain
 Horned Turtle
 Ice Tunnel
 Ignoble Hierarch
 Illegitimate Business
+Indatha Crystal
+Indatha Triome
 Insomnia, Crown City
+Inventor's Apprentice
 Invisible Stalker
 Iron Myr
+Irrigated Farmland
 Isamaru, Hound of Konda
 Izzet Signet
+Jet Medallion
+Journeyer's Kite
 Juggernaut
 Jund Panorama
 Jungle Hollow
@@ -114,34 +147,51 @@ Jwar Isle Refuge
 Kabira Crossroads
 Kalonian Tusker
 Kazandu Refuge
+Ketria Crystal
+Ketria Triome
+Kird Ape
 Knight of Meadowgrain
+Lathliss, Dragon Queen
 Leaden Myr
 Leatherback Baloth
 Leonin Skyhunter
 Lightning Blast
 Lightning Elemental
 Lightning Strike
+Llanowar Elves
+Llanowar Tribe
+Loam Lion
 Mahamoti Djinn
 Mana Cylix
 Manalith
+Mantis Rider
 Maritime Guard
+Master Decoy
 Memnite
+Merchant of Secrets
 Meteor Golem
+Mind Stone
 Mistral Charger
+Mogg Flunkies
+Monstrous Carabid
 Moss Viper
 Mutant Town
 Naya Panorama
 Nessian Courser
 Nest Robber
+Nishoba Brawler
+Noble Hierarch
 Obelisk of Bant
 Obelisk of Esper
 Obelisk of Grixis
+Oliphaunt
 Onakke Ogre
 Open Fire
 Ornithopter
 Ornithopter of Paradise
 Orzhov Guildgate
 Palladium Myr
+Pearl Medallion
 Phantom Warrior
 Pharika's Chosen
 Phyrexian Arena
@@ -155,12 +205,19 @@ Primordial Wurm
 Prophetic Prism
 Rabanastre, Royal City
 Radiant Fountain
+Raffine's Tower
 Rakdos Guildgate
+Rakdos Signet
+Raugrin Crystal
+Raugrin Triome
 Ravenous Chupacabra
 Razorfoot Griffin
 Razortooth Rats
 Reclamation Sage
+Remote Isle
 Renegade Map
+River Boa
+Ruby Medallion
 Rugged Highlands
 Rumbling Baloth
 Sanctuary Cat
@@ -178,47 +235,75 @@ Sentinel Spider
 Seraph of Dawn
 Severed Legion
 Sharlayan, Nation of Scholars
+Sheltered Thicket
+Shimmering Grotto
 Shock
+Signal Pest
 Silver Myr
 Silvercoat Lion
 Simic Guildgate
 Sky Terror
+Skyhunter Patrol
 Skyknight Legionnaire
+Skyscanner
+Slippery Bogle
 Snapping Drake
+Snow-Covered Forest
+Snow-Covered Island
+Snow-Covered Mountain
 Snow-Covered Plains
+Snow-Covered Swamp
+Sol Ring
+Spara's Headquarters
 Spined Wurm
+Spinning Wheel
+Spyglass Siren
 Standing Troops
 Steel Overseer
 Storm Crow
 Stormfront Pegasus
+Street Wraith
+Striped Riverwinder
 Sulfurous Mire
 Suntail Hawk
 Swiftwater Cliffs
 TCRI Building
+Tangled Islet
 Tarfire
 Teetering Peaks
 Thornwood Falls
 Timber Gorge
 Tinker's Tote
+Topiary Panther
 Trained Armodon
 Trained Caracal
 Tranquil Cove
 Tranquil Expanse
 Traveler's Amulet
 Treno, Dark City
+Twisted Abomination
 Twisted Landscape
 Typhoid Rats
+Unknown Shores
 Ur-Golem's Eye
+Vampire Interloper
 Vampire Nighthawk
 Vastwood Gorger
+Vault Skirge
 Vault of the Archangel
 Vector, Imperial Capital
 Vizzerdrix
 Volatile Fjord
 Volcanic Hammer
 Walking Corpse
+Wall of Blossoms
+Wall of Fire
 Wall of Mist
+Wall of Omens
+Wall of Spears
+Wall of Swords
 Wall of Wood
+War Screecher
 Watchwolf
 Wayward Giant
 Welkin Tern
@@ -228,7 +313,12 @@ Wind-Scarred Crag
 Windurst, Federation Center
 Woodland Chasm
 Woolly Thoctar
+Worn Powerstone
+Xander's Lounge
 Yargle, Glutton of Urborg
 Yavimaya Wurm
 Yoked Ox
+Young Wolf
 Youthful Knight
+Zagoth Triome
+Ziatora's Proving Ground

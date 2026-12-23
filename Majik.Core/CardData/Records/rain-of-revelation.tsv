@@ -1,0 +1,4 @@
+card	line	proved by	text
+Rain of Revelation	hash	c430c233dd88d36f	
+Rain of Revelation	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Instant
+Rain of Revelation	1	family:spell-instruction(draw-discard;draw three cards%2C then discard a card)	Draw three cards, then discard a card.

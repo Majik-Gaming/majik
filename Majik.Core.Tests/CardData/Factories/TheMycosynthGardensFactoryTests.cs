@@ -224,7 +224,7 @@ public class TheMycosynthGardensFactoryTests
     public void CopyAbility_Resolve_HasTheArtifactManaAbility()
     {
         var (land, effects) = PlaceWithEffects();
-        var artifact = MindStoneFactory.Create(_alice);
+        var artifact = (Artifact)NamedCardFactory.Create("Mind Stone", _alice);
         artifact.SetZone(ZoneType.Battlefield);
         _alice.Zones.Battlefield.AddCard(artifact);
 
