@@ -73,15 +73,20 @@ public static class WholeCards
         }
     }
 
-    // Every playable card with a printed line, with its lines.
+    // Every playable card with a printed line, with its lines. Each family reads the whole pool once, which is nearly all
+    // of the time this takes, so they read it side by side first.
     private static readonly Lazy<IReadOnlyList<(string Card, IReadOnlyList<Line> Lines, IReadOnlyList<string> Blockers)>> Playable = new(() =>
-    [
-        .. CardRecords.All.Keys.Order(StringComparer.Ordinal)
-            .Where(card => CardImplementation.RefusalOf(card) is null)
-            .Select(card => (card, lines: LinesOf(card)))
-            .Where(c => c.lines.Count > 0)
-            .Select(c => (c.card, c.lines, (IReadOnlyList<string>)[.. Blockers(c.card, c.lines, LineGames)])),
-    ]);
+    {
+        FamilyRegistry.LineFamilies.AsParallel().ForAll(family => family.All());
+        return
+        [
+            .. CardRecords.All.Keys.Order(StringComparer.Ordinal)
+                .Where(card => CardImplementation.RefusalOf(card) is null)
+                .Select(card => (card, lines: LinesOf(card)))
+                .Where(c => c.lines.Count > 0)
+                .Select(c => (c.card, c.lines, (IReadOnlyList<string>)[.. Blockers(c.card, c.lines, LineGames)])),
+        ];
+    });
 
     private static readonly Lazy<IReadOnlyList<string>> Selected = new(() =>
         [.. Playable.Value.Where(c => c.Blockers.Count == 0 && c.Lines.Any(l => l.Family is not null)).Select(c => c.Card)]);
@@ -99,7 +104,9 @@ public static class WholeCards
     /// card: a line is never counted as played when nothing was.</summary>
     public static Task<Played> Play(string card) => Play(card, LineGames);
 
-    internal static async Task<Played> Play(string card, IReadOnlyDictionary<string, IPlaysLine> games)
+    /// <param name="made">Told of each such card as it is built for a game, before anything is played: a test takes an ability
+    /// off a card that has no definition to alter.</param>
+    internal static async Task<Played> Play(string card, IReadOnlyDictionary<string, IPlaysLine> games, Action<Card>? made = null)
     {
         var lines = LinesOf(card);
         if (lines.Count == 0) throw new WholeCardFailure($"{card} has no printed line to play.");
@@ -119,7 +126,12 @@ public static class WholeCards
             using var faults = EngineDiagnostics.Collect();
             try
             {
-                using (ConstructionAudit.Begin(made => built += IsThe(card, made) ? 1 : 0))
+                using (ConstructionAudit.Begin(one =>
+                {
+                    if (!IsThe(card, one)) return;
+                    built++;
+                    if (one is Card it) made?.Invoke(it);
+                }))
                     await game.Play(card, found);
             }
             catch (Exception e) when (e is not OperationCanceledException)

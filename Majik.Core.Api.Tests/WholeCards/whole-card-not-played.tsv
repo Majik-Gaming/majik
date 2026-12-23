@@ -1,4 +1,4 @@
-# Playable cards the whole-card kit does not play whole. Only falls: never add a card. Written by WholeCardGuardTests with MAJIK_UPDATE_WHOLE_CARD_LIST=1.
+# Playable cards the whole-card kit does not play whole. Only falls: never add a card. Written by WholeCardListGuardTests with MAJIK_UPDATE_WHOLE_CARD_LIST=1.
 +2 Mace
 Abandoned Campground
 Abzan Banner
@@ -42,7 +42,6 @@ Arcum's Astrolabe
 Argothian Sprite
 Arid Mesa
 Arlinn, Voice of the Pack
-Armillary Sphere
 Aron, Benalia's Ruin
 Ashen Monstrosity
 Assassin Den
@@ -58,7 +57,6 @@ Azorius Cluestone
 Azorius Keyrune
 Azorius Locket
 Azorius Signet
-Bad River
 Baleful Strix
 Barbed Battlegear
 Bartolomé del Presidio
@@ -87,7 +85,6 @@ Bleeding Woods
 Blight Mamba
 Blighted Agent
 Blighted Cataract
-Blighted Woodland
 Blightwidow
 Blinding Mage
 Blinding Souleater
@@ -125,9 +122,7 @@ Borough Backup
 Botanical Plaza
 Botanical Sanctum
 Bound in Silence
-Bountiful Landscape
 Bountiful Promenade
-Braidwood Sextant
 Bramblesnap
 Branchblight Stalker
 Brass Secretary
@@ -146,7 +141,6 @@ Brute Force
 Brute Suit
 Bull Rush
 Burner Rocket
-Burnished Hart
 Burr Grafter
 Butcher Ghoul
 Caldera Lake
@@ -245,7 +239,6 @@ Darkslick Shores
 Darksteel Axe
 Darksteel Brute
 Darkwater Catacombs
-Dawntreader Elk
 Dazzling Lights
 Dazzling Ramparts
 Dead Reveler
@@ -292,7 +285,6 @@ Dread Statuary
 Dreadmalkin
 Dreadmobile
 Dreamroot Cascade
-Dreamscape Artist
 Dreamstone Hedron
 Drogskol Reinforcements
 Dromoka Monument
@@ -324,7 +316,6 @@ Elvenking's Harper
 Elvish Bard
 Elvish Visionary
 Ember Beast
-Embodiment of Spring
 Emmessi Tome
 Enchanted Carriage
 Energizer
@@ -345,7 +336,6 @@ Explore
 Explosive Vegetation
 Eyes of the Beholder
 Ezuri's Predation
-Fabled Passage
 Faceless Haven
 Facet Reader
 Faerie Conclave
@@ -372,7 +362,6 @@ Fleeting Distraction
 Flensermite
 Flensing Raptor
 Flesh-Eater Imp
-Flood Plain
 Flooded Grove
 Flooded Strand
 Flowstone Crusher
@@ -386,7 +375,6 @@ Flowstone Wall
 Flowstone Wyvern
 Flurry of Horns
 Foggy Bottom Swamp
-Font of Fertility
 Forbidding Watchtower
 Foreboding Ruins
 Foriysian Brigade
@@ -401,7 +389,6 @@ Fountain of Renewal
 Frenetic Raptor
 Frenzied Arynx
 Frillscare Mentor
-Frontier Guide
 Frontier Siege
 Frontline Rebel
 Frontline Sage
@@ -465,13 +452,11 @@ Gore-House Chainwalker
 Gorehorn Minotaurs
 Graceful Adept
 Grasp of Darkness
-Grasslands
 Graven Cairns
 Greataxe
 Greater Forgeling
 Greater Good
 Greatsword
-Greenseeker
 Grenzo's Ruffians
 Grim Initiate
 Grim Roustabout
@@ -701,7 +686,6 @@ Mosswort Bridge
 Mothdust Changeling
 Mothrider Patrol
 Mothrider Samurai
-Mountain Valley
 Mugging
 Murky Sewer
 Muse Drake
@@ -709,7 +693,6 @@ Mutagenic Growth
 Mutavault
 Myr Convert
 Myr Scrapling
-Myriad Landscape
 Mystic Gate
 Naga Vitalist
 Nagao, Bound by Honor
@@ -722,7 +705,6 @@ Necroblossom Snarl
 Needle Spires
 Negate
 Neglected Manor
-Neverwinter Dryad
 Nezumi Ronin
 Niblis of Dusk
 Night Market Guard
@@ -733,7 +715,6 @@ Nissa's Expedition
 Noble Hierarch
 North Pole Gates
 Novice Dissector
-Oashra Cultivator
 Ochran Assassin
 Off Balance
 Ogre Menial
@@ -844,7 +825,6 @@ Reliquary Tower
 Remnant Elemental
 Remove Soul
 Renegade Freighter
-Renegade Map
 Research Assistant
 Resolute Survivors
 Restless Bivouac
@@ -864,7 +844,6 @@ Rishkar's Expertise
 Rishkar, Peema Renegade
 Riverwheel Aerialists
 Rockfall Vale
-Rocky Tar Pit
 Rogue's Passage
 Rolling Hamsphere
 Ronin Cavekeeper
@@ -884,7 +863,6 @@ S.H.I.E.L.D. Helicarrier
 Sacred Foundry
 Safewright Quest
 Saiba Cryptomancer
-Sakura-Tribe Elder
 Salt Flats
 Salt Road Packbeast
 Samurai Enforcers
@@ -956,9 +934,7 @@ Sightless Ghoul
 Sigiled Behemoth
 Sigiled Paladin
 Sigiled Sentinel
-Silkwing Scout
 Silumgar Monument
-Silverglade Pathfinder
 Silverstorm Samurai
 Simic Cluestone
 Simic Growth Chamber
@@ -1093,7 +1069,6 @@ Temple Garden
 Temple of the False God
 Temur Banner
 Tendershoot Dryad
-Terminal Moraine
 Terramorphic Expanse
 Territorial Baloth
 The Autonomous Furnace
@@ -1134,7 +1109,6 @@ Trailblazer
 Trailtracker Scout
 Training Center
 Tramway Station
-Traveler's Amulet
 Treeshaker Chimera
 Treetop Snarespinner
 Treetop Village
@@ -1154,7 +1128,6 @@ Turbulent Wilderness
 Turtle Blimp
 Twilight Mire
 Twinblade Slasher
-Twisted Landscape
 Two-Headed Dragon
 Two-Headed Giant of Foriys
 Tyrant's Machine
@@ -1177,7 +1150,6 @@ Unknown Shores
 Untamed Wilds
 Urborg Drake
 Ureni of the Unwritten
-Urza's Cave
 Utvara Scalper
 Valakut Predator
 Valley Dasher
@@ -1215,7 +1187,6 @@ Wall of Glare
 Wall of Omens
 Wall of One Thousand Cuts
 Wall of Wonder
-Wanderer's Twig
 War Oracle
 War Room
 War-Spike Changeling
@@ -1229,7 +1200,6 @@ Waterfront District
 Watery Grave
 Wave-Wing Elemental
 Waveskimmer Aven
-Wayfarer's Bauble
 Weaponcraft Enthusiast
 Well-Worn Spatula
 Whirler Rogue
@@ -1237,7 +1207,6 @@ Whirlwind Adept
 Whirlwing Stormbrood // Dynamic Soar
 Whisperer of the Wilds
 Wielding the Green Dragon
-Wild-Field Scarecrow
 Wildsear, Scouring Maw
 Wildslayer Elves
 Will of the Temur
