@@ -246,4 +246,29 @@ public sealed class HandBuiltLinesInAGameTests
         t.Alice.LifeTotal.Should().Be(alice);
         t.Bob.LifeTotal.Should().Be(bob);
     }
+
+    [Fact]
+    public async Task StoneBrain_ItsControllerChoosesWhichCopiesAreExiled()
+    {
+        using var t = new TestGame(bob: new(Deck: ["Lightning Bolt", "Wastes"]));
+        var brain = t.Place(t.Alice, "The Stone Brain");
+        var graveyard = Enumerable.Range(0, 4).Select(_ => t.Place(t.Bob, "Lightning Bolt", ZoneType.Graveyard)).ToArray();
+        var held = t.Place(t.Bob, "Lightning Bolt", ZoneType.Hand);
+        t.AddMana(t.Alice, "2");
+        t.Script(t.Alice).QueueCardName("Lightning Bolt");
+        // The one in hand first, then three of the graveyard: the fifth and the library's stay.
+        t.Script(t.Alice).QueueFromPile(cards => held);
+        for (var i = 1; i < 4; i++)
+        {
+            var next = graveyard[i];
+            t.Script(t.Alice).QueueFromPile(cards => next);
+        }
+
+        (await t.ActivateAsync(t.Alice, Ability(brain, 0), t.Bob)).Should().BeTrue();
+        await t.ResolveAsync();
+
+        held.Zone.Should().Be(ZoneType.Exile);
+        graveyard.Count(c => c.Zone == ZoneType.Exile).Should().Be(3);
+        graveyard[0].Zone.Should().Be(ZoneType.Graveyard, "it was not chosen");
+    }
 }

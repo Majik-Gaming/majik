@@ -64,6 +64,9 @@ public class TheStoneBrainTests
         seat.Setup(a => a.ChooseCardNameAsync(
                 It.IsAny<GameContext?>(), It.IsAny<CardNameRequest>(), It.IsAny<CancellationToken>()))
             .Returns(answer.Task);
+        seat.Setup(a => a.ChooseFromPileAsync(It.IsAny<Player>(), It.IsAny<IReadOnlyList<ICard>>(), It.IsAny<string>(),
+                It.IsAny<bool>(), It.IsAny<BotIntent>(), It.IsAny<CancellationToken>()))
+            .ReturnsAsync((Player _, IReadOnlyList<ICard> cards, string _, bool _, BotIntent _, CancellationToken _) => cards[0]);
         var ctx = new ResolutionContext(
             game.Alice, seat.Object, null, new IReadOnlyList<object>[] { new object[] { game.Bob } });
 
