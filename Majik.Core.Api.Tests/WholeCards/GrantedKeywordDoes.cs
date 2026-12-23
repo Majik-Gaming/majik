@@ -10,6 +10,7 @@ using Majik.Core.Layers;
 using Majik.Core.Rules;
 using Majik.Core.Players;
 using Majik.Core.Targeting;
+using Majik.Core.ValueObjects;
 using Majik.Core.Zones;
 using Majik.TestSupport;
 using Xunit;
@@ -63,6 +64,13 @@ internal static class GrantedKeywordDoes
                 var evaded = await KeywordLines.Fight(game, controller, [holder], (lone, holder));
                 evaded.Attacked(holder).Should().BeTrue(why);
                 evaded.Blocked(lone, holder).Should().BeFalse($"{why} (CR 702.9b, 702.36b, 702.111b)");
+                break;
+            case "intimidate":
+                // A creature that is no artifact and shares no colour with it (CR 702.13b).
+                var colourless = Blocker(holder.GetEffectiveColors().Contains(ManaColor.Green) ? "Hill Giant" : "Grizzly Bears");
+                var feared = await KeywordLines.Fight(game, controller, [holder], (colourless, holder));
+                feared.Attacked(holder).Should().BeTrue(why);
+                feared.Blocked(colourless, holder).Should().BeFalse($"{why} (CR 702.13b)");
                 break;
             case "vigilance":
                 (await Attack(game, holder)).Attacked(holder).Should().BeTrue(why);
