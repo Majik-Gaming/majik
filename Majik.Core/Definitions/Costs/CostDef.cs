@@ -16,6 +16,11 @@ public abstract partial record CostDef : IDefinitionData
     /// <summary>The cost the engine pays for this node, bound to the ability's source.</summary>
     internal abstract ICost Bind(CostContext context);
 
+    /// <summary>The additional cost a cast pays for this part of a flashback cost (CR 601.2h, 702.34a). The parts a
+    /// printed flashback cost may hold are those of <c>FlashbackCostRows</c>; any other is refused.</summary>
+    internal virtual IAdditionalCost AsAdditionalCost() =>
+        throw new NotSupportedException($"{GetType().Name} is no part of a flashback cost (CR 702.34a).");
+
     /// <summary>What paying this takes from a bot for good, in <see cref="Players.Agents.SacrificeTradePolicy.Value"/> points.
     /// Zero for mana and tapping, and for a sacrifice of a choice, which is valued on the board by its eligible permanents.</summary>
     internal virtual int PointsGivenUp(Cards.Permanent source) => 0;
