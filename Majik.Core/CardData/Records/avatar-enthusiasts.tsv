@@ -1,0 +1,4 @@
+card	line	proved by	text
+Avatar Enthusiasts	hash	6579530da6477270	
+Avatar Enthusiasts	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Creature — Human Peasant Ally 2/2
+Avatar Enthusiasts	1	family:triggered(watched-event;Whenever another Ally you control enters^ put a +1/+1 counter on ~.)	Whenever another Ally you control enters, put a +1/+1 counter on this creature.

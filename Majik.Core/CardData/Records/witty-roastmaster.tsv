@@ -1,0 +1,4 @@
+card	line	proved by	text
+Witty Roastmaster	hash	0d71068943b9ddca	
+Witty Roastmaster	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Devil Citizen 3/2
+Witty Roastmaster	1	family:triggered(watched-event;Alliance — Whenever another creature you control enters^ ~ deals 1 damage to each opponent.)	Alliance — Whenever another creature you control enters, this creature deals 1 damage to each opponent.

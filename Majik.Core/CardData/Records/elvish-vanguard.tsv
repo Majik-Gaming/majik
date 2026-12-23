@@ -1,0 +1,4 @@
+card	line	proved by	text
+Elvish Vanguard	hash	4ff8c358018caee9	
+Elvish Vanguard	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Elf Warrior 1/1
+Elvish Vanguard	1	family:triggered(watched-event;Whenever another Elf enters^ put a +1/+1 counter on ~.)	Whenever another Elf enters, put a +1/+1 counter on this creature.

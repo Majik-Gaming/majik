@@ -1,0 +1,5 @@
+card	line	proved by	text
+Kavu Monarch	hash	f31ff31d50fe1c8e	
+Kavu Monarch	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Creature — Kavu 3/3
+Kavu Monarch	1	family:static-bonus(of Kavu_creatures trample)	Kavu creatures have trample.
+Kavu Monarch	2	family:triggered(watched-event;Whenever another Kavu enters^ put a +1/+1 counter on ~.)	Whenever another Kavu enters, put a +1/+1 counter on this creature.
