@@ -15,6 +15,7 @@ namespace Majik.Bot.Tests;
 
 /// <summary>Project item 352460973: what both bots do with "gets +N/+N / gains [keywords] until end of turn"
 /// (<see cref="TurnChangePolicy"/>), in whole turns.</summary>
+[Trait("Category", "Guard")]
 public sealed class BotTurnChangeActivationTests
 {
     private static readonly string[] Deck = [.. Enumerable.Repeat("Forest", 12)];
