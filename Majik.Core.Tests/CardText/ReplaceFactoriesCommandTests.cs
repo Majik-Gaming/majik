@@ -130,6 +130,17 @@ public sealed class ReplaceFactoriesCommandTests : IDisposable
     }
 
     [Fact]
+    public void Apply_AddsTheCardsToTheListOfReplacedCards_InNameOrder()
+    {
+        var card = FactoryWithData("Balduvian Bears", "BalduvianBearsFactory");
+        var list = Source(ReplaceFactoriesCommand.Replaced, "Ainok Tracker\nZodiac Monkey\n");
+
+        ReplaceFactoriesCommand.Apply(_root, Assess([card], claims: []));
+
+        File.ReadAllText(list).Should().Be("Ainok Tracker\nBalduvian Bears\nZodiac Monkey\n");
+    }
+
+    [Fact]
     public void ACardThatWasNotCompared_OrPlaysDifferently_OrWasNotPlayedWhole_IsRefusedUnlessTheReasonIsGiven()
     {
         var cards = Assess([Fixture("Balduvian Bears", "ZzBears"), Fixture("Diligent Farmhand", "ZzFarmhand"),

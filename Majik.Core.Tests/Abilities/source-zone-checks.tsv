@@ -1,17 +1,13 @@
 File	Checks	Why the effect may check its own permanent
 AetherSpellbombFactory.cs	1	sacrifices, exiles or moves itself
 AetherVialFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
-ArmillarySphereFactory.cs	1	sacrifices, exiles or moves itself
 AuraOfSilenceFactory.cs	1	sacrifices, exiles or moves itself
 BarbarianRingFactory.cs	1	sacrifices, exiles or moves itself
 BerserkFactory.cs	2	checks a target or another object, not the source
 BlastZoneFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 BloodchiefAscensionFactory.cs	1	puts a quest counter on itself
-BurnishedHartFactory.cs	1	sacrifices, exiles or moves itself
 CacklingProwlerFactory.cs	1	puts +1/+1 counters on itself
-CatharCommandoFactory.cs	1	sacrifices, exiles or moves itself
 CausticCaterpillarFactory.cs	1	sacrifices, exiles or moves itself
-CaveOfTemptationFactory.cs	1	sacrifices, exiles or moves itself
 CindervinesFactory.cs	1	sacrifices, exiles or moves itself
 CoalitionRelicFactory.cs	2	removes its own charge counters for mana
 CodexShredderFactory.cs	1	sacrifices, exiles or moves itself
@@ -23,7 +19,6 @@ EnduringCuriosityFactory.cs	1	checks that its own return to the battlefield happ
 EnduringInnocenceFactory.cs	1	checks that its own return to the battlefield happened
 EnduringTenacityFactory.cs	1	checks that its own return to the battlefield happened
 EnduringVitalityFactory.cs	1	checks that its own return to the battlefield happened
-ExpeditionMapFactory.cs	1	sacrifices, exiles or moves itself
 FearOfTheDarkFactory.cs	1	pumps or grants abilities to itself
 FeloniousRageFactory.cs	1	checks a target or another object, not the source
 GlissaSunslayerFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
@@ -55,26 +50,19 @@ OriginSpellbombFactory.cs	1	sacrifices, exiles or moves itself
 OtherworldlyJourneyFactory.cs	1	checks a target or another object, not the source
 PatchworkAutomatonFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 PlazaOfHeroesFactory.cs	1	sacrifices, exiles or moves itself
-PugnaciousHammerskullFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 PyriteSpellbombFactory.cs	1	sacrifices, exiles or moves itself
 PyromancerAscensionFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
-RagingRavineFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 RatchetBombFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 ReckonerBankbusterFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
-RenegadeMapFactory.cs	1	sacrifices, exiles or moves itself
 RoadsideReliquaryFactory.cs	1	sacrifices, exiles or moves itself
 SanctumOfUginFactory.cs	1	"you may sacrifice this land. If you do": nothing to sacrifice once it has left
 SealOfCleansingFactory.cs	1	sacrifices, exiles or moves itself
 SearingBloodFactory.cs	1	checks a target or another object, not the source
-SelflessSpiritFactory.cs	1	sacrifices, exiles or moves itself
 ShefetDunesFactory.cs	1	sacrifices, exiles or moves itself
 ShrineOfBurningRageFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 SleepCursedFaerieFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
-SojournersCompanionFactory.cs	1	sacrifices, exiles or moves itself
 StormsplitterFactory.cs	2	acts only on itself (counters, transform, tap, sacrifice, exile)
-TheStoneBrainFactory.cs	1	sacrifices, exiles or moves itself
 TheUnderworldCookbookFactory.cs	1	sacrifices, exiles or moves itself
-TravelersAmuletFactory.cs	1	sacrifices, exiles or moves itself
 TwitchingDollFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 UmezawasJitteFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 UnderworldBreachFactory.cs	1	its static escape grant to a card arriving in the graveyard functions only while it is on the battlefield (CR 113.6, 611.3a)

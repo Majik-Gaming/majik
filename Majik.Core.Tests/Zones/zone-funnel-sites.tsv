@@ -4,7 +4,6 @@ hand-add	CardData/Definitions/CardDefRuntime.cs	2
 hand-add	CardData/Factories/AbundantHarvestFactory.cs	1
 hand-add	CardData/Factories/AncientStirringsFactory.cs	1
 hand-add	CardData/Factories/AnticipateFactory.cs	1
-hand-add	CardData/Factories/ArmillarySphereFactory.cs	1
 hand-add	CardData/Factories/AsmoranomardicadaistinaculdacarFactory.cs	1
 hand-add	CardData/Factories/AtraxaGrandUnifierFactory.cs	1
 hand-add	CardData/Factories/AugurOfBolasFactory.cs	1
@@ -22,9 +21,7 @@ hand-add	CardData/Factories/CuriousCadaverFactory.cs	1
 hand-add	CardData/Factories/DarkConfidantFactory.cs	1
 hand-add	CardData/Factories/DigThroughTimeFactory.cs	1
 hand-add	CardData/Factories/EternalWitnessFactory.cs	1
-hand-add	CardData/Factories/ExpeditionMapFactory.cs	1
 hand-add	CardData/Factories/ExpressiveIterationFactory.cs	1
-hand-add	CardData/Factories/EyeOfUginFactory.cs	1
 hand-add	CardData/Factories/FactOrFictionFactory.cs	1
 hand-add	CardData/Factories/FaunaShamanFactory.cs	1
 hand-add	CardData/Factories/FierceEmpathFactory.cs	1
@@ -65,7 +62,6 @@ hand-add	CardData/Factories/PulseOfMurasaFactory.cs	1
 hand-add	CardData/Factories/RangerCaptainOfEosFactory.cs	1
 hand-add	CardData/Factories/RecruiterOfTheGuardFactory.cs	1
 hand-add	CardData/Factories/RecruitmentOfficerFactory.cs	1
-hand-add	CardData/Factories/RenegadeMapFactory.cs	1
 hand-add	CardData/Factories/RuneScarredDemonFactory.cs	1
 hand-add	CardData/Factories/SamwiseGamgeeFactory.cs	1
 hand-add	CardData/Factories/SanctumOfUginFactory.cs	1
@@ -89,13 +85,10 @@ hand-add	CardData/Factories/ThaliasLancersFactory.cs	1
 hand-add	CardData/Factories/TheUnderworldCookbookFactory.cs	1
 hand-add	CardData/Factories/ThundertrapTrainerFactory.cs	1
 hand-add	CardData/Factories/TidehollowScullerFactory.cs	1
-hand-add	CardData/Factories/TravelersAmuletFactory.cs	1
 hand-add	CardData/Factories/TributeMageFactory.cs	1
 hand-add	CardData/Factories/TrinketMageFactory.cs	1
 hand-add	CardData/Factories/UginsLabyrinthFactory.cs	1
 hand-add	CardData/Factories/UnderworldCookbookFactory.cs	1
-hand-add	CardData/Factories/UnsubstantiateFactory.cs	1
-hand-add	CardData/Factories/VenserShaperSavantFactory.cs	1
 hand-add	CardData/Factories/VibranceFactory.cs	1
 hand-add	CardData/Factories/WakerOfWavesFactory.cs	1
 hand-add	CardData/Factories/WaterloggedTeachingsFactory.cs	1
@@ -119,7 +112,6 @@ hand-add	Costs/BuybackAdditionalCost.cs	1
 hand-add	Effects/WishTutorEffect.cs	1
 hand-add	Game/MulliganController.cs	1
 hand-add	Keywords/DredgeFactory.cs	1
-hand-add	Keywords/TypedCyclingFactory.cs	1
 hand-add	Primitives/Fx.cs	4
 set-after-add	CardData/Adventures/AdventureState.cs	1
 set-after-add	CardData/Factories/AbbotOfKeralKeepFactory.cs	1
@@ -152,7 +144,6 @@ set-after-add	CardData/Factories/EldritchEvolutionFactory.cs	1
 set-after-add	CardData/Factories/EmberheartChallengerFactory.cs	1
 set-after-add	CardData/Factories/EmperorOfBonesFactory.cs	2
 set-after-add	CardData/Factories/EphemerateFactory.cs	1
-set-after-add	CardData/Factories/EtaliPrimalStormFactory.cs	1
 set-after-add	CardData/Factories/ExperimentalSynthesizerFactory.cs	1
 set-after-add	CardData/Factories/ExpressiveIterationFactory.cs	1
 set-after-add	CardData/Factories/FaithlessSalvagingFactory.cs	1
@@ -184,7 +175,6 @@ set-after-add	CardData/Factories/KozileksReturnFactory.cs	1
 set-after-add	CardData/Factories/LeoninRelicWarderFactory.cs	1
 set-after-add	CardData/Factories/LightUpTheStageFactory.cs	1
 set-after-add	CardData/Factories/LongRoadHomeFactory.cs	1
-set-after-add	CardData/Factories/LootExuberantExplorerFactory.cs	1
 set-after-add	CardData/Factories/LordSkitterSewerKingFactory.cs	1
 set-after-add	CardData/Factories/MarchOfRecklessJoyFactory.cs	1
 set-after-add	CardData/Factories/MishrasResearchDeskFactory.cs	1
@@ -204,9 +194,7 @@ set-after-add	CardData/Factories/PhoenixChickFactory.cs	1
 set-after-add	CardData/Factories/PiecesOfThePuzzleFactory.cs	1
 set-after-add	CardData/Factories/PrismaticVistaFactory.cs	1
 set-after-add	CardData/Factories/RagavanNimblePilfererFactory.cs	1
-set-after-add	CardData/Factories/RecklessImpulseFactory.cs	1
 set-after-add	CardData/Factories/RecrossThePathsFactory.cs	1
-set-after-add	CardData/Factories/RelicOfProgenitusFactory.cs	1
 set-after-add	CardData/Factories/RenegadeRallierFactory.cs	1
 set-after-add	CardData/Factories/ReshapeFactory.cs	1
 set-after-add	CardData/Factories/RestorationAngelFactory.cs	1

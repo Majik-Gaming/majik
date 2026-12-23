@@ -56,6 +56,9 @@ public static partial class ReplaceFactoriesCommand
     private const string Data = "Majik.Core/CardData/Cards";
     private const string Golden = "Majik.Core.Tests/CardData/Definitions/golden";
 
+    // The cards replaced so far: ReplacedFactoryCardsAtEverySeatInAGameTests plays each of them.
+    internal const string Replaced = "Majik.Core.Api.Tests/Definitions/replaced-factory-cards.txt";
+
     // The lists kept by hand that name a card of an old route.
     private static readonly string[] Lists =
     [
@@ -202,6 +205,11 @@ public static partial class ReplaceFactoriesCommand
                 var edited = unit.Aggregate(bytes, (current, card) => WithoutRow(current, card.Card));
                 if (!edited.AsSpan().SequenceEqual(bytes)) writes[list] = edited;
             }
+            var record = Path.Combine(root, Replaced);
+            if (System.IO.File.Exists(record))
+                writes[record] = System.Text.Encoding.UTF8.GetBytes(string.Concat(System.IO.File.ReadAllLines(record)
+                    .Where(line => line.Length > 0).Concat(unit.Select(c => c.Card))
+                    .Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal).Select(line => line + "\n")));
             Commit(writes);
             replaced.AddRange(unit.Select(c => c.Card));
         }

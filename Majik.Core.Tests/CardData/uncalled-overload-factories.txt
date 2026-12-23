@@ -17,7 +17,6 @@ AgathasSoulCauldronFactory
 AjaniCallerOfThePrideFactory
 AjaniPridemateFactory
 AkoumHellhoundFactory
-AkoumRefugeFactory
 AkoumTeethFactory
 AkroanCrusaderFactory
 AlmsOfTheVeinFactory
@@ -28,7 +27,6 @@ AnimPakalThousandthMoonFactory
 AnimationModuleFactory
 AnointerPriestFactory
 ArborealGrazerFactory
-ArcaneSanctumFactory
 ArcboundRavagerFactory
 ArcboundStingerFactory
 ArcboundWorkerFactory
@@ -36,7 +34,6 @@ ArchitectOfRestorationFactory
 ArchitectsOfWillFactory
 ArchmageOfRunesFactory
 ArchonOfCrueltyFactory
-ArcticFlatsFactory
 ArdentPleaFactory
 ArtistsTalentFactory
 AshiokDreamRenderFactory
@@ -46,14 +43,12 @@ AugurOfBolasFactory
 AuriokChampionFactory
 AvatarRokuFactory
 AvenFisherFactory
-AzoriusGuildgateFactory
 BadgermoleCubFactory
 BalaGedSanctuaryFactory
 BallLightningFactory
 BanditsTalentFactory
 BaneOfBalaGedFactory
 BanishingLightFactory
-BaronAirshipKingdomFactory
 BastionOfRemembranceFactory
 BeastbondOutcasterFactory
 BedlamRevelerFactory
@@ -71,7 +66,6 @@ BloodArtistFactory
 BloodbraidElfFactory
 BloodbraidMarauderFactory
 BloodchiefAscensionFactory
-BloodfellCavesFactory
 BloodhallPriestFactory
 BloodthirstyConquerorFactory
 BloodtitheHarvesterFactory
@@ -86,9 +80,7 @@ BonehoardDracosaurFactory
 BonnyPallClearcutterFactory
 BorborygmosEnragedFactory
 BorderlandRangerFactory
-BorealShelfFactory
 BoromirWardenOfTheTowerFactory
-BorosGuildgateFactory
 BorosReckonerFactory
 BorrowedTimeFactory
 BoseijuFactory
@@ -182,10 +174,7 @@ DetentionSphereFactory
 DevotedDruidFactory
 DevourerOfDestinyFactory
 DiamondMareFactory
-DimensionXFactory
-DimirGuildgateFactory
 DiscipleOfTheVaultFactory
-DismalBackwaterFactory
 DisturbingMirthFactory
 DominatorDroneFactory
 DragonbackLancerFactory
@@ -203,7 +192,6 @@ EldraziDisplacerFactory
 EldraziMimicFactory
 EldraziSkyspawnerFactory
 ElectrostaticFieldFactory
-ElfhamePalaceFactory
 ElvishVisionaryFactory
 ElvishWarmasterFactory
 EmberheartChallengerFactory
@@ -258,7 +246,6 @@ FiligreeFamiliarFactory
 FirebrandArcherFactory
 FlamebladeAdeptFactory
 FlickerwispFactory
-FootHeadquartersFactory
 ForbiddenOrchardFactory
 ForsakenSanctuaryFactory
 FoulOrchardFactory
@@ -297,24 +284,18 @@ GoblinRecruiterFactory
 GoblinRingleaderFactory
 GoblinWardriverFactory
 GoblinWelderFactory
-GohnTownOfRuinFactory
 GoldmireBridgeFactory
 GoldveinHydraFactory
 GoldveinPickFactory
 GolgariGraveTrollFactory
-GolgariGuildgateFactory
-GongagaReactorTownFactory
 GorgonRecluseFactory
 GrapeshotFactory
 GraveScrabblerFactory
 GravediggerFactory
 GraveyardTrespasserFactory
 GrayMerchantOfAsphodelFactory
-GraypeltRefugeFactory
 GristFactory
 GroveOfTheBurnwillowsFactory
-GruulGuildgateFactory
-GuadosalamFarplaneGatewayFactory
 GuardianIdolFactory
 GuttersnipeFactory
 HagraBroodpitFactory
@@ -338,7 +319,6 @@ HelpfulHunterFactory
 HeroOfBladeholdFactory
 HighlandForestFactory
 HighlandLakeFactory
-HighlandWealdFactory
 HissingQuagmireFactory
 HiveOfTheEyeTyrantFactory
 HivespineWolverineFactory
@@ -353,17 +333,13 @@ HydroelectricLaboratoryFactory
 HydroelectricSpecimenFactory
 HydroidKrasisFactory
 IceFangCoatlFactory
-IceTunnelFactory
 IchorWellspringFactory
 IchorclawMyrFactory
-IgnobleHierarchFactory
-IllegitimateBusinessFactory
 ImperialRecruiterFactory
 ImplementOfCombustionFactory
 InfernoTitanFactory
 IngotChewerFactory
 InnocuousRatFactory
-InsomniaCrownCityFactory
 InspiringVantageFactory
 IntiSeneschalOfTheSunFactory
 InundatedArchiveFactory
@@ -375,10 +351,7 @@ JaceTheMindSculptorFactory
 JadelightRangerFactory
 JetmirsGardenFactory
 JourneyToNowhereFactory
-JungleHollowFactory
-JwarIsleRefugeFactory
 JwariRuinsFactory
-KabiraCrossroadsFactory
 KabiraPlateauFactory
 KaitoBaneOfNightmaresFactory
 KambalConsulOfAllocationFactory
@@ -390,7 +363,6 @@ KarnScionOfUrzaFactory
 KatakiWarsWageFactory
 KazanduMammothFactory
 KazanduMammothKazanduValleyFactory
-KazanduRefugeFactory
 KazanduValleyFactory
 KazuulsCliffsFactory
 KembaKhaRegentFactory
@@ -499,7 +471,6 @@ MuckDrubbFactory
 MurasaSproutlingFactory
 MurmuringMysticFactory
 MutableExplorerFactory
-MutantTownFactory
 MuxusGoblinGrandeeFactory
 MyrBattlesphereFactory
 MysticMonasteryFactory
@@ -539,7 +510,6 @@ OnslaughtCyclingLandFactory
 OpulentPalaceFactory
 OrderlyPlazaFactory
 OriginSpellbombFactory
-OrzhovGuildgateFactory
 OutcasterTrailblazerFactory
 OvalchaseDaredevilFactory
 OvergrownFarmlandFactory
@@ -579,10 +549,8 @@ PuresteelPaladinFactory
 PyromancerAscensionFactory
 QuietusSpikeFactory
 QuirionBeastcallerFactory
-RabanastreRoyalCityFactory
 RaffineSchemingSeerFactory
 RagavanNimblePilfererFactory
-RakdosGuildgateFactory
 RampagingBalothsFactory
 RangerCaptainOfEosFactory
 RangerOfEosFactory
@@ -623,7 +591,6 @@ RockfallValeFactory
 RoilingDragonstormFactory
 RottingRegisaurFactory
 RoxanneStarfallSavantFactory
-RuggedHighlandsFactory
 RuinCrabFactory
 RuinationGuideFactory
 RumblingSentryFactory
@@ -645,7 +612,6 @@ SanguineSyphonerFactory
 SatyrWayfinderFactory
 SavaiTriomeFactory
 ScatteredGrovesFactory
-ScouredBarrensFactory
 ScourgeOfTheSkyclavesFactory
 ScrapworkMuttFactory
 ScreamingNemesisFactory
@@ -661,8 +627,6 @@ SeasonedPyromancerFactory
 SedgemoorWitchFactory
 SeekersSquireFactory
 SeersSundialFactory
-SejiriRefugeFactory
-SelesnyaGuildgateFactory
 SengirVampireFactory
 SentinelOfTheNamelessCityFactory
 SepticRatsFactory
@@ -674,7 +638,6 @@ ShamanOfSpringFactory
 ShamanOfThePackFactory
 ShamblingVentFactory
 ShardlessAgentFactory
-SharlayanNationOfScholarsFactory
 ShatteredSanctumFactory
 ShatterskullTheHammerPassFactory
 SheoldredWhisperingOneFactory
@@ -689,7 +652,6 @@ SigardasAidFactory
 SilundiIsleFactory
 SilverbluffBridgeFactory
 SilvergillAdeptFactory
-SimicGuildgateFactory
 SimulacrumSynthesizerFactory
 SkateboardFactory
 SkullcapSnailFactory
@@ -762,7 +724,6 @@ StromkirkOccultistFactory
 SubmergedBoneyardFactory
 SubterraneanSchoonerFactory
 SulfuricVortexFactory
-SulfurousMireFactory
 SunTitanFactory
 SuncleanserFactory
 SunderingTitanFactory
@@ -773,7 +734,6 @@ SunscorchedDesertFactory
 SuperiorSpiderManFactory
 SurrakElusiveHunterFactory
 SvyelunOfSeaAndSkyFactory
-SwiftwaterCliffsFactory
 SwordOfBodyAndMindFactory
 SwordOfFeastAndFamineFactory
 SwordOfFireAndIceFactory
@@ -790,7 +750,6 @@ TanglepoolBridgeFactory
 TarriansSoulcleaverFactory
 TasigurTheGoldenFangFactory
 TatyovaBenthicDruidFactory
-TcriBuildingFactory
 TeferiHeroOfDominariaFactory
 TempleOfTheDragonQueenFactory
 TenaciousUnderdogFactory
@@ -817,14 +776,12 @@ ThievesGuildEnforcerFactory
 ThirdPathIconoclastFactory
 ThopterFoundryFactory
 ThornglintBridgeFactory
-ThornwoodFallsFactory
 ThoughtKnotSeerFactory
 ThrabenInspectorFactory
 ThragtuskFactory
 ThundertrapTrainerFactory
 TidebinderMageFactory
 TidehollowScullerFactory
-TimberGorgeFactory
 TinybonesJoinsUpFactory
 TinybonesThePickpocketFactory
 TirelessProvisionerFactory
@@ -835,11 +792,8 @@ TopiaryStomperFactory
 TorporOrbFactory
 TouchTheSpiritRealmFactory
 TourachDreadCantorFactory
-TranquilCoveFactory
-TranquilExpanseFactory
 TreasureVaultFactory
 TreetopVillageFactory
-TrenoDarkCityFactory
 TrespassersCurseFactory
 TributeMageFactory
 TrinketMageFactory
@@ -868,7 +822,6 @@ ValleyFloodcallerFactory
 ValleyMightcallerFactory
 VastwoodThicketFactory
 VaultbornTyrantFactory
-VectorImperialCapitalFactory
 VendilionCliqueFactory
 VengefulTrackerFactory
 VengevineFactory
@@ -913,8 +866,6 @@ WickerfolkThresherFactory
 WildernessReclamationFactory
 WildgrowthWalkerFactory
 WildwoodMentorFactory
-WindScarredCragFactory
-WindurstFederationCenterFactory
 WinterOrbFactory
 WishclawTalismanFactory
 WistfulnessFactory
@@ -926,7 +877,6 @@ WitchsOvenFactory
 WitchstalkerFrenzyFactory
 WoodElvesFactory
 WoodedRidgelineFactory
-WoodlandChasmFactory
 WoodlandStreamFactory
 WorldBreakerFactory
 WorldspineWurmFactory

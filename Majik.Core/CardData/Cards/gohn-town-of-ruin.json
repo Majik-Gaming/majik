@@ -1,9 +1,0 @@
-{
-  "name": "Gohn, Town of Ruin",
-  "types": ["Land"],
-  "subtypes": ["Town"],
-  "abilities": [
-    { "kind": "mana", "produces": "B" },
-    { "kind": "mana", "produces": "G" }
-  ]
-}
