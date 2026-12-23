@@ -57,6 +57,29 @@ public sealed class KickerEvokeBotTests
     }
 
     [Fact]
+    public async Task Bot_CastsAKickedCreature_OnceItCanPayTheKicker()
+    {
+        var facade = Game(
+            Deck(("Forest", 20), ("Kavu Titan", 20)),
+            Deck(("Forest", 20), ("Grizzly Bears", 20)));
+        var casts = new List<(int Lands, bool Kicked)>();
+        facade.EventBus.Subscribe<SpellCastEvent>(e =>
+        {
+            if (ReferenceEquals(e.Spell.Controller, facade.Alice) && e.Spell.Card.Name == "Kavu Titan")
+                lock (casts)
+                    casts.Add((facade.Alice.Zones.Battlefield.GetCards().Count(c => c.Name == "Forest"),
+                        ((Card)e.Spell.Card).WasKicked));
+        });
+
+        using var cts = new CancellationTokenSource(TimeSpan.FromMinutes(2));
+        await facade.StartFullGameAsync(maxTurns: 14, ct: cts.Token, rng: new GameRandom(7));
+        await facade.FullGameTask!;
+
+        casts.Should().Contain(c => c.Kicked && c.Lands >= 5, "{1}{G} and the kicker {2}{G} are five mana (CR 601.2f)");
+        casts.Should().NotContain(c => c.Kicked && c.Lands < 5);
+    }
+
+    [Fact]
     public async Task Bot_EvokesSolitude_ToExileAnOpposingCreature()
     {
         var facade = Game(

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Untamed Kavu	hash	760b687eeac48a94	
+Untamed Kavu	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Kavu 2/2
+Untamed Kavu	1	family:kicker-keyword({3})	Kicker {3}
+Untamed Kavu	2	family:combat-keyword(vigilance;trample)	Vigilance, trample
+Untamed Kavu	3	family:kicked-entry-counters(3)	If this creature was kicked, it enters with three +1/+1 counters on it.

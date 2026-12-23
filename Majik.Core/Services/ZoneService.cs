@@ -1231,9 +1231,9 @@ public partial class ZoneService
             // Scales, CR 614.12), in the order its controller chose (CR 616.1):
             // EntryCounters is the one place entry counters are placed.
             if (fromZone != ZoneType.Battlefield) permanent.BattleProtectorId = intent.BattleProtectorId;
-            if (fromZone != ZoneType.Battlefield && intent.RiotHasteOnEntry
+            if (fromZone != ZoneType.Battlefield && intent.KeywordsOnEntry.Count != 0
                 && permanent.Controller?.Game?.Services.Effects is { } effects)
-                effects.Register(new DefinedEffect(RiotReplacement.Haste, Layer.Abilities, permanent));
+                effects.Register(new DefinedEffect(EntryKeywords.Grant(intent.KeywordsOnEntry), Layer.Abilities, permanent));
             entryCounters = EntryCounters.Place(permanent, intent, _replacements);
         }
 

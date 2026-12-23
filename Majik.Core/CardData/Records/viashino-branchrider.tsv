@@ -1,0 +1,7 @@
+card	line	proved by	text
+Viashino Branchrider	hash	d33c7a35b1519bc1	
+Viashino Branchrider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Creature — Lizard Warrior 1/1
+Viashino Branchrider	1	family:kicker-keyword({2}{G})	Kicker {2}{G}
+Viashino Branchrider	2	family:combat-keyword(haste)	Haste
+Viashino Branchrider	3	family:kicked-entry-counters(2)	If this creature was kicked, it enters with two +1/+1 counters on it.
+Viashino Branchrider	4	family:pump-until-end-of-turn(fixed-self-power;2;0;{2}{R})	{2}{R}: This creature gets +2/+0 until end of turn.

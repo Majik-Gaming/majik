@@ -1,0 +1,6 @@
+card	line	proved by	text
+Stronghold Confessor	hash	4bdee93a6f5c5647	
+Stronghold Confessor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{B} Creature — Human Cleric 1/1
+Stronghold Confessor	1	family:kicker-keyword({3})	Kicker {3}
+Stronghold Confessor	2	family:combat-keyword(menace)	Menace
+Stronghold Confessor	3	family:kicked-entry-counters(2)	If this creature was kicked, it enters with two +1/+1 counters on it.

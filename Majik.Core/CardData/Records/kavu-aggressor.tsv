@@ -1,0 +1,6 @@
+card	line	proved by	text
+Kavu Aggressor	hash	caecdc7342a5bfd8	
+Kavu Aggressor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Kavu 3/2
+Kavu Aggressor	1	family:kicker-keyword({4})	Kicker {4}
+Kavu Aggressor	2	family:blocking-restriction(cant-block)	This creature can't block.
+Kavu Aggressor	3	family:kicked-entry-counters(1)	If this creature was kicked, it enters with a +1/+1 counter on it.

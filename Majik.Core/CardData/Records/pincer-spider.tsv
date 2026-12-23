@@ -1,0 +1,6 @@
+card	line	proved by	text
+Pincer Spider	hash	f7f44dadeb5f3045	
+Pincer Spider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Spider 2/3
+Pincer Spider	1	family:kicker-keyword({3})	Kicker {3}
+Pincer Spider	2	family:combat-keyword(reach)	Reach
+Pincer Spider	3	family:kicked-entry-counters(1)	If this creature was kicked, it enters with a +1/+1 counter on it.

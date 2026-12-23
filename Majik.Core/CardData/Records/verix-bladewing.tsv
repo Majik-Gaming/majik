@@ -1,6 +1,6 @@
 card	line	proved by	text
 Verix Bladewing	hash	78445f9fa0cf2edd	
 Verix Bladewing	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R}{R} Legendary Creature — Dragon 4/4
-Verix Bladewing	1	family:kicked-entry-token(kicker;3)	Kicker {3}
+Verix Bladewing	1	family:kicker-keyword({3})	Kicker {3}
 Verix Bladewing	2	family:combat-keyword(flying)	Flying
 Verix Bladewing	3	family:kicked-entry-token(token;Karox Bladewing;4;4;red;Dragon)	When Verix Bladewing enters, if it was kicked, create Karox Bladewing, a legendary 4/4 red Dragon creature token with flying.
