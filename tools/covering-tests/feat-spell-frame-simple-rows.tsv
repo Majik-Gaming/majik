@@ -1,0 +1,60 @@
+Majik.Core/CardText/Families/SpellInstructionRows/CardCount.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/CardCount.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/CardCount.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/CardCount.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/CardCount.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/DrawDiscardSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/DrawDiscardSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/DrawDiscardSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/DrawDiscardSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/DrawDiscardSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/DrawSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/GainLifeSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/GainLifeSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/GainLifeSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/GainLifeSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/GainLifeSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/ListedSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/ListedSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/ListedSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/ListedSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/ListedSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/PreventCombatDamageSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/PreventCombatDamageSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/PreventCombatDamageSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/PreventCombatDamageSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/PreventCombatDamageSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/RegenerateSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/RegenerateSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/RegenerateSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/RegenerateSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/RegenerateSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnToHandSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnToHandSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnToHandSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnToHandSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/ReturnToHandSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/TapSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/TapSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/TapSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/TapSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/TapSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellInstructionRows/TargetDrawsSpellRow.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellInstructionRows/TargetDrawsSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellInstructionRows/TargetDrawsSpellRow.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellInstructionRows/TargetDrawsSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellInstructionRows/TargetDrawsSpellRow.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/CardText/Families/SpellLineFamily.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
+Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Tests	class	CardText.Families.SpellInstructionRowTests	-	Words each row reads and refuses and the citation round trip
+Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Api.Tests	class	Families.InstructionRowProofTests	-	The proof cells of each row
+Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Api.Tests	class	Families.InstructionSpellInAGameTests	-	Every claimed card at two and four seats
+Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Api.Tests	class	Families.SpellBesideLinesInAGameTests	-	The other printed lines of those cards
+Majik.Core/Definitions/Effects/PreventCombatDamageThisTurn.cs	Majik.Core.Api.Tests	class	Families.SpellParagraphsInAGameTests	-	Cards whose paragraphs make one spell
