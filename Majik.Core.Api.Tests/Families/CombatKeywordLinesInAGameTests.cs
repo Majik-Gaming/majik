@@ -1,4 +1,5 @@
 using Majik.Core.Effects;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.Abilities;
 using Majik.Core.Api.Tests.Catalog;
 using System.Text.RegularExpressions;
@@ -98,6 +99,8 @@ public sealed class CombatKeywordLinesInAGameTests
     // and fails on any other.
     [ExpectsContainedFault]
     public Task EveryCombatKeywordLine_ActsOnItsCreatureInCombat(string name) => PlaysCard(name, Variant.Plain);
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlaysCard(name, Variant.Plain), containedFaults: true);
 
     /// <summary>The family's games of one card, under a generated scenario.</summary>
     internal static async Task PlaysCard(string name, Variant variant)

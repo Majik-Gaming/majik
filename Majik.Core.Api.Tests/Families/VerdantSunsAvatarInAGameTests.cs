@@ -88,6 +88,28 @@ public sealed class VerdantSunsAvatarInAGameTests
         OracleTriggeredAbilityBinder.Bind(source, scoped, game.Alice).Should().BeEmpty();
     }
 
+    /// <summary>You gain the toughness of the card as it enters and of each other creature you control that does, and
+    /// nothing for a land or for another player's creature.</summary>
+    internal static async Task PlayEntries(TestGame game, Player you, Player foe, Func<Permanent> enter)
+    {
+        var life = you.LifeTotal;
+        var foesLife = foe.LifeTotal;
+        var source = (Creature)enter();
+        await game.ResolveAsync();
+        life += source.GetToughness();
+        you.LifeTotal.Should().Be(life, "its own entry");
+
+        game.Enter(foe, "Grizzly Bears");
+        game.Enter(you, "Forest");
+        await game.ResolveAsync();
+        you.LifeTotal.Should().Be(life, "neither is a creature you control");
+
+        game.Enter(you, "Spined Wurm"); // 5/4
+        await game.ResolveAsync();
+        you.LifeTotal.Should().Be(life + 4, "another creature you control");
+        foe.LifeTotal.Should().Be(foesLife);
+    }
+
     internal static async Task Baseline(TestGame game, TriggeredAbilityDef? frame)
     {
         var definition = CardDefinition.Creature("Fixture Source", "", 2, 5);

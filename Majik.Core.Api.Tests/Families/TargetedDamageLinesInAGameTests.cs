@@ -1,4 +1,5 @@
 using System.Collections.Immutable;
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
@@ -35,6 +36,8 @@ public sealed class TargetedDamageLinesInAGameTests
     public static readonly IReadOnlyDictionary<string, string> NotYet = ImmutableDictionary<string, string>.Empty;
 
     private static WholeLineFamily Family => FamilyRegistry.LineFamily(TargetedDamageFamily.FamilyName);
+
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => TargetedDamageSpellGame.Plays(name, Variant.Plain), _ => true);
 
     public static bool Plays(CardEntity card, PrintedLine line) =>
         card.Layout == "normal" && card.Faces.Count == 0

@@ -1,4 +1,5 @@
 using Majik.Core.Api.Tests.Catalog;
+using Majik.Core.Api.Tests.WholeCards;
 using System.Globalization;
 using System.Text.RegularExpressions;
 using FluentAssertions;
@@ -207,6 +208,8 @@ public class RegenerateSelfLineProof : WholeLineProof<RegenerateSelfFamily>
 [PlaysFamily("regenerate-self")]
 public sealed class RegenerateSelfLineProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => Plays(name, Variant.Plain));
+
     private const string F = "line.regenerate-self";
     private const string Plain = RegenerateSelfFamily.Plain;
     private const string Special = RegenerateSelfFamily.Special;

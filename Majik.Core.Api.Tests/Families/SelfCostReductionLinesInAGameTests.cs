@@ -1,6 +1,7 @@
 using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
@@ -41,6 +42,9 @@ public sealed class SelfCostReductionLinesInAGameTests(ITestOutputHelper output)
     public static bool Plays(CardEntity card, PrintedLine line) => line.Section.Kind == SectionKind.None;
 
     private static SelfCostReductionFamily Family => FamilyRegistry.Reader<SelfCostReductionFamily>();
+
+    /// <summary>The game of a whole card's cost line, for the whole-card kit.</summary>
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => PlayCard(name, Variant.Plain));
 
     public static TheoryData<string> Cards() => Family.Cards();
 
