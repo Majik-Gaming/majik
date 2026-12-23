@@ -776,11 +776,13 @@ public sealed class CharacteristicsInAGameTests
             ? lands.Select(l => NotTheBasic.GetValueOrDefault(l, l)).ToList()
             : lands;
 
-    // CR 601.2f. What the card's own line takes off on this table: one opponent (CR 702.125a), and Broodstar's one
-    // artifact. Its price one mana short is one below that.
+    // CR 601.2f. What the card's own line takes off on this table: one opponent (CR 702.125a), Broodstar's one
+    // artifact, and the artifact creature that fights for a card that needs a creature in combat (Lens Flare). Its price
+    // one mana short is one below that.
     private static int LoweredHere(Printed printed) =>
         printed.Name == "Broodstar"
-            || (Repo.GetByName(printed.Name)?.OracleText ?? "").Split('\n').Any(line => line.StartsWith("Undaunted", StringComparison.Ordinal))
+            || (Repo.GetByName(printed.Name)?.OracleText ?? "").Split('\n').Any(line => line.StartsWith("Undaunted", StringComparison.Ordinal)
+                || line.StartsWith("Affinity for artifacts", StringComparison.Ordinal) && NeedsCombatTarget(printed))
             ? 1 : 0;
 
     private static List<string> OneShort(Printed printed)
