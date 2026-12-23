@@ -6,6 +6,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Players;
 using Majik.Core.ValueObjects;
+using Majik.Core.Zones;
 using Majik.Server.Decks;
 using Majik.Server.Tests.Profiles;
 using Xunit;
@@ -94,7 +95,9 @@ public class RealDeckLoaderBasicLandTests : IClassFixture<TestMongoFixture>
         // GameFacade.Create assigns owners + attaches basic-land mana abilities.
         var game = GameFacade.Create("Alice", "Bob", deck, opponent);
 
-        var mana = land.Abilities.OfType<IManaAbility>().Single();
+        // A card built from its definition is a new object: ask the card the game plays with.
+        var played = (Land)game.Alice.Zones.GetZone(ZoneType.Library).GetCards().Single();
+        var mana = played.Abilities.OfType<IManaAbility>().Single();
         mana.Activate().Should().Be(ManaCost.Parse(expectedColor));
     }
 
@@ -174,9 +177,11 @@ public class RealDeckLoaderBasicLandTests : IClassFixture<TestMongoFixture>
 
         // Now pass through GameFacade.Create to assign owners + bind abilities.
         var opponent = new List<ICard>();
-        GameFacade.Create("Alice", "Bob", loaded, opponent);
+        var game = GameFacade.Create("Alice", "Bob", loaded, opponent);
 
-        var lands = loaded.OfType<Land>().Take(3).ToList();
+        // A card built from its definition is a new object: ask the cards the game plays with.
+        var lands = game.Alice.Zones.GetZone(ZoneType.Library).GetCards()
+            .OfType<Land>().Where(card => card.Name == landName).Take(3).ToList();
         lands.Should().NotBeEmpty();
         foreach (var land in lands)
         {
