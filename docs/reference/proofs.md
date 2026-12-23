@@ -58,11 +58,15 @@ The comparisons run by ascending `Order`, with ties sorted by fully qualified ty
 
 ### Every word of a playable card is built
 
-`DoneRecords.UnbuiltLineGuardTests` builds every playable card as a game does and fails when a printed activated,
-triggered, mana or keyword line has no ability; when a word of a card built from its text can be changed with nothing
-changing in the game; or when a static line of a factory or hand-written definition, proved by a family citation alone,
-has neither its restriction on the card nor its effect in a played game. Fix the card or refuse it. Its one list is of
-words the engine takes into account another way, each with the reason; a part with no effect is never listed.
+`DoneRecords.UnbuiltLineGuardTests` builds every playable card as a game does and fails when:
+
+- a printed activated, triggered, mana or keyword line has no ability, or a printed "only as a sorcery" or "only once each turn" is on none;
+- a word of a card built from its text can be changed (for an unknown word, or for another the readers know: "two" for "three", "white" for "blue"), or a sentence, clause or narrowing word taken out, with nothing changing in the game. This includes each line a factory leaves to the text. Changing a word only for an unknown one is not enough: it unbinds the whole line, so a part that is matched and then ignored looks read;
+- a line of a factory or hand-written definition that only a family's citation proves is neither compared with what the card installs, nor played for that card by its family's theory, nor shown by its shape in this guard. A new shape needs a check in `IsShownByShape`.
+
+Fix the card or refuse it. Its lists hold words the engine takes into account another way, and factory lines with a phrase read from the text, each with the reason or the game that plays it; a part with no effect is never listed, and an entry no longer needed fails.
+
+It does not see a flag that is set and enforced nowhere, or a part missing from a line built in code whose own `[Validates]` game does not assert that part: assert every part of the line in that game.
 
 ### Stock Commander admission audit
 

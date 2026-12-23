@@ -3,6 +3,8 @@ using Majik.Core.Abilities;
 using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Game;
+using Majik.Core.Players.Agents;
+using Majik.Core.ValueObjects;
 
 namespace Majik.Core.Api.Tests.DoneRecords;
 
@@ -41,7 +43,14 @@ internal static class BuiltFingerprint
         return copy;
     }
 
-    internal static Dictionary<string, int> Of(CardEntity row)
+    /// <summary>What reflection says of each type met, kept by the caller for the builds of one run.</summary>
+    internal sealed class Types
+    {
+        internal Dictionary<Type, string> Names { get; } = [];
+        internal Dictionary<Type, List<(FieldInfo Field, string Label)>> Fields { get; } = [];
+    }
+
+    internal static Dictionary<string, int> Of(CardEntity row, Types? types = null)
     {
         var repo = new OneRow(row);
         var table = new List<SeatSetup> { new("a", [DeckCardShellBuilder.Build(row)]), new("b", Array.Empty<ICard>()) };
@@ -60,7 +69,7 @@ internal static class BuiltFingerprint
             if (definition is null) print["no spell definition"] = 1;
             else roots.Push(definition);
         }
-        Walk(row, roots, print);
+        Walk(row, roots, print, types ?? new Types());
         return print;
     }
 
@@ -99,8 +108,16 @@ internal static class BuiltFingerprint
         .GetFields(BindingFlags.Instance | BindingFlags.NonPublic | BindingFlags.Public)
         .Single(f => f.Name == name || f.Name == $"<{name}>P").GetValue(of);
 
-    private static void Walk(CardEntity row, Stack<object> queue, Dictionary<string, int> print)
+    // One word, or a keyword of two.
+    private static bool IsShort(string word) =>
+        !word.Contains(' ') || word.Equals("First strike", StringComparison.OrdinalIgnoreCase) || word.Equals("Double strike", StringComparison.OrdinalIgnoreCase);
+
+    private static bool TemplateWords(string typeName, string words) =>
+        typeName.StartsWith("Majik.Core.CardData.SpellTemplates.", StringComparison.Ordinal) && !words.EndsWith('.');
+
+    private static void Walk(CardEntity row, Stack<object> queue, Dictionary<string, int> print, Types types)
     {
+        var (names, fieldsOf) = (types.Names, types.Fields);
         var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
         void Note(string entry) => print[entry] = print.GetValueOrDefault(entry) + 1;
         while (queue.Count > 0)
@@ -108,19 +125,30 @@ internal static class BuiltFingerprint
             var current = queue.Pop();
             if (current is CardEntity) continue;
             var type = current.GetType();
+            // Equal costs can be one object: each use of it counts, or "{T}: Add {G}" is hidden by another green ability.
+            if (current is ManaCost amount) Note($"{type.Name} {amount}");
             if (current is ICardRepository or MemberInfo or Assembly or System.Random or string
                 or Majik.Core.Definitions.CardDefinition or Majik.Core.Definitions.PrintedFace
                 || !seen.Add(current)) continue;
             if (type.Namespace is { } space && (space.StartsWith("System.Threading", StringComparison.Ordinal)
                 || space.StartsWith("Microsoft", StringComparison.Ordinal))) continue;
-            var typeName = type.ToString();
+            if (!names.TryGetValue(type, out var typeName)) names[type] = typeName = type.ToString();
+            // A colour in a list of colours, a type in a set of types: the value is what was bound.
+            if (type.IsEnum)
+            {
+                Note($"{typeName}={current}");
+                continue;
+            }
             Note(typeName);
+            // A request that is judged by its phrase: TargetCandidateService reads every word of it, which
+            // TargetCandidateService.UnreadRestriction's guard holds.
+            if (current is TargetRequest { ReadsItsPhrase: true } request) Note($"target: {request.Description}");
             foreach (var effect in ReadAtResolution(current)) queue.Push(effect);
             if (current is Array array)
             {
                 if (!type.GetElementType()!.IsPrimitive)
                     foreach (var item in array)
-                        if (item is string word) { if (!word.Contains(' ')) Note($"{typeName}[]={word}"); }
+                        if (item is string text) { if (text.Trim() is var word && IsShort(word)) Note($"{typeName}[]={word}"); }
                         else if (item is not null) queue.Push(item);
                 continue;
             }
@@ -130,20 +158,34 @@ internal static class BuiltFingerprint
                 if (function.Target is not null) queue.Push(function.Target);
                 continue;
             }
-            for (var at = type; at is not null && at != typeof(object); at = at.BaseType)
-                foreach (var field in at.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+            if (!fieldsOf.TryGetValue(type, out var fields))
+            {
+                var found = new List<(FieldInfo, string)>();
+                for (var at = type; at is not null && at != typeof(object); at = at.BaseType)
+                    foreach (var field in at.GetFields(BindingFlags.Instance | BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.DeclaredOnly))
+                        if (!field.FieldType.IsPrimitive || field.FieldType == typeof(bool) || field.FieldType == typeof(int) || field.FieldType == typeof(long))
+                            found.Add((field, $"{typeName}.{field.Name}="));
+                fieldsOf[type] = fields = found;
+            }
+            foreach (var (field, label) in fields)
+            {
+                if (field.GetValue(current) is not { } value) continue;
+                var valueType = value.GetType();
+                if (valueType.IsEnum || value is bool or int or long)
                 {
-                    if (field.GetValue(current) is not { } value) continue;
-                    var valueType = value.GetType();
-                    if (valueType.IsEnum || value is bool or int or long)
-                    {
-                        if (typeName.StartsWith("Majik", StringComparison.Ordinal)) Note($"{typeName}.{field.Name}={value}");
-                    }
-                    // A word an effect holds (a token's subtype, a keyword) is part of what was bound. A sentence
-                    // is printed text, which a card keeps whether the engine reads it or not.
-                    else if (value is string word) { if (!word.Contains(' ')) Note($"{typeName}.{field.Name}={word}"); }
-                    else if (!valueType.IsPrimitive && value is not Guid) queue.Push(value);
+                    // A pair ("two +1/+1 counters") is a System type that holds what was bound.
+                    if (typeName.StartsWith("Majik", StringComparison.Ordinal) || typeName.StartsWith("System.ValueTuple", StringComparison.Ordinal)
+                        || typeName.StartsWith("System.Collections.Generic.KeyValuePair", StringComparison.Ordinal)) Note($"{label}{value}");
                 }
+                // A word an effect holds (a token's subtype, a keyword) is part of what was bound. A sentence
+                // is printed text, which a card keeps whether the engine reads it or not.
+                else if (value is string text)
+                {
+                    // A spell template holds the few words it took ("green and white"), not the sentence.
+                    if (text.Trim() is var word && (IsShort(word) || TemplateWords(typeName, word))) Note($"{label}{word}");
+                }
+                else if (!valueType.IsPrimitive && value is not Guid) queue.Push(value);
+            }
         }
     }
 }
