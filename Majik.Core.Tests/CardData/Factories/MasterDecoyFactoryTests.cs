@@ -1,3 +1,4 @@
+using Majik.TestSupport;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Core.CardData;
@@ -69,7 +70,7 @@ public class MasterDecoyFactoryTests
             c => c.CostType == AdditionalCostType.Tap);
 
         tap.TargetRequests.Should().ContainSingle()
-            .Which.Description.Should().Be("tap target creature");
+            .Which.Description.Should().Be("target creature");
     }
 
     [Fact]
@@ -95,19 +96,19 @@ public class MasterDecoyFactoryTests
     }
 
     [Fact]
-    public void MasterDecoy_TapAbility_NoOpOnNonBattlefieldTarget()
+    public async Task MasterDecoy_TapAbility_NoOpOnNonBattlefieldTarget()
     {
-        var decoy = (Creature)NamedCardFactory.Create("Master Decoy", _alice);
+        using var game = new TestGame();
+        var source = game.Place(game.Alice, "Master Decoy");
+        (source as Creature)?.ClearSummoningSickness();
+        var grizzly = (Permanent)game.Place(game.Bob, "Grizzly Bears");
+        game.AddMana(game.Alice, "{W}");
 
-        var grizzly = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        grizzly.SetOwner(_bob);
-        grizzly.SetController(_bob);
-        // Deliberately NOT on the battlefield — CR 608.2b recheck rejects it.
+        var tap = source.Abilities.OfType<ActivatedAbility>().Single();
+        (await game.ActivateAsync(game.Alice, tap, grizzly)).Should().BeTrue();
+        game.Leave(grizzly, ZoneType.Exile);
+        await game.ResolveAsync();
 
-        var tap = decoy.Abilities.OfType<ActivatedAbility>().Single();
-        tap.SetChosenTargets(new[] { new object[] { grizzly } });
-
-        tap.Resolve();
         grizzly.IsTapped.Should().BeFalse(
             "CR 608.2b — target no longer on battlefield: effect fails silently");
     }

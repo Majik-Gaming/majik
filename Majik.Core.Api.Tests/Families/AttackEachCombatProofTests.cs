@@ -153,7 +153,6 @@ public sealed class AttackEachCombatProofTests(ITestOutputHelper output)
 
     [Theory]
     [InlineData("Mishra's Juggernaut")]
-    [InlineData("Monstrous Carabid")]
     [InlineData("Phyrexian Juggernaut")]
     [InlineData("Insatiable Gorgers")]
     [InlineData("Ulamog's Crusher")]

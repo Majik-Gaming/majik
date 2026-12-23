@@ -31,7 +31,7 @@ public class FiligreeFamiliarFactoryTests
     [Fact]
     public void FiligreeFamiliar_IsArtifactCreatureFox_AtThree_TwoTwo()
     {
-        var c = (Creature)NamedCardFactory.Create("Filigree Familiar", _alice);
+        var c = FiligreeFamiliarFactory.Create(_alice);
 
         c.Name.Should().Be("Filigree Familiar");
         c.ManaCost.Should().Be("{3}");
@@ -59,7 +59,7 @@ public class FiligreeFamiliarFactoryTests
     [Fact]
     public void Familiar_HasTwoTriggers_NoActivatedOrManaAbilities()
     {
-        var c = (Creature)NamedCardFactory.Create("Filigree Familiar", _alice);
+        var c = FiligreeFamiliarFactory.Create(_alice);
 
         c.Abilities.OfType<ManaAbility>().Should().BeEmpty();
         c.Abilities.OfType<ActivatedAbility>().Should().BeEmpty();
@@ -69,7 +69,7 @@ public class FiligreeFamiliarFactoryTests
     [Fact]
     public void Triggers_HaveNoTargetRequests()
     {
-        var c = (Creature)NamedCardFactory.Create("Filigree Familiar", _alice);
+        var c = FiligreeFamiliarFactory.Create(_alice);
 
         foreach (var trig in c.Abilities.OfType<TriggeredAbility>())
         {
@@ -82,7 +82,7 @@ public class FiligreeFamiliarFactoryTests
     {
         var start = _alice.LifeTotal;
 
-        var familiar = (Creature)NamedCardFactory.Create("Filigree Familiar", _alice);
+        var familiar = FiligreeFamiliarFactory.Create(_alice);
         var etb = familiar.Abilities.OfType<TriggeredAbility>().Single(IsEtb);
         etb.Resolve();
 
@@ -103,7 +103,7 @@ public class FiligreeFamiliarFactoryTests
 
         var startHand = _alice.Zones.Hand.GetCards().Count();
 
-        var familiar = (Creature)NamedCardFactory.Create("Filigree Familiar", _alice);
+        var familiar = FiligreeFamiliarFactory.Create(_alice);
         var dies = familiar.Abilities.OfType<TriggeredAbility>().Single(t => !IsEtb(t));
         dies.Resolve();
 

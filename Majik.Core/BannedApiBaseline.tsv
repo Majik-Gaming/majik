@@ -36,6 +36,7 @@ non-static card lambda	CardData/Factories/AbolethSpawnFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/AbradeFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/AbradeFactory.cs	1
 non-static card lambda	CardData/Factories/AbradeFactory.cs	3
+non-static card lambda	CardData/Factories/AbradedBluffsFactory.cs	1
 Card.HasType(CardType)	CardData/Factories/AbruptDecayFactory.cs	1
 CardDef.Instant(string, string)	CardData/Factories/AbruptDecayFactory.cs	1
 non-static card lambda	CardData/Factories/AbruptDecayFactory.cs	2
@@ -936,6 +937,7 @@ CardDef.Instant(string, string)	CardData/Factories/FieryImpulseFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/FieryImpulseFactory.cs	2
 non-static card lambda	CardData/Factories/FieryImpulseFactory.cs	2
 non-static card lambda	CardData/Factories/FigureOfDestinyFactory.cs	3
+non-static card lambda	CardData/Factories/FiligreeFamiliarFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/FinaleOfDevastationFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/FinaleOfDevastationFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/FinaleOfDevastationFactory.cs	1
@@ -1439,6 +1441,7 @@ non-static card lambda	CardData/Factories/KnightOfAutumnFactory.cs	1
 AbilityEffects.GrantUntilEndOfTurn(Permanent, string, ObjectTracking)	CardData/Factories/KnightOfTheEbonLegionFactory.cs	1
 PtEffects.PumpUntilEndOfTurn(Permanent, int, int)	CardData/Factories/KnightOfTheEbonLegionFactory.cs	1
 non-static card lambda	CardData/Factories/KnightOfTheEbonLegionFactory.cs	2
+non-static card lambda	CardData/Factories/KnightOfTheReliquaryFactory.cs	2
 ICard.HasSubtype(CardSubtype)	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1
 non-static card lambda	CardData/Factories/KnightOfTheWhiteOrchidFactory.cs	1

@@ -48,7 +48,7 @@ public class SkyhunterPatrolFactoryTests
         var keywords = c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).ToList();
         keywords.Should().Contain("Flying");
-        keywords.Should().Contain("First Strike");
+        keywords.Should().Contain("First strike");
     }
 
     [Fact]

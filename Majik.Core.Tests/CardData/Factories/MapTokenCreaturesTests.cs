@@ -105,12 +105,13 @@ public class MapTokenCreaturesTests : IDisposable
     }
 
     [Fact]
-    public void SpyglassSiren_Etb_CreatesOneMapToken()
+    public async Task SpyglassSiren_Etb_CreatesOneMapToken()
     {
-        var siren = (Creature)NamedCardFactory.Create("Spyglass Siren", _alice);
-        ExecuteEtb(siren);
+        using var game = new TestGame();
+        await game.EnterAsync(game.Alice, "Spyglass Siren");
+        await game.ResolveAsync();
 
-        var maps = _alice.Zones.Battlefield.GetCards()
+        var maps = game.Alice.Zones.Battlefield.GetCards()
             .Where(c => c.Name == "Map").ToList();
         maps.Should().ContainSingle("CR 111.10 — one Map token is created on ETB");
         maps[0].HasType(CardType.Artifact).Should().BeTrue();

@@ -1,5 +1,4 @@
 Abbey Griffin
-Abraded Bluffs
 Adventurer's Inn
 Adventuring Gear
 Aegis Turtle
@@ -87,7 +86,6 @@ Etherium Sculptor
 Expedition Map
 Fangren Hunter
 Fiery Hellhound
-Filigree Familiar
 Fire Elemental
 Flame Javelin
 Flame Lash
@@ -150,7 +148,6 @@ Ketria Crystal
 Ketria Triome
 Kird Ape
 Knight of Meadowgrain
-Knight of the Reliquary
 Lathliss, Dragon Queen
 Leaden Myr
 Leatherback Baloth

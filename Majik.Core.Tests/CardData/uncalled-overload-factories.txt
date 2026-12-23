@@ -4,6 +4,7 @@
 AbbotOfKeralKeepFactory
 AbhorrentOculusFactory
 AbolethSpawnFactory
+AbradedBluffsFactory
 AbueloAncestralEchoFactory
 AcidicSlimeFactory
 AdelineResplendentCatharFactory
@@ -238,6 +239,7 @@ FestivalOfEmbersFactory
 FetidPoolsFactory
 FierceEmpathFactory
 FieryTemperFactory
+FiligreeFamiliarFactory
 FirebrandArcherFactory
 FlamebladeAdeptFactory
 FlickerwispFactory

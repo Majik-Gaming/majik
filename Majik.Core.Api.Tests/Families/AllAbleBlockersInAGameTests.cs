@@ -256,6 +256,23 @@ public sealed class AllAbleBlockersInAGameTests
         Required(request, Block(lured, flunkies, bears));
     }
 
+    [Theory]
+    [InlineData("Mogg Flunkies")]
+    public void ItNeitherAttacksNorBlocksAlone(string name)
+    {
+        using var game = new TestGame();
+        var elf = Put(game, game.Alice, "Taunting Elf");
+        var alone = Put(game, game.Bob, name);
+        Assert.NotNull(Request(game, game.Bob, elf).Check(Block(elf, alone)));
+
+        var attack = new AttackRequest(game.Bob, [alone], [game.Alice], game.Services.Effects,
+            game.Services.AttackRestrictions);
+        Assert.NotNull(attack.Check(new CombatPlan([new AttackerDeclaration(alone, game.Alice)])));
+
+        var bears = Put(game, game.Bob, "Grizzly Bears");
+        Assert.Null(Request(game, game.Bob, elf).Check(Block(elf, alone, bears)));
+    }
+
     [Fact]
     public void ACostToBlockIsNeverRequired()
     {

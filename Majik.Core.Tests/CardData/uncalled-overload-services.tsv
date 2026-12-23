@@ -264,6 +264,7 @@ Festival Crasher	TriggerManager	Factory:effects	-	-
 Festival of Embers	ReplacementBus	Factory:owner/name/args	-	replacement:FestivalOfEmbersGraveToExileReplacement
 Fierce Empath	TriggerManager	Factory:owner/name/args	-	-
 Fiery Temper	ReplacementBus	Factory:owner/name/args	-	replacement:MadnessReplacement
+Filigree Familiar	TriggerManager	Factory:owner/name/args	-	-
 Firebrand Archer	TriggerManager	Factory:owner/name/args	-	-
 Flameblade Adept	ContinuousEffectsService	Factory:owner/name/args	-	-
 Flameblade Adept	TriggerManager	Factory:owner/name/args	-	-
