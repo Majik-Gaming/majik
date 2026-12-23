@@ -1,3 +1,4 @@
 Majik.Bot/Decks/YawgDeck.cs	Majik.Bot.Tests	class	BotDeckCatalogTests	-	Deck change: the deck is offered only while every card is proved
 Majik.Bot/Decks/YawgDeck.cs	Majik.Bot.Tests	namespace	FullGameGate	-	Deck change: seeded full games with the deck
 Majik.Core/CardData/Records/agatha-s-soul-cauldron.tsv	Majik.Core.Api.Tests	class	DoneRecords.CardRecordGuardTests	-	The record refuses the card
+Majik.Bot/Decks/YawgDeck.cs	Majik.Core.Tests	class	CardData.UncalledOverloadGuardTests	-	Deck change: the inventory names the decks that hold a card

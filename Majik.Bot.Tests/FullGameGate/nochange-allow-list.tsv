@@ -7,8 +7,10 @@ NoChange|Activation|Dalkovan Encampment	Defect	3897	a permission or 'this turn' 
 NoChange|Activation|Demolition Field	Defect	4292	the bot aims a second Demolition Field at the land its first one already targets; the second has no legal target on resolution (CR 608.2b)
 NoChange|Activation|Eldrazi Displacer	Defect	3860	a flickered token comes back from exile (CR 111.8), so displacing an untapped token ends where it began
 NoChange|Activation|Engineered Explosives	Defect	4036	the bot activates it at 0 charge counters when no nonland permanent has mana value 0
+NoChange|Activation|Ghost Quarter	LegitimateNoOp	-	the targeted land is sacrificed in response (an earthbent land fed to Yawgmoth), so the ability has no legal target on resolution and does nothing (CR 608.2b)
 NoChange|Activation|Mistrise Village	Defect	3897	a permission or 'this turn' trigger the gate does not see, or the engine does not register
 NoChange|Activation|Psychic Frog	Undiagnosed	3661	not yet diagnosed; no gate game reached it on 2026-12-08
+NoChange|Activation|Yawgmoth, Thran Physician	LegitimateNoOp	-	the targeted creature is sacrificed in response, so the ability has no legal target on resolution and draws nothing (CR 608.2b)
 NoChange|Cast|Fatal Push	Defect	3899	the bot aims it at a creature with mana value above the limit (its own Archon of Cruelty), so it does nothing on resolution (CR 608.2b)
 NoChange|Cast|Flashback	Defect	3899	cast with X = 0 or no target, so it does nothing; to diagnose
 NoChange|Cast|Force of Despair	Undiagnosed	3661	not yet diagnosed
