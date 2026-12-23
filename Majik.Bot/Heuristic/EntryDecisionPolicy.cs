@@ -1,4 +1,5 @@
 using Majik.Core.Rules;
+using Majik.Core.CardData;
 using Majik.Core.Cards;
 using Majik.Core.Decisions;
 using Majik.Core.Effects;
@@ -16,7 +17,8 @@ internal static class EntryDecisionPolicy
         var view = decision.Context.View;
         object? answer = (Decision)decision switch
         {
-            ChooseName name => name.Suggested.FirstOrDefault() ?? name.Default,
+            ChooseName name => CardNameChoice.WorthNaming(name.Suggested).FirstOrDefault()
+                ?? (name.BotDefault.Length > 0 ? name.BotDefault : name.Default),
             ChooseNumber number => number.Suggested ?? number.Max ?? number.Min,
             ChooseOne<ManaColor> color => ChooseColor(color),
             ChooseOne<ICard> { Context.Reason: DecisionReason.RevealFromHand } reveal =>
