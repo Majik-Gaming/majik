@@ -1,0 +1,6 @@
+card	line	proved by	text
+Frog Tongue	hash	e942475ec38588fd	
+Frog Tongue	0	-	{G} Enchantment — Aura
+Frog Tongue	1	-	Enchant creature
+Frog Tongue	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Frog Tongue	3	family:static-bonus(enchanted reach)	Enchanted creature has reach.

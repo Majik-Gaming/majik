@@ -1,0 +1,5 @@
+card	line	proved by	text
+Training Regimen	hash	01b891d1630cf40a	
+Training Regimen	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{G} Enchantment
+Training Regimen	1	family:static-bonus(of creatures_you_control_with_+1/+1_counters_on_them trample)	Creatures you control with +1/+1 counters on them have trample.
+Training Regimen	2	family:triggered(your-step;At the beginning of combat on your turn^ put a +1/+1 counter on target creature you control.)	At the beginning of combat on your turn, put a +1/+1 counter on target creature you control.

@@ -1,0 +1,6 @@
+card	line	proved by	text
+Future Flight	hash	5ec81c366d3c93e2	
+Future Flight	0	-	{2}{U}{U} Enchantment — Aura
+Future Flight	1	-	Enchant creature
+Future Flight	2	family:triggered(enters;When ~ enters^ draw two cards.)	When this Aura enters, draw two cards.
+Future Flight	3	family:static-bonus(enchanted +2/+0 flying)	Enchanted creature gets +2/+0 and has flying.

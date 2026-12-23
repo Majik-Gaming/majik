@@ -1,0 +1,5 @@
+card	line	proved by	text
+Dominion Supervisor	hash	feb3e42ba0967c8f	
+Dominion Supervisor	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Vorta Doctor 3/1
+Dominion Supervisor	1	family:put-counters-on-target(enters;+1/+1;1;target creature)	When this creature enters, put a +1/+1 counter on target creature.
+Dominion Supervisor	2	family:static-bonus(of creatures_you_control_with_counters_on_them trample)	Creatures you control with counters on them have trample.

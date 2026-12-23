@@ -1,0 +1,6 @@
+card	line	proved by	text
+Scavenged Weaponry	hash	d620a42599cd1850	
+Scavenged Weaponry	0	-	{2}{B} Enchantment — Aura
+Scavenged Weaponry	1	-	Enchant creature
+Scavenged Weaponry	2	family:enters-draw(1)	When this Aura enters, draw a card.
+Scavenged Weaponry	3	family:static-bonus(enchanted +1/+1)	Enchanted creature gets +1/+1.
