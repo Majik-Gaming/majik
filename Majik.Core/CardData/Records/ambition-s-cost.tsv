@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ambition's Cost	hash	42aeeec51fc9520b	
+Ambition's Cost	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{B} Sorcery
+Ambition's Cost	1	family:ordered-steps-spell(you draw three cards and lose 3 life)	You draw three cards and lose 3 life.

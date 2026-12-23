@@ -1,0 +1,5 @@
+card	line	proved by	text
+Sixth Sense	hash	75dbf0259c361d82	
+Sixth Sense	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Enchantment — Aura
+Sixth Sense	1	family:enchant-creature(creature)	Enchant creature
+Sixth Sense	2	family:static-grant(Enchanted creature;;;Whenever this creature deals combat damage to a player%2C you may draw a card.)	Enchanted creature has "Whenever this creature deals combat damage to a player, you may draw a card."
