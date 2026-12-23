@@ -2,6 +2,7 @@ using FluentAssertions;
 using Majik.Core.Api.Tests.Catalog;
 using Majik.Core.Api.Tests.DeckValidation;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.Api.Tests.WholeCards;
 using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.Abilities;
@@ -94,6 +95,8 @@ public sealed class HarmonizeProof : WholeLineProof<HarmonizeKeywordFamily>
 [PlaysFamily(HarmonizeKeywordFamily.FamilyName)]
 public sealed class HarmonizeProofTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name => CastByName(name, Variant.Plain));
+
     private const string FamilyId = "line." + HarmonizeKeywordFamily.FamilyName;
     private static readonly WholeLineFamily Family = FamilyRegistry.LineFamily(HarmonizeKeywordFamily.FamilyName);
 

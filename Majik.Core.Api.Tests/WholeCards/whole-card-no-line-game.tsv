@@ -36,7 +36,6 @@ commander-lifelink
 conditional-color-mana
 connive
 controlled-creature-entry-explore
-controlled-subtype-presence-reduction
 could-produce-mana
 counter-gated-divided-damage
 counter-target-spell
@@ -94,7 +93,6 @@ greatest-power-group-pump
 group-damage
 group-removal
 group-tap-mana
-harmonize-keyword
 hideaway
 infect
 intrinsic-color-protection
