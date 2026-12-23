@@ -161,6 +161,10 @@ public sealed class CardEntity
     internal Majik.Core.Definitions.MeldPair? Meld { get; set; }
     internal string? FaceImportDiagnostic { get; set; }
 
+    /// <summary>Whether the row holds a printed card: every card has a card type (CR 205.2a, 300.1), so a row whose type line
+    /// is empty or names none is a stand-in, and a card with a definition is built from the definition alone.</summary>
+    internal bool HoldsAPrintedCard => TypeLine.Length > 0 && Print.NamesACardType;
+
     private Majik.Core.Definitions.CardDefinition? _printedDefinition;
     internal Majik.Core.Definitions.CardDefinition Print => FaceImportDiagnostic is { } error
         ? throw new InvalidDataException(error) : CanonicalRow?.Print ??

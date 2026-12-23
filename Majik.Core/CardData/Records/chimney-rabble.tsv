@@ -1,0 +1,5 @@
+card	line	proved by	text
+Chimney Rabble	hash	17529b4e89ea503b	
+Chimney Rabble	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Phyrexian Goblin Warrior 3/3
+Chimney Rabble	1	family:combat-keyword(haste)	Haste
+Chimney Rabble	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 red Phyrexian Goblin creature token.)	When this creature enters, create a 1/1 red Phyrexian Goblin creature token.

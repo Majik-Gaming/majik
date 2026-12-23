@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aquatic Incursion	hash	b1bb40c816d2dff1	
+Aquatic Incursion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Enchantment
+Aquatic Incursion	1	family:triggered(self-trigger-creature-token;When ~ enters^ create two 1/1 blue Merfolk creature tokens with hexproof.)	When this enchantment enters, create two 1/1 blue Merfolk creature tokens with hexproof.
+Aquatic Incursion	2	family:combat-restriction-this-turn(activated;{3}{U};target Merfolk;can't be blocked)	{3}{U}: Target Merfolk can't be blocked this turn.

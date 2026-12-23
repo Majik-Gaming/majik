@@ -1,0 +1,4 @@
+card	line	proved by	text
+Garrison Cat	hash	0493dc9a81e50ab1	
+Garrison Cat	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{W} Creature — Cat 1/1
+Garrison Cat	1	family:triggered(self-trigger-creature-token;When ~ dies^ create a 1/1 white Human Soldier creature token.)	When this creature dies, create a 1/1 white Human Soldier creature token.

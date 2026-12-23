@@ -1,0 +1,5 @@
+card	line	proved by	text
+Drider	hash	00487aec097b7c38	
+Drider	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{B} Creature — Elf Spider 4/3
+Drider	1	family:combat-keyword(reach)	Reach
+Drider	2	family:triggered(self-trigger-creature-token;Whenever ~ deals combat damage to a player^ create a 2/1 black Spider creature token with reach and menace.)	Whenever this creature deals combat damage to a player, create a 2/1 black Spider creature token with reach and menace.

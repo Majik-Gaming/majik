@@ -1,0 +1,7 @@
+card	line	proved by	text
+Thunderhawk Gunship	hash	8e2a4e7d924cc85e	
+Thunderhawk Gunship	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{6} Artifact — Vehicle 6/6
+Thunderhawk Gunship	1	family:combat-keyword(flying)	Flying
+Thunderhawk Gunship	2	family:triggered(self-trigger-creature-token;When ~ enters^ create two 2/2 white Astartes Warrior creature tokens with vigilance.)	When this Vehicle enters, create two 2/2 white Astartes Warrior creature tokens with vigilance.
+Thunderhawk Gunship	3	family:triggered(attacks;Whenever ~ attacks^ attacking creatures you control gain flying until end of turn.)	Whenever this Vehicle attacks, attacking creatures you control gain flying until end of turn.
+Thunderhawk Gunship	4	family:crew(2)	Crew 2

@@ -2010,8 +2010,6 @@ new ReplacementBus	CardData/Factories/LairOfTheHydraFactoryTests.cs	1
 Card.Zone.set	CardData/Factories/LathlissDragonQueenFactoryTests.cs	12
 new ContinuousEffectsService	CardData/Factories/LathlissDragonQueenFactoryTests.cs	5
 new Player	CardData/Factories/LathlissDragonQueenFactoryTests.cs	2
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/LavaAxeFactoryTests.cs	2
-new Player	CardData/Factories/LavaAxeFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/LavaCoilFactoryTests.cs	1
 new Player	CardData/Factories/LavaCoilFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/LavaCoilFactoryTests.cs	1
@@ -3034,8 +3032,6 @@ CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RiveteersOver
 new Player	CardData/Factories/RiveteersOverlookFactoryTests.cs	1
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RoadsideReliquaryFactoryTests.cs	4
 new Player	CardData/Factories/RoadsideReliquaryFactoryTests.cs	4
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RoastFactoryTests.cs	1
-new Player	CardData/Factories/RoastFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/RockfallValeFactoryTests.cs	5
 new Player	CardData/Factories/RockfallValeFactoryTests.cs	12
 new ReplacementBus	CardData/Factories/RockfallValeFactoryTests.cs	5
@@ -3815,8 +3811,6 @@ new ReplacementBus	CardData/Factories/SunkenCitadelFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SunkenHollowFactoryTests.cs	4
 new Player	CardData/Factories/SunkenHollowFactoryTests.cs	2
 new ReplacementBus	CardData/Factories/SunkenHollowFactoryTests.cs	7
-CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SunlanceFactoryTests.cs	1
-new Player	CardData/Factories/SunlanceFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SunpearlKirinFactoryTests.cs	3
 new Player	CardData/Factories/SunpearlKirinFactoryTests.cs	2
 CardInternalExtensions.SetZone(ICard, ZoneType)	CardData/Factories/SunscorchedDesertFactoryTests.cs	8

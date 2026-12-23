@@ -207,7 +207,7 @@ public class CardsBehindSharedMechanismsTests
         await _game.ResolveAsync();
 
         var plant = Alice.Zones.Battlefield.GetCards().OfType<Creature>().Should().ContainSingle().Subject;
-        plant.Name.Should().Be("Plant");
+        plant.Name.Should().Be("Plant Token", "CR 111.4");
         plant.IsToken.Should().BeTrue();
         (plant.GetEffectivePower(), plant.GetEffectiveToughness()).Should().Be((0, 1));
         CardColors.GetColors(plant).Should().BeEquivalentTo([ManaColor.Green]);

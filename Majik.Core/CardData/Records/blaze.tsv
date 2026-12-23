@@ -1,0 +1,4 @@
+card	line	proved by	text
+Blaze	hash	24286ccf1a55a1ac	
+Blaze	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Sorcery
+Blaze	1	family:targeted-damage(spell;X;any-target)	Blaze deals X damage to any target.

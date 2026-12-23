@@ -1,0 +1,4 @@
+card	line	proved by	text
+Ghirapur Gearcrafter	hash	19c2cb6839110982	
+Ghirapur Gearcrafter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Human Artificer 2/1
+Ghirapur Gearcrafter	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.

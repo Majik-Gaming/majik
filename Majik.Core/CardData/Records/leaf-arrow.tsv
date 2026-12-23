@@ -1,0 +1,4 @@
+card	line	proved by	text
+Leaf Arrow	hash	766a4bf2302e7ecc	
+Leaf Arrow	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{G} Instant
+Leaf Arrow	1	family:targeted-damage(spell;3;creature-with-flying)	Leaf Arrow deals 3 damage to target creature with flying.

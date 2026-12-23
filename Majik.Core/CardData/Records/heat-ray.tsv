@@ -1,0 +1,4 @@
+card	line	proved by	text
+Heat Ray	hash	dd978921ce5c853b	
+Heat Ray	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{X}{R} Instant
+Heat Ray	1	family:targeted-damage(spell;X;creature)	Heat Ray deals X damage to target creature.

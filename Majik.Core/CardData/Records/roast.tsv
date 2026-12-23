@@ -1,4 +1,4 @@
 card	line	proved by	text
 Roast	hash	ee84d1106cca1253	
-Roast	0	-	{1}{R} Sorcery
-Roast	1	-	Roast deals 5 damage to target creature without flying.
+Roast	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{R} Sorcery
+Roast	1	family:targeted-damage(spell;5;creature-without-flying)	Roast deals 5 damage to target creature without flying.

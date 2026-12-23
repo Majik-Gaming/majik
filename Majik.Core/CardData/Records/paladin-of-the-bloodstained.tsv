@@ -1,0 +1,4 @@
+card	line	proved by	text
+Paladin of the Bloodstained	hash	0c3520386010fa5e	
+Paladin of the Bloodstained	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{W} Creature — Vampire Knight 3/2
+Paladin of the Bloodstained	1	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 white Vampire creature token with lifelink.)	When this creature enters, create a 1/1 white Vampire creature token with lifelink.

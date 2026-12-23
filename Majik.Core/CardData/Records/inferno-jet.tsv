@@ -1,5 +1,5 @@
 card	line	proved by	text
 Inferno Jet	hash	f8867c02ac7c0910	
-Inferno Jet	0	-	{5}{R} Sorcery
-Inferno Jet	1	-	Inferno Jet deals 6 damage to target opponent or planeswalker.
+Inferno Jet	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{R} Sorcery
+Inferno Jet	1	family:targeted-damage(spell;6;opponent-or-planeswalker)	Inferno Jet deals 6 damage to target opponent or planeswalker.
 Inferno Jet	2	family:cycling({2})	Cycling {2}

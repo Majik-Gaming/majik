@@ -1,0 +1,5 @@
+card	line	proved by	text
+Aspiring Aeronaut	hash	54990f44f2eacb27	
+Aspiring Aeronaut	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{U} Creature — Human Artificer 1/2
+Aspiring Aeronaut	1	family:combat-keyword(flying)	Flying
+Aspiring Aeronaut	2	family:triggered(self-trigger-creature-token;When ~ enters^ create a 1/1 colorless Thopter artifact creature token with flying.)	When this creature enters, create a 1/1 colorless Thopter artifact creature token with flying.
