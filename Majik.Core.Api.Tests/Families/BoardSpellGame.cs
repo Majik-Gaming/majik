@@ -65,7 +65,7 @@ internal abstract class BoardSpellGame : SpellRowGame
     internal override async Task PlaySpell(SpellDef? spell, Scene scene)
     {
         var (game, you) = (scene.Game, scene.You);
-        var board = Arrange(game, [you], game.Bob, Words);
+        var board = Arrange(game, [you], game.Bob, scene.Facts.TryGetValue("words", out var words) ? (string)words! : Words);
         var definition = CardDefinition.Instant(Fixture, "{X}");
         if (spell is not null)
             definition.Spell(targets => { foreach (var target in spell.Targets) targets.Target(target); }, spell.Effect);
