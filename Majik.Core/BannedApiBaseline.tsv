@@ -1585,8 +1585,6 @@ class test: Creature	CardData/Factories/LavaCoilFactory.cs	1
 non-static card lambda	CardData/Factories/LavaCoilFactory.cs	2
 CardDef.Instant(string, string)	CardData/Factories/LavaDartFactory.cs	1
 non-static card lambda	CardData/Factories/LavaDartFactory.cs	2
-CardDef.Sorcery(string, string)	CardData/Factories/LavaSpikeFactory.cs	1
-non-static card lambda	CardData/Factories/LavaSpikeFactory.cs	2
 non-static card lambda	CardData/Factories/LavaclawReachesFactory.cs	1
 ICard.HasType(CardType)	CardData/Factories/LeadTheStampedeFactory.cs	1
 non-static card lambda	CardData/Factories/LedgerShredderFactory.cs	1

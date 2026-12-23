@@ -27,7 +27,7 @@ namespace Majik.Core.CardData.Factories;
 /// at +2 damage in exchange for the sacrifice requirement.
 ///
 /// The shape is structurally a cousin of <see cref="BoneShardsFactory"/>
-/// (additional cost + 1..1 target) and <see cref="LavaSpikeFactory"/>
+/// (additional cost + 1..1 target) and Lava Spike
 /// (Sorcery {R} → fixed damage) — Goblin Grenade just swaps the cost
 /// for a subtype-restricted sacrifice (<see cref="SacrificeAGoblinAdditionalCost"/>)
 /// and the target widens to "any target" (CR 115.3 — creature, player,
