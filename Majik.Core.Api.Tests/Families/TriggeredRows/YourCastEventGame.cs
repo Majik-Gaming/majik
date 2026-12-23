@@ -1,0 +1,139 @@
+using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Definitions;
+using Majik.Core.Players;
+using Majik.Core.StateMachine;
+using Majik.Core.Zones;
+using Majik.TestSupport;
+using Xunit;
+
+namespace Majik.Core.Api.Tests.Families;
+
+/// <summary>"Whenever you cast [a kind of] spell" (CR 601.2i): two matching spells of "you" trigger once each; a spell of
+/// another kind and a matching spell of an opponent do not (CR 603.2).</summary>
+internal sealed class YourCastEventGame : TriggerEventGame
+{
+    internal override string Id => "your-cast";
+
+    // An Aura spell has a target of its own, which would take the one queued for the ability: its line game plays it.
+    internal override IReadOnlyList<string> Heads =>
+        [.. CastSpells.Kinds.Keys.Where(kind => kind != "an Aura").Select(kind => $"Whenever you cast {kind} spell")];
+
+    internal override async Task Cause(TestGame game, Player you, Permanent source, string head, Func<Action<int>> watch)
+    {
+        game.SetTurn(you, StepStateType.PreCombatMain);
+        var (matching, miss) = CastSpells.Of(head);
+        var opponent = game.Players.First(seat => seat != you);
+        var casts = new[] { (you, matching), (you, matching), (you, miss), (opponent, matching) }
+            .Where(cast => cast.Item2 is not null)
+            .Select(cast => (cast.Item1, Card: CastSpells.Hold(game, cast.Item1, cast.Item2!))).ToArray();
+        foreach (var (player, card) in casts) await CastSpells.Cast(game, player, card);
+        var happened = watch();
+        await game.ResolveAsync();
+        happened(2);
+    }
+}
+
+/// <summary>A kind of spell and one that is not of it, written out beside each wording and read by nothing of the engine.
+/// Every spell has flash, so that several wait on the stack together.</summary>
+internal static class CastSpells
+{
+    internal sealed record Spell(string Cost, CardType Type, CardSubtype[] Subtypes, bool Legendary = false, CardType? Also = null, string? Pool = null);
+
+    private static Spell Of(string cost, CardType type, params CardSubtype[] subtypes) => new(cost, type, subtypes);
+
+    private static readonly Spell Bear = Of("{1}{G}", CardType.Creature, CardSubtype.Bear);
+    private static readonly Spell Trick = Of("{R}", CardType.Instant);
+    private static readonly Spell Rite = Of("{U}", CardType.Sorcery);
+    private static readonly Spell Relic = Of("{1}", CardType.Artifact);
+
+    internal static readonly IReadOnlyDictionary<string, (Spell Match, Spell? Miss)> Kinds =
+        new Dictionary<string, (Spell, Spell?)>(StringComparer.Ordinal)
+        {
+            ["a"] = (Trick, null),
+            ["a creature"] = (Bear, Trick),
+            ["a noncreature"] = (Relic, Bear with { Also = CardType.Artifact }),
+            ["an artifact"] = (Relic, Trick),
+            ["an enchantment"] = (Of("{W}", CardType.Enchantment), Relic),
+            ["an instant"] = (Trick, Rite),
+            ["an instant or sorcery"] = (Rite, Bear),
+            ["a multicolored"] = (Of("{W}{U}", CardType.Instant), Rite),
+            ["a monocolored"] = (Trick, Of("{W}{U}", CardType.Instant)),
+            ["a historic"] = (Bear with { Legendary = true }, Bear),
+            ["a legendary"] = (Bear with { Legendary = true }, Bear),
+            ["a nonlegendary creature"] = (Bear, Bear with { Legendary = true }),
+            ["a blue"] = (Rite, Trick),
+            ["a colorless"] = (Relic, Rite),
+            ["a Spirit or Arcane"] = (Of("{1}{W}", CardType.Creature, CardSubtype.Spirit), Bear),
+            ["a Wizard"] = (Of("{1}{U}", CardType.Creature, CardSubtype.Wizard), Bear),
+            ["a nonred"] = (Rite, Trick),
+            ["a noncreature or Dragon"] = (Of("{2}{R}", CardType.Creature, CardSubtype.Dragon), Bear),
+            ["a blue creature"] = (Of("{1}{U}", CardType.Creature, CardSubtype.Bear), Rite),
+            ["an artifact or enchantment"] = (Relic, Trick),
+            ["a black"] = (Of("{B}", CardType.Instant), Trick),
+            ["a white"] = (Of("{W}", CardType.Instant), Trick),
+            ["a red"] = (Trick, Rite),
+            ["a green"] = (Bear, Trick),
+            ["a blue, black, or red"] = (Of("{B}", CardType.Instant), Bear),
+            ["a Treefolk"] = (Of("{1}{G}", CardType.Creature, CardSubtype.Treefolk), Bear),
+            ["an Adventure"] = (Of("{1}{G}", CardType.Instant, CardSubtype.Adventure), Trick),
+            // A pool Aura with flash: an Aura spell is cast with a target (CR 303.4a).
+            ["an Aura"] = (Of("{1}{U}", CardType.Enchantment, CardSubtype.Aura) with { Pool = "Alexi's Cloak" },
+                Of("{W}", CardType.Enchantment)),
+            ["an instant, sorcery, or Wizard"] = (Of("{1}{U}", CardType.Creature, CardSubtype.Wizard), Bear),
+            ["an Aura, Equipment, or Vehicle"] = (Of("{2}", CardType.Artifact, CardSubtype.Equipment), Relic),
+        };
+
+    // Kinds only pool lines name, for the line games. The product's pairs need one of each shape, which Kinds has.
+    private static readonly IReadOnlyDictionary<string, Spell> LineKinds = new Dictionary<string, Spell>(StringComparer.Ordinal)
+    {
+        ["a planeswalker"] = new("{1}{U}{U}", CardType.Planeswalker, [], Pool: "Jace Beleren"),
+        ["a blue permanent"] = Of("{1}{U}", CardType.Creature, CardSubtype.Bear),
+        ["a Druid"] = Of("{1}{G}", CardType.Creature, CardSubtype.Druid),
+        ["a Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Hero),
+        ["a Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
+        ["a Cat, Dog, or Hero"] = Of("{1}{W}", CardType.Creature, CardSubtype.Cat),
+        ["an Aura or Equipment"] = Of("{2}", CardType.Artifact, CardSubtype.Equipment),
+        ["an artifact or Lesson"] = Of("{U}", CardType.Sorcery, CardSubtype.Lesson),
+    };
+
+    /// <summary>The spells of the head "Whenever you cast [kind] spell".</summary>
+    internal static (Spell? Match, Spell? Miss) Of(string head)
+    {
+        const string prefix = "Whenever you cast ";
+        var kind = head[prefix.Length..^" spell".Length];
+        if (Kinds.TryGetValue(kind, out var spells)) return spells;
+        Assert.True(LineKinds.TryGetValue(kind, out var spell), "The games have no spells for: " + head);
+        return (spell, null);
+    }
+
+    internal static Card Hold(TestGame game, Player owner, Spell spell)
+    {
+        if (spell.Pool is { } pool) return (Card)game.Place(owner, pool, ZoneType.Hand);
+        var name = "Fixture " + spell.Type;
+        var definition = spell.Type switch
+        {
+            CardType.Creature => CardDefinition.Creature(name, spell.Cost, 1, 4),
+            CardType.Instant => CardDefinition.Instant(name, spell.Cost),
+            CardType.Sorcery => CardDefinition.Sorcery(name, spell.Cost),
+            CardType.Enchantment => CardDefinition.Enchantment(name, spell.Cost),
+            _ => CardDefinition.Artifact(name, spell.Cost),
+        };
+        definition.WithKeyword("Flash");
+        // An instant or sorcery does nothing: the game asks about its cast alone.
+        if (spell.Type is CardType.Instant or CardType.Sorcery)
+            definition.WithSpell(new SpellDef(default, new EffectDef.GainLife(new QuantityDef.Fixed(0))));
+        if (spell.Subtypes.Length > 0) definition.WithSubtypes(spell.Subtypes);
+        if (spell.Legendary) definition.WithSupertype(CardSupertype.Legendary);
+        if (spell.Also is { } also) definition.WithType(also);
+        return (Card)game.Place(owner, (Card)DefinitionBuild.Build(definition.Build(), owner), ZoneType.Hand);
+    }
+
+    internal static async Task Cast(TestGame game, Player player, Card card)
+    {
+        game.AddMana(player, card.ManaCost);
+        // CR 303.4a: an Aura spell is cast with a target.
+        object[] targets = card.HasSubtype(CardSubtype.Aura) ? [TriggerEventGame.Creature(game, player)] : [];
+        Assert.True(await game.CastAsync(player, card, targets), card.Name + " is cast (CR 601.2)");
+    }
+}

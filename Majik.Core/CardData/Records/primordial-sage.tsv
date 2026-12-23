@@ -1,0 +1,4 @@
+card	line	proved by	text
+Primordial Sage	hash	5700149a49e4ce34	
+Primordial Sage	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{G}{G} Creature — Spirit 4/5
+Primordial Sage	1	family:triggered(watched-event;Whenever you cast a creature spell^ you may draw a card.)	Whenever you cast a creature spell, you may draw a card.

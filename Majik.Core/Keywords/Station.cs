@@ -15,7 +15,7 @@ internal static class Station
     internal const string Keyword = "Station";
 
     private static readonly ActivatedAbilityDef Ability = new(
-        Seq.Of<CostDef>(new CostDef.TapPermanents(1, "creature", excludeSource: true)), default,
+        Seq.Of<CostDef>(new CostDef.TapPermanents(1, "creature", excludeSource: true) { PowerCounts = true }), default,
         new EffectDef.PutCountedCounters(new Affected.ThisObject(), CounterType.Charge, new QuantityDef.TappedCreaturePower()),
         TimingDef.Sorcery);
 

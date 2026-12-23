@@ -48,7 +48,6 @@ public sealed class TriggeredFrameFamilyTests
     private const string AtarkaLine = "Whenever a Dragon you control attacks, it gains double strike until end of turn.";
 
     [Theory]
-    [InlineData("Whenever you cast a spell, draw a card.")]
     [InlineData("Whenever you cast a spell, you may put a +1/+1 counter on this creature.")]
     public void UnfilteredControllerCastsNeedAWholeLinePartition(string line) => Read(line).Should().BeNull();
 
@@ -284,15 +283,10 @@ public sealed class TriggeredFrameFamilyTests
 
     [Theory]
     [InlineData("Whenever you cast a noncreature and Dragon spell, this creature deals 1 damage to each opponent.")]
-    [InlineData("Whenever you cast a noncreature or Goblin spell, this creature deals 1 damage to each opponent.")]
-    [InlineData("Whenever you cast a Dragon or noncreature spell, this creature deals 1 damage to each opponent.")]
     [InlineData("Whenever an opponent casts a noncreature or Dragon spell, this creature deals 1 damage to each opponent.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to target opponent.")]
-    [InlineData(FilteredCast + ", this creature deals 2 damage to each opponent.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to each player.")]
     [InlineData(FilteredCast + ", if you control a Dragon, this creature deals 1 damage to each opponent.")]
-    [InlineData(FilteredCast + ", draw a card.")]
-    [InlineData(FilteredCast + ", you may draw a card.")]
     [InlineData(FilteredCast + ", this creature deals 1 damage to each opponent. Draw a card.")]
     public void WhelpReaderRefusesOtherFrames(string line)
     {
@@ -673,7 +667,6 @@ public sealed class TriggeredFrameFamilyTests
     [InlineData("Whenever this creature attacks, you may pay {1}. If you do, it gets +2/+0 until end of turn.")]
     // Events no record types.
     [InlineData("Whenever this creature blocks, it gets +2/+0 until end of turn.")]
-    [InlineData("Whenever you cast a spell, this creature gets +1/+1 until end of turn.")]
     [InlineData("Whenever this creature deals damage to a player, it gets +2/+0 until end of turn.")]
     [InlineData("When this creature leaves the battlefield, target creature gets +1/+1 until end of turn.")]
     [InlineData("At the beginning of each upkeep, target creature gets +1/+1 until end of turn.")]

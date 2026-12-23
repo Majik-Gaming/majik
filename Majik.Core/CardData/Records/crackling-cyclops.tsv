@@ -1,0 +1,4 @@
+card	line	proved by	text
+Crackling Cyclops	hash	a13656ceecdb0892	
+Crackling Cyclops	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{R} Creature — Cyclops Wizard 0/4
+Crackling Cyclops	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ gets +3/+0 until end of turn.)	Whenever you cast a noncreature spell, this creature gets +3/+0 until end of turn.

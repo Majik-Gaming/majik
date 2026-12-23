@@ -28,18 +28,75 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             || !text.EndsWith(Suffix, StringComparison.Ordinal))
             return null;
         var subject = text[Prefix.Length..^Suffix.Length];
-        var words = subject switch
-        {
-            "an artifact" => "artifact",
-            "a creature" => "creature",
-            "a noncreature" => "noncreature",
-            "an enchantment" => "enchantment",
-            "a noncreature or Dragon" => subject["a ".Length..],
-            _ => null,
-        };
-        return words is not null && CostModifierFamily.ReadFilterWords(words, eachSpell: false) is { } filter
+        var space = subject.IndexOf(' ');
+        if (space < 0) return null;
+        var words = subject[(space + 1)..];
+        // One spelling for one filter: the article and the words are the ones it prints.
+        return ReadKind(words) is { } filter && subject[..space] == LineText.Article(words) && PrintKind(filter) == words
             ? new(TriggerPlayer.You, filter)
             : null;
+    }
+
+    // "X", "X Y", "X or Y" and "X, Y, or Z". In a list each entry is one word: "Beast or Bird creature" does not say
+    // whether "creature" qualifies both.
+    private static CostSpellFilter? ReadKind(string words)
+    {
+        var list = words.Split(", ");
+        if (list.Length == 1) list = words.Split(" or ");
+        else if (list.Length == 2 || !list[^1].StartsWith("or ", StringComparison.Ordinal)) return null;
+        else list[^1] = list[^1]["or ".Length..];
+        if (list.Length == 1) return ReadAll(list[0].Split(' '));
+        CostSpellFilter? filter = null;
+        for (var i = list.Length - 1; i >= 0; i--)
+        {
+            if (list[i].Contains(' ') || ReadWord(list[i]) is not { } entry) return null;
+            filter = filter is null ? entry : new CostSpellFilter.Either(entry, filter, UsesAnd: false);
+        }
+
+        return filter;
+    }
+
+    private static CostSpellFilter? ReadAll(string[] words)
+    {
+        CostSpellFilter? filter = null;
+        foreach (var word in words)
+        {
+            if (ReadWord(word) is not { } next) return null;
+            filter = filter is null ? next : new CostSpellFilter.Both(filter, next);
+        }
+
+        return filter;
+    }
+
+    private static CostSpellFilter? ReadWord(string word) => word switch
+    {
+        "multicolored" => new CostSpellFilter.Multicolored(),
+        "monocolored" => new CostSpellFilter.Monocolored(),
+        "historic" => new CostSpellFilter.Historic(),
+        "legendary" => new CostSpellFilter.Supertype(CardSupertype.Legendary),
+        "nonlegendary" => new CostSpellFilter.Except(new CostSpellFilter.Supertype(CardSupertype.Legendary)),
+        "permanent" => new CostSpellFilter.PermanentCard(),
+        _ => CostModifierFamily.ReadFilterWords(word, eachSpell: false),
+    };
+
+    private static string PrintKind(CostSpellFilter filter)
+    {
+        var list = new List<CostSpellFilter>();
+        for (var at = filter; ; )
+        {
+            if (at is not CostSpellFilter.Either { UsesAnd: false } either)
+            {
+                list.Add(at);
+                break;
+            }
+
+            list.Add(either.Left);
+            at = either.Right;
+        }
+
+        return list.Count < 3
+            ? CostModifierFamily.Print(filter)
+            : $"{string.Join(", ", list.SkipLast(1).Select(CostModifierFamily.Print))}, or {CostModifierFamily.Print(list[^1])}";
     }
 
     public string Render(TriggerDef.SpellCast node, IRenderer renderer) => $"Whenever {WordsOf(node)}";
@@ -50,8 +107,7 @@ public sealed class SpellCastTriggerFamily : INodeFamily<TriggerDef.SpellCast>
             return node.IsInstantOrSorcery ? OpponentInstantOrSorcery : "an opponent casts a spell";
         if (node.Who == TriggerPlayer.APlayer) return "a player casts a spell";
         if (node.Spell is null) return "you cast a spell";
-        var article = node.Spell is CostSpellFilter.Type { Value: CardType.Creature }
-            || node.IsNoncreature || node.IsNoncreatureOrDragon ? "a" : "an";
-        return $"you cast {article} {CostModifierFamily.Print(node.Spell)}{Suffix}";
+        var words = PrintKind(node.Spell);
+        return $"you cast {LineText.Article(words)} {words}{Suffix}";
     }
 }

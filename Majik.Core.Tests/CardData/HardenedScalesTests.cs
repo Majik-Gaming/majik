@@ -289,34 +289,6 @@ public class HardenedScalesTests
             "{4}: put counter places 1 + Hardened Scales bumps to 2");
     }
 
-    [Fact]
-    public void Retrofit_SpriteDragon_NoncreatureCast_BumpsByOne()
-    {
-        var bus = new ReplacementBus();
-        var scales = HardenedScalesFactory.Create(_alice, bus);
-        PlaceOnBattlefield(scales, _alice);
-
-        var sprite = SpriteDragonFactory.Create(_alice, triggers: null, replacements: bus);
-        sprite.SetController(_alice);
-        _alice.Zones.Battlefield.AddCard(sprite);
-        sprite.SetZone(ZoneType.Battlefield);
-
-        // Execute the trigger's counter effect directly (mirrors existing
-        // factory tests; the predicate-side closure capture isn't on the
-        // critical path for retrofit verification).
-        var trigger = sprite.Abilities.OfType<TriggeredAbility>().Single();
-        foreach (var effect in trigger.Effects) effect.Execute();
-
-        sprite.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(2,
-            "noncreature-cast trigger places 1 + Hardened Scales bumps to 2");
-
-        // Cast again — Sprite Dragon should bump by another +2 per Scales.
-        foreach (var effect in trigger.Effects) effect.Execute();
-
-        sprite.Counters.Count(CounterType.PlusOnePlusOne).Should().Be(4,
-            "second cast → +2 more (1 + 1 from Scales each time)");
-    }
-
     private static void PlaceOnBattlefield(Enchantment scales, Player owner)
     {
         owner.Zones.Battlefield.AddCard(scales);

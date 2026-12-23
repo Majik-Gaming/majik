@@ -1,0 +1,5 @@
+card	line	proved by	text
+Frenzied Devils	hash	281eed61f039c565	
+Frenzied Devils	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{4}{R} Creature — Devil 3/3
+Frenzied Devils	1	family:combat-keyword(haste)	Haste
+Frenzied Devils	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ gets +2/+2 until end of turn.)	Whenever you cast a noncreature spell, this creature gets +2/+2 until end of turn.

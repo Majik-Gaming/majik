@@ -1,0 +1,5 @@
+card	line	proved by	text
+Battlewand Oak	hash	914ffafa32d5f245	
+Battlewand Oak	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{G} Creature — Treefolk Warrior 1/3
+Battlewand Oak	1	family:triggered(object-enters-yours;Whenever a Forest you control enters^ ~ gets +2/+2 until end of turn.)	Whenever a Forest you control enters, this creature gets +2/+2 until end of turn.
+Battlewand Oak	2	family:triggered(watched-event;Whenever you cast a Treefolk spell^ ~ gets +2/+2 until end of turn.)	Whenever you cast a Treefolk spell, this creature gets +2/+2 until end of turn.

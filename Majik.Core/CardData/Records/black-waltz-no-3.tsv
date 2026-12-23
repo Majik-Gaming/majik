@@ -1,0 +1,5 @@
+card	line	proved by	text
+Black Waltz No. 3	hash	54099cf68b780ed3	
+Black Waltz No. 3	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B}{R} Legendary Creature — Wizard 2/2
+Black Waltz No. 3	1	family:combat-keyword(flying;deathtouch)	Flying, deathtouch
+Black Waltz No. 3	2	family:triggered(watched-event;Whenever you cast a noncreature spell^ ~ deals 2 damage to each opponent.)	Whenever you cast a noncreature spell, Black Waltz No. 3 deals 2 damage to each opponent.

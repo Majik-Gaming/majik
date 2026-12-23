@@ -65,7 +65,7 @@ Blood Funnel	reduction	no	-
 Blood for the Blood God!	reduction	no	-
 Bolt Bend	reduction	no	-
 Bone Picker	reduction	no	-
-Bontu's Monument	reduction	no	-
+Bontu's Monument	reduction	yes	yes
 Boreal Elemental	increase	no	-
 Borg Cube	reduction	no	-
 Bosk Banneret	reduction	no	-
@@ -254,7 +254,7 @@ Helm of Awakening	reduction	no	-
 Herald of Kozilek	reduction	no	-
 Herald of Slaanesh	reduction	no	-
 Herald of War	reduction	no	-
-Herald of the Pantheon	reduction	no	-
+Herald of the Pantheon	reduction	yes	yes
 Herald's Horn	reduction	yes	yes
 Hero of Iroas	reduction	no	-
 Heroic Return	reduction	no	-
@@ -511,7 +511,7 @@ Stoic Rebuttal	reduction	no	-
 Stone Calendar	reduction	no	-
 Stone Idol Trap	reduction	no	-
 Stonybrook Banneret	reduction	no	-
-Storm Skreelix	reduction	no	-
+Storm Skreelix	reduction	yes	yes
 Stormcatch Mentor	reduction	yes	yes
 Stormscape Familiar	reduction	no	-
 Stormwing Entity	reduction	yes	yes

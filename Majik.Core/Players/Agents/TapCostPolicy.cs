@@ -30,6 +30,7 @@ public static class TapCostPolicy
     // blocks are declared (CR 509.1h). Tapping a blocker then does not remove it.
     public static bool WorthActivating(IActivatedAbility ability, GameContext game)
     {
+        if (StationPolicy.ShipOf(ability) is { } ship) return StationPolicy.Payer(ship, ability, game) is not null;
         if (ability is not ActivatedAbility { Definition: ActivatedAbilityDef frame, Source: Permanent source } activation
             || frame.Effect is not (EffectDef.ModifyPt or EffectDef.GrantKeywords
                 or EffectDef.RestrictCombat { Restrictions: [CombatRestriction.CannotBeBlocked] })
@@ -70,6 +71,22 @@ public static class TapCostPolicy
 
         return frame.Targets.Count == 0 ? Benefits(source)
             : ActivationTargetPreview.Single(activation, game, effects)?.LegalCandidates.OfType<Permanent>().Any(Benefits) == true;
+    }
+
+    /// <summary>As <see cref="TryChoose(ChoiceRequest, out IReadOnlyList{object})"/>, but a tap whose creature's
+    /// power counts (station) is judged against the game (<see cref="StationPolicy"/>).</summary>
+    public static bool TryChoose(GameContext? game, ChoiceRequest request, out IReadOnlyList<object> answer)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        // Some prompts are asked with no context; none of those is a station cost.
+        if (game is not null && request.Tap?.PowerCountsFor is { } ship
+            && StationPolicy.Pick(ship, game, (request.Candidates ?? Array.Empty<object>()).OfType<Permanent>()) is { } pays)
+        {
+            answer = [pays];
+            return true;
+        }
+
+        return TryChoose(request, out answer);
     }
 
     public static bool TryChoose(ChoiceRequest request, out IReadOnlyList<object> answer)

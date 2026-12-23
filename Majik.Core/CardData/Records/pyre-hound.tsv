@@ -1,0 +1,5 @@
+card	line	proved by	text
+Pyre Hound	hash	6c26ad91e6c9b943	
+Pyre Hound	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental Dog 2/3
+Pyre Hound	1	family:combat-keyword(trample)	Trample
+Pyre Hound	2	family:triggered(watched-event;Whenever you cast an instant or sorcery spell^ put a +1/+1 counter on ~.)	Whenever you cast an instant or sorcery spell, put a +1/+1 counter on this creature.

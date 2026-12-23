@@ -1,0 +1,4 @@
+card	line	proved by	text
+Deeproot Champion	hash	9c441d1fea6b103b	
+Deeproot Champion	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{G} Creature — Merfolk Shaman 1/1
+Deeproot Champion	1	family:triggered(watched-event;Whenever you cast a noncreature spell^ put a +1/+1 counter on ~.)	Whenever you cast a noncreature spell, put a +1/+1 counter on this creature.
