@@ -13,7 +13,7 @@ using Xunit;
 namespace Majik.Core.Tests.CardData.Factories;
 
 /// <summary>
-/// Tests for <see cref="PhyrexiasCoreFactory"/> — Mirrodin Besieged utility
+/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.PhyrexiasCore"/> — Mirrodin Besieged utility
 /// land:
 ///   "{T}: Add {C}.
 ///    {1}, {T}, Sacrifice an artifact: You gain 1 life."
@@ -44,7 +44,7 @@ public class PhyrexiasCoreTests
     [Fact]
     public void PhyrexiasCore_IsNonbasicLand_NoSubtypes()
     {
-        var land = PhyrexiasCoreFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Phyrexia's Core", _alice);
 
         land.HasType(CardType.Land).Should().BeTrue();
         land.HasSupertype(CardSupertype.Basic).Should().BeFalse();
@@ -72,7 +72,7 @@ public class PhyrexiasCoreTests
     [Fact]
     public void PhyrexiasCore_HasColorlessManaAbility_TapsAndProducesC()
     {
-        var land = PhyrexiasCoreFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Phyrexia's Core", _alice);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 
@@ -96,7 +96,7 @@ public class PhyrexiasCoreTests
     [Fact]
     public void PhyrexiasCore_HasLifeGainActivatedAbility_NoTargets()
     {
-        var land = PhyrexiasCoreFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Phyrexia's Core", _alice);
 
         var activated = land.Abilities
             .Where(a => a.GetType() == typeof(ActivatedAbility))
@@ -111,7 +111,7 @@ public class PhyrexiasCoreTests
     [Fact]
     public void PhyrexiasCore_LifeGain_SacrificesArtifact_TapsLand_Gains1Life()
     {
-        var land = PhyrexiasCoreFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Phyrexia's Core", _alice);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 
@@ -144,13 +144,13 @@ public class PhyrexiasCoreTests
         activated.Resolve();
 
         // CR 119.3 — controller gains 1 life.
-        _alice.LifeTotal.Should().Be(lifeBefore + PhyrexiasCoreFactory.LifeGainAmount);
+        _alice.LifeTotal.Should().Be(lifeBefore + 1);
     }
 
     [Fact]
     public void PhyrexiasCore_SacrificeCost_CannotPay_WithNoArtifact()
     {
-        var land = PhyrexiasCoreFactory.Create(_alice);
+        var land = (Land)NamedCardFactory.Create("Phyrexia's Core", _alice);
         _alice.Zones.Battlefield.AddCard(land);
         land.SetZone(ZoneType.Battlefield);
 

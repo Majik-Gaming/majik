@@ -94,6 +94,8 @@ public static class DefinitionSource
         {
             CardType.Creature when printed is { PrintedPower: "*", PrintedToughness: "*" } =>
                 $"CreatureWithTwoStars({name}, {cost})",
+            CardType.Creature when printed is { PrintedPower: "*", Power: null, Toughness: { } starred } =>
+                $"CreatureWithStarPower({name}, {cost}, {DefinitionLiterals.Number(starred)})",
             CardType.Creature => $"Creature({name}, {cost}, {DefinitionLiterals.Number(printed.Power)}, {DefinitionLiterals.Number(printed.Toughness)})",
             CardType.Planeswalker => $"Planeswalker({name}, {cost}, {DefinitionLiterals.Number(printed.Loyalty)})",
             CardType.Land => $"Land({name})",

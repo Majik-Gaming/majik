@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marwyn, the Clearcutter	hash	7d5c5f9f0290b8d2	
+Marwyn, the Clearcutter	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{R} Legendary Creature — Elf Warrior 2/1
+Marwyn, the Clearcutter	1	family:simple-activation(draw;{2}%2C {T}%2C Sacrifice an artifact or land: Draw a card.)	{2}, {T}, Sacrifice an artifact or land: Draw a card.

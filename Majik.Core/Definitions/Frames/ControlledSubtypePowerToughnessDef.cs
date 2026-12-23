@@ -10,7 +10,7 @@ public sealed record ControlledSubtypePowerToughnessDef(CardType Type, CardSubty
 {
     internal override bool DefinesPowerToughness => true;
 
-    internal override void Materialize(FrameBuildContext context) => context.DefinePowerToughness(this);
+    internal override void Materialize(FrameBuildContext context) => context.DefinePowerToughness(Bind);
 
     internal CharacteristicPowerToughness Bind()
     {

@@ -1,0 +1,4 @@
+card	line	proved by	text
+Marble Chalice	hash	92bc1fa56ca13dcf	
+Marble Chalice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{W} Artifact
+Marble Chalice	1	family:simple-activation(gain-life;{T}: You gain 1 life.)	{T}: You gain 1 life.

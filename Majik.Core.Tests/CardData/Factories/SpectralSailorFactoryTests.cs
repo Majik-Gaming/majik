@@ -30,7 +30,7 @@ public class SpectralSailorFactoryTests
     [Fact]
     public void SpectralSailor_IsCreature_SpiritPirate_1_1_AtCostU()
     {
-        var c = SpectralSailorFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spectral Sailor", _alice);
 
         c.Name.Should().Be("Spectral Sailor");
         c.ManaCost.Should().Be("{U}");
@@ -46,7 +46,7 @@ public class SpectralSailorFactoryTests
     [Fact]
     public void SpectralSailor_HasFlashAndFlying()
     {
-        var c = SpectralSailorFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spectral Sailor", _alice);
 
         var keywords = c.Abilities.OfType<KeywordAbility>()
             .Select(k => k.Keyword).ToList();
@@ -57,7 +57,7 @@ public class SpectralSailorFactoryTests
     [Fact]
     public void SpectralSailor_HasActivatedDrawAbility_At3U()
     {
-        var c = SpectralSailorFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spectral Sailor", _alice);
 
         var activated = c.Abilities.OfType<ActivatedAbility>().ToList();
         activated.Should().ContainSingle("only the {3}{U}: Draw a card activated ability is wired");
@@ -81,7 +81,7 @@ public class SpectralSailorFactoryTests
         top.SetZone(ZoneType.Library);
         _alice.Zones.Library.AddCard(top);
 
-        var c = SpectralSailorFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spectral Sailor", _alice);
         var draw = c.Abilities.OfType<ActivatedAbility>().Single();
 
         // Execute the effect body directly (the activator path is exercised
@@ -98,7 +98,7 @@ public class SpectralSailorFactoryTests
     public void SpectralSailor_DrawAbility_EmptyLibrary_IsNoOp()
     {
         // No cards in Alice's library.
-        var c = SpectralSailorFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spectral Sailor", _alice);
         var draw = c.Abilities.OfType<ActivatedAbility>().Single();
 
         var act = () =>
@@ -119,7 +119,7 @@ public class SpectralSailorFactoryTests
     [Fact]
     public void SpectralSailor_DrawAbility_IsRebindSafe()
     {
-        var c = SpectralSailorFactory.Create(_alice);
+        var c = (Creature)NamedCardFactory.Create("Spectral Sailor", _alice);
         c.Abilities.OfType<ActivatedAbility>().Single()
             .RebindSafe.Should().BeTrue(
                 "'Draw a card' reads its controller off ResolutionContext.Source");
@@ -132,7 +132,7 @@ public class SpectralSailorFactoryTests
         // a Bob-controlled bearer must draw for BOB, never Alice.
         var bob = new Player("Bob", 20);
 
-        var sailor = SpectralSailorFactory.Create(_alice);
+        var sailor = (Creature)NamedCardFactory.Create("Spectral Sailor", _alice);
         var draw = sailor.Abilities.OfType<ActivatedAbility>().Single();
 
         // A Bob-controlled bearer permanent.

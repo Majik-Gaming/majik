@@ -1,0 +1,5 @@
+card	line	proved by	text
+Reckless One	hash	29d3edcbcac0223f	
+Reckless One	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Goblin Avatar */*
+Reckless One	1	family:combat-keyword(haste)	Haste
+Reckless One	2	family:counted-size(each the number of Goblins on the battlefield)	Reckless One's power and toughness are each equal to the number of Goblins on the battlefield.

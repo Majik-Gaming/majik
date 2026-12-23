@@ -392,7 +392,7 @@ public sealed class ConvokeProofTests(ITestOutputHelper output)
         return (card, payer);
     }
 
-    private static async Task CastByName(string name, Variant variant, bool omitLine = false)
+    internal static async Task CastByName(string name, Variant variant, bool omitLine = false)
     {
         using var game = Table.New(variant, ScenarioKit.Library);
         var table = Table.Of(game);

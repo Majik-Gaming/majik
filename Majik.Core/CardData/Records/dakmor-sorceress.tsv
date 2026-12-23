@@ -1,0 +1,4 @@
+card	line	proved by	text
+Dakmor Sorceress	hash	2859d9cdc680e8f7	
+Dakmor Sorceress	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{5}{B} Creature — Human Wizard Sorcerer */4
+Dakmor Sorceress	1	family:counted-size(power the number of Swamps you control)	Dakmor Sorceress's power is equal to the number of Swamps you control.

@@ -1,0 +1,5 @@
+card	line	proved by	text
+Soulsurge Elemental	hash	f14bab6f4f4a8942	
+Soulsurge Elemental	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R} Creature — Elemental */1
+Soulsurge Elemental	1	family:combat-keyword(first strike)	First strike
+Soulsurge Elemental	2	family:counted-size(power the number of creatures you control)	Soulsurge Elemental's power is equal to the number of creatures you control.

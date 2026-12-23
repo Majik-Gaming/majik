@@ -7,12 +7,13 @@ using Majik.Core.Cards.Types;
 using Majik.Core.Costs;
 using Majik.Core.Players;
 using Majik.Core.Zones;
+using Majik.TestSupport;
 using Xunit;
 
 namespace Majik.Core.Tests.CardData;
 
 /// <summary>
-/// Tests for <see cref="SunbeamSpellbombFactory"/> — Artifact {1} with two
+/// Tests for the generated <see cref="Majik.Core.CardData.Defined.Generated.SunbeamSpellbomb"/> — Artifact {1} with two
 /// sacrifice-self activated abilities (mirrors Aether Spellbomb's shape, but
 /// neither mode targets):
 ///   "{W}, Sacrifice this artifact: You gain 5 life."
@@ -37,7 +38,7 @@ public class SunbeamSpellbombTests
     [Fact]
     public void SunbeamSpellbomb_IsArtifact_WithOneManaCost()
     {
-        var bomb = SunbeamSpellbombFactory.Create(_alice);
+        var bomb = (Artifact)NamedCardFactory.Create("Sunbeam Spellbomb", _alice);
 
         bomb.HasType(CardType.Artifact).Should().BeTrue();
         bomb.Name.Should().Be("Sunbeam Spellbomb");
@@ -63,7 +64,7 @@ public class SunbeamSpellbombTests
     [Fact]
     public void SunbeamSpellbomb_HasTwoActivatedAbilities()
     {
-        var bomb = SunbeamSpellbombFactory.Create(_alice);
+        var bomb = (Artifact)NamedCardFactory.Create("Sunbeam Spellbomb", _alice);
 
         bomb.Abilities.OfType<ActivatedAbility>().Should().HaveCount(2);
     }
@@ -71,7 +72,7 @@ public class SunbeamSpellbombTests
     [Fact]
     public void LifegainAbility_HasW_AndSacrifice_AndNoTargets()
     {
-        var bomb = SunbeamSpellbombFactory.Create(_alice);
+        var bomb = (Artifact)NamedCardFactory.Create("Sunbeam Spellbomb", _alice);
 
         // The two abilities are distinguished by their mana cost; both have
         // zero targets.
@@ -90,7 +91,7 @@ public class SunbeamSpellbombTests
     [Fact]
     public void DrawAbility_Has1Generic_AndSacrifice_AndNoTargets()
     {
-        var bomb = SunbeamSpellbombFactory.Create(_alice);
+        var bomb = (Artifact)NamedCardFactory.Create("Sunbeam Spellbomb", _alice);
 
         var draw = bomb.Abilities.OfType<ActivatedAbility>()
             .Single(a => a.Costs.OfType<ManaCostCost>().Any(c => c.Description.Contains("1")));
@@ -109,23 +110,12 @@ public class SunbeamSpellbombTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Activate_Lifegain_GainsFiveLife_AndSacrificesSpellbomb()
+    public async Task Activate_Lifegain_GainsFiveLife_AndSacrificesSpellbomb()
     {
-        var bomb = SunbeamSpellbombFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(bomb);
-        bomb.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var bomb = await ActivateAsync(game, "W");
 
-        var lifegain = bomb.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<ManaCostCost>().Any(c => c.Description.Contains("W")));
-
-        lifegain.Resolve();
-
-        // Controller gained 5 life (CR 119.3).
-        _alice.LifeTotal.Should().Be(25);
-
-        // Spellbomb has been sacrificed.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(bomb);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(bomb);
+        game.Alice.LifeTotal.Should().Be(25, "CR 119.3");
         bomb.Zone.Should().Be(ZoneType.Graveyard);
     }
 
@@ -134,46 +124,35 @@ public class SunbeamSpellbombTests
     // -----------------------------------------------------------------------
 
     [Fact]
-    public void Activate_Cantrip_DrawsACard_AndSacrificesSpellbomb()
+    public async Task Activate_Cantrip_DrawsACard_AndSacrificesSpellbomb()
     {
-        var top = new Card("Top of library", "");
-        _alice.Zones.Library.AddCard(top);
-        top.SetZone(ZoneType.Library);
+        using var game = new TestGame();
+        var top = game.Place(game.Alice, "Island", ZoneType.Library);
+        var bomb = await ActivateAsync(game, "1");
 
-        var bomb = SunbeamSpellbombFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(bomb);
-        bomb.SetZone(ZoneType.Battlefield);
-
-        var draw = bomb.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<ManaCostCost>().Any(c => c.Description.Contains("1")));
-
-        draw.Resolve();
-
-        // Drew the top card.
-        _alice.Zones.Hand.GetCards().Should().Contain(top);
-        _alice.Zones.Library.GetCards().Should().NotContain(top);
-        top.Zone.Should().Be(ZoneType.Hand);
-
-        // Spellbomb sacrificed.
-        _alice.Zones.Graveyard.GetCards().Should().Contain(bomb);
-        _alice.Zones.Battlefield.GetCards().Should().NotContain(bomb);
+        game.Alice.Zones.Hand.GetCards().Should().Contain(top);
         bomb.Zone.Should().Be(ZoneType.Graveyard);
     }
 
     [Fact]
-    public void Activate_Cantrip_EmptyLibrary_NoDraw_ButStillSacrifices()
+    public async Task Activate_Cantrip_EmptyLibrary_NoDraw_ButStillSacrifices()
     {
-        var bomb = SunbeamSpellbombFactory.Create(_alice);
-        _alice.Zones.Battlefield.AddCard(bomb);
-        bomb.SetZone(ZoneType.Battlefield);
+        using var game = new TestGame();
+        var bomb = await ActivateAsync(game, "1");
 
-        var draw = bomb.Abilities.OfType<ActivatedAbility>()
-            .Single(a => a.Costs.OfType<ManaCostCost>().Any(c => c.Description.Contains("1")));
-
-        draw.Resolve();
-
-        _alice.Zones.Hand.GetCards().Should().BeEmpty();
-        _alice.Zones.Graveyard.GetCards().Should().Contain(bomb);
+        game.Alice.Zones.Hand.GetCards().Should().BeEmpty();
         bomb.Zone.Should().Be(ZoneType.Graveyard);
+    }
+
+    // The two abilities are told apart by their mana: {W} or {1}.
+    private static async Task<Artifact> ActivateAsync(TestGame game, string mana)
+    {
+        var bomb = (Artifact)game.Place(game.Alice, "Sunbeam Spellbomb");
+        game.AddMana(game.Alice, mana);
+        var ability = bomb.Abilities.OfType<ActivatedAbility>()
+            .Single(a => a.Costs.OfType<ManaCostCost>().Any(c => c.Description.Contains(mana)));
+        (await game.ActivateAsync(game.Alice, ability)).Should().BeTrue();
+        await game.ResolveAsync();
+        return bomb;
     }
 }
