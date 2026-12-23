@@ -197,8 +197,26 @@ public sealed partial class UnbuiltLineGuardTests(ITestOutputHelper output)
         if (haveActivated < activated) missing.Add($"{haveActivated} activated abilities, prints {activated}");
         if (haveTriggered < triggered) missing.Add($"{haveTriggered} triggered abilities, prints {triggered}");
         if (mana > 0 && !abilities.OfType<IManaAbility>().Any()) missing.Add("no mana ability");
+        // The other way: an ability no printed line explains is one the card does not have.
+        // Counted generously: one line can print two cycling abilities, and exert is offered as an activation.
+        var explainsActivated = activated + lines.Sum(l => Math.Max(0, Cycling().Count(l) - 1)) + lines.Count(l => l.Contains("exert", StringComparison.OrdinalIgnoreCase));
+        var explainsTriggered = lines.Sum(l => TriggerWords().Count(l))
+            + lines.Sum(l => SagaChapter().Match(l) is { Success: true } chapter ? chapter.Groups[1].Value.Split(", ").Length : 0);
+        if (haveActivated > explainsActivated) missing.Add($"{haveActivated} activated abilities, prints only {explainsActivated}");
+        if (haveTriggered > explainsTriggered) missing.Add($"{haveTriggered} triggered abilities, prints only {explainsTriggered}");
         return missing;
     }
+
+    // A chapter symbol is a triggered ability for each number on it (CR 714.2b).
+    [GeneratedRegex(@"^([IVX]+(?:, [IVX]+)*) —")]
+    private static partial Regex SagaChapter();
+
+    [GeneratedRegex(@"cycling\b")]
+    private static partial Regex Cycling();
+
+    // Every word that can print a triggered ability: the trigger words (CR 603.1) and the keywords that are triggers.
+    [GeneratedRegex(@"\b(?:when|whenever|at the|annihilator|backup|battle cry|bushido|cascade|dethrone|evoke|evolve|exalted|extort|fabricate|flanking|for mirrodin|gift|hideaway|job select|living weapon|melee|mentor|myriad|offspring|persist|prowess|rampage|renown|soulshift|storm|training|undying|ward|afflict|dies or attacks|enters or dies)\b|\b(?:enters|dies) or (?:attacks|dies)\b", RegexOptions.IgnoreCase)]
+    private static partial Regex TriggerWords();
 
     [GeneratedRegex(@"\{[^}]*\}|[+\-−]?\d+|[A-Za-z][A-Za-z'’-]*")]
     private static partial Regex Word();

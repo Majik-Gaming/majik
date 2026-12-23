@@ -271,4 +271,33 @@ public sealed class HandBuiltLinesInAGameTests
         graveyard.Count(c => c.Zone == ZoneType.Exile).Should().Be(3);
         graveyard[0].Zone.Should().Be(ZoneType.Graveyard, "it was not chosen");
     }
+
+    [Fact]
+    public async Task SojournersCompanion_OnTheBattlefield_HasNoActivatedAbility()
+    {
+        using var t = new TestGame();
+        var companion = await t.EnterAsync(t.Alice, "Sojourner's Companion");
+
+        companion.Abilities.OfType<IActivatedAbility>()
+            .Where(a => Majik.Core.Abilities.ActivationZone.Of(a) == ZoneType.Battlefield).Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task AnimateDead_LeavingTheBattlefield_TriggersItsSacrificeOnce()
+    {
+        using var t = new TestGame();
+        var body = t.Place(t.Bob, "Hill Giant", ZoneType.Graveyard);
+        var aura = t.Place(t.Alice, "Animate Dead", ZoneType.Hand);
+        t.AddMana(t.Alice, "1B");
+        (await t.CastAsync(t.Alice, aura, body)).Should().BeTrue();
+        await t.ResolveAsync();
+        body.Zone.Should().Be(ZoneType.Battlefield);
+        var fired = t.Record<Majik.Core.Domain.DomainEvents.TriggeredAbilityTriggeredEvent>();
+
+        t.Leave(aura, ZoneType.Graveyard);
+        await t.ResolveAsync();
+
+        fired.Should().ContainSingle();
+        body.Zone.Should().Be(ZoneType.Graveyard);
+    }
 }
