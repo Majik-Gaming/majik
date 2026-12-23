@@ -7,6 +7,7 @@ using Majik.Core.Cards;
 using Majik.Core.Cards.Types;
 using Majik.Core.Counters;
 using Majik.Core.Definitions;
+using Majik.Core.Effects;
 using Majik.Core.Events;
 using Majik.Core.Layers;
 using Majik.Core.Stack;
@@ -258,6 +259,24 @@ public sealed class StationInAGameTests
         wall.GetEffectivePower().Should().Be(power < 0 ? -2 : 0);
         Charge(ship).Should().Be(0);
         events.Should().BeEmpty();
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task Rule208_3_APermanentThatIsNoCreatureAnyMoreHasNoPower(bool itLeaves)
+    {
+        using var game = new TestGame();
+        var (ship, giant) = await Announce(game);
+        var land = (Permanent)game.Place(game.Alice, "Island");
+        game.Services.Effects.Register(new DefinedStaticEffect(
+            ContinuousEffectDef.Of(Selector.Permanents(ObjectFilter.Is(CardType.Creature)),
+                new LayerPart.Type(TypeChange.Remove(types: [CardType.Creature]))), Layer.Type, land));
+        giant.IsEffectivelyCreature().Should().BeFalse();
+        if (itLeaves) game.Leave(giant, ZoneType.Graveyard);
+        await game.ResolveAsync();
+
+        Charge(ship).Should().Be(0);
     }
 
     [Fact]

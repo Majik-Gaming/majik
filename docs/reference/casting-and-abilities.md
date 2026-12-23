@@ -42,7 +42,7 @@ Each occurrence in the locked total has its own nomination, even when two occurr
 
 The payment receipt records each object-selection part and the selected objects' references and pre-move characteristics (CR 118.11, 608.2h). The casting and activation pipelines attach the receipt's object records to the spell or ability after the full payment. Stack copies carry those records. Effects that request a payment during resolution can read the same records from the receipt.
 
-A cost that taps chosen permanents (`TapUntappedPermanentsCost`) records them too, under the `Tap` action, so a reader of sacrificed or discarded objects never sees them. Station (CR 702.184a, `Keywords/Station.cs`, `WithStation`) is the one that reads it: `QuantityDef.TappedCreaturePower` takes the tapped creature's power as the ability resolves, or its last known power if it is gone (CR 608.2h, 113.7a); a negative power puts no counters (CR 107.1b).
+A cost that taps chosen permanents (`TapUntappedPermanentsCost`) records them too, under the `Tap` action, so a reader of sacrificed or discarded objects never sees them. Station (CR 702.184a, `Keywords/Station.cs`, `WithStation`) is the one that reads it: `QuantityDef.TappedCreaturePower` takes the tapped creature's power as the ability resolves, or its last known power if it is gone (CR 608.2h, 113.7a); a negative power, or a permanent that is no longer a creature (CR 208.3), puts no counters (CR 107.1b).
 
 `QuantityDef.SacrificedPower` reads that entry's saved power for Greater Good. The ordered draw and discard are separate instructions (CR 608.2c). A nonpositive power draws no cards (CR 107.1b), and the controller still discards three or their entire hand if it has fewer cards (CR 609.3).
 
