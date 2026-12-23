@@ -191,12 +191,40 @@ public sealed class SacrificeJudgementTests
         Net(game, sam).Should().Be(-3 * one, "three Foods for nothing in the graveyard");
     }
 
-    [Fact]
-    public void AGraveyardIsWorthExilingOnlyWithCardsInIt()
+    /// <summary>A Desert is worth giving up for a graveyard only when what lies there is worth more.</summary>
+    [Theory]
+    [InlineData(null, false)]
+    [InlineData("Grizzly Bears", false)]
+    [InlineData("Faithless Looting", false)]
+    [InlineData("Griselbrand", true)]
+    public void AGraveyardIsWorthTheThreatInIt(string? theirs, bool offered)
     {
         using var game = new TestGame();
         var grounds = Put(game, "Scavenger Grounds");
-        Net(game, grounds).Should().Be(-SacrificeTradePolicy.CostOfGivingUp(grounds));
+        Put(game, "Mountain");
+        Put(game, "Mountain");
+        if (theirs is not null) game.Place(game.Bob, theirs, ZoneType.Graveyard);
+
+        (Net(game, grounds) > 0).Should().Be(offered);
+        Majik.Bot.Search.LegalActionEnumerator.ForPriority(game.Context(game.Alice), game.Alice)
+            .OfType<PriorityAction.ActivateAbility>().Any(a => ReferenceEquals(a.Ability.Source, grounds) && a.Ability is not IManaAbility)
+            .Should().Be(offered);
+    }
+
+    /// <summary>A creature nobody would hold the exile for is one while a spell is returning it.</summary>
+    [Fact]
+    public async Task ASpellReturningACreature_IsAThreat()
+    {
+        using var game = new TestGame();
+        var bears = game.Place(game.Bob, "Grizzly Bears", ZoneType.Graveyard);
+        int Worth() => GraveyardHateActivationPolicy.ThreatValue(game.Alice, game.Players, game.Game.Services.Stack);
+        Worth().Should().Be(0);
+
+        game.SetTurn(game.Bob);
+        game.AddMana(game.Bob, "BBBB");
+        (await game.CastAsync(game.Bob, game.Place(game.Bob, "Zombify", ZoneType.Hand), bears)).Should().BeTrue();
+
+        Worth().Should().Be(SacrificeTradePolicy.CardValue(bears));
     }
 
     [Fact]

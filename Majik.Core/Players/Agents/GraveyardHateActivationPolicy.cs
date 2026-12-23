@@ -40,10 +40,15 @@ public static class GraveyardHateActivationPolicy
     public static bool IsGraveyardHate(IActivatedAbility ability) =>
         ability is ActivatedAbility { ExilesGraveyardCards: true };
 
+    /// <summary>Whether this policy judges <paramref name="ability"/>: graveyard hate that gives up no permanent its
+    /// controller chooses. <see cref="CreatureSacrificeActivationPolicy"/> weighs the rest, by <see cref="ThreatValue"/>.</summary>
+    public static bool Judges(IActivatedAbility ability) =>
+        IsGraveyardHate(ability) && !ability.Costs.OfType<Majik.Core.Costs.ISacrificeChoiceCost>().Any();
+
     /// <summary>Whether <paramref name="self"/> should activate <paramref name="ability"/>
-    /// now. Abilities that are not graveyard hate are not judged here and return true.</summary>
+    /// now. Abilities this policy does not judge return true.</summary>
     public static bool WorthActivating(IActivatedAbility ability, Player self, IReadOnlyList<Player> players, Majik.Core.Stack.Stack stack) =>
-        !IsGraveyardHate(ability) || ThreatExists(self, players, stack);
+        !Judges(ability) || ThreatExists(self, players, stack);
 
     /// <summary>Whether a graveyard threat to <paramref name="self"/> exists (see the type's rules).</summary>
     public static bool ThreatExists(Player self, IReadOnlyList<Player> players, Majik.Core.Stack.Stack stack)
@@ -61,6 +66,27 @@ public static class GraveyardHateActivationPolicy
             if (Majik.Core.Simulation.StackDryRun.MovesACardOutOfAGraveyard(entry, players)) return true;
         }
         return false;
+    }
+
+    /// <summary>What exiling every graveyard takes from <paramref name="self"/>'s opponents, in
+    /// <see cref="SacrificeTradePolicy.Value"/> points: each card <see cref="UsableFromGraveyard"/>, and the best
+    /// other card in the graveyard of a player whose object on the stack would move one out of it.</summary>
+    internal static int ThreatValue(Player self, IReadOnlyList<Player> players, Majik.Core.Stack.Stack? stack)
+    {
+        ArgumentNullException.ThrowIfNull(self);
+        var total = 0;
+        foreach (var opponent in players)
+        {
+            if (ReferenceEquals(opponent, self)) continue;
+            var other = 0;
+            foreach (var card in opponent.Zones.Graveyard.GetCards())
+                if (UsableFromGraveyard(card)) total += SacrificeTradePolicy.CardValue(card);
+                else other = Math.Max(other, SacrificeTradePolicy.CardValue(card));
+            if (other > 0 && stack?.GetAll().Any(entry => ReferenceEquals(entry.Controller, opponent)
+                    && Majik.Core.Simulation.StackDryRun.MovesACardOutOfAGraveyard(entry, players)) == true)
+                total += other;
+        }
+        return total;
     }
 
     /// <summary>Whether <paramref name="card"/> has an ability that works from

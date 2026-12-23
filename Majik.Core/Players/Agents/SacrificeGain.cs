@@ -303,9 +303,8 @@ public static class SacrificeGain
             Add(self.Game?.Combat is { BlockersDeclared: false } fight && fight.AttackingCreatures().Count > 0
                 ? CreatureSacrificeActivationPolicy.PointsPerCard
                 : 0);
-        // A point for each card an opponent could still use, two cards' worth at most.
         if (ExileGraveyards.IsMatch(text))
-            Add(Math.Min(CreatureSacrificeActivationPolicy.PointsPerCard * 2, opponents.Sum(o => o.Zones.Graveyard.Count)));
+            Add(GraveyardHateActivationPolicy.ThreatValue(self, players, self.Game?.Services.Stack));
         aim = target;
         return read ? total : null;
     }

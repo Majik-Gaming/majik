@@ -57,7 +57,7 @@ public sealed class CreatureSacrificeActivationPolicyGuardTests
             {
                 // One owner: no other policy of the bots judges what gives up a chosen permanent.
                 if (TurnChangePolicy.Judges(a) || LibraryActivationPolicy.Judges(a)
-                    || ProliferateActivationPolicy.OnlyProliferates(a) || GraveyardHateActivationPolicy.IsGraveyardHate(a))
+                    || ProliferateActivationPolicy.OnlyProliferates(a) || GraveyardHateActivationPolicy.Judges(a))
                     twice.Add(entity.Name);
                 var cost = a.Costs.OfType<ISacrificeChoiceCost>().First();
                 var eligible = cost.EligiblePermanents(alice);
