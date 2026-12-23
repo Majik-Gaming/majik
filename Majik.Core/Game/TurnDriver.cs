@@ -609,18 +609,20 @@ public sealed class TurnDriver
             if (GameIsOver()) return;
         }
 
-        var drawStepBegins = Begin(StepStateType.Draw);
-        // CR 103.8a — in a two-player game the player who plays first skips
-        // the draw step of their first turn, which is turn 1. CR 103.8c — in
-        // a multiplayer game nobody does. Which applies is the game's start
-        // rules, not a player count taken here.
-        var skippedAtStart = turnNumber == 1 && _startRules.StartingPlayerSkipsFirstDraw;
-        // CR 117.5 / 614.12 — "Skip your draw step" replacement effects
-        // (Necropotence, Yawgmoth's Bargain, etc.) are consulted via
-        // SkipDrawRegistry.
+        // CR 614.1b, 614.10a — a skipped step does not begin: nothing triggers
+        // for it and nobody gets priority. CR 103.8a — in a two-player game the
+        // player who plays first skips the draw step of their first turn, which
+        // is turn 1; CR 103.8c — in a multiplayer game nobody does (the game's
+        // start rules, not a player count taken here). "Skip your draw step"
+        // effects (Necropotence) are in SkipDrawRegistry. A copy made in the
+        // step is past the question.
+        if (_resumedIn != StepStateType.Draw
+            && ((turnNumber == 1 && _startRules.StartingPlayerSkipsFirstDraw)
+                || SkipDrawRegistry.ShouldSkipDraw(activePlayer))) return;
+
         // CR 800.4j — a turn whose player has left the game goes on with no
         // active player: there is nobody to draw.
-        if (drawStepBegins && !skippedAtStart && !activePlayer.HasLost && !SkipDrawRegistry.ShouldSkipDraw(activePlayer))
+        if (Begin(StepStateType.Draw) && !activePlayer.HasLost)
         {
             await DrawStepDrawAsync(activePlayer, ct);
         }
@@ -747,15 +749,15 @@ public sealed class TurnDriver
     }
 
     /// <summary>
-    /// CR 511.1-2 — the end of combat step. "At end of combat" abilities
-    /// (#4431: "exile that token at end of combat") trigger as it begins and go
-    /// on the stack here. With nothing waiting, no priority round is run.
+    /// CR 511 — the end of combat step. "At end of combat" abilities (#4431:
+    /// "exile that token at end of combat") trigger as it begins and go on the
+    /// stack, and the active player gets priority (CR 511.1), whether or not
+    /// anything attacked (CR 508.8 skips only blocks and damage).
     /// </summary>
     private async Task RunEndOfCombatStepAsync(Player activePlayer, CancellationToken ct)
     {
-        var begins = Begin(StepStateType.EndOfCombat);
-        // A copy made in this step was made at its priority round.
-        if ((!begins || _triggerManager.PendingCount > 0) && !GameIsOver()) await PriorityRound(activePlayer, ct);
+        Begin(StepStateType.EndOfCombat);
+        if (!GameIsOver()) await PriorityRound(activePlayer, ct);
         // CR 511.3 — as the step ends, every creature is removed from combat.
         if (activePlayer.Game is { } game)
         {
