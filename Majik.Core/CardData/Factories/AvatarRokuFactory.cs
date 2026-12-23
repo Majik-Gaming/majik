@@ -173,7 +173,7 @@ public static class AvatarRokuFactory
             "Avatar Roku: create a 4/4 red Dragon token with flying + firebending 4",
             rc =>
             {
-                var controller = card.Controller ?? owner;
+                var controller = rc.You(card);
                 var dragon = TokenFactory.CreateOnBattlefield(
                     new TokenFactory.TokenSpec(
                         Name: "Dragon",

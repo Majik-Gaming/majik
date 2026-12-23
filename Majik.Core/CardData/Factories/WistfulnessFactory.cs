@@ -176,7 +176,7 @@ public static class WistfulnessFactory
         if (chosen.Count == 0 || chosen[0].Count == 0) return;
         if (chosen[0][0] is not Permanent picked) return;
 
-        var controller = card.Controller ?? owner;
+        var controller = rc.You(card);
 
         // CR 608.2b — illegal-on-resolution check: still on the battlefield,
         // still an artifact/enchantment, still controlled by an opponent.

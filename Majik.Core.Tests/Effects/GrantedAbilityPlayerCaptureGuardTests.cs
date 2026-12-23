@@ -102,7 +102,8 @@ public sealed class GrantedAbilityPlayerCaptureGuardTests(ITestOutputHelper outp
     /// #5238 — "you" in an ability is its controller as it resolves (CR 109.5,
     /// 603.3a), which is not the player the card was built for (its owner) nor
     /// the source's controller read after it has left the battlefield (a dies
-    /// or leaves trigger of a stolen creature: CR 603.10a, 400.3). The effects
+    /// trigger of a stolen creature: CR 603.10a, 400.3; an ability whose stolen
+    /// source was sacrificed as its cost: CR 113.7a, 113.8). The effects
     /// of every <c>new TriggeredAbility(…)</c> and <c>new ActivatedAbility(…)</c>
     /// read "you" off the resolution (<c>rc.Controller</c>, <c>rc.You(card)</c>).
     /// A delayed trigger is made by the ability that resolves (CR 603.7d): its
@@ -112,9 +113,7 @@ public sealed class GrantedAbilityPlayerCaptureGuardTests(ITestOutputHelper outp
     /// functions and the methods of the file, as <see cref="Captured"/> does) a
     /// use of a <c>Player</c> the building method holds (a parameter, or a
     /// local read from <c>.Controller</c> / <c>.Owner</c>), of the source's
-    /// <c>.Controller</c> (a trigger only: an activated ability's source is
-    /// where it was activated, so <c>x.Controller ?? owner</c> stands there), or
-    /// a card's <c>.Owner</c> acted on as a player
+    /// <c>.Controller</c>, or a card's <c>.Owner</c> acted on as a player
     /// (<see cref="SyntaxScope.OwnerAsYou"/>). One site is one ability.</para>
     ///
     /// <para>The sites left in the card factories are counted per file in
@@ -160,9 +159,10 @@ public sealed class GrantedAbilityPlayerCaptureGuardTests(ITestOutputHelper outp
     // The build-time player in an effect of a trigger or an activated ability.
     [InlineData("TriggeredAbility", "Effect.WithContext(\"x\", rc => { owner.LoseLife(1); })", true)]
     [InlineData("ActivatedAbility", "Effect.WithContext(\"x\", rc => { Make(owner); })", true)]
-    // The fallback of a live read: wrong after the source left (a trigger), right for an activation.
+    // The source's controller, with a fallback: wrong once a stolen source has left (CR 113.8).
     [InlineData("TriggeredAbility", "Effect.WithContext(\"x\", rc => { Make(card.Controller ?? owner); })", true)]
-    [InlineData("ActivatedAbility", "Effect.WithContext(\"x\", rc => { Make(card.Controller ?? owner); })", false)]
+    [InlineData("ActivatedAbility", "Effect.WithContext(\"x\", rc => { Make(card.Controller ?? owner); })", true)]
+    [InlineData("ActivatedAbility", "new ProliferateEffect(\"x\", () => card.Controller ?? owner)", false)]
     // The source's controller, and its owner as a player.
     [InlineData("TriggeredAbility", "Effect.WithContext(\"x\", rc => { Make(card.Controller!); })", true)]
     [InlineData("ActivatedAbility", "Effect.WithContext(\"x\", rc => { card.Owner!.LoseLife(1); })", true)]
@@ -308,8 +308,8 @@ public sealed class GrantedAbilityPlayerCaptureGuardTests(ITestOutputHelper outp
     }
 
     /// <summary>The first use in <paramref name="effects"/> (and what it reaches)
-    /// of a player the building method holds, of the source's controller (a
-    /// trigger), or of a card's owner as a player; null when there is none.</summary>
+    /// of a player the building method holds, of the source's controller (the
+    /// source may have left before the ability resolves: CR 113.7a, 113.8), or of a card's owner as a player; null when there is none.</summary>
     private static string? TakenAtTheBuild(SyntaxNode creation, SyntaxNode effects, SyntaxNode? source, bool trigger)
     {
         var seen = new HashSet<SyntaxNode>();
@@ -329,8 +329,8 @@ public sealed class GrantedAbilityPlayerCaptureGuardTests(ITestOutputHelper outp
                     decl is VariableDeclaratorSyntax { Initializer.Value: IdentifierNameSyntax alias } &&
                     source is not null && ReferenceEquals(Bind(alias), source)))
                 {
-                    if (trigger && id.Parent is MemberAccessExpressionSyntax read && read.Expression == id
-                        && read.Name.Identifier.Text == "Controller")
+                    if (id.Parent is MemberAccessExpressionSyntax read && read.Expression == id
+                        && read.Name.Identifier.Text == "Controller" && !GivenAsAFallback(read))
                         return Where(read);
                     continue;
                 }
@@ -396,6 +396,12 @@ public sealed class GrantedAbilityPlayerCaptureGuardTests(ITestOutputHelper outp
         }
         return false;
     }
+
+    /// <summary><c>new ProliferateEffect(text, () =&gt; source.Controller ?? owner)</c>: read
+    /// only when there is no resolution (#6956).</summary>
+    private static bool GivenAsAFallback(MemberAccessExpressionSyntax read) =>
+        read.Ancestors().OfType<ObjectCreationExpressionSyntax>().FirstOrDefault()?.Type.ToString()
+            .EndsWith("ProliferateEffect", StringComparison.Ordinal) == true;
 
     /// <summary>The player is handed to a helper that only keeps it as the player
     /// the ability is built for (<see cref="Reviewed"/>).</summary>

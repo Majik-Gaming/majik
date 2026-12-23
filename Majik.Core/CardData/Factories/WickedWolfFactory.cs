@@ -173,9 +173,9 @@ public static class WickedWolfFactory
         // ability with NO mana cost; the printed cost is the Food sacrifice
         // alone. Resolution applies the three clauses in printed order.
         // ----------------------------------------------------------------
-        var pumpEffect = new Effect(
+        var pumpEffect = Effect.WithContext(
             $"{CardName}: +1/+1 counter, indestructible until EOT, tap it",
-            () =>
+            rc =>
             {
                 // CR 122.1 — put a +1/+1 counter on Wicked Wolf.
                 CountersService.Add(abilitySource, CounterType.PlusOnePlusOne);
@@ -188,7 +188,7 @@ public static class WickedWolfFactory
 
                 // CR 701.21a — "Tap it." The printed drawback taps Wicked
                 // Wolf regardless of combat. Idempotent if already tapped.
-                Majik.Core.Primitives.Fx.Tap(abilitySource, abilitySource.Controller ?? owner);
+                Majik.Core.Primitives.Fx.Tap(abilitySource, rc.You(abilitySource));
             });
 
         var pumpAbility = new ActivatedAbility(

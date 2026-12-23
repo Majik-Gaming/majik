@@ -1,0 +1,26 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+
+namespace Fixture;
+
+public static class Factory
+{
+    // CR 113.8 - the ability the closure holds was built for the owner; another object resolves.
+    public static ActivatedAbility AsBuilt(Creature card, Player owner)
+    {
+        ActivatedAbility? ability = null;
+        var effect = Effect.WithContext("drain", rc => ability!.Controller.LoseLife(1));
+        ability = new ActivatedAbility(source: card, controller: owner, effects: new IEffect[] { effect });
+        return ability;
+    }
+
+    // A triggered ability keeps the controller it triggered under (CR 603.3a).
+    public static TriggeredAbility Triggered(Creature card, Player owner)
+    {
+        TriggeredAbility? trigger = null;
+        var effect = Effect.WithContext("drain", rc => trigger!.Controller.LoseLife(1));
+        trigger = new TriggeredAbility(card, controller: owner, effects: new IEffect[] { effect });
+        return trigger;
+    }
+}

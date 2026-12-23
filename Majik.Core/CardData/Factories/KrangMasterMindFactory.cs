@@ -173,9 +173,9 @@ public static class KrangMasterMindFactory
             controller: owner,
             condition: etbCondition,
             effects: new IEffect[] { etbEffect },
-            interveningIf: () =>
+            interveningIfFor: fired =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = fired.Controller;
                 return controller.Zones.Hand.GetCards().Count() < HandThreshold;
             },
             activeZones: new[] { ZoneType.Battlefield });

@@ -110,11 +110,11 @@ public static class KrenkoBaronOfTinStreetFactory
         //   - Goblin permanents on the controller's battlefield only
         //     (CR 109.5 — "you control" = controller, not opponents).
         // ----------------------------------------------------------------
-        var counterEffect = new Effect(
+        var counterEffect = Effect.WithContext(
             $"{CardName}: put a +1/+1 counter on each Goblin you control",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // CR 608.2 — snapshot the Goblins to a list before mutating,
                 // so the iteration set is fixed at resolution.

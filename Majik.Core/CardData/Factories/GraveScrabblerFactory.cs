@@ -120,7 +120,7 @@ public static class GraveScrabblerFactory
             $"{CardName}: if its madness cost was paid, you may return target creature card to its owner's hand",
             async rc =>
             {
-                var controller = (rc.Source as Permanent)?.Controller ?? rc.Controller ?? owner;
+                var controller = rc.You(abilitySource); // CR 113.8
                 ResolveEtb(abilitySource, controller, etb, zones);
                 await System.Threading.Tasks.Task.CompletedTask.ConfigureAwait(false);
             });

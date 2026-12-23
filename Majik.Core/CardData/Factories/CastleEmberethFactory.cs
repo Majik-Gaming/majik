@@ -137,11 +137,11 @@ public static class CastleEmberethFactory
         // tracking via land.Controller picks up control-change effects at
         // resolution time.
         // ----------------------------------------------------------------
-        var pumpEffect = new Effect(
+        var pumpEffect = Effect.WithContext(
             $"{CardName}: creatures you control get +{PumpPower}/+{PumpToughness} until end of turn",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // Snapshot to a list before applying so any same-step
                 // side effects don't disturb the enumeration (same posture

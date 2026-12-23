@@ -70,7 +70,7 @@ public class RealitySmasherFactoryTests
     }
 
     [Fact]
-    public void RealitySmasher_HasTrampleHasteAndWardMarkers()
+    public void RealitySmasher_HasTrampleAndHaste_AndNoUnprintedWard()
     {
         var smasher = RealitySmasherFactory.Create(_alice);
         var keywords = smasher.Abilities.OfType<KeywordAbility>().ToList();
@@ -79,8 +79,8 @@ public class RealitySmasherFactoryTests
             "CR 702.19 — Trample marker");
         keywords.Should().Contain(k => k.Keyword == "Haste",
             "CR 702.10 — Haste marker");
-        keywords.Should().Contain(k => k.Keyword == "Ward",
-            "CR 702.21 — Ward marker (pairs with the real ward trigger)");
+        keywords.Should().NotContain(k => k.Keyword == "Ward",
+            "the card prints a triggered ability, not the Ward keyword (CR 702.21a)");
     }
 
     [Fact]

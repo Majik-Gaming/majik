@@ -173,7 +173,7 @@ public static class FearOfMissingOutFactory
             // CR 702.105 — Delirium intervening-if: four-or-more card types in
             // the controller's graveyard, checked both on trigger and on
             // resolution (CR 603.4).
-            interveningIf: () => UnholyHeatFactory.IsDeliriumActive(abilitySource.Controller ?? owner),
+            interveningIfFor: fired => UnholyHeatFactory.IsDeliriumActive(fired.Controller),
             activeZones: new[] { ZoneType.Battlefield },
             targetRequests: new[]
             {

@@ -160,7 +160,7 @@ public static class TargetedLoyalty
             damageDivision: damageDivision);
 
     private static Player You(ResolutionContext rc, Permanent source) =>
-        rc.Controller ?? source.Controller ?? source.Owner!;
+        rc.You(source);
 
     private static void Run(ResolutionContext rc, Permanent source, IReadOnlyList<LoyaltyTarget> targets,
         Action<ResolutionContext, IReadOnlyList<IReadOnlyList<object>>> body,

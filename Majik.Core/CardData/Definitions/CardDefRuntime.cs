@@ -1974,7 +1974,7 @@ public static class CardDefRuntime
             $"{card.Name}: each opponent loses {amount} life",
             ctx =>
             {
-                var controller = (ctx.Source ?? card as Permanent)?.Controller ?? ctx.Controller;
+                var controller = ctx.Controller ?? (ctx.Source ?? card as Permanent)?.Controller; // CR 113.8
                 if (controller == null || ctx.Game == null) return ValueTask.CompletedTask;
 
                 using (Fx.ChangeTogether(ctx))
@@ -2003,7 +2003,7 @@ public static class CardDefRuntime
             $"{card.Name}: deal {amount} damage to each opponent",
             ctx =>
             {
-                var controller = (ctx.Source ?? card as Permanent)?.Controller ?? ctx.Controller;
+                var controller = ctx.Controller ?? (ctx.Source ?? card as Permanent)?.Controller; // CR 113.8
                 if (controller == null || ctx.Game == null) return ValueTask.CompletedTask;
 
                 var source = ctx.Source ?? card as Permanent;
@@ -3049,7 +3049,7 @@ public static class CardDefRuntime
             {
                 // Resolve the controller live so a control change carries the
                 // ability (CR 109.5); fall back to the resolution controller.
-                var controller = (ctx.Source ?? card as Permanent)?.Controller ?? ctx.Controller;
+                var controller = ctx.Controller ?? (ctx.Source ?? card as Permanent)?.Controller; // CR 113.8
                 if (controller == null || ctx.Game == null) return ValueTask.CompletedTask;
 
                 var source = ctx.Source ?? card as Permanent;

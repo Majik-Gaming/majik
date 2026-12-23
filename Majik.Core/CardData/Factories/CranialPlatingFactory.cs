@@ -143,11 +143,11 @@ public static class CranialPlatingFactory
         // step automatically.
         // --------------------------------------------------------------
         ActivatedAbility? blackAttachAbility = null;
-        var blackAttachEffect = new Effect(
+        var blackAttachEffect = Effect.WithContext(
             $"{CardName}: pay {{B}}{{B}} — attach to target creature you control",
-            () =>
+            rc =>
             {
-                var ctrl = abilitySource.Controller ?? abilitySource.Owner ?? owner;
+                var ctrl = rc.You(abilitySource);
 
                 Creature? bearer = null;
                 if (blackAttachAbility != null

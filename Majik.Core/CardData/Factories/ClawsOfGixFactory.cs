@@ -69,11 +69,11 @@ public static class ClawsOfGixFactory
         // ----------------------------------------------------------------
         var sacCost = new SacrificeAnyPermanentCost(claws);
 
-        var gainLifeEffect = new Effect(
+        var gainLifeEffect = Effect.WithContext(
             $"{CardName}: controller gains 1 life",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 Fx.GainLife(controller, 1);
             });
 

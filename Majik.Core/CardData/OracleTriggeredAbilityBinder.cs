@@ -734,12 +734,8 @@ public static class OracleTriggeredAbilityBinder
                             Majik.Core.Cards.BotIntent.Tutor, self.Name, fxCtx.Ct).ConfigureAwait(false));
                     if (!sacrifice) return;
 
-                    // Sacrifice (CR 701.16) — only if still on the battlefield.
-                    if (!fxCtx.SourceIsStillThatPermanent(self)) return;
-                    var ownerOfSelf = self.Owner;
-                    if (ownerOfSelf == null) return;
-                    var holder = self.Controller ?? ownerOfSelf;
-                    await Fx.SacrificeAsync(self, fxCtx).ConfigureAwait(false);
+                    // "If you do": only this permanent, and only while they control it (CR 701.21a).
+                    if (!await Fx.SacrificeIfYouControlAsync(fxCtx, self, controller).ConfigureAwait(false)) return;
 
                     // Search the controller's library for a colorless creature
                     // (CR 302 / CR 105). Agent picks; deterministic fallback is

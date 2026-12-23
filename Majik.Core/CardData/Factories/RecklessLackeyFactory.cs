@@ -110,7 +110,7 @@ public static class RecklessLackeyFactory
             $"{CardName}: draw a card and create a Treasure token.",
             rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 // CR 121.1 — draw a card. Replacement bus per-draw; an empty
                 // library stamps the SBA loss flag (CR 704.5b) without

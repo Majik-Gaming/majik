@@ -112,9 +112,9 @@ public static class BuriedRuinFactory
         // illegal target → the return half does nothing for that target).
         // ----------------------------------------------------------------
         ActivatedAbility? returnAbility = null;
-        var returnEffect = new Effect(
+        var returnEffect = Effect.WithContext(
             $"{CardName}: return target artifact card from your graveyard to your hand",
-            () =>
+            rc =>
             {
                 if (returnAbility == null) return;
 
@@ -124,7 +124,7 @@ public static class BuriedRuinFactory
 
                 // CR 110.2 — "your graveyard" / "your hand" resolve to the
                 // ability's controller.
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
 
                 ICard? picked = null;
 

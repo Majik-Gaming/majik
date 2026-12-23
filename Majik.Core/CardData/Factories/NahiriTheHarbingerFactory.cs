@@ -220,7 +220,7 @@ public static class NahiriTheHarbingerFactory
         {
             var zoneServiceInPlay = ResolvingGame.Zones(ctx, zoneService);
             var triggersInPlay = ResolvingGame.Triggers(ctx, triggers);
-            var controller = source.Controller ?? owner;
+            var controller = ctx.You(source);
 
             // "an artifact or creature card" — v1 deterministic first pick
             // (CR 701.19a — "may search" auto-taken; agent opt-out deferred).

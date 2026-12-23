@@ -129,11 +129,11 @@ public static class MistriseVillageFactory
         // Spell.CannotBeCountered, which OracleSpellBinder.RemoveFromStack
         // then respects (CR 701.5b).
         // ----------------------------------------------------------------
-        var uncounterableEffect = new Effect(
+        var uncounterableEffect = Effect.WithContext(
             $"{CardName}: register next-spell-uncounterable rider for controller",
-            () =>
+            rc =>
             {
-                var controller = abilitySource.Controller ?? owner;
+                var controller = rc.You(abilitySource);
                 CastingRestrictions.AddNextSpellUncounterableForTurn(controller);
             });
 

@@ -1,0 +1,48 @@
+using Majik.Core.Abilities;
+using Majik.Core.Cards;
+using Majik.Core.Players;
+
+namespace Fixture;
+
+public static class Factory
+{
+    // Each reads who controls the source now, or its owner once it has left.
+    public static ActivatedAbility OtherSpellings(Creature card, Player owner)
+    {
+        var effects = new IEffect[]
+        {
+            Effect.WithContext("later", rc => Ask(() => card.Controller!).LoseLife(1)),
+            Effect.WithContext("cast", rc => (((ICard)card).Controller ?? owner).LoseLife(1)),
+            Effect.WithContext("context", rc => (rc.Source?.Controller ?? owner).LoseLife(1)),
+            Effect.WithContext("bare", rc => Drain(card)),
+        };
+        return new ActivatedAbility(source: card, controller: owner, effects: effects);
+    }
+
+    // The card's own class of ability, its effect under another name.
+    public static ActivatedAbility OwnClass(Creature card, Player owner)
+    {
+        var gain = Effect.WithContext("own class", rc => card.Controller!.LoseLife(1));
+        return new CardsAbility(card, owner, gainLifeEffect: gain);
+    }
+
+    private sealed class CardsAbility(Creature source, Player controller, IEffect gainLifeEffect)
+        : ActivatedAbility(source, controller, effects: new[] { gainLifeEffect });
+
+    private static Player Ask(Func<Player> who) => who();
+
+    private static void Drain(Creature source) => source.Controller?.LoseLife(1);
+
+    // Not "you": a fallback behind the resolution's, and a static ability's present controller (CR 109.5).
+    public static ActivatedAbility Right(Creature card, Player owner)
+    {
+        var effects = new IEffect[]
+        {
+            Effect.WithContext("fallback", rc => (rc.Controller ?? rc.Source?.Controller ?? owner).LoseLife(1)),
+            Effect.WithContext("built for", rc => rc.YouOf(card.Controller!).LoseLife(1)),
+            Effect.WithContext("its owner", rc => (card.Owner ?? card.Controller)!.LoseLife(1)),
+            Effect.WithContext("static", rc => _ = new GrantLifecycle(card, () => card.Controller)),
+        };
+        return new ActivatedAbility(source: card, controller: owner, effects: effects);
+    }
+}

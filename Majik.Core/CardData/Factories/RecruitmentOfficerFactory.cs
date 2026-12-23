@@ -143,9 +143,9 @@ public static class RecruitmentOfficerFactory
         // CR 602 — activated ability. Resolution mirrors Ancient
         // Stirrings' look-N-pick-bottom shape.
         // ----------------------------------------------------------------
-        var lookEffect = new Effect(
+        var lookEffect = Effect.WithContext(
             $"{CardName}: look at top 6, may reveal a creature with mana value ≤ 2 to hand, rest to bottom in random order",
-            () => Resolve(abilitySource.Controller ?? owner));
+            rc => Resolve(rc.You(abilitySource)));
 
         var lookAbility = new ActivatedAbility(
             source: card,

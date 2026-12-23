@@ -153,7 +153,7 @@ public static class KarnTheGreatCreatorFactory
         karn.AddAbility(TargetedLoyalty.Create(karn, +1,
             LoyaltyTarget.Permanent("Up to one target noncreature artifact becomes an artifact creature", BotIntent.Buff,
                 (p, _) => p.HasType(CardType.Artifact) && !p.HasType(CardType.Creature), upToOne: true),
-            (_, targets) =>
+            (rc, targets) =>
         {
             if (targets.Count == 0 || targets[0] is not Permanent target) return; // "up to one" — empty is legal
             var layers = effects ?? target.ActiveEffects;
@@ -163,16 +163,16 @@ public static class KarnTheGreatCreatorFactory
 
             // Layer 4 type-add — chars.Types gains Creature for the duration.
             // CR 611.2b: "until your next turn", not end of turn.
-            layers.Register(TypeEffects.AddType(target, CardType.Creature).UntilNextTurnOf(abilitySource.Controller ?? owner));
+            layers.Register(TypeEffects.AddType(target, CardType.Creature).UntilNextTurnOf(rc.You(abilitySource)));
 
             // Layer 7b base-P/T set.
             if (target is Permanent targetCreature && targetCreature.IsEffectivelyCreature())
             {
-                layers.Register(PtEffects.BecomesPt(targetCreature, mv, mv).UntilNextTurnOf(abilitySource.Controller ?? owner));
+                layers.Register(PtEffects.BecomesPt(targetCreature, mv, mv).UntilNextTurnOf(rc.You(abilitySource)));
             }
             else
             {
-                layers.Register(new KarnAnimatedShimPTEffect(target, mv, mv).UntilNextTurnOf(abilitySource.Controller ?? owner));
+                layers.Register(new KarnAnimatedShimPTEffect(target, mv, mv).UntilNextTurnOf(rc.You(abilitySource)));
             }
         },
             () => PickAnimateTarget(battlefieldResolver) is { } p ? new object[] { p } : null));
@@ -212,7 +212,7 @@ public static class KarnTheGreatCreatorFactory
             // "...or choose a face-up artifact card you own in exile" (CR 406.3): both lists are one choice.
             // CR 109.5: "you" is the resolving ability's controller (no controller only on the
             // context-free direct-activation path).
-            var you = ResolvingGame.PlayerFor(ctx, ctx.Controller ?? abilitySource.Controller ?? owner);
+            var you = ResolvingGame.PlayerFor(ctx, ctx.You(abilitySource));
             await new WishTutorEffect(
                     predicate: WishTutorEffect.Predicates.ArtifactCard,
                     pileLabel: "an artifact card you own from outside the game or face-up in exile",
