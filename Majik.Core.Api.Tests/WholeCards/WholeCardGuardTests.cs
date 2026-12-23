@@ -24,6 +24,17 @@ public sealed class WholeCardGuardTests
 {
     private const string NoLineGame = "Majik.Core.Api.Tests/WholeCards/whole-card-no-line-game.tsv";
 
+    private const string NotPlayedList = "Majik.Core.Api.Tests/WholeCards/whole-card-not-played.tsv";
+
+    private const string Switch = "MAJIK_UPDATE_WHOLE_CARD_LIST";
+
+    private const string HowToClear = "A playable card must be played whole (\"Cards cannot be playable if some of their "
+        + "abilities do not work\"). For a card named as newly playable: give each family it names a LineGame (a static "
+        + "property `public static IPlaysLine LineGame` on the family's [PlaysFamily] test class, see docs/reference/proofs.md), "
+        + "or leave the card refused. Never add a card to " + NotPlayedList + ". For a card the kit now plays or that is refused: "
+        + "remove its row, with " + Switch + "=1 tools/test-slot.sh -- dotnet test Majik.Core.Api.Tests --filter "
+        + "\"FullyQualifiedName~WholeCardGuardTests.EveryPlayableCardIsPlayedWholeOrListed\"";
+
     private const string PerCardTables = "Majik.Core.Api.Tests/WholeCards/whole-card-per-card-tables.tsv";
 
     // Theory rows naming this many wholly family-read cards are a table; one or two are a named game.
@@ -36,6 +47,71 @@ public sealed class WholeCardGuardTests
     private static IEnumerable<string> Rises(string path) =>
         Ratchet.Rises(path, tree => Listed(tree.Read(path) is null ? Ratchet.Working : tree, path)
             .ToDictionary(name => name, _ => 1, StringComparer.Ordinal));
+
+    /// <summary>A card that is newly playable is on no list, so it is played, or this fails and says what stops it.</summary>
+    [Fact]
+    public void EveryPlayableCardIsPlayedWholeOrListed()
+    {
+        var notPlayed = WholeCards.NotPlayed;
+        if (Environment.GetEnvironmentVariable(Switch) == "1") Write(notPlayed.Keys);
+
+        Problems(notPlayed, Listed(Ratchet.Working, NotPlayedList)).Should().BeEmpty(HowToClear);
+    }
+
+    [Fact]
+    public void TheListOfCardsNotPlayedOnlyFalls() =>
+        Rises(NotPlayedList).Should().BeEmpty("never add a card to this list: " + HowToClear);
+
+    [Fact]
+    public void ACardOfAListedFamilyMadePlayableFails()
+    {
+        var withoutAGame = FamilyRegistry.LineFamilies.Select(f => f.Name).Where(name => !WholeCards.LineGames.ContainsKey(name))
+            .ToHashSet(StringComparer.Ordinal);
+        var (card, family) = (from pair in WholeCards.NotPlayed
+                              from line in WholeCards.LinesOf(pair.Key)
+                              where line.Family is { } f && withoutAGame.Contains(f.Name)
+                              select (pair.Key, line.Family!.Name)).First();
+
+        // To the guard a card made playable is one that can be played and is on no list.
+        var problems = Problems(WholeCards.NotPlayed, [.. Listed(Ratchet.Working, NotPlayedList).Where(name => name != card)]);
+
+        problems.Should().ContainSingle().Which.Should().Contain(card).And.Contain("line ").And.Contain($"({family})")
+            .And.Contain("no LineGame");
+    }
+
+    // What is wrong with the list, one line for each blocking line of a card not on it and for each row that is stale.
+    private static IReadOnlyList<string> Problems(IReadOnlyDictionary<string, IReadOnlyList<string>> notPlayed,
+        IReadOnlyList<string> listed)
+    {
+        var rows = listed.ToHashSet(StringComparer.Ordinal);
+        return
+        [
+            .. notPlayed.Where(pair => !rows.Contains(pair.Key)).OrderBy(pair => pair.Key, StringComparer.Ordinal)
+                .Select(pair => "newly playable and not played whole: " + string.Join(" ", pair.Value)),
+            .. listed.Where(card => !notPlayed.ContainsKey(card))
+                .Select(card => $"{card}: the kit plays it now, or it is refused: its row leaves the list."),
+            .. listed.SequenceEqual(listed.Distinct(StringComparer.Ordinal).Order(StringComparer.Ordinal))
+                ? Array.Empty<string>() : ["the list is sorted and names each card once."],
+        ];
+    }
+
+    // The generator only takes rows away: a card is written only when this tree or main already lists it. A tree of main
+    // without the list makes the first one.
+    private static void Write(IEnumerable<string> notPlayed)
+    {
+        var onMain = Ratchet.Base?.Read(NotPlayedList);
+        if (onMain is not null)
+        {
+            var known = Ratchet.Rows(onMain).Concat(Ratchet.Rows(Ratchet.Working.Read(NotPlayedList)))
+                .Select(row => row[0]).ToHashSet(StringComparer.Ordinal);
+            notPlayed = notPlayed.Where(known.Contains);
+        }
+
+        File.WriteAllText(Path.Combine(Ratchet.RepoRoot(), NotPlayedList),
+            "# Playable cards the whole-card kit does not play whole. Only falls: never add a card. Written by "
+            + "WholeCardGuardTests with " + Switch + "=1.\n"
+            + string.Concat(notPlayed.Order(StringComparer.Ordinal).Select(card => card + "\n")));
+    }
 
     [Fact]
     public void EveryFamilyHasALineGameOrIsListed()

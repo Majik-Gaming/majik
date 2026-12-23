@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using FluentAssertions;
 using Majik.Core.Abilities;
 using Majik.Bot.Decks;
@@ -81,6 +82,9 @@ public sealed class IntrinsicColorProtectionProof : WholeLineProof<IntrinsicColo
 [Trait("Category", "Guard")]
 public sealed class IntrinsicColorProtectionInAGameTests(ITestOutputHelper output)
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new IntrinsicColorProtectionInAGameTests(new NoOutput()).EveryCompleteCard_UsesEachOfItsPrintedColorsInPlay(name));
+
     private const string FamilyId = "line." + IntrinsicColorProtectionFamily.FamilyName;
     private static readonly IntrinsicColorProtectionFamily Family = new();
     private static readonly Lazy<HashSet<string>> Generated = new(() => typeof(CardNameAttribute).Assembly.GetTypes()

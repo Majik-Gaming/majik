@@ -17,7 +17,6 @@ attack-permission-this-turn
 attacker-count-tokens-and-prevention
 backup
 blessed-subtype-bonus
-blocking-restriction
 bloodthirst
 bushido
 cast-from-hand-keyword-grant
@@ -51,12 +50,10 @@ discard-then-draw-spell
 discover-treasure-shortfall
 dragon-spend-haste
 draw-cards
-enchant-creature
 end-step-nontoken-death-treasure
 enters-damage-target-opponent
 enters-divided-damage
 enters-draw
-enters-gain-life
 enters-tapped-unless-a-player-life
 enters-tapped-unless-basic-lands
 enters-tapped-unless-fewer-other-lands
@@ -66,7 +63,6 @@ enters-tapped-unless-opponents-lands
 enters-tapped-unless-you-control
 enters-target-power-counters
 entry-or-attack-library-dragon
-equip
 equipped-commander-mana-value
 equipped-creature-gets
 exalted
@@ -95,7 +91,6 @@ group-removal
 group-tap-mana
 hideaway
 infect
-intrinsic-color-protection
 investigate
 kicked-entry-token
 land-animation
@@ -107,7 +102,6 @@ land-search-activation
 land-search-spell
 land-token-activation-grant
 landfall-pump
-landwalk
 leaves-return-exiled
 library-top-creature-haste
 library-top-look
@@ -140,7 +134,6 @@ printed-offspring
 printed-self-blocking
 proliferate
 prowess
-pump-until-end-of-turn
 put-counters-activation
 put-counters-spell
 qualified-creature-entry-copy
@@ -154,7 +147,6 @@ sacrifice-for-creature-haste
 sacrifice-source-fixed-draw
 sacrificed-power-draw
 scry
-self-keyword-grant
 self-pt-trade
 self-token-actions
 shuffle-permanent-and-reveal
@@ -167,7 +159,6 @@ surveil
 tap-cost-effect
 tap-for-mana-and-damage
 target-creature-gets
-targeted-removal-spell
 temporary-creature-entry-copy
 toxic
 undying
@@ -175,4 +166,3 @@ unleash
 vehicle-subtype-count-bonus
 vote-reveal-creatures-and-hand-entry
 wither
-zone-ability

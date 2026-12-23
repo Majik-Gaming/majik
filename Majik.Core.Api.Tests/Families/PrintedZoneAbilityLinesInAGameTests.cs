@@ -1,3 +1,4 @@
+using Majik.Core.Api.Tests.WholeCards;
 using System.Text.RegularExpressions;
 using FluentAssertions;
 using Majik.Core.Abilities;
@@ -38,6 +39,9 @@ namespace Majik.Core.Api.Tests.Families;
 [PlaysFamily("zone-ability")]
 public sealed class PrintedZoneAbilityLinesInAGameTests
 {
+    public static IPlaysLine LineGame => CardLineGame.OfCard(name =>
+        new PrintedZoneAbilityLinesInAGameTests().EveryPrintedZoneAbility_WorksForItsPrintedCost_AndDoesWhatItSays(name));
+
     /// <summary>Cards the reader takes whose game does not hold yet, sorted by
     /// name, each value starting with its open item. They are not claimed.</summary>
     public static readonly IReadOnlyDictionary<string, string> NotYet = new Dictionary<string, string>(StringComparer.Ordinal)

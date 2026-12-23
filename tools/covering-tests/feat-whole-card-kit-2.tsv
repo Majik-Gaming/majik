@@ -1,0 +1,3 @@
+Majik.Core/CardData/Records/*.tsv	Majik.Core.Api.Tests	class	WholeCards.WholeCardGuardTests	40	Project item 352971796: a card made playable must be played whole
+Majik.Core/CardData/Records/*.tsv	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	40	Project item 352971796: every playable card is played whole
+Majik.Core.Api.Tests/SlicedTheory.cs	Majik.Core.Api.Tests	class	WholeCards.WholeCardInAGame	40	the sliced theory runs the whole-card rows
