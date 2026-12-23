@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Majik.Core.Api.Tests.NodePilot;
+using Majik.Core.CardData;
 using Majik.Core.CardText;
 using Majik.Core.CardText.Families;
 using Majik.Core.Cards;
@@ -38,6 +39,23 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
         var runner = ProofRunner.For(new TriggeredLineProof());
         foreach (var changed in TriggeredPartitionGame.For(Partition)!.MutateReadings(reading))
             Assert.True(await runner.Kills(reading, changed), changed.Parameters);
+    }
+
+    // Every card a record cites the partition for, built as a deck builds it: hand-written factories are played too.
+    [Fact]
+    public Task EveryCitedCardMakesItsTokens() =>
+        new TriggeredLineProof().Sweep(Partition, Variant.Plain, TriggeredLineProofTests.Plays, output);
+
+    // A card listed as not holding yet leaves the list when its game passes.
+    [Fact]
+    public async Task EveryCardListedAsNotHoldingStillFails()
+    {
+        var family = new TriggeredLineFamily();
+        var held = family.All().Where(line => line.Reading.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal)
+            && TriggeredLineProofTests.NotYet.ContainsKey(line.Card)).Select(line => line.Card).ToArray();
+        Assert.Equal(9, held.Length);
+        foreach (var card in held)
+            await Assert.ThrowsAnyAsync<Xunit.Sdk.XunitException>(() => TriggeredLineProofTests.Plays(card, Variant.Plain));
     }
 
     private static LineReading Line(string card) =>
@@ -115,6 +133,9 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
             var lines = new TriggeredLineFamily().LinesOf(card).ToArray();
             var line = Assert.Single(lines, found => found.Reading.Parameters.StartsWith(Partition + ";", StringComparison.Ordinal));
             TriggeredLineProofTests.IsolatePrintedTrigger(game, line, lines);
+            // An Aura put onto the battlefield needs something to enchant (CR 303.4f, 303.4g).
+            if (EmbeddedCardRepository.Shared.GetByName(card)!.TypeLine.Contains("Aura", StringComparison.Ordinal))
+                game.Place(table.You, "Grizzly Bears");
             return Verify(game, table.You, table.Foe, Expected.Of(line.Reading.Parameters),
                 () => TriggeredLineProofTests.Entry(game, table, card), () => table.Put(card), alone: false);
         }

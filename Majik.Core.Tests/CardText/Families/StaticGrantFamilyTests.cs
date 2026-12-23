@@ -60,6 +60,9 @@ public sealed class StaticGrantFamilyTests
     // No frame applies an ability change to a group its own abilities, power or toughness choose (CR 613.8).
     [InlineData("Creatures you control with flying have " + Draws)]
     [InlineData("Creatures you control with power 4 or greater have " + Draws)]
+    // The grant's games see no token made.
+    [InlineData("Creatures you control have \"Whenever this creature deals combat damage to a player, create a 1/1 colorless Borg artifact creature token.\"")]
+    [InlineData("Creatures you control have \"When this creature dies, create a 1/1 white Spirit creature token with flying.\"")]
     public void ANearMissIsUnread(string line) => Read(line).Parameters.Should().BeNull();
 
     // CR 201.5a: in a quote the card's name is the granter and "this creature" the bearer.

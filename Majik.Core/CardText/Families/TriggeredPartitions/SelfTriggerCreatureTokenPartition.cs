@@ -28,9 +28,13 @@ internal sealed class SelfTriggerCreatureTokenPartition : TriggeredLinePartition
 
     internal static bool Matches(TriggeredAbilityDef frame) => frame is
     {
-        Effect: EffectDef.CreateCreatureTokens { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 } },
         FunctionsIn: ZoneType.Battlefield, If: null, Optional: false, Word: null, Targets.Count: 0, RequiredAnchor: null,
-    } && Self(frame.When) is { Length: > 0 } && IsShape(frame);
+    } && IsRow(frame.Effect) && Self(frame.When) is { Length: > 0 } && IsShape(frame);
+
+    /// <summary>The instruction these games prove, whatever the event: one to ten fixed tokens with no ability in
+    /// quotes.</summary>
+    internal static bool IsRow(EffectDef effect) => effect is EffectDef.CreateCreatureTokens
+        { Count: QuantityDef.Fixed { Value: >= 1 and <= 10 }, Abilities.Count: 0 };
 
     private static string? Self(TriggerDef when) => when switch
     {

@@ -1,5 +1,8 @@
 using System.Text.Json;
+using System.Threading.Channels;
 using Majik.Core.Abilities;
+using Majik.Core.Api.Commands;
+using Majik.Core.Api.Dtos;
 using Majik.Core.Api.Tests.DeckCardBehaviour;
 using Majik.Core.Api.Tests.NodePilot;
 using Majik.Core.CardData;
@@ -27,7 +30,7 @@ namespace Majik.Core.Api.Tests.Families;
 /// [creature tokens]." (CR 603.6a, 603.6c, 508.3a, 510.2, 111.2).</summary>
 [Trait("Category", "DeckCardBehaviour")]
 [Trait("Category", "Guard")]
-public sealed partial class SelfTriggerCreatureTokenInAGameTests
+public sealed partial class SelfTriggerCreatureTokenInAGameTests(Xunit.Abstractions.ITestOutputHelper output)
 {
     private const string TriggerFamily = "line." + TriggeredLineFamily.FamilyName;
     private const string Partition = SelfTriggerCreatureTokenPartition.Name;
@@ -248,28 +251,57 @@ public sealed partial class SelfTriggerCreatureTokenInAGameTests
         Assert.Single(Tokens(live.Alice));
     }
 
-    // The saved commands make the same token again.
+    // A game saved with the trigger waiting comes back with it waiting, and plays on to the same position.
     [Fact]
-    public async Task AGameSavedWithTheTriggerWaitingComesBackAndMakesTheToken()
+    public async Task AGameSavedWithTheTriggerWaitingPlaysOnTheSame()
     {
         using var ids = DeterministicIdScope.Push(new DeterministicIdSource(350919877));
         var table = SavedPosition();
+        table.KeepOpeningHands = true;
         using var facade = table.Facade;
         var aeronaut = table.In(table.Alice, ZoneType.Hand, Aeronaut);
         GameSnapshot? snapshot = null;
+        string? expected = null;
         table.Observe = prompt =>
         {
             if (snapshot is null && aeronaut.Zone == ZoneType.Battlefield && table.StackCount == 1)
                 snapshot = facade.SaveSnapshot();
+            else if (snapshot is not null && expected is null && table.StackCount == 0)
+                expected = Position(facade);
         };
         await table.RunAsync(table.InMain(() => LiveTable.Cast(aeronaut)), maxTurns: 1);
         Assert.Empty(table.Problems);
         var saved = JsonSerializer.Deserialize<GameSnapshot>(JsonSerializer.Serialize(Assert.IsType<GameSnapshot>(snapshot)))!;
 
+        using var stop = new CancellationTokenSource();
+        var prompts = Channel.CreateUnbounded<PromptDto>();
         using var replayIds = DeterministicIdScope.Push(new DeterministicIdSource(350919877));
-        using var restored = await GameFacade.FromSnapshot(saved, () => SavedPosition().Facade).WaitAsync(HangGuard.Bound);
-        Assert.Empty(Tokens(restored.Alice));
-        Assert.Contains(restored.Alice.Zones.Battlefield.GetCards(), card => card.Name == Aeronaut);
+        using var restored = await GameFacade.FromSnapshot(saved, () => SavedPosition().Facade,
+            fresh => fresh.SubscribePrompts(prompt => prompts.Writer.TryWrite(prompt)), stop.Token).WaitAsync(HangGuard.Bound);
+        try
+        {
+            Assert.IsAssignableFrom<ITriggeredAbility>(restored.LiveStack.Top);
+            Assert.Empty(Tokens(restored.Alice));
+            var next = await Next();
+            while (prompts.Reader.TryRead(out var later)) next = later;
+            while (restored.LiveStack.Count != 0)
+            {
+                await restored.SubmitAsync(new PassPriorityCommand { PlayerId = next.PlayerId }).WaitAsync(HangGuard.Bound);
+                next = await Next();
+            }
+
+            Assert.Equal("Thopter Token", Assert.Single(Tokens(restored.Alice)).Name);
+            Assert.Equal(Assert.IsType<string>(expected), Position(restored));
+        }
+        finally
+        {
+            await stop.CancelAsync();
+        }
+
+        Task<PromptDto> Next() => prompts.Reader.ReadAsync().AsTask().WaitAsync(HangGuard.Bound);
+
+        static string Position(GameFacade game) =>
+            StateFingerprint.Of(game.Seats, game.LiveStack, game.Triggers.PendingCount);
     }
 
     private static LiveTable SavedPosition() => LiveTable.Create(
