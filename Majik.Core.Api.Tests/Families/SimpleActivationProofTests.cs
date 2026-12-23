@@ -253,7 +253,7 @@ public sealed class SimpleActivationProofTests(ITestOutputHelper output)
             var run = new SimpleActivationGame(game, table.You, source, line);
             run.Arrange();
             var looked = printed.Scry + printed.Surveil;
-            (await run.ActivateAsync(run.Ability()!, seen: looked > 0 ? looked + 1 : null)).Should().BeTrue(line);
+            (await run.ActivateAsync(run.Ability()!)).Should().BeTrue(line);
             // Placed after the costs, so that only the instruction meets it.
             if (mills) game.Place(table.You, "Rest in Peace");
             await game.ResolveAsync();

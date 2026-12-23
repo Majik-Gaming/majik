@@ -136,18 +136,9 @@ internal sealed class SimpleActivationGame
         return matching.FirstOrDefault() ?? (activated is [var only] ? only : null);
     }
 
-    /// <summary>The answer to the look the words ask for: scry puts every card it sees on the bottom, surveil into the
-    /// graveyard, so that a look that did not happen shows. <paramref name="seen"/> is how many cards are seen.</summary>
-    internal void AnswerLook(int? seen = null)
-    {
-        var library = _you.Zones.Library.GetCards();
-        if (_printed.Scry > 0)
-            _game.Script(_you).QueueScryDecision(new([.. library.Take(seen ?? _printed.Scry)], []));
-        if (_printed.Surveil > 0)
-            _game.Script(_you).QueueSurveilDecision(new([.. library.Take(seen ?? _printed.Surveil)], []));
-    }
-
-    internal async Task<bool> ActivateAsync(ActivatedAbility ability, int? seen = null)
+    // A look is left to the scripted seat's default: scry puts every card it sees on the bottom, surveil into the
+    // graveyard, so that a look that did not happen shows.
+    internal async Task<bool> ActivateAsync(ActivatedAbility ability)
     {
         _libraries = _game.Players.ToDictionary(p => p, p => p.Zones.Library.GetCards().ToArray());
         _sorcery = ability.IsSorcerySpeed;
@@ -163,7 +154,6 @@ internal sealed class SimpleActivationGame
         _tapped = [.. tapped.Select(e => e.Permanent)];
         _usedUp = ability.IsUsedUpOnTurn(_game.Context(_you).TurnNumber);
         _game.Script(_you).DiscardQueuedAnswers();
-        AnswerLook(seen);
         return _activated;
     }
 

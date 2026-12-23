@@ -19,8 +19,6 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
         [new ArtifactSacrificeDrawFamily(), new SacrificeSourceFixedDrawFamily(), new SourceCounterDrawFamily(),
             new CommanderIdentityLifeDrawFamily()];
 
-    private static readonly PayAndTapToSurveilFamily SurveilLands = new();
-
     public SimpleActivationFamily() : base(FamilyName, "CR 602.2", "CR 602.2b", "CR 601.2h", "CR 602.5b", "CR 602.5d",
         "CR 608.2c", "CR 109.5", "CR 113.7a", "CR 302.6", "CR 701.21a", "CR 119.3", "CR 121.1", "CR 701.17", "CR 701.22",
         "CR 701.25") => Info = Info with
@@ -46,5 +44,5 @@ public sealed class SimpleActivationFamily : ActivatedLineFamily
     private protected override IReadOnlyList<IAbilitySourceWriter> Earlier => Draws;
 
     // A land's "{mana}, {T}: Surveil N" is the older family's, which writes nothing and so is not among the writers above.
-    private protected override bool Leaves(CardEntity card, string line) => SurveilLands.Read(card, line) is not null;
+    private protected override bool Leaves(CardEntity card, string line) => PayAndTapToSurveilFamily.Claims(card, line);
 }
