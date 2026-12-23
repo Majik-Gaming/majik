@@ -2,6 +2,8 @@ using Majik.Core.Primitives;
 using System.Text.RegularExpressions;
 using Majik.Core.Abilities;
 using Majik.Core.Cards;
+using Majik.Core.Cards.Types;
+using Majik.Core.Decisions;
 using Majik.Core.CardData.SpellTemplates;
 using Majik.Core.Effects;
 using Majik.Core.Game;
@@ -113,18 +115,50 @@ public sealed class DeflectingPalmFamilyTemplate : ISpellTemplate
             Modes: Array.Empty<string>(),
             HasVariableX: false,
             TargetRequests: Array.Empty<TargetRequest>(),
-            EffectFactory: _ => new IEffect[] { Effect.WithContext("deflecting-palm-family", rc =>
+            EffectFactory: _ => new IEffect[]
             {
-                var you = rc.YouOf(caster);
-                // The game this resolves in: a simulated copy of the game registers on its own bus (#5822).
-                ResolvingGame.Replacements(rc, bus).Register(BuildShield(riderKind, you, ctx.Card));
-            }) });
+                new Effect("deflecting-palm-family", rc => RegisterShieldAsync(rc, bus, riderKind, rc.YouOf(caster), ctx.Card)),
+            });
+    }
+
+    /// <summary>CR 609.7a - "a source of your choice" is chosen as the effect resolves: a permanent, a spell, or
+    /// the source of an ability on the stack. With no game (an effect run by hand) the shield takes any source.</summary>
+    internal static async ValueTask RegisterShieldAsync(
+        ResolutionContext rc, ReplacementBus bus, string riderKind, Player you, ICard? spellSource)
+    {
+        ICard? chosen = null;
+        if (rc.Game is { } game)
+        {
+            var onStack = (ResolvingGame.Stack(rc, null)?.GetAll() ?? []).Select(entry => entry switch
+            {
+                Majik.Core.Spells.ISpell spell => spell.Card,
+                IActivatedAbility activated => activated.Source as ICard,
+                ITriggeredAbility triggered => triggered.Source as ICard,
+                _ => null,
+            }).OfType<ICard>();
+            // The likeliest threat first: what an opponent has on the stack, then their creatures.
+            var candidates = onStack.Concat(game.AllPlayers.SelectMany(p => p.Zones.Battlefield.GetCards()))
+                .Where(c => !ReferenceEquals(c, spellSource))
+                .Distinct()
+                .OrderBy(c => ReferenceEquals(c.Controller, you) ? 2 : c.Zone == Majik.Core.Zones.ZoneType.Battlefield ? 1 : 0)
+                .ThenBy(c => c.Zone == Majik.Core.Zones.ZoneType.Stack ? 0 : c is Creature ? 1 : 2)
+                .ToList();
+            if (candidates.Count == 0) return;
+            chosen = rc.Decisions.IsSeated(you)
+                ? await rc.Decisions.FromPileAsync(you, candidates, "source of your choice", BotIntent.Protection, rc.Ct)
+                    .ConfigureAwait(false)
+                : candidates[0];
+        }
+        // The game this resolves in: a simulated copy of the game registers on its own bus (#5822).
+        ResolvingGame.Replacements(rc, bus).Register(BuildShield(riderKind, you, spellSource, chosen));
     }
 
     // The live shield and the payment preview read the same immediate consequence (CR 615.5).
-    internal static PreventNextDamageFromChosenSourceShield BuildShield(string riderKind, Player caster, ICard? spellSource) =>
+    internal static PreventNextDamageFromChosenSourceShield BuildShield(
+        string riderKind, Player caster, ICard? spellSource, ICard? chosen = null) =>
         new(caster, source: spellSource)
         {
+            ChosenSource = chosen,
             Aftermath = riderKind switch
             {
                 RiderBounce => new PreventionAftermath.ReturnDamage((object?)spellSource ?? caster),

@@ -46,6 +46,9 @@ public sealed class PreventNextDamageFromChosenSourceShield
     /// </summary>
     public Player Beneficiary { get; }
 
+    /// <summary>CR 609.7 - the source chosen as the shield was made; null only for an effect run with no game.</summary>
+    internal Majik.Core.Cards.ICard? ChosenSource { get; init; }
+
     /// <summary>
     /// Optional rider — invoked with the amount of damage prevented
     /// once the intent is cancelled. Used by Deflecting Palm (deals that
@@ -78,7 +81,8 @@ public sealed class PreventNextDamageFromChosenSourceShield
     public bool ExpiresAtEndOfTurn => true;
 
     public bool Applies(DamageIntent intent, IReadOnlyList<object> history) =>
-        intent.Amount > 0 && ReferenceEquals(intent.TargetPlayer, Beneficiary);
+        intent.Amount > 0 && ReferenceEquals(intent.TargetPlayer, Beneficiary)
+        && (ChosenSource is null || ReferenceEquals(intent.Source, ChosenSource));
 
     public DamageIntent? Replace(DamageIntent intent, IReadOnlyList<object> history)
     {

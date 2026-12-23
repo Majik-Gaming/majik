@@ -124,15 +124,10 @@ public static class DeflectingPalmFactory
 
         return new IEffect[]
         {
-            Effect.WithContext(
-                $"{CardName}: prevent next damage to you this turn, deal it back to the source's controller (CR 615/119).",
-                rc =>
-                {
-                    // CR 119, 615.5 — "deals that much damage to that source's controller": the one rider
-                    // the family template builds (#3991: Deflecting Palm is the damage's source).
-                    ResolvingGame.Replacements(rc, replacements).Register(
-                        SpellTemplates.Templates.Bespoke.DeflectingPalmFamilyTemplate.BuildShield("bounce", caster, source));
-                }),
+            new Effect(
+                $"{CardName}: prevent the next damage to you from a source of your choice, deal it back to its controller (CR 615, 119).",
+                rc => SpellTemplates.Templates.Bespoke.DeflectingPalmFamilyTemplate.RegisterShieldAsync(
+                    rc, replacements, "bounce", caster, source)),
         };
     }
 }

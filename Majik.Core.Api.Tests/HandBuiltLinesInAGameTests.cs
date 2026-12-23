@@ -225,4 +225,25 @@ public sealed class HandBuiltLinesInAGameTests
         t.Bob.HasHexproof.Should().BeTrue();
         t.Alice.HasHexproof.Should().BeFalse();
     }
+
+    [Theory]
+    [InlineData("Hill Giant", 17, 20)]
+    [InlineData("Lightning Bolt", 20, 17)]
+    public async Task DeflectingPalm_PreventsOnlyTheSourceItsCasterChose(string chosen, int alice, int bob)
+    {
+        using var t = new TestGame();
+        t.Place(t.Bob, "Hill Giant");
+        var bolt = t.Place(t.Bob, "Lightning Bolt", ZoneType.Hand);
+        var palm = t.Place(t.Alice, "Deflecting Palm", ZoneType.Hand);
+        t.AddMana(t.Bob, "R");
+        t.AddMana(t.Alice, "RW");
+        t.Script(t.Alice).QueueFromPile(cards => cards.Single(c => c.Name == chosen));
+
+        (await t.CastAsync(t.Bob, bolt, t.Alice)).Should().BeTrue();
+        (await t.CastAsync(t.Alice, palm)).Should().BeTrue();
+        await t.ResolveAsync();
+
+        t.Alice.LifeTotal.Should().Be(alice);
+        t.Bob.LifeTotal.Should().Be(bob);
+    }
 }
