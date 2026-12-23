@@ -337,6 +337,42 @@ public class ThreeSeatEachOpponentTests
         Alice.LifeTotal.Should().Be(20);
     }
 
+    [Theory]
+    [ThreeSeatCase("Elderfang Venom", 2, Each, "Llanowar Elves", false, 1, 1)]
+    [ThreeSeatCase("Kalastria Healer", 1, Each, "Kazandu Blademaster", true, 1, 1)]
+    [ThreeSeatCase("Kheru Bloodsucker", 1, Each, "Serra Angel", false, 2, 2)]
+    [ThreeSeatCase("Locthwain Lancer", 2, Each, "Youthful Knight", false, 1, 0)]
+    [ThreeSeatCase("Pactdoll Terror", 1, Each, "Sol Ring", true, 1, 1)]
+    [ThreeSeatCase("Wayward Servant", 1, Each, "Walking Corpse", true, 1, 1)]
+    [ThreeSeatCase("Wispdrinker Vampire", 2, Each, "Grizzly Bears", true, 1, 1)]
+    public async Task AWatchedEvent_DrainsBothOpponents(string card, string other, bool enters, int lost, int gained)
+    {
+        GiveLibrary(Alice, 1);
+        _game.Place(Alice, card);
+        if (enters) _game.Enter(Alice, other);
+        else _game.Leave(_game.Place(Alice, other), ZoneType.Graveyard);
+        await _game.ResolveAsync();
+
+        BothOpponentsAreAt(20 - lost);
+        Alice.LifeTotal.Should().Be(20 + gained);
+    }
+
+    [Fact]
+    [ThreeSeatProof("Nadier's Nightblade", 1, Each)]
+    public async Task NadiersNightblade_WhenATokenLeaves_EachOpponentLosesOne()
+    {
+        _game.Place(Alice, "Nadier's Nightblade");
+        var alarm = _game.Place(Alice, "Raise the Alarm", ZoneType.Hand);
+        _game.AddMana(Alice, "WW");
+        (await _game.CastAsync(Alice, alarm)).Should().BeTrue();
+        await _game.ResolveAsync();
+
+        await BoltAsync(Alice.Zones.Battlefield.GetCards().OfType<Permanent>().First(c => c.IsToken));
+
+        BothOpponentsAreAt(19);
+        Alice.LifeTotal.Should().Be(21);
+    }
+
     // ── Whenever a creature you control enters ──────────────────────────
 
     [Theory]
