@@ -1,0 +1,5 @@
+card	line	proved by	text
+Youthful Valkyrie	hash	a0c8786633e11273	
+Youthful Valkyrie	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{W} Creature — Angel 1/3
+Youthful Valkyrie	1	family:combat-keyword(flying)	Flying
+Youthful Valkyrie	2	family:triggered(watched-event;Whenever another Angel you control enters^ put a +1/+1 counter on ~.)	Whenever another Angel you control enters, put a +1/+1 counter on this creature.

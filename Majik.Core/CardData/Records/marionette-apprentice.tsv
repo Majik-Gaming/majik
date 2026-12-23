@@ -1,0 +1,5 @@
+card	line	proved by	text
+Marionette Apprentice	hash	f5e2dec1bf00756b	
+Marionette Apprentice	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{1}{B} Creature — Human Artificer 1/2
+Marionette Apprentice	1	family:fabricate(1)	Fabricate 1
+Marionette Apprentice	2	family:triggered(watched-event;Whenever another creature or artifact you control is put into a graveyard from the battlefield^ each opponent loses 1 life.)	Whenever another creature or artifact you control is put into a graveyard from the battlefield, each opponent loses 1 life.

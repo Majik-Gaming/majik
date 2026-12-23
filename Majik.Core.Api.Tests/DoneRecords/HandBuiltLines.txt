@@ -1,0 +1,327 @@
+Adriana, Captain of the Guard: line 2
+Agatha's Soul Cauldron: line 1
+Agatha's Soul Cauldron: line 2
+Agatha's Soul Cauldron: line 3
+Akki Drillmaster: line 1
+All Is Dust: line 1
+All That Glitters: line 2
+Animate Dead: line 2
+Animate Dead: line 3
+Anurid Swarmsnapper: line 2
+Arena of Glory: line 1
+Arena of Glory: line 3
+Atog: line 1
+Aurelia, the Warleader: line 2
+Aven Trooper: line 2
+Badgermole Cub: line 1
+Badgermole Cub: line 2
+Barbarian Ring: line 1
+Barbarian Ring: line 2
+Beast Within: line 1
+Bloodthrone Vampire: line 1
+Boa Constrictor: line 1
+Boros Charm: line 1
+Bound in Gold: line 2
+Bridge from Below: line 1
+Bridge from Below: line 2
+Buccaneer's Bravado: line 1
+Burning Wish: line 1
+Cackling Witch: line 1
+Caged Sun: line 1
+Caged Sun: line 2
+Caged Sun: line 3
+Cartouche of Solidarity: line 3
+Cavern of Souls: line 1
+Cavern of Souls: line 3
+Cenn's Tactician: line 1
+Ceremonious Rejection: line 1
+Chalice of the Void: line 2
+Channel: line 1
+Char-Rumbler: line 2
+Chief Engineer: line 1
+Cling to Dust: line 1
+Cloud Key: line 1
+Cloud Key: line 2
+Combat Celebrant: line 1
+Conjurer's Bauble: line 1
+Containment Construct: line 1
+Cori-Steel Cutter: line 2
+Court Homunculus: line 1
+Crippling Blight: line 2
+Cryptcaller Chariot: line 2
+Cryptic Serpent: line 1
+Cultivate: line 1
+Cunning Wish: line 1
+Curiosity: line 2
+Cursed Totem: line 1
+Custodi Soulcaller: line 2
+Cynical Loner: line 2
+Dauntless Bodyguard: line 1
+Dauntless Bodyguard: line 2
+Daze: line 2
+Death Wish: line 1
+Defense Grid: line 1
+Delighted Halfling: line 2
+Demilich: line 1
+Demilich: line 2
+Demilich: line 3
+Depthshaker Titan: line 1
+Depthshaker Titan: line 2
+Devourer of Destiny: line 1
+Devourer of Destiny: line 2
+Drakuseth, Maw of Flames: line 2
+Drana, Kalastria Bloodchief: line 2
+Dreadwing: line 1
+Dredger's Insight: line 1
+Dredger's Insight: line 2
+Drogskol Reinforcements: line 2
+Drogskol Reinforcements: line 3
+Dross Hopper: line 1
+Eidolon of the Great Revel: line 1
+Elvish Reclaimer: line 1
+Elvish Reclaimer: line 2
+Endurance: line 3
+Engineered Explosives: line 2
+Ethereal Armor: line 2
+Expedition Map: line 1
+Eye of Ugin: line 2
+Faerie Mastermind: line 3
+Faerie Mastermind: line 4
+False Dawn: line 1
+Fatal Push: line 1
+Fatal Push: line 2
+Field of the Dead: line 3
+Fiery Hellhound: line 1
+Fireblast: line 2
+Flare of Denial: line 2
+Flare of Duplication: line 2
+Fledgling Imp: line 1
+Flinthoof Boar: line 1
+Foil: line 2
+Force of Will: line 2
+Frost Lynx: line 1
+Fury: line 2
+Get Lost: line 1
+Ghitu Lavarunner: line 1
+Ghost Warden: line 1
+Gilded Goose: line 3
+Gilded Goose: line 4
+Gingerbread Cabin: line 1
+Gingerbread Cabin: line 2
+Giver of Runes: line 1
+Glory to the Empire!: line 1
+Glory to the Empire!: line 2
+Glorybringer: line 1
+Glorybringer: line 2
+Goblin Guide: line 2
+Goblin Sledder: line 1
+Goblin Tomb Raider: line 1
+Gratuitous Violence: line 1
+Grenzo's Ruffians: line 2
+Grim Flayer: line 2
+Grim Flayer: line 3
+Grist, the Hunger Tide: line 1
+Grist, the Hunger Tide: line 2
+Grist, the Hunger Tide: line 3
+Grist, the Hunger Tide: line 4
+Grumgully, the Generous: line 1
+Harbinger of the Seas: line 1
+Heartfire Hero: line 1
+Heartfire Hero: line 2
+Heliod, Sun-Crowned: line 2
+Heliod, Sun-Crowned: line 3
+Heliod, Sun-Crowned: line 4
+Heritage Druid: line 1
+Heritage Reclamation: line 1
+Hired Claw: line 1
+Hired Claw: line 2
+Holdout Settlement: line 2
+Hollow One: line 1
+Hope of Ghirapur: line 2
+Hostile Investigator: line 1
+Hostile Investigator: line 2
+Hulking Raptor: line 2
+Imperious Perfect: line 1
+Imperious Perfect: line 2
+Innkeeper's Talent: line 1
+Innkeeper's Talent: line 2
+Innkeeper's Talent: line 3
+Innkeeper's Talent: line 4
+Innkeeper's Talent: line 5
+Inventor's Apprentice: line 1
+Joraga Treespeaker: line 3
+Joraga Treespeaker: line 4
+Joraga Treespeaker: line 5
+Joraga Treespeaker: line 6
+Joraga Treespeaker: line 7
+Kabuto Moth: line 2
+Kaldra Compleat: line 3
+Karakas: line 2
+Karn, the Great Creator: line 1
+Karn, the Great Creator: line 2
+Karn, the Great Creator: line 3
+Kavu Predator: line 2
+Kessig Wolf Run: line 2
+Kird Ape: line 1
+Klothys, God of Destiny: line 2
+Klothys, God of Destiny: line 3
+Knight of the Reliquary: line 1
+Knight of the Reliquary: line 2
+Kodama's Reach: line 1
+Kor Spiritdancer: line 1
+Krosan Archer: line 2
+Lathliss, Dragon Queen: line 3
+Ledger Shredder: line 2
+Leyline of Sanctity: line 1
+Leyline of Sanctity: line 2
+Leyline of the Guildpact: line 1
+Leyline of the Guildpact: line 2
+Leyline of the Guildpact: line 3
+Lightning Rift: line 1
+Liquimetal Coating: line 1
+Living Wish: line 1
+Llanowar Loamspeaker: line 2
+Loam Lion: line 1
+Lotus Cobra: line 1
+Lotus Petal: line 1
+Lunar Convocation: line 1
+Lunar Convocation: line 2
+Lunar Convocation: line 3
+Magmatic Channeler: line 1
+Magmatic Channeler: line 2
+Magus of the Coffers: line 1
+Magus of the Moon: line 1
+Mana Vapors: line 1
+Marauding Mako: line 1
+Market Festival: line 2
+Matter Reshaper: line 1
+Megatog: line 1
+Metallic Rebuke: line 1
+Mind Drill Assailant: line 1
+Mind Drill Assailant: line 2
+Mischievous Mystic: line 2
+Misstep: line 1
+Mother of Runes: line 1
+Mounted Archers: line 2
+Mystical Tutor: line 1
+Nature's Claim: line 1
+Nettlecyst: line 2
+Of One Mind: line 1
+Orcish Bowmasters: line 2
+Outcaster Greenblade: line 1
+Outcaster Greenblade: line 2
+Overabundance: line 1
+Pacifism: line 2
+Paradise Druid: line 1
+Path to Exile: line 1
+Pearl of Wisdom: line 1
+Pernicious Deed: line 1
+Phyrexian Altar: line 1
+Phyrexian Tower: line 2
+Pithing Needle: line 1
+Pithing Needle: line 2
+Plague Engineer: line 2
+Plague Engineer: line 3
+Pongify: line 1
+Pyroblast: line 1
+Quicksand: line 2
+Rancor: line 3
+Rapid Hybridization: line 1
+Ratchet Bomb: line 1
+Ratchet Bomb: line 2
+Reality Smasher: line 2
+Reckless Lackey: line 2
+Red Elemental Blast: line 1
+Relentless Hunter: line 1
+Relic of Progenitus: line 1
+Relic of Progenitus: line 2
+Rest in Peace: line 1
+Roiling Vortex: line 1
+Roiling Vortex: line 2
+Roiling Vortex: line 3
+Sarkhan, Dragon Ascendant: line 1
+Sarkhan, Dragon Ascendant: line 2
+Satyr Wayfinder: line 1
+Scavenger Grounds: line 2
+Scavenging Ooze: line 1
+Sea's Claim: line 2
+Searing Blaze: line 1
+Searing Blaze: line 2
+Sentinel of the Nameless City: line 2
+Serra Ascendant: line 2
+Sheltered by Ghosts: line 2
+Sheltered by Ghosts: line 3
+Sheoldred, the Apocalypse: line 2
+Sheoldred, the Apocalypse: line 3
+Sign in Blood: line 1
+Skirk Prospector: line 1
+Skullcrack: line 1
+Skyhunter Strike Force: line 3
+Sleep: line 1
+Smash to Smithereens: line 1
+Snakeskin Veil: line 1
+Snapback: line 2
+Sneak Attack: line 1
+Soul-Guide Lantern: line 1
+Soul-Guide Lantern: line 2
+Sphere of Resistance: line 1
+Spineseeker Centipede: line 1
+Spineseeker Centipede: line 2
+Spirit Mantle: line 2
+Splinter Twin: line 2
+Spreading Seas: line 3
+Springleaf Drum: line 1
+Spymaster's Vault: line 3
+Steel Hellkite: line 3
+Stormbreath Dragon: line 1
+Stormbreath Dragon: line 2
+Stormbreath Dragon: line 3
+Stormscale Scion: line 2
+Stormwing Entity: line 1
+Sublime Archangel: line 3
+Supreme Verdict: line 1
+Swords to Plowshares: line 1
+Tameshi, Reality Architect: line 1
+Tameshi, Reality Architect: line 2
+Tamiyo's Safekeeping: line 1
+Tasigur, the Golden Fang: line 1
+Tasigur, the Golden Fang: line 2
+Territorial Kavu: line 2
+Tezzeret's Touch: line 2
+Tezzeret's Touch: line 3
+The Mycosynth Gardens: line 3
+The Stone Brain: line 1
+Thought-Knot Seer: line 1
+Thought-Knot Seer: line 2
+Tifa, Martial Artist: line 2
+Titania, Proud Pummeler: line 3
+Toxic Deluge: line 1
+Toxic Deluge: line 2
+Treasure Cruise: line 1
+Up the Beanstalk: line 1
+Urza's Mine: line 1
+Urza's Power Plant: line 1
+Urza's Tower: line 1
+Utopia Sprawl: line 2
+Utopia Sprawl: line 3
+Vampiric Tutor: line 1
+Veteran Explorer: line 1
+Viscid Lemures: line 1
+Vivien's Stampede: line 1
+Vivien's Stampede: line 2
+Voldaren Epicure: line 1
+Vorinclex, Monstrous Raider: line 2
+Vorinclex, Monstrous Raider: line 3
+Walking Ballista: line 2
+Walking Ballista: line 3
+Wall of Fire: line 2
+Wall of Frost: line 2
+Warping Wail: line 1
+Whiptongue Hydra: line 2
+Whir of Invention: line 1
+Whir of Invention: line 2
+Wildfire Wickerfolk: line 2
+Worldly Tutor: line 1
+Wurmcoil Engine: line 2
+Yawgmoth, Thran Physician: line 2
+Yawgmoth, Thran Physician: line 3

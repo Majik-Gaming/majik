@@ -1,0 +1,5 @@
+card	line	proved by	text
+Slash, Reptile Rampager	hash	d1054f53ceb814a4	
+Slash, Reptile Rampager	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{3}{R}{R} Legendary Creature — Mutant Berserker Turtle 7/5
+Slash, Reptile Rampager	1	family:triggered(watched-event;Alliance — Whenever another creature you control enters^ ~ deals 2 damage to each opponent.)	Alliance — Whenever another creature you control enters, Slash deals 2 damage to each opponent.
+Slash, Reptile Rampager	2	family:triggered(self-trigger-creature-token;Whenever ~ attacks^ create a 2/2 red Mutant creature token.)	Whenever Slash attacks, create a 2/2 red Mutant creature token.

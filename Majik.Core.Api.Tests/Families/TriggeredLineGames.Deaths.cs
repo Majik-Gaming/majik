@@ -90,7 +90,16 @@ internal static partial class TriggeredLineGames
                 victims.AddRange(TokenFactory.CreateCopies(theirs[3], player, 1, game.Services.Zones));
             foreach (Match word in Regex.Matches(subject, @"\b[A-Z]\w+\b"))
                 if (Enum.TryParse<CardSubtype>(word.Value, out var subtype))
-                    victims.Add(Fixture(game, player, subtype));
+                {
+                    var fixture = Fixture(game, player, subtype);
+                    victims.Add(fixture);
+                    // "Nontoken": a token of the named subtype is missed by that word alone (CR 111.1).
+                    if (subject.Contains("token", StringComparison.Ordinal))
+                    {
+                        using var scope = game.Game.EnterScope();
+                        victims.AddRange(TokenFactory.CreateCopies(fixture, player, 1, game.Services.Zones));
+                    }
+                }
             if (subject.Contains("artifact", StringComparison.Ordinal) || subject.Contains("permanent", StringComparison.Ordinal))
                 victims.Add((Permanent)game.Place(player, "Sol Ring"));
             if (subject.Contains("planeswalker", StringComparison.Ordinal))
@@ -150,6 +159,9 @@ internal static partial class TriggeredLineGames
         foreach (var player in game.Players)
             for (var i = 0; i < 60; i++) game.Place(player, Land, ZoneType.Library);
         var victims = Victims(game, words, you);
+        // A line that takes life fires once for each of many departures: no seat may run out (CR 704.5a).
+        if (words.Loses + words.Damage + words.YouLose > 0)
+            foreach (var player in game.Players) player.GainLife(200);
         var (many, _, _) = Departing(words.Trigger);
         var graveyard = OnlyToTheGraveyard(words.Trigger);
         var fired = 0;
@@ -218,8 +230,11 @@ internal static partial class TriggeredLineGames
                 Compare(game, you, words, before, after);
             }
             else
-                Compare(game, you, words with { Draws = 0, Gains = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [] },
-                    before with { Named = [] }, after);
+                Compare(game, you, words with
+                {
+                    Draws = 0, Gains = 0, Loses = 0, YouLose = 0, Damage = 0, Counters = 0, Power = 0, Toughness = 0, Keywords = [],
+                    Made = words.Made is var (name, _, tapped) ? (name, 0, tapped) : null,
+                }, before with { Named = [] }, after);
         }
 
         fired.Should().BeGreaterThan(0, $"some departure on this board is '{words.Trigger}'");

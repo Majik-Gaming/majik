@@ -89,47 +89,12 @@ public static class EyeOfUginFactory
         // "then shuffle" runs regardless (CR 701.20a).
         // ----------------------------------------------------------------
         var tutorEffect = new Effect(
-            $"{CardName}: tutor a colorless creature card → hand; shuffle",
-            async ctx =>
-            {
-                static bool Pred(ICard c) =>
-                    c.HasType(CardType.Creature) && CardColors.GetColors(c).Count == 0;
-
-                var candidates = owner.Zones.Library.GetCards()
-                    .Where(Pred)
-                    .ToList();
-
-                if (candidates.Count == 0)
-                {
-                    // No candidate → declined / nothing to find. Shuffle
-                    // still fires per the printed oracle.
-                    LibraryShuffle.ShuffleLibrary(owner, "eye-of-ugin");
-                    return;
-                }
-
-                // Mirror MysticalTutorFactory: agent-driven pick with a
-                // deterministic first-match fallback. The kindLabel is
-                // the prompt string surfaced to the agent so policies
-                // can score / filter by oracle wording.
-                ICard? pick = ctx.Decisions.IsSeated(owner)
-                    ? (await ctx.Decisions.SearchLibraryAsync(
-                        owner, ctx.Game, candidates,
-                        "colorless creature card", ctx.Ct).ConfigureAwait(false))
-                    : candidates[0];
-
-                if (pick == null)
-                {
-                    // Agent declined (CR 701.19a) — shuffle still happens.
-                    LibraryShuffle.ShuffleLibrary(owner, "eye-of-ugin");
-                    return;
-                }
-
-                Majik.Core.Zones.LibrarySearch.PublishRevealIfRequested(owner, pick, CardName);
-                owner.Zones.Library.RemoveCard(pick);
-                owner.Zones.Hand.AddCard(pick);
-                pick.SetZone(ZoneType.Hand);
-                LibraryShuffle.ShuffleLibrary(owner, "eye-of-ugin");
-            });
+            $"{CardName}: search for a colorless creature card, reveal it, put it into your hand, shuffle",
+            async ctx => await Majik.Core.Zones.LibrarySearch.RevealToHandAndShuffleAsync(
+                // "Your library" is the activating player's (CR 109.5, 113.8).
+                ctx, ctx.YouOf(owner),
+                c => c.HasType(CardType.Creature) && CardColors.GetColors(c).Count == 0,
+                "colorless creature card", revealReason: CardName, shuffleReason: "eye-of-ugin").ConfigureAwait(false));
 
         var tutorAbility = new ActivatedAbility(
             source: land,

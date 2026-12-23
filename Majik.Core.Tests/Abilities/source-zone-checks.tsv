@@ -70,7 +70,6 @@ SelflessSpiritFactory.cs	1	sacrifices, exiles or moves itself
 ShefetDunesFactory.cs	1	sacrifices, exiles or moves itself
 ShrineOfBurningRageFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
 SleepCursedFaerieFactory.cs	1	acts only on itself (counters, transform, tap, sacrifice, exile)
-SojournersCompanionFactory.cs	1	sacrifices, exiles or moves itself
 StormsplitterFactory.cs	2	acts only on itself (counters, transform, tap, sacrifice, exile)
 TheStoneBrainFactory.cs	1	sacrifices, exiles or moves itself
 TheUnderworldCookbookFactory.cs	1	sacrifices, exiles or moves itself

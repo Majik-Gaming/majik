@@ -85,21 +85,10 @@ public static class ChaliceOfTheVoidFactory
         // from the oracle text by EntersWithCountersBinder: it enters with the
         // counters, no trigger, no window in which it has none.
 
-        // ----------------------------------------------------------------
-        // Counter-spell trigger — CR 603.2, CR 701.5.
-        //   "Whenever a player casts a spell with mana value equal to
-        //    the number of charge counters on Chalice of the Void,
-        //    counter that spell."
-        // Symmetric: fires on ANY player's cast, including the
-        // controller's own. The condition predicate snapshots each
-        // matching spell into a per-card queue so the effect (which
-        // runs later when the trigger resolves) knows which spell to
-        // counter. Multiple stacked Chalices each get their own queue
-        // — Chalice instances are independent factory outputs.
-        // ----------------------------------------------------------------
-        var pendingCounters = new Queue<ISpell>();
-
-        var castCondition = new EventTriggerCondition<SpellCastEvent>((e, _) =>
+        // "Whenever a player casts a spell with mana value equal to the number of charge
+        // counters on this artifact, counter that spell" (CR 603.2, 701.6a). Each firing
+        // keeps its own spell, so two waiting triggers cannot swap them.
+        var castCondition = new EventTriggerCondition<SpellCastEvent>((e, ability) =>
         {
             // CR 202.3b — printed mv + the X announced for the spell.
             var manaValue = Majik.Core.Rules.SpellManaValue.Of(e.Spell);
@@ -109,7 +98,7 @@ public static class ChaliceOfTheVoidFactory
                 return false;
             }
 
-            pendingCounters.Enqueue(e.Spell);
+            if (e.Spell.Card is Card cast) (ability as TriggeredAbility)?.SetTriggeringObject(cast);
             return true;
         });
 
@@ -117,18 +106,14 @@ public static class ChaliceOfTheVoidFactory
             "Chalice of the Void — counter the triggering spell (CR 701.5)",
             ctx =>
             {
-                if (pendingCounters.Count == 0) return ValueTask.CompletedTask;
-                var spell = pendingCounters.Dequeue();
+                // CR 608.2b, 400.7: a spell already gone from the stack is left alone.
+                if (ctx.TriggeringObject is not { } named || !named.HasStayedIn(ZoneType.Stack))
+                    return ValueTask.CompletedTask;
 
-                // CR 701.6a — counter: the spell leaves the stack for its
-                // owner's graveyard. The dispatcher builds Chalice without a
-                // stack, so the live game's stack is read off the resolution
-                // context (issue 3554: the old fallback listed the card in
-                // the graveyard but left the spell on the stack, where it
-                // still resolved, and left the card in the Stack zone).
-                // CR 608.2b: a spell already gone from the stack is left alone.
+                // The factory is built without a stack: read the live game's (#3554).
                 var liveStack = OracleSpellBinder.LiveStack(ResolvingGame.Stack(ctx, stack), ctx, "Chalice of the Void");
-                if (liveStack != null) OracleSpellBinder.CounterSpell(liveStack, spell);
+                var spell = liveStack?.GetAll().OfType<ISpell>().FirstOrDefault(on => ReferenceEquals(on.Card, named.Card));
+                if (spell != null) OracleSpellBinder.CounterSpell(liveStack!, spell);
                 return ValueTask.CompletedTask;
             });
 

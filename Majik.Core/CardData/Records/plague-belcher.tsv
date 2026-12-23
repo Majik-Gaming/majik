@@ -1,0 +1,6 @@
+card	line	proved by	text
+Plague Belcher	hash	c4055aab0782cf8e	
+Plague Belcher	0	CharacteristicsInAGameTests.EveryCard_HasItsPrintedCharacteristics_AndCost	{2}{B} Creature — Zombie Beast 5/4
+Plague Belcher	1	family:combat-keyword(menace)	Menace
+Plague Belcher	2	family:put-counters-on-target(enters-filtered;-1/-1;2;target creature you control)	When this creature enters, put two -1/-1 counters on target creature you control.
+Plague Belcher	3	family:triggered(watched-event;Whenever another Zombie you control dies^ each opponent loses 1 life.)	Whenever another Zombie you control dies, each opponent loses 1 life.

@@ -13,11 +13,11 @@ Ajani's Response	reduction	no	-
 Alabaster Leech	increase	no	-
 Alisaie Leveilleur	reduction	no	-
 Allies at Last	reduction	no	-
-Amanda Grayson, Logic's Link	reduction	no	-
+Amanda Grayson, Logic's Link	reduction	yes	yes
 Ancient Cellarspawn	reduction	no	-
 Ancient Stone Idol	reduction	no	-
 Andradite Leech	increase	no	-
-Angelic Observer	reduction	no	-
+Angelic Observer	reduction	yes	yes
 Animar, Soul of Elements	reduction	no	-
 Animist's Might	reduction	no	-
 Anointed Peacekeeper	increase	yes	yes
@@ -25,7 +25,7 @@ Arachne, Psionic Weaver	increase	no	-
 Arcane Epiphany	reduction	yes	yes
 Arcane Melee	reduction	no	-
 Archmage of Runes	reduction	yes	yes
-Argivian Phalanx	reduction	no	-
+Argivian Phalanx	reduction	yes	yes
 Armor Wars	reduction	no	-
 Artificer Class	reduction	no	-
 Artist's Talent	reduction	yes	yes
@@ -57,7 +57,7 @@ Bilbo, Thief in the Night	reduction	no	-
 Bite Down on Crime	reduction	no	-
 Bitter Downfall	reduction	no	-
 Bladegraft Aspirant	reduction	no	-
-Blasphemous Act	reduction	no	-
+Blasphemous Act	reduction	yes	yes
 Blaster Hulk	reduction	no	-
 Blinding Flare	increase	no	-
 Blinkmoth Infusion	reduction	no	-
@@ -71,8 +71,8 @@ Borg Cube	reduction	no	-
 Bosk Banneret	reduction	no	-
 Bouncer's Beatdown	reduction	no	-
 Brighthearth Banneret	reduction	no	-
-Brine Giant	reduction	no	-
-Broodstar	reduction	no	-
+Brine Giant	reduction	yes	yes
+Broodstar	reduction	yes	yes
 Brush Off	reduction	no	-
 Bureau Headmaster	reduction	no	-
 Bury in Books	reduction	no	-
@@ -96,7 +96,7 @@ Chitin Gravestalker	reduction	no	-
 Chromescale Drake	reduction	no	-
 Cid, Freeflier Pilot	reduction	no	-
 Cinderslash Ravager	reduction	no	-
-Claws Out	reduction	no	-
+Claws Out	reduction	yes	yes
 Cloak and Phaser	reduction	no	-
 Closing Statement	reduction	no	-
 Cloud Key	reduction	yes	yes
@@ -112,7 +112,7 @@ Cruel Feeding	increase	no	-
 Cryptic Serpent	reduction	yes	yes
 Cunning Nightbonder	reduction	no	-
 Curse of Silence	increase	no	-
-Curtains' Call	reduction	no	-
+Curtains' Call	reduction	yes	yes
 Cyan, Vengeful Samurai	reduction	no	-
 Damping Sphere	increase	yes	yes
 Danitha Capashen, Paragon	reduction	yes	yes
@@ -156,7 +156,7 @@ Dragonlord's Servant	reduction	yes	yes
 Dragonspeaker Shaman	reduction	yes	yes
 Dreaded Bat-Cloud	reduction	no	-
 Dream Chisel	reduction	no	-
-Dross Golem	reduction	no	-
+Dross Golem	reduction	yes	yes
 Durnan of the Yawning Portal	reduction	no	-
 Dusk Feaster	reduction	no	-
 Earthquake Dragon	reduction	no	-
@@ -199,7 +199,7 @@ Frogtosser Banneret	reduction	no	-
 Frostpyre Arcanist	reduction	no	-
 Fungal Colossus	reduction	no	-
 Furnace Dragon	reduction	no	-
-Furnace Hellkite	reduction	no	-
+Furnace Hellkite	reduction	yes	yes
 Furygale Flocking	reduction	no	-
 Gagh Slinger	reduction	no	-
 Game Over	reduction	no	-
@@ -314,7 +314,7 @@ Krosan Warchief	reduction	no	-
 Lashwhip Predator	reduction	no	-
 Launch the Fleet	increase	no	-
 Lens Flare	reduction	no	-
-Leonardo, Worldly Warrior	reduction	no	-
+Leonardo, Worldly Warrior	reduction	yes	yes
 Leyline Binding	reduction	yes	yes
 Licia, Sanguine Tribune	reduction	no	-
 Lightstall Inquisitor	increase	no	-
@@ -344,7 +344,7 @@ Marshmist Titan	reduction	no	-
 Mascot Interception	reduction	no	-
 Mavinda, Students' Advocate	increase	no	-
 Melek, Reforged Researcher	reduction	no	-
-Memory Guardian	reduction	no	-
+Memory Guardian	reduction	yes	yes
 Mental Modulation	reduction	no	-
 Metalwork Colossus	reduction	yes	yes
 Millicent, Restless Revenant	reduction	no	-
@@ -377,7 +377,7 @@ No One Left Behind	reduction	no	-
 Nogi, Draco-Zealot	reduction	yes	yes
 Not of This World	reduction	no	-
 Nylea, Keen-Eyed	reduction	no	-
-Nyxborn Behemoth	reduction	no	-
+Nyxborn Behemoth	reduction	yes	yes
 Oakhame Adversary	reduction	no	-
 Oath of Ajani	reduction	no	-
 Obscuring Aether	reduction	no	-
@@ -394,11 +394,11 @@ Out of Air	reduction	no	-
 Out of the Way	reduction	no	-
 Overwhelming Remorse	reduction	no	-
 Own the Day	reduction	no	-
-Oxidda Finisher	reduction	no	-
-Oxidda Golem	reduction	no	-
+Oxidda Finisher	reduction	yes	yes
+Oxidda Golem	reduction	yes	yes
 Paladin Class	increase	no	-
 Panoptic Projektor	reduction	no	-
-Panther Robot	reduction	no	-
+Panther Robot	reduction	yes	yes
 Patrician Geist	reduction	no	-
 Pearl Medallion	reduction	yes	yes
 Pearl of Wisdom	reduction	yes	yes
@@ -406,7 +406,7 @@ Pearl-Ear, Imperial Advisor	reduction	no	-
 Peerless Samurai	reduction	no	-
 Phalanx Formation	increase	no	-
 Planar Gate	reduction	yes	yes
-Plated Onslaught	reduction	no	-
+Plated Onslaught	reduction	yes	yes
 Polliwallop	reduction	no	-
 Pollywog Symbiote	reduction	no	-
 Polymorphous Rush	increase	no	-
@@ -418,7 +418,7 @@ Purple Worm	reduction	no	-
 Pursued Whale	increase	no	-
 Quicksand Whirlpool	reduction	no	-
 Quicksilver Behemoth	reduction	no	-
-Qumulox	reduction	no	-
+Qumulox	reduction	yes	yes
 Racers' Scoreboard	reduction	no	-
 Radagast of Rhosgobel	reduction	no	-
 Ragemonger	reduction	no	-
@@ -426,7 +426,7 @@ Raging Battle Mouse	reduction	no	-
 Rakdos, Lord of Riots	reduction	no	-
 Rally the Monastery	reduction	no	-
 Ravenous Cosmozoan	reduction	no	-
-Razor Golem	reduction	no	-
+Razor Golem	reduction	yes	yes
 Reality Heist	reduction	no	-
 Rebel Salvo	reduction	no	-
 Red Alert!	reduction	no	-
@@ -461,7 +461,7 @@ Sarkhan, Soul Aflame	reduction	yes	yes
 Savage Stomp	reduction	no	-
 Saved by the Shell	reduction	no	-
 Savvy Trader	reduction	no	-
-Scale of Chiss-Goria	reduction	no	-
+Scale of Chiss-Goria	reduction	yes	yes
 Scales of Shale	reduction	no	-
 Scion of Draco	reduction	yes	yes
 Scour the Laboratory	reduction	no	-
@@ -481,13 +481,13 @@ Shatterskull Minotaur	reduction	no	-
 Shuri, Wakandan Inventor	reduction	no	-
 Silence the Believers	increase	no	-
 Siren Reaver	reduction	no	-
-Sky-Blessed Samurai	reduction	no	-
+Sky-Blessed Samurai	reduction	yes	yes
 Slag Strider	reduction	no	-
 Slinza, the Spiked Stampede	reduction	no	-
 Sojourner's Companion	reduction	yes	yes
 Sokka, Swordmaster	reduction	no	-
 Solidarity of Heroes	increase	no	-
-Somber Hoverguard	reduction	no	-
+Somber Hoverguard	reduction	yes	yes
 Soul Partition	increase	no	-
 Spectacle Mage	reduction	no	-
 Spectral Denial	reduction	yes	yes
@@ -495,7 +495,7 @@ Spellbinding Soprano	reduction	no	-
 Spellwild Ouphe	reduction	no	-
 Sphere of Resistance	increase	yes	yes
 Sphinx of New Prahv	increase	no	-
-Spire Golem	reduction	no	-
+Spire Golem	reduction	yes	yes
 Spoils of Adventure	reduction	no	-
 Sproutback Trudge	reduction	no	-
 Squash	reduction	no	-
@@ -517,7 +517,7 @@ Stormscape Familiar	reduction	no	-
 Stormwing Entity	reduction	yes	yes
 Stratadon	reduction	no	-
 Strong Back	reduction	no	-
-Sublime Exhalation	reduction	no	-
+Sublime Exhalation	reduction	yes	yes
 Sunderflock	reduction	no	-
 Sunscape Familiar	reduction	no	-
 Suspicious Detonation	reduction	no	-
@@ -528,7 +528,7 @@ Syr Elenora, the Discerning	increase	no	-
 Tale of Momo	reduction	no	-
 Tam, the Possibility	reduction	no	-
 Tamiyo, Compleated Sage	reduction	no	-
-Tangle Golem	reduction	no	-
+Tangle Golem	reduction	yes	yes
 Tax Collector	increase	no	-
 Tazri, Beacon of Unity	reduction	no	-
 Temporal Intervention	reduction	no	-
@@ -581,11 +581,11 @@ Tithe Taker	increase	no	-
 Tolarian Terror	reduction	yes	yes
 Tombstone, Career Criminal	reduction	no	-
 Tomik, Wielder of Law	reduction	no	-
-Tooth of Chiss-Goria	reduction	no	-
+Tooth of Chiss-Goria	reduction	yes	yes
 Torch Breath	reduction	no	-
 Torgaar, Famine Incarnate	reduction	no	-
 Transcendent Envoy	reduction	yes	yes
-Travel the Overworld	reduction	no	-
+Travel the Overworld	reduction	yes	yes
 Traxos, Academy Guardian	reduction	no	-
 Trinisphere	minimum	yes	yes
 Truck Toss	reduction	no	-
@@ -604,13 +604,13 @@ Urza, Chief Artificer	reduction	no	-
 Urza, Lord Protector	reduction	no	-
 Urza, Planeswalker	reduction	no	-
 Uthros Psionicist	reduction	no	-
-Utrom Monitor	reduction	no	-
+Utrom Monitor	reduction	yes	yes
 Vadrik, Astral Archmage	reduction	no	-
 Valeria Richards, Precocious	reduction	no	-
 Valiant Changeling	reduction	no	-
 Valkyrie Aerial Unit	reduction	no	-
 Vanish into Eternity	increase	no	-
-Vanquish the Horde	reduction	no	-
+Vanquish the Horde	reduction	yes	yes
 Venom's Hunger	reduction	no	-
 Veteran Adventurer	reduction	no	-
 Vine Gecko	reduction	no	-

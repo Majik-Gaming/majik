@@ -10,11 +10,9 @@ namespace Majik.Core.Effects;
 
 /// <summary>
 /// #3936 — "Discard N cards", said of the spell's controller. The player
-/// discarding chooses the cards (CR 701.9b), one at a time, asked of their
-/// seat in the resolving game; with fewer cards in hand they discard them all
-/// (CR 609.3). Each card goes through <see cref="Fx.DiscardCard"/> with the
-/// resolving game's event bus, so "whenever you discard" triggers and madness
-/// see it.
+/// discarding chooses them all, then they are discarded together
+/// (<see cref="DiscardChoice"/>, CR 701.9a); with fewer cards in hand they
+/// discard them all (CR 609.3).
 /// </summary>
 public sealed class CasterDiscardsEffect(int count, Player caster) : IEffect
 {
@@ -23,33 +21,7 @@ public sealed class CasterDiscardsEffect(int count, Player caster) : IEffect
     public async ValueTask ExecuteAsync(ResolutionContext ctx)
     {
         var player = ResolvingGame.PlayerFor(ctx, caster);
-        var decisions = ctx.DecisionsOf(player);
-        var bus = ResolvingGame.EventBus(ctx, null);
-        for (var i = 0; i < count; i++)
-        {
-            var hand = player.Zones.Hand.GetCards().ToList();
-            if (hand.Count == 0) return;
-            // The discard is not optional (CR 701.9a, 609.3): the question
-            // allows no decline, and with nobody to answer the last card goes.
-            var pick = hand[^1];
-            if (decisions is not null)
-            {
-                pick = (await decisions.Ask(
-                    new Majik.Core.Decisions.ChooseOne<ICard>(
-                        player,
-                        new Majik.Core.Decisions.DecisionContext(Majik.Core.Decisions.DecisionReason.FromHand)
-                        {
-                            Intent = BotIntent.DiscardCost,
-                            Chooser = player,
-                        },
-                        hand)
-                    {
-                        Suggested = hand[^1],
-                    },
-                    ctx.Ct).ConfigureAwait(false))!;
-            }
-            Fx.DiscardCard(player, pick, wasCost: false, bus);
-        }
+        await DiscardChoice.DiscardAsync(ctx, player, count).ConfigureAwait(false);
     }
 
     /// <summary>The spell that only does this.</summary>
