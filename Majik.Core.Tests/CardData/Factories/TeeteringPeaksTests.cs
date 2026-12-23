@@ -9,6 +9,7 @@ using Majik.Core.Players;
 using Majik.Core.Players.Agents;
 using Majik.Core.Zones;
 using Xunit;
+using Majik.TestSupport;
 
 namespace Majik.Core.Tests.CardData.Factories;
 
@@ -84,50 +85,38 @@ public class TeeteringPeaksTests
     }
 
     [Fact]
-    public void TeeteringPeaks_Etb_PumpsTargetTwoPowerZeroToughness()
+    public async Task TeeteringPeaks_Etb_PumpsTargetTwoPowerZeroToughness()
     {
-        // CR 613.1g layer 7c — +2/+0; CR 514.2 — until end of turn.
-        var land = (Land)NamedCardFactory.Create("Teetering Peaks", _alice);
+        // CR 613.4c layer 7c — +2/+0; CR 514.2 — until end of turn.
+        using var game = new TestGame();
+        var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        game.Script(game.Alice).QueueTargets(new object[] { bear });
 
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        bear.SetZone(ZoneType.Battlefield);
-        _alice.Zones.Battlefield.AddCard(bear);
-        bear.ActiveEffects = new ContinuousEffectsService();
+        game.Enter(game.Alice, "Teetering Peaks");
+        await game.ResolveAsync();
 
-        var etb = land.Abilities.OfType<TriggeredAbility>().Single();
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bear },
-        });
-        foreach (var e in etb.Effects) e.Execute();
-
-        bear.GetPower().Should().Be(4, "Teetering Peaks' ETB gives +2 power");
-        bear.GetToughness().Should().Be(2, "the pump is +2/+0 — toughness unchanged");
+        game.Services.Effects.Compute(bear).Power.Should().Be(4, "Teetering Peaks' ETB gives +2 power");
+        game.Services.Effects.Compute(bear).Toughness.Should().Be(2, "the pump is +2/+0 — toughness unchanged");
     }
 
     [Fact]
-    public void TeeteringPeaks_Etb_IllegalTargetFizzles()
+    public async Task TeeteringPeaks_Etb_IllegalTargetFizzles()
     {
         // CR 608.2b — a target no longer on the battlefield at resolution
         // fizzles cleanly (no throw, no pump).
-        var land = (Land)NamedCardFactory.Create("Teetering Peaks", _alice);
+        using var game = new TestGame();
+        var bear = (Creature)game.Place(game.Alice, "Grizzly Bears");
+        game.Script(game.Alice).QueueTargets(new object[] { bear });
 
-        var bear = new Creature("Grizzly Bears", "{1}{G}", 2, 2);
-        bear.SetOwner(_alice);
-        bear.SetController(_alice);
-        bear.SetZone(ZoneType.Graveyard); // not on the battlefield
-        bear.ActiveEffects = new ContinuousEffectsService();
+        game.Enter(game.Alice, "Teetering Peaks");
+        using (game.Game.EnterScope())
+            await game.Services.Triggers.PutPendingTriggersOnStackAsync(game.Alice,
+                game.Players.ToDictionary(player => player, player => (IPlayerAgent)game.Script(player)), game.Context());
+        game.Services.Stack.IsEmpty.Should().BeFalse("the trigger has its target");
+        game.Leave(bear, ZoneType.Graveyard);
+        await game.ResolveAsync();
 
-        var etb = land.Abilities.OfType<TriggeredAbility>().Single();
-        etb.SetChosenTargets(new IReadOnlyList<object>[]
-        {
-            new object[] { bear },
-        });
-        var act = () => { foreach (var e in etb.Effects) e.Execute(); };
-
-        act.Should().NotThrow();
+        game.Services.Stack.IsEmpty.Should().BeTrue();
         bear.GetPower().Should().Be(2, "an illegal target receives no pump");
     }
 }

@@ -142,6 +142,7 @@ public sealed class PutCountersActivationInAGameTests
 
     private static void Qualify(Permanent creature, string words)
     {
+        if (words.Contains("artifact creature", StringComparison.OrdinalIgnoreCase)) creature.AddCardType(Majik.Core.Cards.Types.CardType.Artifact);
         foreach (var (asked, counter) in new[]
         {
             ("with flying", CounterType.Flying), ("with lifelink", CounterType.Lifelink), ("with menace", CounterType.Menace),
